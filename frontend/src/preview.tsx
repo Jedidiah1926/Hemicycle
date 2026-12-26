@@ -1,3 +1,4 @@
+import { SaveInspector } from './SaveInspector'
 import { createRoot } from 'react-dom/client'
 import { create } from 'zustand'
 import { computeListSeats } from './election'
@@ -18,6 +19,7 @@ function Preview() {
           onChange={e => useElection.setState({[key]:e.target.valueAsNumber})}/>
       </label>)}
     <output>A당 {wins+list.a}석 (비례 {list.a}) · B당 {70-wins+list.b}석 (비례 {list.b})</output>
+    <SaveInspector/>
   </>
 }
 createRoot(document.getElementById('root')!).render(<Preview/>)
