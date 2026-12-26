@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Hemicycle — Map Maker</title>
+<script src="js/storage-migrate.js"></script><!-- 저장소 키 이름 옮기기 (dno… → hemi…) — 맨 먼저 -->
+<script src="js/calendar.js"></script>
+<script src="js/pickers.js"></script>
+<script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
+<script src="js/lang.js"></script>
+<script src="js/thememode.js"></script>
+    <script src="js/dialogs.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/cursor.js"></script>
+<script src="js/ui-guard.js"></script>
+<script src="js/maptrace.js"></script>
+<script src="js/world-map-data.js"></script>
+<script src="js/savefile.js"></script>
+<script src="js/maker-store.js"></script>
+<link rel="stylesheet" href="fonts/neodgm/style.css">
+<link rel="stylesheet" href="css/scrollbars.css">
+<link rel="stylesheet" href="css/controls.css">
+<link rel="stylesheet" href="css/modern.css">
+<link rel="stylesheet" href="css/map-maker.css">
+<script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
+<link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
+<link rel="stylesheet" href="css/icons.css">
+<script src="js/modern-style-index.js"></script>
+</head>
+<body>
+  <!-- 맵 메이커: 위 — 이름 · 저장 · 내보내기 / 가운데 — 지도 (도구는 지도 위에 얹음) / 오른쪽 — 지역구 표 (css/map-maker.css) -->
+  <div class="mm-app">
+    <header class="mm-top">
+      <a href="maker.html" class="mm-btn ghost" id="mapMakerBack" onclick="if(!window.HemiMapProjects){event.preventDefault();window.mmLeaveWhenReady=true}" title="제작물 목록으로" data-i18n-title="map.main.1" data-i18n="map.main.2">← 제작물 목록</a>
+      <input type="text" id="mapProjectTitle" value="새 지도" maxlength="100" spellcheck="false" title="프로젝트 이름" data-i18n-title="map.main.8" data-i18n-aria-label="map.main.8" aria-label="프로젝트 이름">
+      <span id="mapSaveStatus" role="status" aria-live="polite" data-i18n="map.main.9">지도를 열면 자동 저장됩니다.</span>
+      <span class="mm-spacer"></span>
+      <input id="fileInput" type="file" tabindex="-1" accept=".svg,image/svg+xml,.jsx,.js,text/javascript,.hemimap,.webp,.png,.jpg,.jpeg,.gif,.bmp,.dib,image/bmp,image/x-ms-bmp,image/*" />
+      <button type="button" class="mm-btn" id="btnOpenFile" onclick="fileInput.click()" title="SVG · 그림(webp · png · jpg · bmp) · 맵 메이커가 만든 .jsx · 지역구 프리셋 .hemimap" data-i18n-title="map.main.4" data-i18n="map.main.5">지도 열기</button>
+      <button type="button" class="mm-btn" id="btnSaveProject" data-i18n="map.main.6">저장</button>
+      <div class="mm-menu-wrap">
+        <button type="button" class="mm-btn primary" id="btnExportMenu" aria-haspopup="true" aria-expanded="false" data-i18n="sim.main.16">내보내기</button>
+        <div class="mm-menu" id="exportPop" hidden>
+          <label class="mm-fname" title="내보낼 때 쓸 파일 이름 (.hemimap · .jsx · .svg는 자동으로 붙음)" data-i18n-title="map.main.37"><span data-i18n="map.main.38">파일 이름</span><input id="exportName" type="text" value="map" spellcheck="false" /></label>
+          <button type="button" id="btnExportPreset" class="mm-btn primary mm-out" title="모든 지역구를 지역구 프리셋(.hemimap)으로 — 지도 모양에 이름 · 약칭 · 의석 수 · 인구까지 담겨, 게임의 국가 › 지역구 지도 업로드 칸에 올리면 한 번에 들어옵니다" data-i18n-title="map.main.40"><span data-i18n="sim.contentSave.20">지역구 프리셋 (.hemimap)</span><span data-i18n="map.main.39">모양 · 이름 · 약칭 · 의석 · 인구</span></button>
+          <h3 data-i18n="map.main.48">모양만</h3>
+          <div class="mm-out-row">
+            <button type="button" id="btnExportAll" class="mm-btn" title="모든 지역구의 모양만 .jsx로 내보냅니다" data-i18n-title="map.main.41" data-i18n="map.main.42">.jsx 전체</button>
+            <button type="button" id="btnExportSelected" class="mm-btn" title="목록에서 고른 지역구의 모양만 .jsx로 내보냅니다" data-i18n-title="map.main.43" data-i18n="map.main.44">.jsx 고른 것</button>
+            <button type="button" id="btnDownloadSVG" class="mm-btn" title="나누기 · 합치기 · 이름 고치기를 반영한 지금 지도를 SVG로" data-i18n-title="map.main.45">SVG</button>
+          </div>
+          <label class="mm-check" title=".jsx 파일 안에 &lt;svg viewBox&gt; 래퍼를 함께 넣습니다" data-i18n-title="map.main.46"><input id="wrapSvg" type="checkbox" checked /> <span data-i18n="map.main.47">.jsx에 &lt;svg viewBox&gt; 래퍼 포함</span></label>
+        </div>
+      </div>
+      <div class="mm-menu-wrap">
+        <button type="button" class="mm-btn ghost square" id="btnMoreMenu" aria-haspopup="true" aria-expanded="false" title="더 보기" data-i18n-title="map.main.49" data-i18n-aria-label="map.main.49" aria-label="더 보기"><svg data-px="dots" viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg></button>
+        <div class="mm-menu menu" id="morePop" hidden>
+          <label class="mm-check" title="목록의 지역구마다 약칭 · 의석 수 · 인구 칸을 보이기 (지역구 프리셋 .hemimap에 담김)" data-i18n-title="map.main.35"><input id="toggleInfo" type="checkbox" checked /> <span data-i18n="map.main.36">약칭 · 의석 · 인구 칸 보이기</span></label>
+          <label class="mm-check" title="SVG 도형의 id · label을 지역구 이름으로 씁니다 (끄면 도형 순서대로 이름)" data-i18n-title="map.main.11"><input id="toggleIds" type="checkbox" checked /> <span data-i18n="map.main.12">SVG의 이름 쓰기</span></label>
+          <button type="button" class="mm-btn danger" id="btnClear" title="연 지도와 목록을 모두 비웁니다" data-i18n-title="map.main.7" data-i18n="map.main.50">새 지도로 비우기</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mm-body">
+      <main class="mm-main">
+        <div id="preview"><div id="svgContainer"></div></div>
+        <div class="mm-float mm-file" id="fileChip" hidden><span id="fileNameDisplay" data-i18n="sim.contentTerritory.21">파일 없음</span></div>
+        <div class="mm-empty" id="mmEmpty">
+          <div class="mm-drop">
+            <svg data-px="map" viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12l12-5 14 5 12-5v29l-12 5-14-5-12 5z"/><path d="M17 7v29M31 12v29"/></svg>
+            <h2 data-i18n="map.main.51">지도 파일을 여기에 놓으세요</h2>
+            <p data-i18n="map.main.52">열면 바로 지역구로 나뉩니다. 오른쪽 표에서 이름 · 의석 · 인구를 채우고 내보낸 뒤, 게임의 국가 › 지역구 지도에서 불러오세요</p>
+            <button type="button" class="mm-btn primary" onclick="fileInput.click()" data-i18n="map.main.53">파일 고르기</button>
+            <div class="mm-kinds">
+              <div><b>SVG</b><span data-i18n="map.main.54">도형이 그대로 들어 있어 가장 정확합니다</span></div>
+              <div><b data-i18n="map.main.55">그림 (png · jpg · webp)</b><span data-i18n="map.main.28">색이 다른 덩어리를 따라 자동으로 나눕니다. 경계가 뚜렷할수록 잘 됩니다</span></div>
+              <div><b>.hemimap · .jsx</b><span data-i18n="map.main.56">전에 만든 지도를 다시 열어 고칩니다</span></div>
+            </div>
+          </div>
+        </div>
+        <section class="mm-trace" id="traceBar" hidden data-i18n-aria-label="map.main.13" aria-label="그림 자동 추적">
+          <div class="mm-trace-head"><span data-i18n="map.main.13">그림 자동 추적</span><button type="button" class="mm-btn ghost square" onclick="traceBar.classList.toggle('closed')" data-i18n-aria-label="map.main.57" aria-label="접기 · 펴기"><svg data-px="chevron-up" class="mm-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+          <label class="mm-check" title="화소마다 색을 정확히 칠한 작은 지도(프로빈스 맵 등) — 색이 정확히 같은 화소끼리 한 지역으로, 키우거나 작은 조각을 지우거나 경계를 다듬지 않고 화소 경계 그대로 땀. 그림을 열면 알아서 켜짐" data-i18n-title="map.main.14"><input id="tracePixel" type="checkbox" /> <span data-i18n="map.main.15">픽셀 지도</span></label>
+          <label class="mm-check mm-pixel-only" title="픽셀 지도에서 같은 색 화소는 떨어져 있어도(섬 · 월경지) 한 지역으로 — 색마다 지역 하나인 프로빈스 맵이면 켜세요. 끄면 이어진 덩어리마다 따로" data-i18n-title="map.main.16"><input id="traceJoin" type="checkbox" checked /> <span data-i18n="map.main.17">같은 색은 떨어져도 한 지역</span></label>
+          <label class="mm-range mm-smooth-only" title="색이 이만큼 달라도 같은 지역으로 묶습니다. 움직임을 멈추면 자동으로 다시 추적합니다 — 잘게 쪼개지면 올리고, 이웃이 합쳐지면 내리세요" data-i18n-title="map.main.18"><span data-i18n="map.main.19">색 허용 오차</span><b id="traceTolVal">12</b><input id="traceTol" type="range" min="3" max="80" value="12" /></label>
+          <label class="mm-range mm-smooth-only" title="이보다 작은 덩어리(글자 · 번진 가장자리)는 이웃 지역에 붙임 — 그림 넓이 대비 천분율" data-i18n-title="map.main.20"><span data-i18n="map.main.21">최소 크기</span><b id="traceMinVal">0.03‰</b><input id="traceMin" type="range" min="0" max="2" step="0.01" value="0.03" /></label>
+          <label class="mm-check" title="그림 가장자리를 두른 큰 덩어리(바다 · 바탕)를 도형에서 뺌" data-i18n-title="map.main.22"><input id="traceBg" type="checkbox" checked /> <span data-i18n="map.main.23">바탕 빼기</span></label>
+          <label class="mm-check mm-smooth-only" title="검은 선 없이 같은 색으로 맞닿은 조각(압축 얼룩 · 색이 살짝 다른 옅은 선으로 갈라진 조각)을 하나로 — 검은 선으로 나뉜 곳은 합치지 않음. 끄면 조각대로 둠" data-i18n-title="map.main.24"><input id="traceMerge" type="checkbox" checked /> <span data-i18n="map.main.25">같은 색 이웃 합치기</span></label>
+          <span id="traceInfo"></span>
+          <button type="button" id="btnRetrace" class="mm-btn" data-i18n="map.main.26">다시 추적</button>
+        </section>
+        <div class="mm-float mm-zoom">
+          <button type="button" data-ic class="mm-btn square" id="btnToolSelect" aria-pressed="true" title="커서 — 끌어서 여러 곳 고르기 (V)" data-i18n-title="map.main.71" data-i18n-aria-label="map.main.71" aria-label="커서 — 끌어서 여러 곳 고르기 (V)">🖱</button>
+          <button type="button" data-ic class="mm-btn square" id="btnToolPan" aria-pressed="false" title="손 — 끌어서 지도 이동 (H, 또는 Space를 누른 채 끌기)" data-i18n-title="map.main.72" data-i18n-aria-label="map.main.72" aria-label="손 — 끌어서 지도 이동 (H, 또는 Space를 누른 채 끌기)">✋</button>
+          <hr>
+          <button data-ic type="button" class="mm-btn square" id="btnZoomOut" title="축소" data-i18n-title="map.main.58" data-i18n-aria-label="map.main.58" aria-label="축소">➖</button>
+          <output id="zoomNum">100%</output>
+          <button data-ic type="button" class="mm-btn square" id="btnZoomIn" title="확대" data-i18n-title="map.main.59" data-i18n-aria-label="map.main.59" aria-label="확대">➕</button>
+          <button data-ic type="button" class="mm-btn square" id="btnResetView" title="지도 전체 보기" data-i18n-title="map.main.60" data-i18n-aria-label="map.main.60" aria-label="지도 전체 보기">⛶</button>
+          <hr>
+          <button data-ic type="button" class="mm-btn square" id="btnUndo" disabled title="되돌리기 (Ctrl+Z)" data-i18n-title="map.main.61" data-i18n-aria-label="map.main.61" aria-label="되돌리기 (Ctrl+Z)">↶</button>
+          <button data-ic type="button" class="mm-btn square" id="btnRedo" disabled title="다시 하기 (Ctrl+Shift+Z)" data-i18n-title="map.main.62" data-i18n-aria-label="map.main.62" aria-label="다시 하기 (Ctrl+Shift+Z)">↷</button>
+        </div>
+        <div class="mm-hint" id="mmHint" hidden data-i18n="map.main.10">휠: 확대 · 휠클릭 끌기: 이동 · 클릭: 고르기 · 끌기: 여러 곳 고르기</div>
+        <div class="mm-float mm-selbar" id="selBar" hidden role="toolbar">
+          <b id="selCount">0</b>
+          <button type="button" id="btnMergeSelected" class="mm-btn" title="고른 도형들을 지역구 하나로 합칩니다" data-i18n-title="map.main.33" data-i18n="map.main.34">합치기</button>
+          <button type="button" id="btnSplitSelected" class="mm-btn" title="떨어진 땅마다 따로 나눕니다" data-i18n-title="map.main.63" data-i18n="map.main.64">나누기</button>
+          <button type="button" id="btnDeleteSelected" class="mm-btn danger" title="고른 도형을 지도에서 뺍니다 (Delete)" data-i18n-title="map.main.65" data-i18n="common.delete">삭제</button>
+          <button type="button" id="btnDeselectAll" class="mm-btn" data-i18n="sim.fraud.15">선택 해제</button>
+        </div>
+      </main>
+
+      <aside class="mm-side">
+        <div class="mm-side-head">
+          <div class="mm-side-title"><span data-i18n="map.main.30">지역구</span><span id="count">0</span></div>
+          <input type="search" id="listSearch" spellcheck="false" data-i18n-placeholder="map.main.66" placeholder="이름 찾기" data-i18n-aria-label="map.main.66" aria-label="이름 찾기">
+        </div>
+        <div class="mm-chips" id="kindChips" hidden></div>
+        <div class="mm-thead">
+          <input type="checkbox" id="btnSelectAll" title="모두 선택" data-i18n-title="sim.official.4" data-i18n-aria-label="sim.official.4" aria-label="모두 선택"><span></span>
+          <span data-i18n="map.main.67">이름</span><span class="info" title="지도에 적히는 짧은 이름" data-i18n-title="map.page.16" data-i18n="sim.main.23">약칭</span><span class="info num" title="이 지역구에서 뽑는 의원 수 (하원 · 공용 지도). 상원 · 삼원 의석은 게임에서 정합니다" data-i18n-title="map.page.17" data-i18n="sim.party.9">의석</span><span class="info num" title="이 지역구의 인구 (비우면 게임에서 정함)" data-i18n-title="map.page.18" data-i18n="sim.district.29">인구</span><span></span>
+        </div>
+        <div class="list" id="elementsList"></div>
+        <div class="mm-totals"><span><span data-i18n="map.main.68">의석 합</span><b id="sumSeats">0</b></span><span><span data-i18n="map.main.69">인구 합</span><b id="sumPop">0</b></span></div>
+      </aside>
+    </div>
+  </div>
+
+<script>
+// 화면 글자를 HTML에 넣을 때 (번역 글자에 <, & 같은 글자가 있어도 안전하게)
+const mapEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* SVG Splitter — client-side */
+let lastSVGText = "";
+let svgDoc = null;
+let openedFile = null; // 고르거나 끌어다 놓은 파일
+// 되돌릴 수 있게 지금 지도를 기억해 둔다 — 나누기 · 합치기 · 지우기 · 새로 열기 앞에서 (js/map-projects.js)
+const beforeEdit = () => window.dispatchEvent(new Event('mapmakerbefore'));
+let shapes = []; // {el, tag, id, defaultId, selected}
+
+const fileInput = document.getElementById('fileInput');
+const svgContainer = document.getElementById('svgContainer');
+const elementsList = document.getElementById('elementsList');
+const countEl = document.getElementById('count');
+const btnExportAll = document.getElementById('btnExportAll');
+const btnExportSelected = document.getElementById('btnExportSelected');
+const btnSelectAll = document.getElementById('btnSelectAll');
+const btnDeselectAll = document.getElementById('btnDeselectAll');
+const btnDownloadSVG = document.getElementById('btnDownloadSVG');
+const btnClear = document.getElementById('btnClear');
+const fileNameDisplay = document.getElementById('fileNameDisplay');
+
+// 파일을 열면 바로 분석 (따로 누르는 분석 버튼 없음) — SVG는 그대로, 그림은 자동 추적, .jsx는 SVG로 되돌려서
+fileInput.addEventListener('change', () => {
+  const f = openedFile = fileInput.files?.[0];
+  if (f && shapes.length) beforeEdit();
+  fileNameDisplay.textContent = f?.name || i18n('sim.contentTerritory.21');
+  if (f) {
+    const base = f.name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').trim();
+    if (base) document.getElementById('exportName').value = base;
+    parseUploaded();
+  }
+});
+const fileKind = f => {
+  const n = (f.name || '').toLowerCase();
+  if (/\.svg$/.test(n) || f.type === 'image/svg+xml') return 'svg';
+  if (/\.(jsx|js)$/.test(n)) return 'jsx';
+  if (/\.hemimap$/.test(n)) return 'hemimap';
+  if (/^image\//.test(f.type) || /\.(webp|png|jpe?g|gif|bmp|dib|avif)$/.test(n)) return 'image';
+  return 'svg';
+};
+let traceFile = null, traceRevision = 0, traceTimer = 0, fileRevision = 0, tracedFile = null;
+function traceBusy(on) {
+  if (on && window.HemiCursor) HemiCursor.spin('wait');
+  document.getElementById('traceBar').setAttribute('aria-busy', String(on));
+  for(const id of ['btnExportPreset','btnExportAll','btnExportSelected','btnDownloadSVG','btnSaveProject'])document.getElementById(id).disabled=on;
+  if(!on)updateSelCount();
+}
+function cancelTrace() { clearTimeout(traceTimer);traceTimer=0;traceRevision++;traceBusy(false); }
+function queueTrace() {
+  if(!traceFile)return;
+  clearTimeout(traceTimer);traceRevision++;traceBusy(true);
+  document.getElementById('traceInfo').textContent=i18n('map.page.1');
+  traceTimer=setTimeout(()=>runTrace(),240);
+}
+const traceBar = document.getElementById('traceBar');
+const traceOpts = () => ({ tolerance: +document.getElementById('traceTol').value, minArea: +document.getElementById('traceMin').value, dropBackground: document.getElementById('traceBg').checked, mergeSame: document.getElementById('traceMerge').checked,
+  pixel: document.getElementById('tracePixel').checked, joinSameColor: document.getElementById('traceJoin').checked });
+// 픽셀 지도면 허용 오차 · 최소 크기 · 같은 색 합치기는 쓰지 않으므로 숨기고, 픽셀 지도 전용 칸을 보인다
+const syncTraceMode = () => { traceBar.classList.toggle('pixel', document.getElementById('tracePixel').checked); };
+document.getElementById('tracePixel').onchange = () => { syncTraceMode(); if (traceFile) runTrace(); };
+document.getElementById('traceJoin').onchange = () => { if (traceFile) runTrace(); };
+document.getElementById('traceTol').oninput = e => { document.getElementById('traceTolVal').textContent = e.target.value; queueTrace(); };
+document.getElementById('traceMin').oninput = e => { document.getElementById('traceMinVal').textContent = e.target.value + '‰'; queueTrace(); };
+for(const id of ['traceTol','traceMin','traceBg','traceMerge'])document.getElementById(id).onchange=queueTrace;
+document.getElementById('btnRetrace').onclick = () => { if (traceFile) runTrace(); };
+async function runTrace() {
+  clearTimeout(traceTimer);traceTimer=0;
+  if(!traceFile)return;
+  const token=++traceRevision,file=traceFile,options=traceOpts();
+  const info=document.getElementById('traceInfo');
+  info.textContent=i18n('map.page.2');traceBusy(true);
+  await new Promise(r=>setTimeout(r,30));
+  if(token!==traceRevision||file!==traceFile)return;
+  try {
+    const t=await MapTrace.traceImage(file,options);
+    if(token!==traceRevision||file!==traceFile)return;
+    const previous=tracedFile===file&&view&&view.svg.isConnected?{...view.cur}:null;
+    loadedPreset=null;tracedFile=file;loadSvgText(t.svgText);
+    if(previous){view.cur=previous;applyView();}
+    info.textContent=t.pixel
+      ? i18n('map.page.4', { width: t.width, height: t.height, count: t.count, lines: t.stats.lines?(" " + i18n('map.page.3', { lines: t.stats.lines })):'' })
+      : i18n('map.page.5', { width: t.width, height: t.height, count: t.count, tolerance: options.tolerance });
+  } catch(e) {
+    if(token===traceRevision&&file===traceFile)info.textContent=(i18n('map.page.6') + " ")+(e.message||String(e))+(" " + i18n('map.page.7'));
+  } finally { if(token===traceRevision)traceBusy(false); }
+}
+
+function readFileAsText(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = rej;
+    fr.readAsText(file, 'utf-8');
+  });
+}
+
+function sanitizeId(s, fallback) {
+  if(!s) return fallback;
+  return s.replace(/[^\w\-]/g, '_');
+}
+
+async function parseUploaded() {
+  const request=++fileRevision;cancelTrace();
+  const f = openedFile;
+  if (!f) return alert(i18n('map.page.8'));
+  const kind = fileKind(f);
+  traceBar.hidden = kind !== 'image'; syncEmpty();
+  if (kind === 'image') {
+    traceFile=f;
+    document.getElementById('traceInfo').textContent=i18n('map.page.9');traceBusy(true);
+    // 새 그림을 열 때마다 픽셀 지도인지 알아봐서 맞는 방식으로 추적
+    try { const pixel=await MapTrace.detectPixelMap(f);if(request!==fileRevision)return;document.getElementById('tracePixel').checked=pixel; } catch (e) { /* 그대로 */ }
+    if(request!==fileRevision)return;
+    syncTraceMode();
+    return runTrace();
+  }
+  traceFile = null;
+  loadedPreset = null;
+  if (kind === 'hemimap') return openPresetFile(f,request);
+  let text = await readFileAsText(f);
+  if(request!==fileRevision)return;
+  if (kind === 'jsx') {
+    const r = MapTrace.jsxToSvg(text);
+    if (!r.count) return alert(i18n('map.page.10'));
+    text = r.svgText;
+  }
+  loadSvgText(text);
+}
+function loadSvgText(text) {
+  elementsList.innerHTML = '';
+  shapes = [];
+  lastSVGText = text;
+  // parse to DOM
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(text, 'image/svg+xml');
+  svgDoc = doc;
+  const svg = doc.querySelector('svg');
+  if (!svg) return alert(i18n('map.page.11'));
+  // render inline copy (clone) to container
+  svgContainer.innerHTML = '';
+  const clone = svg.cloneNode(true);
+  // make sure it scales to container
+  clone.style.width = '100%';
+  clone.style.height = '100%'; // 미리보기 영역 안에 지도 전체가 들어가게 (비율 유지)
+  svgContainer.appendChild(clone);
+
+  // gather shapes
+  const useIds = document.getElementById('toggleIds').checked;
+  const nodeList = clone.querySelectorAll('path,polygon,polyline,rect,circle,ellipse');
+  nodeList.forEach((el, idx) => {
+    const tag = el.tagName.toLowerCase();
+    const origId = !useIds ? '' : el.id || el.getAttribute('inkscape:label') || el.getAttribute('data-name') || '';
+    const defaultId = origId || `${tag}_${idx+1}`;
+    const safe = sanitizeId(defaultId, `${tag}_${idx+1}`);
+    // rawName: 한글 등 원문 그대로 (표시/내보내기용). id는 항상 영문 JS 식별자로 써야 해서 sanitize된 값을 씀
+    shapes.push({ el, tag, kind: shapeKind(el, tag), id: safe, defaultId: safe, rawName: origId || safe, selected: false, origId, abbr: '', seats: 1, pop: '' });
+  });
+
+  renderList();
+  attachHoverHandlers();
+  initPanZoom(clone);
+}
+
+// 도형 종류: 선(채우기 없는 path · polyline · line) / 면(채운 path · polygon) / 사각형(rect) / 원(circle · ellipse)
+// 지역구로 쓰는 건 보통 "면" — 선은 경계선 등 장식이라 대개 내보낼 필요가 없다
+function shapeKind(el, tag) {
+  if (tag === 'rect') return 'rect';
+  if (tag === 'circle' || tag === 'ellipse') return 'circle';
+  if (tag === 'polyline' || tag === 'line') return 'line';
+  const fillAttr = (el.getAttribute('fill') || '').trim().toLowerCase();
+  let fill = fillAttr;
+  if (!fill) { try { fill = (getComputedStyle(el).fill || '').toLowerCase(); } catch (e) { fill = ''; } }
+  return (fill === 'none' || fill === 'transparent') ? 'line' : 'area';
+}
+const KIND_LABEL = { area: i18n('map.page.12'), line: i18n('map.page.13'), rect: i18n('map.page.14'), circle: i18n('sim.legis.56') };
+
+function setHighlight(s, on) {
+  s.el.classList.toggle('mm-hl', on);
+  const row = elementsList.children[shapes.indexOf(s)];
+  if (row) row.classList.toggle('hl', on);
+  return row;
+}
+function setSelected(s, on) {
+  s.selected = on;
+  s.el.classList.toggle('mm-sel', on);
+  const row = elementsList.children[shapes.indexOf(s)];
+  const cb = row && row.querySelector('input[type="checkbox"]');
+  if (cb) cb.checked = on;
+  if (row) row.classList.toggle('sel', on);
+  updateSelCount();
+}
+// 고른 도형 수 — 지도 아래에 뜨는 도구 줄 (여러 번 불려도 한 번만 그린다)
+let selQueued = false;
+function updateSelCount() { if (!selQueued) { selQueued = true; requestAnimationFrame(() => { selQueued = false; renderSelBar(); }); } }
+function renderSelBar() {
+  const sel = getSelectedShapes(), n = sel.length;
+  document.getElementById('selBar').hidden = !n;
+  document.getElementById('selCount').textContent = i18n('map.page.28', { n, seats: sel.reduce((t, s) => t + (s.seats | 0), 0) });
+  document.getElementById('btnMergeSelected').disabled = n < 2;
+  document.getElementById('btnSplitSelected').hidden = !(n && n <= 20 && sel.some(shapePieces));
+  btnExportSelected.disabled = !n;
+  const seen = visibleShapes(), on = seen.filter(s => s.selected).length;
+  btnSelectAll.checked = !!seen.length && on === seen.length; btnSelectAll.indeterminate = on > 0 && on < seen.length;
+}
+function updateTotals() {
+  document.getElementById('sumSeats').textContent = shapes.reduce((t, s) => t + (s.seats | 0), 0).toLocaleString();
+  document.getElementById('sumPop').textContent = shapes.reduce((t, s) => t + (Number(s.pop) || 0), 0).toLocaleString();
+}
+// 지도가 있을 때와 없을 때 보이는 것
+function syncEmpty() {
+  const has = shapes.length > 0;
+  document.getElementById('mmEmpty').hidden = has || !traceBar.hidden;
+  document.getElementById('fileChip').hidden = !has && traceBar.hidden; document.getElementById('mmHint').hidden = !has;
+  document.getElementById('preview').classList.toggle('can-pan', has);
+}
+// ===== 표에서 찾기 · 종류로 거르기 =====
+let kindFilter = '';
+const visibleShapes = () => { const q = document.getElementById('listSearch').value.trim().toLowerCase(); return shapes.filter(s => (!kindFilter || s.kind === kindFilter) && (!q || String(s.rawName || s.id).toLowerCase().includes(q) || String(s.abbr || '').toLowerCase().includes(q))); };
+function applyFilter() {
+  const show = new Set(visibleShapes());
+  shapes.forEach((s, i) => { const row = elementsList.children[i]; if (row) row.hidden = !show.has(s); });
+  let none = document.getElementById('listNone');
+  if (none) none.remove();
+  if (!show.size) { none = document.createElement('div'); none.id = 'listNone'; none.className = 'mm-none'; none.textContent = i18n(shapes.length ? 'map.page.29' : 'map.page.27'); elementsList.appendChild(none); }
+  updateSelCount();
+}
+function renderKinds() {
+  const n = {}; shapes.forEach(s => { n[s.kind] = (n[s.kind] || 0) + 1; });
+  const kinds = Object.keys(n), box = document.getElementById('kindChips');
+  if (!n[kindFilter]) kindFilter = '';
+  box.hidden = kinds.length < 2;
+  box.innerHTML = kinds.length < 2 ? '' : [['', i18n('map.page.30'), shapes.length], ...kinds.map(k => [k, KIND_LABEL[k] || k, n[k]])].map(([k, label, c]) => `<button type="button" class="mm-chip${k === kindFilter ? ' active' : ''}" data-kind="${k}" aria-pressed="${k === kindFilter}">${mapEsc(label)} ${c}</button>`).join('');
+}
+document.getElementById('kindChips').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { kindFilter = b.dataset.kind; renderKinds(); applyFilter(); } });
+document.getElementById('listSearch').addEventListener('input', e => { e.stopPropagation(); applyFilter(); });
+
+// ===== 지도 확대 · 이동 — 휠: 확대/축소(마우스 위치 기준), 휠 단추로 끌기: 이동 =====
+// 왼쪽 단추(손가락)로 끌면 — 커서 도구: 상자 안의 도형 고르기 / 손 도구(Space를 누르는 동안도): 지도 이동. 두 손가락: 확대 · 이동
+let view = null; // { svg, base:{x,y,w,h}, cur:{x,y,w,h} }
+function readViewBox(svg) {
+  const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+  if (vb.length === 4 && vb.every(n => !isNaN(n)) && vb[2] > 0 && vb[3] > 0) return { x: vb[0], y: vb[1], w: vb[2], h: vb[3] };
+  const w = parseFloat(svg.getAttribute('width')) || 0, h = parseFloat(svg.getAttribute('height')) || 0;
+  if (w > 0 && h > 0) return { x: 0, y: 0, w, h };
+  try { const b = svg.getBBox(); if (b.width > 0 && b.height > 0) return { x: b.x, y: b.y, w: b.width, h: b.height }; } catch (e) {}
+  return { x: 0, y: 0, w: 100, h: 100 };
+}
+function applyView() { const c = view.cur; view.svg.setAttribute('viewBox', `${c.x} ${c.y} ${c.w} ${c.h}`); document.getElementById('zoomNum').textContent = Math.round(view.base.w / c.w * 100) + '%'; }
+// f배 확대 — (px, py)는 그대로 있을 자리 (지도 좌표, 없으면 화면 가운데)
+function zoomBy(f, p) {
+  if (!view) return;
+  const c = view.cur;
+  p = p || { x: c.x + c.w / 2, y: c.y + c.h / 2 };
+  const w = Math.min(view.base.w * 4, Math.max(view.base.w / 40, c.w / f)), k = w / c.w;
+  view.cur = { x: p.x - (p.x - c.x) * k, y: p.y - (p.y - c.y) * k, w, h: c.h * k };
+  applyView();
+}
+function initPanZoom(svg) {
+  const base = readViewBox(svg);
+  view = { svg, base, cur: { ...base } };
+  applyView();
+}
+function resetView() { if (!view) return; view.cur = { ...view.base }; applyView(); }
+function svgPoint(clientX, clientY) {
+  const m = view.svg.getScreenCTM();
+  if (!m) return null;
+  const pt = view.svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
+  return pt.matrixTransform(m.inverse());
+}
+let tool = 'select', spaceHeld = false; // 'select' 커서 · 'pan' 손
+function setTool(t) {
+  tool = t; try { localStorage.setItem('hemiMapTool', t); } catch (e) { /* 저장 불가 */ }
+  syncTool();
+}
+function syncTool() {
+  const pan = tool === 'pan' || spaceHeld;
+  document.getElementById('preview').classList.toggle('tool-pan', pan);
+  document.getElementById('btnToolSelect').setAttribute('aria-pressed', String(!pan)); document.getElementById('btnToolPan').setAttribute('aria-pressed', String(pan));
+}
+let dragged = false; // 방금 끌었으면 놓을 때의 클릭을 고르기로 치지 않는다
+(function setupPreviewNav() {
+  const preview = document.getElementById('preview');
+  let drag = null, box = null, pinch = null; const fingers = new Map();
+  const panBy = (dx, dy) => { const m = view.svg.getScreenCTM(); if (!m) return; view.cur.x -= dx / m.a; view.cur.y -= dy / m.d; applyView(); };
+  const span = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+  preview.addEventListener('wheel', e => {
+    if (!view) return;
+    e.preventDefault(); // 지도 안에서는 스크롤 = 확대/축소
+    const p = svgPoint(e.clientX, e.clientY);
+    if (p) zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, p);
+  }, { passive: false });
+  preview.addEventListener('pointerdown', e => {
+    if (e.button > 1 || !view) return;
+    if (e.pointerType === 'touch') {
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) { if (box) { box.remove(); box = null; } drag = null; dragged = true; pinch = span(); preview.classList.remove('boxing', 'panning'); return; }
+      if (fingers.size > 2) return;
+    }
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, box: e.button === 0 && tool === 'select' && !spaceHeld, on: e.button === 1 };
+    dragged = false;
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); // 표의 칸을 고치던 중이면 마친다
+  });
+  // 휠 단추의 자동 스크롤 · 글자 고르기 막기
+  preview.addEventListener('mousedown', e => { if (e.button <= 1 && view) e.preventDefault(); });
+  window.addEventListener('pointermove', e => {
+    if (fingers.has(e.pointerId)) {
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && fingers.size === 2 && view) { const s = span(); panBy(s.x - pinch.x, s.y - pinch.y); const c = svgPoint(s.x, s.y); if (c) zoomBy(s.d / pinch.d, c); pinch = s; return; }
+    }
+    if (!drag || drag.id !== e.pointerId || !view) return;
+    if (!drag.on && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
+    drag.on = dragged = true;
+    if (drag.box) {
+      const r = preview.getBoundingClientRect();
+      if (!box) { box = document.createElement('div'); box.className = 'mm-box'; preview.appendChild(box); preview.classList.add('boxing'); }
+      Object.assign(box.style, { left: Math.min(e.clientX, drag.x0) - r.left + 'px', top: Math.min(e.clientY, drag.y0) - r.top + 'px', width: Math.abs(e.clientX - drag.x0) + 'px', height: Math.abs(e.clientY - drag.y0) + 'px' });
+      return;
+    }
+    preview.classList.add('panning');
+    panBy(e.clientX - drag.x, e.clientY - drag.y);
+    drag.x = e.clientX; drag.y = e.clientY;
+  });
+  const release = e => {
+    if (fingers.delete(e.pointerId) && pinch) { if (!fingers.size) { pinch = null; setTimeout(() => { dragged = false; }, 0); } return; }
+    if (!drag || drag.id !== e.pointerId) return;
+    if (box && e.type === 'pointerup') {
+      const b = box.getBoundingClientRect();
+      // 상자 안에 가운데가 든 도형을 고른다
+      visibleShapes().forEach(s => { const r = s.el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (!s.selected && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) setSelected(s, true); });
+    }
+    if (box) { box.remove(); box = null; }
+    drag = null; preview.classList.remove('panning', 'boxing');
+    setTimeout(() => { dragged = false; }, 0);
+  };
+  window.addEventListener('pointerup', release); window.addEventListener('pointercancel', release);
+  preview.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); }); // 휠 클릭 자동 스크롤 막기
+  // 도구 단추 · 단축키 (V 커서 · H 손 · Space를 누르는 동안 손)
+  document.getElementById('btnToolSelect').onclick = () => setTool('select'); document.getElementById('btnToolPan').onclick = () => setTool('pan');
+  const typing = e => e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest('input:not([type="checkbox"]), textarea, select, [contenteditable]'));
+  document.addEventListener('keydown', e => {
+    if (typing(e) || !view) return;
+    if (e.code === 'KeyV') setTool('select'); else if (e.code === 'KeyH') setTool('pan');
+    else if (e.code === 'Space' && !(e.target.closest && e.target.closest('button, a, input, summary, [role="button"]'))) { e.preventDefault(); if (!spaceHeld) { spaceHeld = true; syncTool(); } }
+  });
+  const spaceUp = () => { if (spaceHeld) { spaceHeld = false; syncTool(); } };
+  document.addEventListener('keyup', e => { if (e.code === 'Space') spaceUp(); }); window.addEventListener('blur', spaceUp);
+  try { if (localStorage.getItem('hemiMapTool') === 'pan') tool = 'pan'; } catch (e) { /* 저장 불가 */ }
+  syncTool();
+})();
+
+function renderList() {
+  elementsList.innerHTML = '';
+  shapes.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    // 고르기
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.checked = s.selected;
+    chk.title = i18n('sim.main.24');
+    chk.onchange = ev => setSelected(s, ev.target.checked);
+    div.appendChild(chk);
+    div.classList.toggle('sel', s.selected);
+    // 색 — 종류(면 · 선 · 사각형 · 원)는 마우스를 올리면
+    const sw = document.createElement('div');
+    sw.className = 'mm-swatch';
+    sw.title = `${KIND_LABEL[s.kind] || s.tag} <${s.tag}>`;
+    sw.style.background = s.el.getAttribute('fill') || window.getComputedStyle(s.el).fill || '#ccc';
+    div.appendChild(sw);
+    // name input
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = s.rawName || s.id; // 한글 이름도 원문 그대로 (컴포넌트 이름용 영문 식별자는 내보낼 때 따로 만든다)
+    input.title = s.origId || '';
+    input.oninput = (e) => {
+      s.rawName = e.target.value || s.defaultId; // 표시/내보내기용 원문(한글 등 포함)
+      s.id = sanitizeId(e.target.value || s.defaultId, s.defaultId); // JS 컴포넌트 이름용 영문 식별자
+    };
+    div.appendChild(input);
+    // 목록 줄에 마우스를 올리면 지도에서 그 도형을 강조
+    div.onmouseenter = () => setHighlight(s, true);
+    div.onmouseleave = () => setHighlight(s, false);
+    // 지역구 정보 — 지역구 프리셋(.hemimap)에 담긴다
+    const info = document.createElement('div');
+    info.className = 'mm-info';
+    info.innerHTML = `<input type="text" class="mm-abbr" spellcheck="false" placeholder="—" title="${mapEsc(i18n('map.page.16'))}" aria-label="${mapEsc(i18n('sim.main.23'))}">`
+      + `<input type="number" class="mm-seats" min="0" step="1" title="${mapEsc(i18n('map.page.17'))}" aria-label="${mapEsc(i18n('sim.party.9'))}">`
+      + `<input type="number" class="mm-pop" min="0" step="1" placeholder="—" title="${mapEsc(i18n('map.page.18'))}" aria-label="${mapEsc(i18n('sim.district.29'))}">`;
+    const [ia, is, ip] = info.querySelectorAll('input');
+    ia.value = s.abbr || ''; is.value = s.seats ?? 1; ip.value = s.pop ?? '';
+    ia.oninput = e => { s.abbr = e.target.value.trim(); };
+    is.oninput = e => { const v = parseInt(e.target.value, 10); s.seats = Number.isFinite(v) && v >= 0 ? v : 0; updateTotals(); updateSelCount(); };
+    ip.oninput = e => { const v = parseInt(e.target.value, 10); s.pop = Number.isFinite(v) && v >= 0 ? v : ''; updateTotals(); };
+    div.appendChild(info);
+    // 떨어진 땅이 여러 곳 묶인 도형이면 나누기 · 이 지역구만 내보내기
+    const acts = document.createElement('div');
+    acts.className = 'mm-item-acts';
+    const parts = shapePieces(s);
+    if (parts) {
+      const cut = document.createElement('button');
+      cut.type = 'button';
+      cut.textContent = `✂${parts.length}`;
+      cut.title = i18n('map.page.15', { parts: parts.length });
+      cut.className = 'mm-item-btn mm-cut';
+      cut.onclick = () => { beforeEdit(); splitShape(s); };
+      acts.appendChild(cut);
+    }
+    const one = document.createElement('button');
+    one.type = 'button';
+    one.textContent = '⇩';
+    one.title = i18n('map.page.31');
+    one.setAttribute('aria-label', one.title);
+    one.className = 'mm-item-btn mm-one';
+    one.onclick = () => downloadComponents([s], true);
+    acts.appendChild(one);
+    div.appendChild(acts);
+    elementsList.appendChild(div);
+  });
+  countEl.textContent = shapes.length;
+  renderKinds(); applyFilter(); updateTotals(); syncEmpty();
+  window.dispatchEvent(new Event('mapmakerchange'));
+}
+
+// 지도에서 도형에 마우스를 올리면 목록의 그 줄을 강조하고 보이게 스크롤, 클릭하면 선택/해제
+function attachHoverHandlers() {
+  shapes.forEach(s => {
+    s.el.style.cursor = 'pointer';
+    s.el.onmouseenter = () => { const row = setHighlight(s, true); if (row) row.scrollIntoView({ block: 'nearest' }); };
+    s.el.onmouseleave = () => setHighlight(s, false);
+    s.el.onclick = () => { if (!dragged) setSelected(s, !s.selected); };
+  });
+}
+
+// ===== 떨어진 땅 나누기 · 도형 합치기 =====
+// 지도를 만든 사람이 서로 떨어진 땅(예: 다른 주 두세 곳)을 <path> 하나에 묶어 두면 게임에서 지역구 하나로 잡혀 쓰기 어렵다.
+// path를 하위 경로로 쪼갠 뒤, 구멍(다른 조각 안쪽)은 바깥 조각에, 바로 옆 작은 섬은 가까운 땅에 붙여 "떨어진 땅" 단위로 나눈다
+function parsePathData(d) {
+  const segs = [];
+  const str = String(d || '');
+  let i = 0, cmd = null;
+  const ARGC = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
+  const skip = () => { while (i < str.length && /[\s,]/.test(str[i])) i++; };
+  const num = flag => {
+    skip();
+    if (flag && (str[i] === '0' || str[i] === '1')) return Number(str[i++]); // 호(a)의 플래그는 붙여 쓸 수 있음
+    const m = /^[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/.exec(str.slice(i, i + 40));
+    if (!m) return null;
+    i += m[0].length;
+    return Number(m[0]);
+  };
+  for (;;) {
+    skip();
+    if (i >= str.length) break;
+    if (/[a-zA-Z]/.test(str[i])) cmd = str[i++];
+    else if (!cmd) return null;
+    const lc = cmd.toLowerCase();
+    if (!(lc in ARGC)) return null;
+    if (lc === 'z') { segs.push({ cmd, args: [] }); cmd = null; continue; }
+    const args = [];
+    for (let k = 0; k < ARGC[lc]; k++) {
+      const v = num(lc === 'a' && (k === 3 || k === 4));
+      if (v == null || Number.isNaN(v)) return null;
+      args.push(v);
+    }
+    segs.push({ cmd, args });
+    if (cmd === 'm') cmd = 'l'; else if (cmd === 'M') cmd = 'L'; // M 뒤에 이어지는 좌표는 선긋기
+  }
+  return segs;
+}
+// 하위 경로마다 따로 떼어 쓸 수 있는 d — 각 하위 경로의 첫 이동(m)을 절대 좌표(M)로 바꿔 둔다
+function splitSubpaths(d) {
+  const segs = parsePathData(d);
+  if (!segs || !segs.length) return null;
+  const subs = [];
+  let cx = 0, cy = 0, sx = 0, sy = 0, cur = null;
+  segs.forEach(({ cmd, args }) => {
+    const rel = cmd === cmd.toLowerCase();
+    const lc = cmd.toLowerCase();
+    if (lc === 'm') {
+      cx = rel ? cx + args[0] : args[0];
+      cy = rel ? cy + args[1] : args[1];
+      sx = cx; sy = cy;
+      cur = [`M${cx} ${cy}`];
+      subs.push(cur);
+      return;
+    }
+    if (!cur) { cur = [`M${cx} ${cy}`]; subs.push(cur); }
+    cur.push(cmd + args.join(' '));
+    if (lc === 'z') { cx = sx; cy = sy; return; }
+    if (lc === 'h') { cx = rel ? cx + args[0] : args[0]; return; }
+    if (lc === 'v') { cy = rel ? cy + args[0] : args[0]; return; }
+    const n = args.length;
+    cx = rel ? cx + args[n - 2] : args[n - 2];
+    cy = rel ? cy + args[n - 1] : args[n - 1];
+  });
+  return subs.map(p => p.join(''));
+}
+// 도형의 "떨어진 땅" 목록 [d, ...] (큰 것부터) — 한 덩어리뿐이면 null
+function shapePieces(s) {
+  if (!s || s.tag !== 'path' || !s.el.isConnected) return null;
+  const d = s.el.getAttribute('d') || '';
+  if (s._piecesFor === d) return s._pieces;
+  s._piecesFor = d;
+  s._pieces = null;
+  const subs = splitSubpaths(d);
+  if (!subs || subs.length < 2) return null;
+  // 직선(M · L · Z 절대 좌표)만으로 된 경로(픽셀 지도 추적 결과 등)는 좌표로 바로 잰다 — 도형이 수천 개여도 빠르게.
+  // 그 밖의 경로는 같은 부모 안에 임시로 그려 크기를 잰다 (같은 좌표계)
+  const flat = /^[\sMLZ0-9.,eE+-]*$/.test(d);
+  const polys = flat ? subs.map(sd => { const n = (sd.match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || []).map(Number); const pts = []; for (let k = 0; k + 1 < n.length; k += 2) pts.push([n[k], n[k + 1]]); return pts; }) : null;
+  const parent = s.el.parentNode;
+  const els = flat ? [] : subs.map(sd => {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', sd);
+    p.setAttribute('visibility', 'hidden');
+    parent.appendChild(p);
+    return p;
+  });
+  const info = subs.map((sd, idx) => {
+    let bb = { x: 0, y: 0, width: 0, height: 0 }, start = null;
+    if (flat) {
+      const pts = polys[idx];
+      if (pts.length) {
+        const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+        const mx = Math.min(...xs), my = Math.min(...ys);
+        bb = { x: mx, y: my, width: Math.max(...xs) - mx, height: Math.max(...ys) - my };
+        start = { x: pts[0][0], y: pts[0][1] };
+      }
+    } else {
+      try { bb = els[idx].getBBox(); } catch (e) {}
+      try { const pt = els[idx].getPointAtLength(0); start = { x: pt.x, y: pt.y }; } catch (e) {}
+    }
+    return { idx, bb, area: bb.width * bb.height, start };
+  });
+  // 점이 다각형 안에 있는지 (짝홀 규칙 — 직선 경로용)
+  const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const up = info.map((a, k) => k);
+  const find = k => { while (up[k] !== k) { up[k] = up[up[k]]; k = up[k]; } return k; };
+  const join = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) up[ra] = rb; };
+  const contains = (o, a) => a.bb.x >= o.bb.x && a.bb.y >= o.bb.y && a.bb.x + a.bb.width <= o.bb.x + o.bb.width && a.bb.y + a.bb.height <= o.bb.y + o.bb.height;
+  // 구멍: 시작점이 더 큰 다른 조각 안(채움 영역)에 있으면 그 조각에 딸린 것
+  info.forEach(a => {
+    if (!a.start) return;
+    const svgEl = s.el.ownerSVGElement;
+    for (const b of info) {
+      if (b === a || b.area <= a.area || !contains(b, a)) continue;
+      let inside = false;
+      if (flat) inside = inPoly(polys[b.idx], a.start.x + 0.01, a.start.y + 0.01); // 꼭짓점이 경계 위에 걸치지 않게 살짝 안쪽
+      else try { const pt = svgEl.createSVGPoint(); pt.x = a.start.x; pt.y = a.start.y; inside = els[b.idx].isPointInFill(pt); } catch (e) {}
+      if (inside) { join(a.idx, b.idx); break; }
+    }
+  });
+  // 가까운 작은 땅(본토 옆 작은 섬 등)은 옆 땅과 한 덩어리로 — 도형 전체 크기의 3% 안쪽으로 붙어 있으면.
+  // 큰 땅끼리는 붙이지 않는다: 큰 땅 두 곳은 테두리 상자(가로 · 세로 범위)가 겹치기만 해도 붙어 버려서
+  // 실제로는 떨어진 두 주(예: 위아래로 어긋난 두 지역)가 한 덩어리로 잡혔다
+  const x0 = Math.min(...info.map(a => a.bb.x)), y0 = Math.min(...info.map(a => a.bb.y));
+  const x1 = Math.max(...info.map(a => a.bb.x + a.bb.width)), y1 = Math.max(...info.map(a => a.bb.y + a.bb.height));
+  const gap = Math.max(x1 - x0, y1 - y0) * 0.03;
+  const biggest = Math.max(...info.map(a => a.area));
+  const small = a => a.area < biggest * 0.05;
+  info.forEach(a => info.forEach(b => {
+    if (b.idx <= a.idx) return;
+    if (!small(a) && !small(b) && Math.min(a.area, b.area) >= Math.max(a.area, b.area) * 0.05) return;
+    if (a.bb.x - gap <= b.bb.x + b.bb.width && b.bb.x - gap <= a.bb.x + a.bb.width
+      && a.bb.y - gap <= b.bb.y + b.bb.height && b.bb.y - gap <= a.bb.y + a.bb.height) join(a.idx, b.idx);
+  }));
+  els.forEach(el => el.remove());
+  const groups = new Map();
+  info.forEach(a => { const r = find(a.idx); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(a.idx); });
+  if (groups.size < 2) return null;
+  s._pieces = [...groups.values()]
+    .map(idxs => ({ d: idxs.sort((x, y) => x - y).map(k => subs[k]).join(''), area: idxs.reduce((t, k) => t + info[k].area, 0) }))
+    .sort((a, b) => b.area - a.area)
+    .map(p => p.d);
+  return s._pieces;
+}
+function newShapeEntry(el, base, name) {
+  const safe = sanitizeId(name, base.defaultId);
+  return { el, tag: el.tagName.toLowerCase(), kind: base.kind, id: safe, defaultId: safe, rawName: name, selected: false, origId: name, abbr: '', seats: base.seats ?? 1, pop: '' };
+}
+// 도형 하나를 떨어진 땅마다 따로 — 가장 큰 땅은 원래 이름, 나머지는 "이름_2", "이름_3" …
+function splitShape(s) {
+  const parts = shapePieces(s);
+  if (!parts) return;
+  const at = shapes.indexOf(s);
+  const baseName = s.rawName || s.id;
+  const used = new Set(shapes.map(x => x.rawName));
+  const added = [];
+  s.el.setAttribute('d', parts[0]);
+  let anchor = s.el;
+  parts.slice(1).forEach((d, i) => {
+    const el = s.el.cloneNode(false);
+    el.removeAttribute('id');
+    el.classList.remove('mm-hl', 'mm-sel');
+    el.setAttribute('d', d);
+    anchor.after(el);
+    anchor = el;
+    let n = i + 2, name;
+    do { name = `${baseName}_${n++}`; } while (used.has(name));
+    used.add(name);
+    added.push(newShapeEntry(el, s, name));
+  });
+  s._piecesFor = null;
+  shapes.splice(at + 1, 0, ...added);
+  setSelected(s, false);
+  renderList();
+  attachHoverHandlers();
+  const row = elementsList.children[at];
+  if (row) row.scrollIntoView({ block: 'nearest' });
+}
+// 고른 도형들을 하나로 (같은 지역구인데 따로 그려진 땅 · 나눈 뒤 다시 묶을 땅) — 첫 번째 도형 이름을 쓴다
+function polyToPathD(el) {
+  const pts = (el.getAttribute('points') || '').trim();
+  if (!pts) return '';
+  return 'M' + pts + (el.tagName.toLowerCase() === 'polygon' ? 'Z' : '');
+}
+function mergeSelected() {
+  const list = getSelectedShapes();
+  if (list.length < 2) return alert(i18n('map.page.19'));
+  if (list.some(x => !['path', 'polygon'].includes(x.tag))) return alert(i18n('map.page.20'));
+  const frame = x => {
+    const chain = [];
+    for (let node = x.el; node && node.tagName && node.tagName.toLowerCase() !== 'svg'; node = node.parentElement) {
+      const t = node.getAttribute && node.getAttribute('transform');
+      if (t && t.trim()) chain.unshift(t.trim());
+    }
+    return chain.join(' ');
+  };
+  const f0 = frame(list[0]);
+  if (list.some(x => frame(x) !== f0)) return alert(i18n('map.page.21'));
+  beforeEdit();
+  const first = list[0];
+  // 각 도형의 경로를 하위 경로마다 절대 좌표(M)로 시작하게 바꿔 이어 붙인다 — 그냥 이으면 소문자 m(상대 이동)으로
+  // 시작하는 경로가 앞 경로의 끝점을 기준으로 옮겨져 엉뚱한 곳에 가 붙었다 (경로 맨 앞의 m만 절대 좌표로 읽히기 때문)
+  const absD = d => (splitSubpaths(d) || [d]).join('');
+  const d = list.map(x => absD(x.tag === 'path' ? (x.el.getAttribute('d') || '') : polyToPathD(x.el))).join('');
+  let target = first.el;
+  if (first.tag !== 'path') {
+    target = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    Array.from(first.el.attributes).forEach(a => { if (a.name !== 'points') target.setAttribute(a.name, a.value); });
+    first.el.replaceWith(target);
+    first.el = target;
+    first.tag = 'path';
+  }
+  target.setAttribute('d', d);
+  list.slice(1).forEach(x => x.el.remove());
+  shapes = shapes.filter(x => !list.slice(1).includes(x));
+  first._piecesFor = null;
+  shapes.forEach(x => setSelected(x, false));
+  renderList();
+  attachHoverHandlers();
+}
+
+// 고른 도형을 지도에서 뺀다 (경계선 · 장식 · 바다처럼 지역구가 아닌 것)
+function deleteSelected() {
+  const list = getSelectedShapes();
+  if (!list.length) return;
+  beforeEdit();
+  list.forEach(s => s.el.remove());
+  shapes = shapes.filter(s => !s.selected);
+  renderList();
+}
+function splitSelected() {
+  const list = getSelectedShapes().filter(shapePieces);
+  if (!list.length) return;
+  beforeEdit();
+  list.forEach(s => splitShape(s));
+}
+
+/* Export logic: create a .jsx text with React components */
+function toJSXName(name) {
+  // CamelCase
+  return name.replace(/^[^A-Za-z]+/, '').split(/[_\- ]+/).map((p,i)=> i? (p.charAt(0).toUpperCase()+p.slice(1)) : (p.charAt(0).toUpperCase()+p.slice(1))).join('') || 'Path';
+}
+function escapeAttr(s) {
+  // escape backticks and closing braces used in template; we'll wrap strings in double quotes
+  if (!s) return '';
+  return s.replace(/"/g, '&quot;').replace(/`/g,'\\`');
+}
+
+// 내보낼 파일 이름 — 앱 바의 "파일 이름" 칸 (비우면 map), 파일 이름에 못 쓰는 글자는 _로
+function exportBaseName() {
+  const v = (document.getElementById('exportName')?.value || '').trim().replace(/\.(jsx|svg|hemimap)$/i, '').replace(/[\\/:*?"<>|]+/g, '_');
+  return v || 'map';
+}
+function download(filename, text) {
+  const a = document.createElement('a');
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(()=> URL.revokeObjectURL(a.href), 5000);
+}
+
+function generateComponentText(items, includeSvgWrapper = true) {
+  const rootSvg = svgDoc ? svgDoc.querySelector('svg') : null;
+  const viewBox = rootSvg ? (rootSvg.getAttribute('viewBox') || `0 0 ${rootSvg.getAttribute('width')||100} ${rootSvg.getAttribute('height')||100}`) : '0 0 100 100';
+  let out = `import React from 'react';\n\n// Auto-generated by SVG Splitter\n// VIEWBOX: ${viewBox}\n\n`;
+
+  // 한글 등 라틴 문자가 아닌 이름은 toJSXName()이 빈 문자열로 지워버려 여러 도형이 전부
+  // 같은 컴포넌트 이름(예: 'Path')으로 겹치는 문제가 있었음 — 겹치면 번호를 붙여 구분
+  const usedNames = new Set();
+  const names = items.map((it, idx) => {
+    let n = toJSXName(it.id) || `Shape${idx+1}`;
+    while (usedNames.has(n)) n = `${n}_${idx+1}`;
+    usedNames.add(n);
+    return n;
+  });
+
+  items.forEach((it, idx) => {
+    const name = names[idx];
+    const tag = it.tag;
+    let attrText = '';
+    // pick attributes to include
+    const attrs = it.el.attributes;
+    const keep = [];
+    for (let j=0;j<attrs.length;j++) {
+      const a = attrs[j];
+      const aname = a.name;
+      if (aname === 'd' || aname === 'points' || aname === 'cx' || aname === 'cy' || aname === 'r' ||
+          aname==='x' || aname==='y' || aname==='width' || aname==='height' || aname==='rx' || aname==='ry' || aname==='fill' || aname==='stroke' || aname==='transform') {
+        keep.push([aname, a.value]);
+      }
+    }
+    // 바깥 그룹(<g transform=...>)의 변환도 함께 — 도형 자기 transform만 담으면 그룹에 걸린 뒤집기 · 회전 · 이동이
+    // 빠져서 게임에 올렸을 때 지도가 뒤집히거나 돌아가 보였음. SVG transform 목록은 바깥 → 안쪽 순서로 이어 붙이면 된다
+    const chain = [];
+    for (let node = it.el.parentElement; node && node.tagName && node.tagName.toLowerCase() !== 'svg'; node = node.parentElement) {
+      const t = node.getAttribute && node.getAttribute('transform');
+      if (t && t.trim()) chain.unshift(t.trim());
+    }
+    const ownIdx = keep.findIndex(([k]) => k === 'transform');
+    if (chain.length) {
+      if (ownIdx >= 0) keep[ownIdx][1] = chain.join(' ') + ' ' + keep[ownIdx][1];
+      else keep.push(['transform', chain.join(' ')]);
+    }
+    // build attribute string, but use placeholders for fill/stroke so props override
+    keep.forEach(([k,v])=>{
+      if (k==='fill') return;
+      if (k==='stroke') return;
+      if (k==='d' || k==='points') {
+        attrText += ` ${k}="${escapeAttr(v)}"`;
+      } else {
+        attrText += ` ${k}="${v}"`;
+      }
+    });
+    // data-key: 컴포넌트 이름은 JS 식별자라야 해서 한글 등은 못 담지만, 실제 지역구 이름(한글 포함)은
+    // 이 속성에 원문 그대로 보존해 가져오는 쪽에서 표시 이름으로 쓸 수 있게 함
+    const rawKey = it.rawName || it.id || name;
+    attrText += ` data-key="${escapeAttr(rawKey)}"`;
+    // component template
+    out += `export const ${name} = ({ fill = 'currentColor', stroke = 'none', onClick, className, style }) => (\n  <${tag} ${attrText} fill={fill} stroke={stroke} onClick={onClick} className={"{className}"} style={"{style}"} />\n);\n\n`;
+  });
+  // default export map
+  out += `const COMPONENTS = {\n`;
+  items.forEach((it, idx) => {
+    out += `  '${names[idx]}': ${names[idx]},\n`;
+  });
+  out += `};\n\nexport default COMPONENTS;\n`;
+  // note: above we inserted placeholders for className/style strings because building correct JSX with string templates in-browser is messy;
+  // We'll post-process replace the placeholder "{className}" -> {className} and "{style}" -> {style}
+  out = out.replace(/className="\{className\}"/g, 'className={className}');
+  out = out.replace(/style="\{style\}"/g, 'style={style}');
+  return out;
+}
+
+// ===== 지역구 프리셋 (.hemimap) — 게임의 저장 창 "지역구만 내보내기"와 같은 형식 (js/main.js districtPresetData) =====
+// 지도 모양 · 이름 · 약칭 · 하원(공용 지도) 의석 수 · 인구를 담는다. .hemimap을 열어 고친 경우엔 그 파일의 상원 · 삼원 의석 · 따로 쓰는 원의 지도 ·
+// 권역을 그대로 이어 담는다 (지도에서 사라진 지역구는 뺌). 정당 · 성향 · 선거 결과는 원래부터 담지 않는다
+let loadedPreset = null;
+const PRESET_FORMAT = 'hemicycle-districts';
+const SHAPE_ATTRS = ['d', 'points', 'cx', 'cy', 'r', 'x', 'y', 'width', 'height', 'rx', 'ry', 'transform', 'fill-rule'];
+const svgEsc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+async function openPresetFile(f,request) {
+  let obj;
+  try { obj = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await readFileAsText(f)); } catch (e) { obj = null; }
+  if(request!=null&&request!==fileRevision)return;
+  const map = obj && obj.format === PRESET_FORMAT && obj.district && obj.district.svgMap;
+  if (!map || !Array.isArray(map.shapes) || !map.shapes.length) return alert(i18n('map.page.22'));
+  const d = obj.district;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${svgEsc(map.viewBox || '0 0 100 100')}">`
+    + map.shapes.map(sh => `<${sh.tag || 'path'} id="${svgEsc(sh.key)}" ${Object.entries(sh.attrs || {}).filter(([k]) => SHAPE_ATTRS.includes(k)).map(([k, v]) => `${k}="${svgEsc(v)}"`).join(' ')} fill="#3a4a5c" stroke="#0a0c11" stroke-width="0.5" vector-effect="non-scaling-stroke"/>`).join('')
+    + '</svg>';
+  const ids = document.getElementById('toggleIds'); if (ids) ids.checked = true;
+  loadSvgText(svg);
+  loadedPreset = obj;
+  // 도형 순서 = 파일의 도형 순서. 이름 · 약칭 · 의석 · 인구를 채운다 (지역구 키는 그대로 이어 씀)
+  shapes.forEach((s, i) => {
+    const key = map.shapes[i] && map.shapes[i].key; if (key == null) return;
+    s.key = key;
+    s.rawName = (d.names && d.names.house && d.names.house[key]) || key;
+    s.id = sanitizeId(s.rawName, s.defaultId);
+    s.abbr = (d.abbr && d.abbr[key]) || '';
+    const sc = d.seatCounts && d.seatCounts[key];
+    s.seats = sc ? (sc.house || 0) : 1;
+    const pop = d.population && d.population.house && d.population.house[key];
+    s.pop = Number.isFinite(pop) ? pop : '';
+  });
+  renderList();
+  attachHoverHandlers();
+}
+// 도형 하나 → 게임의 지도 도형 { key, tag, attrs } (바깥 그룹의 transform까지 — .jsx 내보내기와 같은 규칙)
+function presetShape(s, key) {
+  const attrs = {};
+  SHAPE_ATTRS.forEach(k => { const v = s.el.getAttribute(k); if (v != null && v !== '') attrs[k] = v; });
+  const chain = [];
+  for (let node = s.el.parentElement; node && node.tagName && node.tagName.toLowerCase() !== 'svg'; node = node.parentElement) {
+    const t = node.getAttribute && node.getAttribute('transform');
+    if (t && t.trim()) chain.unshift(t.trim());
+  }
+  if (chain.length) attrs.transform = chain.join(' ') + (attrs.transform ? ' ' + attrs.transform : '');
+  return { key, tag: s.tag, attrs };
+}
+// 게임의 네온 테두리 방식(테마 색 비례 · 1.6.9)을 불러온 .hemimap에서 그대로 이어 줌
+function strokeModeFields(m) {
+  const out = {};
+  if (m && m.strokeMode === 'theme' && m.strokeRel) { out.strokeMode = 'theme'; out.strokeRel = m.strokeRel; }
+  if (m && m.abbrStrokeMode === 'theme' && m.abbrStrokeRel) { out.abbrStrokeMode = 'theme'; out.abbrStrokeRel = m.abbrStrokeRel; }
+  return out;
+}
+function buildPresetData() {
+  const rootSvg = svgDoc ? svgDoc.querySelector('svg') : null;
+  const viewBox = rootSvg ? (rootSvg.getAttribute('viewBox') || `0 0 ${rootSvg.getAttribute('width') || 100} ${rootSvg.getAttribute('height') || 100}`) : '0 0 100 100';
+  const prev = loadedPreset && loadedPreset.district ? loadedPreset.district : null;
+  const used = new Set(), list = [];
+  shapes.forEach((s, i) => {
+    let key = String(s.key || s.rawName || s.id || i18n('map.page.23', { v: i + 1 }));
+    while (used.has(key)) key = `${key}_${i + 1}`; // 게임처럼 겹치면 번호를 붙임
+    used.add(key);
+    list.push({ s, key });
+  });
+  const three = () => ({ house: {}, senate: {}, third: {} });
+  const grid = three(), names = three(), population = three(), seatCounts = {}, abbr = {};
+  list.forEach(({ s, key }) => {
+    const name = String(s.rawName || key);
+    const old = prev && prev.seatCounts && prev.seatCounts[key];
+    const sc = { house: Math.max(0, s.seats | 0), senate: old ? (old.senate || 0) : 0, third: old ? (old.third || 0) : 0 };
+    seatCounts[key] = sc;
+    ['house', 'senate', 'third'].forEach(ch => {
+      if (sc[ch] > 0) grid[ch][key] = true;
+      names[ch][key] = ch === 'house' ? name : ((prev && prev.names && prev.names[ch] && prev.names[ch][key]) || name);
+      if (ch !== 'house' && prev && prev.population && prev.population[ch] && Number.isFinite(prev.population[ch][key])) population[ch][key] = prev.population[ch][key];
+    });
+    if (s.pop !== '' && Number.isFinite(+s.pop)) population.house[key] = +s.pop;
+    if (s.abbr) abbr[key] = s.abbr;
+  });
+  // 따로 쓰는 원의 지도("@원/" 키)는 .hemimap을 열었을 때 그대로 이어 담는다
+  if (prev && prev.seatCounts) Object.keys(prev.seatCounts).filter(k => k.startsWith('@')).forEach(k => {
+    seatCounts[k] = prev.seatCounts[k];
+    ['house', 'senate', 'third'].forEach(ch => {
+      if (prev.grid && prev.grid[ch] && prev.grid[ch][k]) grid[ch][k] = true;
+      if (prev.names && prev.names[ch] && prev.names[ch][k] != null) names[ch][k] = prev.names[ch][k];
+      if (prev.population && prev.population[ch] && Number.isFinite(prev.population[ch][k])) population[ch][k] = prev.population[ch][k];
+    });
+    if (prev.abbr && prev.abbr[k]) abbr[k] = prev.abbr[k];
+  });
+  const order = { house: [], senate: [], third: [] };
+  ['house', 'senate', 'third'].forEach(ch => {
+    const keep = (prev && prev.order && Array.isArray(prev.order[ch]) ? prev.order[ch] : []).filter(k => grid[ch][k]);
+    Object.keys(grid[ch]).forEach(k => { if (!keep.includes(k)) keep.push(k); });
+    order[ch] = keep;
+  });
+  const keys = new Set(Object.keys(seatCounts));
+  const regionsSrc = loadedPreset && loadedPreset.regions;
+  const regionMap = { house: {}, senate: {}, third: {} };
+  if (regionsSrc && regionsSrc.districtRegionMap) ['house', 'senate', 'third'].forEach(ch => {
+    Object.entries(regionsSrc.districtRegionMap[ch] || {}).forEach(([k, v]) => { if (keys.has(k)) regionMap[ch][k] = v; });
+  });
+  return {
+    format: PRESET_FORMAT, version: 1,
+    ...(loadedPreset?.worldMap?{worldMap:HemiWorldMapData.extension(loadedPreset.worldMap,keys)}:{}),
+    // 경제권(세계 › 경제권)도 지도 파일에 들어 있었으면 그대로 — 지금 지도에 남아 있는 구역의 배정만
+    ...(loadedPreset?.economicRegions&&HemiWorldMapData.economic(loadedPreset.economicRegions,keys).zones.length?{economicRegions:HemiWorldMapData.economic(loadedPreset.economicRegions,keys)}:{}),
+    meta: { name: (loadedPreset && loadedPreset.meta && loadedPreset.meta.name) || exportBaseName(), exportedAt: new Date().toISOString(), dataLang: (loadedPreset && loadedPreset.meta && loadedPreset.meta.dataLang) || null, madeWith: 'map-maker' },
+    district: {
+      mapMode: 'svg', view: { zoom: 1, panX: 0, panY: 0 }, grid, names, abbr, population, order, seatCounts,
+      svgMap: { viewBox, strokeColor: (prev && prev.svgMap && prev.svgMap.strokeColor) || '#00ffff', abbrStrokeColor: (prev && prev.svgMap && prev.svgMap.abbrStrokeColor) || null, ...strokeModeFields(prev && prev.svgMap), shapes: list.map(({ s, key }) => presetShape(s, key)) },
+      svgSplit: { senate: !!(prev && prev.svgSplit && prev.svgSplit.senate), third: !!(prev && prev.svgSplit && prev.svgSplit.third) },
+      svgMaps: { senate: (prev && prev.svgMaps && prev.svgMaps.senate) || null, third: (prev && prev.svgMaps && prev.svgMaps.third) || null },
+    },
+    regions: { regions: (regionsSrc && regionsSrc.regions) || { house: [], senate: [], third: [] }, districtRegionMap: regionMap },
+  };
+}
+async function exportPreset() {
+  if (!shapes.length) return alert(i18n('map.page.24'));
+  const data = buildPresetData();
+  let blob;
+  try { blob = window.HemiFile ? await window.HemiFile.encode(data) : null; } catch (e) { blob = null; }
+  if (!blob) blob = new Blob([JSON.stringify(data)], { type: 'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = exportBaseName() + '.hemimap';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+function getSelectedShapes() {
+  return shapes.filter(s => s.selected);
+}
+
+function downloadComponents(list, singleFile = true) {
+  if (!list || list.length === 0) {
+    alert(shapes.length ? i18n('map.page.25') : i18n('map.page.24'));
+    return;
+  }
+  const jsx = generateComponentText(list, document.getElementById('wrapSvg').checked);
+  download(exportBaseName() + '.jsx', jsx);
+}
+
+// "id/label 우선 사용"을 바꾸면 열린 파일을 다시 분석해 이름 규칙을 바로 반영
+document.getElementById('toggleIds').addEventListener('change', () => { if (lastSVGText) { beforeEdit(); loadSvgText(lastSVGText); } });
+// 내보내기 칸: ".jsx 전체"는 모든 지역구, ".jsx 고른 것"은 목록에서 고른 지역구만
+btnExportSelected.addEventListener('click', ()=> downloadComponents(getSelectedShapes(), true));
+btnExportAll.addEventListener('click', ()=> downloadComponents(shapes, true));
+document.getElementById('btnExportPreset').addEventListener('click', exportPreset);
+document.getElementById('toggleInfo').addEventListener('change', e => document.body.classList.toggle('mm-noinfo', !e.target.checked));
+btnSelectAll.addEventListener('change', ()=> { const on = btnSelectAll.checked; visibleShapes().forEach(s => setSelected(s, on)); }); // 찾기 · 거르기로 보이는 것만
+btnDeselectAll.addEventListener('click', ()=> shapes.forEach(s => setSelected(s, false)));
+document.getElementById('btnResetView').addEventListener('click', resetView);
+document.getElementById('btnMergeSelected').addEventListener('click', mergeSelected);
+document.getElementById('btnSplitSelected').addEventListener('click', splitSelected);
+document.getElementById('btnDeleteSelected').addEventListener('click', deleteSelected);
+document.getElementById('btnZoomIn').addEventListener('click', () => zoomBy(1.3));
+document.getElementById('btnZoomOut').addEventListener('click', () => zoomBy(1 / 1.3));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!closePops() && !e.target.closest('input,select,textarea')) shapes.forEach(s => s.selected && setSelected(s, false)); return; }
+  if (e.target.closest('input:not([type="checkbox"]),select,textarea') || document.querySelector('.hemi-dialog-overlay')) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); }
+});
+// 눌러서 여는 칸 (내보내기 · 더 보기) — 바깥을 누르거나 Esc로 닫는다
+const POPS = [['btnExportMenu', 'exportPop'], ['btnMoreMenu', 'morePop']];
+function closePops(except) { let any = false; POPS.forEach(([b, p]) => { const pop = document.getElementById(p); if (p !== except && !pop.hidden) { pop.hidden = true; document.getElementById(b).setAttribute('aria-expanded', 'false'); any = true; } }); return any; }
+POPS.forEach(([b, p]) => document.getElementById(b).addEventListener('click', () => { const pop = document.getElementById(p), open = pop.hidden; closePops(); pop.hidden = !open; document.getElementById(b).setAttribute('aria-expanded', String(open)); }));
+document.addEventListener('mousedown', e => { if (!e.target.closest('.mm-menu-wrap')) closePops(); });
+// 파일을 화면에 끌어다 놓아 열기
+(function () {
+  let depth = 0;
+  const hasFile = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  const over = on => document.body.classList.toggle('mm-dragover', on);
+  addEventListener('dragenter', e => { if (hasFile(e)) { depth++; over(true); } });
+  addEventListener('dragleave', e => { if (hasFile(e) && --depth <= 0) { depth = 0; over(false); } });
+  addEventListener('dragover', e => { if (hasFile(e)) e.preventDefault(); });
+  addEventListener('drop', e => {
+    if (!hasFile(e)) return;
+    e.preventDefault(); depth = 0; over(false);
+    const f = e.dataTransfer.files[0];
+    if (!f) return;
+    const dt = new DataTransfer(); dt.items.add(f); fileInput.files = dt.files;
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+})();
+btnDownloadSVG.addEventListener('click', ()=> {
+  // 나누기 · 합치기 · 이름 고치기를 반영한 지금 지도를 SVG로 (화면 확대 상태와 강조 표시는 빼고)
+  if (!lastSVGText || !view) return alert(i18n('map.page.26'));
+  const out = view.svg.cloneNode(true);
+  const b = view.base;
+  out.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`);
+  out.style.removeProperty('width'); out.style.removeProperty('height');
+  if (!out.getAttribute('style')) out.removeAttribute('style');
+  const live = Array.from(view.svg.querySelectorAll('path,polygon,polyline,rect,circle,ellipse'));
+  const copies = Array.from(out.querySelectorAll('path,polygon,polyline,rect,circle,ellipse'));
+  copies.forEach((el, i) => {
+    el.classList.remove('mm-hl', 'mm-sel');
+    if (!el.getAttribute('class')) el.removeAttribute('class');
+    el.style.removeProperty('cursor');
+    if (!el.getAttribute('style')) el.removeAttribute('style');
+    const s = shapes.find(x => x.el === live[i]);
+    if (s && s.rawName) el.setAttribute('id', s.rawName);
+  });
+  download(exportBaseName() + '.svg', new XMLSerializer().serializeToString(out));
+});
+btnClear.addEventListener('click', ()=> {
+  closePops();
+  fileRevision++;cancelTrace();
+  fileInput.value = ''; openedFile = null;
+  fileNameDisplay.textContent = i18n('sim.contentTerritory.21');
+  traceFile = null; traceBar.hidden = true;
+  svgContainer.innerHTML = '';
+  shapes = [];
+  svgDoc = null;
+  view = null;
+  lastSVGText = '';
+  loadedPreset = null;
+  document.getElementById('listSearch').value = ''; document.getElementById('zoomNum').textContent = '100%';
+  renderList();
+  window.dispatchEvent(new Event('mapmakerreset'));
+});
+renderList();
+
+</script>
+<script src="js/map-projects.js"></script>
+</body>
+</html>

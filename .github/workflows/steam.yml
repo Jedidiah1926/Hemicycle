@@ -1,0 +1,107 @@
+# Steam 판 빌드 — Steam(SteamPipe)에 올릴 Windows 앱 폴더를 만든다 (GitHub Release는 만들지 않음)
+# Actions 탭 › "Steam build (Windows)" › Run workflow에서 버전을 넣고 실행 → 실행 결과 화면 아래 Artifacts의
+# "Hemicycle-steam-win64-<버전>"을 받아 압축을 풀고, 그 폴더를 SteamPipe(ContentBuilder)로 올린다.
+#
+# GitHub 릴리스 판과 다른 점 (electron/steam.json의 appId를 채움)
+#   - GitHub 자동 업데이트를 확인하지 않음 — Steam이 업데이트 (electron/updater.js)
+#   - Steam 창작마당 · 오버레이를 씀 (steamworks.js를 함께 넣음, electron/mods.js)
+#   - 설치 프로그램 없이 실행 파일 폴더(Hemicycle.exe)만 — Steam이 설치를 맡는다
+name: Steam build (Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '앱 버전 (예: 1.7.1-obt.7 — 앞의 v 없이)'
+        required: true
+        default: '1.7.8'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # Steam 연동 (창작마당 · 오버레이) — Steam 판에만 넣는다. 빌드에 들어가려면 dependencies에 있어야 해서
+      # 이 실행 안에서만 package.json에 더한다 (저장소의 package.json은 그대로)
+      - run: npm install --save steamworks.js@0.4.0
+
+      - name: Set app version
+        shell: bash
+        run: npm version "${{ inputs.version }}" --no-git-tag-version --allow-same-version
+
+      # Steam 판 표시 — steam.json의 steamAppId(본편 App ID)를 appId에
+      - name: Mark as Steam build
+        shell: bash
+        run: |
+          node -e "
+            const fs = require('fs'), p = 'electron/steam.json';
+            const s = JSON.parse(fs.readFileSync(p, 'utf8'));
+            if (!s.steamAppId) { console.error('electron/steam.json에 steamAppId가 없습니다'); process.exit(1); }
+            s.appId = s.steamAppId;
+            fs.writeFileSync(p, JSON.stringify(s, null, 2));
+            console.log('Steam App ID', s.appId);
+          "
+
+      - name: Build app folder
+        run: npx electron-builder --win dir --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      # 빌드에 Steam 판 설정과 steamworks.js가 들어갔는지 확인
+      - name: Check build
+        shell: bash
+        run: |
+          test -f dist/win-unpacked/Hemicycle.exe
+          ls dist/win-unpacked/resources/app.asar.unpacked/node_modules/steamworks.js/dist/win64/
+          test -f dist/win-unpacked/resources/app.asar.unpacked/node_modules/steamworks.js/dist/win64/steam_api64.dll
+          npx --yes @electron/asar extract-file dist/win-unpacked/resources/app.asar electron/steam.json
+          node -e "const s = JSON.parse(require('fs').readFileSync('steam.json','utf8')); if (!s.appId) { console.error('appId가 비어 있습니다'); process.exit(1); } console.log('steam.json appId', s.appId);"
+
+      # 용량 — 무엇이 얼마나 차지하는지 실행 기록에 남긴다
+      - name: Size report
+        shell: bash
+        run: |
+          du -sm dist/win-unpacked | cut -f1 | xargs -I{} echo "앱 폴더 {} MB"
+          ls dist/win-unpacked/locales
+          find dist/win-unpacked -type f -size +1M -printf '%s %P\n' | sort -nr | head -20 | awk '{printf "%7.1f MB  %s\n", $1/1048576, $2}'
+
+      # Steam이 켜져 있지 않은 컴퓨터에서도 앱이 켜지는지 — 20초 뒤에도 살아 있고 창이 떠 있어야 한다
+      - name: Launch check
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "dist/win-unpacked/Hemicycle.exe" | Out-Null
+          Start-Sleep -Seconds 20
+          $w = Get-Process Hemicycle -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle }
+          if (-not $w) { Write-Error "앱 창이 뜨지 않았습니다"; exit 1 }
+          Write-Host "창: $($w.MainWindowTitle)"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("$PWD/launch.png")
+          Get-Process Hemicycle | Stop-Process -Force
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-check
+          path: launch.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hemicycle-steam-win64-${{ inputs.version }}
+          path: dist/win-unpacked/
+          retention-days: 30

@@ -1,0 +1,256 @@
+/* ===== 튜토리얼(조작법 안내) — js/tutorial.js =====
+   기본은 네온 모양, 라이트/다크는 아래 [data-theme-family="modern"] 규칙이 덮어쓴다 */
+.tut-layer { position: fixed; inset: 0; z-index: 8000; }
+.tut-catcher { position: absolute; inset: 0; }
+.tut-spot {
+    position: fixed;
+    pointer-events: none;
+    border: 2px solid var(--tno-neon);
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, .62), 0 0 18px var(--tno-neon);
+    transition: left .2s ease, top .2s ease, width .2s ease, height .2s ease;
+}
+/* 개표처럼 지켜봐야 하는 단계: 화면을 어둡게 하지 않고 테두리만 */
+.tut-nodim .tut-spot { box-shadow: 0 0 18px var(--tno-neon); }
+.tut-nodim.tut-no-target .tut-spot { box-shadow: none; }
+.tut-no-target .tut-spot { left: 50% !important; top: 50% !important; width: 0 !important; height: 0 !important; border: none; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .62); }
+.tut-bubble {
+    position: fixed;
+    width: 340px;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    background: #0a0c10;
+    border: 1px solid var(--tno-neon);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--tno-neon) 35%, transparent);
+    color: var(--tno-text);
+    font-family: 'NeoDunggeunmo', 'VT323', monospace;
+    padding: 16px 18px 14px;
+    transition: left .2s ease, top .2s ease;
+}
+.tut-step { display: flex; justify-content: space-between; gap: 8px; color: var(--tno-gold); font-size: .8rem; letter-spacing: 1px; margin-bottom: 6px; }
+.tut-count { color: #777; white-space: nowrap; }
+.tut-progress { display: flex; gap: 4px; margin-bottom: 10px; }
+.tut-progress span { flex: 1; height: 3px; background: #2a2a2a; }
+.tut-progress span.past { background: color-mix(in srgb, var(--tno-neon) 45%, transparent); }
+.tut-progress span.now { background: var(--tno-neon); box-shadow: 0 0 4px var(--tno-neon); }
+.tut-title { color: var(--tno-neon); font-size: 1.15rem; text-shadow: 0 0 5px var(--tno-neon); margin-bottom: 8px; }
+.tut-text { color: #ccc; font-size: .95rem; line-height: 1.55; }
+/* 실습 단계: 비춘 곳(허용 영역)을 직접 누를 수 있게 가림막을 치운다 — 나머지 클릭은 tutorial.js가 막음 */
+.tut-layer.tut-is-task { pointer-events: none; }
+.tut-layer.tut-is-task .tut-catcher { display: none; }
+.tut-layer.tut-is-task .tut-bubble { pointer-events: auto; }
+.tut-task {
+    display: flex; align-items: flex-start; gap: 8px;
+    margin-top: 12px; padding: 8px 10px;
+    border: 1px dashed var(--tno-gold);
+    color: var(--tno-gold);
+    font-size: .88rem; line-height: 1.45;
+}
+.tut-task-icon { flex: 0 0 auto; animation: tut-blink 1.2s steps(2, start) infinite; }
+.tut-task.done { border-style: solid; border-color: var(--vote-yea); color: var(--vote-yea); background: color-mix(in srgb, var(--vote-yea) 8%, transparent); }
+.tut-task.done .tut-task-icon { animation: none; }
+@keyframes tut-blink { to { visibility: hidden; } }
+
+/* 목차 */
+.tut-menu { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; height: min(60vh, 520px); /* 폴더를 펼쳐도 창 크기는 그대로 */ overflow-y: auto; scrollbar-gutter: stable; margin-right: calc(-4px - var(--sb-size)); padding-right: 4px; }
+.tut-mode-menu .tut-bubble { width: 560px; }
+/* 전체 진행 막대 · 이어서 하기 · 기본/세부 탭 */
+.tut-menu-bar { height: 4px; background: #2a2a2a; flex: 0 0 auto; }
+.tut-menu-bar span { display: block; height: 100%; background: var(--tno-neon); box-shadow: 0 0 4px var(--tno-neon); }
+.tut-continue {
+    display: flex; align-items: center; gap: 10px; width: 100%; flex: 0 0 auto;
+    text-align: left; cursor: pointer; font-family: inherit;
+    background: color-mix(in srgb, var(--tno-neon) 12%, transparent); border: 1px solid var(--tno-neon); color: var(--tno-neon);
+    padding: 10px 12px;
+}
+.tut-continue-label { flex: 0 0 auto; font-size: .8rem; color: var(--tno-gold); }
+.tut-continue-title { flex: 1; min-width: 0; font-size: 1rem; }
+.tut-tabs { display: flex; gap: 6px; flex: 0 0 auto; }
+.tut-tab {
+    flex: 1; cursor: pointer; font-family: inherit; font-size: .95rem;
+    background: transparent; border: 1px solid var(--tno-border); color: #888; padding: 7px 8px;
+}
+.tut-tab.active { border-color: var(--tno-neon); color: var(--tno-neon); }
+.tut-tab-count { font-size: .75rem; opacity: .75; margin-left: 4px; }
+.tut-tab-sub { display: flex; justify-content: space-between; color: #666; font-size: .74rem; flex: 0 0 auto; }
+.tut-lesson-list { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.tut-list-detail { grid-template-columns: 1fr 1fr; }
+@media (max-width: 620px) { .tut-list-detail { grid-template-columns: 1fr; } }
+.tut-list-detail .tut-lesson-btn { align-items: flex-start; }
+/* 목차 묶음 머리: 기본 튜토리얼 / 세부 튜토리얼 */
+.tut-group-head { display: flex; flex-direction: column; gap: 1px; margin: 8px 0 2px; }
+.tut-group-head:first-child { margin-top: 0; }
+.tut-group-name { color: var(--tno-gold); font-size: .9rem; letter-spacing: 1px; }
+.tut-group-sub { color: #666; font-size: .74rem; }
+.tut-lesson-btn {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    text-align: left; cursor: pointer; font-family: inherit;
+    background: transparent; border: 1px solid var(--tno-border); color: #ccc;
+    padding: 9px 10px;
+}
+.tut-lesson-btn:hover, .tut-lesson-btn.next { border-color: var(--tno-neon); }
+/* 잠긴 과정 (다음 업데이트 미리보기 — 개발자 모드에서만 열림) */
+.tut-lesson-btn.tut-lesson-locked { cursor: not-allowed; opacity: .45; }
+.tut-lesson-btn.tut-lesson-locked:hover { border-color: var(--tno-border); }
+.tut-lesson-locked .tut-lesson-title { color: #888; }
+.tut-lesson-no { flex: 0 0 auto; color: var(--tno-gold); font-size: .85rem; }
+.tut-lesson-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tut-lesson-title { color: var(--tno-neon); font-size: 1rem; }
+.tut-lesson-sum { color: #777; font-size: .78rem; }
+.tut-lesson-mark { flex: 0 0 auto; color: #666; }
+.tut-lesson-btn.done .tut-lesson-mark { color: var(--vote-yea); }
+/* 심화 폴더 · 새 과정 표시 (메인 화면의 튜토리얼 창과 게임 안 목차가 함께 쓴다) */
+.tut-folders { display: flex; flex-direction: column; gap: 6px; }
+.tut-folder-head {
+    position: relative; display: flex; align-items: center; gap: 10px; width: 100%; flex: 0 0 auto;
+    text-align: left; cursor: pointer; font-family: inherit;
+    background: transparent; border: 1px solid var(--tno-border); color: #ccc; padding: 10px 12px;
+}
+.tut-folder-head:hover, .tut-folder.open > .tut-folder-head { border-color: var(--tno-neon); }
+.tut-folder-icon { flex: 0 0 auto; color: var(--tno-gold); }
+.tut-folder-count { flex: 0 0 auto; color: #888; font-size: .78rem; }
+.tut-folder-mark { flex: 0 0 auto; color: #888; transition: transform .15s; }
+.tut-folder.open .tut-folder-mark { transform: rotate(90deg); }
+.tut-folder > .tut-lesson-list, .tut-folder-body { margin: 6px 0 4px; padding-left: 12px; border-left: 2px solid var(--tno-border); }
+.tut-folder-body { display: flex; flex-direction: column; gap: 6px; }
+.save-select-col { min-width: 0; } .tut-folder { min-width: 0; }
+.tut-lesson-btn, .tut-card { position: relative; }
+/* 새로 나온 과정 — 오른쪽 위 빨간 네모(라이트 · 다크는 동그라미), 뜻은 목록 위의 설명(.tut-new-note)에 */
+.tut-new { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; background: #e5484d; pointer-events: none; }
+.tut-folder-head > .tut-new { top: 4px; right: 4px; width: 7px; height: 7px; } /* 낮은 폴더 줄에서 화살표에 닿지 않게 */
+.tut-new-note { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: .74rem; font-weight: 400; color: #888; white-space: nowrap; }
+.tut-new-note::before { content: ''; width: 8px; height: 8px; background: #e5484d; }
+/* 메인 화면의 튜토리얼 창 — 위 줄(진행률 · 이어서 하기), 낮은 카드 */
+.tut-hero { display: flex; align-items: center; gap: 20px; flex: 0 0 auto; padding: 12px 22px; border-bottom: 1px solid var(--tno-border); }
+.tut-hero[hidden] { display: none; }
+.tut-hero-main { flex: 1; min-width: 0; }
+.tut-hero-text { display: flex; align-items: center; flex-wrap: wrap; margin-bottom: 8px; color: var(--tno-text); font-size: .95rem; }
+.tut-hero-text b { font-weight: 600; }
+.tut-hero-go {
+    flex: 0 1 auto; max-width: 50%; display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; font-family: inherit; font-size: .95rem; text-align: left;
+    background: var(--tno-neon); border: 1px solid var(--tno-neon); color: #000;
+}
+.tut-hero-go:hover { filter: brightness(1.15); }
+.tut-hero-go-label { flex: 0 0 auto; font-size: .8rem; opacity: .75; }
+.tut-hero-go-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.tut-col-head { display: flex; align-items: baseline; gap: 8px; flex: 0 0 auto; margin-bottom: 10px; }
+.tut-col-head .save-select-col-title, .tut-col-head .settings-label { margin: 0; }
+.tut-col-head .settings-label { margin-left: auto; min-width: 0; text-align: right; }
+.tut-col-count { color: #888; font-size: .8rem; }
+#tutorialOverlay .save-select-modal { height: min(650px, 88vh); }
+#tutorialOverlay .save-select-col { padding: 14px 22px; }
+/* 스크롤바 자리는 늘 비워 두고 오른쪽 여백 쪽으로 낸다 — 폴더를 펼치고 접을 때 줄 폭이 변하지 않게 */
+#tutorialOverlay .save-select-list { gap: 6px; scrollbar-gutter: stable; margin-right: calc(-4px - var(--sb-size)); padding-right: 4px; }
+#tutorialOverlay .tut-card { padding: 7px 12px; gap: 1px; flex: 0 0 auto; }
+#tutorialOverlay .tut-card .save-select-item-name { font-size: .95rem; }
+#tutorialOverlay .tut-card .preset-card-desc { line-height: 1.35; }
+#tutorialOverlay .tut-card-next { border-color: var(--tno-neon); }
+#tutorialOverlay .tut-folder-head { padding: 11px 12px; }
+@media (max-width: 760px) {
+    .tut-hero { flex-direction: column; align-items: stretch; gap: 10px; }
+    .tut-hero-go { max-width: none; } .tut-hero-go-title { flex: 1; }
+    #tutorialOverlay .save-select-columns { display: block; } /* 두 단을 이어 붙이고 함께 스크롤 */
+    #tutorialOverlay .save-select-list { flex: 0 0 auto; overflow: visible; margin-right: 0; padding-right: 0; }
+    #tutorialOverlay .save-select-columns { scrollbar-gutter: stable; }
+}
+@media (prefers-reduced-motion: reduce) { .tut-folder-mark { transition: none; } }
+
+.tut-actions { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+.tut-spacer { flex: 1; }
+.tut-actions button {
+    font-family: inherit;
+    font-size: .9rem;
+    padding: 6px 12px;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--tno-border);
+    color: #aaa;
+}
+.tut-actions button:hover:not(:disabled) { border-color: var(--tno-neon); color: var(--tno-neon); }
+.tut-actions button:disabled { opacity: .35; cursor: default; }
+.tut-actions .tut-skip, .tut-actions .tut-toc { border-color: transparent; color: #666; padding-left: 0; padding-right: 6px; }
+.tut-actions .tut-next.tut-ready { box-shadow: 0 0 12px var(--tno-neon); }
+.tut-actions .tut-next { background: var(--tno-neon); border-color: var(--tno-neon); color: #000; }
+.tut-actions .tut-next:hover { background: #fff; color: #000; }
+
+/* ---- 라이트/다크 ---- */
+html[data-theme-family="modern"] .tut-spot {
+    border: none;
+    border-radius: var(--m-radius-lg, 14px);
+    box-shadow: 0 0 0 9999px rgba(9, 9, 11, .5), 0 0 0 2px var(--m-accent) !important;
+}
+html[data-theme-family="modern"] .tut-nodim .tut-spot { box-shadow: 0 0 0 2px var(--m-accent), var(--m-shadow-lg) !important; }
+html[data-theme-family="modern"] .tut-nodim.tut-no-target .tut-spot { box-shadow: none !important; }
+html[data-theme-family="modern"] .tut-no-target .tut-spot { box-shadow: 0 0 0 9999px rgba(9, 9, 11, .5) !important; }
+html[data-theme-family="modern"] .tut-bubble {
+    background: var(--m-surface);
+    border: 1px solid var(--m-border);
+    border-radius: var(--m-radius-lg, 16px);
+    box-shadow: var(--m-shadow-lg) !important;
+    color: var(--m-text);
+    padding: 18px 20px 16px;
+}
+html[data-theme-family="modern"] .tut-step { color: var(--m-text-3); font-size: 12px; font-weight: 600; }
+html[data-theme-family="modern"] .tut-count { color: var(--m-text-4); }
+html[data-theme-family="modern"] .tut-progress span { height: 4px; border-radius: 2px; background: var(--m-surface-3); box-shadow: none; }
+html[data-theme-family="modern"] .tut-progress span.past { background: var(--m-text-4); }
+html[data-theme-family="modern"] .tut-progress span.now { background: var(--m-accent); }
+html[data-theme-family="modern"] .tut-task { border: none; border-radius: var(--m-radius, 10px); background: color-mix(in srgb, var(--m-gold-fill) 12%, transparent); color: var(--m-gold); font-size: 13px; font-weight: 600; }
+html[data-theme-family="modern"] .tut-task.done { background: color-mix(in srgb, var(--m-success) 13%, transparent); color: var(--m-success); }
+html[data-theme-family="modern"] .tut-task-icon { animation: none; }
+html[data-theme-family="modern"] .tut-lesson-btn { border: none; border-radius: var(--m-radius-lg, 12px); background: var(--m-surface-2); color: var(--m-text); padding: 11px 12px; }
+html[data-theme-family="modern"] .tut-lesson-btn:hover { background: var(--m-surface-3); }
+html[data-theme-family="modern"] .tut-lesson-btn.next { box-shadow: inset 4px 0 0 var(--m-accent), inset 0 0 0 1px var(--m-accent); }
+html[data-theme-family="modern"] .tut-lesson-btn.tut-lesson-locked:hover { background: var(--m-surface-2); }
+html[data-theme-family="modern"] .tut-lesson-locked .tut-lesson-title { color: var(--m-text-3); }
+html[data-theme-family="modern"] .tut-lesson-no { color: var(--m-text-3); font-size: 12px; font-weight: 700; }
+html[data-theme-family="modern"] .tut-lesson-title { color: var(--m-text); font-size: 14px; font-weight: 700; }
+html[data-theme-family="modern"] .tut-lesson-sum { color: var(--m-text-3); font-size: 12px; }
+html[data-theme-family="modern"] .tut-lesson-mark { color: var(--m-text-4); }
+html[data-theme-family="modern"] .tut-lesson-btn.done .tut-lesson-mark { color: var(--m-success); }
+html[data-theme-family="modern"] .tut-folder-head { border: none; border-radius: var(--m-radius-lg, 12px); background: var(--m-surface-2); color: var(--m-text); }
+html[data-theme-family="modern"] .tut-folder-head:hover, html[data-theme-family="modern"] .tut-folder.open > .tut-folder-head { background: var(--m-surface-3); }
+html[data-theme-family="modern"] .tut-folder-icon { color: var(--m-accent); }
+html[data-theme-family="modern"] .tut-folder-count, html[data-theme-family="modern"] .tut-folder-mark { color: var(--m-text-3); }
+html[data-theme-family="modern"] .tut-folder > .tut-lesson-list, html[data-theme-family="modern"] .tut-folder-body { border-left-color: var(--m-border); }
+html[data-theme-family="modern"] .tut-new, html[data-theme-family="modern"] .tut-new-note::before { border-radius: 50%; background: var(--m-danger, #e5484d); }
+html[data-theme-family="modern"] .tut-new-note, html[data-theme-family="modern"] .tut-col-count { color: var(--m-text-3); font-size: 12px; }
+html[data-theme-family="modern"] .tut-hero { border-bottom-color: var(--m-border); }
+html[data-theme-family="modern"] .tut-hero-text { color: var(--m-text); font-size: 14px; }
+html[data-theme-family="modern"] .tut-hero-go { border: none; border-radius: var(--m-radius, 10px); background: var(--m-accent); color: var(--m-on-accent); font-size: 14px; }
+html[data-theme-family="modern"] #tutorialOverlay .tut-card-next { box-shadow: inset 4px 0 0 var(--m-accent), inset 0 0 0 1px var(--m-accent) !important; }
+html[data-theme-family="modern"] #tutorialOverlay .tut-card .save-select-item-name { font-size: 14px; font-weight: 600; }
+html[data-theme-family="modern"] #tutorialOverlay .tut-card .preset-card-desc { font-size: 12px; }
+html[data-theme-family="modern"] .tut-group-name { color: var(--m-text); font-size: 13px; font-weight: 800; letter-spacing: 0; }
+html[data-theme-family="modern"] .tut-group-sub { color: var(--m-text-3); font-size: 12px; }
+html[data-theme-family="modern"] .tut-title { color: var(--m-text); font-size: 17px; font-weight: 700; }
+html[data-theme-family="modern"] .tut-text { color: var(--m-text-2); font-size: 14px; }
+html[data-theme-family="modern"] .tut-actions button {
+    border: none;
+    border-radius: var(--m-radius, 9px);
+    background: var(--m-surface-2);
+    color: var(--m-text);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+}
+html[data-theme-family="modern"] .tut-actions button:hover:not(:disabled) { background: var(--m-surface-3); color: var(--m-text); }
+html[data-theme-family="modern"] .tut-actions .tut-skip,
+html[data-theme-family="modern"] .tut-actions .tut-toc { background: transparent; color: var(--m-text-3); padding-left: 0; padding-right: 6px; }
+html[data-theme-family="modern"] .tut-actions .tut-toc:hover:not(:disabled),
+html[data-theme-family="modern"] .tut-actions .tut-skip:hover:not(:disabled) { background: transparent; color: var(--m-text); }
+html[data-theme-family="modern"] .tut-actions .tut-next.tut-ready { box-shadow: var(--m-ring); }
+html[data-theme-family="modern"] .tut-actions .tut-next { background: var(--m-accent); color: var(--m-on-accent); }
+html[data-theme-family="modern"] .tut-actions .tut-next:hover { background: var(--m-accent); color: var(--m-on-accent); opacity: .86; }
+
+html[data-theme-family="modern"] .tut-menu-bar { height: 6px; border-radius: 3px; background: var(--m-surface-3); overflow: hidden; }
+html[data-theme-family="modern"] .tut-menu-bar span { background: var(--m-success); box-shadow: none; border-radius: 3px; }
+html[data-theme-family="modern"] .tut-continue { border: none; border-radius: var(--m-radius-lg, 12px); background: var(--m-accent); color: var(--m-on-accent); padding: 12px 14px; }
+html[data-theme-family="modern"] .tut-continue:hover { opacity: .9; }
+html[data-theme-family="modern"] .tut-continue-label { color: inherit; opacity: .7; font-size: 12px; font-weight: 600; }
+html[data-theme-family="modern"] .tut-continue-title { font-size: 14px; font-weight: 700; }
+html[data-theme-family="modern"] .tut-continue .tut-lesson-mark { color: inherit; }
+html[data-theme-family="modern"] .tut-tabs { gap: 4px; padding: 4px; border-radius: var(--m-radius-lg, 12px); background: var(--m-surface-2); }
+html[data-theme-family="modern"] .tut-tab { border: none; border-radius: var(--m-radius, 9px); color: var(--m-text-3); font-size: 13px; font-weight: 700; padding: 8px; }
+html[data-theme-family="modern"] .tut-tab:hover { color: var(--m-text); }
+html[data-theme-family="modern"] .tut-tab.active { background: var(--m-surface); color: var(--m-text); box-shadow: var(--m-shadow-sm); }
+html[data-theme-family="modern"] .tut-tab-sub { display: flex; justify-content: space-between; color: var(--m-text-3); font-size: 12px; }

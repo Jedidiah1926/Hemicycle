@@ -1,0 +1,5 @@
+{
+  "appId": null,
+  "steamAppId": 5767270,
+  "_comment": "appId는 Steam 판 빌드에서만 채운다 (.github/workflows/steam.yml이 steamAppId 값을 넣음) — 채우면 앱이 GitHub 업데이트를 확인하지 않고 Steam 창작마당 · 오버레이를 쓴다. GitHub 릴리스 판은 비워 둔다. steamAppId: Steamworks 본편 Hemicycle의 App ID (store.steampowered.com/app/5767270)"
+}

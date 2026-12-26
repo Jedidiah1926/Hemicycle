@@ -1,0 +1,2380 @@
+{
+ "at": "2026-11-14T03:12:41.657Z",
+ "stages": [
+  "S0",
+  "S1",
+  "S2",
+  "S3",
+  "S4",
+  "S5",
+  "S6"
+ ],
+ "presets": {
+  "builtin:tutorial": {
+   "S0": {
+    "open": 482,
+    "mb": 0.23,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 8.9,
+     "p95": 24.6,
+     "max": 24.6
+    },
+    "tab": {
+     "n": 20,
+     "median": 85.7,
+     "p95": 202.9,
+     "max": 202.9
+    },
+    "tabMax": {
+     "setup/party": 143,
+     "setup/settings": 63,
+     "law/vote": 108,
+     "vote/elecGeneral": 203,
+     "cabinet/cabinetmembers": 109,
+     "nation/people": 64,
+     "economy/overview": 171,
+     "world/ranking": 95,
+     "nation/decisions": 62,
+     "setup/members": 75
+    },
+    "save": {
+     "n": 4,
+     "median": 24.2,
+     "p95": 26.6,
+     "max": 26.6
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 11.5,
+     "p95": 13.1,
+     "max": 13.1
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 15.3,
+     "p95": 17.7,
+     "max": 17.7
+    },
+    "errors": []
+   },
+   "S1": {
+    "open": 407,
+    "mb": 0.23,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 7.6,
+     "p95": 17,
+     "max": 17
+    },
+    "tab": {
+     "n": 20,
+     "median": 38.8,
+     "p95": 137.4,
+     "max": 137.4
+    },
+    "tabMax": {
+     "setup/party": 94,
+     "setup/settings": 39,
+     "law/vote": 49,
+     "vote/elecGeneral": 102,
+     "cabinet/cabinetmembers": 41,
+     "nation/people": 28,
+     "economy/overview": 137,
+     "world/ranking": 53,
+     "nation/decisions": 28,
+     "setup/members": 38
+    },
+    "save": {
+     "n": 4,
+     "median": 9.9,
+     "p95": 10.1,
+     "max": 10.1
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 5.9,
+     "p95": 7.4,
+     "max": 7.4
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 3.3,
+     "p95": 4.6,
+     "max": 4.6
+    },
+    "errors": []
+   },
+   "S2": {
+    "open": 414,
+    "mb": 0.23,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 6.4,
+     "p95": 17.9,
+     "max": 17.9
+    },
+    "tab": {
+     "n": 20,
+     "median": 39,
+     "p95": 172.2,
+     "max": 172.2
+    },
+    "tabMax": {
+     "setup/party": 95,
+     "setup/settings": 45,
+     "law/vote": 44,
+     "vote/elecGeneral": 125,
+     "cabinet/cabinetmembers": 39,
+     "nation/people": 25,
+     "economy/overview": 172,
+     "world/ranking": 43,
+     "nation/decisions": 26,
+     "setup/members": 38
+    },
+    "save": {
+     "n": 4,
+     "median": 11.5,
+     "p95": 12.1,
+     "max": 12.1
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 5.7,
+     "p95": 10.2,
+     "max": 10.2
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 3.7,
+     "p95": 4.1,
+     "max": 4.1
+    },
+    "errors": []
+   },
+   "S3": {
+    "open": 380,
+    "mb": 0.23,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 6.7,
+     "p95": 21.8,
+     "max": 21.8
+    },
+    "tab": {
+     "n": 20,
+     "median": 51.6,
+     "p95": 156.3,
+     "max": 156.3
+    },
+    "tabMax": {
+     "setup/party": 77,
+     "setup/settings": 54,
+     "law/vote": 49,
+     "vote/elecGeneral": 156,
+     "cabinet/cabinetmembers": 62,
+     "nation/people": 24,
+     "economy/overview": 104,
+     "world/ranking": 40,
+     "nation/decisions": 21,
+     "setup/members": 52
+    },
+    "save": {
+     "n": 4,
+     "median": 12.7,
+     "p95": 13.5,
+     "max": 13.5
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 8.4,
+     "p95": 9,
+     "max": 9
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 3.4,
+     "p95": 3.7,
+     "max": 3.7
+    },
+    "errors": []
+   },
+   "S4": {
+    "open": 402,
+    "mb": 0.23,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 4.9,
+     "p95": 16.3,
+     "max": 16.3
+    },
+    "tab": {
+     "n": 20,
+     "median": 40,
+     "p95": 141.5,
+     "max": 141.5
+    },
+    "tabMax": {
+     "setup/party": 82,
+     "setup/settings": 40,
+     "law/vote": 40,
+     "vote/elecGeneral": 137,
+     "cabinet/cabinetmembers": 42,
+     "nation/people": 25,
+     "economy/overview": 142,
+     "world/ranking": 52,
+     "nation/decisions": 20,
+     "setup/members": 54
+    },
+    "save": {
+     "n": 4,
+     "median": 7.3,
+     "p95": 12.6,
+     "max": 12.6
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 0.2,
+     "p95": 0.6,
+     "max": 0.6
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 0.6,
+     "p95": 1.2,
+     "max": 1.2
+    },
+    "errors": []
+   },
+   "S5": {
+    "open": 330,
+    "mb": 0.23,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 4.5,
+     "p95": 17.8,
+     "max": 17.8
+    },
+    "tab": {
+     "n": 20,
+     "median": 29.5,
+     "p95": 84.3,
+     "max": 84.3
+    },
+    "tabMax": {
+     "setup/party": 33,
+     "setup/settings": 28,
+     "law/vote": 47,
+     "vote/elecGeneral": 51,
+     "cabinet/cabinetmembers": 16,
+     "nation/people": 19,
+     "economy/overview": 84,
+     "world/ranking": 42,
+     "nation/decisions": 23,
+     "setup/members": 30
+    },
+    "save": {
+     "n": 4,
+     "median": 7.8,
+     "p95": 11.5,
+     "max": 11.5
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 0,
+     "p95": 0.1,
+     "max": 0.1
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 0.8,
+     "p95": 0.8,
+     "max": 0.8
+    },
+    "errors": []
+   },
+   "S6": {
+    "open": 278,
+    "mb": 0.23,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 4.2,
+     "p95": 14.7,
+     "max": 14.7
+    },
+    "tab": {
+     "n": 20,
+     "median": 28.2,
+     "p95": 89.8,
+     "max": 89.8
+    },
+    "tabMax": {
+     "setup/party": 38,
+     "setup/settings": 28,
+     "law/vote": 41,
+     "vote/elecGeneral": 30,
+     "cabinet/cabinetmembers": 15,
+     "nation/people": 21,
+     "economy/overview": 90,
+     "world/ranking": 41,
+     "nation/decisions": 18,
+     "setup/members": 28
+    },
+    "save": {
+     "n": 4,
+     "median": 6.6,
+     "p95": 8.3,
+     "max": 8.3
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 0.1,
+     "p95": 0.1,
+     "max": 0.1
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 1.7,
+     "p95": 2.3,
+     "max": 2.3
+    },
+    "errors": []
+   }
+  },
+  "builtin:germany": {
+   "S0": {
+    "open": 1086,
+    "mb": 1.05,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 25.2,
+     "p95": 27.4,
+     "max": 27.4
+    },
+    "tab": {
+     "n": 20,
+     "median": 166.9,
+     "p95": 838.5,
+     "max": 838.5
+    },
+    "tabMax": {
+     "setup/party": 371,
+     "setup/settings": 93,
+     "law/vote": 155,
+     "vote/elecGeneral": 306,
+     "cabinet/cabinetmembers": 839,
+     "nation/people": 221,
+     "economy/overview": 234,
+     "world/ranking": 149,
+     "nation/decisions": 114,
+     "setup/members": 682
+    },
+    "save": {
+     "n": 4,
+     "median": 66.5,
+     "p95": 86.2,
+     "max": 86.2
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 56,
+     "p95": 63.1,
+     "max": 63.1
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 55,
+     "p95": 71,
+     "max": 71
+    },
+    "errors": []
+   },
+   "S1": {
+    "open": 925,
+    "mb": 1.05,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 20.7,
+     "p95": 46.7,
+     "max": 46.7
+    },
+    "tab": {
+     "n": 20,
+     "median": 115.5,
+     "p95": 682.2,
+     "max": 682.2
+    },
+    "tabMax": {
+     "setup/party": 496,
+     "setup/settings": 73,
+     "law/vote": 83,
+     "vote/elecGeneral": 180,
+     "cabinet/cabinetmembers": 682,
+     "nation/people": 142,
+     "economy/overview": 246,
+     "world/ranking": 116,
+     "nation/decisions": 46,
+     "setup/members": 658
+    },
+    "save": {
+     "n": 4,
+     "median": 46.5,
+     "p95": 92,
+     "max": 92
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 32.8,
+     "p95": 37.6,
+     "max": 37.6
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 13.3,
+     "p95": 20.3,
+     "max": 20.3
+    },
+    "errors": []
+   },
+   "S2": {
+    "open": 872,
+    "mb": 1.05,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 20.5,
+     "p95": 30.6,
+     "max": 30.6
+    },
+    "tab": {
+     "n": 20,
+     "median": 124.8,
+     "p95": 739.1,
+     "max": 739.1
+    },
+    "tabMax": {
+     "setup/party": 323,
+     "setup/settings": 113,
+     "law/vote": 74,
+     "vote/elecGeneral": 199,
+     "cabinet/cabinetmembers": 739,
+     "nation/people": 186,
+     "economy/overview": 142,
+     "world/ranking": 65,
+     "nation/decisions": 41,
+     "setup/members": 564
+    },
+    "save": {
+     "n": 4,
+     "median": 35.8,
+     "p95": 51.7,
+     "max": 51.7
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 30.3,
+     "p95": 33.7,
+     "max": 33.7
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 16.5,
+     "p95": 19,
+     "max": 19
+    },
+    "errors": []
+   },
+   "S3": {
+    "open": 846,
+    "mb": 1.05,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 21.8,
+     "p95": 38.6,
+     "max": 38.6
+    },
+    "tab": {
+     "n": 20,
+     "median": 128.6,
+     "p95": 770.2,
+     "max": 770.2
+    },
+    "tabMax": {
+     "setup/party": 321,
+     "setup/settings": 102,
+     "law/vote": 71,
+     "vote/elecGeneral": 182,
+     "cabinet/cabinetmembers": 770,
+     "nation/people": 155,
+     "economy/overview": 129,
+     "world/ranking": 67,
+     "nation/decisions": 50,
+     "setup/members": 630
+    },
+    "save": {
+     "n": 4,
+     "median": 37.4,
+     "p95": 41.3,
+     "max": 41.3
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 28.9,
+     "p95": 33.1,
+     "max": 33.1
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 14.8,
+     "p95": 17.5,
+     "max": 17.5
+    },
+    "errors": []
+   },
+   "S4": {
+    "open": 879,
+    "mb": 1.05,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 11.7,
+     "p95": 17.5,
+     "max": 17.5
+    },
+    "tab": {
+     "n": 20,
+     "median": 117.7,
+     "p95": 709.3,
+     "max": 709.3
+    },
+    "tabMax": {
+     "setup/party": 366,
+     "setup/settings": 66,
+     "law/vote": 69,
+     "vote/elecGeneral": 146,
+     "cabinet/cabinetmembers": 709,
+     "nation/people": 118,
+     "economy/overview": 144,
+     "world/ranking": 81,
+     "nation/decisions": 40,
+     "setup/members": 599
+    },
+    "save": {
+     "n": 4,
+     "median": 17.5,
+     "p95": 39.9,
+     "max": 39.9
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 0,
+     "p95": 2.8,
+     "max": 2.8
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 4.1,
+     "p95": 5.9,
+     "max": 5.9
+    },
+    "errors": []
+   },
+   "S5": {
+    "open": 468,
+    "mb": 1.05,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 6.4,
+     "p95": 16.7,
+     "max": 16.7
+    },
+    "tab": {
+     "n": 20,
+     "median": 48.6,
+     "p95": 150.3,
+     "max": 150.3
+    },
+    "tabMax": {
+     "setup/party": 124,
+     "setup/settings": 49,
+     "law/vote": 38,
+     "vote/elecGeneral": 37,
+     "cabinet/cabinetmembers": 86,
+     "nation/people": 59,
+     "economy/overview": 124,
+     "world/ranking": 49,
+     "nation/decisions": 27,
+     "setup/members": 150
+    },
+    "save": {
+     "n": 4,
+     "median": 21.1,
+     "p95": 29.4,
+     "max": 29.4
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 0.1,
+     "p95": 3.2,
+     "max": 3.2
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 1.8,
+     "p95": 3.3,
+     "max": 3.3
+    },
+    "errors": []
+   },
+   "S6": {
+    "open": 423,
+    "mb": 1.05,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 6.5,
+     "p95": 14.1,
+     "max": 14.1
+    },
+    "tab": {
+     "n": 20,
+     "median": 44.6,
+     "p95": 139.6,
+     "max": 139.6
+    },
+    "tabMax": {
+     "setup/party": 108,
+     "setup/settings": 45,
+     "law/vote": 39,
+     "vote/elecGeneral": 44,
+     "cabinet/cabinetmembers": 58,
+     "nation/people": 47,
+     "economy/overview": 94,
+     "world/ranking": 39,
+     "nation/decisions": 26,
+     "setup/members": 140
+    },
+    "save": {
+     "n": 4,
+     "median": 22.5,
+     "p95": 26,
+     "max": 26
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 2.9,
+     "p95": 3.1,
+     "max": 3.1
+    },
+    "errors": []
+   }
+  },
+  "builtin:usa": {
+   "S0": {
+    "open": 1087,
+    "mb": 1.59,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 22.7,
+     "p95": 26.2,
+     "max": 26.2
+    },
+    "tab": {
+     "n": 20,
+     "median": 182.6,
+     "p95": 905,
+     "max": 905
+    },
+    "tabMax": {
+     "setup/party": 158,
+     "setup/settings": 85,
+     "law/vote": 135,
+     "vote/elecGeneral": 271,
+     "cabinet/cabinetmembers": 905,
+     "nation/people": 242,
+     "economy/overview": 241,
+     "world/ranking": 162,
+     "nation/decisions": 143,
+     "setup/members": 529
+    },
+    "save": {
+     "n": 4,
+     "median": 93.4,
+     "p95": 123,
+     "max": 123
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 89.2,
+     "p95": 100,
+     "max": 100
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 97,
+     "p95": 107,
+     "max": 107
+    },
+    "errors": []
+   },
+   "S1": {
+    "open": 898,
+    "mb": 1.59,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 34.4,
+     "p95": 35.7,
+     "max": 35.7
+    },
+    "tab": {
+     "n": 20,
+     "median": 90.6,
+     "p95": 772.7,
+     "max": 772.7
+    },
+    "tabMax": {
+     "setup/party": 75,
+     "setup/settings": 51,
+     "law/vote": 80,
+     "vote/elecGeneral": 170,
+     "cabinet/cabinetmembers": 773,
+     "nation/people": 107,
+     "economy/overview": 252,
+     "world/ranking": 81,
+     "nation/decisions": 71,
+     "setup/members": 684
+    },
+    "save": {
+     "n": 4,
+     "median": 50.1,
+     "p95": 53.8,
+     "max": 53.8
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 40.4,
+     "p95": 48,
+     "max": 48
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 21.2,
+     "p95": 28.3,
+     "max": 28.3
+    },
+    "errors": []
+   },
+   "S2": {
+    "open": 895,
+    "mb": 1.59,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 22.7,
+     "p95": 29.8,
+     "max": 29.8
+    },
+    "tab": {
+     "n": 20,
+     "median": 100.7,
+     "p95": 804.1,
+     "max": 804.1
+    },
+    "tabMax": {
+     "setup/party": 78,
+     "setup/settings": 59,
+     "law/vote": 114,
+     "vote/elecGeneral": 214,
+     "cabinet/cabinetmembers": 804,
+     "nation/people": 101,
+     "economy/overview": 193,
+     "world/ranking": 88,
+     "nation/decisions": 77,
+     "setup/members": 800
+    },
+    "save": {
+     "n": 4,
+     "median": 46,
+     "p95": 48.1,
+     "max": 48.1
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 46.7,
+     "p95": 48,
+     "max": 48
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 30.2,
+     "p95": 32.1,
+     "max": 32.1
+    },
+    "errors": []
+   },
+   "S3": {
+    "open": 829,
+    "mb": 1.59,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 25.2,
+     "p95": 35.3,
+     "max": 35.3
+    },
+    "tab": {
+     "n": 20,
+     "median": 85.5,
+     "p95": 971.5,
+     "max": 971.5
+    },
+    "tabMax": {
+     "setup/party": 78,
+     "setup/settings": 74,
+     "law/vote": 92,
+     "vote/elecGeneral": 191,
+     "cabinet/cabinetmembers": 972,
+     "nation/people": 86,
+     "economy/overview": 265,
+     "world/ranking": 81,
+     "nation/decisions": 70,
+     "setup/members": 569
+    },
+    "save": {
+     "n": 4,
+     "median": 58.7,
+     "p95": 73.3,
+     "max": 73.3
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 41.4,
+     "p95": 45.6,
+     "max": 45.6
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 20.3,
+     "p95": 23.4,
+     "max": 23.4
+    },
+    "errors": []
+   },
+   "S4": {
+    "open": 876,
+    "mb": 1.59,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 3.3,
+     "p95": 5.7,
+     "max": 5.7
+    },
+    "tab": {
+     "n": 20,
+     "median": 75.2,
+     "p95": 786.7,
+     "max": 786.7
+    },
+    "tabMax": {
+     "setup/party": 58,
+     "setup/settings": 43,
+     "law/vote": 60,
+     "vote/elecGeneral": 154,
+     "cabinet/cabinetmembers": 787,
+     "nation/people": 93,
+     "economy/overview": 170,
+     "world/ranking": 75,
+     "nation/decisions": 47,
+     "setup/members": 604
+    },
+    "save": {
+     "n": 4,
+     "median": 25.6,
+     "p95": 34.6,
+     "max": 34.6
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 0,
+     "p95": 5.3,
+     "max": 5.3
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 4.5,
+     "p95": 5.4,
+     "max": 5.4
+    },
+    "errors": []
+   },
+   "S5": {
+    "open": 520,
+    "mb": 1.59,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 3.7,
+     "p95": 5.8,
+     "max": 5.8
+    },
+    "tab": {
+     "n": 20,
+     "median": 38,
+     "p95": 123,
+     "max": 123
+    },
+    "tabMax": {
+     "setup/party": 29,
+     "setup/settings": 23,
+     "law/vote": 38,
+     "vote/elecGeneral": 32,
+     "cabinet/cabinetmembers": 78,
+     "nation/people": 48,
+     "economy/overview": 91,
+     "world/ranking": 59,
+     "nation/decisions": 58,
+     "setup/members": 123
+    },
+    "save": {
+     "n": 4,
+     "median": 16,
+     "p95": 36.9,
+     "max": 36.9
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 3.1,
+     "p95": 4.3,
+     "max": 4.3
+    },
+    "errors": []
+   },
+   "S6": {
+    "open": 503,
+    "mb": 1.59,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 3.7,
+     "p95": 5.6,
+     "max": 5.6
+    },
+    "tab": {
+     "n": 20,
+     "median": 39.2,
+     "p95": 121.1,
+     "max": 121.1
+    },
+    "tabMax": {
+     "setup/party": 33,
+     "setup/settings": 22,
+     "law/vote": 41,
+     "vote/elecGeneral": 33,
+     "cabinet/cabinetmembers": 100,
+     "nation/people": 44,
+     "economy/overview": 100,
+     "world/ranking": 50,
+     "nation/decisions": 39,
+     "setup/members": 121
+    },
+    "save": {
+     "n": 4,
+     "median": 14.9,
+     "p95": 31.8,
+     "max": 31.8
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 0.1,
+     "p95": 0.1,
+     "max": 0.1
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 2.6,
+     "p95": 4.5,
+     "max": 4.5
+    },
+    "errors": []
+   }
+  },
+  "builtin:uk": {
+   "S0": {
+    "open": 2016,
+    "mb": 5.53,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 57.1,
+     "p95": 71,
+     "max": 71
+    },
+    "tab": {
+     "n": 20,
+     "median": 278.1,
+     "p95": 978.3,
+     "max": 978.3
+    },
+    "tabMax": {
+     "setup/party": 428,
+     "setup/settings": 210,
+     "law/vote": 261,
+     "vote/elecGeneral": 413,
+     "cabinet/cabinetmembers": 978,
+     "nation/people": 330,
+     "economy/overview": 327,
+     "world/ranking": 274,
+     "nation/decisions": 278,
+     "setup/members": 211
+    },
+    "save": {
+     "n": 4,
+     "median": 645.7,
+     "p95": 703.7,
+     "max": 703.7
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 685.2,
+     "p95": 717.4,
+     "max": 717.4
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 636.1,
+     "p95": 689,
+     "max": 689
+    },
+    "errors": []
+   },
+   "S1": {
+    "open": 1200,
+    "mb": 5.53,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 54.8,
+     "p95": 62.8,
+     "max": 62.8
+    },
+    "tab": {
+     "n": 20,
+     "median": 162.3,
+     "p95": 913.3,
+     "max": 913.3
+    },
+    "tabMax": {
+     "setup/party": 276,
+     "setup/settings": 124,
+     "law/vote": 130,
+     "vote/elecGeneral": 309,
+     "cabinet/cabinetmembers": 913,
+     "nation/people": 162,
+     "economy/overview": 185,
+     "world/ranking": 108,
+     "nation/decisions": 152,
+     "setup/members": 191
+    },
+    "save": {
+     "n": 4,
+     "median": 206.1,
+     "p95": 215.7,
+     "max": 215.7
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 190,
+     "p95": 220,
+     "max": 220
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 74,
+     "p95": 77,
+     "max": 77
+    },
+    "errors": []
+   },
+   "S2": {
+    "open": 1197,
+    "mb": 5.53,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 58.5,
+     "p95": 65.1,
+     "max": 65.1
+    },
+    "tab": {
+     "n": 20,
+     "median": 157.8,
+     "p95": 872.8,
+     "max": 872.8
+    },
+    "tabMax": {
+     "setup/party": 228,
+     "setup/settings": 120,
+     "law/vote": 124,
+     "vote/elecGeneral": 314,
+     "cabinet/cabinetmembers": 873,
+     "nation/people": 188,
+     "economy/overview": 215,
+     "world/ranking": 126,
+     "nation/decisions": 116,
+     "setup/members": 154
+    },
+    "save": {
+     "n": 4,
+     "median": 222.8,
+     "p95": 232.3,
+     "max": 232.3
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 209,
+     "p95": 246,
+     "max": 246
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 71.3,
+     "p95": 79.6,
+     "max": 79.6
+    },
+    "errors": []
+   },
+   "S3": {
+    "open": 1280,
+    "mb": 5.53,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 52.4,
+     "p95": 55.5,
+     "max": 55.5
+    },
+    "tab": {
+     "n": 20,
+     "median": 146.9,
+     "p95": 736.1,
+     "max": 736.1
+    },
+    "tabMax": {
+     "setup/party": 289,
+     "setup/settings": 159,
+     "law/vote": 129,
+     "vote/elecGeneral": 308,
+     "cabinet/cabinetmembers": 736,
+     "nation/people": 180,
+     "economy/overview": 183,
+     "world/ranking": 109,
+     "nation/decisions": 112,
+     "setup/members": 120
+    },
+    "save": {
+     "n": 4,
+     "median": 219,
+     "p95": 269.3,
+     "max": 269.3
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 183,
+     "p95": 252,
+     "max": 252
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 66.6,
+     "p95": 68.6,
+     "max": 68.6
+    },
+    "errors": []
+   },
+   "S4": {
+    "open": 1161,
+    "mb": 5.53,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 4,
+     "p95": 4.6,
+     "max": 4.6
+    },
+    "tab": {
+     "n": 20,
+     "median": 97.1,
+     "p95": 818.7,
+     "max": 818.7
+    },
+    "tabMax": {
+     "setup/party": 222,
+     "setup/settings": 109,
+     "law/vote": 75,
+     "vote/elecGeneral": 219,
+     "cabinet/cabinetmembers": 819,
+     "nation/people": 97,
+     "economy/overview": 128,
+     "world/ranking": 63,
+     "nation/decisions": 59,
+     "setup/members": 71
+    },
+    "save": {
+     "n": 4,
+     "median": 98.1,
+     "p95": 173.6,
+     "max": 173.6
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 63,
+     "p95": 89,
+     "max": 89
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 15.4,
+     "p95": 17.9,
+     "max": 17.9
+    },
+    "errors": []
+   },
+   "S5": {
+    "open": 999,
+    "mb": 5.53,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 4.2,
+     "p95": 5.5,
+     "max": 5.5
+    },
+    "tab": {
+     "n": 20,
+     "median": 56.9,
+     "p95": 145.1,
+     "max": 145.1
+    },
+    "tabMax": {
+     "setup/party": 108,
+     "setup/settings": 41,
+     "law/vote": 57,
+     "vote/elecGeneral": 54,
+     "cabinet/cabinetmembers": 145,
+     "nation/people": 85,
+     "economy/overview": 127,
+     "world/ranking": 73,
+     "nation/decisions": 52,
+     "setup/members": 38
+    },
+    "save": {
+     "n": 4,
+     "median": 58.9,
+     "p95": 192,
+     "max": 192
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 54,
+     "p95": 66,
+     "max": 66
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 8.8,
+     "p95": 14.8,
+     "max": 14.8
+    },
+    "errors": []
+   },
+   "S6": {
+    "open": 953,
+    "mb": 5.53,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 3.6,
+     "p95": 5.8,
+     "max": 5.8
+    },
+    "tab": {
+     "n": 20,
+     "median": 53.3,
+     "p95": 91.2,
+     "max": 91.2
+    },
+    "tabMax": {
+     "setup/party": 80,
+     "setup/settings": 49,
+     "law/vote": 50,
+     "vote/elecGeneral": 48,
+     "cabinet/cabinetmembers": 91,
+     "nation/people": 68,
+     "economy/overview": 88,
+     "world/ranking": 59,
+     "nation/decisions": 57,
+     "setup/members": 42
+    },
+    "save": {
+     "n": 4,
+     "median": 65.4,
+     "p95": 177.4,
+     "max": 177.4
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 63,
+     "p95": 65,
+     "max": 65
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 8.7,
+     "p95": 17.6,
+     "max": 17.6
+    },
+    "errors": []
+   }
+  },
+  "builtin:korea": {
+   "S0": {
+    "open": 1450,
+    "mb": 6.2,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 57.5,
+     "p95": 96,
+     "max": 96
+    },
+    "tab": {
+     "n": 20,
+     "median": 235.5,
+     "p95": 800.9,
+     "max": 800.9
+    },
+    "tabMax": {
+     "setup/party": 570,
+     "setup/settings": 169,
+     "law/vote": 149,
+     "vote/elecGeneral": 198,
+     "cabinet/cabinetmembers": 625,
+     "nation/people": 404,
+     "economy/overview": 236,
+     "world/ranking": 179,
+     "nation/decisions": 801,
+     "setup/members": 665
+    },
+    "save": {
+     "n": 4,
+     "median": 754.3,
+     "p95": 769.8,
+     "max": 769.8
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 676,
+     "p95": 788,
+     "max": 788
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 722.2,
+     "p95": 757,
+     "max": 757
+    },
+    "errors": []
+   },
+   "S1": {
+    "open": 992,
+    "mb": 6.2,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 63.6,
+     "p95": 71,
+     "max": 71
+    },
+    "tab": {
+     "n": 20,
+     "median": 174,
+     "p95": 837.6,
+     "max": 837.6
+    },
+    "tabMax": {
+     "setup/party": 495,
+     "setup/settings": 129,
+     "law/vote": 101,
+     "vote/elecGeneral": 169,
+     "cabinet/cabinetmembers": 582,
+     "nation/people": 434,
+     "economy/overview": 174,
+     "world/ranking": 158,
+     "nation/decisions": 231,
+     "setup/members": 838
+    },
+    "save": {
+     "n": 4,
+     "median": 238.9,
+     "p95": 305.2,
+     "max": 305.2
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 236.1,
+     "p95": 238.2,
+     "max": 238.2
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 68,
+     "p95": 70,
+     "max": 70
+    },
+    "errors": []
+   },
+   "S2": {
+    "open": 1105,
+    "mb": 6.2,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 63.7,
+     "p95": 81.8,
+     "max": 81.8
+    },
+    "tab": {
+     "n": 20,
+     "median": 193.9,
+     "p95": 771.6,
+     "max": 771.6
+    },
+    "tabMax": {
+     "setup/party": 499,
+     "setup/settings": 119,
+     "law/vote": 96,
+     "vote/elecGeneral": 185,
+     "cabinet/cabinetmembers": 607,
+     "nation/people": 421,
+     "economy/overview": 194,
+     "world/ranking": 137,
+     "nation/decisions": 244,
+     "setup/members": 772
+    },
+    "save": {
+     "n": 4,
+     "median": 265,
+     "p95": 287.1,
+     "max": 287.1
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 245.3,
+     "p95": 254,
+     "max": 254
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 69.1,
+     "p95": 79,
+     "max": 79
+    },
+    "errors": []
+   },
+   "S3": {
+    "open": 1021,
+    "mb": 6.2,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 68,
+     "p95": 78.9,
+     "max": 78.9
+    },
+    "tab": {
+     "n": 20,
+     "median": 173.9,
+     "p95": 885.3,
+     "max": 885.3
+    },
+    "tabMax": {
+     "setup/party": 497,
+     "setup/settings": 114,
+     "law/vote": 109,
+     "vote/elecGeneral": 164,
+     "cabinet/cabinetmembers": 657,
+     "nation/people": 391,
+     "economy/overview": 183,
+     "world/ranking": 108,
+     "nation/decisions": 268,
+     "setup/members": 885
+    },
+    "save": {
+     "n": 4,
+     "median": 242.1,
+     "p95": 289.9,
+     "max": 289.9
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 246.3,
+     "p95": 267,
+     "max": 267
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 68.4,
+     "p95": 72.4,
+     "max": 72.4
+    },
+    "errors": []
+   },
+   "S4": {
+    "open": 963,
+    "mb": 6.2,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 11,
+     "p95": 84.5,
+     "max": 84.5
+    },
+    "tab": {
+     "n": 20,
+     "median": 128.2,
+     "p95": 595.1,
+     "max": 595.1
+    },
+    "tabMax": {
+     "setup/party": 456,
+     "setup/settings": 61,
+     "law/vote": 50,
+     "vote/elecGeneral": 125,
+     "cabinet/cabinetmembers": 429,
+     "nation/people": 380,
+     "economy/overview": 128,
+     "world/ranking": 63,
+     "nation/decisions": 182,
+     "setup/members": 595
+    },
+    "save": {
+     "n": 4,
+     "median": 61.4,
+     "p95": 202.3,
+     "max": 202.3
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 78,
+     "p95": 92,
+     "max": 92
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 18.7,
+     "p95": 20.8,
+     "max": 20.8
+    },
+    "errors": []
+   },
+   "S5": {
+    "open": 889,
+    "mb": 6.2,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 7.4,
+     "p95": 24.8,
+     "max": 24.8
+    },
+    "tab": {
+     "n": 20,
+     "median": 58.8,
+     "p95": 180.4,
+     "max": 180.4
+    },
+    "tabMax": {
+     "setup/party": 151,
+     "setup/settings": 32,
+     "law/vote": 40,
+     "vote/elecGeneral": 35,
+     "cabinet/cabinetmembers": 82,
+     "nation/people": 95,
+     "economy/overview": 83,
+     "world/ranking": 65,
+     "nation/decisions": 59,
+     "setup/members": 180
+    },
+    "save": {
+     "n": 4,
+     "median": 87.6,
+     "p95": 201.5,
+     "max": 201.5
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 83,
+     "p95": 84,
+     "max": 84
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 9.3,
+     "p95": 14.6,
+     "max": 14.6
+    },
+    "errors": []
+   },
+   "S6": {
+    "open": 985,
+    "mb": 6.2,
+    "dateEmpty": true,
+    "clickDay": {
+     "n": 6,
+     "median": 8.3,
+     "p95": 16.4,
+     "max": 16.4
+    },
+    "tab": {
+     "n": 20,
+     "median": 64.5,
+     "p95": 160.1,
+     "max": 160.1
+    },
+    "tabMax": {
+     "setup/party": 113,
+     "setup/settings": 27,
+     "law/vote": 36,
+     "vote/elecGeneral": 40,
+     "cabinet/cabinetmembers": 98,
+     "nation/people": 156,
+     "economy/overview": 91,
+     "world/ranking": 49,
+     "nation/decisions": 69,
+     "setup/members": 160
+    },
+    "save": {
+     "n": 4,
+     "median": 73.9,
+     "p95": 224.7,
+     "max": 224.7
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 70,
+     "p95": 73,
+     "max": 73
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 10.8,
+     "p95": 16.8,
+     "max": 16.8
+    },
+    "errors": []
+   }
+  },
+  "builtin:korea2024": {
+   "S0": {
+    "open": 2055,
+    "mb": 6.36,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 54.7,
+     "p95": 57.5,
+     "max": 57.5
+    },
+    "tab": {
+     "n": 20,
+     "median": 296.9,
+     "p95": 990,
+     "max": 990
+    },
+    "tabMax": {
+     "setup/party": 286,
+     "setup/settings": 161,
+     "law/vote": 235,
+     "vote/elecGeneral": 334,
+     "cabinet/cabinetmembers": 837,
+     "nation/people": 302,
+     "economy/overview": 535,
+     "world/ranking": 990,
+     "nation/decisions": 241,
+     "setup/members": 723
+    },
+    "save": {
+     "n": 4,
+     "median": 866.1,
+     "p95": 886.8,
+     "max": 886.8
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 804.3,
+     "p95": 808,
+     "max": 808
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 781,
+     "p95": 788,
+     "max": 788
+    },
+    "errors": []
+   },
+   "S1": {
+    "open": 1357,
+    "mb": 6.36,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 56.9,
+     "p95": 58.6,
+     "max": 58.6
+    },
+    "tab": {
+     "n": 20,
+     "median": 180.8,
+     "p95": 747.1,
+     "max": 747.1
+    },
+    "tabMax": {
+     "setup/party": 217,
+     "setup/settings": 133,
+     "law/vote": 111,
+     "vote/elecGeneral": 229,
+     "cabinet/cabinetmembers": 591,
+     "nation/people": 412,
+     "economy/overview": 453,
+     "world/ranking": 117,
+     "nation/decisions": 116,
+     "setup/members": 747
+    },
+    "save": {
+     "n": 4,
+     "median": 312.6,
+     "p95": 328,
+     "max": 328
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 312,
+     "p95": 318,
+     "max": 318
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 70,
+     "p95": 74,
+     "max": 74
+    },
+    "errors": []
+   },
+   "S2": {
+    "open": 1267,
+    "mb": 6.36,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 56.7,
+     "p95": 71.5,
+     "max": 71.5
+    },
+    "tab": {
+     "n": 20,
+     "median": 173.7,
+     "p95": 798.7,
+     "max": 798.7
+    },
+    "tabMax": {
+     "setup/party": 174,
+     "setup/settings": 123,
+     "law/vote": 115,
+     "vote/elecGeneral": 232,
+     "cabinet/cabinetmembers": 631,
+     "nation/people": 484,
+     "economy/overview": 450,
+     "world/ranking": 119,
+     "nation/decisions": 130,
+     "setup/members": 799
+    },
+    "save": {
+     "n": 4,
+     "median": 332,
+     "p95": 362.1,
+     "max": 362.1
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 327.2,
+     "p95": 365,
+     "max": 365
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 72,
+     "p95": 74,
+     "max": 74
+    },
+    "errors": []
+   },
+   "S3": {
+    "open": 1409,
+    "mb": 6.36,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 59,
+     "p95": 71.3,
+     "max": 71.3
+    },
+    "tab": {
+     "n": 20,
+     "median": 234.3,
+     "p95": 756.9,
+     "max": 756.9
+    },
+    "tabMax": {
+     "setup/party": 271,
+     "setup/settings": 134,
+     "law/vote": 125,
+     "vote/elecGeneral": 279,
+     "cabinet/cabinetmembers": 710,
+     "nation/people": 236,
+     "economy/overview": 491,
+     "world/ranking": 172,
+     "nation/decisions": 129,
+     "setup/members": 757
+    },
+    "save": {
+     "n": 4,
+     "median": 325.6,
+     "p95": 417.5,
+     "max": 417.5
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 341,
+     "p95": 365,
+     "max": 365
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 67.2,
+     "p95": 85,
+     "max": 85
+    },
+    "errors": []
+   },
+   "S4": {
+    "open": 1365,
+    "mb": 6.36,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 5.1,
+     "p95": 5.3,
+     "max": 5.3
+    },
+    "tab": {
+     "n": 20,
+     "median": 149.9,
+     "p95": 754.8,
+     "max": 754.8
+    },
+    "tabMax": {
+     "setup/party": 179,
+     "setup/settings": 70,
+     "law/vote": 63,
+     "vote/elecGeneral": 207,
+     "cabinet/cabinetmembers": 755,
+     "nation/people": 208,
+     "economy/overview": 455,
+     "world/ranking": 71,
+     "nation/decisions": 78,
+     "setup/members": 585
+    },
+    "save": {
+     "n": 4,
+     "median": 68.8,
+     "p95": 241.5,
+     "max": 241.5
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 59,
+     "p95": 62,
+     "max": 62
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 17.6,
+     "p95": 21,
+     "max": 21
+    },
+    "errors": []
+   },
+   "S5": {
+    "open": 1294,
+    "mb": 6.36,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 5.6,
+     "p95": 7.2,
+     "max": 7.2
+    },
+    "tab": {
+     "n": 20,
+     "median": 74.2,
+     "p95": 223.4,
+     "max": 223.4
+    },
+    "tabMax": {
+     "setup/party": 115,
+     "setup/settings": 39,
+     "law/vote": 44,
+     "vote/elecGeneral": 57,
+     "cabinet/cabinetmembers": 97,
+     "nation/people": 120,
+     "economy/overview": 223,
+     "world/ranking": 92,
+     "nation/decisions": 85,
+     "setup/members": 154
+    },
+    "save": {
+     "n": 4,
+     "median": 77.1,
+     "p95": 230.8,
+     "max": 230.8
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 62,
+     "p95": 64,
+     "max": 64
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 10,
+     "p95": 17.6,
+     "max": 17.6
+    },
+    "errors": []
+   },
+   "S6": {
+    "open": 1244,
+    "mb": 6.36,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 5.1,
+     "p95": 7.3,
+     "max": 7.3
+    },
+    "tab": {
+     "n": 20,
+     "median": 70,
+     "p95": 192,
+     "max": 192
+    },
+    "tabMax": {
+     "setup/party": 90,
+     "setup/settings": 55,
+     "law/vote": 68,
+     "vote/elecGeneral": 84,
+     "cabinet/cabinetmembers": 111,
+     "nation/people": 108,
+     "economy/overview": 192,
+     "world/ranking": 67,
+     "nation/decisions": 69,
+     "setup/members": 172
+    },
+    "save": {
+     "n": 4,
+     "median": 76.9,
+     "p95": 288.4,
+     "max": 288.4
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 70,
+     "p95": 82,
+     "max": 82
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 11.9,
+     "p95": 17.8,
+     "max": 17.8
+    },
+    "errors": []
+   }
+  },
+  "builtin:japan": {
+   "S0": {
+    "open": 2627,
+    "mb": 9.93,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 104,
+     "p95": 108.2,
+     "max": 108.2
+    },
+    "tab": {
+     "n": 20,
+     "median": 372.6,
+     "p95": 1668.5,
+     "max": 1668.5
+    },
+    "tabMax": {
+     "setup/party": 373,
+     "setup/settings": 205,
+     "law/vote": 297,
+     "vote/elecGeneral": 461,
+     "cabinet/cabinetmembers": 1669,
+     "nation/people": 307,
+     "economy/overview": 606,
+     "world/ranking": 378,
+     "nation/decisions": 326,
+     "setup/members": 763
+    },
+    "save": {
+     "n": 4,
+     "median": 1331.1,
+     "p95": 1368,
+     "max": 1368
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 1195,
+     "p95": 1321.3,
+     "max": 1321.3
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 1175,
+     "p95": 1193,
+     "max": 1193
+    },
+    "errors": []
+   },
+   "S1": {
+    "open": 1464,
+    "mb": 9.93,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 107.7,
+     "p95": 127.1,
+     "max": 127.1
+    },
+    "tab": {
+     "n": 20,
+     "median": 224.3,
+     "p95": 554.4,
+     "max": 554.4
+    },
+    "tabMax": {
+     "setup/party": 292,
+     "setup/settings": 159,
+     "law/vote": 158,
+     "vote/elecGeneral": 320,
+     "cabinet/cabinetmembers": 327,
+     "nation/people": 227,
+     "economy/overview": 460,
+     "world/ranking": 150,
+     "nation/decisions": 183,
+     "setup/members": 554
+    },
+    "save": {
+     "n": 4,
+     "median": 420.6,
+     "p95": 485.6,
+     "max": 485.6
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 389.1,
+     "p95": 441,
+     "max": 441
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 126,
+     "p95": 131.2,
+     "max": 131.2
+    },
+    "errors": []
+   },
+   "S2": {
+    "open": 1513,
+    "mb": 9.93,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 100.1,
+     "p95": 116.8,
+     "max": 116.8
+    },
+    "tab": {
+     "n": 20,
+     "median": 226.1,
+     "p95": 561,
+     "max": 561
+    },
+    "tabMax": {
+     "setup/party": 226,
+     "setup/settings": 163,
+     "law/vote": 198,
+     "vote/elecGeneral": 317,
+     "cabinet/cabinetmembers": 394,
+     "nation/people": 299,
+     "economy/overview": 495,
+     "world/ranking": 163,
+     "nation/decisions": 166,
+     "setup/members": 561
+    },
+    "save": {
+     "n": 4,
+     "median": 387.1,
+     "p95": 544.1,
+     "max": 544.1
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 419.1,
+     "p95": 439.1,
+     "max": 439.1
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 130.6,
+     "p95": 143.3,
+     "max": 143.3
+    },
+    "errors": []
+   },
+   "S3": {
+    "open": 1654,
+    "mb": 9.93,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 110.8,
+     "p95": 160.4,
+     "max": 160.4
+    },
+    "tab": {
+     "n": 20,
+     "median": 227.8,
+     "p95": 648.2,
+     "max": 648.2
+    },
+    "tabMax": {
+     "setup/party": 273,
+     "setup/settings": 182,
+     "law/vote": 166,
+     "vote/elecGeneral": 309,
+     "cabinet/cabinetmembers": 380,
+     "nation/people": 222,
+     "economy/overview": 468,
+     "world/ranking": 151,
+     "nation/decisions": 150,
+     "setup/members": 648
+    },
+    "save": {
+     "n": 4,
+     "median": 404.2,
+     "p95": 404.3,
+     "max": 404.3
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 409,
+     "p95": 428,
+     "max": 428
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 134,
+     "p95": 154.8,
+     "max": 154.8
+    },
+    "errors": []
+   },
+   "S4": {
+    "open": 1369,
+    "mb": 9.93,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 3.3,
+     "p95": 4.2,
+     "max": 4.2
+    },
+    "tab": {
+     "n": 20,
+     "median": 105.1,
+     "p95": 522.9,
+     "max": 522.9
+    },
+    "tabMax": {
+     "setup/party": 173,
+     "setup/settings": 58,
+     "law/vote": 76,
+     "vote/elecGeneral": 222,
+     "cabinet/cabinetmembers": 318,
+     "nation/people": 67,
+     "economy/overview": 360,
+     "world/ranking": 64,
+     "nation/decisions": 62,
+     "setup/members": 523
+    },
+    "save": {
+     "n": 4,
+     "median": 131.1,
+     "p95": 265,
+     "max": 265
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 88,
+     "p95": 107,
+     "max": 107
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 28.3,
+     "p95": 31.8,
+     "max": 31.8
+    },
+    "errors": []
+   },
+   "S5": {
+    "open": 1723,
+    "mb": 9.93,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 3.5,
+     "p95": 3.8,
+     "max": 3.8
+    },
+    "tab": {
+     "n": 20,
+     "median": 64.3,
+     "p95": 166.9,
+     "max": 166.9
+    },
+    "tabMax": {
+     "setup/party": 70,
+     "setup/settings": 43,
+     "law/vote": 48,
+     "vote/elecGeneral": 52,
+     "cabinet/cabinetmembers": 83,
+     "nation/people": 69,
+     "economy/overview": 167,
+     "world/ranking": 50,
+     "nation/decisions": 68,
+     "setup/members": 132
+    },
+    "save": {
+     "n": 4,
+     "median": 106.2,
+     "p95": 324.2,
+     "max": 324.2
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 94,
+     "p95": 135,
+     "max": 135
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 15.4,
+     "p95": 24.7,
+     "max": 24.7
+    },
+    "errors": []
+   },
+   "S6": {
+    "open": 1413,
+    "mb": 9.93,
+    "dateEmpty": false,
+    "clickDay": {
+     "n": 6,
+     "median": 3.2,
+     "p95": 4.2,
+     "max": 4.2
+    },
+    "tab": {
+     "n": 20,
+     "median": 59.6,
+     "p95": 134.4,
+     "max": 134.4
+    },
+    "tabMax": {
+     "setup/party": 99,
+     "setup/settings": 32,
+     "law/vote": 49,
+     "vote/elecGeneral": 54,
+     "cabinet/cabinetmembers": 80,
+     "nation/people": 87,
+     "economy/overview": 134,
+     "world/ranking": 81,
+     "nation/decisions": 55,
+     "setup/members": 132
+    },
+    "save": {
+     "n": 4,
+     "median": 113.9,
+     "p95": 370.3,
+     "max": 370.3
+    },
+    "autosaveChanged": {
+     "n": 3,
+     "median": 112,
+     "p95": 138,
+     "max": 138
+    },
+    "autosaveSame": {
+     "n": 3,
+     "median": 15,
+     "p95": 27.3,
+     "max": 27.3
+    },
+    "errors": []
+   }
+  }
+ }
+}

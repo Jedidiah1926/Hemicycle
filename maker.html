@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <title>Hemicycle — 만들기</title>
+  <script src="js/storage-migrate.js"></script><!-- 저장소 키 이름 옮기기 (dno… → hemi…) — 맨 먼저 -->
+  <script src="js/calendar.js"></script>
+  <script src="js/pickers.js"></script>
+  <script src="js/thememode.js"></script>
+  <script src="js/dialogs.js"></script>
+  <!-- 번역 엔진은 앞에서 — 뒤에 읽히는 스크립트가 처음부터 i18n()을 쓸 수 있게 -->
+  <script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
+  <script src="js/lang.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/cursor.js"></script>
+  <script src="js/ui-guard.js"></script>
+  <script src="js/maker-store.js"></script>
+  <link rel="stylesheet" href="fonts/neodgm/style.css">
+  <link rel="stylesheet" href="css/editor.css">
+  <link rel="stylesheet" href="css/maker-hub.css">
+  <link rel="stylesheet" href="css/scrollbars.css">
+  <link rel="stylesheet" href="css/controls.css">
+  <link rel="stylesheet" href="css/modern.css">
+  <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
+  <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
+  <link rel="stylesheet" href="css/icons.css">
+  <script src="js/modern-style-index.js"></script>
+</head>
+<body>
+  <div class="scn-frame maker-hub">
+    <header class="scn-head">
+      <a class="scn-back" href="index.html" data-i18n="settings.back">← 메인으로</a>
+      <div class="scn-head-title" data-i18n="maker.maker.main.18">만들기</div>
+      <span class="scn-grow"></span>
+      <a class="scn-btn" href="index.html#saves" data-i18n="maker.maker.main.1">시작하기 ↗</a>
+    </header>
+    <main class="maker-body">
+      <section aria-label="새 제작물" class="maker-create" data-i18n-aria-label="maker.maker.main.10">
+        <a class="scn-card maker-new" href="map.html?new=1" data-new="map"><span class="maker-new-icon" aria-hidden="true">🗺</span><span class="scn-h" data-i18n="sim.contentTerritory.10">맵 메이커</span><span class="scn-dim" data-i18n="maker.maker.main.2">SVG · 그림으로 지역구 지도 만들기</span><span class="maker-new-action" data-i18n="maker.maker.main.3">+ 새 맵</span></a>
+        <a class="scn-card maker-new" href="scenario.html?new=1" data-new="campaign"><span class="maker-new-icon" aria-hidden="true">📜</span><span class="scn-h" data-i18n="maker.maker.main.4">시나리오 메이커</span><span class="scn-dim" data-i18n="maker.maker.main.5">세계관 · 방향성 트리 · 격변과 결말</span><span class="maker-new-action" data-i18n="maker.maker.main.6">+ 새 시나리오</span></a>
+        <a class="scn-card maker-new" href="challenge.html?new=1" data-new="challenge"><span class="maker-new-icon" aria-hidden="true">🎯</span><span class="scn-h" data-i18n="maker.maker.main.7">챌린지 메이커</span><span class="scn-dim" data-i18n="maker.maker.main.8">목표 · 실패 조건이 있는 짧은 도전</span><span class="maker-new-action" data-i18n="maker.maker.main.9">+ 새 챌린지</span></a>
+      </section>
+      <section class="scn-card maker-library" aria-label="내 제작물" data-i18n-aria-label="maker.maker.main.11">
+        <div class="scn-row"><h1 class="scn-h" data-i18n="maker.maker.main.11">내 제작물</h1><span class="scn-grow"></span><label class="maker-search"><span data-i18n="maker.maker.main.13">검색</span> <input class="scn-in" id="makerSearch" type="search" placeholder="제목 · 설명 · 제작자" data-i18n-placeholder="maker.maker.main.12"></label><button type="button" class="scn-btn" id="makerFolder" data-i18n="settings.etc.openFolder" hidden>폴더 열기</button><button type="button" class="scn-btn" id="makerRefresh" data-i18n="maker.maker.main.14">새로고침</button></div>
+        <p class="scn-dim" data-i18n="maker.maker.main.15">편집하던 제작물을 이어서 만드세요. 게임으로 하려면 시작하기에서 고릅니다.</p>
+        <nav class="cpe-tabs" id="makerTabs" aria-label="제작물 종류" data-i18n-aria-label="maker.maker.main.16"></nav>
+        <p class="scn-dim" id="makerStatus" role="status" aria-live="polite" data-i18n="maker.maker.main.17">제작물을 불러오는 중…</p>
+        <div class="maker-projects" id="makerProjects"></div>
+      </section>
+    </main>
+  </div>
+  <script src="js/devmode.js" data-studio></script><!-- 개발자 모드면 새 메이커로 가는 단추 -->
+  <script src="js/maker-hub.js"></script>
+</body>
+</html>
