@@ -1777,15 +1777,11 @@
         function renderCouncilVoteResult() {
             const wrap = document.getElementById('councilVoteResult');
             if(!wrap || wrap.style.display === 'none') return;
-            const participants = getCabinetDisplayRows().flat().filter(c => !c.vacant);
-            const total = participants.length || 1;
-            let yea = 0, nay = 0, abs = 0;
-            participants.forEach(({voteKey}) => {
-                const v = cabinetCouncilVote[voteKey];
-                if(v === 'yea') yea++; else if(v === 'nay') nay++; else if(v === 'abs') abs++;
-            });
-            const none = Math.max(0, total - yea - nay - abs);
-            const required = councilVoteThreshold >= 1.0 ? total : Math.floor(total * councilVoteThreshold) + 1;
+            const { yea, nay, abs, total: eligible } = HemiElection.legislation.council(
+                getCabinetDisplayRows().flat(), cabinetCouncilVote, councilVoteThreshold);
+            const total = eligible || 1;
+            const none = total - yea - nay - abs;
+            const required = requiredSeatsFor(total, councilVoteThreshold);
             const thLabel = getThresholdLabel(councilVoteThreshold, councilVoteNumer, councilVoteDenom);
 
             document.getElementById('counCntYea').textContent = yea;
@@ -1833,18 +1829,11 @@
             const bill = bills.find(b => b.id === activeCouncilBillId);
             if(!bill) return;
             // 공석(재직자 없음)인 자리는 표결 정족수에서 제외 — 의회 표결에서 궐석/활동금지 정당을 제외하는 것과 동일한 방식
-            const participants = getCabinetDisplayRows().flat().filter(c => !c.vacant);
-            const totalParticipants = participants.length;
-            if(totalParticipants === 0) { showCustomAlert(i18n('sim.core.71')); return; }
-            let yea = 0, nay = 0, abs = 0;
-            participants.forEach(({voteKey}) => {
-                const v = cabinetCouncilVote[voteKey];
-                if(v === 'yea') yea++; else if(v === 'nay') nay++; else if(v === 'abs') abs++;
-            });
-            if(yea + nay + abs === 0) { showCustomAlert(i18n('sim.core.72')); return; }
             const threshold = councilVoteThreshold ?? 0.5;
-            const required = threshold >= 1.0 ? totalParticipants : Math.floor(totalParticipants * threshold) + 1;
-            const result = yea >= required ? 'pass' : 'fail';
+            const { yea, nay, abs, total: totalParticipants, required, result } = HemiElection.legislation.council(
+                getCabinetDisplayRows().flat(), cabinetCouncilVote, threshold);
+            if(!totalParticipants) { showCustomAlert(i18n('sim.core.71')); return; }
+            if(!yea && !nay && !abs) { showCustomAlert(i18n('sim.core.72')); return; }
             showCustomConfirm(i18n('sim.core.75', { yea, nay, v: abs, totalParticipants, title: bill.title, pass: result==='pass'?i18n('sim.core.73'):i18n('sim.core.74') }), () => {
                 bill.houseStatus = result;
                 if(hasSenateChamber()) bill.senateStatus = result;
@@ -2402,7 +2391,7 @@
             return el ? (parseInt(el.value) || 0) : 0;
         }
         function requiredSeatsFor(validSeats, threshold) {
-            return threshold >= 1.0 ? validSeats : Math.floor(validSeats * threshold) + 1;
+            return HemiElection.legislation.requiredSeats(validSeats, threshold);
         }
         function renderCustomThresholdEditor(prefix, init) {
             const wrap = document.getElementById(prefix === 'edit' ? 'editCustomThresholdWrap' : 'customThresholdWrap');
@@ -2471,11 +2460,7 @@
             return { threshold: n / d, numer: n, denom: d, chamberThresholds };
         }
         // 표결 · 표시에 쓰는 원별 가결 기준
-        function billThresholdFor(bill, ch) {
-            const c = bill?.chamberThresholds?.[ch];
-            if(c && c.numer && c.denom) return { threshold: c.numer / c.denom, numer: c.numer, denom: c.denom };
-            return { threshold: bill?.threshold || 0.5, numer: bill?.numer, denom: bill?.denom };
-        }
+        function billThresholdFor(bill, ch) { return HemiElection.legislation.thresholdFor(bill, ch); }
         // 법안 카드용 기준 이름 — 원마다 다르면 "하원 3/5 · 상원 2/3"
         function billThresholdLabel(bill) {
             const ct = bill?.chamberThresholds;
@@ -2813,30 +2798,7 @@
         }
 
         function getBillOverallStatus(bill) {
-            const isBi = hasSenateChamber();
-            const isTri = hasThirdChamber();
-            if(bill.committeeStatus === 'fail' && billTabledTo(bill) === 'parliament') return 'failed'; // 상임위원회에서 부결 → 폐기
-            if(bill.houseStatus === 'fail') return 'failed';
-            if(isBi) {
-                if(bill.senateStatus === 'skip' || bill.senateStatus === 'fail') return 'failed';
-            }
-            if(isTri) {
-                if(bill.thirdStatus === 'skip' || bill.thirdStatus === 'fail') return 'failed';
-            }
-            const lastGate = isTri ? bill.thirdStatus : (isBi ? bill.senateStatus : bill.houseStatus);
-            const allChambersPassed = bill.houseStatus === 'pass' && (!isBi || bill.senateStatus === 'pass') && (!isTri || bill.thirdStatus === 'pass');
-            if(allChambersPassed) {
-                // 거부권 주체가 지정돼 있으면(내각>설정), 의회 표결 통과만으로 바로 최종 가결되지 않고
-                // 서명/거부 결정을 거쳐야 함 — 단, 내각 불신임안은 그 대상이 총리 본인이므로 거부권자가
-                // 총리라면 자기 자신의 불신임안을 서명/거부할 수 없어야 하고, 대신 무조건 서명(즉시 가결)됨
-                const skipVeto = bill.isNoConfidence && vetoHolder === 'pm';
-                if(vetoHolder !== 'none' && !skipVeto) {
-                    if(bill.vetoStatus === 'vetoed') return 'vetoed';
-                    if(bill.vetoStatus !== 'signed') return 'awaiting_veto';
-                }
-                return 'passed';
-            }
-            return 'pending';
+            return HemiElection.legislation.status(bill, thrActiveChambers(), vetoHolder);
         }
 
         function vetoHolderLabel() {
@@ -3355,86 +3317,29 @@
             if(!activeBillId) { showCustomAlert(i18n('sim.core.70')); return false; }
             const bill = bills.find(b=>b.id===activeBillId);
             if(!bill) return false;
-            const isBi  = hasSenateChamber();
-            const hName = document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5');
-            const sName = document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6');
-            if(chamber === 'senate') {
-                if(bill.houseStatus === 'pending') { showCustomAlert(i18n('sim.vote.4', { hName })); return false; }
-                if(bill.houseStatus === 'fail') { showCustomAlert(i18n('sim.vote.5', { hName, sName })); return false; }
+            const reason = HemiElection.legislation.blocked(bill, chamber, thrActiveChambers());
+            if(!reason) return true;
+            if(reason === 'waiting' || reason === 'failed') {
+                const hName = document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5');
+                const sName = document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6');
+                const prevName = hasSenateChamber() ? sName : hName;
+                const key = chamber === 'senate' ? (reason === 'waiting' ? 'sim.vote.4' : 'sim.vote.5')
+                    : (reason === 'waiting' ? 'sim.vote.6' : 'sim.vote.7');
+                showCustomAlert(i18n(key, { hName, sName, prevName }));
             }
-            if(chamber === 'third') {
-                const prevStatus = isBi ? bill.senateStatus : bill.houseStatus;
-                const prevName = isBi ? sName : hName;
-                if(prevStatus === 'pending') { showCustomAlert(i18n('sim.vote.6', { prevName })); return false; }
-                if(prevStatus === 'fail') { showCustomAlert(i18n('sim.vote.7', { prevName })); return false; }
-            }
-            if(bill[chamber + 'Status'] && bill[chamber + 'Status'] !== 'pending') return false;
-            return true;
+            return false;
         }
 
-        // ===== CONFIRM CHAMBER VOTE (결과 기록) =====
         function finalizeChamberVote(chamber) {
-            if(!activeBillId) { showCustomAlert(i18n('sim.core.70')); return; }
+            if(!chamberVotePrecheck(chamber)) return;
             const bill = bills.find(b=>b.id===activeBillId);
-            if(!bill) return;
-
-            const isBi  = hasSenateChamber();
-            const isTri = hasThirdChamber();
-            const hName = document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5');
-            const sName = document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6');
-
-            // 상원은 하원 가결 후에만, 삼원은 상원(또는 하원) 가결 후에만 가능
-            if(chamber === 'senate') {
-                if(bill.houseStatus === 'pending') { showCustomAlert(i18n('sim.vote.4', { hName })); return; }
-                if(bill.houseStatus === 'fail') { showCustomAlert(i18n('sim.vote.8', { hName, value: document.getElementById('senateNameInput')?.value||i18n('sim.contentSettings.6') })); return; }
-            }
-            if(chamber === 'third') {
-                const prevStatus = isBi ? bill.senateStatus : bill.houseStatus;
-                const prevName = isBi ? sName : hName;
-                if(prevStatus === 'pending') { showCustomAlert(i18n('sim.vote.6', { prevName })); return; }
-                if(prevStatus === 'fail') { showCustomAlert(i18n('sim.vote.7', { prevName })); return; }
-            }
-
-            const dots = dotCache[chamber];
-            let yea=0, nay=0, abs=0;
-            dots.forEach((d,i) => {
-                if(isVacantSeat(d) || d.partyStatus==='banned') return;
-                const v = voteState[chamber][i]||'none';
-                if(v==='yea') yea++;
-                else if(v==='nay') nay++;
-                else if(v==='abs') abs++;
-            });
-            // 활동 금지된 정당은 표결에 참여할 수 없으므로 유효 의석(과반 기준)에서 제외
-            const validSeats = dots.filter(d=>!isVacantSeat(d) && d.partyStatus!=='banned').length;
-            const { threshold, numer: thNumer, denom: thDenom } = billThresholdFor(bill, chamber);
-            const required = requiredSeatsFor(validSeats, threshold);
-            const result = yea >= required ? 'pass' : 'fail';
-
-            stampBillVoteDate(bill); // 표결일을 적지 않았으면 지금 게임 날짜
+            const law = HemiElection.legislation;
+            const counts = law.chamberCount(dotCache[chamber], voteState[chamber]);
+            stampBillVoteDate(bill);
+            const { patch, history } = law.resolve(bill, chamber, thrActiveChambers(), counts, new Date().toISOString());
+            Object.assign(bill, patch);
             if(!bill.voteHistory) bill.voteHistory = [];
-            const nowISO = new Date().toISOString();
-            const logVote = (ch, res) => bill.voteHistory.push({ chamber: ch, result: res, date: bill.voteDate || '', yea, nay, abs, total: validSeats, required, threshold, numer: thNumer, denom: thDenom, at: nowISO });
-            const logSkip = (ch) => bill.voteHistory.push({ chamber: ch, result: 'skip', date: '', at: nowISO });
-
-            if(chamber==='house') {
-                bill.houseStatus = result;
-                bill.houseVote = {yea, nay, abs, total: validSeats, required};
-                logVote('house', result);
-                // 하원 부결 → 이후 단계(상원/삼원) 자동 부결 처리
-                if(result === 'fail') {
-                    if(isBi) { bill.senateStatus = 'skip'; bill.senateVote = null; logSkip('senate'); }
-                    if(isTri) { bill.thirdStatus = 'skip'; bill.thirdVote = null; logSkip('third'); }
-                }
-            } else if(chamber==='senate') {
-                bill.senateStatus = result;
-                bill.senateVote = {yea, nay, abs, total: validSeats, required};
-                logVote('senate', result);
-                if(result === 'fail' && isTri) { bill.thirdStatus = 'skip'; bill.thirdVote = null; logSkip('third'); }
-            } else {
-                bill.thirdStatus = result;
-                bill.thirdVote = {yea, nay, abs, total: validSeats, required};
-                logVote('third', result);
-            }
+            bill.voteHistory.push(...history);
 
             renderBillList();
             renderArchiveList();
@@ -3561,7 +3466,7 @@
         // 표결은 정당의 번호(id)로 — 이름이 비었거나 같거나 따옴표가 들어 있어도 그 정당만 (이름으로 불러도 된다)
         function partyByRef(ref) { return parties.find(p => String(p.id) === String(ref)) || parties.find(p => p.name === ref) || null; }
         function seatOfParty(d, party) { return !!party && (d.partyId != null ? String(d.partyId) === String(party.id) : d.partyName === party.name); }
-        function isVacantSeat(d) { return d.partyId == null && d.partyName === 'Vacant'; }
+        function isVacantSeat(d) { return HemiElection.legislation.vacant(d); }
         function applyPartyVote(ref, vote) {
             if(anyVoteAnimRunning()) return;
             clearVoteSortView();
@@ -4782,19 +4687,8 @@
                 yea = bill[voteKey].yea; nay = bill[voteKey].nay; abs = bill[voteKey].abs;
                 validSeats = bill[voteKey].total ?? total; // 구버전 파일 호환: total 없으면 현재 값으로 대체
             } else {
-                yea=0; nay=0; abs=0;
-                const dots = dotCache[chamber];
-                const cast = voteCast[chamber];
-                dots.forEach((d, i) => {
-                    if(isVacantSeat(d) || d.partyStatus==='banned') return;
-                    if(cast && !cast.has(i)) return; // 투표 중: 이미 투표한 표만 셈
-                    const v = voteState[chamber][i] || 'none';
-                    if(v==='yea') yea++;
-                    else if(v==='nay') nay++;
-                    else if(v==='abs') abs++;
-                });
-                // 활동 금지된 정당은 표결에 참여할 수 없으므로 유효 의석(과반 기준)에서 제외
-                validSeats = dots.filter(d=>!isVacantSeat(d) && d.partyStatus!=='banned').length;
+                ({ yea, nay, abs, total: validSeats } = HemiElection.legislation.chamberCount(
+                    dotCache[chamber], voteState[chamber], voteCast[chamber]));
             }
             const none = validSeats - yea - nay - abs;
             const t = validSeats || 1;

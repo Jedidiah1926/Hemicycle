@@ -4,6 +4,6 @@ export default {
     emptyOutDir: false,
     copyPublicDir: false,
     minify: false,
-    lib: { entry: 'src/election.ts', name: 'HemiElection', formats: ['iife'], fileName: () => 'election-core.js' }
+    lib: { entry: 'src/runtime.ts', name: 'HemiElection', formats: ['iife'], fileName: () => 'election-core.js' }
   }
 }
