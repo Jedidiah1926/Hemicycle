@@ -91,3 +91,20 @@ export function resolve(b: Bill, ch: Chamber, active: readonly Chamber[], counts
     ...skipped.map(chamber => ({ chamber, result:'skip', date:'', at }))
   ] }
 }
+
+type CommitteeSeat = { pid: string | number, v: string }
+export function committeeTally(seats: CommitteeSeat[]) {
+  return tally(seats, () => true, seat => seat.v)
+}
+
+export function committee(seats: CommitteeSeat[], composition: {id:string | number,n:number}[]) {
+  const {yea,nay,abs} = committeeTally(seats)
+  const stances = Object.fromEntries(composition.map(p => {
+    const t = committeeTally(seats.filter(s => String(s.pid) === String(p.id)))
+    const options = ['yea','nay','abs'] as const
+    return [p.id, options.reduce((a,k) => t[k] > t[a] ? k : a)]
+  }))
+  const total = composition.reduce((sum,p) => sum + p.n,0)
+  const required = requiredSeats(total,0.5)
+  return {yea,nay,abs,total,required,stances,result:yea >= required ? 'pass' : 'fail'}
+}

@@ -122,11 +122,27 @@ var HemiElection = (function(exports) {
       ...skipped.map((chamber) => ({ chamber, result: "skip", date: "", at }))
     ] };
   }
+  function committeeTally(seats) {
+    return tally(seats, () => true, (seat) => seat.v);
+  }
+  function committee(seats, composition) {
+    const { yea, nay, abs } = committeeTally(seats);
+    const stances = Object.fromEntries(composition.map((p) => {
+      const t = committeeTally(seats.filter((s) => String(s.pid) === String(p.id)));
+      const options = ["yea", "nay", "abs"];
+      return [p.id, options.reduce((a, k) => t[k] > t[a] ? k : a)];
+    }));
+    const total = composition.reduce((sum, p) => sum + p.n, 0);
+    const required = requiredSeats(total, 0.5);
+    return { yea, nay, abs, total, required, stances, result: yea >= required ? "pass" : "fail" };
+  }
   const legislation = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     blocked,
     chamberCount,
     chambers,
+    committee,
+    committeeTally,
     council,
     requiredSeats,
     resolve,

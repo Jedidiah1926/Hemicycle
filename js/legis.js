@@ -245,9 +245,7 @@ function committeeSeats(bill, c) {
     return list;
 }
 function committeeTally(seats) {
-    const t = { yea: 0, nay: 0, abs: 0 };
-    seats.forEach(x => { t[x.v] = (t[x.v] || 0) + 1; });
-    return t;
+    return HemiElection.legislation.committeeTally(seats);
 }
 // 자리 — 위원장은 맨 위 가운데(통로, 양쪽 줄보다 한 칸 위), 양쪽은 같은 칸 수의 격자를 위에서부터 줄마다 채운다
 function committeeSeatLayout(seats, W) {
@@ -414,17 +412,7 @@ function finalizeCommitteeVote(billId) {
     const comp = committeeComposition(c);
     if (!comp.length) { showCustomAlert(i18n('sim.legis.29')); return; }
     const seats = committeeSeats(bill, c);
-    const { yea, nay, abs } = committeeTally(seats);
-    // 정당별로 가장 많이 던진 표 (예전 기록과 같은 모양)
-    const stances = {};
-    comp.forEach(p => {
-        const cnt = { yea: 0, nay: 0, abs: 0 };
-        seats.filter(x => String(x.pid) === String(p.id)).forEach(x => { cnt[x.v]++; });
-        stances[p.id] = ['yea', 'nay', 'abs'].reduce((a, k) => (cnt[k] > cnt[a] ? k : a), 'yea');
-    });
-    const total = comp.reduce((a, p) => a + p.n, 0);
-    const required = requiredSeatsFor(total, 0.5);
-    const result = yea >= required ? 'pass' : 'fail';
+    const { yea, nay, abs, stances, total, required, result } = HemiElection.legislation.committee(seats, comp);
     bill.committeeStatus = result;
     bill.committeeVote = { yea, nay, abs, total, required, stances, seats: seats.map(x => x.v) };
     delete bill.committeeSeatVotes;

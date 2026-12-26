@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { chambers, blocked, resolve, chamberCount, requiredSeats, status, council, type Bill } from './legislation'
+import { chambers, blocked, resolve, chamberCount, requiredSeats, status, council, committee, type Bill } from './legislation'
 
 test('vacancies and bans excluded, uncast eligible seats remain in denominator', () => {
   const seats = [{partyName:'Vacant'}, {partyStatus:'banned'}, {}, {}, {}]
@@ -30,4 +30,9 @@ test('committee, cabinet and veto gates', () => {
   expect(status({...b,vetoStatus:'vetoed'},['house','senate'],'president')).toBe('vetoed')
   expect(council([{vacant:true,voteKey:'a'},{vacant:false,voteKey:'b'}],{a:'nay',b:'yea'},1))
     .toMatchObject({total:1,required:1,result:'pass'})
+})
+
+test('committee ties preserve the legacy stance order', () => {
+  expect(committee([{pid:'1',v:'yea'},{pid:1,v:'nay'}],[{id:1,n:2}]))
+    .toMatchObject({result:'fail',required:2,stances:{1:'yea'}})
 })
