@@ -7,7 +7,7 @@ const root = path.join(__dirname, '..');
 const htmlTag = /<html\b[^>]*>/i;
 
 // 티저(다음 업데이트 미리보기) — main.html과 같은 화면에 미리보기 스크립트를 얹은 것. 저장 공간은 본 게임과 따로(data-app-mode="teaser").
-// 티저마다 data-teaser 번호로 저장 공간을 또 나눈다 (js/main.js의 LS_PREFIX: hemicycleTeaserV2-번호:)
+// 티저마다 data-teaser 번호로 저장 공간을 또 나눈다 (js/game/storage.js의 LS_PREFIX: hemicycleTeaserV2-번호:)
 const TEASERS = [
     // 1.6.x 티저 — 번호(data-teaser)는 버전 끝자리. { id, file, script: [얹을 스크립트], title, note }
     // 1.6.1(사람 · 시민 · 이민자 · 의장석 — js/people.js · js/podium.js) · 1.6.2(군부 · 쿠데타 · 군정 — js/coup.js) ·

@@ -4,7 +4,7 @@
 
 ## 현재 경계와 목표
 
-현재 본편은 js/main.js가 상태와 화면을 관리한다. frontend/src/runtime.ts를 Vite 라이브러리로 빌드해 본편과 티저에서 사용한다. 선거, 발의와 개정안 초기화, 위원회 회부와 집계, 국무회의 집계, 원별 표결과 거부권 판정, 저장 법안의 기본값 복원을 공유한다. main.js와 legis.js는 화면과 저장 상태 변경, 표결 날짜·시각 입력을 맡는다. frontend/src/core/session.ts는 전환 규칙을 검증하는 독립 실험이다. 기존 세이브나 네트워크에 연결되지 않았다.
+본편과 티저는 js/main.js에서 시작 및 종료를 처리하고 js/game/에서 기능별 상태와 화면을 관리한다. frontend/src/runtime.ts를 Vite 라이브러리로 빌드해 본편과 티저에서 사용한다. 선거, 발의와 개정안 초기화, 위원회 회부와 집계, 국무회의 집계, 원별 표결과 거부권 판정, 저장 법안의 기본값 복원을 공유한다. js/game/과 js/legis.js는 화면과 저장 상태 변경, 표결 날짜·시각 입력을 맡는다. frontend/src/core/session.ts는 전환 규칙을 검증하는 독립 실험이다. 기존 세이브나 네트워크에 연결되지 않았다.
 
 | 영역 | 책임 | 기존 코드와의 접점 |
 |---|---|---|
@@ -53,3 +53,18 @@
 5. 본편만 설치한 경우, 선제 기간, 무료 전환 후, 독점 자료 누락, 모드 버전 불일치 각각을 검증한다.
 
 현재 실험을 확인하려면 frontend에서 npm ci, npm run build, npm test를 실행한다. 빌드는 타입 검사와 선거 모듈 생성을 수행한다. 실제 이동 비용·전선·네트워크·Steam 소유권 확인은 후속 구현 대상이다.
+
+
+## 본편 스크립트 구성
+
+main.html의 script 순서가 본편과 티저의 공통 로드 순서다. 저장 공간 구분과 설정 읽기를 담당하는 storage.js를 먼저 읽는다. 새 파일은 js/game/에 넣고 main.html에 한 번 등록한 다음 npm run build:teaser를 실행한다. 본편과 티저는 HTML의 이벤트 핸들러와 확장 기능을 위해 전역 실행 환경을 공유한다. 파일 밖에서 선언된 함수를 최상위에서 호출할 때는 선언 파일이 먼저 로드돼야 한다.
+
+| 작업 | js/game/의 시작 파일 |
+|---|---|
+| 정부 구성·신임·비상권한 | government.js, confidence.js, cabinet.js, emergency-council.js |
+| 법안 관리·표결 화면 | bills.js, bill-archive.js, voting.js, vote-results.js |
+| 저장 변환·슬롯·실행 취소 | save-state.js, save-slots.js, undo.js |
+| 정당·의원·의석 | party-editor.js, members.js, party-lists.js, seat-assignment.js |
+| 지역구·지도·성향 | districts.js, district-maps.js, district-leanings.js |
+| 선거 설정·개표·기록 | election-settings.js, election-run.js, election-records.js |
+| 의회 렌더링·통계 | simulation.js, chamber-display.js, statistics.js |

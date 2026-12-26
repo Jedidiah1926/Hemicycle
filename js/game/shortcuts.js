@@ -1,0 +1,143 @@
+// ===== 키보드 단축키 (Ctrl+S 저장 / Enter 실행 / Esc 닫기) =====
+// 화면 하단에 잠깐 떴다 사라지는 토스트 — showCustomAlert처럼 확인 클릭을 요구하면
+// Ctrl+S 같은 빈번한 단축키에는 너무 무거우므로 가볍게 자동 소멸되는 알림을 별도로 둔다
+let kbdToastTimer = null;
+function showKbdToast(message) {
+    let el = document.getElementById('kbdToast');
+    if(!el) {
+        el = document.createElement('div');
+        el.id = 'kbdToast';
+        el.className = 'kbd-toast';
+        document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(kbdToastTimer);
+    kbdToastTimer = setTimeout(() => el.classList.remove('show'), 1500);
+}
+
+// Esc로 닫을 대상 중 실제로 열려 있는 것 하나만(우선순위대로) 닫는다
+function handleGlobalEscape() {
+    const isVisible = el => el && getComputedStyle(el).display !== 'none';
+    if(isSavePanelOpen()) { closeSavePanel(); return; }
+    if(isDatePanelOpen()) { closeDatePanel(); return; }
+    const exportOverlay = document.getElementById('exportDialogOverlay');
+    if(isVisible(exportOverlay)) { closeExportDialog(); return; }
+    const seatCard = document.getElementById('seatInfoCard');
+    if(isVisible(seatCard)) { closeSeatInfoCard(); return; }
+}
+
+function initKeyboardShortcuts() {
+    window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        const tag = document.activeElement?.tagName;
+        const isFormField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+        if((e.ctrlKey || e.metaKey) && key === 's') {
+            e.preventDefault();
+            saveCurrentNow();
+            return;
+        }
+        if(key === 'escape') {
+            handleGlobalEscape();
+            return;
+        }
+        // 입력창/선택 상자에 포커스가 있을 때는 Enter의 기본 동작(줄바꿈 등)을 건드리지 않음
+        if(key === 'enter' && !isFormField && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            simulate();
+            showKbdToast('>> PROTOCOL EXECUTE <<');
+        }
+    });
+}
+
+// ── 조작 탭(.controls)/시각 탭(.display-area) 사이 경계를 드래그해 폭 조절 ──────────────
+const PANEL_RESIZER_WIDTH_KEY = 'hemiControlsPanelWidth';
+const PANEL_RESIZER_DEFAULT_WIDTH = 400; // .controls의 CSS 기본값(flex: 0 0 400px)과 일치시켜야 "초기화"가 실제 기본 폭으로 돌아감
+function safeGetLocal(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+function safeSetLocal(k, v) { try { localStorage.setItem(k, v); return true; } catch(e) { return false; } }
+
+function applyControlsPanelWidth(px) {
+    const controls = document.querySelector('.controls');
+    if(controls) controls.style.flexBasis = px + 'px';
+}
+
+// 패널 폭이 바뀌면 반원 좌석 캔버스는 부모 컨테이너 폭에 맞춰 다시 그려줘야
+// 기존 해상도가 늘어난/줄어든 박스에 그대로 늘려져 찌그러지지 않음 — 드래그 중 매 프레임 다시
+// 그리면 버벅이므로 requestAnimationFrame으로 한 프레임당 한 번만 실행되게 묶는다
+let panelResizeRedrawScheduled = false;
+function schedulePanelResizeRedraw() {
+    if(panelResizeRedrawScheduled) return;
+    panelResizeRedrawScheduled = true;
+    requestAnimationFrame(() => { panelResizeRedrawScheduled = false; simulate(); });
+}
+
+function initPanelResizer() {
+    const resizer = document.getElementById('panelResizer');
+    const controls = document.querySelector('.controls');
+    if(!resizer || !controls) return;
+
+    const MIN_WIDTH = 280, MIN_DISPLAY_WIDTH = 300;
+    const saved = parseInt(safeGetLocal(PANEL_RESIZER_WIDTH_KEY), 10);
+    if(saved) applyControlsPanelWidth(Math.max(MIN_WIDTH, saved));
+
+    let dragging = false;
+    resizer.addEventListener('pointerdown', e => {
+        dragging = true;
+        resizer.classList.add('dragging');
+        resizer.setPointerCapture(e.pointerId);
+        e.preventDefault();
+    });
+    resizer.addEventListener('pointermove', e => {
+        if(!dragging) return;
+        // 패널 왼쪽 끝 기준으로 폭을 잰다 — 모던 모드에선 왼쪽에 세로 탭 사이드바가 있어 body 왼쪽과 다름
+        const controlsLeft = controls.getBoundingClientRect().left;
+        const maxWidth = window.innerWidth - controlsLeft - MIN_DISPLAY_WIDTH - Math.round(resizer.getBoundingClientRect().width);
+        const width = Math.max(MIN_WIDTH, Math.min(maxWidth, e.clientX - controlsLeft));
+        applyControlsPanelWidth(width);
+        schedulePanelResizeRedraw();
+    });
+    function endDrag(e) {
+        if(!dragging) return;
+        dragging = false;
+        resizer.classList.remove('dragging');
+        if(resizer.hasPointerCapture?.(e.pointerId)) resizer.releasePointerCapture(e.pointerId);
+        safeSetLocal(PANEL_RESIZER_WIDTH_KEY, Math.round(controls.getBoundingClientRect().width));
+        schedulePanelResizeRedraw();
+    }
+    // 더블클릭하면 드래그로 바꾼 폭을 기본값으로 초기화
+    resizer.addEventListener('dblclick', () => {
+        applyControlsPanelWidth(PANEL_RESIZER_DEFAULT_WIDTH);
+        safeSetLocal(PANEL_RESIZER_WIDTH_KEY, PANEL_RESIZER_DEFAULT_WIDTH);
+        schedulePanelResizeRedraw();
+    });
+    resizer.addEventListener('pointerup', endDrag);
+    resizer.addEventListener('pointercancel', endDrag);
+}
+
+window.addEventListener("load", () => {
+    initUndoRedoTracking();
+    initPanelResizer();
+    initKeyboardShortcuts();
+    const fileInputTab = document.getElementById("fileLoadJsonTab");
+    if(fileInputTab) {
+        fileInputTab.addEventListener("change", async () => {
+            const file = fileInputTab.files?.[0];
+            if(!file) return;
+            try { await loadJSONFromFile(file); }
+            catch(e) { showCustomAlert(i18n('sim.keys.1')); }
+            finally { fileInputTab.value = ""; }
+        });
+    }
+
+    // Canvas event binding
+    document.getElementById('houseCanvas').addEventListener('click', e => handleCanvasClick(e, 'house'));
+    document.getElementById('senateCanvas').addEventListener('click', e => handleCanvasClick(e, 'senate'));
+    document.getElementById('thirdCanvas').addEventListener('click', e => handleCanvasClick(e, 'third'));
+    document.getElementById('houseCanvas').addEventListener('mousemove', e => handleCanvasMouseMove(e, 'house'));
+    document.getElementById('senateCanvas').addEventListener('mousemove', e => handleCanvasMouseMove(e, 'senate'));
+    document.getElementById('thirdCanvas').addEventListener('mousemove', e => handleCanvasMouseMove(e, 'third'));
+    document.getElementById('houseCanvas').addEventListener('mouseleave', e => handleCanvasMouseLeave(e, 'house'));
+    document.getElementById('senateCanvas').addEventListener('mouseleave', e => handleCanvasMouseLeave(e, 'senate'));
+    document.getElementById('thirdCanvas').addEventListener('mouseleave', e => handleCanvasMouseLeave(e, 'third'));
+});
