@@ -136,6 +136,34 @@ var HemiElection = (function(exports) {
     const required = requiredSeats(total, 0.5);
     return { yea, nay, abs, total, required, stances, result: yea >= required ? "pass" : "fail" };
   }
+  function suggest(tags, committees) {
+    const keys = tags.map((t) => t.trim());
+    return committees.find((c) => c.tags?.some((t) => keys.includes(t))) ?? null;
+  }
+  function propose(draft, parent, councilMode, committees) {
+    const selected = councilMode ? null : suggest(draft.tags, committees);
+    return {
+      ...draft,
+      version: parent ? (parent.version || 1) + 1 : 1,
+      parentBillId: parent?.id ?? null,
+      isAmendment: !!parent,
+      voteHistory: [],
+      houseStatus: "pending",
+      senateStatus: "pending",
+      thirdStatus: "pending",
+      houseVote: null,
+      senateVote: null,
+      thirdVote: null,
+      tabledTo: councilMode ? "council" : "parliament",
+      committeeId: selected?.id ?? null,
+      committeeStatus: selected ? "pending" : null,
+      committeeVote: null
+    };
+  }
+  function reviewBlock(b, hasCommittee) {
+    if (!hasCommittee || (b.tabledTo || "parliament") !== "parliament" || b.committeeStatus === "pass") return null;
+    return b.committeeStatus === "fail" ? "failed" : "waiting";
+  }
   const legislation = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     blocked,
@@ -144,16 +172,39 @@ var HemiElection = (function(exports) {
     committee,
     committeeTally,
     council,
+    propose,
     requiredSeats,
     resolve,
+    reviewBlock,
     status,
+    suggest,
     tally,
     thresholdFor,
     vacant
   }, Symbol.toStringTag, { value: "Module" }));
+  function restoreBills(current, legacy) {
+    const source = Array.isArray(current) ? current : Array.isArray(legacy) ? legacy : [];
+    return source.map((b) => ({
+      tags: [],
+      threshold: 0.5,
+      numer: null,
+      denom: null,
+      thirdStatus: "pending",
+      thirdVote: null,
+      voteDate: "",
+      version: 1,
+      parentBillId: null,
+      isAmendment: false,
+      voteHistory: [],
+      vetoStatus: "pending",
+      tabledTo: "parliament",
+      ...b
+    }));
+  }
   exports.computeListSeats = computeListSeats;
   exports.largestRemainderAlloc = largestRemainderAlloc;
   exports.legislation = legislation;
+  exports.restoreBills = restoreBills;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
   return exports;
 })({});

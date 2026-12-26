@@ -108,3 +108,30 @@ export function committee(seats: CommitteeSeat[], composition: {id:string | numb
   const required = requiredSeats(total,0.5)
   return {yea,nay,abs,total,required,stances,result:yea >= required ? 'pass' : 'fail'}
 }
+
+type Committee = {id:string | number, tags?:string[]}
+export function suggest(tags:string[], committees:Committee[]) {
+  const keys = tags.map(t => t.trim())
+  return committees.find(c => c.tags?.some(t => keys.includes(t))) ?? null
+}
+
+export function propose(draft: {
+  id:string, title:string, content:string, articles:{title:string,text:string}[],
+  kind:'law'|'constitution', threshold:number, numer:number|null, denom:number|null,
+  chamberThresholds:Partial<Record<Chamber,Ratio>> | null, tags:string[]
+}, parent:{id:string|number, version?:number} | null, councilMode:boolean, committees:Committee[]) {
+  const selected = councilMode ? null : suggest(draft.tags, committees)
+  return {
+    ...draft, version:parent ? (parent.version || 1)+1 : 1,
+    parentBillId:parent?.id ?? null, isAmendment:!!parent, voteHistory:[],
+    houseStatus:'pending', senateStatus:'pending', thirdStatus:'pending',
+    houseVote:null, senateVote:null, thirdVote:null,
+    tabledTo:councilMode ? 'council' : 'parliament',
+    committeeId:selected?.id ?? null, committeeStatus:selected ? 'pending' : null, committeeVote:null
+  }
+}
+
+export function reviewBlock(b:Bill, hasCommittee:boolean) {
+  if (!hasCommittee || (b.tabledTo || 'parliament') !== 'parliament' || b.committeeStatus === 'pass') return null
+  return b.committeeStatus === 'fail' ? 'failed' : 'waiting'
+}

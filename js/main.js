@@ -2516,14 +2516,9 @@
             const tags = tagsRaw.split(',').map(t => t.trim()).filter(t => t.length > 0);
             if(!title) { showCustomAlert(i18n('sim.bill.9')); return; }
             const amendedBill = amendmentSourceId ? bills.find(b => b.id === amendmentSourceId) : null;
-            const version = amendedBill ? (amendedBill.version || 1) + 1 : 1;
-            const newBill = { id: 'b'+Date.now(), title, content, articles, kind, threshold, numer, denom, chamberThresholds, tags,
-                houseStatus: 'pending', senateStatus: 'pending', thirdStatus: 'pending', houseVote: null, senateVote: null, thirdVote: null,
-                version, parentBillId: amendedBill ? amendedBill.id : null, isAmendment: !!amendedBill, voteHistory: [],
-                tabledTo: isCouncilVotingMode() ? 'council' : 'parliament', committeeId: null, committeeStatus: null, committeeVote: null };
-            // 태그가 소관과 겹치는 상임위원회가 있으면 그 위원회 심사부터 (입법 › 상정에서 바꿀 수 있음)
-            const suggested = newBill.tabledTo === 'parliament' ? suggestCommitteeFor(newBill) : null;
-            if(suggested) { newBill.committeeId = suggested.id; newBill.committeeStatus = 'pending'; }
+            const newBill = HemiElection.legislation.propose({
+                id: 'b'+Date.now(), title, content, articles, kind, threshold, numer, denom, chamberThresholds, tags
+            }, amendedBill, isCouncilVotingMode(), committees);
             bills.push(newBill);
             document.getElementById('newBillTitle').value = '';
             legisRenderArticleEditor('newBillArticles', []);
@@ -5618,11 +5613,7 @@
 
             // ── 입법 절차 복원 ──
             const leg = state.legislation || {};
-            bills = (Array.isArray(leg.bills) ? leg.bills : (Array.isArray(state.data?.bills) ? state.data.bills : []))
-                // v12: version/parentBillId/isAmendment/voteHistory (개정안·버전·세부 표결 기록) 추가
-                // v14: vetoStatus (거부권 서명/거부 여부) 추가
-                // v15: tabledTo (국회/국무회의 상정 대상) 추가 — 구버전 파일은 전부 국회로 취급
-                .map(b => ({ tags:[], threshold:0.5, numer:null, denom:null, thirdStatus:'pending', thirdVote:null, voteDate:'', version:1, parentBillId:null, isAmendment:false, voteHistory:[], vetoStatus:'pending', tabledTo:'parliament', ...b }));
+            bills = HemiElection.restoreBills(leg.bills, state.data?.bills ?? parl.bills);
             activeBillId           = leg.activeBillId           ?? null;
             activeCouncilBillId    = leg.activeCouncilBillId    ?? null;
             const undecided = id => { const b = bills.find(x => x.id === id); return !!b && getBillOverallStatus(b) === 'pending'; };

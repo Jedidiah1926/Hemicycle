@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { chambers, blocked, resolve, chamberCount, requiredSeats, status, council, committee, type Bill } from './legislation'
+import { chambers, blocked, resolve, chamberCount, requiredSeats, status, council, committee, propose, reviewBlock, type Bill } from './legislation'
 
 test('vacancies and bans excluded, uncast eligible seats remain in denominator', () => {
   const seats = [{partyName:'Vacant'}, {partyStatus:'banned'}, {}, {}, {}]
@@ -35,4 +35,15 @@ test('committee, cabinet and veto gates', () => {
 test('committee ties preserve the legacy stance order', () => {
   expect(committee([{pid:'1',v:'yea'},{pid:1,v:'nay'}],[{id:1,n:2}]))
     .toMatchObject({result:'fail',required:2,stances:{1:'yea'}})
+})
+
+test('amendments start with fresh votes and only parliamentary bills enter committee', () => {
+  const draft = {id:'b2',title:'A',kind:'law' as const,content:'',articles:[],tags:['budget'],
+    threshold:0.5,numer:null,denom:null,chamberThresholds:null}
+  const groups = [{id:'finance',tags:['budget']}]
+  const amendment = propose(draft,{id:'b1',version:2},false,groups)
+  expect(amendment).toMatchObject({version:3,parentBillId:'b1',committeeId:'finance',voteHistory:[]})
+  expect(reviewBlock({committeeStatus:'pending'},true)).toBe('waiting')
+  expect(reviewBlock({committeeStatus:'fail'},false)).toBeNull()
+  expect(propose(draft,null,true,groups).committeeId).toBeNull()
 })

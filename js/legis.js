@@ -194,18 +194,14 @@ function partyIsRulingSide(pid) {
 }
 // 태그가 위원회 소관과 겹치면 그 위원회를 추천
 function suggestCommitteeFor(bill) {
-    const tags = (bill.tags || []).map(t => String(t).trim());
-    if (!tags.length) return null;
-    return committees.find(c => (c.tags || []).some(t => tags.includes(t))) || null;
+    return HemiElection.legislation.suggest(bill.tags || [], committees);
 }
-// 본회의 표결을 막는 이유 (위원회 심사 전 · 폐기) — 없으면 null
 function legisPlenaryBlock(bill) {
-    if (!bill || billTabledTo(bill) !== 'parliament' || !bill.committeeId) return null;
+    if (!bill?.committeeId) return null;
     const c = committeeById(bill.committeeId);
-    if (!c) return null; // 위원회가 지워졌으면 그냥 본회의로
-    if (bill.committeeStatus === 'pass') return null;
-    if (bill.committeeStatus === 'fail') return i18n('sim.legis.14', { name: c.name });
-    return i18n('sim.legis.15', { name: c.name });
+    const reason = HemiElection.legislation.reviewBlock(bill, !!c);
+    if (!reason) return null;
+    return i18n(reason === 'failed' ? 'sim.legis.14' : 'sim.legis.15', { name: c.name });
 }
 function setBillCommittee(id, committeeId) {
     const bill = bills.find(b => b.id === id);
