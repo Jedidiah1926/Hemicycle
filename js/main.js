@@ -15193,54 +15193,7 @@
         // ─────────────────────────────────────────
         // 비례대표 의석 배분 — 병립형(0%)~완전연동형(100%) 절충 × 전국형/권역형
         // ─────────────────────────────────────────
-        // weights의 가중치 비례로 total석을 정수 배분(최대 잔여분 방식) — 합이 정확히 total이 되도록 보정
-        function largestRemainderAlloc(weights, total) {
-            const result = {};
-            weights.forEach(w => { result[w.id] = 0; });
-            const wTotal = weights.reduce((s,x)=>s+x.w,0);
-            if(total <= 0 || wTotal <= 0) return result;
-            const entries = weights.map(x => {
-                const exact = (x.w/wTotal)*total;
-                return { id:x.id, floor: Math.floor(exact), rem: exact - Math.floor(exact) };
-            });
-            entries.forEach(e => { result[e.id] = e.floor; });
-            let alloc = entries.reduce((s,e)=>s+e.floor,0);
-            const sorted = [...entries].sort((a,b)=>b.rem-a.rem);
-            for(let i=0; alloc<total; i++, alloc++) result[sorted[i%sorted.length].id]++;
-            return result;
-        }
-
-        // 병립형(propSeatsPool을 득표율대로만 배분)과 완전연동형(전체 의석 목표치에서 지역구 당선분을 뺀 만큼 배분)을
-        // compensationPct(0~100)로 절충해, propSeatsPool 정수 의석으로 정확히 맞춰 반환 — { partyId: n }
-        function computeListSeats(weights, districtWins, propSeatsPool, totalPoolForTarget, compensationPct) {
-            const result = {};
-            weights.forEach(w => { result[w.id] = 0; });
-            if(propSeatsPool <= 0) return result;
-            const parallelMap = largestRemainderAlloc(weights, propSeatsPool);
-            const targetMap = largestRemainderAlloc(weights, totalPoolForTarget);
-            const pct = Math.max(0, Math.min(100, compensationPct ?? 100)) / 100;
-            const blended = weights.map(({id}) => {
-                const compensatory = Math.max(0, (targetMap[id]||0) - (districtWins[id]||0));
-                const exact = (parallelMap[id]||0) + (compensatory - (parallelMap[id]||0)) * pct;
-                return { id, floor: Math.max(0, Math.floor(exact)), rem: exact - Math.floor(exact) };
-            });
-            blended.forEach(b => { result[b.id] = b.floor; });
-            const sum = blended.reduce((s,b)=>s+b.floor,0);
-            const diff = propSeatsPool - sum;
-            if(diff > 0) {
-                const order = [...blended].sort((a,b)=>b.rem-a.rem);
-                for(let i=0; i<diff; i++) result[order[i%order.length].id]++;
-            } else if(diff < 0) {
-                const order = [...blended].sort((a,b)=>a.rem-b.rem);
-                let need = -diff, idx = 0, guard = 0;
-                while(need > 0 && guard < order.length*4 && order.length > 0) {
-                    const id = order[idx % order.length].id;
-                    if(result[id] > 0) { result[id]--; need--; }
-                    idx++; guard++;
-                }
-            }
-            return result;
-        }
+        const { largestRemainderAlloc, computeListSeats } = HemiElection;
 
         // 해당 원의 특정 권역에 배정된 (실제로 존재하는) 지역구 키 목록
         function regionDistrictKeysOf(chamber, regionId) {
