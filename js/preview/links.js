@@ -8,6 +8,7 @@
     'use strict';
     const P = window.HemiKit; if (!P) return;
     const { H, C, esc, arr, obj, num, sum, clamp, r1, same, newId, fmt, signed } = P;
+    const weights = HemiElection.spillovers;
     const NODES = ['econ', 'appr', 'party', 'vote', 'press', 'civil', 'local', 'court', 'army', 'people', 'inner', 'pact', 'law'], POWER = [.5, 1, 1.7], DEEP = 4;
     const BASE = [['econ', 'appr'], ['civil', 'appr'], ['civil', 'econ'], ['civil', 'party'], ['vote', 'party'], ['people', 'party'], ['appr', 'pact'], ['pact', 'appr'], ['local', 'econ'], ['local', 'appr'], ['court', 'appr'], ['court', 'people'], ['court', 'civil'], ['press', 'appr'], ['press', 'party'], ['local', 'civil'], ['law', 'pact'], ['law', 'vote'], ['civil', 'law'], ['inner', 'party']];
     const fresh = () => ({ on: true, power: 1, off: {}, feed: [], flow: {}, pend: {}, past: [] });
@@ -21,6 +22,12 @@
     const minister = re => { const m = cabinetMembers.find(x => x.name && re.test(x.position || '')); return m ? who(m.name) : null; };
     const FIN = /재무|기획재정|경제|재정|finance|treasury|economy/i, INT = /내무|행정안전|행정자치|경찰|치안|interior|home/i;
     const locals = () => (mod('localgov') ? mod('localgov').api.list() : []), army = () => arr(window.HemiCoup && HemiCoup.military);
+    // 전국 평가에는 여당이 맡은 지역의 인구 비중만 반영한다.
+    function localApproval() {
+        const rows = locals().filter(x => x.u.head.pid && P.isGov(P.partyById(x.u.head.pid) || {}));
+        const pop = sum(rows.map(x => P.areaPop(x.a)));
+        return { share: pop / Math.max(1, P.nationPop()), fav: pop ? sum(rows.map(x => x.u.head.fav * P.areaPop(x.a))) / pop : 50 };
+    }
     // 견디기 어려운 정도 — 실업 6% · 물가 4%를 넘은 만큼과 가라앉은 소비 심리
     const pain = e => (e ? Math.max(0, num(e.unemp) - 6) * .5 + Math.max(0, num(e.infl) - 4) * .25 + Math.max(0, 40 - num(e.mood, 50)) * .06 : 0);
 
@@ -36,7 +43,9 @@
         indep: v => { const d = courtD(); if (!d || !d.judges.length) return 0; d.indep = r1(clamp(d.indep + v)); return v; },
     };
     // 같은 일이 한 달 안에 되풀이되면 갈수록 덜 놀란다 (emit이 정한다)
-    let fade = 1; Object.keys(act).forEach(k => { const f = act[k]; act[k] = (v, ...a) => f(fade === 1 ? v : Math.round(v * fade * 100) / 100, ...a); });
+    const weighted = v => chain.length < 2 ? v : Math.round(v * weights.eventWeight(power(), repeats, chain.length - 2) * 100) / 100;
+    let repeats = 0;
+    Object.keys(act).forEach(k => { const f = act[k]; act[k] = (v, ...a) => f(weighted(v), ...a); });
     // 사건 하나를 언론사 이름으로 싣는다 — 한 번 번질 때 한 건만
     function print(title, tone, pid) { if (chain.some(n => n.press) || !arr(P.NW.state.outlets).length && !arr(P.NW.state.articles).length) return 0; chain[0].press = true; P.NW.publishNew({ title, type: 'politics', body: L('body', { t: title }), effects: pid && tone ? [{ party: pid, add: tone }] : [] }); return 1; }
 
@@ -48,9 +57,9 @@
         // 흐름
         { id: 'pain', a: 'econ', b: 'civil', u: 'anger', step: 1, read: () => Math.min(6, pain(P.econ()) * 1.2), put: act.anger, need: () => civil() && civil().active().length },
         { id: 'jobs', a: 'econ', b: 'local', u: 'heads', step: .5, read: () => { const e = P.econ(); return e ? clamp((num(e.growth) - 2) * .5, -2, 2) : 0; }, put: v => act.heads(v), need: () => locals().length },
-        { id: 'purse', a: 'econ', b: 'vote', u: 'prob', step: .1, who: () => (lead() || {}).id, read: () => { const e = P.econ(); return e ? clamp((num(e.growth) - 2) * .2 - Math.max(0, num(e.infl) - 4) * .08 - Math.max(0, num(e.unemp) - 6) * .1, -1.5, 1) : 0; }, put: v => act.prob(v, (lead() || {}).id), need: () => camp() && lead() },
-        { id: 'heads', a: 'local', b: 'appr', u: 'appr', step: .1, read: () => { const l = locals().filter(x => x.u.head.pid && P.isGov(P.partyById(x.u.head.pid) || {})); return l.length ? ease(clamp((sum(l.map(x => x.u.head.fav)) / l.length - 50) * .02, -.4, .4), P.appr()) : 0; }, put: act.appr },
-        { id: 'coat', a: 'appr', b: 'local', u: 'govHeads', step: .5, read: () => { const l = locals().filter(x => x.u.head.pid && P.isGov(P.partyById(x.u.head.pid) || {})); return l.length ? ease(clamp((P.appr() - 50) * .03, -1, 1), sum(l.map(x => x.u.head.fav)) / l.length) : 0; }, put: v => act.heads(v, x => x.u.head.pid && P.isGov(P.partyById(x.u.head.pid) || {})), need: () => locals().some(x => x.u.head.pid && P.isGov(P.partyById(x.u.head.pid) || {})) },
+        { id: 'purse', a: 'econ', b: 'vote', u: 'prob', step: .1, who: () => (lead() || {}).id, read: () => { const e = P.econ(); return e ? weights.economicVote(num(e.growth, 2), num(e.infl), num(e.unemp)) : 0; }, put: v => act.prob(v, (lead() || {}).id), need: () => camp() && lead() },
+        { id: 'heads', a: 'local', b: 'appr', u: 'appr', step: .1, read: () => { const { share, fav } = localApproval(); return share * ease(clamp((fav - 50) * .02, -.4, .4), P.appr()); }, put: act.appr },
+        { id: 'coat', a: 'appr', b: 'local', u: 'govHeads', step: .5, read: () => { return ease(clamp((P.appr() - 50) * .03, -1, 1), localApproval().fav); }, put: v => act.heads(v, x => x.u.head.pid && P.isGov(P.partyById(x.u.head.pid) || {})), need: () => locals().some(x => x.u.head.pid && P.isGov(P.partyById(x.u.head.pid) || {})) },
         { id: 'slump', a: 'party', b: 'inner', u: 'cohesion', step: .5, each: () => P.realParties().filter(p => recOf(p.id)), read: p => { const b = D().past[0]; if (!b || b.v[p.id] == null) return 0; const d = P.probOf(p, 'house') - b.v[p.id]; return Math.abs(d) < 2 ? 0 : clamp(d * .3, -3, 2); }, put: (v, p) => act.cohesion(v, p.id) },
         { id: 'rift', a: 'inner', b: 'pact', u: 'trust', step: .5, read: () => { const x = pacts()[0], r = x && recOf(x.lead); return r && r.cohesion < 45 ? -(45 - r.cohesion) * .08 : 0; }, put: v => act.trust(v), need: () => pacts().length },
         { id: 'org', a: 'inner', b: 'vote', u: 'prob', step: .1, each: () => P.realParties().filter(p => recOf(p.id)), read: p => clamp((num(recOf(p.id).org, 50) - 50) * .02, -.8, .8), put: (v, p) => act.prob(v, p.id), need: () => camp() },
@@ -67,7 +76,7 @@
         // 정치인
         { id: 'caseTrust', a: 'people', b: 'pact', u: 'trust', on: 'politicians:case', run: e => { const p = partyOf(e.id); if (!p || !P.isGov(p)) return 0; const v = scale(e) * -1.2; return { v: act.trust(v, p.id), who: p.name }; } },
         { id: 'caseInner', a: 'people', b: 'inner', u: 'cohesion', on: 'politicians:case', run: e => { const p = partyOf(e.id); return p ? { v: act.cohesion(-scale(e), p.id), who: p.name } : 0; } },
-        { id: 'caseVote', a: 'people', b: 'vote', u: 'appeal', on: 'politicians:case', run: e => { const c = camp(), p = pol() && pol().person(e.id); if (!c || !p) return 0; const k = Object.keys(c.faces).find(x => c.faces[x].name && c.faces[x].name === p.name); if (!k) return 0; const v = -scale(e) * 2; c.faces[k].appeal = r1(clamp(num(c.faces[k].appeal, 50) + v)); return { v, who: p.name }; } },
+        { id: 'caseVote', a: 'people', b: 'vote', u: 'appeal', on: 'politicians:case', run: e => { const c = camp(), p = pol() && pol().person(e.id); if (!c || !p) return 0; const k = Object.keys(c.faces).find(x => c.faces[x].name && c.faces[x].name === p.name); if (!k) return 0; const v = weighted(-scale(e) * 2); c.faces[k].appeal = r1(clamp(num(c.faces[k].appeal, 50) + v)); return { v, who: p.name }; } },
         { id: 'casePress', a: 'people', b: 'press', u: 'story', on: 'politicians:case', run: e => (e.sev >= 3 || ['trial', 'guilty'].includes(e.how) ? { v: print(e.title, 0) } : 0) },
         { id: 'caseFed', a: 'people', b: 'civil', u: 'start', on: 'politicians:case', run: e => { const p = pol() && pol().person(e.id); if (e.how !== 'guilty' || !p || p.name !== headName() || !civil() || P.appr() > 50 || civil().active().some(x => x.goal === 'resign')) return 0; civil().start({ kind: 'march', name: L('nFed'), goal: 'resign', rulers: rulersKey(), mood: 75 }); return { v: 1 }; } },
         { id: 'gone', a: 'people', b: 'appr', u: 'appr', on: 'politicians:leave', run: e => (arr(e.posts).includes('cabinet') && e.how !== 'back' ? { v: act.appr(-.6) } : 0) },
@@ -86,7 +95,7 @@
         { id: 'impInner', a: 'court', b: 'inner', u: 'cohesion', on: 'impeach:verdict', run: e => { const c = big(e); return e.how === 'removed' && c ? { v: act.cohesion(-10, c.pid), who: pn(c.pid) } : 0; } },
         { id: 'impPact', a: 'court', b: 'pact', u: 'trust', on: 'impeach:verdict', run: e => { const c = big(e); return e.how === 'removed' && c ? { v: act.trust(-15, c.pid) } : 0; } },
         // 지방정부
-        { id: 'townParty', a: 'local', b: 'party', u: 'prob', on: 'localgov:election', run: e => { const g = gains(e); if (!g.length) return 0; g.forEach(([id, n]) => act.prob(clamp(n * .25, -1.2, 1.2), id)); return { v: clamp(g[0][1] * .25, -1.2, 1.2), who: pn(g[0][0]) }; } },
+        { id: 'townParty', a: 'local', b: 'party', u: 'prob', on: 'localgov:election', run: e => { const g = gains(e); if (!g.length) return 0; g.forEach(([id, n]) => act.prob(clamp(n * .25, -1.2, 1.2), id)); return { v: weighted(clamp(g[0][1] * .25, -1.2, 1.2)), who: pn(g[0][0]) }; } },
         { id: 'townInner', a: 'local', b: 'inner', u: 'cohesion', on: 'localgov:election', run: e => { const w = gains(e).filter(([, n]) => n < 0).sort((a, b) => a[1] - b[1])[0]; return w ? { v: act.cohesion(Math.max(-8, w[1] * 2), w[0]), who: pn(w[0]) } : 0; } },
         { id: 'townPact', a: 'local', b: 'pact', u: 'trust', on: 'localgov:election', run: e => { const l = lead(), g = l && gains(e).find(([id]) => same(id, l.id)); return g && g[1] < 0 ? { v: act.trust(Math.max(-6, g[1] * 1.5)) } : 0; } },
         { id: 'townDebt', a: 'local', b: 'appr', u: 'appr', on: 'localgov:budget', run: e => (e.how === 'debt' ? { v: act.appr(-.6) } : 0) },
@@ -106,8 +115,8 @@
         // 입법 · 총선 · 경제 · 정변 · 기사 — scan()이 알린다
         { id: 'lost', a: 'law', b: 'inner', u: 'cohesion', on: 'law:failed', run: () => { const l = lead(); return l && P.shareOf(l) > 50 ? { v: act.cohesion(-3, l.id), who: l.name } : 0; } },
         { id: 'veto', a: 'law', b: 'pact', u: 'trust', on: 'law:vetoed', run: () => ({ v: act.trust(-2) }) },
-        { id: 'pollInner', a: 'vote', b: 'inner', u: 'cohesion', on: 'vote:result', run: e => { e.diff.forEach(([id, d]) => act.cohesion(clamp(d * 40, -10, 6), id)); const w = e.diff.filter(([id]) => recOf(id)).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]; return w ? { v: clamp(w[1] * 40, -10, 6), who: pn(w[0]) } : 0; } },
-        { id: 'pollMan', a: 'vote', b: 'people', u: 'favor', on: 'vote:result', run: e => { if (!pol()) return 0; let top = null; e.diff.forEach(([id, d]) => { const p = leaderOf(P.partyById(id)); if (!p) return; const v = clamp(d * 30, -8, 8); act.person(v, p, 'favor', 'fame'); if (!top || Math.abs(v) > Math.abs(top.v)) top = { v, who: p.name }; }); return top || 0; } },
+        { id: 'pollInner', a: 'vote', b: 'inner', u: 'cohesion', on: 'vote:result', run: e => { e.diff.forEach(([id, d]) => act.cohesion(clamp(d * 40, -10, 6), id)); const w = e.diff.filter(([id]) => recOf(id)).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]; return w ? { v: weighted(clamp(w[1] * 40, -10, 6)), who: pn(w[0]) } : 0; } },
+        { id: 'pollMan', a: 'vote', b: 'people', u: 'favor', on: 'vote:result', run: e => { if (!pol()) return 0; let top = null; e.diff.forEach(([id, d]) => { const p = leaderOf(P.partyById(id)); if (!p) return; const v = act.person(clamp(d * 30, -8, 8), p, 'favor', 'fame'); if (!top || Math.abs(v) > Math.abs(top.v)) top = { v, who: p.name }; }); return top || 0; } },
         { id: 'pollPact', a: 'vote', b: 'pact', u: 'trust', on: 'vote:result', run: e => { const l = lead(), d = l && e.diff.find(([id]) => same(id, l.id)); return d && d[1] < -.03 ? { v: act.trust(-6, l.id) } : 0; } },
         { id: 'shockCivil', a: 'econ', b: 'civil', u: 'anger', on: 'econ:crisis', run: () => ({ v: act.anger(6) }) },
         { id: 'shockMan', a: 'econ', b: 'people', u: 'trustP', on: 'econ:crisis', run: () => { const p = minister(FIN); return p ? { v: act.person(-5, p, 'trust', 'favor'), who: p.name } : 0; } },
@@ -115,11 +124,11 @@
         { id: 'coupEcon', a: 'army', b: 'econ', u: 'mood', on: 'army:coup', run: () => ({ v: act.mood(-8) }) },
         { id: 'coupCourt', a: 'army', b: 'court', u: 'indep', on: 'army:coup', run: () => ({ v: act.indep(-12) }) },
         { id: 'coupCivil', a: 'army', b: 'civil', u: 'anger', on: 'army:coup', run: () => ({ v: act.anger(15) }) },
-        { id: 'named', a: 'press', b: 'people', u: 'fame', on: 'press:article', run: e => { if (!pol()) return 0; const text = `${e.art.title} ${e.art.subtitle || ''}`, hit = P.people().filter(p => (p.name || '').length > 1 && text.includes(p.name)).slice(0, 5); hit.forEach(p => act.person(3, p, 'fame')); return hit.length ? { v: 3, who: hit.map(p => p.name).join(' · ') } : 0; } },
+        { id: 'named', a: 'press', b: 'people', u: 'fame', on: 'press:article', run: e => { if (!pol()) return 0; const text = `${e.art.title} ${e.art.subtitle || ''}`, hit = P.people().filter(p => (p.name || '').length > 1 && text.includes(p.name)).slice(0, 5); hit.forEach(p => act.person(3, p, 'fame')); return hit.length ? { v: weighted(3), who: hit.map(p => p.name).join(' · ') } : 0; } },
     ];
     const linkOf = Object.fromEntries(LINKS.map(l => [l.id, l])), awake = () => D().on && HemiPlay.on('flow'), isOn = l => awake() && !D().off[l.id], power = () => POWER[D().power] || 1;
     // 사건의 크기 — 심각도에 수사 · 재판 · 유죄를 곱한다. 무혐의면 되돌린다
-    const scale = e => num(e.sev, 2) * ({ rumour: 1, probe: .7, trial: 1.2, guilty: 2, cleared: -1 }[e.how] ?? 0) * power();
+    const scale = e => num(e.sev, 2) * ({ rumour: .35, probe: .5, trial: .85, guilty: 1.7, cleared: -.8 }[e.how] ?? 0);
     const partyOf = id => { const p = pol() && pol().person(id); return p ? P.partyById(p.partyId) || null : null; }, struck = e => (e.how === 'struck' ? mod('review').D.cases.find(c => same(c.id, e.cid)) : null), big = e => { const c = mod('impeach').D.cases.find(x => same(x.id, e.cid)); return c && ['president', 'pm'].includes(c.kind) ? c : null; };
     const pactOf = e => mod('compact').D.pacts.find(x => same(x.id, e.pid));
     // 지방선거에서 늘거나 줄어든 단체장 수
@@ -131,9 +140,9 @@
     const monthOf = () => { const k = P.nowKey(); return k ? P.monthIdx(k) : 0; };
     function emit(name, title, e, only) {
         if (quiet || !awake() || chain.length > DEEP) return; const top = !chain.length, node = top ? { id: newId('s'), key: P.nowKey(), from: name, title: String(title || '').slice(0, 160), kids: [] } : chain[chain.length - 1]; if (!top && title) node.said = [...arr(node.said), String(title).slice(0, 160)].slice(0, 4);
-        const again = top && D().feed.slice(0, 12).find(n => n.from === name && n.title === node.title && P.between(n.key, node.key) < 31); if (top) { chain.push(node); fade = again ? 1 / (1 + num(again.n, 1) * .6) : 1; } const used = chain.map(n => n.link);
+        const again = top && D().feed.slice(0, 12).find(n => n.from === name && n.title === node.title && P.between(n.key, node.key) < 31); if (top) { chain.push(node); repeats = again ? num(again.n, 1) : 0; } const used = chain.map(n => n.link);
         try { (only ? [only] : LINKS.filter(l => l.on === name)).forEach(l => { if (!isOn(l) || used.includes(l.id)) return; const kid = { link: l.id, kids: [] }; chain.push(kid); let r = 0; try { r = l.run({ title, ...e }); } finally { chain.pop(); } if (!r || !r.v) return; kid.v = Math.round(r.v * 100) / 100; if (r.who) kid.who = r.who; node.kids.push(kid); tally(l, kid.v); }); }
-        finally { if (top) { chain = []; fade = 1; } }
+        finally { if (top) { chain = []; repeats = 0; } }
         if (!top || !node.kids.length) return; delete node.press; M.touched = true;
         if (again && merge(again.kids, node.kids)) { again.n = num(again.n, 1) + 1; again.last = node.key; D().feed = [again, ...D().feed.filter(n => n !== again)]; return; }
         D().feed.unshift(node); D().feed = D().feed.slice(0, 160);
@@ -156,13 +165,38 @@
         seen = look();
     }
 
+    // 지지율은 같은 조건이 계속돼도 무한히 누적하지 않는다. 화면도 같은 식으로 한 달을 전망한다.
+    function projected(l, x, months, commit) {
+        const target = x ? x.id : l.who ? l.who() : null;
+        const id = l.id + (target == null ? '' : '|' + target);
+        const rate = weights.monthly(l.id, num(l.read(x)), power());
+        const pending = D().pend;
+        if (l.u === 'prob' || l.u === 'appr') {
+            const key = 'stock:' + id, before = num(pending[key]);
+            const after = weights.standingEffect(before, rate, months);
+            if (commit) {
+                if (Math.abs(after) < .00001) delete pending[key];
+                else pending[key] = after;
+            }
+            return { id, delta: after - before };
+        }
+        return { id, delta: rate * months };
+    }
     function day(c) {
         if (!awake()) return; const f = Math.min(c.days, 366) / 30.4, k = power();
         LINKS.forEach(l => {
             if (!isOn(l)) return;
-            if (l.odds) { const p = l.odds(); if (p > 0 && Math.random() < 1 - Math.pow(1 - p, f * k)) emit(l.a + ':self', l.title(), {}, l); return; }
+            if (l.odds) { const p = l.odds(); if (p > 0 && Math.random() < weights.hazard(p, f, k)) emit(l.a + ':self', l.title(), {}, l); return; }
             if (!l.read || (l.need && !l.need())) return;
-            (l.each ? l.each() : [null]).forEach(x => { const id = l.id + (x ? '|' + x.id : ''), v = num(D().pend[id]) + num(l.read(x)) * Math.min(f, 12) * k; if (Math.abs(v) < l.step) { if (v) D().pend[id] = v; else delete D().pend[id]; return; } const n = Math.trunc(v / l.step) * l.step; D().pend[id] = Math.round((v - n) * 1000) / 1000; if (l.put(r1(n), x)) tally(l, r1(n)); });
+            (l.each ? l.each() : [null]).forEach(x => {
+                const { id, delta } = projected(l, x, Math.min(f, 12), true);
+                const v = num(D().pend[id]) + delta;
+                // 정확히 반 단위인 잔량이 다음 날 반대 방향으로 적용되지 않게 한다.
+                const n = r1(Math.round(v / l.step) * l.step);
+                if (Math.abs(v - n) < 1e-9) delete D().pend[id];
+                else D().pend[id] = v - n;
+                if (n && l.put(n, x)) tally(l, n);
+            });
         });
         if (c.months || !D().past.length) { D().past.push({ m: monthOf(), v: Object.fromEntries(P.realParties().map(p => [p.id, P.probOf(p, 'house')])) }); D().past = D().past.slice(-4); }
         M.touched = true; scan();
@@ -173,8 +207,8 @@
     const chip = (l, v, who) => `<span class="lk-v ${['story', 'ended'].includes(l.u) ? '' : good(l, v) ? 'up' : 'dn'}">${esc(val(l, v))}${who ? ` <small>${esc(who)}</small>` : ''}</span>`;
     // 지금 흐르고 있는 것 — 세기 순서로
     function live() {
-        const out = []; LINKS.filter(l => l.read && isOn(l) && (!l.need || l.need())).forEach(l => (l.each ? l.each() : [null]).forEach(x => { const v = num(l.read(x)) * power(); if (Math.abs(v) >= .05) out.push({ l, v, who: x ? x.name : l.who ? pn(l.who()) : '', w: Math.abs(v) / l.step }); }));
-        LINKS.filter(l => l.odds && isOn(l)).forEach(l => { const p = l.odds() * power(); if (p > .01) out.push({ l, odds: p, w: p * 30 }); }); return out.sort((a, b) => b.w - a.w);
+        const out = []; LINKS.filter(l => l.read && isOn(l) && (!l.need || l.need())).forEach(l => (l.each ? l.each() : [null]).forEach(x => { const v = projected(l, x, 1, false).delta; if (Math.abs(v) >= .05) out.push({ l, v, who: x ? x.name : l.who ? pn(l.who()) : '', w: Math.abs(v) / l.step }); }));
+        LINKS.filter(l => l.odds && isOn(l)).forEach(l => { const p = weights.hazard(l.odds(), 1, power()); if (p > .01) out.push({ l, odds: p, w: p * 30 }); }); return out.sort((a, b) => b.w - a.w);
     }
     const tree = (n, d) => `<li>${arrow(linkOf[n.link])}${chip(linkOf[n.link], n.v, n.who)}<div class="nw-dim">${esc(L('t_' + n.link))}</div>${arr(n.said).map(s => `<div class="lk-said">${esc(s)}</div>`).join('')}${n.kids.length ? `<ul>${n.kids.map(k => tree(k, d + 1)).join('')}</ul>` : ''}</li>`;
     const many = n => sum(n.kids.map(k => 1 + many(k)));

@@ -230,6 +230,10 @@
         showCustomConfirm(i18n('sim.revolution.63', { label, who: who ? ` — ${who}` : '', chance }), () => {
             const success = Math.random() * 100 < chance;
             const effects = success ? (kind === 'communist' ? communistWin(p, partners) : democraticWin(p, partners)) : revFail(p, partners);
+            if (success) {
+                const system = window.HemiEconomy?.afterRevolution(kind);
+                if (system) effects.push(i18n('econ.ui.36') + ' → ' + system);
+            }
             const entry = { id: uid(), at: Date.now(), date: formatNationDate(), kind, party: namesOf([p, ...partners].filter(Boolean)), chance, success, effects };
             S.log.unshift(entry);
             ui.lastId = entry.id;

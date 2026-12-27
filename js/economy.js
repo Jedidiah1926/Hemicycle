@@ -2684,6 +2684,14 @@
     window.HemiEconomy = {
         get state() { return E; }, get ready() { return inited && E.hist.length > 0; }, ensureInit, districts: distList, recompute: () => { if (inited) recomputeBudget(E); }, amount: v => `${amountText(v)} ${curText()}`.trim(), unit: unitText, runTurns, nextTurn, step, forecast, sensitivity, predictVotes, submitBudget, checkBudgetBill, fillPredicted,
         newEconomy: id => { newEconomy(id); inited = true; refreshAll(); }, usePackage, ratingOf: () => ratingOf(E), statusOf, signals: () => signals(E), budget: () => budgetOf(E, E.nat, distList()),
+        afterRevolution(kind) {
+            const target = HemiElection.fiscal.revolutionTarget(kind);
+            if (target == null) return null;
+            ensureInit();
+            if (lockOf('sys')) return null;
+            setValue('sys', target);
+            return sysText();
+        },
         setValue, showDisp, toggleFull, refresh: refreshAll,
     };
 

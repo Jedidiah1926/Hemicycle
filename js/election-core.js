@@ -2566,6 +2566,11 @@ var HemiElection = (function(exports) {
       totalSpend: sum(Object.values(spend)) + sum(Object.values(mand))
     };
   }
+  function revolutionTarget(kind) {
+    if (kind === "communist") return 0.35;
+    if (kind === "democratic") return 0.65;
+    return null;
+  }
   const fiscal = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     budgetOf,
@@ -2573,6 +2578,7 @@ var HemiElection = (function(exports) {
     effTaxes,
     labor,
     nationalFromDist,
+    revolutionTarget,
     taxRevenue
   }, Symbol.toStringTag, { value: "Module" }));
   function councilSize(pop) {
@@ -2919,6 +2925,78 @@ var HemiElection = (function(exports) {
     risk,
     step
   }, Symbol.toStringTag, { value: "Module" }));
+  const ceilings = {
+    pain: 3,
+    jobs: 0.9,
+    purse: 0.45,
+    heads: 0.15,
+    coat: 0.4,
+    slump: 1.5,
+    rift: 1.8,
+    org: 0.3,
+    charm: 0.18,
+    head: 0.3,
+    mirror: 1.2,
+    judge: 0.6,
+    unrest: 1.5,
+    camp: 0.1,
+    shaky: 0.7
+  };
+  function monthly(id, raw, power2) {
+    const cap = ceilings[id];
+    return power2 * (cap ? cap * Math.tanh(raw / cap) : raw);
+  }
+  function economicVote(growth, inflation, unemployment) {
+    const gap = growth - 2;
+    return gap * (gap < 0 ? 0.1 : 0.06) - Math.max(0, inflation - 4) * 0.045 - Math.max(0, unemployment - 6) * 0.075;
+  }
+  function hazard(probability, months, power2) {
+    return 1 - Math.pow(1 - clamp(probability, 0, 1), months * power2);
+  }
+  function eventWeight(power2, repeats, depth) {
+    return power2 * Math.pow(0.65, depth) / (1 + repeats * 0.6);
+  }
+  function transfers(raw, support2) {
+    const result = {};
+    const groups = [1, -1].map((sign) => {
+      const rows = Object.entries(raw).filter(([, v]) => sign * v > 0).map(([id, v]) => {
+        const base = support2[id] ?? 0;
+        const room = sign > 0 ? 100 - base : base;
+        const limit = Math.max(
+          0,
+          Math.min(3, room, sign < 0 ? base * 0.4 : 100)
+        );
+        return { id, amount: Math.min(Math.abs(v), limit) };
+      });
+      return { sign, rows, total: rows.reduce((a, x) => a + x.amount, 0) };
+    });
+    const cents = Math.round(Math.min(...groups.map((g) => g.total)) * 100);
+    if (!cents) return result;
+    for (const { rows, total, sign } of groups) {
+      const shares2 = rows.map(({ id, amount }) => {
+        const exact = cents * amount / total;
+        return { id, n: Math.floor(exact), fraction: exact - Math.floor(exact) };
+      });
+      const left = cents - shares2.reduce((a, x) => a + x.n, 0);
+      shares2.sort((a, b) => b.fraction - a.fraction).forEach(({ id, n }, i) => {
+        const value = n + Number(i < left);
+        if (value) result[id] = sign * value / 100;
+      });
+    }
+    return result;
+  }
+  function standingEffect(previous, impulse, months) {
+    return previous + (4 * impulse - previous) * (1 - Math.pow(0.75, months));
+  }
+  const spillovers = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    economicVote,
+    eventWeight,
+    hazard,
+    monthly,
+    standingEffect,
+    transfers
+  }, Symbol.toStringTag, { value: "Module" }));
   exports.allocateLists = allocateLists;
   exports.applyChamberSeats = applyChamberSeats;
   exports.careers = careers;
@@ -2946,6 +3024,7 @@ var HemiElection = (function(exports) {
   exports.partyRules = parties;
   exports.restoreBills = restoreBills;
   exports.roster = roster;
+  exports.spillovers = spillovers;
   exports.unions = unions;
   exports.unrest = unrest;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });

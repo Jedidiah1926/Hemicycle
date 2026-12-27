@@ -52,7 +52,7 @@
     // 정당 지지율 — 모든 원에 같은 만큼
     function addProb(pid, v, via) {
         const p = partyById(pid); if (!p || !v || !passes(via)) return;
-        chambers().forEach(ch => { const st = elecStore[ch] || (elecStore[ch] = {}), c = st[p.id] || (st[p.id] = { prob: 0, err: 0 }); c.prob = r1(clamp((Number(c.prob) || 0) + v)); });
+        chambers().forEach(ch => { const st = elecStore[ch] || (elecStore[ch] = {}), c = st[p.id] || (st[p.id] = { prob: 0, err: 0 }); c.prob = Math.round(clamp((Number(c.prob) || 0) + v) * 100) / 100; });
     }
     const econ = () => { const e = window.HemiEconomy; try { if (e) e.ensureInit(); } catch (x) { return null; } return e && e.state && e.state.nat ? e.state.nat : null; };
     const addEcon = (k, v, via) => { const n = passes(via) ? econ() : null; if (n && Number.isFinite(n[k])) n[k] = Math.round((n[k] + v) * 100) / 100; };

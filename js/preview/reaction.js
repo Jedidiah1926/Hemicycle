@@ -33,7 +33,7 @@
 
     // ---- 반응 계산 ----
     const pr = p => P.probOf(p, 'house'), live = () => P.realParties().filter(p => p.status !== 'dissolved' && p.status !== 'banned' && (pr(p) > 0 || P.seatsOf(p) > 0));
-    const POWER = [.8, 1.5, 2.6], force = () => (D ? POWER[D.power] || POWER[1] : POWER[1]); // 약하게 · 보통 · 강하게
+    const POWER = [.5, 1, 1.7], force = () => (D ? POWER[D.power] || POWER[1] : POWER[1]); // 약하게 · 보통 · 강하게
     const heft = p => clamp(Math.sqrt(Math.max(pr(p), .5) / 30), .12, 1.25); // 작은 당은 작게 움직인다
     const chief = () => { const l = P.rulers().filter(p => p.status !== 'dissolved'); return l.sort((a, b) => P.seatsOf(b, 'house') - P.seatsOf(a, 'house') || pr(b) - pr(a))[0] || null; };
     // a: { by: 'gov' | [정당 id], dir, pop, size, votes: { 정당: -1 ~ 1 }, own: { 정당: %p } } → { 정당: [바뀜, 까닭] } | null
@@ -42,22 +42,39 @@
         const ps = live(), tot = sum(ps.map(pr)), dir = a.dir || [0, 0], pop = num(a.pop), size = num(a.size, 1) * force(), e = {}; if (tot <= 0) return null;
         const code = (f, v) => (Math.abs(f) >= .12 ? (f > 0 ? 'f+' : 'f-') : '') + (Math.abs(v) >= .1 ? (v > 0 ? 'p+' : 'p-') : ''), put = (p, v, c) => { if (Math.abs(v) < .004) return; const o = e[p.id]; e[p.id] = [(o ? o[0] : 0) + v, c]; };
         if (a.votes) ps.forEach(p => { const s = a.votes[p.id]; if (s) { const f = fit(p, dir) * s, v = pop * s; put(p, size * (.4 * v + .5 * f) * heft(p), 'v' + code(f, v)); } });
-        if (a.own) ps.forEach(p => { if (a.own[p.id]) put(p, a.own[p.id] * heft(p) * force(), 'o'); });
+        if (a.own) ps.forEach(p => { if (a.own[p.id]) put(p, a.own[p.id] * heft(p) * force() * num(a.fatigue, 1), 'o'); });
         if (a.by) { const boss = chief(); ps.filter(p => (a.by === 'gov' ? P.isGov(p) : a.by.some(id => same(id, p.id)))).forEach(p => { const f = fit(p, dir); put(p, size * (.55 * pop + .45 * f) * (a.by !== 'gov' || same(p.id, (boss || {}).id) ? 1 : .6) * heft(p), code(f, pop)); }); }
         const act = Object.keys(e); if (!act.length) return null; act.forEach(id => { e[id][0] = clamp(e[id][0], -pr(P.partyById(id)) * .4, 6); });
         // 남은 당이 거꾸로 움직인다. 표결처럼 모두가 나선 일은 다 함께 조금씩 맞춘다
         const net = sum(act.map(id => e[id][0])), rest = ps.filter(p => !e[p.id]), pool = rest.length ? rest : ps, way = a.own ? ps.find(p => a.own[p.id]) : null;
-        const w = pool.map(p => Math.max(pr(p), net < 0 ? .5 : 0) * Math.max(.1, way ? near(way, p) : 1 + (net < 0 ? -1 : 1) * .9 * fit(p, dir))), all = sum(w); if (all <= 0) return e;
+        const w = pool.map(p => Math.max(pr(p), net < 0 ? .5 : 0) * Math.max(.1, way ? near(way, p) : 1 + (net < 0 ? -1 : 1) * .9 * fit(p, dir))), all = sum(w); if (all <= 0) return null;
         pool.forEach((p, i) => { const v = clamp(-net * w[i] / all, -pr(p) * .4, 6); if (e[p.id]) e[p.id][0] += v; else if (Math.abs(v) >= .004) e[p.id] = [v, v > 0 ? 'g' : 'l']; });
-        // 찬반이 엇비슷하게 갈려 거의 지워진 일도 화면에서 보일 만큼은 움직인다 (누가 얻고 잃는지는 그대로)
-        const top = Math.max(...Object.values(e).map(v => Math.abs(v[0]))), least = .1 * clamp(num(a.size, 1) / .3, .3, 1.5) * force() / POWER[1]; if (top >= .004 && top < least) Object.keys(e).forEach(id => { e[id][0] *= least / top; });
-        Object.keys(e).forEach(id => { e[id][0] = r2(e[id][0]); if (!e[id][0]) delete e[id]; });
+        // 표 이동량을 0.01%p 단위로 맞춘다. 작은 반응도 그대로 반영한다.
+        const delta = HemiElection.spillovers.transfers(
+            Object.fromEntries(Object.entries(e).map(([id, row]) => [id, row[0]])),
+            Object.fromEntries(ps.map(p => [p.id, pr(p)])));
+        Object.keys(e).forEach(id => { if (delta[id]) e[id][0] = delta[id]; else delete e[id]; });
         return Object.keys(e).length ? e : null;
     }
-    // 지지율은 0.1 단위라 남는 끝수는 모아 둔다. mem은 아직 잊히지 않은 몫 — 달마다 조금씩 되돌아간다
-    function shift(pid, v, keep) { const p = P.partyById(pid); if (!p || !v) return; D.carry[pid] = num(D.carry[pid]) + v; const n = Math.trunc(r2(D.carry[pid]) * 10) / 10; if (n) { P.addProb(pid, n); D.carry[pid] = r2(D.carry[pid] - n); } if (!keep) D.mem[pid] = r2(num(D.mem[pid]) + v); }
+    // 예전 세이브의 미반영 끝수만 한 번 이월한다. 새 행동은 0.01%p까지 바로 반영한다.
+    function shift(pid, v) {
+        if (!P.partyById(pid) || !v) return;
+        P.addProb(pid, r2(v + num(D.carry[pid])));
+        delete D.carry[pid];
+        D.mem[pid] = num(D.mem[pid]) + v;
+    }
     const apply = (e, s = 1) => Object.keys(e).forEach(id => shift(id, e[id][0] * s));
-    function fade(months) { const k = 1 - Math.pow(.92, months); Object.keys(D.mem).forEach(id => { const v = D.mem[id] * k; if (!P.partyById(id) || Math.abs(D.mem[id]) < .02) { delete D.mem[id]; return; } shift(id, -v, true); D.mem[id] = r2(D.mem[id] - v); }); }
+    function fade(months) {
+        // 내부 잔량은 반올림하지 않아 하루씩 진행해도 같은 속도로 줄어든다.
+        const retention = Math.pow(.5, months / 3);
+        Object.keys(D.mem).forEach(id => {
+            if (!P.partyById(id)) { delete D.mem[id]; return; }
+            const before = D.mem[id], after = before * retention;
+            P.addProb(id, r2(after) - r2(before));
+            if (Math.abs(after) < .005) delete D.mem[id];
+            else D.mem[id] = after;
+        });
+    }
 
     // ---- 지금 모습 — 행동으로 바뀌는 것만 ----
     const eco = () => { const e = window.HemiEconomy; return e && e.ready ? e.state : null; }, st = b => { try { return getBillOverallStatus(b); } catch (x) { return ''; } }, name = o => (o && o.name) || '';
@@ -133,7 +150,7 @@
     // ---- 바뀔 때마다 — 하루가 끝나기 전에는 고쳐 쓴다 ----
     let busy = false, timer = 0;
     const tired = k => { const kind = k.split(':')[0], now = P.nowKey(), n = D.feed.slice(0, 60).filter(x => x.k.split(':')[0] === kind && (!now || !x.key || P.between(x.key, now) < 60)).length; return 1 / (1 + n * (['vote', 'law', 'issue'].includes(kind) ? .12 : .4)); };
-    function record(k, a, t, v, extra) { const e = on() ? react({ ...a, size: num(a.size, 1) * tired(k) }) : null; if (!e) return null; const x = { id: newId('r'), k, key: P.nowKey(), t, v: v || {}, a: { dir: a.dir || [0, 0], pop: r2(num(a.pop)) }, e, ...(extra || {}) }; apply(e); return x; }
+    function record(k, a, t, v, extra) { const fatigue = tired(k), e = on() ? react({ ...a, size: num(a.size, 1) * fatigue, fatigue }) : null; if (!e) return null; const x = { id: newId('r'), k, key: P.nowKey(), t, v: v || {}, a: { dir: a.dir || [0, 0], pop: r2(num(a.pop)) }, e, ...(extra || {}) }; apply(e); return x; }
     function scan() {
         clearTimeout(timer); timer = 0; if (busy || !D) return; busy = true;
         try {

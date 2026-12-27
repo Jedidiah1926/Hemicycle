@@ -129,3 +129,10 @@ export function budgetOf(
     totalSpend: sum(Object.values(spend)) + sum(Object.values(mand)),
   }
 }
+
+// Slider increments are 0.05. Both targets remain inside the mixed economy bands.
+export function revolutionTarget(kind: string) {
+  if (kind === 'communist') return 0.35
+  if (kind === 'democratic') return 0.65
+  return null
+}
