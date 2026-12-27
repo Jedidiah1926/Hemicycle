@@ -25,7 +25,7 @@ function renderCabinetMembersList() {
                                 onchange="updateCabinetMember('${m.id}','position',this.value)">
                             <div style="display:flex;align-items:center;gap:6px;">
                                 <span style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${partyDotColor(effPartyId)};"></span>
-                                <select ${resolved?'disabled':''} onchange="updateCabinetMember('${m.id}','partyId',this.value?parseInt(this.value):null)"
+                                <select ${resolved?'disabled':''} onchange="updateCabinetMember('${m.id}','partyId',this.value || null)"
                                     style="flex:1;min-width:0;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;">
                                     ${partySelectOptionsHtml(effPartyId)}
                                 </select>
@@ -68,7 +68,7 @@ function startCabinetMemberDragReorder(handleEl, containerId, cardSelector) {
         card.classList.add('drag-lifted');
 
         function applyOrder() {
-            simState.cabinetMembers.sort((a,b) => idList.indexOf(a.id) - idList.indexOf(b.id));
+            if(simState.cabinetMembers.some((p,i)=>String(p.id)!==idList[i])) changeGovernment({kind:'order',group:'cm',ids:idList});
         }
         function onMove(ev) {
             const cards = Array.from(document.getElementById(containerId)?.querySelectorAll(cardSelector) || []);
@@ -107,8 +107,8 @@ function startCabinetMemberDragReorder(handleEl, containerId, cardSelector) {
     });
 }
 
-function addCabinetMember() {
-    simState.cabinetMembers.push({ id: 'cm_'+Date.now()+'_'+Math.floor(Math.random()*1000), name: '', position: '', photo: '', partyId: null, linkedSeat: null });
+function addCabinetMember(link = null) {
+    changeGovernment({kind:'add',group:'cm',id:'cm_'+Date.now()+'_'+Math.floor(Math.random()*1000),link});
     renderCabinetMembersList();
     renderCabinetDisplay();
 }
@@ -118,7 +118,7 @@ function linkCabinetMemberToSeat(id, val) {
     if(!parsed) return;
     const m = simState.cabinetMembers.find(x => x.id === id);
     if(!m) return;
-    m.linkedSeat = parsed;
+    changeGovernment({kind:'link',post:'cm:'+id,link:parsed});
     renderCabinetMembersList();
     renderCabinetDisplay();
 }
@@ -126,13 +126,13 @@ function linkCabinetMemberToSeat(id, val) {
 function unlinkCabinetMember(id) {
     const m = simState.cabinetMembers.find(x => x.id === id);
     if(!m) return;
-    m.linkedSeat = null;
+    changeGovernment({kind:'link',post:'cm:'+id,link:null});
     renderCabinetMembersList();
     renderCabinetDisplay();
 }
 
 function removeCabinetMember(id) {
-    simState.cabinetMembers = simState.cabinetMembers.filter(m => m.id !== id);
+    changeGovernment({kind:'remove',group:'cm',id});
     renderCabinetMembersList();
     renderCabinetDisplay();
 }
@@ -140,8 +140,7 @@ function removeCabinetMember(id) {
 function updateCabinetMember(id, key, val) {
     const m = simState.cabinetMembers.find(x => x.id === id);
     if(!m) return;
-    m[key] = val;
-    syncPostToSeat(m, key);
+    editOffice('cm:'+id, m, key, val);
     if(key === 'partyId') renderCabinetMembersList();
     renderCabinetDisplay();
 }
@@ -151,14 +150,14 @@ function uploadCabinetMemberPhoto(input, id) {
     const reader = new FileReader();
     reader.onload = e => {
         const m = simState.cabinetMembers.find(x => x.id === id);
-        if(m) { m.photo = e.target.result; syncPostToSeat(m, 'photo'); renderCabinetMembersList(); renderCabinetDisplay(); }
+        if(m) { editOffice('cm:'+id, m, 'photo', e.target.result); renderCabinetMembersList(); renderCabinetDisplay(); }
     };
     reader.readAsDataURL(file);
 }
 
 function removeCabinetMemberPhoto(id) {
     const m = simState.cabinetMembers.find(x => x.id === id);
-    if(m) { m.photo = ''; syncPostToSeat(m, 'photo'); renderCabinetMembersList(); renderCabinetDisplay(); }
+    if(m) { editOffice('cm:'+id, m, 'photo', ''); renderCabinetMembersList(); renderCabinetDisplay(); }
 }
 
 // ── 우측 디스플레이 패널의 "내각" 탭 (하원/상원/삼원처럼 항상 표시) — 대통령·총리·국무위원 읽기 전용 그리드 ──────────────
@@ -210,16 +209,16 @@ function hasActivePendingCouncilBill() {
 }
 
 function setCabinetCouncilVote(voteKey, vote) {
-    if(simState.cabinetCouncilVote[voteKey] === vote) delete simState.cabinetCouncilVote[voteKey]; // 같은 표를 다시 누르면 취소
-    else simState.cabinetCouncilVote[voteKey] = vote;
+    changeGovernment({kind:'vote',keys:[voteKey],vote,toggle:true});
     renderCabinetDisplay();
 }
 function setAllCabinetCouncilVote(vote) {
-    getCabinetDisplayRows().flat().forEach(c => { if(!c.vacant) simState.cabinetCouncilVote[c.voteKey] = vote; });
+    const keys = getCabinetDisplayRows().flat().filter(c=>!c.vacant).map(c=>c.voteKey);
+    changeGovernment({kind:'vote',keys,vote,toggle:false});
     renderCabinetDisplay();
 }
 function clearCabinetCouncilVote() {
-    simState.cabinetCouncilVote = {};
+    changeGovernment({kind:'clear'});
     renderCabinetDisplay();
 }
 
@@ -368,7 +367,7 @@ async function renderCabinetExportCanvas() {
 // ── 법안 거부권(veto) 주체 설정 ──────────────
 function setVetoHolder(holder) {
     if(!['none','president','pm','cabinet'].includes(holder)) return;
-    simState.vetoHolder = holder;
+    if(simState.vetoHolder !== holder) changeGovernment({kind:'veto',value:holder});
     document.getElementById('vetoHolderNoneBtn')?.classList.toggle('active', holder==='none');
     document.getElementById('vetoHolderPresidentBtn')?.classList.toggle('active', holder==='president');
     document.getElementById('vetoHolderPmBtn')?.classList.toggle('active', holder==='pm');

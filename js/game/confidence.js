@@ -23,7 +23,7 @@ function renderPmNomineeSection() {
 
     const nameInput = document.getElementById('pmNomineeNameInput');
     if(nameInput) {
-        nameInput.disabled = false; // 의원과 연결돼 있어도 고칠 수 있음 — 고치면 의원에게도 반영 (syncPostToSeat)
+        nameInput.disabled = false; // 의원과 연결돼 있어도 고칠 수 있음 — 고치면 의원에게도 반영 (editOffice)
         if(nameInput.value !== (effName||'')) nameInput.value = effName || '';
     }
     const img = document.getElementById('pmNomineePhotoImg');
@@ -44,21 +44,21 @@ function renderPmNomineeSection() {
     if(badge) badge.style.display = resolved ? 'flex' : 'none';
 }
 
-function updatePmNomineeField(key, val) { simState.pmNominee[key] = val; syncPostToSeat(simState.pmNominee, key); if(key === 'partyId') renderPmNomineeSection(); }
+function updatePmNomineeField(key, val) { editOffice('nominee', simState.pmNominee, key, val); if(key === 'partyId') renderPmNomineeSection(); }
 function linkPmNomineeToMember(val) {
     const parsed = parseMemberPickerValue(val);
     if(!parsed) return;
-    simState.pmNominee.linkedSeat = parsed;
+    changeGovernment({kind:'link', post:'nominee', link:parsed});
     renderPmNomineeSection();
 }
-function unlinkPmNominee() { simState.pmNominee.linkedSeat = null; renderPmNomineeSection(); }
+function unlinkPmNominee() { changeGovernment({kind:'link', post:'nominee', link:null}); renderPmNomineeSection(); }
 function uploadPmNomineePhoto(input) {
     const file = input.files?.[0]; if(!file) return;
     const reader = new FileReader();
-    reader.onload = e => { simState.pmNominee.photo = e.target.result; syncPostToSeat(simState.pmNominee, 'photo'); renderPmNomineeSection(); };
+    reader.onload = e => { editOffice('nominee', simState.pmNominee, 'photo', e.target.result); renderPmNomineeSection(); };
     reader.readAsDataURL(file);
 }
-function removePmNomineePhoto() { simState.pmNominee.photo = ''; syncPostToSeat(simState.pmNominee, 'photo'); renderPmNomineeSection(); }
+function removePmNomineePhoto() { editOffice('nominee', simState.pmNominee, 'photo', ''); renderPmNomineeSection(); }
 
 function submitPmNominationBill() {
     const resolved = simState.pmNominee.linkedSeat ? resolveLinkedSeat(simState.pmNominee.linkedSeat) : null;
@@ -83,14 +83,7 @@ function checkPmConfirmationBills() {
     simState.bills.forEach(b => {
         if(!b.isPmConfirmation || b.pmApplied) return;
         if(getBillOverallStatus(b) !== 'passed') return;
-        b.pmApplied = true;
-        const snap = b.pmNomineeSnapshot || {};
-        simState.pm.linkedSeat = null;
-        simState.pm.name = snap.name || '';
-        simState.pm.photo = snap.photo || '';
-        simState.pm.partyId = snap.partyId ?? null;
-        simState.pmNominee = { name: '', photo: '', partyId: null, linkedSeat: null };
-        if(simState.pmNomineeBillId === b.id) simState.pmNomineeBillId = null;
+        HemiElection.government.confirmNominee(simState,b);
         renderPmSection();
         renderCabinetDisplay();
     });
@@ -103,7 +96,7 @@ function submitNoConfidenceBill() {
         const name = (document.getElementById('ncSuccessorName')?.value || '').trim();
         const partyVal = document.getElementById('ncSuccessorParty')?.value || '';
         if(!name) { showCustomAlert(i18n('sim.core.25')); return; }
-        successor = { name, partyId: partyVal ? parseInt(partyVal) : null };
+        successor = { name, partyId: simState.parties.find(p=>String(p.id)===partyVal)?.id ?? null };
     }
     const pmLabel = effRoleLabel('pm');
     const bill = {
@@ -171,18 +164,8 @@ function checkNoConfidenceBills() {
     simState.bills.forEach(b => {
         if(!b.isNoConfidence || b.noConfidenceApplied) return;
         if(getBillOverallStatus(b) !== 'passed') return;
-        b.noConfidenceApplied = true;
-        // 건설적 불신임: 불신임과 동시에 지명된 후임이 새 총리가 된다 (공석 없음)
+        HemiElection.government.dismissCabinet(simState,b);
         const successor = b.constructiveSuccessor;
-        simState.pm = successor
-            ? { name: successor.name, photo: '', partyId: successor.partyId ?? null, linkedSeat: null }
-            : { name: '', photo: '', partyId: null, linkedSeat: null };
-        // 불신임 가결 직후엔 공석으로 유지 — 다수당 대표가 곧바로 다시 총리가 되는 게 아니라,
-        // "고정" 상태를 유지한 채 이름을 비워 공석으로 표시하고, 새 총리는 "고정 해제"로
-        // 다수당 대표를 다시 반영하거나 직접 지정하는 등 명시적인 절차를 거치도록 함
-        simState.pmMajorityLocked = true;
-        simState.deputyPms.forEach(d => { d.name = ''; d.photo = ''; d.partyId = null; d.linkedSeat = null; });
-        simState.cabinetMembers.forEach(m => { m.name = ''; m.photo = ''; m.partyId = null; m.linkedSeat = null; });
         renderPmSection();
         renderDeputyPmsList();
         renderCabinetMembersList();

@@ -333,10 +333,10 @@ var HemiElection = (function(exports) {
         if (independent(p)) continue;
         const n = Math.max(0, Number(p[seatKeys[ch]] ?? 0) - (counts.get(String(p.id)) ?? 0));
         if (!Number.isSafeInteger(n)) throw Error("invalid-seats");
-        const list = Object.hasOwn(lists, p.id) ? lists[p.id] : [];
-        if (list.length > n) list.length = n;
-        while (list.length < n) list.push({ id: "lm_" + ch + "_" + p.id + "_" + stamp + "_" + list.length, name: "", factionId: null, vacant: false, photo: "" });
-        if (!Object.hasOwn(lists, p.id)) Object.defineProperty(lists, p.id, { value: list, writable: true, enumerable: true, configurable: true });
+        const list2 = Object.hasOwn(lists, p.id) ? lists[p.id] : [];
+        if (list2.length > n) list2.length = n;
+        while (list2.length < n) list2.push({ id: "lm_" + ch + "_" + p.id + "_" + stamp + "_" + list2.length, name: "", factionId: null, vacant: false, photo: "" });
+        if (!Object.hasOwn(lists, p.id)) Object.defineProperty(lists, p.id, { value: list2, writable: true, enumerable: true, configurable: true });
       }
       for (const id of Object.keys(lists)) if (!s.parties.some((p) => same(p.id, id))) delete lists[id];
     }
@@ -450,10 +450,189 @@ var HemiElection = (function(exports) {
     emptyRoster,
     ensureIndependent,
     linkIndependents,
+    lookup,
     offices,
     removeParty,
     syncIndependents,
     syncLists
+  }, Symbol.toStringTag, { value: "Module" }));
+  function selection(s) {
+    return s.pmDirectElectionEnabled ? "direct" : s.govType === "presidential" ? "appoint" : "majority";
+  }
+  function leadingParty(s, ch, independent2) {
+    const [active, seats] = {
+      house: ["inHouse", "seatsHouse"],
+      senate: ["inSenate", "seatsSenate"],
+      third: ["inThird", "seatsThird"]
+    }[ch];
+    const eligible = s.parties.filter((p) => p[active] && p.status !== "banned" && p.status !== "dissolved" && p.ideologyId !== independent2);
+    return eligible.length ? eligible.reduce((a, b) => Number(b[seats] || 0) > Number(a[seats] || 0) ? b : a) : null;
+  }
+  function list(s, g) {
+    if (g === "cm") return s.cabinetMembers ?? [];
+    if (g === "dpm") return s.deputyPms ?? [];
+    throw Error("invalid-group");
+  }
+  function office(s, key) {
+    const post = key === "chair" ? s.collectiveChair : key === "president" ? s.president : key === "pm" ? s.pm : key === "nominee" ? s.pmNominee : list(s, key.split(":")[0]).find((p) => String(p.id) === key.slice(key.indexOf(":") + 1));
+    if (!post) throw Error("unknown-office");
+    return post;
+  }
+  function linkedMember(s, post) {
+    const link = post.linkedSeat;
+    if (!link) throw Error("missing-link");
+    const member = lookup(s, link);
+    if (link.type === "district") {
+      const id = s.districtMembers[link.chamber][link.key].partyId;
+      if (s.parties.find((p) => p.id === id)?.ideologyId === 9999) {
+        return s.independents.find((x) => x.chamber === link.chamber && x.districtKey === link.key);
+      }
+    }
+    return member;
+  }
+  function decideGovernment(s, a) {
+    switch (a.kind) {
+      case "add":
+      case "remove": {
+        const exists = list(s, a.group).some((p) => String(p.id) === a.id);
+        if (!a.id || exists === (a.kind === "add")) throw Error("invalid-office");
+        if (a.kind === "add" && a.link) lookup(s, a.link);
+        break;
+      }
+      case "order": {
+        const ids = new Set(a.ids);
+        const posts = list(s, a.group);
+        if (ids.size !== a.ids.length || ids.size !== posts.length || posts.some((p) => !ids.has(String(p.id)))) throw Error("invalid-order");
+        break;
+      }
+      case "link":
+        office(s, a.post);
+        if (a.link) lookup(s, a.link);
+        break;
+      case "edit": {
+        const post = office(s, a.post);
+        if (!["name", "position", "photo", "partyId"].includes(a.field) || (a.field === "partyId" ? a.value !== null && !s.parties.some((p) => p.id === a.value) : typeof a.value !== "string"))
+          throw Error("invalid-office-field");
+        if (a.sync) {
+          if (a.detach !== void 0 || !post.linkedSeat || !["photo", "name"].includes(a.field)) throw Error("invalid-sync");
+          linkedMember(s, post);
+        }
+        break;
+      }
+      case "system":
+        if (!["presidential", "semi", "parliamentary", "monarchy", "collective"].includes(a.value)) throw Error("invalid-system");
+        break;
+      case "veto":
+        if (!["none", "president", "pm", "cabinet"].includes(a.value)) throw Error("invalid-veto");
+        break;
+      case "lock":
+        office(s, "pm");
+        break;
+      case "vote":
+        if (!["yea", "nay", "abs"].includes(a.vote) || a.keys.some((k) => !k || k in Object.prototype)) throw Error("invalid-vote");
+        break;
+      case "direct":
+      case "clear":
+        break;
+      default:
+        throw Error("unknown-government-action");
+    }
+    return { type: "government.changed", action: a };
+  }
+  function copyIdentity(post, r) {
+    if (r) {
+      post.name = r.name;
+      post.photo = r.photo;
+      post.partyId = r.partyId;
+    }
+  }
+  function applyGovernment(s, a) {
+    switch (a.kind) {
+      case "system":
+        s.govType = a.value;
+        break;
+      case "direct":
+        s.pmDirectElectionEnabled = a.value;
+        break;
+      case "veto":
+        s.vetoHolder = a.value;
+        break;
+      case "lock":
+        s.pmMajorityLocked = a.value;
+        copyIdentity(office(s, "pm"), a.identity);
+        break;
+      case "add": {
+        const posts = a.group === "cm" ? s.cabinetMembers ??= [] : s.deputyPms ??= [];
+        posts.push({ id: a.id, name: "", position: "", photo: "", partyId: null, linkedSeat: a.link ?? null });
+        break;
+      }
+      case "remove": {
+        const posts = list(s, a.group);
+        const index = posts.findIndex((p) => String(p.id) === a.id);
+        if (index < 0) throw Error("unknown-office");
+        posts.splice(index, 1);
+        delete s.cabinetCouncilVote[(a.group === "cm" ? "cm_" : "deputyPm_") + a.id];
+        break;
+      }
+      case "order":
+        list(s, a.group).sort((x, y) => a.ids.indexOf(String(x.id)) - a.ids.indexOf(String(y.id)));
+        break;
+      case "link": {
+        const post = office(s, a.post);
+        copyIdentity(post, a.identity);
+        post.linkedSeat = a.link;
+        break;
+      }
+      case "edit": {
+        const post = office(s, a.post);
+        if (a.detach !== void 0) {
+          copyIdentity(post, a.detach);
+          post.linkedSeat = null;
+        }
+        if (a.field === "partyId") post.partyId = a.value;
+        else {
+          post[a.field] = String(a.value);
+          const member = a.sync ? linkedMember(s, post) : null;
+          if (member && a.field !== "position") member[a.field] = String(a.value);
+        }
+        break;
+      }
+      case "vote":
+        for (const k of a.keys) {
+          if (a.toggle && s.cabinetCouncilVote[k] === a.vote) delete s.cabinetCouncilVote[k];
+          else s.cabinetCouncilVote[k] = a.vote;
+        }
+        break;
+      case "clear":
+        s.cabinetCouncilVote = {};
+        break;
+    }
+  }
+  function incumbent(person) {
+    return { name: person?.name || "", photo: person?.photo || "", partyId: person?.partyId ?? null, linkedSeat: null };
+  }
+  function confirmNominee(s, b) {
+    if (!b.isPmConfirmation || b.pmApplied) return;
+    b.pmApplied = true;
+    Object.assign(s.pm ??= {}, incumbent(b.pmNomineeSnapshot));
+    s.pmNominee = incumbent();
+    if (s.pmNomineeBillId === b.id) s.pmNomineeBillId = null;
+  }
+  function dismissCabinet(s, b) {
+    if (!b.isNoConfidence || b.noConfidenceApplied) return;
+    b.noConfidenceApplied = true;
+    s.pm = incumbent(b.constructiveSuccessor);
+    s.pmMajorityLocked = true;
+    for (const post of [...list(s, "cm"), ...list(s, "dpm")]) Object.assign(post, incumbent());
+  }
+  const government = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    applyGovernment,
+    confirmNominee,
+    decideGovernment,
+    dismissCabinet,
+    leadingParty,
+    selection
   }, Symbol.toStringTag, { value: "Module" }));
   const seatKeyFor = (ch) => ch === "house" ? "seatsHouse" : ch === "senate" ? "seatsSenate" : "seatsThird";
   const inKeyFor = (ch) => ch === "house" ? "inHouse" : ch === "senate" ? "inSenate" : "inThird";
@@ -756,9 +935,9 @@ var HemiElection = (function(exports) {
     "seatsThird"
   ];
   const emptyVotes = () => ({ house: {}, senate: {}, third: {} });
-  function unique(list, id) {
+  function unique(list2, id) {
     if (!(typeof id === "string" && id.trim()) && !Number.isSafeInteger(id)) throw Error("invalid-entity");
-    if (list.some((x) => String(x.id) === String(id))) throw Error("duplicate-entity");
+    if (list2.some((x) => String(x.id) === String(id))) throw Error("duplicate-entity");
   }
   function find(s, id) {
     const bill = s.bills.find((b) => b.id === id);
@@ -766,6 +945,7 @@ var HemiElection = (function(exports) {
     return bill;
   }
   function decide(s, c) {
+    if (c.type === "government.change") return decideGovernment(s, c.action);
     if (c.type === "member.change" || c.type === "member.transfer" || c.type === "member.vacate") return decideRoster(s, c);
     if (c.type === "party.status") {
       if (!s.parties.some((p) => p.id === c.id)) throw Error("unknown-party");
@@ -876,6 +1056,7 @@ var HemiElection = (function(exports) {
     }
   }
   function apply(s, e) {
+    if (e.type === "government.changed") return applyGovernment(s, e.action);
     switch (e.type) {
       case "member.changed":
       case "member.transferred":
@@ -963,6 +1144,7 @@ var HemiElection = (function(exports) {
   }
   exports.computeListSeats = computeListSeats;
   exports.createGame = createGame;
+  exports.government = government;
   exports.largestRemainderAlloc = largestRemainderAlloc;
   exports.legislation = legislation;
   exports.partyRules = parties;

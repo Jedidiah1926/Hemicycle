@@ -1458,7 +1458,7 @@
                                     oninput="updatePresidentField('name',this.value)" data-i18n-placeholder="sim.contentPresident.3">
                                 <div style="display:flex;align-items:center;gap:6px;">
                                     <span id="presidentPartyDot" style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#666;"></span>
-                                    <select id="presidentPartySelect" onchange="updatePresidentField('partyId',this.value?parseInt(this.value):null)"
+                                    <select id="presidentPartySelect" onchange="updatePresidentField('partyId',this.value || null)"
                                         style="flex:1;min-width:0;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;"></select>
                                 </div>
                                 <select id="presidentMemberPicker" onchange="linkPresidentToMember(this.value)"
@@ -1499,7 +1499,7 @@
                                     oninput="updatePmField('name',this.value)" data-i18n-placeholder="sim.contentPm.2">
                                 <div style="display:flex;align-items:center;gap:6px;">
                                     <span id="pmPartyDot" style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#666;"></span>
-                                    <select id="pmPartySelect" onchange="updatePmField('partyId',this.value?parseInt(this.value):null)"
+                                    <select id="pmPartySelect" onchange="updatePmField('partyId',this.value || null)"
                                         style="flex:1;min-width:0;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;"></select>
                                 </div>
                                 <select id="pmMemberPicker" onchange="linkPmToMember(this.value)"
@@ -1546,7 +1546,7 @@
                                     oninput="updatePmNomineeField('name',this.value)" data-i18n-placeholder="sim.contentPm.9">
                                 <div style="display:flex;align-items:center;gap:6px;">
                                     <span id="pmNomineePartyDot" style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#666;"></span>
-                                    <select id="pmNomineePartySelect" onchange="updatePmNomineeField('partyId',this.value?parseInt(this.value):null)"
+                                    <select id="pmNomineePartySelect" onchange="updatePmNomineeField('partyId',this.value || null)"
                                         style="flex:1;min-width:0;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;"></select>
                                 </div>
                                 <select id="pmNomineeMemberPicker" onchange="linkPmNomineeToMember(this.value)"
@@ -1598,7 +1598,7 @@
                                     oninput="updateChairField('name',this.value)" data-i18n-placeholder="sim.contentCabinetmembers.1">
                                 <div style="display:flex;align-items:center;gap:6px;">
                                     <span id="chairPartyDot" style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#666;"></span>
-                                    <select id="chairPartySelect" onchange="updateChairField('partyId',this.value?parseInt(this.value):null)"
+                                    <select id="chairPartySelect" onchange="updateChairField('partyId',this.value || null)"
                                         style="flex:1;min-width:0;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;"></select>
                                 </div>
                                 <select id="chairMemberPicker" onchange="linkChairToMember(this.value)"

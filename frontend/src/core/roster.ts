@@ -10,7 +10,7 @@ type Independent = Listed & { chamber:Chamber, seatIndex:number, districtKey:str
 type ListRef = { type:'list', chamber:Chamber, partyId:Id, memberId:Id }
 type DistrictRef = { type:'district', chamber:Chamber, key:string }
 type Ref = ListRef | DistrictRef | { type:'independent', memberId:Id }
-type Office = { linkedSeat?:Ref|null, partyId?:Id|null }
+export type Office = { id?:Id, name?:string, photo?:string, position?:string, linkedSeat?:Ref|null, partyId?:Id|null }
 type Table<T> = Record<Chamber,Record<string,T>>
 export interface Roster {
   parties:Party[]
@@ -46,7 +46,7 @@ function party(s:Roster,id:Id) {
   if (!p) throw Error('unknown-party')
   return p
 }
-function lookup(s:Roster,r:Ref):Member {
+export function lookup(s:Roster,r:Ref):Member {
   if (r.type!=='independent' && !chambers.includes(r.chamber)) throw Error('invalid-chamber')
   let m:Member|undefined
   if (r.type==='list') {

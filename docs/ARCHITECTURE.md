@@ -91,3 +91,9 @@ frontend/src/core/commands.ts는 명령 ID, 예상 순번, 처리 중 재진입�
 - frontend/src/core/parties.ts에서 해산·활동 재개, 복제, 합당, 파벌 이동을 처리한다. 합당과 파벌 이동은 당내 정치 확장 기능의 호출 순서를 유지하기 위해 기존 화면 함수에서 TypeScript 규칙을 직접 호출한다.
 - 명령 경로에 party.status, party.remove, member.change, member.transfer, member.vacate를 추가했다. 외부 모듈의 인물·언론·국민투표 자료 정리는 기존 화면 어댑터가 담당한다.
 - tests/member-transfer.browser.cjs는 대한민국 프리셋에서 이적, 의석 총합, 실행 취소·다시 실행, 저장 복원, 무소속 전환을 검사한다.
+
+## 정부와 내각
+
+- `frontend/src/core/government.ts`가 총리 선출 방식과 원별 다수당을 판정한다. `government.change` 명령으로 정부 형태, 거부권자, 총리 고정, 직책 추가·삭제·순서 변경, 인사 정보, 의원 연결, 국무회의 개별·일괄 투표를 처리한다.
+- 의원 카드에서 새 직책을 만들며 임명하면 한 명령으로 기록한다. 연동 중 이름·사진을 고치면 연결된 의원도 갱신한다. 연동을 끄고 편집하면 다른 인사 정보를 복사한 뒤 연결을 끊는다.
+- `js/game/confidence.js`가 가결 여부를 확인하고 TypeScript의 `confirmNominee`, `dismissCabinet`을 직접 호출한다. 불신임 가결 시 직책은 유지하고 재직자를 비운다. 건설적 불신임이면 후임을 즉시 반영한다. 이 두 후속 처리는 별도 명령으로 기록하지 않는다.

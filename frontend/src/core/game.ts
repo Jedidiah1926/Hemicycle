@@ -1,5 +1,6 @@
+import {decideGovernment,applyGovernment,type Government,type GovernmentCommand,type GovernmentEvent} from './government'
 import {changeStatus,type Party} from './parties'
-import {removeParty,decideRoster,applyRoster,emptyRoster,type Roster,type RosterCommand,type RosterEvent} from './roster'
+import {removeParty,decideRoster,applyRoster,emptyRoster,type RosterCommand,type RosterEvent} from './roster'
 import {createStream} from './commands'
 import {committee, requiredSeats, resolve, type Bill, type Chamber, type Count} from './legislation'
 
@@ -11,12 +12,12 @@ type PartyChange = {id:Id,field:PartyField,value:string | number}
 type Proposal = Bill & {id:Id,title:string,voteHistory?:unknown[],voteDateAuto?:boolean,
   committeeVote?:Count & {stances:Record<string,string>, seats:string[]}, committeeSeatVotes?:unknown}
 const emptyVotes = () => ({house:{}, senate:{}, third:{}})
-type Model = Omit<Roster,'parties'> & {
+type Model = Omit<Government,'parties'> & {
   coalitions:Parameters<typeof changeStatus>[1], parties:Party[], bills:Proposal[], manualSort:boolean,
   voteState:ReturnType<typeof emptyVotes>, cabinetCouncilVote:Record<string,string>,
   activeBillId:Id|null, activeCouncilBillId:Id|null
 }
-type Command = RosterCommand
+type Command = GovernmentCommand | RosterCommand
   | {type:'party.status',id:Id,status:'active'|'banned'|'dissolved',label:string}
   | {type:'party.remove',id:Id}
   | {type:'party.add', party:Party}
@@ -32,7 +33,7 @@ type Command = RosterCommand
   | {type:'bill.decide', id:Id, decision:'signed'|'vetoed'}
   | {type:'vote.finish', id:Id, chamber:Chamber, active:Chamber[],
       counts:Omit<Count,'required'>, date:string, at:string}
-type Event = RosterEvent
+type Event = GovernmentEvent | RosterEvent
   | {type:'party.statusChanged',id:Id,status:string,label:string}
   | {type:'party.removed',id:Id}
   | {type:'party.added', party:Party}
@@ -54,6 +55,7 @@ function find(s:Model,id:Id) {
   return bill
 }
 function decide(s:Model,c:Command):Event {
+  if(c.type==='government.change') return decideGovernment(s,c.action)
   if (c.type==='member.change'||c.type==='member.transfer'||c.type==='member.vacate') return decideRoster(s,c)
   if (c.type==='party.status') {
     if (!s.parties.some(p=>p.id===c.id)) throw Error('unknown-party')
@@ -134,6 +136,7 @@ function decide(s:Model,c:Command):Event {
 }
 
 function apply(s:Model,e:Event) {
+  if(e.type==='government.changed') return applyGovernment(s,e.action)
   switch (e.type) {
     case 'member.changed': case 'member.transferred': case 'member.vacated': return applyRoster(s,e)
     case 'party.statusChanged': {

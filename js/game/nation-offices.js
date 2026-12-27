@@ -187,32 +187,27 @@ function resolveLinkedSeat(link) {
 // ── 의석 ↔ 내각 양방향 연동 ──
 // 내각 자리(대통령 · 총리 · 부총리 · 의장 · 국무위원 · 총리 후보)가 의원과 연결돼 있으면, 그 카드에서 고친 이름 · 사진을
 // 의원에게도 쓴다 (정당은 의원 쪽을 따름). 반대로 좌석 정보 카드에서 그 의원을 내각 자리에 임명하거나 연결을 끊을 수 있다.
-function writeLinkedSeat(link, key, val) {
-    if(!link || (key !== 'name' && key !== 'photo')) return false;
-    let target = null;
-    if(link.type === 'district') {
-        const m = simState.districtMembers[link.chamber]?.[link.key];
-        if(!m) return false;
-        const party = simState.parties.find(p => p.id === m.partyId);
-        target = party?.ideologyId === IND_IDEOLOGY_ID ? simState.independents.find(x => x.chamber === link.chamber && x.districtKey === link.key) : m;
-    } else if(link.type === 'independent') target = simState.independents.find(x => x.id === link.memberId);
-    else if(link.type === 'list') target = simState.listMembers[link.chamber]?.[link.partyId]?.find(x => x.id === link.memberId);
-    if(!target) return false;
-    target[key] = val;
-    try { if(typeof renderMembersList === 'function') renderMembersList(); } catch(e) { /* 의원 목록 없음 */ }
-    try { if(typeof renderListMemberList === 'function') renderListMemberList(); } catch(e) { /* 비례 목록 없음 */ }
-    return true;
+function changeGovernment(action) {
+    gameSession.send({type:'government.change',action});
 }
-// 설정에서 이 연동을 꺼 두었으면 의원은 그대로 두고, 고친 자리만 의원과의 연결을 끊는다 (고치지 않은 칸은 의원의 것을 남긴다)
-function syncPostToSeat(post, key) {
-    if(!post || !post.linkedSeat || (key !== 'name' && key !== 'photo')) return;
-    if(HemiPlay.on('seat')) { writeLinkedSeat(post.linkedSeat, key, post[key]); return; }
-    const r = resolveLinkedSeat(post.linkedSeat), v = post[key];
-    if(r) { post.name = r.name; post.photo = r.photo; post.partyId = r.partyId; }
-    post[key] = v;
-    post.linkedSeat = null;
-    const f = document.activeElement; // 치는 동안에는 칸을 다시 그리지 않는다
-    if(key === 'name' && f && f.matches('input')) f.addEventListener('blur', () => setTimeout(rerenderCabinetEditors, 0), { once: true }); else setTimeout(rerenderCabinetEditors, 0);
+
+function editOffice(key, post, field, value) {
+    if(field === 'partyId') value = simState.parties.find(p=>String(p.id)===String(value))?.id ?? null;
+    const action = {kind:'edit',post:key,field,value};
+    const link = post.linkedSeat;
+    if(link && (field === 'name' || field === 'photo')) {
+        if(!HemiPlay.on('seat')) action.detach = resolveLinkedSeat(link);
+        else action.sync = !!resolveLinkedSeat(link);
+    }
+    changeGovernment(action);
+    if(action.sync) {
+        renderMembersList();
+        renderListMemberList();
+    }
+    if(action.detach === undefined) return;
+    const f = document.activeElement;
+    if(field === 'name' && f?.matches('input')) f.addEventListener('blur', () => setTimeout(rerenderCabinetEditors, 0), {once:true});
+    else setTimeout(rerenderCabinetEditors, 0);
 }
 const sameSeatLink = (a, b) => !!a && !!b && a.type === b.type && (a.type === 'district' ? a.chamber === b.chamber && a.key === b.key
     : a.type === 'list' ? a.chamber === b.chamber && String(a.partyId) === String(b.partyId) && String(a.memberId) === String(b.memberId)
@@ -255,11 +250,11 @@ function appointSeatToPost(ch, i, postId) { appointLinkToPost(seatLinkFromSeat(c
 function appointLinkToPost(link, postId) {
     if(!link || !postId) return;
     let post = null;
-    if(postId === 'dpm:new') { addDeputyPm(); post = simState.deputyPms[simState.deputyPms.length - 1]; }
-    else if(postId === 'cm:new') { addCabinetMember(); post = simState.cabinetMembers[simState.cabinetMembers.length - 1]; }
+    if(postId === 'dpm:new') { addDeputyPm(link); post = simState.deputyPms[simState.deputyPms.length - 1]; }
+    else if(postId === 'cm:new') { addCabinetMember(link); post = simState.cabinetMembers[simState.cabinetMembers.length - 1]; }
     else post = cabinetPostList().find(x => x.id === postId)?.post;
     if(!post) return;
-    post.linkedSeat = link;
+    if(postId !== 'dpm:new' && postId !== 'cm:new') changeGovernment({kind:'link',post:postId,link});
     rerenderCabinetEditors();
     const label = cabinetPostList().find(x => x.post === post)?.label || '';
     const r = resolveLinkedSeat(link);
@@ -271,8 +266,7 @@ function unlinkPostFromSeat(postId) {
     if(!post) return;
     // 연결을 끊어도 지금 이름 · 사진은 자리에 남긴다
     const r = post.linkedSeat ? resolveLinkedSeat(post.linkedSeat) : null;
-    if(r) { post.name = r.name; post.photo = r.photo; post.partyId = r.partyId; }
-    post.linkedSeat = null;
+    changeGovernment({kind:'link',post:postId,link:null,identity:r});
     rerenderCabinetEditors();
     if(viewState.seatInfoCardTarget) { const t = viewState.seatInfoCardTarget; viewState.seatInfoCardTarget = null; showSeatInfoCard(t.chamber, t.hit, viewState.lastSeatCardPos.x, viewState.lastSeatCardPos.y); }
 }

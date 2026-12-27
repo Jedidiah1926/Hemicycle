@@ -25,7 +25,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         await p.locator('#membersList .card-item').first().locator('input[type="text"]').fill('가의원'); await p.keyboard.press('Tab');
         assert.equal((await post(nth)).name, '가의원');
         // 내각 쪽에서 고치면 의원도
-        await p.evaluate(i => { const m = cabinetMembers[i]; m.name = '나장관'; syncPostToSeat(m, 'name'); }, nth);
+        await p.evaluate(i => { updateCabinetMember(cabinetMembers[i].id, 'name', '나장관'); }, nth);
         assert.equal(await p.locator('#membersList .card-item').first().locator('input[type="text"]').inputValue(), '나장관');
         // 같은 자리를 다른 의원에게 — 앞 의원 카드에서는 사라진다
         await cards.nth(1).locator('select').focus(); await cards.nth(1).locator('select').selectOption(postId);

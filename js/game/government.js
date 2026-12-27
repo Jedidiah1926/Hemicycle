@@ -4,7 +4,7 @@ simState.vetoHolder = 'none';
 
 function setGovType(type) {
     if(!['presidential','semi','parliamentary','monarchy','collective'].includes(type)) return;
-    simState.govType = type;
+    if(simState.govType !== type) changeGovernment({kind:'system',value:type});
     document.getElementById('govTypePresidentialBtn')?.classList.toggle('active', type==='presidential');
     document.getElementById('govTypeSemiBtn')?.classList.toggle('active', type==='semi');
     document.getElementById('govTypeParliamentaryBtn')?.classList.toggle('active', type==='parliamentary');
@@ -147,8 +147,7 @@ function renderPresidentSection() {
 }
 
 function updatePresidentField(key, val) {
-    simState.president[key] = val;
-    syncPostToSeat(simState.president, key);
+    editOffice('president', simState.president, key, val);
     if(key === 'partyId') renderPresidentSection();
     renderCabinetDisplay();
 }
@@ -156,13 +155,13 @@ function updatePresidentField(key, val) {
 function linkPresidentToMember(val) {
     const parsed = parseMemberPickerValue(val);
     if(!parsed) return;
-    simState.president.linkedSeat = parsed;
+    changeGovernment({kind:'link', post:'president', link:parsed});
     renderPresidentSection();
     renderCabinetDisplay();
 }
 
 function unlinkPresident() {
-    simState.president.linkedSeat = null;
+    changeGovernment({kind:'link', post:'president', link:null});
     renderPresidentSection();
     renderCabinetDisplay();
 }
@@ -170,13 +169,12 @@ function unlinkPresident() {
 function uploadPresidentPhoto(input) {
     const file = input.files?.[0]; if(!file) return;
     const reader = new FileReader();
-    reader.onload = e => { simState.president.photo = e.target.result; syncPostToSeat(simState.president, 'photo'); renderPresidentSection(); renderCabinetDisplay(); };
+    reader.onload = e => { editOffice('president', simState.president, 'photo', e.target.result); renderPresidentSection(); renderCabinetDisplay(); };
     reader.readAsDataURL(file);
 }
 
 function removePresidentPhoto() {
-    simState.president.photo = '';
-    syncPostToSeat(simState.president, 'photo');
+    editOffice('president', simState.president, 'photo', '');
     renderPresidentSection();
     renderCabinetDisplay();
 }
@@ -215,8 +213,7 @@ function renderChairSection() {
 }
 
 function updateChairField(key, val) {
-    simState.collectiveChair[key] = val;
-    syncPostToSeat(simState.collectiveChair, key);
+    editOffice('chair', simState.collectiveChair, key, val);
     if(key === 'partyId') renderChairSection();
     renderCabinetDisplay();
 }
@@ -224,13 +221,13 @@ function updateChairField(key, val) {
 function linkChairToMember(val) {
     const parsed = parseMemberPickerValue(val);
     if(!parsed) return;
-    simState.collectiveChair.linkedSeat = parsed;
+    changeGovernment({kind:'link', post:'chair', link:parsed});
     renderChairSection();
     renderCabinetDisplay();
 }
 
 function unlinkChair() {
-    simState.collectiveChair.linkedSeat = null;
+    changeGovernment({kind:'link', post:'chair', link:null});
     renderChairSection();
     renderCabinetDisplay();
 }
@@ -238,13 +235,12 @@ function unlinkChair() {
 function uploadChairPhoto(input) {
     const file = input.files?.[0]; if(!file) return;
     const reader = new FileReader();
-    reader.onload = e => { simState.collectiveChair.photo = e.target.result; syncPostToSeat(simState.collectiveChair, 'photo'); renderChairSection(); renderCabinetDisplay(); };
+    reader.onload = e => { editOffice('chair', simState.collectiveChair, 'photo', e.target.result); renderChairSection(); renderCabinetDisplay(); };
     reader.readAsDataURL(file);
 }
 
 function removeChairPhoto() {
-    simState.collectiveChair.photo = '';
-    syncPostToSeat(simState.collectiveChair, 'photo');
+    editOffice('chair', simState.collectiveChair, 'photo', '');
     renderChairSection();
     renderCabinetDisplay();
 }
@@ -253,12 +249,11 @@ function removeChairPhoto() {
 // 총리 선출 방식 — 총리직선제 체크박스가 켜져 있으면 'direct', 아니면 정부 형태에서 파생
 // (대통령제→임명제, 그 외(의원내각제/이원집정부제)→다수당 방식). 집단지도체제는 총리 자체가 없음.
 function pmSelectionMethod() {
-    if(simState.pmDirectElectionEnabled) return 'direct';
-    return simState.govType === 'presidential' ? 'appoint' : 'majority';
+    return HemiElection.government.selection(simState);
 }
 
 function setPmDirectElectionEnabled(checked) {
-    simState.pmDirectElectionEnabled = !!checked;
+    changeGovernment({kind:'direct',value:!!checked});
     renderPmSection();
     const toggleGroup = document.getElementById('elecKindToggleGroup');
     if(toggleGroup) toggleGroup.style.display = simState.pmDirectElectionEnabled ? 'flex' : 'none';
@@ -274,12 +269,8 @@ function pmAutoSource() {
     }
     if(pmSelectionMethod() === 'majority' && !simState.pmMajorityLocked) {
         const ch = simState.presElectionChamberBasis;
-        const seatKey = seatKeyFor(ch);
-        const eligible = simState.parties.filter(p => p[inKeyFor(ch)] && p.status !== 'banned' && p.status !== 'dissolved' && p.ideologyId !== IND_IDEOLOGY_ID);
-        if(eligible.length > 0) {
-            const top = eligible.reduce((a,b) => (b[seatKey]||0) > (a[seatKey]||0) ? b : a);
-            return { name: top.leaderName||'', photo: top.leaderPhoto||'', partyId: top.id, badgeText: i18n('sim.core.12', { name: top.name }) };
-        }
+        const top = HemiElection.government.leadingParty(simState,ch,IND_IDEOLOGY_ID);
+        if(top) return { name: top.leaderName||'', photo: top.leaderPhoto||'', partyId: top.id, badgeText: i18n('sim.core.12', { name: top.name }) };
     }
     return null;
 }
@@ -362,8 +353,7 @@ function renderPmSection() {
 }
 
 function updatePmField(key, val) {
-    simState.pm[key] = val;
-    syncPostToSeat(simState.pm, key);
+    editOffice('pm', simState.pm, key, val);
     if(key === 'partyId') renderPmSection();
     renderCabinetDisplay();
 }
@@ -372,13 +362,12 @@ function updatePmField(key, val) {
 // 변동으로 다수당이 바뀌어도 총리가 따라 바뀌지 않게 함. 해제하면 다시 실시간 다수당 추적으로 복귀.
 function lockPmMajority() {
     const resolved = pmAutoSource();
-    if(resolved) { simState.pm.name = resolved.name; simState.pm.photo = resolved.photo; simState.pm.partyId = resolved.partyId; }
-    simState.pmMajorityLocked = true;
+    changeGovernment({kind:'lock',value:true,identity:resolved});
     renderPmSection();
     renderCabinetDisplay();
 }
 function unlockPmMajority() {
-    simState.pmMajorityLocked = false;
+    changeGovernment({kind:'lock',value:false});
     renderPmSection();
     renderCabinetDisplay();
 }
@@ -386,13 +375,13 @@ function unlockPmMajority() {
 function linkPmToMember(val) {
     const parsed = parseMemberPickerValue(val);
     if(!parsed) return;
-    simState.pm.linkedSeat = parsed;
+    changeGovernment({kind:'link', post:'pm', link:parsed});
     renderPmSection();
     renderCabinetDisplay();
 }
 
 function unlinkPm() {
-    simState.pm.linkedSeat = null;
+    changeGovernment({kind:'link', post:'pm', link:null});
     renderPmSection();
     renderCabinetDisplay();
 }
@@ -400,13 +389,12 @@ function unlinkPm() {
 function uploadPmPhoto(input) {
     const file = input.files?.[0]; if(!file) return;
     const reader = new FileReader();
-    reader.onload = e => { simState.pm.photo = e.target.result; syncPostToSeat(simState.pm, 'photo'); renderPmSection(); renderCabinetDisplay(); };
+    reader.onload = e => { editOffice('pm', simState.pm, 'photo', e.target.result); renderPmSection(); renderCabinetDisplay(); };
     reader.readAsDataURL(file);
 }
 
 function removePmPhoto() {
-    simState.pm.photo = '';
-    syncPostToSeat(simState.pm, 'photo');
+    editOffice('pm', simState.pm, 'photo', '');
     renderPmSection();
     renderCabinetDisplay();
 }
@@ -438,7 +426,7 @@ function renderDeputyPmsList() {
                                 onchange="updateDeputyPm('${d.id}','position',this.value)">
                             <div style="display:flex;align-items:center;gap:6px;">
                                 <span style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${partyDotColor(effPartyId)};"></span>
-                                <select ${resolved?'disabled':''} onchange="updateDeputyPm('${d.id}','partyId',this.value?parseInt(this.value):null)"
+                                <select ${resolved?'disabled':''} onchange="updateDeputyPm('${d.id}','partyId',this.value || null)"
                                     style="flex:1;min-width:0;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;">
                                     ${partySelectOptionsHtml(effPartyId)}
                                 </select>
@@ -481,7 +469,7 @@ function startDeputyPmDragReorder(handleEl, containerId, cardSelector) {
         card.classList.add('drag-lifted');
 
         function applyOrder() {
-            simState.deputyPms.sort((a,b) => idList.indexOf(a.id) - idList.indexOf(b.id));
+            if(simState.deputyPms.some((p,i)=>String(p.id)!==idList[i])) changeGovernment({kind:'order',group:'dpm',ids:idList});
         }
         function onMove(ev) {
             const cards = Array.from(document.getElementById(containerId)?.querySelectorAll(cardSelector) || []);
@@ -520,8 +508,8 @@ function startDeputyPmDragReorder(handleEl, containerId, cardSelector) {
     });
 }
 
-function addDeputyPm() {
-    simState.deputyPms.push({ id: 'dpm_'+Date.now()+'_'+Math.floor(Math.random()*1000), name: '', position: '', photo: '', partyId: null, linkedSeat: null });
+function addDeputyPm(link = null) {
+    changeGovernment({kind:'add',group:'dpm',id:'dpm_'+Date.now()+'_'+Math.floor(Math.random()*1000),link});
     renderDeputyPmsList();
     renderCabinetDisplay();
 }
@@ -531,7 +519,7 @@ function linkDeputyPmToSeat(id, val) {
     if(!parsed) return;
     const d = simState.deputyPms.find(x => x.id === id);
     if(!d) return;
-    d.linkedSeat = parsed;
+    changeGovernment({kind:'link',post:'dpm:'+id,link:parsed});
     renderDeputyPmsList();
     renderCabinetDisplay();
 }
@@ -539,13 +527,13 @@ function linkDeputyPmToSeat(id, val) {
 function unlinkDeputyPm(id) {
     const d = simState.deputyPms.find(x => x.id === id);
     if(!d) return;
-    d.linkedSeat = null;
+    changeGovernment({kind:'link',post:'dpm:'+id,link:null});
     renderDeputyPmsList();
     renderCabinetDisplay();
 }
 
 function removeDeputyPm(id) {
-    simState.deputyPms = simState.deputyPms.filter(d => d.id !== id);
+    changeGovernment({kind:'remove',group:'dpm',id});
     renderDeputyPmsList();
     renderCabinetDisplay();
 }
@@ -553,8 +541,7 @@ function removeDeputyPm(id) {
 function updateDeputyPm(id, key, val) {
     const d = simState.deputyPms.find(x => x.id === id);
     if(!d) return;
-    d[key] = val;
-    syncPostToSeat(d, key);
+    editOffice('dpm:'+id, d, key, val);
     if(key === 'partyId') renderDeputyPmsList();
     renderCabinetDisplay();
 }
@@ -564,12 +551,12 @@ function uploadDeputyPmPhoto(input, id) {
     const reader = new FileReader();
     reader.onload = e => {
         const d = simState.deputyPms.find(x => x.id === id);
-        if(d) { d.photo = e.target.result; syncPostToSeat(d, 'photo'); renderDeputyPmsList(); renderCabinetDisplay(); }
+        if(d) { editOffice('dpm:'+id, d, 'photo', e.target.result); renderDeputyPmsList(); renderCabinetDisplay(); }
     };
     reader.readAsDataURL(file);
 }
 
 function removeDeputyPmPhoto(id) {
     const d = simState.deputyPms.find(x => x.id === id);
-    if(d) { d.photo = ''; syncPostToSeat(d, 'photo'); renderDeputyPmsList(); renderCabinetDisplay(); }
+    if(d) { editOffice('dpm:'+id, d, 'photo', ''); renderDeputyPmsList(); renderCabinetDisplay(); }
 }
