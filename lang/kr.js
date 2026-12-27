@@ -3183,7 +3183,6 @@ window.HemiLangPacks.kr = {
   "sim.court.v_yes": "찬성",
   "sim.court.yn": "찬성 {y} · 반대 {n}",
   "sim.devmode.1": "숨겨진 정부 형태 (디버그 모드)",
-  "sim.devmode.teaser": "Teaser {ver}",
   "sim.dispDateControls.1": "하루 진행 (+1일)",
   "sim.dispDateControls.2": "하루 진행",
   "sim.dispDateControls.3": "일주일 진행 (+7일)",

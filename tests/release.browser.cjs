@@ -1,5 +1,5 @@
 // 정식판 메뉴·강좌·시나리오 통합 검사
-//   python3 -m http.server 8000 & node tests/preview.browser.cjs
+//   python3 -m http.server 8000 & node tests/release.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = process.env.SHOT, CODE = '22zsze7nlqm';
 const TABS = { 79: ['annals', 'issues', 'links'] }, LOCKED = { 79: ['elecSubTabIssues', 'subTabAnnals', 'subTabLinks'] }, MAIN = ['civil', 'localgov', 'compact', 'campaigning', 'politicians', 'court', 'review', 'impeach'];

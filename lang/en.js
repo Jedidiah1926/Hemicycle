@@ -3193,7 +3193,6 @@ window.HemiLangPacks.en = {
   "sim.court.v_yes": "For",
   "sim.court.yn": "{y} for · {n} against",
   "sim.devmode.1": "Hidden form of government (debug mode)",
-  "sim.devmode.teaser": "Teaser {ver}",
   "sim.dispDateControls.1": "Advance 1 day (+1 day)",
   "sim.dispDateControls.2": "Advance 1 day",
   "sim.dispDateControls.3": "Advance 1 week (+7 days)",
