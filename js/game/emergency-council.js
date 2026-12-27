@@ -8,7 +8,7 @@ const EMERGENCY_POWERS = {
     dissolutionSenate: { label: i18n('sim.core.47'), color: '#ff8800' },
     dissolutionHouse:  { label: i18n('sim.core.48'), color: '#ff8800' },
 };
-let emergencyPowers = {
+simState.emergencyPowers = {
     stateOfEmergency: { holder: 'none', active: false },
     dissolution:      { holder: 'none', active: false },
     martialLaw:       { holder: 'none', active: false, suspendParliament: false },
@@ -27,15 +27,17 @@ function emergencyPowerLabel(key) {
 
 // 계엄령으로 의회가 정지됐을 때, 국무회의(대통령/총리·국무총리/부총리/의장/장관·국무위원)가
 // 대신 표결하는 기능 — { voteKey: 'yea'|'nay'|'abs' }, voteKey는 getCabinetDisplayRows()의 voteKey와 대응
-let cabinetCouncilVote = {};
+simState.cabinetCouncilVote = {};
 // 국무회의 탭에서 심의 중인 법안 (표결 탭의 activeBillId와는 별개 — 국회/국무회의 각각 독립적으로 법안을 심의)
-let activeCouncilBillId = null;
+simState.activeCouncilBillId = null;
 // 국무회의 의결 정족수 — 개별 법안의 가결 기준(threshold)과 별도로, 국무회의 표결 전체에 적용되는 전역 기준
-let councilVoteThreshold = 0.5, councilVoteNumer = null, councilVoteDenom = null;
+simState.councilVoteThreshold = 0.5;
+simState.councilVoteNumer = null;
+simState.councilVoteDenom = null;
 
 function setEmergencyHolder(key, holder) {
     if(!EMERGENCY_POWERS[key] || !['none','president','pm','cabinet'].includes(holder)) return;
-    emergencyPowers[key].holder = holder;
+    simState.emergencyPowers[key].holder = holder;
     const suf = key.charAt(0).toUpperCase() + key.slice(1);
     document.getElementById('emergencyHolderNone'+suf)?.classList.toggle('active', holder==='none');
     document.getElementById('emergencyHolderPresident'+suf)?.classList.toggle('active', holder==='president');
@@ -56,13 +58,13 @@ function showCustomConfirm(message, onConfirm, onCancel) {
 // 지정된 한 원의 의석을 비운다 — 지역구는 궐석 처리(기록 보존), 비례 명단은 초기화, 정당별 의석 수는 0으로
 function clearChamberSeatsForDissolution(chamber) {
     const seatKey = seatKeyFor(chamber);
-    Object.keys(districtMembers[chamber] || {}).forEach(key => {
-        const m = districtMembers[chamber][key];
+    Object.keys(simState.districtMembers[chamber] || {}).forEach(key => {
+        const m = simState.districtMembers[chamber][key];
         if(m) m.vacant = true;
     });
-    listMembers[chamber] = {};
-    independents = independents.filter(x => !(x.chamber === chamber && !x.districtKey));
-    parties.forEach(p => { p[seatKey] = 0; });
+    simState.listMembers[chamber] = {};
+    simState.independents = simState.independents.filter(x => !(x.chamber === chamber && !x.districtKey));
+    simState.parties.forEach(p => { p[seatKey] = 0; });
 }
 
 // 의회 해산 선포 시 현재 존재하는 모든 원(하원/상원/삼원)의 의석을 전부 비운다
@@ -77,26 +79,26 @@ const DISSOLUTION_KEYS = ['dissolution', 'dissolutionSenate', 'dissolutionHouse'
 // 의회 해산 대상 — 'all'(의회 전체) 또는 한 원('house'/'senate'/'third')만. 원이 둘 이상일 때만 고를 수 있고,
 // 지금 없는 원을 가리키고 있으면(원 구성 변경 등) 의회 전체로 본다
 function dissolutionScope() {
-    const sc = emergencyPowers.dissolution.scope;
+    const sc = simState.emergencyPowers.dissolution.scope;
     return (sc && sc !== 'all' && chamberList().length > 1 && chamberList().includes(sc)) ? sc : 'all';
 }
 function setDissolutionScope(scope) {
-    if(emergencyPowers.dissolution.active) { showCustomAlert(i18n('sim.core.52')); return; }
-    emergencyPowers.dissolution.scope = scope;
+    if(simState.emergencyPowers.dissolution.active) { showCustomAlert(i18n('sim.core.52')); return; }
+    simState.emergencyPowers.dissolution.scope = scope;
     renderEmergencyPowers();
 }
 
 function toggleEmergencyActive(key) {
     if(!EMERGENCY_POWERS[key]) return;
-    if(emergencyPowers[key].holder === 'none') { showCustomAlert(i18n('sim.core.53')); return; }
+    if(simState.emergencyPowers[key].holder === 'none') { showCustomAlert(i18n('sim.core.53')); return; }
     // 의회 해산(원별 분할 포함)은 한 번 선포되면 임의로 해제할 수 없고, 총선을 새로 반영해야만 풀린다
-    if(DISSOLUTION_KEYS.includes(key) && emergencyPowers[key].active) {
+    if(DISSOLUTION_KEYS.includes(key) && simState.emergencyPowers[key].active) {
         showCustomAlert(i18n('sim.core.54', { key: emergencyPowerLabel(key) }));
         return;
     }
-    if(!emergencyPowers[key].active) {
+    if(!simState.emergencyPowers[key].active) {
         showCustomConfirm(i18n('sim.core.55', { key: emergencyPowerLabel(key) }), () => {
-            emergencyPowers[key].active = true;
+            simState.emergencyPowers[key].active = true;
             if(key === 'dissolution') {
                 const scope = dissolutionScope();
                 if(scope === 'all') clearAllSeatsForDissolution();
@@ -104,27 +106,27 @@ function toggleEmergencyActive(key) {
             }
             if(key === 'dissolutionSenate') { clearChamberSeatsForDissolution('senate'); simulate(); refreshUI(); }
             if(key === 'dissolutionHouse') { clearChamberSeatsForDissolution('house'); simulate(); refreshUI(); }
-            if(key === 'martialLaw' && !emergencyPowers.martialLaw.suspendParliament) submitMartialLawLiftBill();
+            if(key === 'martialLaw' && !simState.emergencyPowers.martialLaw.suspendParliament) submitMartialLawLiftBill();
             renderEmergencyPowers();
             applyMartialLawEffects();
         });
         return;
     }
-    emergencyPowers[key].active = false;
+    simState.emergencyPowers[key].active = false;
     renderEmergencyPowers();
     applyMartialLawEffects();
 }
 
 // 이원집정부제 + 양원제 전용: 의회 해산권을 상원(대통령)/하원(총리)으로 분할할지 여부
 function setSplitDissolutionHolders(checked) {
-    splitDissolutionHolders = !!checked;
-    if(splitDissolutionHolders) {
-        if(emergencyPowers.dissolution.active) { showCustomAlert(i18n('sim.core.56')); splitDissolutionHolders = false; updateSplitDissolutionUI(); return; }
-        emergencyPowers.dissolution.holder = 'none';
+    simState.splitDissolutionHolders = !!checked;
+    if(simState.splitDissolutionHolders) {
+        if(simState.emergencyPowers.dissolution.active) { showCustomAlert(i18n('sim.core.56')); simState.splitDissolutionHolders = false; updateSplitDissolutionUI(); return; }
+        simState.emergencyPowers.dissolution.holder = 'none';
         setEmergencyHolder('dissolutionSenate', 'president');
         setEmergencyHolder('dissolutionHouse', 'pm');
     } else {
-        if(emergencyPowers.dissolutionSenate.active || emergencyPowers.dissolutionHouse.active) { showCustomAlert(i18n('sim.core.57')); splitDissolutionHolders = true; updateSplitDissolutionUI(); return; }
+        if(simState.emergencyPowers.dissolutionSenate.active || simState.emergencyPowers.dissolutionHouse.active) { showCustomAlert(i18n('sim.core.57')); simState.splitDissolutionHolders = true; updateSplitDissolutionUI(); return; }
         setEmergencyHolder('dissolutionSenate', 'none');
         setEmergencyHolder('dissolutionHouse', 'none');
     }
@@ -133,26 +135,26 @@ function setSplitDissolutionHolders(checked) {
 
 // 해산권 분할 체크박스는 이원집정부제 + 양원제일 때만 노출 — 조건이 깨지면(정부 형태/원 구성 변경) 자동으로 꺼짐
 function updateSplitDissolutionUI() {
-    const eligible = govType === 'semi' && getSystemType() === 'bicameral';
-    if(!eligible && splitDissolutionHolders) {
-        emergencyPowers.dissolutionSenate.holder = 'none';
-        emergencyPowers.dissolutionSenate.active = false;
-        emergencyPowers.dissolutionHouse.holder = 'none';
-        emergencyPowers.dissolutionHouse.active = false;
-        splitDissolutionHolders = false;
+    const eligible = simState.govType === 'semi' && getSystemType() === 'bicameral';
+    if(!eligible && simState.splitDissolutionHolders) {
+        simState.emergencyPowers.dissolutionSenate.holder = 'none';
+        simState.emergencyPowers.dissolutionSenate.active = false;
+        simState.emergencyPowers.dissolutionHouse.holder = 'none';
+        simState.emergencyPowers.dissolutionHouse.active = false;
+        simState.splitDissolutionHolders = false;
     }
     const wrap = document.getElementById('splitDissolutionWrap');
     if(wrap) wrap.style.display = eligible ? '' : 'none';
     const checkbox = document.getElementById('splitDissolutionCheckbox');
-    if(checkbox) checkbox.checked = splitDissolutionHolders;
+    if(checkbox) checkbox.checked = simState.splitDissolutionHolders;
     const singleGroup = document.getElementById('dissolutionHolderGroup');
-    if(singleGroup) singleGroup.style.display = splitDissolutionHolders ? 'none' : '';
+    if(singleGroup) singleGroup.style.display = simState.splitDissolutionHolders ? 'none' : '';
 }
 
 // 계엄령 선포 시 "의회 정지" 여부 — 체크 후 선포하면 의회가 shade 처리되고 표결이 정지되며,
 // 체크하지 않으면 의회는 정상 기능하되 계엄 해제 결의안이 자동으로 상정됨
 function setMartialLawSuspendParliament(checked) {
-    emergencyPowers.martialLaw.suspendParliament = checked;
+    simState.emergencyPowers.martialLaw.suspendParliament = checked;
 }
 
 // 계엄령을 의회 정지 없이 선포했을 때 자동으로 상정되는 계엄 해제 결의안 — 가결되면 계엄령이 해제됨
@@ -163,18 +165,18 @@ function submitMartialLawLiftBill() {
         version: 1, parentBillId: null, isAmendment: false, voteHistory: [],
         isMartialLawLift: true, martialLawLiftApplied: false,
     };
-    bills.push(bill);
+    gameSession.send({type:'bill.add',bill});
     renderBillList(); syncBillSelect();
     showCustomAlert(i18n('sim.core.60'));
 }
 
 // 계엄 해제 결의안이 가결되면 계엄령을 자동으로 해제
 function checkMartialLawLiftBills() {
-    bills.forEach(b => {
+    simState.bills.forEach(b => {
         if(!b.isMartialLawLift || b.martialLawLiftApplied) return;
         if(getBillOverallStatus(b) !== 'passed') return;
         b.martialLawLiftApplied = true;
-        emergencyPowers.martialLaw.active = false;
+        simState.emergencyPowers.martialLaw.active = false;
         renderEmergencyPowers();
         applyMartialLawEffects();
     });
@@ -183,7 +185,7 @@ function checkMartialLawLiftBills() {
 // 계엄령 선포 중에는 하원/상원/삼원 화면을 어둡게 가리고 "의회 활동 정지" 배너를 표시,
 // 표결(좌석 클릭/일괄 투표)도 막는다 — 해제되면 원상 복구
 function applyMartialLawEffects() {
-    const suspended = emergencyPowers.martialLaw.active && emergencyPowers.martialLaw.suspendParliament;
+    const suspended = simState.emergencyPowers.martialLaw.active && simState.emergencyPowers.martialLaw.suspendParliament;
     ['House','Senate','Third'].forEach(suf => {
         const panel = document.getElementById('dispPanel'+suf);
         if(!panel) return;
@@ -248,12 +250,12 @@ function setCouncilThreshold() {
     const sel = document.getElementById('councilThresholdSelect');
     if(!sel) return;
     if(sel.value !== 'custom') {
-        councilVoteThreshold = parseFloat(sel.value) || 0.5;
-        councilVoteNumer = null; councilVoteDenom = null;
+        simState.councilVoteThreshold = parseFloat(sel.value) || 0.5;
+        simState.councilVoteNumer = null; simState.councilVoteDenom = null;
     } else {
         const n = parseInt(document.getElementById('councilCustomNumer')?.value);
         const d = parseInt(document.getElementById('councilCustomDenom')?.value);
-        if(n && d) { councilVoteThreshold = n/d; councilVoteNumer = n; councilVoteDenom = d; }
+        if(n && d) { simState.councilVoteThreshold = n/d; simState.councilVoteNumer = n; simState.councilVoteDenom = d; }
     }
     renderCouncilVoteResult();
 }
@@ -262,13 +264,13 @@ function setCouncilThreshold() {
 function renderCouncilThresholdUI() {
     const sel = document.getElementById('councilThresholdSelect');
     if(!sel) return;
-    sel.value = (councilVoteNumer && councilVoteDenom) ? 'custom' : String(councilVoteThreshold);
+    sel.value = (simState.councilVoteNumer && simState.councilVoteDenom) ? 'custom' : String(simState.councilVoteThreshold);
     toggleCouncilCustomThreshold();
-    if(councilVoteNumer && councilVoteDenom) {
-        document.getElementById('councilCustomNumer').value = councilVoteNumer;
-        document.getElementById('councilCustomDenom').value = councilVoteDenom;
+    if(simState.councilVoteNumer && simState.councilVoteDenom) {
+        document.getElementById('councilCustomNumer').value = simState.councilVoteNumer;
+        document.getElementById('councilCustomDenom').value = simState.councilVoteDenom;
         const preview = document.getElementById('councilCustomThresholdPreview');
-        if(preview) preview.textContent = `= ${(councilVoteNumer/councilVoteDenom*100).toFixed(1)}%`;
+        if(preview) preview.textContent = `= ${(simState.councilVoteNumer/simState.councilVoteDenom*100).toFixed(1)}%`;
     }
 }
 
@@ -277,11 +279,11 @@ function renderCouncilVoteResult() {
     const wrap = document.getElementById('councilVoteResult');
     if(!wrap || wrap.style.display === 'none') return;
     const { yea, nay, abs, total: eligible } = HemiElection.legislation.council(
-        getCabinetDisplayRows().flat(), cabinetCouncilVote, councilVoteThreshold);
+        getCabinetDisplayRows().flat(), simState.cabinetCouncilVote, simState.councilVoteThreshold);
     const total = eligible || 1;
     const none = total - yea - nay - abs;
-    const required = requiredSeatsFor(total, councilVoteThreshold);
-    const thLabel = getThresholdLabel(councilVoteThreshold, councilVoteNumer, councilVoteDenom);
+    const required = requiredSeatsFor(total, simState.councilVoteThreshold);
+    const thLabel = getThresholdLabel(simState.councilVoteThreshold, simState.councilVoteNumer, simState.councilVoteDenom);
 
     document.getElementById('counCntYea').textContent = yea;
     document.getElementById('counCntNay').textContent = nay;
@@ -299,7 +301,7 @@ function renderCouncilVoteResult() {
         let labelEl = barOuter.querySelector('.threshold-label');
         if(!labelEl) { labelEl = document.createElement('div'); labelEl.className = 'threshold-label'; barOuter.appendChild(labelEl); }
         barOuter.style.position = 'relative';
-        const pct = Math.min(councilVoteThreshold * 100, 100).toFixed(1);
+        const pct = Math.min(simState.councilVoteThreshold * 100, 100).toFixed(1);
         marker.style.cssText = `position:absolute; left:${pct}%; top:0; bottom:0; width:2px; background:var(--tno-gold); box-shadow:0 0 5px var(--tno-gold); z-index:2; pointer-events:none;`;
         labelEl.style.cssText = `position:absolute; left:${pct}%; top:-18px; transform:translateX(-50%); font-size:0.75rem; color:var(--tno-gold); white-space:nowrap; pointer-events:none; font-family:'NeoDunggeunmo','VT323',monospace;`;
         labelEl.textContent = i18n('sim.core.64', { thLabel, required });
@@ -323,31 +325,29 @@ function renderCouncilVoteResult() {
 // 찬성/반대/기권 표를 집계해, 국무회의 의결 정족수 기준으로 통과 여부를 확정
 // (의회가 정지된 경우에만 필요 — 정지되지 않았다면 의회에서 정상적으로 표결하면 됨)
 function resolveCabinetCouncilVote() {
-    if(!(emergencyPowers.martialLaw.active && emergencyPowers.martialLaw.suspendParliament)) { showCustomAlert(i18n('sim.core.69')); return; }
-    if(!activeCouncilBillId) { showCustomAlert(i18n('sim.core.70')); return; }
-    const bill = bills.find(b => b.id === activeCouncilBillId);
+    if(!(simState.emergencyPowers.martialLaw.active && simState.emergencyPowers.martialLaw.suspendParliament)) { showCustomAlert(i18n('sim.core.69')); return; }
+    if(!simState.activeCouncilBillId) { showCustomAlert(i18n('sim.core.70')); return; }
+    const bill = simState.bills.find(b => b.id === simState.activeCouncilBillId);
     if(!bill) return;
     // 공석(재직자 없음)인 자리는 표결 정족수에서 제외 — 의회 표결에서 궐석/활동금지 정당을 제외하는 것과 동일한 방식
-    const threshold = councilVoteThreshold ?? 0.5;
+    const threshold = simState.councilVoteThreshold ?? 0.5;
     const { yea, nay, abs, total: totalParticipants, required, result } = HemiElection.legislation.council(
-        getCabinetDisplayRows().flat(), cabinetCouncilVote, threshold);
+        getCabinetDisplayRows().flat(), simState.cabinetCouncilVote, threshold);
     if(!totalParticipants) { showCustomAlert(i18n('sim.core.71')); return; }
     if(!yea && !nay && !abs) { showCustomAlert(i18n('sim.core.72')); return; }
     showCustomConfirm(i18n('sim.core.75', { yea, nay, v: abs, totalParticipants, title: bill.title, pass: result==='pass'?i18n('sim.core.73'):i18n('sim.core.74') }), () => {
-        bill.houseStatus = result;
-        if(hasSenateChamber()) bill.senateStatus = result;
-        if(hasThirdChamber()) bill.thirdStatus = result;
-        stampBillVoteDate(bill);
-        if(!bill.voteHistory) bill.voteHistory = [];
-        bill.voteHistory.push({ chamber: 'cabinetCouncil', result, yea, nay, abs, total: totalParticipants, required, threshold, numer: councilVoteNumer, denom: councilVoteDenom, date: bill.voteDate || '', at: new Date().toISOString() });
-        cabinetCouncilVote = {};
+        if(!simState.bills.includes(bill) || simState.activeCouncilBillId !== bill.id) return;
+        gameSession.send({type:'council.finish', id:bill.id, active:thrActiveChambers(),
+            counts:{yea,nay,abs,total:totalParticipants}, threshold,
+            numer:simState.councilVoteNumer, denom:simState.councilVoteDenom,
+            date:formatNationDate(), at:new Date().toISOString()});
         renderBillList(); renderArchiveList(); syncBillSelect(); syncCouncilBillSelect(); renderCabinetDisplay();
         showCustomAlert(i18n('sim.core.76', { title: bill.title, pass: result==='pass'?i18n('sim.core.73'):i18n('sim.core.74') }));
     });
 }
 
 function isParliamentSuspended() {
-    if(emergencyPowers.martialLaw.active && emergencyPowers.martialLaw.suspendParliament) { showCustomAlert(i18n('sim.core.77')); return true; }
+    if(simState.emergencyPowers.martialLaw.active && simState.emergencyPowers.martialLaw.suspendParliament) { showCustomAlert(i18n('sim.core.77')); return true; }
     return false;
 }
 
@@ -358,12 +358,12 @@ function renderEmergencyPowers() {
     ['president', 'pm', 'cabinet'].forEach(office => {
         const container = document.getElementById(containerIdFor[office]);
         if(!container) return;
-        const keys = Object.keys(EMERGENCY_POWERS).filter(k => emergencyPowers[k].holder === office);
+        const keys = Object.keys(EMERGENCY_POWERS).filter(k => simState.emergencyPowers[k].holder === office);
         if(keys.length === 0) { container.innerHTML = ''; return; }
         container.innerHTML = `<div style="color:#666;font-size:0.8rem;margin:16px 0 8px;letter-spacing:1px;border-top:1px solid #222;padding-top:10px;">${escapeHtmlText(i18n('sim.core.78'))}</div>` +
             keys.map(key => {
                 const cfg = EMERGENCY_POWERS[key];
-                const st = emergencyPowers[key];
+                const st = simState.emergencyPowers[key];
                 const bg = st.active ? `color-mix(in srgb, ${cfg.color} 15%, transparent)` : 'transparent';
                 const shadow = st.active ? `0 0 10px ${cfg.color}` : 'none';
                 const locked = DISSOLUTION_KEYS.includes(key) && st.active;

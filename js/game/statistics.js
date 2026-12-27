@@ -23,8 +23,8 @@ function updateStats(id, map, total) {
                                   'p_'+m.partyName;
         const displayName = m.coalitionName || m.partyName;
         // partyColor: 당/연정 본래 색 (골드 stroke 아닌 실제 색)
-        const party = parties.find(p=>p.name===m.partyName);
-        const coalObjForColor = m.coalitionName ? coalitions.find(c=>c.name===m.coalitionName) : null;
+        const party = simState.parties.find(p=>p.name===m.partyName);
+        const coalObjForColor = m.coalitionName ? simState.coalitions.find(c=>c.name===m.coalitionName) : null;
         // legend-pill 등에는 멤버 정당의 실제 색을 그대로 사용 (연정 색과 무관)
         const partyColor = party?.color || m.color;
         // 카드 좌측 띠 색: 연정이면 연정 자체 색(집권 시 골드), 일반 정당이면 정당 색
@@ -57,11 +57,11 @@ function updateStats(id, map, total) {
     // 의석과, 개표 시작 전 해당 원의 실제 의석(elecLastResults[chamber].prevSeatMap)을 비교.
     // 평소 원 현황 탭(houseStats 등)에는 비교 기준(직전 선거)이 없으므로 표시하지 않는다
     const elecChamberForChange = id.startsWith('elecResultStats') ? inferChamberFromStatsId(id) : null;
-    const prevSeatMap = elecChamberForChange ? elecLastResults[elecChamberForChange]?.prevSeatMap : null;
+    const prevSeatMap = elecChamberForChange ? simState.elecLastResults[elecChamberForChange]?.prevSeatMap : null;
     function seatChangeHtml(s) {
         if(!prevSeatMap) return '';
         const prevCount = Object.keys(s.parties).reduce((sum, pname) => {
-            const p = parties.find(x => x.name === pname);
+            const p = simState.parties.find(x => x.name === pname);
             const prev = p ? prevSeatMap.find(x => x.id === p.id) : null;
             return sum + (prev ? prev.n : 0);
         }, 0);
@@ -97,8 +97,8 @@ function updateStats(id, map, total) {
         }
 
         // 대표당(leadPartyId) 조회 — 여당 연정 카드일 때 pill 순서에 사용
-        const coalObj = s.coalitionName ? coalitions.find(x=>x.name===s.coalitionName) : null;
-        const leadPartyName = coalObj?.leadPartyId ? parties.find(p=>p.id===coalObj.leadPartyId)?.name : null;
+        const coalObj = s.coalitionName ? simState.coalitions.find(x=>x.name===s.coalitionName) : null;
+        const leadPartyName = coalObj?.leadPartyId ? simState.parties.find(p=>p.id===coalObj.leadPartyId)?.name : null;
 
         // legend-pill: 파벌 있으면 파벌별, 없으면 당별 — 대표당 우선, 이후 의석 수 순
         let subs = '';
@@ -107,8 +107,8 @@ function updateStats(id, map, total) {
             if(b[0]===leadPartyName) return 1;
             return b[1].n - a[1].n;
         });
-        const abbrOf = n => { const pp = parties.find(x=>x.name===n); return pp?.abbr ? pp.abbr : n; };
-        const fAbbrOf = (pn, fn) => parties.find(x=>x.name===pn)?.factions?.find(f=>f.name===fn)?.abbr || fn;
+        const abbrOf = n => { const pp = simState.parties.find(x=>x.name===n); return pp?.abbr ? pp.abbr : n; };
+        const fAbbrOf = (pn, fn) => simState.parties.find(x=>x.name===pn)?.factions?.find(f=>f.name===fn)?.abbr || fn;
         const pill = (title, color, text, n) => `<span class="legend-pill" title="${escapeHtmlText(title)}"><span style="background:${color};width:8px;height:8px;display:inline-block;"></span>${text}(${n})</span>`;
         // 정당 순서대로 — 파벌을 나눠 보이는 정당은 파벌들 다음에 파벌 밖 의석. 정당이 하나뿐인 카드는 파벌 이름만 적는다
         subs = partyEntries.map(([n,d])=>{
@@ -126,7 +126,7 @@ function updateStats(id, map, total) {
             const coal = coalObj;
             if(coal) {
                 // 연정의 당수는 항상 대표당의 당수를 그대로 따른다
-                const leadP = coal.leadPartyId ? parties.find(p=>p.id===coal.leadPartyId) : null;
+                const leadP = coal.leadPartyId ? simState.parties.find(p=>p.id===coal.leadPartyId) : null;
                 hidePhotoBox = !!leadP?.hideStatsPhoto;
                 photo      = hidePhotoBox ? '' : (leadP?.leaderPhoto || leadP?.logoPhoto || '');
                 if(leadP && photo && photo === leadP.logoPhoto && !leadP.leaderPhoto) logoParty = leadP;
@@ -134,7 +134,7 @@ function updateStats(id, map, total) {
             }
         } else {
             const pName = Object.keys(s.parties)[0];
-            const party = parties.find(p=>p.name===pName);
+            const party = simState.parties.find(p=>p.name===pName);
             isLogo     = party?.showLogoInStats ?? false;
             hidePhotoBox = !!party?.hideStatsPhoto;
             photo      = (party && !hidePhotoBox) ? (isLogo ? (party.logoPhoto||party.leaderPhoto||'') : (party.leaderPhoto||party.logoPhoto||'')) : '';
@@ -152,13 +152,13 @@ function updateStats(id, map, total) {
         let independentListHtml = '';
         if(isIndependentCard) {
             const chamber = inferChamberFromStatsId(id);
-            const listItems = independents.filter(x=>x.chamber===chamber).sort((a,b)=>a.seatIndex-b.seatIndex);
+            const listItems = simState.independents.filter(x=>x.chamber===chamber).sort((a,b)=>a.seatIndex-b.seatIndex);
             const panelId = `indPanel_${id}_${chamber}`;
             independentToggleHtml = `<span onclick="event.stopPropagation();toggleIndependentPanel('${panelId}')" style="cursor:pointer;color:#888;font-size:0.85rem;user-select:none;flex-shrink:0;" id="${panelId}_arrow">▶</span>`;
             independentListHtml = `<div id="${panelId}" style="display:none;margin-top:6px;border-top:1px dashed #333;padding-top:6px;">
                         ${listItems.length===0 ? `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.district.162'))}</div>` : listItems.map(ind => {
                     const indIdeo = ind.ideologyId ? ideologyName(ind.ideologyId) : null;
-                    const districtLabel = ind.districtKey ? (districtNames[chamber]?.[ind.districtKey] || ind.districtKey) : null;
+                    const districtLabel = ind.districtKey ? (simState.districtNames[chamber]?.[ind.districtKey] || ind.districtKey) : null;
                     return `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:0.8rem;color:#aaa;border-bottom:1px solid #1a1a1a;">
                                 <div style="width:22px;height:27px;flex-shrink:0;background:#0a0c10;border:1px solid #333;overflow:hidden;">
                                     ${ind.photo?`<img src="${ind.photo}" style="width:100%;height:100%;object-fit:cover;">`:''}

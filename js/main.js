@@ -1,19 +1,19 @@
 // 본편과 티저의 시작 및 종료 처리. 기능별 스크립트 목록은 main.html에서 관리한다.
-let suppressAutosaveOnUnload = false;
+localState.suppressAutosaveOnUnload = false;
 
-window.addEventListener('pagehide', () => { if(!suppressAutosaveOnUnload) flushSaveSoon(); });
-document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && !suppressAutosaveOnUnload) flushSaveSoon(); });
+window.addEventListener('pagehide', () => { if(!localState.suppressAutosaveOnUnload) flushSaveSoon(); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && !localState.suppressAutosaveOnUnload) flushSaveSoon(); });
 window.addEventListener('beforeunload', (e) => {
-    if(suppressAutosaveOnUnload) return;
+    if(localState.suppressAutosaveOnUnload) return;
     flushSaveSoon();
-    if(autosaveEnabled) { autosaveNow(); return; }
+    if(localState.autosaveEnabled) { autosaveNow(); return; }
     // 자동저장이 꺼져 있는데 저장하지 않은 변경사항이 있으면 브라우저가 한 번 묻게 한다
-    if(saveDirty && activeSlotId && !noOpenTab) { e.preventDefault(); e.returnValue = ''; }
+    if(localState.saveDirty && localState.activeSlotId && !localState.noOpenTab) { e.preventDefault(); e.returnValue = ''; }
 });
 
 window.onload = function() {
     // 아무것도 불러오기 전의 깨끗한 기본 상태를 기억해 둔다 — 새 세이브·프리셋은 여기서부터 시작
-    try { FRESH_STATE_JSON = JSON.stringify(getAppState()); } catch(e) { FRESH_STATE_JSON = null; }
+    try { localState.FRESH_STATE_JSON = JSON.stringify(getAppState()); } catch(e) { localState.FRESH_STATE_JSON = null; }
     let restored = false;
     let bootNewSaveName = null;
     let bootPresetId = null;
@@ -48,7 +48,7 @@ window.onload = function() {
         } catch(e) { /* sessionStorage 접근 불가 — 일반 부팅으로 진행 */ }
         // 새로 만들기 · 프리셋 · 파일 불러오기는 새 세이브가 생기기 전까지 어느 세이브에도 저장하지 않는다
         // (그 사이 자동저장이 돌면 이전에 열려 있던 세이브를 엉뚱한 상태로 덮어쓰게 됨)
-        if(bootImportedJSON || bootNewSaveName || bootPresetId) activeSlotId = null;
+        if(bootImportedJSON || bootNewSaveName || bootPresetId) localState.activeSlotId = null;
         if(bootImportedJSON) {
             try { const st = JSON.parse(bootImportedJSON); applyStateSafely(st); if(!st.ui?.menuMode) setSaveView(HemiNewSave); restored = true; bootImported = true; }
             catch(e) { restored = false; }
@@ -58,11 +58,11 @@ window.onload = function() {
             // 이어하기: 고른 세이브 → 지난번에 보던 탭 → 열린 탭 중 첫 번째. 탭을 모두 닫아 두었으면 빈 화면
             const openIds = loadOpenTabs();
             const exists = id => !!id && !!findSave(id);
-            const target = exists(bootSlotId) ? bootSlotId : openIds.includes(activeSlotId) ? activeSlotId : (openIds[0] || null);
+            const target = exists(bootSlotId) ? bootSlotId : openIds.includes(localState.activeSlotId) ? localState.activeSlotId : (openIds[0] || null);
             if(target) { setActiveSlotId(target); restored = loadFromAutosave(); }
             // 고른 세이브를 읽지 못했으면 아무 세이브도 열지 않는다 — 빈 화면을 그 세이브에 자동저장하지 않게
-            if(!restored && target) { activeSlotId = null; safeLsRemove(ACTIVE_SLOT_KEY); bootEmpty = true; setTimeout(() => showCustomAlert(i18n('sim.tabs.8')), 0); }
-            if(!target) { activeSlotId = null; safeLsRemove(ACTIVE_SLOT_KEY); bootEmpty = true; }
+            if(!restored && target) { localState.activeSlotId = null; safeLsRemove(ACTIVE_SLOT_KEY); bootEmpty = true; setTimeout(() => showCustomAlert(i18n('sim.tabs.8')), 0); }
+            if(!target) { localState.activeSlotId = null; safeLsRemove(ACTIVE_SLOT_KEY); bootEmpty = true; }
         }
     } catch(e) { /* 자동저장 초기화 실패 — 기본 상태로 계속 진행 */ }
     if(!restored) { toggleSystem(); simulate(); refreshUI(); renderBillList(); renderArchiveList(); syncBillSelect(); elecRenderList(); elecRenderRecords(); updateNationIdBar(); updateDispInfoBar(); renderCabinetRoleLabelInputs(); }
@@ -78,8 +78,8 @@ window.onload = function() {
             // 열 세이브가 하나도 없음 — 빈 화면(탭 바의 "+"로 시작)
             setNoOpenTab(true);
         }
-        if(activeSlotId && restored) markSavedBaseline();
-        if(autosaveEnabled) startAutosaveTimer();
+        if(localState.activeSlotId && restored) markSavedBaseline();
+        if(localState.autosaveEnabled) startAutosaveTimer();
         renderSaveTabUI();
     } catch(e) { /* 자동저장 UI 갱신 실패는 앱 동작에 영향 없음 */ }
 };

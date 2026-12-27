@@ -4,12 +4,12 @@ window.addEventListener('resize', () => { simulate(); });
 // 캔버스는 CSS 폭(100%)만 컨테이너를 따라가고 비트맵은 마지막으로 그린 크기 그대로라, 창 크기·패널 폭이
 // 바뀌면 다시 그리기 전까지 가로로 찌그러진다. simulate()가 다시 그리지 않는 선거 결과·지역구 캔버스까지
 // 포함해, 화면 비율과 비트맵 비율이 어긋난 캔버스만 마지막으로 그렸던 데이터로 다시 그린다
-const lastChamberDraw = {};
-const lastElecDistrictDraw = {};
+viewState.lastChamberDraw = {};
+viewState.lastElecDistrictDraw = {};
 function redrawCanvasForCurrentSize(cvs) {
     const id = cvs.id;
-    if(lastChamberDraw[id]) {
-        const a = lastChamberDraw[id];
+    if(viewState.lastChamberDraw[id]) {
+        const a = viewState.lastChamberDraw[id];
         drawChamber(id, a.map, a.total, a.chamber);
         return;
     }
@@ -18,7 +18,7 @@ function redrawCanvasForCurrentSize(cvs) {
     m = id.match(/^elecDistrictResultCanvas(House|Senate|Third)$/);
     if(m) {
         const chamber = m[1].toLowerCase();
-        const a = lastElecDistrictDraw[chamber];
+        const a = viewState.lastElecDistrictDraw[chamber];
         if(a) elecDrawDistrictResult(a.districtResults, a.progress, chamber);
         return;
     }
@@ -28,20 +28,20 @@ function isCanvasDistorted(cvs) {
     if(!cvs.offsetParent || !cvs.width || !cvs.height || !cvs.clientWidth || !cvs.clientHeight) return false;
     return Math.abs((cvs.clientWidth / cvs.clientHeight) / (cvs.width / cvs.height) - 1) > 0.01;
 }
-const pendingCanvasRedraws = new Set();
-const staleCanvases = new Set(); // 테마 · 폰트가 바뀔 때 숨어 있던 캔버스 — 보이게 되면 다시 그린다
+viewState.pendingCanvasRedraws = new Set();
+viewState.staleCanvases = new Set(); // 테마 · 폰트가 바뀔 때 숨어 있던 캔버스 — 보이게 되면 다시 그린다
 const canvasResizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
-    entries.forEach(e => pendingCanvasRedraws.add(e.target));
+    entries.forEach(e => viewState.pendingCanvasRedraws.add(e.target));
     requestAnimationFrame(flushCanvasRedraws);
 });
 // 사이드바를 접고 펴는 동안에는 캔버스가 이미지처럼 함께 늘어나기만 하고, 끝나면 한 번 다시 그린다 (js/sidenav.js applyCollapsed)
-window.addEventListener('hemi-side-nav-settled', () => { sideNavSettled = true; flushCanvasRedraws(); sideNavSettled = false; });
-let sideNavSettled = false;
+window.addEventListener('hemi-side-nav-settled', () => { viewState.sideNavSettled = true; flushCanvasRedraws(); viewState.sideNavSettled = false; });
+viewState.sideNavSettled = false;
 function flushCanvasRedraws() {
-    if(!sideNavSettled && document.body.classList.contains('side-nav-moving')) return;
-    const targets = Array.from(pendingCanvasRedraws);
-    pendingCanvasRedraws.clear();
-    targets.forEach(cvs => { if((cvs.offsetParent && staleCanvases.delete(cvs)) || isCanvasDistorted(cvs)) redrawCanvasForCurrentSize(cvs); });
+    if(!viewState.sideNavSettled && document.body.classList.contains('side-nav-moving')) return;
+    const targets = Array.from(viewState.pendingCanvasRedraws);
+    viewState.pendingCanvasRedraws.clear();
+    targets.forEach(cvs => { if((cvs.offsetParent && viewState.staleCanvases.delete(cvs)) || isCanvasDistorted(cvs)) redrawCanvasForCurrentSize(cvs); });
 }
 window.addEventListener('load', () => {
     if(!canvasResizeObserver) return;
@@ -59,11 +59,11 @@ window.addEventListener('load', () => {
 // 다른 탭(설정 화면)에서 테마를 바꾸면, 캔버스에 직접 그린 색(좌석 수 글씨·빈 지역구 칸 등)도 새 테마로 다시 그린다
 // 폰트를 바꿨을 때(js/fonts.js)도 마찬가지 — 캔버스 글자는 저절로 바뀌지 않는다
 ['thememodechange', 'hemi-font-changed'].forEach(type => window.addEventListener(type, () => {
-    canvasTokenCache = null;
+    localState.canvasTokenCache = null;
     // 의석 계산(simulate)은 다시 하지 않는다 — 상태는 그대로이고 색 · 글꼴 · 칸 크기만 바뀌었다
     fitCabinetDisplay();
     refitDynPhotos();
-    document.querySelectorAll('canvas').forEach(cvs => { if(cvs.offsetParent) { staleCanvases.delete(cvs); redrawCanvasForCurrentSize(cvs); } else staleCanvases.add(cvs); });
+    document.querySelectorAll('canvas').forEach(cvs => { if(cvs.offsetParent) { viewState.staleCanvases.delete(cvs); redrawCanvasForCurrentSize(cvs); } else viewState.staleCanvases.add(cvs); });
     if(document.getElementById('regionMapWrap')?.offsetParent) renderRegionMap(); // 권역 지도 바탕색(라이트/다크)
-    if(districtSvgMap) { districtUpdateModeUI(); withHiddenMapsLater(districtRenderMap); } // 지역구 테두리 색(라이트/다크 고정색) — 숨은 지도는 열 때
+    if(simState.districtSvgMap) { districtUpdateModeUI(); withHiddenMapsLater(districtRenderMap); } // 지역구 테두리 색(라이트/다크 고정색) — 숨은 지도는 열 때
 }));

@@ -68,3 +68,19 @@ main.html의 script 순서가 본편과 티저의 공통 로드 순서다. 저�
 | 지역구·지도·성향 | districts.js, district-maps.js, district-leanings.js |
 | 선거 설정·개표·기록 | election-settings.js, election-run.js, election-records.js |
 | 의회 렌더링·통계 | simulation.js, chamber-display.js, statistics.js |
+
+## 로컬 명령 처리와 상태 소유권
+
+js/game/session.js가 창마다 createGame()을 한 번 호출한다. 기능 스크립트는 해당 세션의 세 객체에 초기값을 넣는다.
+
+| 객체 | 범위 | 예 |
+|---|---|---|
+| simState | 게임 규칙과 진행 데이터 | 정당, 법안, 원별 투표, 지역구, 선거 기록 |
+| viewState | 화면 선택과 연출 | 탭, 필터, 표결 애니메이션, 지도 확대 |
+| localState | 기기별 저장·성능 관리 | 슬롯, 실행 취소, 타이머, 그리기 캐시 |
+
+기존 HTML 및 아직 이전하지 않은 확장 기능은 session.js의 호환 접근자를 통해 같은 값을 읽고 쓴다. 새 코드는 이 목록에 이름을 추가하지 않는다. 저장 형식은 save-state.js가 기존 필드를 명시적으로 선택한다. 세션 전체를 직렬화하지 않는다.
+
+frontend/src/core/commands.ts는 명령 ID, 예상 순번, 처리 중 재진입을 검사한다. game.ts의 decide가 입력을 판정하고 apply가 확정된 사건을 반영한다. 성공한 명령은 구독자에게 독립 사본을 전달한다. 실행 취소는 기존 스냅샷 묶음을 사용한다. setAppState로 기준 상태를 바꾸면 순번을 올리고 이전 중복 검사 목록을 비운다.
+
+현재 명령 경로는 정당 생성·필드 수정·순서 이동, 의안 등록·삭제·상정 대상 변경, 위원회·국무회의·본회의 표결 확정, 서명·거부를 처리한다. 일부 기능은 상태를 직접 갱신하므로 명령 순번은 게임 전체 변경 횟수와 다르다. replay는 동일한 기준 상태와 순서가 보장된 로컬 기록에만 사용한다. 영구 기록, 원격 권한 검사와 역할별 정보 필터링은 별도 작업이다.

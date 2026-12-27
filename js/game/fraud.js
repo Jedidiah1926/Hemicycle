@@ -9,7 +9,7 @@ function computeAutoFraudCatchChance(fa) {
     return Math.min(100, Math.round(boostComponent + districtComponent));
 }
 function toggleFraudAttempt(pid, checked) {
-    const p = parties.find(x => x.id === pid);
+    const p = simState.parties.find(x => x.id === pid);
     if(!p) return;
     if(checked) {
         const fa = { chamber: chamberList()[0], boostPct: 10, manualCatch: false, riggedDistricts: [] };
@@ -21,7 +21,7 @@ function toggleFraudAttempt(pid, checked) {
     renderFraudTab();
 }
 function updateFraudAttempt(pid, field, val) {
-    const p = parties.find(x => x.id === pid);
+    const p = simState.parties.find(x => x.id === pid);
     if(!p || !p.fraudAttempt) return;
     p.fraudAttempt[field] = val;
     if(field === 'chamber') p.fraudAttempt.riggedDistricts = []; // 원이 바뀌면 그 원에 없는 지역구 키가 남지 않도록 초기화
@@ -31,14 +31,14 @@ function updateFraudAttempt(pid, field, val) {
     renderFraudTab();
 }
 function toggleFraudManualCatch(pid, checked) {
-    const p = parties.find(x => x.id === pid);
+    const p = simState.parties.find(x => x.id === pid);
     if(!p || !p.fraudAttempt) return;
     p.fraudAttempt.manualCatch = checked;
     if(!checked) p.fraudAttempt.catchChance = computeAutoFraudCatchChance(p.fraudAttempt);
     renderFraudTab();
 }
 function updateFraudRiggedDistricts(pid, selectEl) {
-    const p = parties.find(x => x.id === pid);
+    const p = simState.parties.find(x => x.id === pid);
     if(!p || !p.fraudAttempt) return;
     p.fraudAttempt.riggedDistricts = Array.from(selectEl.selectedOptions).map(o => o.value);
     const n = p.fraudAttempt.riggedDistricts.length;
@@ -66,7 +66,7 @@ function fraudRigOptionToggle(e) {
     sel.dispatchEvent(new Event('change', { bubbles: true }));
 }
 function clearFraudRiggedDistricts(pid) {
-    const p = parties.find(x => x.id === pid);
+    const p = simState.parties.find(x => x.id === pid);
     if(!p || !p.fraudAttempt) return;
     p.fraudAttempt.riggedDistricts = [];
     if(!p.fraudAttempt.manualCatch) p.fraudAttempt.catchChance = computeAutoFraudCatchChance(p.fraudAttempt);
@@ -75,22 +75,22 @@ function clearFraudRiggedDistricts(pid) {
 // 조작할 수 있는 지역구 — 이 원의 지역구이면서 의석이 있고, 미수복 지역(1.6.7 · js/unrecovered.js) · 종속국 땅(1.6.8 · js/vassals.js)이 아니어야
 // (그런 곳은 선거에서 빠져 조작할 표가 없다). 오른쪽 포털 지도(js/fraudportal.js)도 같은 기준
 function fraudCanRigDistrict(chamber, key) {
-    if(!districtGrid[chamber]?.[key] || (districtSeatCounts[key]?.[chamber] || 0) <= 0) return false;
+    if(!simState.districtGrid[chamber]?.[key] || (simState.districtSeatCounts[key]?.[chamber] || 0) <= 0) return false;
     if(typeof window.isDistrictUnrecovered === 'function' && window.isDistrictUnrecovered(key)) return false;
     if(typeof window.isDistrictVassal === 'function' && window.isDistrictVassal(key)) return false;
     return true;
 }
 function fraudDistrictOptionsHtml(chamber, selected) {
     const sel = new Set(selected || []);
-    if(districtMapMode === 'svg') {
+    if(simState.districtMapMode === 'svg') {
         const map = districtSvgMapFor(chamber);
         if(!map) return '';
         return map.shapes.filter(s => fraudCanRigDistrict(chamber, s.key)).map(s =>
-            `<option value="${s.key}" ${sel.has(s.key)?'selected':''}>${districtNames.house[s.key]||s.key}</option>`
+            `<option value="${s.key}" ${sel.has(s.key)?'selected':''}>${simState.districtNames.house[s.key]||s.key}</option>`
         ).join('');
     }
     return districtSortedKeys(chamber).filter(key => fraudCanRigDistrict(chamber, key)).map(key =>
-        `<option value="${key}" ${sel.has(key)?'selected':''}>${districtNames[chamber][key]||key}</option>`
+        `<option value="${key}" ${sel.has(key)?'selected':''}>${simState.districtNames[chamber][key]||key}</option>`
     ).join('');
 }
 function renderFraudAttemptSection(p) {
@@ -138,15 +138,15 @@ function renderFraudAttemptSection(p) {
 // ===== ⚠ 탭 잠금 — 처음엔 이름 없이 ⚠. 누르면 몇 번 말리다가, 계속 들어가려 하면 화면이 점점 붉어지며 잠금이 풀리고
 // 그 뒤로는 "부정선거"로 보인다 (세이브마다 따로 — config.fraudUnlocked). 튜토리얼 · 도움말이 switchSubTab으로 바로 여는 건 막지 않는다
 // (예전엔 이 기기에 한 번만 기억해서, 한 세이브에서 풀면 모든 세이브에서 풀리고 연출도 처음 한 번만 나왔다)
-let fraudUnlockedFlag = false;
+simState.fraudUnlockedFlag = false;
 try { localStorage.removeItem('hemicycleFraudUnlocked'); } catch(e) { /* 저장 공간 없음 */ }
-function fraudUnlocked() { return fraudUnlockedFlag; }
+function fraudUnlocked() { return simState.fraudUnlockedFlag; }
 function applyFraudTabLabel() {
     const b = document.getElementById('subTabFraud');
     if(b) { b.textContent = fraudUnlocked() ? i18n('sim.dispTabFraud.1') : '⚠'; b.title = fraudUnlocked() ? i18n('sim.dispTabFraud.1') : ''; }
 }
 applyFraudTabLabel();
-let fraudUnlocking = false;
+viewState.fraudUnlocking = false;
 const FRAUD_STEPS = [
     { msg: i18n('sim.fraud.17'), ok: i18n('sim.fraud.18'), cancel: i18n('sim.fraud.19'), red: 0.14, beat: 1.6 },
     { msg: i18n('sim.fraud.20'), ok: i18n('sim.fraud.21'), cancel: i18n('sim.fraud.22'), red: 0.28, beat: 1.2 },
@@ -166,8 +166,8 @@ function fraudVeil() {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function fraudTabClick() {
     if(fraudUnlocked()) { switchSubTab('vote', 'fraud'); return; }
-    if(fraudUnlocking) return;
-    fraudUnlocking = true;
+    if(viewState.fraudUnlocking) return;
+    viewState.fraudUnlocking = true;
     const v = fraudVeil();
     v.className = 'on';
     try {
@@ -183,7 +183,7 @@ async function fraudTabClick() {
         v.classList.add('final');
         document.body.classList.add('fraud-shake');
         await wait(1500);
-        fraudUnlockedFlag = true;
+        simState.fraudUnlockedFlag = true;
         applyFraudTabLabel();
         switchSubTab('vote', 'fraud');
         document.body.classList.remove('fraud-shake');
@@ -192,7 +192,7 @@ async function fraudTabClick() {
         await wait(1200);
         v.className = '';
     } finally {
-        fraudUnlocking = false;
+        viewState.fraudUnlocking = false;
     }
 }
 
@@ -214,7 +214,7 @@ function renderFraudTab() {
 }
 
 function setAllPartyChambers(idx, checked) {
-    const p = parties[idx];
+    const p = simState.parties[idx];
     if(!p) return;
     chamberList().forEach(c => {
         const key = inKeyFor(c);
@@ -224,7 +224,7 @@ function setAllPartyChambers(idx, checked) {
 }
 
 function removeLeaderPhoto(pid) {
-    const p = parties.find(x=>x.id===pid);
+    const p = simState.parties.find(x=>x.id===pid);
     if(p){ p.leaderPhoto=''; simulate(); refreshUI(); }
 }
 
@@ -237,7 +237,7 @@ function floorLeaderOf(p, ch) {
     return { name: f.name || '', photo: f.photo || '' };
 }
 function setFloorLeader(pid, ch, field, val) {
-    const p = parties.find(x => x.id === pid);
+    const p = simState.parties.find(x => x.id === pid);
     if(!p) return;
     if(!ch || ch === 'house') { p[field === 'photo' ? 'floorLeaderPhoto' : 'floorLeaderName'] = val; return; }
     p.floorLeaders = p.floorLeaders || {};

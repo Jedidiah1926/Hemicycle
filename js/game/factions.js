@@ -1,18 +1,18 @@
 // ===== 파벌 함수 =====
 function addFaction(partyId) {
-    const p = parties.find(x=>x.id===partyId); if(!p) return;
+    const p = simState.parties.find(x=>x.id===partyId); if(!p) return;
     if(!p.factions) p.factions = [];
     p.factions.push({ id:'f'+Date.now(), name:i18n('sim.faction.1'), color:'#808080', ideologyId:p.ideologyId, seatsHouse:0, seatsSenate:0, seatsThird:0, leaderName:'', leaderPhoto:'', logoPhoto:'', usePartyColor:false });
     window.HemiPartyFile?.openFaction(p.id, p.factions[p.factions.length - 1].id);
 }
 function removeFaction(partyId, factionId) {
-    const p = parties.find(x=>x.id===partyId); if(!p?.factions) return;
+    const p = simState.parties.find(x=>x.id===partyId); if(!p?.factions) return;
     p.factions = p.factions.filter(f=>f.id!==factionId);
     refreshUI();
 }
 // 파벌 복제 — 의석 수는 0으로 초기화(합계가 정당 총 의석을 넘지 않도록)하고 나머지는 그대로 복사
 function duplicateFaction(partyId, factionId) {
-    const p = parties.find(x=>x.id===partyId); if(!p?.factions) return;
+    const p = simState.parties.find(x=>x.id===partyId); if(!p?.factions) return;
     const idx = p.factions.findIndex(f=>f.id===factionId); if(idx===-1) return;
     const clone = JSON.parse(JSON.stringify(p.factions[idx]));
     clone.id = 'f'+Date.now();
@@ -22,7 +22,7 @@ function duplicateFaction(partyId, factionId) {
     simulate(); refreshUI();
 }
 function updateFactionById(partyId, factionId, key, val) {
-    const p = parties.find(x=>x.id===partyId); if(!p?.factions) return;
+    const p = simState.parties.find(x=>x.id===partyId); if(!p?.factions) return;
     const f = p.factions.find(x=>x.id===factionId); if(!f) return;
     f[key] = val;
     simulate();
@@ -34,30 +34,30 @@ function updateFactionById(partyId, factionId, key, val) {
     });
 }
 function updateFaction(partyId, factionId, key, val) {
-    const p = parties.find(x=>x.id===partyId); if(!p?.factions) return;
+    const p = simState.parties.find(x=>x.id===partyId); if(!p?.factions) return;
     const f = p.factions.find(f=>f.id===factionId); if(!f) return;
     f[key] = val;
     simulate(); renderPartyInfoList();
 }
 function updateFactionColorText(input, partyId, factionId) {
     if(!/^#[0-9A-Fa-f]{6}$/.test(input.value.trim())) return;
-    const p = parties.find(x=>x.id===partyId); if(!p?.factions) return;
+    const p = simState.parties.find(x=>x.id===partyId); if(!p?.factions) return;
     const f = p.factions.find(f=>f.id===factionId);
     if(f){ f.color=input.value.trim(); renderPartyInfoList(); }
 }
 function updateFactionColorPicker(input, partyId, factionId) {
-    const p = parties.find(x=>x.id===partyId); if(!p?.factions) return;
+    const p = simState.parties.find(x=>x.id===partyId); if(!p?.factions) return;
     const f = p.factions.find(f=>f.id===factionId);
     if(f){ f.color=input.value; renderPartyInfoList(); }
 }
 function splitFaction(partyId, factionId) {
-    const p = parties.find(x=>x.id===partyId); if(!p?.factions) return;
+    const p = simState.parties.find(x=>x.id===partyId); if(!p?.factions) return;
     const f = p.factions.find(x=>x.id===factionId); if(!f) return;
     showCustomConfirm(i18n('sim.faction.3', { name: f.name, name2: f.name, seatsHouse: f.seatsHouse, seatsSenate: f.seatsSenate }), () => {
         p.seatsHouse  = Math.max(0, p.seatsHouse  - f.seatsHouse);
         p.seatsSenate = Math.max(0, p.seatsSenate - f.seatsSenate);
         p.factions = p.factions.filter(x=>x.id!==factionId);
-        parties.push({ id:Date.now(), name:f.name, color:f.color, seatsHouse:f.seatsHouse, seatsSenate:f.seatsSenate,
+        simState.parties.push({ id:Date.now(), name:f.name, color:f.color, seatsHouse:f.seatsHouse, seatsSenate:f.seatsSenate,
             ideologyId:f.ideologyId||p.ideologyId, isRuling:false, inHouse:p.inHouse, inSenate:p.inSenate,
             leaderName:f.leaderName||'', leaderPhoto:f.leaderPhoto||'', logoPhoto:f.logoPhoto||'',
             showLogoInStats:false, hideStatsPhoto:false, description:'', factions:[] });
@@ -65,7 +65,7 @@ function splitFaction(partyId, factionId) {
     });
 }
 function moveFaction(partyId, factionId, dir) {
-    const p = parties.find(x=>x.id===partyId); if(!p?.factions) return;
+    const p = simState.parties.find(x=>x.id===partyId); if(!p?.factions) return;
     const fs = p.factions;
     const fi = fs.findIndex(f=>f.id===factionId); if(fi<0) return;
     const ni = fi + dir;
@@ -78,7 +78,7 @@ function uploadFactionPhoto(input, partyIdx, factionId, field) {
     const file = input.files?.[0]; if(!file) return;
     const reader = new FileReader();
     reader.onload = e => {
-        const p = parties[partyIdx];
+        const p = simState.parties[partyIdx];
         const f = p?.factions?.find(x=>x.id===factionId);
         if(f){ f[field]=e.target.result; refreshUI(); }
     };
@@ -90,7 +90,7 @@ function uploadFactionPhoto(input, partyIdx, factionId, field) {
 // f.homeDistricts: [지역구 키] — 지역 기반 파벌(예: 바이에른에서만 나오는 기독교사회연합). 나눠서 반영할 때
 //   그 지역구들에서 정당이 얻는 표(성향 × 인구)의 몫만큼 새 의석을 가져가고, 나머지는 선거 전 의석 비율대로 나눈다
 function setPartyFactionElection(partyId, mode) {
-    const p = parties.find(x => x.id === partyId); if(!p) return;
+    const p = simState.parties.find(x => x.id === partyId); if(!p) return;
     p.factionElection = mode === 'split' ? 'split' : 'merge';
     renderPartyInfoList();
     try { elecRenderList(); } catch(e) { /* 지지율 탭 준비 전 */ }
@@ -101,12 +101,12 @@ function setPartyFactionElection(partyId, mode) {
 const showsFactions = p => !!p && p.factionView !== 'party';
 const factionSeatColor = (p, f) => (f.usePartyColor || !showsFactions(p)) ? p.color : f.color;
 function setPartyFactionView(partyId, mode) {
-    const p = parties.find(x => x.id === partyId); if(!p) return;
+    const p = simState.parties.find(x => x.id === partyId); if(!p) return;
     if(mode === 'party') p.factionView = 'party'; else delete p.factionView;
     simulate(); renderPartyInfoList();
 }
 function toggleFactionHome(partyId, factionId, key, on) {
-    const p = parties.find(x => x.id === partyId); if(!p?.factions) return;
+    const p = simState.parties.find(x => x.id === partyId); if(!p?.factions) return;
     const f = p.factions.find(x => x.id === factionId); if(!f) return;
     const set = new Set(f.homeDistricts || []);
     if(on) set.add(key); else set.delete(key);
@@ -117,9 +117,9 @@ function factionHomeHtml(p, f) {
     if(p.factionElection !== 'split') return '';
     const keys = districtSortedKeys('house');
     if(!keys.length) return '';
-    const home = new Set((f.homeDistricts || []).filter(k => districtGrid.house?.[k]));
+    const home = new Set((f.homeDistricts || []).filter(k => simState.districtGrid.house?.[k]));
     const pid = JSON.stringify(p.id).replace(/"/g, '&quot;');
-    const nm = k => escapeHtmlText(districtNames.house[k] || k);
+    const nm = k => escapeHtmlText(simState.districtNames.house[k] || k);
     const picked = [...home].map(nm).join(', ');
     return `<details class="faction-home" style="margin-bottom:5px;font-size:0.78rem;">
                 <summary style="cursor:pointer;color:#888;padding:3px 6px;background:#0a0c10;border:1px solid #222;">${escapeHtmlText(i18n('sim.faction.4'))} ${home.size ? `<span style="color:var(--tno-neon);">${picked}</span>` : `<span style="color:#555;">${escapeHtmlText(i18n('sim.faction.5'))}</span>`}</summary>
@@ -130,21 +130,21 @@ function factionHomeHtml(p, f) {
 }
 // 지역구에서 정당의 득표 힘 — 성향(%) × 인구 (인구가 없으면 1)
 function factionDistrictVotes(key, ch, pid) {
-    const t = districtMapMode === 'svg' ? districtTendencyValue(key, ch, pid) : (Number(tendencyData[pid]?.[key]) || 0);
-    const pop = Number(districtPopulation[ch]?.[key] || districtPopulation.house?.[key]) || 1;
+    const t = simState.districtMapMode === 'svg' ? districtTendencyValue(key, ch, pid) : (Number(simState.tendencyData[pid]?.[key]) || 0);
+    const pop = Number(simState.districtPopulation[ch]?.[key] || simState.districtPopulation.house?.[key]) || 1;
     return t * pop;
 }
 // 나눠서 반영할 때 파벌들과 정당 본체(id null)가 가져가는 몫(0~1, 합 1) — [{ id, exact }]
 function factionSplitShares(p, ch, prevTotal, prevF) {
     const fs = p.factions || [];
     const newTotal = 1;
-    const all = Object.keys(districtGrid[ch] || {});
+    const all = Object.keys(simState.districtGrid[ch] || {});
     const allVotes = all.reduce((sum, k) => sum + factionDistrictVotes(k, ch, p.id), 0);
     // 1) 지역 기반 파벌: 그 지역구 득표 몫만큼
     const items = []; // { id, exact }
     let homeSum = 0;
     fs.forEach(f => {
-        const keys = (f.homeDistricts || []).filter(k => districtGrid[ch]?.[k]);
+        const keys = (f.homeDistricts || []).filter(k => simState.districtGrid[ch]?.[k]);
         if(!keys.length || allVotes <= 0) return;
         const share = keys.reduce((sum, k) => sum + factionDistrictVotes(k, ch, p.id), 0) / allVotes;
         items.push({ id: f.id, exact: share * newTotal });

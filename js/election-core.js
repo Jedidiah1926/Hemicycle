@@ -201,7 +201,264 @@ var HemiElection = (function(exports) {
       ...b
     }));
   }
+  function createStream(state, decide2, apply2, beforeCommit = () => {
+  }) {
+    let revision = 0;
+    let busy = false;
+    const seen = /* @__PURE__ */ new Set();
+    const listeners = /* @__PURE__ */ new Set();
+    function commit(entry, live) {
+      const record = structuredClone(entry);
+      const payload = structuredClone(record.event);
+      if (live) beforeCommit();
+      apply2(state, payload);
+      revision = record.revision;
+      seen.add(record.id);
+      for (const listener of [...listeners]) {
+        try {
+          listener(structuredClone(record));
+        } catch (error) {
+          console.error("Command observer failed", error);
+        }
+      }
+      return record;
+    }
+    function check(id, expected) {
+      if (busy) throw Error("reentrant");
+      if (typeof id !== "string" || !id.trim()) throw Error("invalid-id");
+      if (seen.has(id)) throw Error("duplicate");
+      if (expected !== revision) throw Error("stale");
+    }
+    return {
+      get revision() {
+        return revision;
+      },
+      subscribe(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+      dispatch({ id, expectedRevision, command }) {
+        check(id, expectedRevision);
+        busy = true;
+        try {
+          return commit({ id, revision: revision + 1, event: decide2(state, command) }, true);
+        } finally {
+          busy = false;
+        }
+      },
+      // The caller supplies a trusted, ordered journal from the same baseline.
+      replay(entry) {
+        check(entry.id, entry.revision - 1);
+        busy = true;
+        try {
+          return commit(entry, false);
+        } finally {
+          busy = false;
+        }
+      },
+      // Save switches and undo/redo replace the baseline. Never reuse old revisions.
+      reset() {
+        if (busy) throw Error("reentrant");
+        seen.clear();
+        revision++;
+      }
+    };
+  }
+  const partyFields = [
+    "name",
+    "abbr",
+    "description",
+    "founded",
+    "ideologyId",
+    "color",
+    "seatsHouse",
+    "seatsSenate",
+    "seatsThird"
+  ];
+  const emptyVotes = () => ({ house: {}, senate: {}, third: {} });
+  function unique(list, id) {
+    if (!(typeof id === "string" && id.trim()) && !Number.isSafeInteger(id)) throw Error("invalid-entity");
+    if (list.some((x) => String(x.id) === String(id))) throw Error("duplicate-entity");
+  }
+  function find(s, id) {
+    const bill = s.bills.find((b) => b.id === id);
+    if (!bill) throw Error("unknown-bill");
+    return bill;
+  }
+  function decide(s, c) {
+    if (c.type === "party.add") {
+      unique(s.parties, c.party.id);
+      if (!c.party.name?.trim()) throw Error("invalid-party");
+      return { type: "party.added", party: c.party };
+    }
+    if (c.type === "bill.add") {
+      unique(s.bills, c.bill.id);
+      if (!c.bill.title?.trim()) throw Error("invalid-bill");
+      return { type: "bill.added", bill: c.bill };
+    }
+    if (c.type === "party.change") {
+      if (!s.parties.some((p) => p.id === c.id)) throw Error("unknown-party");
+      if (!partyFields.includes(c.field)) throw Error("invalid-field");
+      if (c.field.startsWith("seats")) {
+        if (typeof c.value !== "number" || !Number.isSafeInteger(c.value) || c.value < 0) throw Error("invalid-seats");
+      } else if (typeof c.value !== "string" && !(c.field === "ideologyId" && Number.isSafeInteger(c.value))) {
+        throw Error("invalid-value");
+      }
+      return { type: "party.changed", id: c.id, field: c.field, value: c.value };
+    }
+    if (c.type === "party.move") {
+      const target = c.index + c.delta;
+      if (!Number.isInteger(c.index) || Math.abs(c.delta) !== 1 || !s.parties[c.index] || !s.parties[target])
+        throw Error("invalid-position");
+      return { type: "party.moved", index: c.index, target };
+    }
+    const bill = find(s, c.id);
+    const date = "date" in c && (!bill.voteDate || bill.voteDateAuto) && c.date ? { voteDate: c.date, voteDateAuto: true } : {};
+    switch (c.type) {
+      case "bill.remove":
+        return { type: "bill.removed", id: c.id };
+      case "bill.route":
+        if (!["parliament", "council"].includes(c.destination)) throw Error("invalid-route");
+        return { type: "bill.routed", id: c.id, destination: c.destination };
+      case "bill.decide":
+        if (!["signed", "vetoed"].includes(c.decision)) throw Error("invalid-decision");
+        return { type: "bill.decided", id: c.id, decision: c.decision };
+      case "committee.finish": {
+        if (bill.committeeStatus === "pass" || bill.committeeStatus === "fail") throw Error("recorded");
+        const { result, stances, ...counts } = committee(c.seats, c.composition);
+        if (!counts.total || counts.total !== c.seats.length) throw Error("invalid-count");
+        const committeeVote = { ...counts, stances, seats: c.seats.map((x) => x.v) };
+        return {
+          type: "vote.finished",
+          id: c.id,
+          chamber: "committee",
+          patch: { ...date, committeeStatus: result, committeeVote },
+          history: [{
+            ...counts,
+            result,
+            chamber: "committee",
+            committeeId: c.committeeId,
+            committeeName: c.committeeName,
+            threshold: 0.5,
+            date: date.voteDate || bill.voteDate || "",
+            at: c.at
+          }]
+        };
+      }
+      case "council.finish":
+      case "vote.finish": {
+        const { total, yea, nay, abs } = c.counts;
+        if (![total, yea, nay, abs].every((v) => Number.isSafeInteger(v) && v >= 0) || yea + nay + abs > total)
+          throw Error("invalid-count");
+        if (!["house", "house,senate", "house,senate,third"].includes(c.active.join(","))) throw Error("invalid-chambers");
+        if (c.type === "council.finish") {
+          if (yea + nay + abs === 0 || !Number.isFinite(c.threshold)) throw Error("invalid-count");
+          const required = requiredSeats(total, c.threshold);
+          const result = yea >= required ? "pass" : "fail";
+          const patch2 = { ...date };
+          for (const ch of c.active) patch2[`${ch}Status`] = result;
+          return {
+            type: "vote.finished",
+            id: c.id,
+            chamber: "cabinetCouncil",
+            patch: patch2,
+            history: [{
+              chamber: "cabinetCouncil",
+              result,
+              yea,
+              nay,
+              abs,
+              total,
+              required,
+              threshold: c.threshold,
+              numer: c.numer,
+              denom: c.denom,
+              date: date.voteDate || bill.voteDate || "",
+              at: c.at
+            }]
+          };
+        }
+        const { patch, history } = resolve({ ...bill, ...date }, c.chamber, c.active, c.counts, c.at);
+        return { type: "vote.finished", id: c.id, chamber: c.chamber, patch: { ...patch, ...date }, history };
+      }
+      default:
+        throw Error("unknown-command");
+    }
+  }
+  function apply(s, e) {
+    switch (e.type) {
+      case "party.added":
+        s.parties.push(e.party);
+        break;
+      case "party.changed": {
+        const party = s.parties.find((p) => p.id === e.id);
+        if (!party || !partyFields.includes(e.field)) throw Error("resync-required");
+        Object.assign(party, { [e.field]: e.value });
+        break;
+      }
+      case "party.moved": {
+        const { index, target } = e;
+        const party = s.parties[index];
+        s.parties[index] = s.parties[target];
+        s.parties[target] = party;
+        s.manualSort = true;
+        break;
+      }
+      case "bill.added":
+        s.bills.push(e.bill);
+        break;
+      case "bill.removed":
+      case "bill.routed": {
+        const destination = e.type === "bill.routed" ? e.destination : null;
+        if (destination) find(s, e.id).tabledTo = destination;
+        else s.bills = s.bills.filter((b) => b.id !== e.id);
+        if (s.activeBillId === e.id && destination !== "parliament") {
+          s.activeBillId = null;
+          s.voteState = emptyVotes();
+        }
+        if (s.activeCouncilBillId === e.id && destination !== "council") {
+          s.activeCouncilBillId = null;
+          s.cabinetCouncilVote = {};
+        }
+        break;
+      }
+      case "bill.decided":
+        find(s, e.id).vetoStatus = e.decision;
+        break;
+      case "vote.finished": {
+        const b = find(s, e.id);
+        const voteHistory = [...b.voteHistory ?? [], ...e.history];
+        Object.assign(b, e.patch, { voteHistory });
+        if (e.chamber === "committee") delete b.committeeSeatVotes;
+        else if (e.chamber === "cabinetCouncil") s.cabinetCouncilVote = {};
+        else s.voteState[e.chamber] = {};
+        break;
+      }
+      default:
+        throw Error("unknown-event");
+    }
+  }
+  function createGame(beforeCommit) {
+    const simState = {
+      parties: [],
+      bills: [],
+      manualSort: false,
+      voteState: emptyVotes(),
+      activeBillId: null,
+      activeCouncilBillId: null,
+      cabinetCouncilVote: {}
+    };
+    const viewState = /* @__PURE__ */ Object.create(null);
+    const localState = /* @__PURE__ */ Object.create(null);
+    const commands = createStream(simState, decide, apply, beforeCommit);
+    function send(command) {
+      const expectedRevision = commands.revision;
+      return commands.dispatch({ id: "local:" + expectedRevision, expectedRevision, command });
+    }
+    return { simState, viewState, localState, commands, send };
+  }
   exports.computeListSeats = computeListSeats;
+  exports.createGame = createGame;
   exports.largestRemainderAlloc = largestRemainderAlloc;
   exports.legislation = legislation;
   exports.restoreBills = restoreBills;

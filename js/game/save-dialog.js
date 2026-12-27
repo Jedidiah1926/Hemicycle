@@ -4,7 +4,7 @@
 // 보관되므로 다른 브라우저/기기에서는 보이지 않는다. 저장하는 순간 그 세이브가 "활성" 상태가
 // 되어 이후 자동저장은 이 슬롯이 아니라 "{이름} 자동저장"이라는 전용 슬롯에 계속 덮어써진다.
 function saveNamedSlot() {
-    if(!localStorageAvailable) { alert(i18n('sim.saveAs.1')); return; }
+    if(!localState.localStorageAvailable) { alert(i18n('sim.saveAs.1')); return; }
     const input = document.getElementById('saveSlotNameInput');
     const name = (input?.value || '').trim();
     if(!name) { alert(i18n('sim.saveAs.2')); return; }
@@ -15,7 +15,7 @@ function saveNamedSlot() {
         try { ok = existing ? HemiSlotStore.updateSlot(LS_PREFIX + SAVE_SLOTS_KEY, savedId, { savedAt: new Date().toISOString() }, currentStateJSON()) === 'ok' : addSaveSlot(savedId, name, currentStateJSON()); }
         catch(e) { /* 저장 공간이 모자람 */ }
         if(ok) {
-            if(activeSlotId && activeSlotId !== savedId) autosaveNow(); // 원래 있던 세이브에도 지금까지의 진행 상황을 남겨둠 (자동저장이 켜져 있으면)
+            if(localState.activeSlotId && localState.activeSlotId !== savedId) autosaveNow(); // 원래 있던 세이브에도 지금까지의 진행 상황을 남겨둠 (자동저장이 켜져 있으면)
             setActiveSlotId(savedId); input.value = ''; markSavedBaseline(); renderSaveTabUI();
         }
         else alert(i18n('sim.saveAs.3'));
@@ -29,13 +29,13 @@ function saveNamedSlot() {
 // 새 세이브 생성 흐름(index.html)에서 넘어온 이름으로, 방금 초기화된 현재 상태를 그대로 첫 저장으로 등록
 // id · json: 미리 압축해 둔 것이 있으면 그 번호와 글자 (startFromPresetOnBoot)
 function createNamedSlotFromCurrentState(name, id = 'slot'+Date.now(), json = null) {
-    if(!localStorageAvailable || !name) return;
-    if(!dataLang && typeof getLang === 'function' && getLang() === 'kr') dataLang = 'kr';
+    if(!localState.localStorageAvailable || !name) return;
+    if(!viewState.dataLang && typeof getLang === 'function' && getLang() === 'kr') viewState.dataLang = 'kr';
     if(loadSaveMetas().some(s => !s.isAutosave && s.name === name)) return; // 이미 있으면 조용히 건너뜀
     if(!addSaveSlot(id, name, json || currentStateJSON())) {
         // 미리보기는 저장할 자리가 없어도 열어서 볼 수 있게 — 저장만 안 된다 (큰 지도 세이브 하나가 웹 저장 공간의 대부분을 쓴다)
         // 앱의 저장 폴더에 쓰지 못했을 때도 — 까닭은 이미 알렸다
-        if(IS_TEASER_MODE || folderFailed()) { unsavedPlay = true; activeSlotId = null; setNoOpenTab(false); renderSaveTabUI(); if(!folderFailed()) showCustomAlert(i18n('sim.emptyWs.unsaved')); return; }
+        if(IS_TEASER_MODE || folderFailed()) { localState.unsavedPlay = true; localState.activeSlotId = null; setNoOpenTab(false); renderSaveTabUI(); if(!folderFailed()) showCustomAlert(i18n('sim.emptyWs.unsaved')); return; }
         warnStorageFull(name); return;
     }
     setActiveSlotId(id);
@@ -66,7 +66,7 @@ function deleteNamedSlot(id) {
         const openIds = loadOpenTabs();
         const idx = openIds.indexOf(id);
         try { if(!HemiSlotStore.removeSlot(LS_PREFIX + SAVE_SLOTS_KEY, id)) return; } catch(e) { return; }
-        if(activeSlotId === id) {
+        if(localState.activeSlotId === id) {
             // 지금 열려 있던 세이브를 지우면 그 탭을 닫고 옆 탭으로 — 남은 탭이 없으면 빈 화면
             const rest = loadOpenTabs();
             const next = rest[Math.min(Math.max(idx, 0), rest.length - 1)];
@@ -94,14 +94,14 @@ function toggleSaveFavorite(id) {
 function renderSaveCurrentCard() {
     const card = document.getElementById('saveCurrentCard');
     if(!card) return;
-    if(!localStorageAvailable) { card.innerHTML = `<div style="color:#666;font-size:0.8rem;">${escapeHtmlText(i18n('sim.saveList.1'))}</div>`; return; }
+    if(!localState.localStorageAvailable) { card.innerHTML = `<div style="color:#666;font-size:0.8rem;">${escapeHtmlText(i18n('sim.saveList.1'))}</div>`; return; }
     const all = loadSaveMetas();
-    const named = activeSlotId ? all.find(s => s.id === activeSlotId && !s.isAutosave) : null;
+    const named = localState.activeSlotId ? all.find(s => s.id === localState.activeSlotId && !s.isAutosave) : null;
     if(!named) { card.innerHTML = `<div style="color:#666;font-size:0.8rem;">${escapeHtmlText(i18n('sim.saveList.2'))}</div>`; return; }
     const name = named.name;
     const when = named.savedAt ? new Date(named.savedAt).toLocaleString('ko-KR') : i18n('sim.saveList.3');
-    const status = storageFull ? `<span style="color:#ff6666;">${escapeHtmlText(i18n('sim.saveList.4'))}</span>`
-        : saveDirty ? `<span style="color:var(--tno-gold);">${escapeHtmlText(i18n('sim.saveList.5'))}</span>` : '';
+    const status = localState.storageFull ? `<span style="color:#ff6666;">${escapeHtmlText(i18n('sim.saveList.4'))}</span>`
+        : localState.saveDirty ? `<span style="color:var(--tno-gold);">${escapeHtmlText(i18n('sim.saveList.5'))}</span>` : '';
     card.innerHTML = `
                 <div style="color:#666;font-size:0.72rem;letter-spacing:1px;margin-bottom:2px;">${escapeHtmlText(i18n('sim.saveList.6'))}</div>
                 <div style="display:flex;align-items:center;gap:8px;">
@@ -110,22 +110,22 @@ function renderSaveCurrentCard() {
                         <div style="color:#666;font-size:0.72rem;">${escapeHtmlText(i18n('sim.saveList.7'))} ${when}${status ? ` · ${status}` : ''}</div>
                         <div style="color:#555;font-size:0.7rem;">${saveStorageUsageText()}</div>
                     </div>
-                    ${saveDirty && !autosaveEnabled ? `<button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.8'))}" onclick="revertToLastSave()">↺</button>` : ''}
+                    ${localState.saveDirty && !localState.autosaveEnabled ? `<button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.8'))}" onclick="revertToLastSave()">↺</button>` : ''}
                     <button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.9'))}" onclick="startRenameCurrentSave()">✎</button>
                     <button class="add-btn" style="width:auto;margin-top:0;padding:6px 12px;white-space:nowrap;" onclick="saveCurrentNow()" title="Ctrl+S">${escapeHtmlText(i18n('sim.saveList.10'))}</button>
                 </div>`;
 }
 function saveCurrentNow() {
-    if(!activeSlotId) return;
+    if(!localState.activeSlotId) return;
     const ok = saveActiveNow(true);
     if(ok && typeof showKbdToast === 'function') showKbdToast(i18n('sim.saveList.11'));
     renderSaveTabUI();
 }
 function startRenameCurrentSave() {
-    if(!activeSlotId) return;
-    const slot = findSave(activeSlotId);
+    if(!localState.activeSlotId) return;
+    const slot = findSave(localState.activeSlotId);
     const nameEl = document.querySelector('#saveCurrentCard .save-current-name');
-    if(slot && nameEl) inlineRenameEdit(nameEl, slot.name, v => renameNamedSlot(activeSlotId, v));
+    if(slot && nameEl) inlineRenameEdit(nameEl, slot.name, v => renameNamedSlot(localState.activeSlotId, v));
 }
 
 // 목록에서 고른 저장 지점을 그대로 연다 (시작 화면의 "이어하기"와 같음) — 지금 진행 상황은 먼저 자동저장에 남겨 두고,
@@ -145,14 +145,14 @@ function openSaveSlot(id) {
     };
     // 자동저장이 꺼져 있고 저장하지 않은 변경사항이 있으면 한 번 묻는다
     flushSaveSoon();
-    if(autosaveEnabled || !saveDirty) go();
+    if(localState.autosaveEnabled || !localState.saveDirty) go();
     else showCustomConfirm(i18n('sim.saveAs.6', { name: slot.name }), go);
 }
 
 function renderSaveSlotList() {
     const container = document.getElementById('saveSlotList');
     if(!container) return;
-    if(!localStorageAvailable) { container.innerHTML = ''; return; }
+    if(!localState.localStorageAvailable) { container.innerHTML = ''; return; }
     const all = loadSaveMetas();
     const fav = loadSaveFavorites();
     const query = (document.getElementById('saveSlotSearchInput')?.value || '').trim().toLowerCase();
@@ -165,7 +165,7 @@ function renderSaveSlotList() {
     if(ordered.length === 0) { container.innerHTML = `<div style="color:#444;font-size:0.78rem;padding:6px 0;">${escapeHtmlText(i18n('sim.saveList.12'))}</div>`; return; }
     if(shown.length === 0) { container.innerHTML = `<div style="color:#444;font-size:0.78rem;padding:6px 0;">${escapeHtmlText(i18n('sim.bill.56'))}</div>`; return; }
     // "현재" 표시: 지금 진행 중인 세이브
-    const isCurrent = s => !s.isAutosave && s.id === activeSlotId;
+    const isCurrent = s => !s.isAutosave && s.id === localState.activeSlotId;
     container.innerHTML = shown.map(s => {
         const isFav = fav.has(s.id);
         const cur = isCurrent(s), favTip = escapeHtmlText(i18n(isFav ? 'sim.saveList.13' : 'sim.saveList.14'));
@@ -245,13 +245,13 @@ function renderSaveTabBar() {
     if(!bar) return;
     const all = loadSaveMetas();
     const openIds = loadOpenTabs(all);
-    const cur = noOpenTab ? null : currentTabId();
+    const cur = localState.noOpenTab ? null : currentTabId();
     const scrolled = bar.querySelector('.save-tab-list')?.scrollLeft || 0;
     const tabsHtml = openIds.map(id => {
         const close = `<span data-ic class="save-tab-close" role="button" title="${escapeHtmlText(i18n('sim.tabBar.1'))}" onclick="event.stopPropagation();closeSaveTab('${id}')">✕</span>`;
         const n = all.find(s => s.id === id);
         return `
-                    <div class="save-tab${cur===id?' active':''}${cur===id && saveDirty?' dirty':''}" data-slot-id="${n.id}" onclick="switchToSaveTab('${n.id}')" ondblclick="startRenameSaveTab('${n.id}')" title="${escapeHtmlText(i18n('sim.tabBar.renameTip', { name: n.name }))}">
+                    <div class="save-tab${cur===id?' active':''}${cur===id && localState.saveDirty?' dirty':''}" data-slot-id="${n.id}" onclick="switchToSaveTab('${n.id}')" ondblclick="startRenameSaveTab('${n.id}')" title="${escapeHtmlText(i18n('sim.tabBar.renameTip', { name: n.name }))}">
                         <span class="save-tab-name">${escapeHtmlText(n.name)}</span>${close}
                     </div>`;
     }).join('');
@@ -290,9 +290,9 @@ function renderSaveTabBar() {
     // 다시 그려도 스크롤한 자리는 그대로, 보고 있는 세이브가 바뀌었을 때만 그 탭이 보이게 옮긴다
     const list = bar.querySelector('.save-tab-list');
     list.scrollLeft = scrolled;
-    if(shownSaveTab !== cur) { shownSaveTab = cur; revealActiveSaveTab(); }
+    if(viewState.shownSaveTab !== cur) { viewState.shownSaveTab = cur; revealActiveSaveTab(); }
 }
-let shownSaveTab = null;
+viewState.shownSaveTab = null;
 function revealActiveSaveTab() {
     const list = document.querySelector('#saveTabBar .save-tab-list'), tab = list?.querySelector('.save-tab.active');
     if(!tab) return;
@@ -327,15 +327,15 @@ window.HemiSettingsHooks = {
     language(code) {
         confirmSaveBeforeLeaving(i18n('settings.lang.confirm'), () => {
             setLang(code);
-            try { if(activeSlotId && !noOpenTab) sessionStorage.setItem('hemiBootLoadSlotId', activeSlotId); } catch(e) { /* 저장 불가 */ }
-            suppressAutosaveOnUnload = true; HemiLoad.reload((HemiLang.list().find(l => l.code === code) || {}).name);
+            try { if(localState.activeSlotId && !localState.noOpenTab) sessionStorage.setItem('hemiBootLoadSlotId', localState.activeSlotId); } catch(e) { /* 저장 불가 */ }
+            localState.suppressAutosaveOnUnload = true; HemiLoad.reload((HemiLang.list().find(l => l.code === code) || {}).name);
         });
     },
 };
 // 자동 저장 켜기 · 간격은 설정 창(다른 문서)에서도 바꾼다
 window.addEventListener('storage', e => {
-    if(e.key === AUTOSAVE_ENABLED_KEY && (e.newValue !== 'false') !== autosaveEnabled) setAutosaveEnabled(e.newValue !== 'false');
-    if(e.key === AUTOSAVE_INTERVAL_KEY && Number(e.newValue) !== autosaveIntervalSec) setAutosaveInterval(e.newValue);
+    if(e.key === AUTOSAVE_ENABLED_KEY && (e.newValue !== 'false') !== localState.autosaveEnabled) setAutosaveEnabled(e.newValue !== 'false');
+    if(e.key === AUTOSAVE_INTERVAL_KEY && Number(e.newValue) !== localState.autosaveIntervalSec) setAutosaveInterval(e.newValue);
 });
 
 // ===== 저장 창 (탭 바 오른쪽 "저장" 버튼) — 구 국가 > 저장을 떠 있는 창으로 =====
@@ -362,8 +362,8 @@ function toggleSavePanel() { isSavePanelOpen() ? closeSavePanel() : openSavePane
 
 // 상단 탭 바 맨 왼쪽 집 아이콘 — 지금 상태를 바로 저장한 뒤 메인 화면(index.html)으로 돌아간다
 function goHomeScreen() {
-    const go = () => { suppressAutosaveOnUnload = true; HemiLoad.home(); };
-    if(autosaveEnabled && activeSlotId && !noOpenTab) { HemiLoad.home(undefined, () => { flushSaveSoon(); saveActiveNow(); suppressAutosaveOnUnload = true; }); return false; } // 묻지 않는 경우 — 막대를 띄운 다음 저장
+    const go = () => { localState.suppressAutosaveOnUnload = true; HemiLoad.home(); };
+    if(localState.autosaveEnabled && localState.activeSlotId && !localState.noOpenTab) { HemiLoad.home(undefined, () => { flushSaveSoon(); saveActiveNow(); localState.suppressAutosaveOnUnload = true; }); return false; } // 묻지 않는 경우 — 막대를 띄운 다음 저장
     try { confirmSaveBeforeLeaving(i18n('sim.panels.2'), go); }
     catch(e) { go(); } // 저장 중 오류가 나도 이동은 계속
     return false;
@@ -378,7 +378,7 @@ function hideSaveTabAllPopups() {
 
 function showSaveTabNewMenu() {
     hideSaveTabAllPopups();
-    pendingPresetId = null;
+    localState.pendingPresetId = null;
     const menu = document.getElementById('saveTabNewMenu');
     if(menu) menu.style.display = 'flex';
 }
@@ -389,13 +389,13 @@ function showSaveTabNewInput() {
     const wrap = document.getElementById('saveTabNewInputWrap');
     wrap.style.display = 'flex';
     const input = document.getElementById('saveTabNewInput');
-    if(!pendingPresetId) input.value = '';
+    if(!localState.pendingPresetId) input.value = '';
     input.focus();
     input.select();
 }
 
 function hideSaveTabNewInput() {
-    pendingPresetId = null;
+    localState.pendingPresetId = null;
     hideSaveTabAllPopups();
     const btn = document.getElementById('saveTabNewBtn');
     const wrap = document.getElementById('saveTabNewInputWrap');

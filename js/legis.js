@@ -11,8 +11,8 @@
 // 상임위원회: { id, name, chamber, size, chairPartyId, tags: [] }
 // 헌법: { title, preamble, articles: [{title,text}], revisions: [{ billId, title, date, at }] } | null
 
-let committees = [];
-let constitution = null;
+simState.committees = [];
+simState.constitution = null;
 
 // ── 조항 ─────────────────────────────────────
 const ART_HEAD_RE = /^\s*제\s*(\d+)\s*조\s*(?:\(([^)]*)\))?\s*/;
@@ -68,12 +68,12 @@ function billBodyHtml(bill, limit) {
 }
 
 // ── 조항 편집기 (제출 · 수정 · 헌법 편집 공용) ──
-const artEditorState = {}; // containerId → [{title,text}]
+viewState.artEditorState = {}; // containerId → [{title,text}]
 function legisRenderArticleEditor(id, articles) {
     const box = document.getElementById(id);
     if (!box) return;
     const arts = (articles && articles.length ? articles : [{ title: '', text: '' }]).map(a => ({ title: a.title || '', text: a.text || '' }));
-    artEditorState[id] = arts;
+    viewState.artEditorState[id] = arts;
     box.classList.add('art-editor');
     box.innerHTML = arts.map((a, i) => `
         <div class="art-row" data-idx="${i}">
@@ -89,7 +89,7 @@ function legisRenderArticleEditor(id, articles) {
 }
 function legisReadArticleRows(id) {
     const box = document.getElementById(id);
-    if (!box) return artEditorState[id] || [];
+    if (!box) return viewState.artEditorState[id] || [];
     return Array.from(box.querySelectorAll('.art-row')).map(row => ({
         title: row.querySelector('.art-title')?.value.trim() || '',
         text: row.querySelector('.art-text')?.value.trim() || '',
@@ -114,13 +114,13 @@ function legisArticleAction(id, idx, action) {
 function legisOnBillKindChange() {
     const kind = document.getElementById('newBillKind')?.value || 'law';
     if (kind !== 'constitution') return;
-    if (!constitution) {
+    if (!simState.constitution) {
         showCustomAlert(i18n('sim.legis.12'));
     }
     const current = legisReadArticles('newBillArticles');
-    if (!current.length && constitution) legisRenderArticleEditor('newBillArticles', constitution.articles);
+    if (!current.length && simState.constitution) legisRenderArticleEditor('newBillArticles', simState.constitution.articles);
     const title = document.getElementById('newBillTitle');
-    if (title && !title.value.trim()) title.value = legisUiText(i18n('sim.legis.13', { legisUiText: constitution?.title || legisUiText(i18n('sim.mainContentLaw.7')) }));
+    if (title && !title.value.trim()) title.value = legisUiText(i18n('sim.legis.13', { legisUiText: simState.constitution?.title || legisUiText(i18n('sim.mainContentLaw.7')) }));
     const thr = document.getElementById('newBillThreshold');
     if (thr && thr.value === '0.5') { thr.value = '0.667'; if (typeof toggleCustomThreshold === 'function') toggleCustomThreshold(); }
 }
@@ -129,8 +129,8 @@ function legisProposeConstitutionAmendment() {
     switchSubTab('law', 'bill');
     const kind = document.getElementById('newBillKind');
     if (kind) kind.value = 'constitution';
-    document.getElementById('newBillTitle').value = legisUiText(i18n('sim.legis.13', { legisUiText: constitution?.title || legisUiText(i18n('sim.mainContentLaw.7')) }));
-    legisRenderArticleEditor('newBillArticles', constitution ? constitution.articles : []);
+    document.getElementById('newBillTitle').value = legisUiText(i18n('sim.legis.13', { legisUiText: simState.constitution?.title || legisUiText(i18n('sim.mainContentLaw.7')) }));
+    legisRenderArticleEditor('newBillArticles', simState.constitution ? simState.constitution.articles : []);
     const thr = document.getElementById('newBillThreshold');
     if (thr) { thr.value = '0.667'; if (typeof toggleCustomThreshold === 'function') toggleCustomThreshold(); }
     document.getElementById('newBillTitle')?.focus();
@@ -154,7 +154,7 @@ const COMMITTEE_PRESETS = [
     ['보건복지위원회', ['보건', '복지'], ['Health', 'Welfare']],
     ['환경노동위원회', ['환경', '노동'], ['Environment', 'Labor']],
 ];
-function committeeById(id) { return committees.find(c => c.id === id) || null; }
+function committeeById(id) { return simState.committees.find(c => c.id === id) || null; }
 function committeeChamberOk(c) {
     const list = typeof chamberList === 'function' ? chamberList() : ['house'];
     return list.includes(c.chamber) ? c.chamber : list[0];
@@ -163,7 +163,7 @@ function committeeChamberOk(c) {
 function committeePool(c) {
     const ch = committeeChamberOk(c);
     const seatKey = seatKeyFor(ch), inKey = inKeyFor(ch);
-    return parties.filter(p => p[inKey] && p.status !== 'banned' && p.status !== 'dissolved' && (p[seatKey] || 0) > 0)
+    return simState.parties.filter(p => p[inKey] && p.status !== 'banned' && p.status !== 'dissolved' && (p[seatKey] || 0) > 0)
         .map(p => ({ id: p.id, name: p.name, color: p.color, seats: p[seatKey] || 0, n: 0 }));
 }
 // 위원 배정 — 기본은 그 원의 정당 의석에 비례해 위원 수를 나눈다 (동트 방식).
@@ -188,13 +188,13 @@ function committeeChair(c, comp) {
     return list.find(p => String(p.id) === String(c.chairPartyId)) || list[0] || null;
 }
 function partyIsRulingSide(pid) {
-    const p = parties.find(x => String(x.id) === String(pid));
+    const p = simState.parties.find(x => String(x.id) === String(pid));
     if (!p) return false;
-    return !!p.isRuling || coalitions.some(co => co.isRuling && co.members.includes(p.id));
+    return !!p.isRuling || simState.coalitions.some(co => co.isRuling && co.members.includes(p.id));
 }
 // 태그가 위원회 소관과 겹치면 그 위원회를 추천
 function suggestCommitteeFor(bill) {
-    return HemiElection.legislation.suggest(bill.tags || [], committees);
+    return HemiElection.legislation.suggest(bill.tags || [], simState.committees);
 }
 function legisPlenaryBlock(bill) {
     if (!bill?.committeeId) return null;
@@ -204,7 +204,7 @@ function legisPlenaryBlock(bill) {
     return i18n(reason === 'failed' ? 'sim.legis.14' : 'sim.legis.15', { name: c.name });
 }
 function setBillCommittee(id, committeeId) {
-    const bill = bills.find(b => b.id === id);
+    const bill = simState.bills.find(b => b.id === id);
     if (!bill) return;
     if (bill.committeeStatus === 'pass' || bill.committeeStatus === 'fail') {
         showCustomAlert(i18n('sim.legis.16'));
@@ -214,18 +214,18 @@ function setBillCommittee(id, committeeId) {
     bill.committeeId = committeeId || null;
     bill.committeeStatus = committeeId ? 'pending' : null;
     bill.committeeVote = null;
-    if (activeBillId === id && legisPlenaryBlock(bill)) { activeBillId = null; voteState = { house: {}, senate: {}, third: {} }; redrawAll(); updateVoteResults(); }
+    if (simState.activeBillId === id && legisPlenaryBlock(bill)) { simState.activeBillId = null; simState.voteState = { house: {}, senate: {}, third: {} }; redrawAll(); updateVoteResults(); }
     renderBillList(); syncBillSelect(); renderCommitteeTab();
 }
 // 위원회 표결 확정 — 정당마다 고른 입장대로 그 정당 위원 수만큼 찬성 · 반대 · 기권. 위원 과반 찬성이면 통과
 // ── 위원회 표결 — 위원 의석(가운데 위원장 · 마주 보는 두 줄)에서 의원 한 명씩 (본회의 표결처럼) ──
 // bill.committeeSeatVotes = { sig: 위원 구성, votes: ['yea'|'nay'|'abs', …] } — 구성이 바뀌면(의석 변동) 기본값으로 다시
-let cmVoteMode = 'yea';
+viewState.cmVoteMode = 'yea';
 function committeeSeats(bill, c) {
     const comp = committeeComposition(c);
     const chair = committeeChair(c, comp);
     // 가운데 위원장 한 자리 + 왼쪽(여당 쪽) · 오른쪽(야당 쪽) 마주 보는 두 줄 — 정당 순서(의회 › 정당)대로 채운다
-    const order = new Map(parties.map((p, i) => [String(p.id), i]));
+    const order = new Map(simState.parties.map((p, i) => [String(p.id), i]));
     const sorted = comp.slice().sort((x, y) => (order.get(String(x.id)) ?? 999) - (order.get(String(y.id)) ?? 999));
     const list = [];
     if (chair) list.push({ pid: chair.id, color: chair.color, name: chair.name, side: 'C' });
@@ -276,7 +276,7 @@ function committeeVoteHtml(bill, c) {
     const partyRows = [];
     seats.forEach(x => { if (!partyRows.some(p => String(p.pid) === String(x.pid))) partyRows.push({ pid: x.pid, name: x.name, color: x.color }); });
     return `
-        <div class="cm-vote-modes" role="group" aria-label="${legisEsc(i18n('sim.legis.18'))}">${[['yea', legisEsc(i18n('sim.contentVote.8'))], ['nay', legisEsc(i18n('sim.contentVote.10'))], ['abs', legisEsc(i18n('sim.contentVote.12'))]].map(([v, l]) => `<button type="button" class="cm-mode cm-mode-${v}${cmVoteMode === v ? ' on' : ''}" data-mode="${v}" aria-pressed="${cmVoteMode === v}">${l}</button>`).join('')}<span class="cm-vote-hint">${legisEsc(i18n('sim.legis.19'))}</span></div>
+        <div class="cm-vote-modes" role="group" aria-label="${legisEsc(i18n('sim.legis.18'))}">${[['yea', legisEsc(i18n('sim.contentVote.8'))], ['nay', legisEsc(i18n('sim.contentVote.10'))], ['abs', legisEsc(i18n('sim.contentVote.12'))]].map(([v, l]) => `<button type="button" class="cm-mode cm-mode-${v}${viewState.cmVoteMode === v ? ' on' : ''}" data-mode="${v}" aria-pressed="${viewState.cmVoteMode === v}">${l}</button>`).join('')}<span class="cm-vote-hint">${legisEsc(i18n('sim.legis.19'))}</span></div>
         <svg class="cm-hemi" viewBox="0 0 ${W} ${H}" role="img" aria-label="${legisEsc(i18n('sim.legis.ariaSeats', { yea: t.yea, nay: t.nay, abs: t.abs }))}">${dots}
             ${chairPt ? `<text x="${W / 2}" y="${(chairPt.y + r + 11).toFixed(1)}" class="cm-chair-label">${legisEsc(i18n('sim.legis.22'))}</text>` : ''}
             <text x="${W / 2}" y="${(L.bottom + 22).toFixed(1)}" class="cm-hemi-num">${t.yea} : ${t.nay}</text><text x="${W / 2}" y="${H - 4}" class="cm-hemi-sub ${pass ? 'pass' : 'fail'}">${pass ? legisEsc(i18n('sim.legis.23')) : legisEsc(i18n('sim.legis.24'))} ${legisEsc(i18n('sim.legis.25'))} ${required}</text></svg>
@@ -289,13 +289,13 @@ function committeeVoteHtml(bill, c) {
         }).join('')}</div>`;
 }
 function committeeVoteRefresh(billId) {
-    const bill = bills.find(b => b.id === billId), c = bill && committeeById(bill.committeeId), box = document.getElementById('cmVote-' + billId);
+    const bill = simState.bills.find(b => b.id === billId), c = bill && committeeById(bill.committeeId), box = document.getElementById('cmVote-' + billId);
     if (!bill || !c || !box) return;
     box.innerHTML = committeeVoteHtml(bill, c);
     committeeVoteBind(billId);
 }
 function committeeVoteSet(billId, fn) {
-    const bill = bills.find(b => b.id === billId), c = bill && committeeById(bill.committeeId);
+    const bill = simState.bills.find(b => b.id === billId), c = bill && committeeById(bill.committeeId);
     if (!bill || !c) return;
     const seats = committeeSeats(bill, c);
     const votes = seats.map((x, i) => fn(x, i) || x.v);
@@ -305,7 +305,7 @@ function committeeVoteSet(billId, fn) {
 function committeeVoteBind(billId) {
     const box = document.getElementById('cmVote-' + billId);
     if (!box) return;
-    box.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { cmVoteMode = b.dataset.mode; document.querySelectorAll('.cm-vote').forEach(v => v.querySelectorAll('[data-mode]').forEach(m => { m.classList.toggle('on', m.dataset.mode === cmVoteMode); m.setAttribute('aria-pressed', m.dataset.mode === cmVoteMode); })); }; });
+    box.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { viewState.cmVoteMode = b.dataset.mode; document.querySelectorAll('.cm-vote').forEach(v => v.querySelectorAll('[data-mode]').forEach(m => { m.classList.toggle('on', m.dataset.mode === viewState.cmVoteMode); m.setAttribute('aria-pressed', m.dataset.mode === viewState.cmVoteMode); })); }; });
     box.querySelectorAll('.cm-pv').forEach(b => { b.onclick = () => committeeVoteSet(billId, x => (String(x.pid) === b.dataset.pid ? b.dataset.v : null)); });
     // 의석 누르기 · 끌어서 칠하기
     const svg = box.querySelector('.cm-hemi');
@@ -314,10 +314,10 @@ function committeeVoteBind(billId) {
     const paint = el => {
         const i = el && el.dataset && el.dataset.i;
         if (i == null) return;
-        if (el.getAttribute('stroke') === CM_VOTE_COLOR[cmVoteMode]) return;
-        const bill = bills.find(b => b.id === billId);
-        bill.committeeSeatVotes.votes[+i] = cmVoteMode;
-        el.setAttribute('stroke', CM_VOTE_COLOR[cmVoteMode]);
+        if (el.getAttribute('stroke') === CM_VOTE_COLOR[viewState.cmVoteMode]) return;
+        const bill = simState.bills.find(b => b.id === billId);
+        bill.committeeSeatVotes.votes[+i] = viewState.cmVoteMode;
+        el.setAttribute('stroke', CM_VOTE_COLOR[viewState.cmVoteMode]);
     };
     svg.addEventListener('pointerdown', e => { if (!e.target.classList.contains('cm-seat')) return; painting = true; svg.setPointerCapture(e.pointerId); paint(e.target); e.preventDefault(); });
     svg.addEventListener('pointermove', e => { if (!painting) return; paint(document.elementFromPoint(e.clientX, e.clientY)); });
@@ -328,19 +328,19 @@ function committeeVoteBind(billId) {
 // 위원회 표결 연출 (설정 › 화면 › 표결 연출이 "개편"일 때) — 본회의 표결처럼 모든 위원석이 공석 색이 된 뒤
 // 무작위 타이밍으로 한 명씩 찬성 · 반대 · 기권 색으로 바뀌고, 다 끝나면 찬성 · 반대 · 기권 순으로 자리를 모아 확정한다.
 // 연출 중에 확정 버튼을 다시 누르면 건너뛴다. "기존"이면 예전처럼 바로 확정
-const cmAnim = {};
+viewState.cmAnim = {};
 function confirmCommitteeVote(billId) {
-    if (cmAnim[billId]) { cmAnim[billId].skip = true; return; }
+    if (viewState.cmAnim[billId]) { viewState.cmAnim[billId].skip = true; return; }
     const isNew = typeof voteStyleNew !== 'function' || voteStyleNew();
-    const bill = bills.find(b => b.id === billId);
+    const bill = simState.bills.find(b => b.id === billId);
     const c = bill && committeeById(bill.committeeId);
     const box = document.getElementById('cmVote-' + billId);
     const svg = box && box.querySelector('.cm-hemi');
     if (!isNew || !bill || !c || !svg || !committeeComposition(c).length || typeof animateFrames !== 'function') { finalizeCommitteeVote(billId); return; }
-    runCommitteeVoteAnim(billId, bill, c, box, svg).then(() => finalizeCommitteeVote(billId));
+    runCommitteeVoteAnim(billId, bill, c, box, svg).then(() => { if (simState.bills.includes(bill) && bill.committeeId === c.id) finalizeCommitteeVote(billId); });
 }
 async function runCommitteeVoteAnim(billId, bill, c, box, svg) {
-    const anim = cmAnim[billId] = { skip: false };
+    const anim = viewState.cmAnim[billId] = { skip: false };
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const btn = box.nextElementSibling && box.nextElementSibling.classList.contains('cm-confirm') ? box.nextElementSibling : null;
     if (btn) btn.textContent = legisUiText(i18n('sim.vote.21'));
@@ -397,38 +397,36 @@ async function runCommitteeVoteAnim(billId, bill, c, box, svg) {
         if (sub) { sub.setAttribute('class', 'cm-hemi-sub ' + (pass ? 'pass' : 'fail')); sub.textContent = `${legisUiText(pass ? i18n('sim.legis.28') : i18n('sim.core.74'))} · ${legisUiText(i18n('sim.bill.7'))} ${required}`; }
         if (!anim.skip) await wait(900);
     } finally {
-        delete cmAnim[billId];
+        delete viewState.cmAnim[billId];
         box.classList.remove('cm-voting');
     }
 }
 function finalizeCommitteeVote(billId) {
-    const bill = bills.find(b => b.id === billId);
+    const bill = simState.bills.find(b => b.id === billId);
     const c = bill && committeeById(bill.committeeId);
     if (!bill || !c) return;
     const comp = committeeComposition(c);
     if (!comp.length) { showCustomAlert(i18n('sim.legis.29')); return; }
     const seats = committeeSeats(bill, c);
-    const { yea, nay, abs, stances, total, required, result } = HemiElection.legislation.committee(seats, comp);
-    bill.committeeStatus = result;
-    bill.committeeVote = { yea, nay, abs, total, required, stances, seats: seats.map(x => x.v) };
-    delete bill.committeeSeatVotes;
-    if (typeof stampBillVoteDate === 'function') stampBillVoteDate(bill); // 표결일을 적지 않았으면 지금 게임 날짜
-    if (!bill.voteHistory) bill.voteHistory = [];
-    bill.voteHistory.push({ chamber: 'committee', committeeId: c.id, committeeName: c.name, result, date: bill.voteDate || '', yea, nay, abs, total, required, threshold: 0.5, at: new Date().toISOString() });
+    if (bill.committeeStatus === 'pass' || bill.committeeStatus === 'fail') return;
+    gameSession.send({type:'committee.finish', id:bill.id, committeeId:c.id, committeeName:c.name,
+        seats:seats.map(({pid,v})=>({pid,v})), composition:comp.map(({id,n})=>({id,n})),
+        date:formatNationDate(), at:new Date().toISOString()});
+    const result = bill.committeeStatus;
     renderCommitteeTab(); renderBillList(); renderArchiveList(); syncBillSelect();
     if (typeof showKbdToast === 'function') showKbdToast(result === 'pass' ? i18n('sim.legis.30', { name: c.name }) : i18n('sim.legis.31', { name: c.name }));
 }
 function addCommittee(name, tags) {
     const ch = (typeof chamberList === 'function' ? chamberList() : ['house'])[0];
-    committees.push({ id: 'cm' + Date.now() + Math.floor(Math.random() * 1000), name: name || legisUiText(i18n('sim.legis.32')), chamber: ch, size: COMMITTEE_DEFAULT_SIZE, chairPartyId: null, tags: tags || [] });
+    simState.committees.push({ id: 'cm' + Date.now() + Math.floor(Math.random() * 1000), name: name || legisUiText(i18n('sim.legis.32')), chamber: ch, size: COMMITTEE_DEFAULT_SIZE, chairPartyId: null, tags: tags || [] });
     renderCommitteeTab();
 }
 function addDefaultCommittees() {
-    const have = new Set(committees.map(c => c.name));
+    const have = new Set(simState.committees.map(c => c.name));
     const en = typeof getLang === 'function' && getLang() === 'en';
     COMMITTEE_PRESETS.forEach(([n, t, tEn], i) => {
         const name = i18n('sim.legis.committee.' + (i + 1)); // 기본 위원회 이름은 지금 화면 언어로 (n은 한국어 원래 이름)
-        if (!have.has(name)) committees.push({ id: 'cm' + Date.now() + i, name, chamber: 'house', size: COMMITTEE_DEFAULT_SIZE, chairPartyId: null, tags: (en ? tEn : t).slice() });
+        if (!have.has(name)) simState.committees.push({ id: 'cm' + Date.now() + i, name, chamber: 'house', size: COMMITTEE_DEFAULT_SIZE, chairPartyId: null, tags: (en ? tEn : t).slice() });
     });
     renderCommitteeTab(); renderBillList();
 }
@@ -462,10 +460,10 @@ function setCommitteeMembers(id, pid, value) {
 function removeCommittee(id) {
     const c = committeeById(id);
     if (!c) return;
-    const pending = bills.filter(b => b.committeeId === id && b.committeeStatus === 'pending').length;
+    const pending = simState.bills.filter(b => b.committeeId === id && b.committeeStatus === 'pending').length;
     showCustomConfirm(i18n('sim.legis.34', { name: c.name, pending: pending ? ("\n" + i18n('sim.legis.33', { pending })) : '' }), () => {
-        committees = committees.filter(x => x.id !== id);
-        bills.forEach(b => { if (b.committeeId === id && b.committeeStatus === 'pending') { b.committeeId = null; b.committeeStatus = null; } });
+        simState.committees = simState.committees.filter(x => x.id !== id);
+        simState.bills.forEach(b => { if (b.committeeId === id && b.committeeStatus === 'pending') { b.committeeId = null; b.committeeStatus = null; } });
         renderCommitteeTab(); renderBillList(); syncBillSelect();
     });
 }
@@ -503,11 +501,11 @@ function renderBillTagPicker(id) {
     const tags = billTagList(input.value);
     const old = box.querySelector('.btp-new');
     const draft = old ? old.value : '', hadFocus = old && document.activeElement === old;
-    const cms = (typeof committees !== 'undefined' ? committees : []).filter(c => (c.tags || []).length);
+    const cms = (typeof simState.committees !== 'undefined' ? simState.committees : []).filter(c => (c.tags || []).length);
     const cmTags = new Set(cms.flatMap(c => c.tags));
     // 다른 법안에서 쓴 태그 (소관 태그 말고) — 많이 쓴 순
     const used = new Map();
-    (typeof bills !== 'undefined' ? bills : []).forEach(b => (b.tags || []).forEach(t => { if (!cmTags.has(t)) used.set(t, (used.get(t) || 0) + 1); }));
+    (typeof simState.bills !== 'undefined' ? simState.bills : []).forEach(b => (b.tags || []).forEach(t => { if (!cmTags.has(t)) used.set(t, (used.get(t) || 0) + 1); }));
     const others = [...used].sort((a, b) => b[1] - a[1]).slice(0, 14).map(x => x[0]);
     const opt = t => `<button type="button" class="btp-opt${tags.includes(t) ? ' on' : ''}" data-add="${legisEsc(t)}" aria-pressed="${tags.includes(t)}">${tags.includes(t) ? '✓' : '+'} ${legisEsc(t)}</button>`;
     const council = typeof isCouncilVotingMode === 'function' && isCouncilVotingMode();
@@ -547,7 +545,7 @@ function renderCommitteeTab() {
     const box = document.getElementById('committeeList');
     if (!box) return;
     const chambers = typeof chamberList === 'function' ? chamberList() : ['house'];
-    if (!committees.length) {
+    if (!simState.committees.length) {
         box.innerHTML = `
             <div class="cm-empty">${legisEsc(i18n('sim.legis.46'))}
                 <div class="cm-empty-btns">
@@ -557,12 +555,12 @@ function renderCommitteeTab() {
             </div>`;
         return;
     }
-    box.innerHTML = committees.map(c => {
+    box.innerHTML = simState.committees.map(c => {
         const comp = committeeComposition(c);
         const chair = committeeChair(c, comp);
         const ch = committeeChamberOk(c);
-        const reviewing = bills.filter(b => b.committeeId === c.id && b.committeeStatus === 'pending' && getBillOverallStatus(b) === 'pending');
-        const done = bills.filter(b => b.committeeId === c.id && (b.committeeStatus === 'pass' || b.committeeStatus === 'fail')).length;
+        const reviewing = simState.bills.filter(b => b.committeeId === c.id && b.committeeStatus === 'pending' && getBillOverallStatus(b) === 'pending');
+        const done = simState.bills.filter(b => b.committeeId === c.id && (b.committeeStatus === 'pass' || b.committeeStatus === 'fail')).length;
         const total = comp.reduce((a, p) => a + p.n, 0);
         const compBar = comp.length ? `<div class="cm-bar">${comp.map(p => `<span style="flex:${p.n};background:${p.color};" title="${legisEsc(p.name)} ${legisEsc(i18n('sim.common.people', { count: p.n }))}"></span>`).join('')}</div>
             <div class="cm-legend">${comp.map(p => `<span><i style="background:${p.color}"></i>${legisEsc(p.name)} ${p.n}</span>`).join('')}</div>`
@@ -599,13 +597,13 @@ function renderCommitteeTab() {
 // ── 헌법 · 법령집 (입법 › 법령 · 입법 › 헌법) ────────────────────────────
 // 가결된 헌법 개정안을 헌법에 반영 (한 번만). 표결 · 서명으로 상태가 바뀔 때마다(기록 목록을 그릴 때) 확인한다
 function legisApplyEnactments() {
-    bills.forEach(b => {
+    simState.bills.forEach(b => {
         if (b.kind !== 'constitution' || b.enacted || getBillOverallStatus(b) !== 'passed') return;
         const arts = billArticles(b).map(a => ({ title: a.title || '', text: a.text || '' }));
-        if (!constitution) constitution = { title: legisUiText(i18n('sim.mainContentLaw.7')), preamble: '', articles: [], revisions: [] };
-        constitution.articles = arts;
-        constitution.revisions = constitution.revisions || [];
-        constitution.revisions.push({ billId: b.id, title: b.title, date: b.voteDate || '', at: new Date().toISOString() });
+        if (!simState.constitution) simState.constitution = { title: legisUiText(i18n('sim.mainContentLaw.7')), preamble: '', articles: [], revisions: [] };
+        simState.constitution.articles = arts;
+        simState.constitution.revisions = simState.constitution.revisions || [];
+        simState.constitution.revisions.push({ billId: b.id, title: b.title, date: b.voteDate || '', at: new Date().toISOString() });
         b.enacted = true;
     });
 }
@@ -613,14 +611,14 @@ function legisApplyEnactments() {
 function lawChainRoot(bill) {
     let cur = bill, guard = 0;
     while (cur && cur.parentBillId && guard++ < 100) {
-        const parent = bills.find(b => b.id === cur.parentBillId);
+        const parent = simState.bills.find(b => b.id === cur.parentBillId);
         if (!parent) break;
         cur = parent;
     }
     return cur;
 }
 function lawBookEntries() {
-    const passed = bills.filter(b => b.kind !== 'constitution' && getBillOverallStatus(b) === 'passed' && billTabledTo(b) !== 'council' && !b.isNoConfidence && !b.isPmConfirmation && !b.isMartialLawLift);
+    const passed = simState.bills.filter(b => b.kind !== 'constitution' && getBillOverallStatus(b) === 'passed' && billTabledTo(b) !== 'council' && !b.isNoConfidence && !b.isPmConfirmation && !b.isMartialLawLift);
     const groups = new Map();
     passed.forEach(b => {
         const root = lawChainRoot(b);
@@ -633,14 +631,14 @@ function lawBookEntries() {
         return { latest, first, revisions: list.length - 1 };
     });
 }
-let lawBookQuery = '';
-let constitutionEditing = false;
+viewState.lawBookQuery = '';
+viewState.constitutionEditing = false;
 function renderLawBookTab() {
     const box = document.getElementById('lawBook');
     if (!box) return;
     legisApplyEnactments();
     // 법률
-    const q = lawBookQuery.trim().toLowerCase();
+    const q = viewState.lawBookQuery.trim().toLowerCase();
     const entries = lawBookEntries().filter(e => !q || e.latest.title.toLowerCase().includes(q) || (e.latest.content || '').toLowerCase().includes(q) || (e.latest.tags || []).some(t => String(t).toLowerCase().includes(q)));
     const lawsHtml = entries.length ? entries.map(e => `
         <div class="bill-card lb-law">
@@ -654,7 +652,7 @@ function renderLawBookTab() {
         </div>`).join('') : `<div class="cm-note">${q ? i18n('common.noResults') : i18n('sim.legis.71')}</div>`;
     box.innerHTML = `
         <div class="lb-section-title">${legisEsc(i18n('sim.legis.72'))} <span class="lb-count">${lawBookEntries().length}</span></div>
-        <div class="bill-search-bar"><input type="text" placeholder="${legisEsc(i18n('sim.legis.73'))}" value="${legisEsc(lawBookQuery)}" oninput="lawBookQuery=this.value; renderLawBookTab(); const i=document.querySelector('#lawBook .bill-search-bar input'); if(i){i.focus(); i.setSelectionRange(i.value.length,i.value.length);}"></div>
+        <div class="bill-search-bar"><input type="text" placeholder="${legisEsc(i18n('sim.legis.73'))}" value="${legisEsc(viewState.lawBookQuery)}" oninput="lawBookQuery=this.value; renderLawBookTab(); const i=document.querySelector('#lawBook .bill-search-bar input'); if(i){i.focus(); i.setSelectionRange(i.value.length,i.value.length);}"></div>
         ${lawsHtml}`;
 }
 // 헌법 탭 — 헌법 조문 · 제정 · 직접 편집 · 개정안 발의 · 개정 이력
@@ -664,12 +662,12 @@ function renderConstitutionTab() {
     legisApplyEnactments();
     // 헌법
     let consHtml;
-    if (constitutionEditing) {
+    if (viewState.constitutionEditing) {
         consHtml = `
             <div class="vote-panel lb-cons">
-                <div class="vote-panel-title"><span class="tno-prompt">&gt; </span>${constitution ? legisEsc(i18n('sim.legis.74')) : legisEsc(i18n('sim.legis.75'))}</div>
-                <input type="text" id="consTitleInput" class="vote-bill-input" placeholder="${legisEsc(i18n('sim.legis.76'))}" value="${legisEsc(constitution?.title || legisUiText(legisEsc(i18n('sim.mainContentLaw.7'))))}" style="margin-bottom:6px;">
-                <textarea id="consPreambleInput" class="art-text" rows="2" placeholder="${legisEsc(i18n('sim.legis.77'))}">${legisEsc(constitution?.preamble || '')}</textarea>
+                <div class="vote-panel-title"><span class="tno-prompt">&gt; </span>${simState.constitution ? legisEsc(i18n('sim.legis.74')) : legisEsc(i18n('sim.legis.75'))}</div>
+                <input type="text" id="consTitleInput" class="vote-bill-input" placeholder="${legisEsc(i18n('sim.legis.76'))}" value="${legisEsc(simState.constitution?.title || legisUiText(legisEsc(i18n('sim.mainContentLaw.7'))))}" style="margin-bottom:6px;">
+                <textarea id="consPreambleInput" class="art-text" rows="2" placeholder="${legisEsc(i18n('sim.legis.77'))}">${legisEsc(simState.constitution?.preamble || '')}</textarea>
                 <div id="consArticles"></div>
                 <div class="lb-btns">
                     <button class="add-btn" onclick="saveConstitutionEdit()">${legisEsc(i18n('sim.legis.78'))}</button>
@@ -677,19 +675,19 @@ function renderConstitutionTab() {
                 </div>
                 <div class="cm-note">${legisEsc(i18n('sim.legis.79'))}</div>
             </div>`;
-    } else if (constitution) {
-        const revs = constitution.revisions || [];
+    } else if (simState.constitution) {
+        const revs = simState.constitution.revisions || [];
         consHtml = `
             <div class="vote-panel lb-cons">
                 <div class="lb-cons-head">
-                    <div class="lb-cons-title">${legisEsc(constitution.title || legisEsc(i18n('sim.mainContentLaw.7')))}</div>
+                    <div class="lb-cons-title">${legisEsc(simState.constitution.title || legisEsc(i18n('sim.mainContentLaw.7')))}</div>
                     <div class="lb-btns">
                         <button class="bill-amend-btn" onclick="legisProposeConstitutionAmendment()">${legisEsc(i18n('sim.bill.71'))}</button>
                         <button class="bill-select-btn" onclick="constitutionEditing=true; renderConstitutionTab();">${legisEsc(i18n('sim.legis.80'))}</button>
                     </div>
                 </div>
-                ${constitution.preamble ? `<div class="lb-preamble" translate="no">${legisEsc(constitution.preamble)}</div>` : ''}
-                ${articlesHtml(constitution.articles) || `<div class="cm-note">${legisEsc(i18n('sim.legis.66'))}</div>`}
+                ${simState.constitution.preamble ? `<div class="lb-preamble" translate="no">${legisEsc(simState.constitution.preamble)}</div>` : ''}
+                ${articlesHtml(simState.constitution.articles) || `<div class="cm-note">${legisEsc(i18n('sim.legis.66'))}</div>`}
                 <div class="lb-revs">${revs.length ? i18n('sim.legis.81', { revs: revs.length, date: revs.map((r, i) => `#${i + 1}${r.date ? ` (${legisEsc(r.date)})` : ''}`).join(' · ') }) : legisEsc(i18n('sim.legis.82'))}</div>
             </div>`;
     } else {
@@ -699,62 +697,62 @@ function renderConstitutionTab() {
             </div>`;
     }
     box.innerHTML = consHtml;
-    if (constitutionEditing) legisRenderArticleEditor('consArticles', constitution ? constitution.articles : []);
+    if (viewState.constitutionEditing) legisRenderArticleEditor('consArticles', simState.constitution ? simState.constitution.articles : []);
 }
 function saveConstitutionEdit() {
     const title = document.getElementById('consTitleInput')?.value.trim() || i18n('sim.mainContentLaw.7');
     const preamble = document.getElementById('consPreambleInput')?.value.trim() || '';
     const articles = legisReadArticles('consArticles');
     if (!articles.length && !preamble) { showCustomAlert(i18n('sim.legis.85')); return; }
-    constitution = { title, preamble, articles, revisions: constitution?.revisions || [] };
-    constitutionEditing = false;
+    simState.constitution = { title, preamble, articles, revisions: simState.constitution?.revisions || [] };
+    viewState.constitutionEditing = false;
     renderConstitutionTab();
 }
 
 // ── 입법 › 표결 기록 — 원 · 위원회마다 (선거 › 선거 기록의 종류 칩처럼) ──
 // 칩을 고르면 그 원의 본회의 표결 · 그 위원회의 심사를 하나씩 최근 순으로 (심사 중인 법안의 위원회 심사도), 안 고르면 끝난 법안 목록
-let archiveBody = null; // null | 'house' | 'senate' | 'third' | 'cm:<위원회 id>' | 'cmn:<이름>'(지운 위원회)
+viewState.archiveBody = null; // null | 'house' | 'senate' | 'third' | 'cm:<위원회 id>' | 'cmn:<이름>'(지운 위원회)
 function voteBodyKey(h) {
     if (!h || h.result === 'skip') return null;
     if (h.chamber === 'committee') {
         if (h.committeeId && committeeById(h.committeeId)) return 'cm:' + h.committeeId;
-        const c = committees.find(x => x.name === h.committeeName);
+        const c = simState.committees.find(x => x.name === h.committeeName);
         return c ? 'cm:' + c.id : 'cmn:' + (h.committeeName || i18n('sim.bill.43'));
     }
     return ['house', 'senate', 'third'].includes(h.chamber) ? h.chamber : null;
 }
 function legisVoteEvents() {
     const out = [];
-    bills.forEach(b => (b.voteHistory || []).forEach(h => { const key = voteBodyKey(h); if (key) out.push({ bill: b, h, key }); }));
+    simState.bills.forEach(b => (b.voteHistory || []).forEach(h => { const key = voteBodyKey(h); if (key) out.push({ bill: b, h, key }); }));
     return out.sort((x, y) => String(y.h.at || '').localeCompare(String(x.h.at || '')));
 }
 function archiveBodies(events) {
     const n = k => events.filter(e => e.key === k).length;
     const list = (typeof chamberList === 'function' ? chamberList() : ['house']).map(ch => ({ key: ch, label: voteChamberLabel(ch), n: n(ch), committee: false }));
-    committees.forEach(c => list.push({ key: 'cm:' + c.id, label: c.name, n: n('cm:' + c.id), committee: true }));
+    simState.committees.forEach(c => list.push({ key: 'cm:' + c.id, label: c.name, n: n('cm:' + c.id), committee: true }));
     [...new Set(events.filter(e => e.key.startsWith('cmn:')).map(e => e.key))].forEach(k => list.push({ key: k, label: k.slice(4), n: n(k), committee: true }));
     return list;
 }
 function toggleArchiveBody(key) {
-    archiveBody = archiveBody === key ? null : key;
+    viewState.archiveBody = viewState.archiveBody === key ? null : key;
     renderArchiveList('law');
 }
 function renderArchiveBodyFilter() {
     const el = document.getElementById('archiveBodyFilter');
     if (!el) return;
     const bodies = archiveBodies(legisVoteEvents());
-    if (archiveBody && !bodies.some(b => b.key === archiveBody)) archiveBody = null;
-    const chip = b => `<span class="tag-badge${archiveBody === b.key ? ' active' : ''}${b.committee ? ' ab-cm' : ''}" data-body="${legisEsc(b.key)}">${b.committee ? '⚖ ' : ''}${legisEsc(b.label)}<span style="opacity:.7;margin-left:5px;">${b.n}</span></span>`;
+    if (viewState.archiveBody && !bodies.some(b => b.key === viewState.archiveBody)) viewState.archiveBody = null;
+    const chip = b => `<span class="tag-badge${viewState.archiveBody === b.key ? ' active' : ''}${b.committee ? ' ab-cm' : ''}" data-body="${legisEsc(b.key)}">${b.committee ? '⚖ ' : ''}${legisEsc(b.label)}<span style="opacity:.7;margin-left:5px;">${b.n}</span></span>`;
     el.innerHTML = bodies.map(chip).join('');
     el.querySelectorAll('[data-body]').forEach(x => { x.onclick = () => toggleArchiveBody(x.dataset.body); });
 }
 function renderArchiveBodyList(container, sc, query, activeTag) {
-    const events = legisVoteEvents().filter(e => e.key === archiveBody);
+    const events = legisVoteEvents().filter(e => e.key === viewState.archiveBody);
     const statusEl = document.getElementById('archiveStatusFilter');
     if (statusEl) statusEl.innerHTML = '';
     const evBills = [...new Set(events.map(e => e.bill))];
     renderTagFilter(sc.tags, getAllTags(evBills), activeTag, t => { sc.set('tag', sc.get().tag === t ? null : t); renderArchiveList('law'); });
-    const isCm = archiveBody.startsWith('cm');
+    const isCm = viewState.archiveBody.startsWith('cm');
     if (!events.length) {
         container.innerHTML = `<div style="color:#333; text-align:center; padding:20px; border:1px dashed #222;">${isCm ? i18n('sim.legis.86') : i18n('sim.legis.87')}</div>`;
         return;
@@ -777,10 +775,10 @@ function renderArchiveBodyList(container, sc, query, activeTag) {
 // ── 내각 › 서명 — 의회를 통과해 거부권 주체(내각 › 정부 형태 · 권한)의 서명을 기다리는 법안: 서명하면 가결, 거부권을 행사하면 최종 부결 ──
 function renderSignList() {
     const box = document.getElementById('signList');
-    if (!box || typeof bills === 'undefined') return;
+    if (!box || typeof simState.bills === 'undefined') return;
     const holder = vetoHolderLabel();
-    const waiting = bills.filter(b => getBillOverallStatus(b) === 'awaiting_veto');
-    const done = bills.filter(b => b.vetoStatus === 'signed' || b.vetoStatus === 'vetoed').filter(b => ['passed', 'vetoed'].includes(getBillOverallStatus(b))).slice(-5).reverse();
+    const waiting = simState.bills.filter(b => getBillOverallStatus(b) === 'awaiting_veto');
+    const done = simState.bills.filter(b => b.vetoStatus === 'signed' || b.vetoStatus === 'vetoed').filter(b => ['passed', 'vetoed'].includes(getBillOverallStatus(b))).slice(-5).reverse();
     const head = holder
         ? `<div class="cm-note">${legisEsc(i18n('sim.legis.89'))} <b>${legisEsc(holder)}</b>${legisEsc(i18n('sim.legis.90'))}</div>`
         : `<div class="cm-note">${legisEsc(i18n('sim.legis.91'))}</div>`;
@@ -810,14 +808,14 @@ function renderSignList() {
 // ── 입법 단계 막대 (입법 메뉴 맨 위) — 제출 → 위원회 → 본회의 → 서명 → 법령, 단계마다 법안 수 · 누르면 그 탭으로 ──
 function renderLawPipeline() {
     const box = document.getElementById('lawPipeline');
-    if (!box || typeof bills === 'undefined') return;
-    const parl = bills.filter(b => billTabledTo(b) === 'parliament');
+    if (!box || typeof simState.bills === 'undefined') return;
+    const parl = simState.bills.filter(b => billTabledTo(b) === 'parliament');
     const pending = parl.filter(b => getBillOverallStatus(b) === 'pending');
     const inCommittee = pending.filter(b => legisPlenaryBlock(b)).length;
     const plenary = pending.length - inCommittee;
     const awaiting = parl.filter(b => getBillOverallStatus(b) === 'awaiting_veto').length;
     const laws = lawBookEntries().length;
-    const cur = (typeof currentSubTab !== 'undefined' && currentSubTab.law) || 'bill';
+    const cur = (typeof viewState.currentSubTab !== 'undefined' && viewState.currentSubTab.law) || 'bill';
     const steps = [
         ['bill', i18n('sim.mainContentLaw.1'), null],
         ['committee', i18n('sim.mainContentLaw.2'), inCommittee],
@@ -831,15 +829,15 @@ function renderLawPipeline() {
 
 // ── 저장 · 불러오기 (main.js의 getAppState/setAppState가 부름) ──
 function legisGetState() {
-    return { committees: JSON.parse(JSON.stringify(committees)), constitution: constitution ? JSON.parse(JSON.stringify(constitution)) : null };
+    return { committees: JSON.parse(JSON.stringify(simState.committees)), constitution: simState.constitution ? JSON.parse(JSON.stringify(simState.constitution)) : null };
 }
 function legisSetState(leg) {
-    committees = Array.isArray(leg?.committees) ? leg.committees.map(c => ({ size: COMMITTEE_DEFAULT_SIZE, chamber: 'house', chairPartyId: null, tags: [], ...c })) : [];
-    constitution = leg?.constitution && typeof leg.constitution === 'object'
+    simState.committees = Array.isArray(leg?.committees) ? leg.committees.map(c => ({ size: COMMITTEE_DEFAULT_SIZE, chamber: 'house', chairPartyId: null, tags: [], ...c })) : [];
+    simState.constitution = leg?.constitution && typeof leg.constitution === 'object'
         ? { title: i18n('sim.mainContentLaw.7'), preamble: '', articles: [], revisions: [], ...leg.constitution }
         : null;
-    constitutionEditing = false;
-    lawBookQuery = '';
-    archiveBody = null;
+    viewState.constitutionEditing = false;
+    viewState.lawBookQuery = '';
+    viewState.archiveBody = null;
     refreshBillTagPickers(); // 불러온 위원회의 소관 태그로
 }

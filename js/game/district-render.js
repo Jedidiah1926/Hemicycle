@@ -1,8 +1,8 @@
 function districtLabelSpot(el, enclaveEls) {
     const key = shapeKeyOf(el) + (enclaveEls || []).map(o => '&' + shapeKeyOf(o)).join('');
-    if(labelSpots.has(key)) return labelSpots.get(key);
+    if(viewState.labelSpots.has(key)) return viewState.labelSpots.get(key);
     const spot = findLabelSpot(el, enclaveEls);
-    if(spot) { if(labelSpots.size > 1500) labelSpots.clear(); labelSpots.set(key, spot); } // 안 보여서 못 잰 것은 기억하지 않는다
+    if(spot) { if(viewState.labelSpots.size > 1500) viewState.labelSpots.clear(); viewState.labelSpots.set(key, spot); } // 안 보여서 못 잰 것은 기억하지 않는다
     return spot;
 }
 function findLabelSpot(el, enclaveEls) {
@@ -50,7 +50,7 @@ function districtLayoutLabels(svg, items) {
     const vb = svg.viewBox && svg.viewBox.baseVal;
     if(!rect.width || !rect.height || !vb || !vb.width) return;
     const upp = Math.max(vb.width / rect.width, vb.height / rect.height); // 지도 좌표 1px당
-    const px = DISTRICT_LABEL_PX * (typeof districtLabelScale === 'number' ? districtLabelScale : 1);
+    const px = DISTRICT_LABEL_PX * (typeof viewState.districtLabelScale === 'number' ? viewState.districtLabelScale : 1);
     const fu = px * upp;
     const family = getComputedStyle(svg).fontFamily || 'sans-serif';
     const placed = [];
@@ -236,12 +236,12 @@ function renderDistrictSvgInto(wrapEl, opts = {}) {
                 .sort((a,b) => a-b);
             if(sizes.length > 0) refSize = sizes[Math.floor(sizes.length/2)];
         } catch(e) {}
-        refSize *= (typeof districtLabelScale === 'number' ? districtLabelScale : 1);
+        refSize *= (typeof viewState.districtLabelScale === 'number' ? viewState.districtLabelScale : 1);
         const labelItems = [];
         const shapeBoxes = shapeEls.map(({ el }) => { try { return districtShapeBBox(el); } catch(e) { return null; } });
         shapeEls.forEach(({ s, el }, si) => {
-            const abbr = (opts.hideAbbr || !districtLabelsOn) ? null : districtAbbr[s.key];
-            const badges = (opts.seatBadges && districtSeatBadgesOn) ? opts.seatBadges(s.key) : null;
+            const abbr = (opts.hideAbbr || !viewState.districtLabelsOn) ? null : simState.districtAbbr[s.key];
+            const badges = (opts.seatBadges && viewState.districtSeatBadgesOn) ? opts.seatBadges(s.key) : null;
             if(!abbr && !(badges && badges.length)) return;
             try {
                 const b = shapeBoxes[si];

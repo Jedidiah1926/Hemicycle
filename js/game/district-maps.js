@@ -12,81 +12,81 @@ function districtMoveChamberKey(ch, fromKey, toKey) {
         delete store[fromKey];
     };
     if(toKey) {
-        districtSeatCounts[toKey] = districtSeatCounts[toKey] || { house:0, senate:0, third:0 };
-        districtSeatCounts[toKey][ch] = districtSeatCounts[fromKey]?.[ch] || 0;
-        if(districtSeatCounts[toKey][ch] > 0) districtGrid[ch][toKey] = true;
-        const tend = districtSvgTendency[fromKey]?.[ch];
+        simState.districtSeatCounts[toKey] = simState.districtSeatCounts[toKey] || { house:0, senate:0, third:0 };
+        simState.districtSeatCounts[toKey][ch] = simState.districtSeatCounts[fromKey]?.[ch] || 0;
+        if(simState.districtSeatCounts[toKey][ch] > 0) simState.districtGrid[ch][toKey] = true;
+        const tend = simState.districtSvgTendency[fromKey]?.[ch];
         if(tend) {
-            districtSvgTendency[toKey] = districtSvgTendency[toKey] || { house:{}, senate:{}, third:{} };
-            districtSvgTendency[toKey][ch] = tend;
+            simState.districtSvgTendency[toKey] = simState.districtSvgTendency[toKey] || { house:{}, senate:{}, third:{} };
+            simState.districtSvgTendency[toKey][ch] = tend;
         }
     }
-    if(districtSeatCounts[fromKey]) districtSeatCounts[fromKey][ch] = 0;
-    if(districtSvgTendency[fromKey]) delete districtSvgTendency[fromKey][ch];
-    delete districtGrid[ch][fromKey];
+    if(simState.districtSeatCounts[fromKey]) simState.districtSeatCounts[fromKey][ch] = 0;
+    if(simState.districtSvgTendency[fromKey]) delete simState.districtSvgTendency[fromKey][ch];
+    delete simState.districtGrid[ch][fromKey];
     districtMemberKeysOf(ch, fromKey).forEach(k => {
         const n = districtSeatNoOf(ch, k);
         if(n <= 1) return;
-        if(toKey) districtMembers[ch][districtSeatMemberKey(toKey, n)] = districtMembers[ch][k];
-        delete districtMembers[ch][k];
+        if(toKey) simState.districtMembers[ch][districtSeatMemberKey(toKey, n)] = simState.districtMembers[ch][k];
+        delete simState.districtMembers[ch][k];
     });
-    moveIn(districtMembers[ch]);
-    moveIn(districtRegionMap[ch]);
-    moveIn(districtSeatResults[ch]);
+    moveIn(simState.districtMembers[ch]);
+    moveIn(simState.districtRegionMap[ch]);
+    moveIn(simState.districtSeatResults[ch]);
     if(toKey) {
         // 이름 · 인구 · 약칭은 지도에 딸린 값이라 복사 (원래 지역구에도 그대로 남김)
         ['house','senate','third'].forEach(c => {
-            if(districtNames[c]?.[fromKey] !== undefined) districtNames[c][toKey] = districtNames[c][fromKey];
+            if(simState.districtNames[c]?.[fromKey] !== undefined) simState.districtNames[c][toKey] = simState.districtNames[c][fromKey];
         });
-        if(districtPopulation.house?.[fromKey] != null) districtPopulation.house[toKey] = districtPopulation.house[fromKey];
-        if(districtPopulation[ch]?.[fromKey] != null) districtPopulation[ch][toKey] = districtPopulation[ch][fromKey];
-        if(districtAbbr[fromKey] !== undefined) districtAbbr[toKey] = districtAbbr[fromKey];
+        if(simState.districtPopulation.house?.[fromKey] != null) simState.districtPopulation.house[toKey] = simState.districtPopulation.house[fromKey];
+        if(simState.districtPopulation[ch]?.[fromKey] != null) simState.districtPopulation[ch][toKey] = simState.districtPopulation[ch][fromKey];
+        if(simState.districtAbbr[fromKey] !== undefined) simState.districtAbbr[toKey] = simState.districtAbbr[fromKey];
     }
 }
 // 따로 쓰는 원의 지역구 키를 전부 지운다
 function districtDropSplitKeys(ch) {
     const prefix = districtSplitPrefix(ch);
-    const keys = new Set([...(districtSvgMaps[ch]?.shapes || []).map(s => s.key), ...Object.keys(districtSeatCounts).filter(k => k.startsWith(prefix))]);
+    const keys = new Set([...(simState.districtSvgMaps[ch]?.shapes || []).map(s => s.key), ...Object.keys(simState.districtSeatCounts).filter(k => k.startsWith(prefix))]);
     keys.forEach(k => {
-        delete districtSeatCounts[k]; delete districtSvgTendency[k]; delete districtAbbr[k];
+        delete simState.districtSeatCounts[k]; delete simState.districtSvgTendency[k]; delete simState.districtAbbr[k];
         ['house','senate','third'].forEach(c => {
-            delete districtGrid[c][k]; delete districtNames[c][k]; delete districtPopulation[c][k];
-            districtDeleteMembers(c, k); delete districtRegionMap[c]?.[k];
-            if(districtSeatResults[c]) delete districtSeatResults[c][k];
+            delete simState.districtGrid[c][k]; delete simState.districtNames[c][k]; delete simState.districtPopulation[c][k];
+            districtDeleteMembers(c, k); delete simState.districtRegionMap[c]?.[k];
+            if(simState.districtSeatResults[c]) delete simState.districtSeatResults[c][k];
         });
     });
 }
 // 공유 ↔ 분리 전환. 분리할 때는 지금 쓰던 하원 지도를 복사해 그대로 이어 쓰고(의석 · 당선자 · 성향 · 권역 유지),
 // 그 원만의 지도를 올리면 그때 새 지도로 바뀐다. 다시 공유로 돌리면 같은 지역구(원래 이름이 같은 도형)의 값은 하원 지도로 되돌린다
 function districtSetMapShare(mode) {
-    const ch = districtChamber;
-    if(ch === 'house' || districtMapMode !== 'svg') return;
+    const ch = viewState.districtChamber;
+    if(ch === 'house' || simState.districtMapMode !== 'svg') return;
     const split = mode === 'split';
-    if(!!districtSvgSplit[ch] === split) return;
+    if(!!simState.districtSvgSplit[ch] === split) return;
     const name = chamberDisplayName(ch);
     const apply = () => {
         const prefix = districtSplitPrefix(ch);
         // 지도 색 · 숫자 박스가 기대는 당선 결과를 지금 값으로 고정해 둔 뒤 키를 옮긴다
-        if(!districtSeatResults[ch]) districtSeatResults[ch] = JSON.parse(JSON.stringify(districtEffectiveBreakdown(ch) || {}));
+        if(!simState.districtSeatResults[ch]) simState.districtSeatResults[ch] = JSON.parse(JSON.stringify(districtEffectiveBreakdown(ch) || {}));
         if(split) {
-            const base = districtSvgMap;
-            districtSvgMaps[ch] = base ? { ...JSON.parse(JSON.stringify(base)), shapes: base.shapes.map(sh => ({ ...JSON.parse(JSON.stringify(sh)), key: prefix + sh.key })) } : null;
+            const base = simState.districtSvgMap;
+            simState.districtSvgMaps[ch] = base ? { ...JSON.parse(JSON.stringify(base)), shapes: base.shapes.map(sh => ({ ...JSON.parse(JSON.stringify(sh)), key: prefix + sh.key })) } : null;
             (base?.shapes || []).forEach(sh => districtMoveChamberKey(ch, sh.key, prefix + sh.key));
-            districtOrder[ch] = (districtOrder[ch] || []).map(k => prefix + k);
-            districtSvgSplit[ch] = true;
+            simState.districtOrder[ch] = (simState.districtOrder[ch] || []).map(k => prefix + k);
+            simState.districtSvgSplit[ch] = true;
         } else {
-            const houseKeys = new Set((districtSvgMap?.shapes || []).map(sh => sh.key));
-            (districtSvgMaps[ch]?.shapes || []).forEach(sh => {
+            const houseKeys = new Set((simState.districtSvgMap?.shapes || []).map(sh => sh.key));
+            (simState.districtSvgMaps[ch]?.shapes || []).forEach(sh => {
                 const orig = districtShapeLabel(sh.key);
                 if(houseKeys.has(orig)) districtMoveChamberKey(ch, sh.key, orig);
             });
-            districtOrder[ch] = (districtOrder[ch] || []).map(k => districtShapeLabel(k)).filter(k => houseKeys.has(k));
+            simState.districtOrder[ch] = (simState.districtOrder[ch] || []).map(k => districtShapeLabel(k)).filter(k => houseKeys.has(k));
             districtDropSplitKeys(ch);
-            districtSvgMaps[ch] = null;
-            districtSvgSplit[ch] = false;
+            simState.districtSvgMaps[ch] = null;
+            simState.districtSvgSplit[ch] = false;
         }
         districtOrderSync(ch);
-        selectedDistrictKey = null;
+        viewState.selectedDistrictKey = null;
         const panel = document.getElementById('districtNamePanel');
         if(panel) panel.style.display = 'none';
         districtUpdateModeUI();
@@ -104,24 +104,24 @@ function districtSetMapShare(mode) {
 // 따로 쓰는 원의 지도를 새 파일로 교체
 function districtSplitReplaceMap(ch, parsed) {
     const prefix = districtSplitPrefix(ch);
-    const old = districtSvgMaps[ch];
+    const old = simState.districtSvgMaps[ch];
     districtDropSplitKeys(ch);
-    districtGrid[ch] = {}; districtMembers[ch] = {}; districtSeatResults[ch] = {};
-    if(districtRegionMap[ch]) districtRegionMap[ch] = {};
-    districtSvgMaps[ch] = {
+    simState.districtGrid[ch] = {}; simState.districtMembers[ch] = {}; simState.districtSeatResults[ch] = {};
+    if(simState.districtRegionMap[ch]) simState.districtRegionMap[ch] = {};
+    simState.districtSvgMaps[ch] = {
         viewBox: parsed.viewBox,
-        ...districtSvgStrokeFields(old?.strokeColor ? old : districtSvgMap),
+        ...districtSvgStrokeFields(old?.strokeColor ? old : simState.districtSvgMap),
         shapes: parsed.shapes.map(sh => ({ ...sh, key: prefix + sh.key }))
     };
-    districtSvgMaps[ch].shapes.forEach(sh => {
-        districtSeatCounts[sh.key] = { house: 0, senate: 0, third: 0, [ch]: 1 };
-        districtGrid[ch][sh.key] = true;
+    simState.districtSvgMaps[ch].shapes.forEach(sh => {
+        simState.districtSeatCounts[sh.key] = { house: 0, senate: 0, third: 0, [ch]: 1 };
+        simState.districtGrid[ch][sh.key] = true;
         const nm = districtShapeLabel(sh.key);
-        ['house','senate','third'].forEach(c => { districtNames[c][sh.key] = nm; });
+        ['house','senate','third'].forEach(c => { simState.districtNames[c][sh.key] = nm; });
     });
-    districtOrder[ch] = [];
+    simState.districtOrder[ch] = [];
     districtOrderSync(ch);
-    selectedDistrictKey = null;
+    viewState.selectedDistrictKey = null;
     const panel = document.getElementById('districtNamePanel');
     if(panel) panel.style.display = 'none';
     districtUpdateModeUI();
@@ -133,44 +133,44 @@ function districtSplitReplaceMap(ch, parsed) {
 function districtSplitSnapshot() {
     const snap = {};
     ['senate','third'].forEach(ch => {
-        if(!districtSvgSplit[ch]) return;
+        if(!simState.districtSvgSplit[ch]) return;
         const prefix = districtSplitPrefix(ch);
         const pick = store => Object.fromEntries(Object.entries(store || {}).filter(([k]) => k.startsWith(prefix)));
         snap[ch] = {
-            seatCounts: pick(districtSeatCounts), tendency: pick(districtSvgTendency), abbr: pick(districtAbbr),
-            grid: pick(districtGrid[ch]), members: pick(districtMembers[ch]), order: [...(districtOrder[ch] || [])],
-            seatResults: pick(districtSeatResults[ch]), region: pick(districtRegionMap[ch]),
-            names: Object.fromEntries(['house','senate','third'].map(c => [c, pick(districtNames[c])])),
-            population: Object.fromEntries(['house','senate','third'].map(c => [c, pick(districtPopulation[c])]))
+            seatCounts: pick(simState.districtSeatCounts), tendency: pick(simState.districtSvgTendency), abbr: pick(simState.districtAbbr),
+            grid: pick(simState.districtGrid[ch]), members: pick(simState.districtMembers[ch]), order: [...(simState.districtOrder[ch] || [])],
+            seatResults: pick(simState.districtSeatResults[ch]), region: pick(simState.districtRegionMap[ch]),
+            names: Object.fromEntries(['house','senate','third'].map(c => [c, pick(simState.districtNames[c])])),
+            population: Object.fromEntries(['house','senate','third'].map(c => [c, pick(simState.districtPopulation[c])]))
         };
     });
     return snap;
 }
 function districtSplitRestore(snap) {
     Object.entries(snap || {}).forEach(([ch, d]) => {
-        Object.assign(districtSeatCounts, d.seatCounts);
-        Object.assign(districtSvgTendency, d.tendency);
-        Object.assign(districtAbbr, d.abbr);
-        districtGrid[ch] = { ...d.grid };
-        districtMembers[ch] = { ...d.members };
-        districtOrder[ch] = d.order;
-        districtSeatResults[ch] = { ...d.seatResults };
-        districtRegionMap[ch] = { ...(districtRegionMap[ch] || {}), ...d.region };
+        Object.assign(simState.districtSeatCounts, d.seatCounts);
+        Object.assign(simState.districtSvgTendency, d.tendency);
+        Object.assign(simState.districtAbbr, d.abbr);
+        simState.districtGrid[ch] = { ...d.grid };
+        simState.districtMembers[ch] = { ...d.members };
+        simState.districtOrder[ch] = d.order;
+        simState.districtSeatResults[ch] = { ...d.seatResults };
+        simState.districtRegionMap[ch] = { ...(simState.districtRegionMap[ch] || {}), ...d.region };
         ['house','senate','third'].forEach(c => {
-            Object.assign(districtNames[c], d.names[c]);
-            Object.assign(districtPopulation[c], d.population[c]);
+            Object.assign(simState.districtNames[c], d.names[c]);
+            Object.assign(simState.districtPopulation[c], d.population[c]);
         });
     });
 }
 
 // 지금 원에 이미 지역구가 있으면 새 지도로 바꾸기 전에 묻는다 — 업로드 · 맵 프리셋이 함께 씀
 function districtConfirmReplaceMap(proceed, cancel) {
-    const own = districtChamber !== 'house' && districtSvgSplit[districtChamber];
-    const hasExisting = own ? !!districtSvgMaps[districtChamber]
-        : (districtMapMode === 'svg' || ['house','senate','third'].some(c => Object.keys(districtGrid[c]||{}).length > 0));
+    const own = viewState.districtChamber !== 'house' && simState.districtSvgSplit[viewState.districtChamber];
+    const hasExisting = own ? !!simState.districtSvgMaps[viewState.districtChamber]
+        : (simState.districtMapMode === 'svg' || ['house','senate','third'].some(c => Object.keys(simState.districtGrid[c]||{}).length > 0));
     if(!hasExisting) { proceed(); return; }
     showCustomConfirm(own
-        ? i18n('sim.district.3', { districtChamber: chamberDisplayName(districtChamber) })
+        ? i18n('sim.district.3', { districtChamber: chamberDisplayName(viewState.districtChamber) })
         : i18n('sim.district.4'),
         proceed, cancel);
 }
@@ -210,13 +210,13 @@ function districtSvgUploadProceed(input, file, text) {
 function districtApplyMapData(parsed, labels) {
     const { viewBox, shapes } = parsed;
     // 따로 쓰는 원의 지도: 그 원의 지역구만 새 지도로 바꾼다
-    if(districtChamber !== 'house' && districtSvgSplit[districtChamber]) {
-        districtSplitReplaceMap(districtChamber, parsed);
+    if(viewState.districtChamber !== 'house' && simState.districtSvgSplit[viewState.districtChamber]) {
+        districtSplitReplaceMap(viewState.districtChamber, parsed);
         if(labels) {
-            const prefix = districtSplitPrefix(districtChamber);
+            const prefix = districtSplitPrefix(viewState.districtChamber);
             Object.entries(labels).forEach(([k, l]) => {
-                if(l.name) ['house','senate','third'].forEach(c => { districtNames[c][prefix + k] = l.name; });
-                if(l.abbr) districtAbbr[prefix + k] = l.abbr;
+                if(l.name) ['house','senate','third'].forEach(c => { simState.districtNames[c][prefix + k] = l.name; });
+                if(l.abbr) simState.districtAbbr[prefix + k] = l.abbr;
             });
             districtRenderMap(); renderDistrictListPanel();
         }
@@ -226,25 +226,25 @@ function districtApplyMapData(parsed, labels) {
         // 하원(공용) 지도: 따로 쓰는 원의 지도와 지역구 데이터는 그대로 둔다
         const keptSplit = districtSplitSnapshot();
 
-        districtSvgMap = { viewBox, ...districtSvgStrokeFields(districtSvgMap), shapes };
-        districtMapMode = 'svg';
-        districtSeatCounts = {};
-        districtSvgTendency = {};
-        districtAbbr = {};
-        districtSeatResults = { house: {}, senate: {}, third: {} };
-        ['house','senate','third'].forEach(ch => { districtGrid[ch] = {}; districtNames[ch] = {}; districtPopulation[ch] = {}; districtMembers[ch] = {}; });
+        simState.districtSvgMap = { viewBox, ...districtSvgStrokeFields(simState.districtSvgMap), shapes };
+        simState.districtMapMode = 'svg';
+        simState.districtSeatCounts = {};
+        simState.districtSvgTendency = {};
+        simState.districtAbbr = {};
+        simState.districtSeatResults = { house: {}, senate: {}, third: {} };
+        ['house','senate','third'].forEach(ch => { simState.districtGrid[ch] = {}; simState.districtNames[ch] = {}; simState.districtPopulation[ch] = {}; simState.districtMembers[ch] = {}; });
         shapes.forEach(s => {
             // 기본값: 하원은 1석, 상원/삼원은 해당 원이 존재하면 1석 (뒤에서 지역구별로 조정 가능)
-            districtSeatCounts[s.key] = { house: 1, senate: hasSenateChamber() && !districtSvgSplit.senate ? 1 : 0, third: hasThirdChamber() && !districtSvgSplit.third ? 1 : 0 };
+            simState.districtSeatCounts[s.key] = { house: 1, senate: hasSenateChamber() && !simState.districtSvgSplit.senate ? 1 : 0, third: hasThirdChamber() && !simState.districtSvgSplit.third ? 1 : 0 };
             ['house','senate','third'].forEach(ch => {
-                if(districtSeatCounts[s.key][ch] > 0) districtGrid[ch][s.key] = true;
-                districtNames[ch][s.key] = labels?.[s.key]?.name || s.key;
+                if(simState.districtSeatCounts[s.key][ch] > 0) simState.districtGrid[ch][s.key] = true;
+                simState.districtNames[ch][s.key] = labels?.[s.key]?.name || s.key;
             });
-            if(labels?.[s.key]?.abbr) districtAbbr[s.key] = labels[s.key].abbr;
+            if(labels?.[s.key]?.abbr) simState.districtAbbr[s.key] = labels[s.key].abbr;
         });
         districtSplitRestore(keptSplit);
         ['house','senate','third'].forEach(ch => districtOrderSync(ch));
-        selectedDistrictKey = null;
+        viewState.selectedDistrictKey = null;
         document.getElementById('districtNamePanel').style.display = 'none';
 
         districtUpdateModeUI();
@@ -347,7 +347,7 @@ function districtSvgStrokeFields(src) {
 // 방식 고르기 — which: 'stroke'(지도 테두리) · 'abbr'(약칭 글씨 테두리), mode: 'custom' · 'theme'
 function districtSvgSetStrokeMode(which, mode) {
     if(districtStrokeLocked()) { districtUpdateModeUI(); return; }
-    const map = districtSvgMapFor(districtChamber);
+    const map = districtSvgMapFor(viewState.districtChamber);
     if(!map) return;
     const modeKey = which === 'abbr' ? 'abbrStrokeMode' : 'strokeMode', relKey = which === 'abbr' ? 'abbrStrokeRel' : 'strokeRel';
     const colorKey = which === 'abbr' ? 'abbrStrokeColor' : 'strokeColor';
@@ -364,14 +364,14 @@ function districtSvgSetStrokeMode(which, mode) {
 }
 // 테마 색이 바뀌면(설정 · 다른 탭 · 테마 모드 전환) 비례 방식인 지도를 다시 그림
 window.addEventListener('hemi-theme-color', () => {
-    const maps = [districtSvgMap, districtSvgMaps?.senate, districtSvgMaps?.third];
+    const maps = [simState.districtSvgMap, simState.districtSvgMaps?.senate, simState.districtSvgMaps?.third];
     if(!maps.some(m => m && (m.strokeMode === 'theme' || m.abbrStrokeMode === 'theme'))) return;
     try { districtUpdateModeUI(); withHiddenMapsLater(districtRenderMap); } catch(e) {}
 });
 
 function districtSvgSetStrokeColor(color) {
     if(districtStrokeLocked()) { districtUpdateModeUI(); return; }
-    const map = districtSvgMapFor(districtChamber);
+    const map = districtSvgMapFor(viewState.districtChamber);
     if(!map) return;
     map.strokeColor = color;
     if(map.strokeMode === 'theme') map.strokeRel = districtStrokeRelFrom(color);
@@ -396,7 +396,7 @@ function districtSvgSyncStrokeColorWithTheme() {
 
 function districtSvgSetAbbrStrokeColor(color) {
     if(districtStrokeLocked()) { districtUpdateModeUI(); return; } // 라이트/다크는 고정색
-    const map = districtSvgMapFor(districtChamber);
+    const map = districtSvgMapFor(viewState.districtChamber);
     if(!map) return;
     map.abbrStrokeColor = color;
     if(map.abbrStrokeMode === 'theme') map.abbrStrokeRel = districtStrokeRelFrom(color);
@@ -424,30 +424,30 @@ function districtSvgSyncAbbrStrokeColorWithTheme() {
 function migrateHexDistrictsToMap(hexTendency) {
     const chs = ['house','senate','third'];
     const keys = new Set();
-    chs.forEach(ch => Object.keys(districtGrid[ch] || {}).forEach(k => keys.add(k)));
+    chs.forEach(ch => Object.keys(simState.districtGrid[ch] || {}).forEach(k => keys.add(k)));
     if(!keys.size) return;
     const tend = hexTendency && typeof hexTendency === 'object' ? hexTendency : {};
     keys.forEach(k => {
         const seats = {};
-        chs.forEach(ch => { seats[ch] = districtGrid[ch]?.[k] ? 1 : 0; });
-        districtSeatCounts[k] = seats;
+        chs.forEach(ch => { seats[ch] = simState.districtGrid[ch]?.[k] ? 1 : 0; });
+        simState.districtSeatCounts[k] = seats;
         chs.forEach(ch => {
             if(!seats[ch]) return;
             Object.keys(tend).forEach(pid => {
                 const v = tend[pid]?.[k];
                 if(v === undefined) return;
-                districtSvgTendency[k] = districtSvgTendency[k] || {};
-                districtSvgTendency[k][ch] = districtSvgTendency[k][ch] || {};
-                districtSvgTendency[k][ch][pid] = v;
+                simState.districtSvgTendency[k] = simState.districtSvgTendency[k] || {};
+                simState.districtSvgTendency[k][ch] = simState.districtSvgTendency[k][ch] || {};
+                simState.districtSvgTendency[k][ch][pid] = v;
             });
         });
     });
 }
 
 function setDistrictMapMode(mode) {
-    if(mode !== 'svg' || mode === districtMapMode) return; // 그리드 방식은 삭제됨 — 예전 호출 호환용
-    districtMapMode = 'svg';
-    selectedDistrictKey = null;
+    if(mode !== 'svg' || mode === simState.districtMapMode) return; // 그리드 방식은 삭제됨 — 예전 호출 호환용
+    simState.districtMapMode = 'svg';
+    viewState.selectedDistrictKey = null;
     document.getElementById('districtNamePanel').style.display = 'none';
     districtUpdateModeUI();
     districtRenderMap();
@@ -457,14 +457,14 @@ function setDistrictMapMode(mode) {
 
 function districtSvgSetSeats(key, chamber, value) {
     const n = Math.max(0, parseInt(value)||0);
-    districtSeatCounts[key] = districtSeatCounts[key] || { house:0, senate:0, third:0 };
-    districtSeatCounts[key][chamber] = n;
+    simState.districtSeatCounts[key] = simState.districtSeatCounts[key] || { house:0, senate:0, third:0 };
+    simState.districtSeatCounts[key][chamber] = n;
     if(n > 0) {
-        districtGrid[chamber][key] = true;
+        simState.districtGrid[chamber][key] = true;
         districtDeleteMembers(chamber, key, n + 1); // 의석을 줄이면 남는 자리의 당선자는 정리
     } else {
-        districtDeleteMembers(chamber, key); delete districtGrid[chamber][key];
-        if(districtSeatResults[chamber]) delete districtSeatResults[chamber][key];
+        districtDeleteMembers(chamber, key); delete simState.districtGrid[chamber][key];
+        if(simState.districtSeatResults[chamber]) delete simState.districtSeatResults[chamber][key];
     }
     districtOrderSync(chamber);
     districtRenderNamePanel(); // 성향 섹션이 늘거나 줄 수 있으므로 패널도 갱신
@@ -475,14 +475,14 @@ function districtSvgSetSeats(key, chamber, value) {
 
 // "전체에 반영" (성향 탭, 지지율 탭과 같은 방식) — 켜져 있으면 한 원에서 지역구 성향(%)을 바꿀 때
 // 같은 지역구의 다른 원에도 그대로 반영 (원마다 지역구 성향을 독립적으로 관리하기 때문에 필요)
-let tendencySvgSyncAll = false;
+viewState.tendencySvgSyncAll = false;
 
 function tendencySvgPropagateValue(key, fromChamber, partyId, value) {
     chamberList().forEach(c => {
         if(c === fromChamber) return;
-        districtSvgTendency[key] = districtSvgTendency[key] || { house:{}, senate:{}, third:{} };
-        districtSvgTendency[key][c] = districtSvgTendency[key][c] || {};
-        districtSvgTendency[key][c][partyId] = value;
+        simState.districtSvgTendency[key] = simState.districtSvgTendency[key] || { house:{}, senate:{}, third:{} };
+        simState.districtSvgTendency[key][c] = simState.districtSvgTendency[key][c] || {};
+        simState.districtSvgTendency[key][c][partyId] = value;
     });
 }
 
@@ -491,36 +491,36 @@ function tendencySvgPropagateValue(key, fromChamber, partyId, value) {
 const tendencyHasAny = obj => !!obj && Object.values(obj).some(v => (Number(v) || 0) > 0);
 function setDistrictNoise(v) {
     const n = Number(v);
-    districtNoise = Number.isFinite(n) ? Math.max(0, Math.min(50, Math.round(n * 10) / 10)) : 15;
-    const ni = document.getElementById('districtNoiseInput'); if(ni) ni.value = districtNoise;
+    simState.districtNoise = Number.isFinite(n) ? Math.max(0, Math.min(50, Math.round(n * 10) / 10)) : 15;
+    const ni = document.getElementById('districtNoiseInput'); if(ni) ni.value = simState.districtNoise;
 }
 function districtTendencyFor(key, chamber) {
-    const own = districtSvgTendency[key]?.[chamber];
+    const own = simState.districtSvgTendency[key]?.[chamber];
     if(tendencyHasAny(own)) return { values: own, source: 'district', region: null };
-    const rid = districtRegionMap[chamber]?.[key];
-    const region = rid != null ? (regions[chamber] || []).find(r => String(r.id) === String(rid)) : null;
-    const rt = region ? regionTendency[chamber]?.[region.id] : null;
+    const rid = simState.districtRegionMap[chamber]?.[key];
+    const region = rid != null ? (simState.regions[chamber] || []).find(r => String(r.id) === String(rid)) : null;
+    const rt = region ? simState.regionTendency[chamber]?.[region.id] : null;
     if(tendencyHasAny(rt)) return { values: rt, source: 'region', region };
     return { values: {}, source: null, region };
 }
 const districtTendencyValue = (key, chamber, partyId) => Number(districtTendencyFor(key, chamber).values[partyId]) || 0;
 // 지역구 하나의 무당층(%) — 지역구에 따로 정한 값이 있으면 그 값, 없으면 권역 성향을 쓸 때 권역 값
 function districtUndecidedFor(key, chamber) {
-    const own = districtUndecided[key]?.[chamber];
+    const own = simState.districtUndecided[key]?.[chamber];
     if(own != null && own !== '') return Math.max(0, Number(own) || 0);
     const eff = districtTendencyFor(key, chamber);
-    if(eff.source === 'region' && eff.region) return Math.max(0, Number(regionUndecided[chamber]?.[eff.region.id]) || 0);
+    if(eff.source === 'region' && eff.region) return Math.max(0, Number(simState.regionUndecided[chamber]?.[eff.region.id]) || 0);
     return 0;
 }
 function districtSetUndecided(key, chamber, value) {
     const v = Math.max(0, Math.min(100, parseFloat(value) || 0));
-    districtUndecided[key] = districtUndecided[key] || {};
-    districtUndecided[key][chamber] = v;
-    if(tendencySvgSyncAll) chamberList().forEach(c => { districtUndecided[key][c] = v; });
+    simState.districtUndecided[key] = simState.districtUndecided[key] || {};
+    simState.districtUndecided[key][chamber] = v;
+    if(viewState.tendencySvgSyncAll) chamberList().forEach(c => { simState.districtUndecided[key][c] = v; });
 }
 function regionSetUndecided(chamber, regionId, value) {
-    regionUndecided[chamber] = regionUndecided[chamber] || {};
-    regionUndecided[chamber][regionId] = Math.max(0, Math.min(100, parseFloat(value) || 0));
+    simState.regionUndecided[chamber] = simState.regionUndecided[chamber] || {};
+    simState.regionUndecided[chamber][regionId] = Math.max(0, Math.min(100, parseFloat(value) || 0));
 }
 // 무당층 S를 정당들(ids)에 나눠 scores에 더한다 — 여론 › 지지율의 무당파와 같은 식:
 //   r = 0~1 난수 · 무작위 몫 S·r는 정당마다 난수 u로, 지지 몫 S·(1−r)는 성향 × 친화도(0.5~1.5 난수) 비율로
@@ -540,35 +540,35 @@ function districtSpreadUndecided(scores, ids, S) {
 }
 function regionSetTendency(chamber, regionId, partyId, value) {
     const v = Math.max(0, Math.min(100, parseFloat(value) || 0));
-    regionTendency[chamber] = regionTendency[chamber] || {};
-    regionTendency[chamber][regionId] = regionTendency[chamber][regionId] || {};
-    regionTendency[chamber][regionId][partyId] = v;
+    simState.regionTendency[chamber] = simState.regionTendency[chamber] || {};
+    simState.regionTendency[chamber][regionId] = simState.regionTendency[chamber][regionId] || {};
+    simState.regionTendency[chamber][regionId][partyId] = v;
 }
 // 권역에 속한 지역구들의 따로 정한 성향을 지워, 모두 권역 성향을 따르게 한다
 function regionClearDistrictTendencies(chamber, regionId) {
-    const keys = Object.keys(districtRegionMap[chamber] || {}).filter(k => String(districtRegionMap[chamber][k]) === String(regionId) && tendencyHasAny(districtSvgTendency[k]?.[chamber]));
+    const keys = Object.keys(simState.districtRegionMap[chamber] || {}).filter(k => String(simState.districtRegionMap[chamber][k]) === String(regionId) && tendencyHasAny(simState.districtSvgTendency[k]?.[chamber]));
     if(!keys.length) return;
     showCustomConfirm(i18n('sim.district.14', { keys: keys.length }), () => {
-        keys.forEach(k => { if(districtSvgTendency[k]) districtSvgTendency[k][chamber] = {}; });
+        keys.forEach(k => { if(simState.districtSvgTendency[k]) simState.districtSvgTendency[k][chamber] = {}; });
         tendencyRenderMaps();
     });
 }
 
 function districtSvgSetTendency(key, chamber, partyId, value) {
     const v = Math.max(0, Math.min(100, parseFloat(value)||0));
-    districtSvgTendency[key] = districtSvgTendency[key] || { house:{}, senate:{}, third:{} };
-    districtSvgTendency[key][chamber] = districtSvgTendency[key][chamber] || {};
-    districtSvgTendency[key][chamber][partyId] = v;
-    if(tendencySvgSyncAll) tendencySvgPropagateValue(key, chamber, partyId, v);
+    simState.districtSvgTendency[key] = simState.districtSvgTendency[key] || { house:{}, senate:{}, third:{} };
+    simState.districtSvgTendency[key][chamber] = simState.districtSvgTendency[key][chamber] || {};
+    simState.districtSvgTendency[key][chamber][partyId] = v;
+    if(viewState.tendencySvgSyncAll) tendencySvgPropagateValue(key, chamber, partyId, v);
 }
 
 // "전체에 반영" 체크박스 — 켜는 순간 현재 선택된 지역구의 현재 원 값을 다른 모든 원에 즉시 동기화
 function onTendencySvgSyncAllChange(checked) {
-    tendencySvgSyncAll = checked;
-    if(checked && selectedDistrictKey) {
-        const key = selectedDistrictKey;
-        const store = districtSvgTendency[key]?.[tendencySvgChamber] || {};
-        Object.keys(store).forEach(partyId => tendencySvgPropagateValue(key, tendencySvgChamber, partyId, store[partyId]));
+    viewState.tendencySvgSyncAll = checked;
+    if(checked && viewState.selectedDistrictKey) {
+        const key = viewState.selectedDistrictKey;
+        const store = simState.districtSvgTendency[key]?.[viewState.tendencySvgChamber] || {};
+        Object.keys(store).forEach(partyId => tendencySvgPropagateValue(key, viewState.tendencySvgChamber, partyId, store[partyId]));
         tendencyRenderMaps();
     }
 }
@@ -576,23 +576,23 @@ function onTendencySvgSyncAllChange(checked) {
 // 지도에 잘못 섞여 들어온 도형(예: 배경/틀 사각형)을 통째로 제거 — 지도 자체에서 삭제되며 복구 불가
 function districtSvgRemoveShape(key) {
     const owner = districtKeyOwner(key);
-    const map = owner === 'house' ? districtSvgMap : districtSvgMaps[owner];
+    const map = owner === 'house' ? simState.districtSvgMap : simState.districtSvgMaps[owner];
     if(!map) return;
-    showCustomConfirm(i18n('sim.district.15', { key: districtNames.house[key] || key }), () => {
+    showCustomConfirm(i18n('sim.district.15', { key: simState.districtNames.house[key] || key }), () => {
         map.shapes = map.shapes.filter(s => s.key !== key);
-        delete districtSeatCounts[key];
-        delete districtSvgTendency[key];
-        delete districtUndecided[key];
-        delete districtAbbr[key];
+        delete simState.districtSeatCounts[key];
+        delete simState.districtSvgTendency[key];
+        delete simState.districtUndecided[key];
+        delete simState.districtAbbr[key];
         ['house','senate','third'].forEach(ch => {
-            delete districtGrid[ch][key];
-            delete districtNames[ch][key];
-            delete districtPopulation[ch][key];
+            delete simState.districtGrid[ch][key];
+            delete simState.districtNames[ch][key];
+            delete simState.districtPopulation[ch][key];
             districtDeleteMembers(ch, key);
-            if(districtSeatResults[ch]) delete districtSeatResults[ch][key];
+            if(simState.districtSeatResults[ch]) delete simState.districtSeatResults[ch][key];
             districtOrderSync(ch);
         });
-        if(selectedDistrictKey === key) selectedDistrictKey = null;
+        if(viewState.selectedDistrictKey === key) viewState.selectedDistrictKey = null;
         document.getElementById('districtNamePanel').style.display = 'none';
         districtUpdateModeUI();
         districtRenderMap();
@@ -603,26 +603,26 @@ function districtSvgRemoveShape(key) {
 
 // SVG 지역구의 이름은 세 원이 공유하므로 house/senate/third 이름 저장소에 동시 반영
 function districtSvgSetName(name) {
-    if(!selectedDistrictKey) return;
-    const key = selectedDistrictKey;
+    if(!viewState.selectedDistrictKey) return;
+    const key = viewState.selectedDistrictKey;
     ['house','senate','third'].forEach(ch => {
-        if(name.trim()) districtNames[ch][key] = name.trim();
-        else delete districtNames[ch][key];
+        if(name.trim()) simState.districtNames[ch][key] = name.trim();
+        else delete simState.districtNames[ch][key];
     });
     renderDistrictListPanel();
 }
 
 // 지역구 약칭 — 설정하면 지도에서 그 지역구 도형 가운데에 표시됨 (이름과 마찬가지로 원 구분 없이 공유)
 function districtSvgSetAbbr(abbr) {
-    if(!selectedDistrictKey) return;
-    const key = selectedDistrictKey;
-    if(abbr.trim()) districtAbbr[key] = abbr.trim();
-    else delete districtAbbr[key];
+    if(!viewState.selectedDistrictKey) return;
+    const key = viewState.selectedDistrictKey;
+    if(abbr.trim()) simState.districtAbbr[key] = abbr.trim();
+    else delete simState.districtAbbr[key];
     districtRenderMap();
 }
 
 function districtSetMode(mode) {
-    districtMode = mode;
+    viewState.districtMode = mode;
     const addBtn = document.getElementById('districtModeAdd');
     const remBtn = document.getElementById('districtModeRemove');
     const nameBtn = document.getElementById('districtModeName');
@@ -652,7 +652,7 @@ function districtSetMode(mode) {
     }
     const namePanel = document.getElementById('districtNamePanel');
     if(namePanel) {
-        if(mode !== 'name') { namePanel.style.display = 'none'; selectedDistrictKey = null; }
+        if(mode !== 'name') { namePanel.style.display = 'none'; viewState.selectedDistrictKey = null; }
     }
     const cvs = document.getElementById('districtCanvas');
     if(cvs) cvs.style.cursor = mode==='none' ? 'grab' : (mode==='remove' ? 'cell' : mode==='name' ? 'pointer' : 'crosshair');
@@ -661,18 +661,18 @@ function districtSetMode(mode) {
 
 function districtRenderNamePanel() {
     const panel = document.getElementById('districtNamePanel');
-    if(!panel || !selectedDistrictKey) { if(panel) panel.style.display = 'none'; return; }
+    if(!panel || !viewState.selectedDistrictKey) { if(panel) panel.style.display = 'none'; return; }
     panel.style.display = '';
-    const key = selectedDistrictKey;
+    const key = viewState.selectedDistrictKey;
 
-    if(districtMapMode !== 'svg') {
+    if(simState.districtMapMode !== 'svg') {
         // 구 지역구(육각형): 이름만 입력
         panel.innerHTML = `
                     <div style="color:#888;font-size:0.78rem;margin-bottom:5px;">${escapeHtmlText(i18n('sim.district.16'))} <span style="color:#666;">(${key})</span></div>
-                    <input type="text" placeholder="${escapeHtmlText(i18n('sim.district.17'))}" value="${districtNames[districtChamber][key]||''}"
+                    <input type="text" placeholder="${escapeHtmlText(i18n('sim.district.17'))}" value="${simState.districtNames[viewState.districtChamber][key]||''}"
                         style="width:100%;box-sizing:border-box;background:#000;border:1px solid #665500;color:var(--tno-gold);font-family:inherit;font-size:0.9rem;padding:6px;"
                         oninput="districtSetName(this.value)">
-                    ${districtPopulationInputHtml(districtChamber, key, 'margin-top:6px;')}
+                    ${districtPopulationInputHtml(viewState.districtChamber, key, 'margin-top:6px;')}
                 `;
         return;
     }
@@ -685,15 +685,15 @@ function districtRenderNamePanel() {
         senate: document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6'),
         third:  document.getElementById('thirdNameInput')?.value  || i18n('sim.contentSettings.7'),
     };
-    const seats = districtSeatCounts[key] || { house:0, senate:0, third:0 };
+    const seats = simState.districtSeatCounts[key] || { house:0, senate:0, third:0 };
     const activeChambers = chambers.filter(ch => (seats[ch]||0) > 0);
 
     panel.innerHTML = `
                 <div style="color:#888;font-size:0.78rem;margin-bottom:5px;">${escapeHtmlText(i18n('sim.district.16'))} <span style="color:#666;">(${escapeHtmlText(districtShapeLabel(key))})</span></div>
-                <input type="text" placeholder="${escapeHtmlText(i18n('sim.district.17'))}" value="${districtNames.house[key]||''}"
+                <input type="text" placeholder="${escapeHtmlText(i18n('sim.district.17'))}" value="${simState.districtNames.house[key]||''}"
                     style="width:100%;box-sizing:border-box;background:#000;border:1px solid #665500;color:var(--tno-gold);font-family:inherit;font-size:0.9rem;padding:6px;margin-bottom:8px;"
                     oninput="districtSvgSetName(this.value)">
-                <input type="text" placeholder="${escapeHtmlText(i18n('sim.district.18'))}" value="${districtAbbr[key]||''}" maxlength="6"
+                <input type="text" placeholder="${escapeHtmlText(i18n('sim.district.18'))}" value="${simState.districtAbbr[key]||''}" maxlength="6"
                     style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-text);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;"
                     oninput="districtSvgSetAbbr(this.value)">
                 ${districtPopulationInputHtml('house', key, 'margin-bottom:8px;')}

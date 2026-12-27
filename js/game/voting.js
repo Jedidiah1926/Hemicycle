@@ -2,19 +2,19 @@
 // 좌석 · 당론으로 찍는 찬성 · 반대 · 기권은 "예정"(voteState)이다. 표결 버튼을 누르면 의원들이 무작위 타이밍으로
 // 한 명씩 투표하고(voteCast — 집계도 0부터 올라감), 다 끝나면 찬성 · 반대 · 기권 순으로 자리를 다시 모은 뒤
 // 결과를 확정한다(finalizeChamberVote). 버튼을 한 번 더 누르면 건너뛴다.
-const voteCast = { house: null, senate: null, third: null };      // 투표 중일 때만 Set(이미 투표한 좌석)
-const voteAnim = { house: null, senate: null, third: null };      // 진행 중인 연출 { skip }
-const voteSortView = { house: null, senate: null, third: null };  // 정렬된 결과 화면 { entries, t }
+viewState.voteCast = { house: null, senate: null, third: null };      // 투표 중일 때만 Set(이미 투표한 좌석)
+viewState.voteAnim = { house: null, senate: null, third: null };      // 진행 중인 연출 { skip }
+viewState.voteSortView = { house: null, senate: null, third: null };  // 정렬된 결과 화면 { entries, t }
 function voteCanvasId(ch) { return ch === 'senate' ? 'senateCanvas' : ch === 'third' ? 'thirdCanvas' : 'houseCanvas'; }
-function onVoteSubTab() { return currentMainTab === 'law' && currentSubTab.law === 'vote'; }
-function anyVoteAnimRunning() { return !!(voteAnim.house || voteAnim.senate || voteAnim.third); }
+function onVoteSubTab() { return viewState.currentMainTab === 'law' && viewState.currentSubTab.law === 'vote'; }
+function anyVoteAnimRunning() { return !!(viewState.voteAnim.house || viewState.voteAnim.senate || viewState.voteAnim.third); }
 // 좌석 하나의 표결 모습 — fill: 칠할 표결 색, ring: 안쪽 링 색(없으면 정당 색)
 // 예정 표는 예전처럼 표결 색 + 정당 색 링, 투표 연출 중 · 결과 화면은 정당과 상관없이 표결 색 + 조금 진한 같은 계열 링
 // 투표 중 아직 표를 안 던진 좌석은 공석과 같은 색(blank)
 const VOTE_BLANK_FILL = '#222', VOTE_BLANK_STROKE = '#333';
 function seatVoteLook(chamber, i, d) {
-    const planned = d && d.partyStatus === 'banned' ? 'none' : ((voteState[chamber] || {})[i] || 'none');
-    const cast = voteCast[chamber];
+    const planned = d && d.partyStatus === 'banned' ? 'none' : ((simState.voteState[chamber] || {})[i] || 'none');
+    const cast = viewState.voteCast[chamber];
     if(cast) return cast.has(i) ? { fill: getVoteColor(planned), ring: voteRingColor(planned) } : { fill: VOTE_BLANK_FILL, ring: null, blank: true };
     return { fill: getVoteColor(planned), ring: null };
 }
@@ -31,7 +31,7 @@ function applyVoteStyleLabels() {
     set('#partyBulkPanel .vote-panel-title', `<span class="tno-prompt">&gt; </span>${isNew ? i18n('sim.contentVote.19') : i18n('sim.vote.3')}`);
     const bh = document.getElementById('partyBulkHint');
     if(bh) bh.style.display = isNew ? '' : 'none';
-    try { setVoteMode(currentVoteMode); updateConfirmButtons(); updateVoteResults(); } catch(e) { /* 화면 준비 전 */ }
+    try { setVoteMode(viewState.currentVoteMode); updateConfirmButtons(); updateVoteResults(); } catch(e) { /* 화면 준비 전 */ }
 }
 document.addEventListener('DOMContentLoaded', applyVoteStyleLabels);
 HemiPlay.listen(id => { if(id === 'vote') applyVoteStyleLabels(); else if(id === 'count') syncElecSeatFillUI(); });
@@ -44,15 +44,15 @@ function voteRingColor(v) {
 function clearVoteSortView(chamber) {
     const chs = chamber ? [chamber] : ['house', 'senate', 'third'];
     let had = false;
-    chs.forEach(ch => { if(voteSortView[ch]) { voteSortView[ch] = null; had = true; } });
+    chs.forEach(ch => { if(viewState.voteSortView[ch]) { viewState.voteSortView[ch] = null; had = true; } });
     if(had) redrawAll();
 }
 // 투표를 마친 뒤: 찬성 → 반대 → 기권 → 불참 순으로 자리를 다시 모은다 (좌석은 왼쪽부터 각도순)
 function buildVoteSortEntries(chamber) {
-    const dots = dotCache[chamber] || [];
+    const dots = localState.dotCache[chamber] || [];
     const rank = { yea: 0, nay: 1, abs: 2, none: 3 };
     const list = dots.map((d, i) => {
-        const v = (isVacantSeat(d) || d.partyStatus === 'banned') ? 'none' : ((voteState[chamber] || {})[i] || 'none');
+        const v = (isVacantSeat(d) || d.partyStatus === 'banned') ? 'none' : ((simState.voteState[chamber] || {})[i] || 'none');
         return { from: i, vote: rank[v] != null ? v : 'none', color: d.color };
     });
     const sorted = list.slice().sort((a, b) => rank[a.vote] - rank[b.vote] || a.from - b.from);
@@ -60,8 +60,8 @@ function buildVoteSortEntries(chamber) {
     return list;
 }
 function drawVoteSortView(cvsId, chamber) {
-    const sv = voteSortView[chamber];
-    const dots = dotCache[chamber];
+    const sv = viewState.voteSortView[chamber];
+    const dots = localState.dotCache[chamber];
     const cvs = document.getElementById(cvsId);
     if(!sv || !dots?.length || !cvs) return;
     const dpr = renderDpr();
@@ -102,20 +102,21 @@ function animateFrames(ms, anim, onFrame) {
 
 // 표결 확정 버튼 — 투표 연출을 돌린 뒤 결과를 확정한다 (연출 중에 다시 누르면 건너뛰기)
 async function confirmChamberVote(chamber) {
-    if(voteAnim[chamber]) { voteAnim[chamber].skip = true; return; }
+    if(viewState.voteAnim[chamber]) { viewState.voteAnim[chamber].skip = true; return; }
     if(!voteStyleNew()) { finalizeChamberVote(chamber); return; } // 기존 방식: 바로 확정
     if(!chamberVotePrecheck(chamber)) return;
+    const targetBill = simState.bills.find(b=>b.id===simState.activeBillId);
     clearVoteSortView(chamber);
     const cvsId = voteCanvasId(chamber);
-    const dots = dotCache[chamber] || [];
+    const dots = localState.dotCache[chamber] || [];
     const voters = [];
     dots.forEach((d, i) => {
         if(isVacantSeat(d) || d.partyStatus === 'banned') return;
-        const v = voteState[chamber][i];
+        const v = simState.voteState[chamber][i];
         if(v === 'yea' || v === 'nay' || v === 'abs') voters.push(i);
     });
-    const anim = voteAnim[chamber] = { skip: false };
-    voteCast[chamber] = new Set();
+    const anim = viewState.voteAnim[chamber] = { skip: false };
+    viewState.voteCast[chamber] = new Set();
     updateConfirmButtons();
     try {
         // 1) 무작위 타이밍으로 한 명씩 투표 — 초반에 몰렸다가 끝으로 갈수록 드문드문
@@ -124,20 +125,21 @@ async function confirmChamberVote(chamber) {
         let k = 0;
         await animateFrames(total, anim, el => {
             let changed = false;
-            while(k < times.length && times[k].t <= el) { voteCast[chamber].add(times[k++].i); changed = true; }
+            while(k < times.length && times[k].t <= el) { viewState.voteCast[chamber].add(times[k++].i); changed = true; }
             if(changed || el >= total) { redrawChamber(cvsId, chamber); updateVoteResults(); }
         });
-        voteCast[chamber] = null;
+        viewState.voteCast[chamber] = null;
         if(!anim.skip) await voteWait(450);
         // 2) 찬성 · 반대 · 기권 순으로 자리 모으기
-        voteSortView[chamber] = { entries: buildVoteSortEntries(chamber), t: 0 };
-        await animateFrames(750, anim, el => { voteSortView[chamber].t = el / 750; redrawChamber(cvsId, chamber); });
+        viewState.voteSortView[chamber] = { entries: buildVoteSortEntries(chamber), t: 0 };
+        await animateFrames(750, anim, el => { viewState.voteSortView[chamber].t = el / 750; redrawChamber(cvsId, chamber); });
     } finally {
-        voteCast[chamber] = null;
-        voteAnim[chamber] = null;
+        viewState.voteCast[chamber] = null;
+        viewState.voteAnim[chamber] = null;
     }
     // 3) 결과 확정 — 모은 자리는 예정을 바꾸거나 법안을 바꿀 때까지 그대로
-    const bill = bills.find(b => b.id === activeBillId);
+    const bill = simState.bills.find(b => b.id === simState.activeBillId);
+    if(bill !== targetBill) { clearVoteSortView(chamber); updateConfirmButtons(); return; }
     finalizeChamberVote(chamber);
     const status = bill ? bill[chamber + 'Status'] : null;
     if(status !== 'pass' && status !== 'fail') clearVoteSortView(chamber);
@@ -146,8 +148,8 @@ async function confirmChamberVote(chamber) {
 
 // 표결을 시작할 수 있는지 (법안 선택 · 원 순서) — 안 되면 알림을 띄우고 false
 function chamberVotePrecheck(chamber) {
-    if(!activeBillId) { showCustomAlert(i18n('sim.core.70')); return false; }
-    const bill = bills.find(b=>b.id===activeBillId);
+    if(!simState.activeBillId) { showCustomAlert(i18n('sim.core.70')); return false; }
+    const bill = simState.bills.find(b=>b.id===simState.activeBillId);
     if(!bill) return false;
     const reason = HemiElection.legislation.blocked(bill, chamber, thrActiveChambers());
     if(!reason) return true;
@@ -164,14 +166,11 @@ function chamberVotePrecheck(chamber) {
 
 function finalizeChamberVote(chamber) {
     if(!chamberVotePrecheck(chamber)) return;
-    const bill = bills.find(b=>b.id===activeBillId);
+    const bill = simState.bills.find(b=>b.id===simState.activeBillId);
     const law = HemiElection.legislation;
-    const counts = law.chamberCount(dotCache[chamber], voteState[chamber]);
-    stampBillVoteDate(bill);
-    const { patch, history } = law.resolve(bill, chamber, thrActiveChambers(), counts, new Date().toISOString());
-    Object.assign(bill, patch);
-    if(!bill.voteHistory) bill.voteHistory = [];
-    bill.voteHistory.push(...history);
+    const counts = law.chamberCount(localState.dotCache[chamber], simState.voteState[chamber]);
+    gameSession.send({type:'vote.finish', id:bill.id, chamber, active:thrActiveChambers(),
+        counts, date:formatNationDate(), at:new Date().toISOString()});
 
     renderBillList();
     renderArchiveList();
@@ -179,7 +178,6 @@ function finalizeChamberVote(chamber) {
     updateVoteResults();
     updateConfirmButtons();
 
-    voteState[chamber] = {};
     redrawAll();
     renderBulkPartyList();
 }
@@ -188,7 +186,7 @@ function finalizeChamberVote(chamber) {
 function updateConfirmButtons() {
     const isBi = hasSenateChamber();
     const isTri = hasThirdChamber();
-    const bill = activeBillId ? bills.find(b=>b.id===activeBillId) : null;
+    const bill = simState.activeBillId ? simState.bills.find(b=>b.id===simState.activeBillId) : null;
     const hName = document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5');
     const sName = document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6');
     const tName = document.getElementById('thirdNameInput')?.value || i18n('sim.contentSettings.7');
@@ -239,14 +237,14 @@ function updateConfirmButtons() {
     }
     // 투표 연출 중: 버튼은 건너뛰기
     [['house', hBtn], ['senate', sBtn], ['third', tBtn]].forEach(([ch, btn]) => {
-        if(!btn || !voteAnim[ch]) return;
+        if(!btn || !viewState.voteAnim[ch]) return;
         btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
         btn.textContent = i18n('sim.vote.21');
     });
 }
 
 function setVoteMode(mode) {
-    currentVoteMode = mode;
+    viewState.currentVoteMode = mode;
     closeSeatInfoCard();
     const labels = voteStyleNew()
         ? { yea: i18n('sim.vote.22'), nay: i18n('sim.vote.23'), abs: i18n('sim.vote.24'), none: i18n('sim.vote.25'), info: i18n('sim.contentVote.14') }
@@ -260,7 +258,7 @@ function setVoteMode(mode) {
 function clearAllVotes() {
     if(anyVoteAnimRunning()) return;
     clearVoteSortView();
-    voteState = { house: {}, senate: {}, third: {} };
+    simState.voteState = { house: {}, senate: {}, third: {} };
     redrawAll();
     updateVoteResults();
     renderBulkPartyList();
@@ -296,7 +294,7 @@ function onBulkChamberAllChange(checked) {
 }
 
 // 표결은 정당의 번호(id)로 — 이름이 비었거나 같거나 따옴표가 들어 있어도 그 정당만 (이름으로 불러도 된다)
-function partyByRef(ref) { return parties.find(p => String(p.id) === String(ref)) || parties.find(p => p.name === ref) || null; }
+function partyByRef(ref) { return simState.parties.find(p => String(p.id) === String(ref)) || simState.parties.find(p => p.name === ref) || null; }
 function seatOfParty(d, party) { return !!party && (d.partyId != null ? String(d.partyId) === String(party.id) : d.partyName === party.name); }
 function isVacantSeat(d) { return HemiElection.legislation.vacant(d); }
 function applyPartyVote(ref, vote) {
@@ -308,10 +306,10 @@ function applyPartyVote(ref, vote) {
     if(!party || (vote !== 'none' && party.status==='banned')) return;
     const chambers = getBulkChambers();
     chambers.forEach(ch => {
-        dotCache[ch].forEach((d, i) => {
+        localState.dotCache[ch].forEach((d, i) => {
             if(seatOfParty(d, party)) {
-                if(vote === 'none') delete voteState[ch][i];
-                else voteState[ch][i] = vote;
+                if(vote === 'none') delete simState.voteState[ch][i];
+                else simState.voteState[ch][i] = vote;
             }
         });
     });
@@ -326,9 +324,9 @@ function getPartyDominantVote(ref) {
     const chambers = getBulkChambers();
     const counts = { yea: 0, nay: 0, abs: 0, none: 0 };
     chambers.forEach(ch => {
-        dotCache[ch].forEach((d, i) => {
+        localState.dotCache[ch].forEach((d, i) => {
             if(seatOfParty(d, party)) {
-                const v = voteState[ch][i] || 'none';
+                const v = simState.voteState[ch][i] || 'none';
                 counts[v]++;
             }
         });
@@ -363,7 +361,7 @@ function renderBulkPartyList() {
     const refCh = getBulkChamber();
     const seen = new Set();
     const partyOrder = [];
-    dotCache[refCh].forEach(d => {
+    localState.dotCache[refCh].forEach(d => {
         const key = d.partyId ?? d.partyName;
         if(!isVacantSeat(d) && !seen.has(key)) {
             seen.add(key);
@@ -378,7 +376,7 @@ function renderBulkPartyList() {
 
     container.innerHTML = '';
     partyOrder.forEach(d => {
-        const party = parties.find(p => seatOfParty(d, p));
+        const party = simState.parties.find(p => seatOfParty(d, p));
         if(!party) return;
         const hasFactions = party?.factions?.length > 0;
         const dominant = getPartyDominantVote(party.id);
@@ -443,7 +441,7 @@ function getFactionDominantVote(party, faction, chamber) {
     // 파벌에 할당된 dot 인덱스를 찾아야 하는데, 현재는 dot에 파벌 정보가 없으므로
     // 당 전체 dot 중 파벌 비율만큼을 파벌 몫으로 간주해서 표결 상태를 산출
     // 단순화: 파벌 전용 voteState 키를 별도로 관리
-    return voteState[chamber]?.[factionVoteKey(party, faction.id)] || voteState[chamber]?.[`__faction__${party.name}__${faction.id}`] || 'none'; // 뒤엣것은 예전 세이브의 이름 열쇠
+    return simState.voteState[chamber]?.[factionVoteKey(party, faction.id)] || simState.voteState[chamber]?.[`__faction__${party.name}__${faction.id}`] || 'none'; // 뒤엣것은 예전 세이브의 이름 열쇠
 }
 
 function factionVoteKey(party, factionId) { return `__faction__${party.id}__${factionId}`; }
@@ -457,11 +455,11 @@ function applyFactionVote(ref, factionId, vote) {
     const key = factionVoteKey(party, factionId);
     const chs = getBulkChambers();
     chs.forEach(ch => {
-        if(!voteState[ch]) voteState[ch] = {};
+        if(!simState.voteState[ch]) simState.voteState[ch] = {};
         // 파벌 메타 키 저장
-        delete voteState[ch][`__faction__${party.name}__${factionId}`];
-        if(vote === 'none') delete voteState[ch][key];
-        else voteState[ch][key] = vote;
+        delete simState.voteState[ch][`__faction__${party.name}__${factionId}`];
+        if(vote === 'none') delete simState.voteState[ch][key];
+        else simState.voteState[ch][key] = vote;
 
         // 실제 dot에 적용: 해당 당의 dot 중 파벌 의석 수만큼 앞에서부터 할당
         const faction = party.factions?.find(f => String(f.id) === String(factionId));
@@ -469,7 +467,7 @@ function applyFactionVote(ref, factionId, vote) {
 
         const seatKey = seatKeyFor(ch);
         // 이 당의 모든 dot 인덱스 수집
-        const dots = dotCache[ch] || [];
+        const dots = localState.dotCache[ch] || [];
         const partyDots = [];
         dots.forEach((d, i) => { if(seatOfParty(d, party)) partyDots.push(i); });
 
@@ -483,8 +481,8 @@ function applyFactionVote(ref, factionId, vote) {
         for(let i = offset; i < offset + fSeats; i++) {
             if(i >= partyDots.length) break;
             const dotIdx = partyDots[i];
-            if(vote === 'none') delete voteState[ch][dotIdx];
-            else voteState[ch][dotIdx] = vote;
+            if(vote === 'none') delete simState.voteState[ch][dotIdx];
+            else simState.voteState[ch][dotIdx] = vote;
         }
     });
     simulate();
@@ -504,7 +502,7 @@ function handleCanvasClick(e, chamber) {
     const mx = (e.clientX - rect.left) * scaleX;
     const my = (e.clientY - rect.top) * scaleY;
 
-    const dots = dotCache[chamber];
+    const dots = localState.dotCache[chamber];
     let hit = -1;
     let minDist = Infinity;
     dots.forEach((d, i) => {
@@ -514,8 +512,8 @@ function handleCanvasClick(e, chamber) {
 
     if(hit === -1) return;
 
-    const onVoteTab = currentMainTab === 'law' && currentSubTab.law === 'vote';
-    if(!onVoteTab || currentVoteMode === 'info') {
+    const onVoteTab = viewState.currentMainTab === 'law' && viewState.currentSubTab.law === 'vote';
+    if(!onVoteTab || viewState.currentVoteMode === 'info') {
         showSeatInfoCard(chamber, hit, e.clientX, e.clientY);
         return;
     }
@@ -526,19 +524,19 @@ function handleCanvasClick(e, chamber) {
         return;
     }
 
-    if(currentVoteMode !== 'none' && isParliamentSuspended()) return;
-    if(voteAnim[chamber]) return; // 투표 중에는 예정을 바꿀 수 없음
+    if(viewState.currentVoteMode !== 'none' && isParliamentSuspended()) return;
+    if(viewState.voteAnim[chamber]) return; // 투표 중에는 예정을 바꿀 수 없음
     clearVoteSortView();
 
-    const prev = voteState[chamber][hit] || 'none';
-    if(currentVoteMode === 'none') {
+    const prev = simState.voteState[chamber][hit] || 'none';
+    if(viewState.currentVoteMode === 'none') {
         // 초기화 모드: 해당 원만 리셋
-        delete voteState[chamber][hit];
-    } else if(currentVoteMode === prev) {
+        delete simState.voteState[chamber][hit];
+    } else if(viewState.currentVoteMode === prev) {
         // 같은 모드 다시 클릭 → 초기화
-        delete voteState[chamber][hit];
+        delete simState.voteState[chamber][hit];
     } else {
-        voteState[chamber][hit] = currentVoteMode;
+        simState.voteState[chamber][hit] = viewState.currentVoteMode;
     }
 
     redrawAll();

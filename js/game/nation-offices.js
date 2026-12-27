@@ -1,7 +1,7 @@
 const IND_IDEOLOGY_ID = 9999;
 
 // ── 국가명·국기 (v1.4.8) ──────────────
-let nationFlag = ''; // dataURL
+simState.nationFlag = ''; // dataURL
 
 function updateNationIdBar() {
     const name = document.getElementById('nationNameInput')?.value?.trim() || '';
@@ -9,9 +9,9 @@ function updateNationIdBar() {
     if(nameEl) nameEl.textContent = name || i18n('sim.main.31');
     const banner = document.getElementById('nationFlagBanner');
     const bannerImg = document.getElementById('nationFlagBannerImg');
-    if(nationFlag) {
+    if(simState.nationFlag) {
         // 국기가 있으면 좌측 탭 폭에 맞춘 큰 배너로 표시
-        if(bannerImg) bannerImg.src = nationFlag;
+        if(bannerImg) bannerImg.src = simState.nationFlag;
         if(banner) banner.style.display = '';
     } else if(banner) {
         banner.style.display = 'none';
@@ -22,11 +22,11 @@ function renderNationConfig() {
     const img = document.getElementById('nationFlagImg');
     const ph  = document.getElementById('nationFlagPh');
     if(img && ph) {
-        if(nationFlag) { img.src = nationFlag; img.style.display = ''; ph.style.display = 'none'; }
+        if(simState.nationFlag) { img.src = simState.nationFlag; img.style.display = ''; ph.style.display = 'none'; }
         else { img.style.display = 'none'; ph.style.display = ''; }
     }
     const removeBtn = document.getElementById('nationFlagRemoveBtn');
-    if(removeBtn) removeBtn.style.display = nationFlag ? '' : 'none';
+    if(removeBtn) removeBtn.style.display = simState.nationFlag ? '' : 'none';
     updateNationIdBar();
     updateDispInfoBar();
 }
@@ -34,12 +34,12 @@ function renderNationConfig() {
 function uploadNationFlag(input) {
     const file = input.files?.[0]; if(!file) return;
     const reader = new FileReader();
-    reader.onload = e => { nationFlag = e.target.result; renderNationConfig(); };
+    reader.onload = e => { simState.nationFlag = e.target.result; renderNationConfig(); };
     reader.readAsDataURL(file);
 }
 
 function removeNationFlag() {
-    nationFlag = '';
+    simState.nationFlag = '';
     renderNationConfig();
 }
 
@@ -47,52 +47,52 @@ function removeNationFlag() {
 // 날짜는 연호(선택) + 연 · 월 · 일, 회기는 대수 · 이름 · 회기 번호 · 종류 하나로만 (예전의 글자 직접 입력 · 단순형은 1.5.7에서 삭제 — 불러올 때 변환)
 const nationDateMode = 'progressive';
 const nationSessionMode = 'individual';
-let nationSessionType = 'regular';   // 'regular'(정기회) | 'extraordinary'(임시회) — 개별형에서만 사용
-let nationNextSessionType = 'regular'; // 다음 회기의 종류 — 날짜 줄의 토글로 고르고, "다음 회기"를 누를 때 적용 (지금 회기 종류는 국가 › 날짜에서만 바꿈)
+simState.nationSessionType = 'regular';   // 'regular'(정기회) | 'extraordinary'(임시회) — 개별형에서만 사용
+simState.nationNextSessionType = 'regular'; // 다음 회기의 종류 — 날짜 줄의 토글로 고르고, "다음 회기"를 누를 때 적용 (지금 회기 종류는 국가 › 날짜에서만 바꿈)
 
 // ── 내각 > 설정: 정부 형태 (v1.5.P) ──────────────
-let govType = 'parliamentary'; // 'presidential'(대통령제) | 'semi'(이원집정부제) | 'parliamentary'(의원내각제) | 'collective'(집단지도체제)
-let president = { name: '', photo: '', partyId: null, linkedSeat: null }; // 대통령(+대선 == 행정부 선거)
-let pm = { name: '', photo: '', partyId: null, linkedSeat: null };         // 총리/국무총리
-let deputyPms = []; // 부총리 — 여러 명 추가 가능(기본 0명) { id, name, position, photo, partyId, linkedSeat }
-let cabinetMembers = []; // 국무위원/내각 구성원(집단지도체제에서는 "장관") { id, name, position, photo, partyId, linkedSeat }
-let collectiveChair = { name: '', photo: '', partyId: null, linkedSeat: null }; // 집단지도체제: 의장
+simState.govType = 'parliamentary'; // 'presidential'(대통령제) | 'semi'(이원집정부제) | 'parliamentary'(의원내각제) | 'collective'(집단지도체제)
+simState.president = { name: '', photo: '', partyId: null, linkedSeat: null }; // 대통령(+대선 == 행정부 선거)
+simState.pm = { name: '', photo: '', partyId: null, linkedSeat: null };         // 총리/국무총리
+simState.deputyPms = []; // 부총리 — 여러 명 추가 가능(기본 0명) { id, name, position, photo, partyId, linkedSeat }
+simState.cabinetMembers = []; // 국무위원/내각 구성원(집단지도체제에서는 "장관") { id, name, position, photo, partyId, linkedSeat }
+simState.collectiveChair = { name: '', photo: '', partyId: null, linkedSeat: null }; // 집단지도체제: 의장
 // 이원집정부제 + 양원제 전용: 의회 해산권을 원별로 나눠 대통령=상원 해산, 총리=하원 해산으로 지정 가능
 // (기본은 꺼짐 — 켜면 기존 단일 "의회 해산" 권한 주체 설정 대신 이 두 개별 권한을 사용)
-let splitDissolutionHolders = false;
+simState.splitDissolutionHolders = false;
 // 건설적 불신임제(독일·이스라엘식): 켜면 내각 불신임안에 후임 총리를 함께 지명해야 하고,
 // 가결되면 공석 없이 그 후임이 바로 총리가 된다 (끄면 기존처럼 가결 시 총리 공석)
-let constructiveNoConfidence = false;
+simState.constructiveNoConfidence = false;
 
 // ── 총리 선출 과정 ──────────────
-let pmDirectElectionEnabled = false; // 총리직선제 체크박스 — 켜면 국가>선거>총선에서 "총리 선거" 실행 가능
+simState.pmDirectElectionEnabled = false; // 총리직선제 체크박스 — 켜면 국가>선거>총선에서 "총리 선거" 실행 가능
 // 다수당 방식(pmSelectionMethod()==='majority')일 때, 기본은 매번 현재 다수당 대표를 실시간으로
 // 따라가지만(소수정부 불신임안이 의미 있으려면 의석 변동만으로 총리가 바뀌면 안 되므로), "고정"하면
 // 그 시점의 총리 정보를 그대로 유지하고 의석 변동에 더 이상 반응하지 않음 — 내각 불신임이 가결되면 자동 해제됨
-let pmMajorityLocked = false;
-let pmNominee = { name: '', photo: '', partyId: null, linkedSeat: null }; // 대통령 임명제: 심의 상정 전 후보
-let pmNomineeBillId = null; // 현재 의회 심의 중인 임명동의안 bill id (있으면 심의 진행 중)
+simState.pmMajorityLocked = false;
+simState.pmNominee = { name: '', photo: '', partyId: null, linkedSeat: null }; // 대통령 임명제: 심의 상정 전 후보
+simState.pmNomineeBillId = null; // 현재 의회 심의 중인 임명동의안 bill id (있으면 심의 진행 중)
 
 // 국무위원/장관 카드에 기본 표시할 라벨 — 집단지도체제에서는 "장관", 그 외에는 "국무위원"
-function cabinetMemberRoleLabel() { return govType === 'collective' ? i18n('sim.core.1') : i18n('sim.contentSystem.15'); }
+function cabinetMemberRoleLabel() { return simState.govType === 'collective' ? i18n('sim.core.1') : i18n('sim.contentSystem.15'); }
 
 // 대통령제에서는 관례상 총리를 "국무총리"라 부르므로, 정부 형태에 따라 탭/라벨 표기를 바꾼다
-function pmRoleLabel() { return govType === 'presidential' ? i18n('sim.core.2') : i18n('sim.mainContentCabinet.3'); }
+function pmRoleLabel() { return simState.govType === 'presidential' ? i18n('sim.core.2') : i18n('sim.mainContentCabinet.3'); }
 
 // 입헌군주제에서는 "대통령" 자리가 상징적 국가원수인 "국왕"으로 바뀐다 (실권은 총리에게 있음)
-function presidentRoleLabel() { return govType === 'monarchy' ? i18n('sim.core.3') : i18n('sim.mainContentCabinet.2'); }
+function presidentRoleLabel() { return simState.govType === 'monarchy' ? i18n('sim.core.3') : i18n('sim.mainContentCabinet.2'); }
 
 // 내각 디스플레이의 직책 이름(대통령/총리·국무총리/부총리/의장/장관·국무위원)을 사용자가 직접 바꿀 수 있게 함 —
 // 비워두면(기본값) 정부 형태에 따른 자동 라벨(pmRoleLabel/cabinetMemberRoleLabel)을 그대로 사용
-let cabinetRoleLabels = { president: '', pm: '', deputyPm: '', chair: '', cabinetMember: '', cabinet: '' };
+simState.cabinetRoleLabels = { president: '', pm: '', deputyPm: '', chair: '', cabinetMember: '', cabinet: '' };
 function cabinetRoleLabelDefault(key) {
     return { president: presidentRoleLabel(), pm: pmRoleLabel(), deputyPm: i18n('sim.contentSystem.11'), chair: i18n('sim.contentSystem.13'), cabinetMember: cabinetMemberRoleLabel(), cabinet: i18n('sim.contentSystem.9') }[key];
 }
 function effRoleLabel(key) {
-    return cabinetRoleLabels[key] || cabinetRoleLabelDefault(key);
+    return simState.cabinetRoleLabels[key] || cabinetRoleLabelDefault(key);
 }
 function updateCabinetRoleLabel(key, val) {
-    cabinetRoleLabels[key] = val;
+    simState.cabinetRoleLabels[key] = val;
     updatePmRoleLabels();
     updatePresidentRoleLabels();
     updateHolderButtonLabels();
@@ -116,7 +116,7 @@ function renderCabinetRoleLabelInputs() {
         const input = document.getElementById('roleLabel'+key.charAt(0).toUpperCase()+key.slice(1)+'Input');
         if(!input) return;
         input.placeholder = cabinetRoleLabelDefault(key);
-        if(document.activeElement !== input) input.value = cabinetRoleLabels[key] || '';
+        if(document.activeElement !== input) input.value = simState.cabinetRoleLabels[key] || '';
     });
 }
 
@@ -130,24 +130,24 @@ function partySelectOptionsHtml(selectedId) {
 }
 function partyDotColor(partyId) {
     if(partyId === null || partyId === undefined || partyId === '') return '#666';
-    const p = parties.find(x => x.id === partyId);
+    const p = simState.parties.find(x => x.id === partyId);
     return p ? p.color : '#666';
 }
 
 // ── 집권 정당 강조 색 — 비어 있으면 기본 금색(#ffd700 / 테마의 금색) ──
-let govHighlightColor = '';
+simState.govHighlightColor = '';
 function normalizeHexColor(v) {
     let t = String(v || '').trim().replace(/^#?/, '#');
     if(/^#[0-9a-f]{3}$/i.test(t)) t = '#' + t.slice(1).split('').map(c => c + c).join('');
     return /^#[0-9a-f]{6}$/i.test(t) ? t.toUpperCase() : '';
 }
-function govHl(fallback) { return govHighlightColor || fallback; }
+function govHl(fallback) { return simState.govHighlightColor || fallback; }
 // 네온식 빛번짐(글로우) 켜기/끄기 — 끄면 테두리 선만 남는다
-let govHighlightGlow = true;
+simState.govHighlightGlow = true;
 function govHlGlow(fallback) {
-    if(!govHighlightGlow) return 'rgba(0, 0, 0, 0)';
-    if(!govHighlightColor) return fallback;
-    const n = parseInt(govHighlightColor.slice(1), 16);
+    if(!simState.govHighlightGlow) return 'rgba(0, 0, 0, 0)';
+    if(!simState.govHighlightColor) return fallback;
+    const n = parseInt(simState.govHighlightColor.slice(1), 16);
     return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, 0.8)`;
 }
 
@@ -161,23 +161,23 @@ function chamberDisplayName(ch) {
 function resolveLinkedSeat(link) {
     if(!link) return null;
     if(link.type === 'district') {
-        const m = districtMembers[link.chamber]?.[link.key];
+        const m = simState.districtMembers[link.chamber]?.[link.key];
         if(!m || m.vacant) return null;
-        const party = parties.find(p => p.id === m.partyId);
+        const party = simState.parties.find(p => p.id === m.partyId);
         if(party?.ideologyId === IND_IDEOLOGY_ID) {
-            const ind = independents.find(x => x.chamber === link.chamber && x.districtKey === link.key);
+            const ind = simState.independents.find(x => x.chamber === link.chamber && x.districtKey === link.key);
             return { name: ind?.name || '', photo: ind?.photo || '', partyId: m.partyId };
         }
         return { name: m.name || '', photo: m.photo || '', partyId: m.partyId };
     }
     if(link.type === 'independent') {
-        const ind = independents.find(x => x.id === link.memberId);
+        const ind = simState.independents.find(x => x.id === link.memberId);
         if(!ind) return null;
-        const indParty = parties.find(p => p.ideologyId === IND_IDEOLOGY_ID);
+        const indParty = simState.parties.find(p => p.ideologyId === IND_IDEOLOGY_ID);
         return { name: ind.name || '', photo: ind.photo || '', partyId: indParty ? indParty.id : null };
     }
     if(link.type === 'list') {
-        const m = listMembers[link.chamber]?.[link.partyId]?.find(x => x.id === link.memberId);
+        const m = simState.listMembers[link.chamber]?.[link.partyId]?.find(x => x.id === link.memberId);
         if(!m || m.vacant) return null;
         return { name: m.name || '', photo: m.photo || '', partyId: link.partyId };
     }
@@ -191,12 +191,12 @@ function writeLinkedSeat(link, key, val) {
     if(!link || (key !== 'name' && key !== 'photo')) return false;
     let target = null;
     if(link.type === 'district') {
-        const m = districtMembers[link.chamber]?.[link.key];
+        const m = simState.districtMembers[link.chamber]?.[link.key];
         if(!m) return false;
-        const party = parties.find(p => p.id === m.partyId);
-        target = party?.ideologyId === IND_IDEOLOGY_ID ? independents.find(x => x.chamber === link.chamber && x.districtKey === link.key) : m;
-    } else if(link.type === 'independent') target = independents.find(x => x.id === link.memberId);
-    else if(link.type === 'list') target = listMembers[link.chamber]?.[link.partyId]?.find(x => x.id === link.memberId);
+        const party = simState.parties.find(p => p.id === m.partyId);
+        target = party?.ideologyId === IND_IDEOLOGY_ID ? simState.independents.find(x => x.chamber === link.chamber && x.districtKey === link.key) : m;
+    } else if(link.type === 'independent') target = simState.independents.find(x => x.id === link.memberId);
+    else if(link.type === 'list') target = simState.listMembers[link.chamber]?.[link.partyId]?.find(x => x.id === link.memberId);
     if(!target) return false;
     target[key] = val;
     try { if(typeof renderMembersList === 'function') renderMembersList(); } catch(e) { /* 의원 목록 없음 */ }
@@ -228,13 +228,13 @@ function seatLinkFromSeat(ch, i) {
 // 지금 정부 형태에서 있는 내각 자리 — { id, label, post }
 function cabinetPostList() {
     const out = [];
-    if(govType === 'collective') out.push({ id: 'chair', label: effRoleLabel('chair'), post: collectiveChair });
+    if(simState.govType === 'collective') out.push({ id: 'chair', label: effRoleLabel('chair'), post: simState.collectiveChair });
     else {
-        out.push({ id: 'president', label: effRoleLabel('president'), post: president });
-        out.push({ id: 'pm', label: effRoleLabel('pm'), post: pm });
-        deputyPms.forEach((d, i) => out.push({ id: 'dpm:' + d.id, label: d.position || (deputyPms.length > 1 ? `${effRoleLabel('deputyPm')}${i+1}` : effRoleLabel('deputyPm')), post: d }));
+        out.push({ id: 'president', label: effRoleLabel('president'), post: simState.president });
+        out.push({ id: 'pm', label: effRoleLabel('pm'), post: simState.pm });
+        simState.deputyPms.forEach((d, i) => out.push({ id: 'dpm:' + d.id, label: d.position || (simState.deputyPms.length > 1 ? `${effRoleLabel('deputyPm')}${i+1}` : effRoleLabel('deputyPm')), post: d }));
     }
-    cabinetMembers.forEach((m, i) => out.push({ id: 'cm:' + m.id, label: m.position || `${effRoleLabel('cabinetMember')}${i+1}`, post: m }));
+    simState.cabinetMembers.forEach((m, i) => out.push({ id: 'cm:' + m.id, label: m.position || `${effRoleLabel('cabinetMember')}${i+1}`, post: m }));
     return out;
 }
 const postHolderName = post => { const r = post.linkedSeat ? resolveLinkedSeat(post.linkedSeat) : null; return r ? r.name : post.name; };
@@ -255,8 +255,8 @@ function appointSeatToPost(ch, i, postId) { appointLinkToPost(seatLinkFromSeat(c
 function appointLinkToPost(link, postId) {
     if(!link || !postId) return;
     let post = null;
-    if(postId === 'dpm:new') { addDeputyPm(); post = deputyPms[deputyPms.length - 1]; }
-    else if(postId === 'cm:new') { addCabinetMember(); post = cabinetMembers[cabinetMembers.length - 1]; }
+    if(postId === 'dpm:new') { addDeputyPm(); post = simState.deputyPms[simState.deputyPms.length - 1]; }
+    else if(postId === 'cm:new') { addCabinetMember(); post = simState.cabinetMembers[simState.cabinetMembers.length - 1]; }
     else post = cabinetPostList().find(x => x.id === postId)?.post;
     if(!post) return;
     post.linkedSeat = link;
@@ -264,7 +264,7 @@ function appointLinkToPost(link, postId) {
     const label = cabinetPostList().find(x => x.post === post)?.label || '';
     const r = resolveLinkedSeat(link);
     if(typeof showKbdToast === 'function') showKbdToast(`${r?.name || i18n('sim.core.5')} → ${label}`);
-    if(seatInfoCardTarget) { const t = seatInfoCardTarget; seatInfoCardTarget = null; showSeatInfoCard(t.chamber, t.hit, lastSeatCardPos.x, lastSeatCardPos.y); }
+    if(viewState.seatInfoCardTarget) { const t = viewState.seatInfoCardTarget; viewState.seatInfoCardTarget = null; showSeatInfoCard(t.chamber, t.hit, viewState.lastSeatCardPos.x, viewState.lastSeatCardPos.y); }
 }
 function unlinkPostFromSeat(postId) {
     const post = cabinetPostList().find(x => x.id === postId)?.post;
@@ -274,38 +274,38 @@ function unlinkPostFromSeat(postId) {
     if(r) { post.name = r.name; post.photo = r.photo; post.partyId = r.partyId; }
     post.linkedSeat = null;
     rerenderCabinetEditors();
-    if(seatInfoCardTarget) { const t = seatInfoCardTarget; seatInfoCardTarget = null; showSeatInfoCard(t.chamber, t.hit, lastSeatCardPos.x, lastSeatCardPos.y); }
+    if(viewState.seatInfoCardTarget) { const t = viewState.seatInfoCardTarget; viewState.seatInfoCardTarget = null; showSeatInfoCard(t.chamber, t.hit, viewState.lastSeatCardPos.x, viewState.lastSeatCardPos.y); }
 }
-let lastSeatCardPos = { x: 0, y: 0 };
+viewState.lastSeatCardPos = { x: 0, y: 0 };
 
 // 대통령/총리/국무위원 카드에 넣을 "의원에서 불러오기" 드롭다운의 옵션 목록 —
 // 원별 지역구 당선자 → 비례 의원 → 비례·무소속 순으로 나열.
 // filterPartyId를 지정하면 그 정당(무소속 항목이면 무소속 의원) 소속 의원만 보여준다 —
 // 대선/총리선거 후보 설정처럼 특정 정당의 후보 슬롯에 다른 정당 의원이 섞여 나오면 안 되는 곳에서 사용.
 function memberPickerOptionsHtml(filterPartyId) {
-    const filterIsInd = filterPartyId !== undefined && parties.find(p => p.id === filterPartyId)?.ideologyId === IND_IDEOLOGY_ID;
+    const filterIsInd = filterPartyId !== undefined && simState.parties.find(p => p.id === filterPartyId)?.ideologyId === IND_IDEOLOGY_ID;
     const opts = [`<option value="">${escapeHtmlText(i18n('sim.core.6'))}</option>`];
     chamberList().forEach(ch => {
         const chLabel = chamberDisplayName(ch);
         districtMemberKeys(ch).forEach(key => {
-            const m = districtMembers[ch][key];
+            const m = simState.districtMembers[ch][key];
             if(!m || m.vacant) return;
             const seatNo = memberSeatNo(ch, 'd:' + key);
             if(filterPartyId !== undefined && m.partyId !== filterPartyId) return;
-            const party = parties.find(p => p.id === m.partyId);
+            const party = simState.parties.find(p => p.id === m.partyId);
             const isInd = party?.ideologyId === IND_IDEOLOGY_ID;
-            const ind = isInd ? independents.find(x => x.chamber === ch && x.districtKey === key) : null;
+            const ind = isInd ? simState.independents.find(x => x.chamber === ch && x.districtKey === key) : null;
             const nm = isInd ? (ind?.name || '무소속') : (m.name || i18n('sim.core.7'));
             opts.push(`<option value="district:${ch}:${key}">[${chLabel}] #${seatNo ?? '—'} ${nm} (${party?.name||''})</option>`);
         });
-        parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID && (filterPartyId === undefined || p.id === filterPartyId)).forEach(p => {
-            (listMembers[ch]?.[p.id]||[]).forEach(m => {
+        simState.parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID && (filterPartyId === undefined || p.id === filterPartyId)).forEach(p => {
+            (simState.listMembers[ch]?.[p.id]||[]).forEach(m => {
                 if(m.vacant) return;
                 opts.push(`<option value="list:${ch}:${p.id}:${m.id}">[${chLabel} ${escapeHtmlText(i18n('sim.core.8'))} ${m.name||escapeHtmlText(i18n('sim.core.7'))} (${p.name})</option>`);
             });
         });
         if(filterPartyId === undefined || filterIsInd) {
-            independents.filter(x => x.chamber === ch && !x.districtKey).forEach(ind => {
+            simState.independents.filter(x => x.chamber === ch && !x.districtKey).forEach(ind => {
                 const label = ind.name || `#${independentSeatNo(ind) ?? '—'}`;
                 opts.push(`<option value="independent:${ind.id}">[${chLabel} ${escapeHtmlText(i18n('sim.core.9'))} ${label}</option>`);
             });

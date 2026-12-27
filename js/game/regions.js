@@ -2,60 +2,60 @@
 // 권역(region) 배정 UI — 국가 > 권역 탭: 지역구를 클릭해 권역으로 묶고, 권역별 득표율(자동/수동)을 관리
 // ─────────────────────────────────────────
 function regionSetChamber(ch) {
-    regionPaintChamber = ch;
+    viewState.regionPaintChamber = ch;
     renderRegionTab();
 }
 
 function regionAddRegion() {
-    const ch = regionPaintChamber;
-    if(!regions[ch]) regions[ch] = [];
+    const ch = viewState.regionPaintChamber;
+    if(!simState.regions[ch]) simState.regions[ch] = [];
     const palette = ['#00ffff','#ff00ff','#ffcc00','#66ff66','#ff6666','#6699ff','#ff9933','#cc66ff'];
-    const color = palette[regions[ch].length % palette.length];
-    const r = { id: 'rg_'+Date.now()+'_'+Math.floor(Math.random()*1000), name: i18n('sim.district.123', { ch: regions[ch].length+1 }), color };
-    regions[ch].push(r);
-    regionActiveId = r.id;
+    const color = palette[simState.regions[ch].length % palette.length];
+    const r = { id: 'rg_'+Date.now()+'_'+Math.floor(Math.random()*1000), name: i18n('sim.district.123', { ch: simState.regions[ch].length+1 }), color };
+    simState.regions[ch].push(r);
+    viewState.regionActiveId = r.id;
     renderRegionTab();
 }
 
 function regionRemoveRegion(ch, id) {
-    const removed = (regions[ch]||[]).find(r => r.id === id);
+    const removed = (simState.regions[ch]||[]).find(r => r.id === id);
     if(removed && removed.seatResults) {
         const seatKey = seatKeyFor(ch);
         Object.entries(removed.seatResults).forEach(([pid, n]) => {
-            const party = parties.find(p => String(p.id) === String(pid));
+            const party = simState.parties.find(p => String(p.id) === String(pid));
             if(party) party[seatKey] = Math.max(0, (party[seatKey] || 0) - (n || 0));
         });
         simulate(); refreshUI();
     }
-    regions[ch] = (regions[ch]||[]).filter(r => r.id !== id);
-    Object.keys(districtRegionMap[ch]||{}).forEach(k => { if(districtRegionMap[ch][k] === id) delete districtRegionMap[ch][k]; });
-    if(regionVoteStore[ch]) delete regionVoteStore[ch][id];
-    if(regionActiveId === id) regionActiveId = (regions[ch][0]||{}).id || null;
+    simState.regions[ch] = (simState.regions[ch]||[]).filter(r => r.id !== id);
+    Object.keys(simState.districtRegionMap[ch]||{}).forEach(k => { if(simState.districtRegionMap[ch][k] === id) delete simState.districtRegionMap[ch][k]; });
+    if(simState.regionVoteStore[ch]) delete simState.regionVoteStore[ch][id];
+    if(viewState.regionActiveId === id) viewState.regionActiveId = (simState.regions[ch][0]||{}).id || null;
     renderRegionTab();
 }
 
 function regionUpdateField(ch, id, field, val) {
-    const r = (regions[ch]||[]).find(x => x.id === id);
+    const r = (simState.regions[ch]||[]).find(x => x.id === id);
     if(r) r[field] = val;
     renderRegionTab();
 }
 
 function regionSetActiveId(id) {
-    regionActiveId = id;
+    viewState.regionActiveId = id;
     renderRegionTab();
 }
 
 function regionSetVoteMode(mode) {
-    regionVoteMode[regionPaintChamber] = mode;
+    simState.regionVoteMode[viewState.regionPaintChamber] = mode;
     renderRegionTab();
 }
 
 // 지도/그리드에서 지역구를 클릭했을 때: 이미 선택된(칠하기) 권역에 속해 있으면 해제, 아니면 배정
 function regionAssignDistrict(chamber, key) {
-    if(!regionActiveId) return;
-    if(!districtRegionMap[chamber]) districtRegionMap[chamber] = {};
-    if(districtRegionMap[chamber][key] === regionActiveId) delete districtRegionMap[chamber][key];
-    else districtRegionMap[chamber][key] = regionActiveId;
+    if(!viewState.regionActiveId) return;
+    if(!simState.districtRegionMap[chamber]) simState.districtRegionMap[chamber] = {};
+    if(simState.districtRegionMap[chamber][key] === viewState.regionActiveId) delete simState.districtRegionMap[chamber][key];
+    else simState.districtRegionMap[chamber][key] = viewState.regionActiveId;
 }
 
 function renderRegionTab() {
@@ -64,17 +64,17 @@ function renderRegionTab() {
         const btn = document.getElementById('innerTabRegion'+c.charAt(0).toUpperCase()+c.slice(1));
         if(btn) { btn.style.display = chambers.includes(c) ? '' : 'none'; btn.textContent = chamberDisplayName(c); }
     });
-    if(!chambers.includes(regionPaintChamber)) regionPaintChamber = chambers[0] || 'house';
+    if(!chambers.includes(viewState.regionPaintChamber)) viewState.regionPaintChamber = chambers[0] || 'house';
     ['house','senate','third'].forEach(c => {
-        document.getElementById('innerTabRegion'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===regionPaintChamber);
+        document.getElementById('innerTabRegion'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===viewState.regionPaintChamber);
     });
-    const ch = regionPaintChamber;
-    if(!regions[ch]) regions[ch] = [];
-    if(regionActiveId && !regions[ch].some(r => r.id === regionActiveId)) regionActiveId = null;
-    if(!regionActiveId && regions[ch].length > 0) regionActiveId = regions[ch][0].id;
+    const ch = viewState.regionPaintChamber;
+    if(!simState.regions[ch]) simState.regions[ch] = [];
+    if(viewState.regionActiveId && !simState.regions[ch].some(r => r.id === viewState.regionActiveId)) viewState.regionActiveId = null;
+    if(!viewState.regionActiveId && simState.regions[ch].length > 0) viewState.regionActiveId = simState.regions[ch][0].id;
 
-    document.getElementById('regionVoteModeAutoBtn')?.classList.toggle('active', regionVoteMode[ch] !== 'manual');
-    document.getElementById('regionVoteModeManualBtn')?.classList.toggle('active', regionVoteMode[ch] === 'manual');
+    document.getElementById('regionVoteModeAutoBtn')?.classList.toggle('active', simState.regionVoteMode[ch] !== 'manual');
+    document.getElementById('regionVoteModeManualBtn')?.classList.toggle('active', simState.regionVoteMode[ch] === 'manual');
 
     renderRegionList();
     renderRegionSeatPanel();
@@ -83,17 +83,17 @@ function renderRegionTab() {
 }
 
 function renderRegionList() {
-    const ch = regionPaintChamber;
+    const ch = viewState.regionPaintChamber;
     const container = document.getElementById('regionList');
     if(!container) return;
-    const list = regions[ch] || [];
+    const list = simState.regions[ch] || [];
     if(list.length === 0) {
         container.innerHTML = `<div style="color:#444;font-size:0.8rem;padding:10px;text-align:center;border:1px solid #222;background:#0a0c10;">${escapeHtmlText(i18n('sim.district.124'))}</div>`;
         return;
     }
     container.innerHTML = list.map(r => {
-        const count = Object.values(districtRegionMap[ch]||{}).filter(v => v === r.id).length;
-        const active = r.id === regionActiveId;
+        const count = Object.values(simState.districtRegionMap[ch]||{}).filter(v => v === r.id).length;
+        const active = r.id === viewState.regionActiveId;
         return `
                 <div class="card-item${active ? ' region-active' : ''}" style="--region-color:${r.color};border-left-color:${r.color};display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:6px 8px;cursor:pointer;" onclick="regionSetActiveId('${r.id}')" title="${active ? escapeHtmlText(i18n('sim.district.125')) : escapeHtmlText(i18n('sim.district.126'))}">
                     <input type="color" value="${r.color}" onclick="event.stopPropagation()" onchange="regionUpdateField('${ch}','${r.id}','color',this.value)" style="width:28px;height:28px;padding:0;border:1px solid #333;background:none;cursor:pointer;flex-shrink:0;">
@@ -107,18 +107,18 @@ function renderRegionList() {
 }
 
 function renderRegionManualVotePanel() {
-    const ch = regionPaintChamber;
+    const ch = viewState.regionPaintChamber;
     const panel = document.getElementById('regionVoteManualPanel');
     if(!panel) return;
-    if(regionVoteMode[ch] !== 'manual') { panel.innerHTML = ''; return; }
-    const list = regions[ch] || [];
+    if(simState.regionVoteMode[ch] !== 'manual') { panel.innerHTML = ''; return; }
+    const list = simState.regions[ch] || [];
     if(list.length === 0) { panel.innerHTML = `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.union.46'))}</div>`; return; }
-    if(!regionVoteStore[ch]) regionVoteStore[ch] = {};
+    if(!simState.regionVoteStore[ch]) simState.regionVoteStore[ch] = {};
     const inKey = inKeyFor(ch);
     const votingParties = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
     panel.innerHTML = list.map(r => {
-        if(!regionVoteStore[ch][r.id]) regionVoteStore[ch][r.id] = {};
-        const store = regionVoteStore[ch][r.id];
+        if(!simState.regionVoteStore[ch][r.id]) simState.regionVoteStore[ch][r.id] = {};
+        const store = simState.regionVoteStore[ch][r.id];
         return `
                 <div style="margin-bottom:10px;padding:8px;background:#0a0c10;border:1px solid #222;">
                     <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
@@ -141,17 +141,17 @@ function renderRegionManualVotePanel() {
 }
 
 function regionSetManualVote(ch, regionId, partyId, val) {
-    if(!regionVoteStore[ch]) regionVoteStore[ch] = {};
-    if(!regionVoteStore[ch][regionId]) regionVoteStore[ch][regionId] = {};
-    regionVoteStore[ch][regionId][partyId] = { prob: val };
+    if(!simState.regionVoteStore[ch]) simState.regionVoteStore[ch] = {};
+    if(!simState.regionVoteStore[ch][regionId]) simState.regionVoteStore[ch][regionId] = {};
+    simState.regionVoteStore[ch][regionId][partyId] = { prob: val };
 }
 
 // 지도(맵) 렌더링 — 지역구 시스템에 따라 SVG 지도 또는 육각형 그리드로 분기
 function renderRegionMap() {
     const wrap = document.getElementById('regionMapWrap');
     if(!wrap) return;
-    const ch = regionPaintChamber;
-    if(districtMapMode === 'svg') {
+    const ch = viewState.regionPaintChamber;
+    if(simState.districtMapMode === 'svg') {
         if(!districtSvgMapFor(ch)) { wrap.innerHTML = `<div style="text-align:center;color:#444;font-size:0.85rem;padding:30px 10px;">${escapeHtmlText(i18n('sim.district.52'))}</div>`; return; }
         wrap.innerHTML = '';
         renderDistrictSvgInto(wrap, {
@@ -159,31 +159,31 @@ function renderRegionMap() {
             clickable: true,
             innerGlow: true,
             getFill: key => {
-                if(!districtGrid[ch][key]) return 'transparent';
-                const regionId = districtRegionMap[ch]?.[key];
-                const region = (regions[ch]||[]).find(r => r.id === regionId);
+                if(!simState.districtGrid[ch][key]) return 'transparent';
+                const regionId = simState.districtRegionMap[ch]?.[key];
+                const region = (simState.regions[ch]||[]).find(r => r.id === regionId);
                 // 미배정 칸: 라이트 모드는 흰 바탕에서 보이도록 어두운 회색, 다크/네온은 밝은 회색
                 return region ? region.color : (document.documentElement.getAttribute('data-theme-mode') === 'light' ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.25)');
             },
             // 미배정 칸도 권역과 같은 결로 — 빛 효과 없는 단색 + 옅은 경계선 (어느 칸인지는 보이게)
-            ungroupedFill: key => !districtGrid[ch][key] ? 'transparent'
+            ungroupedFill: key => !simState.districtGrid[ch][key] ? 'transparent'
                 : (document.documentElement.getAttribute('data-theme-mode') === 'light' ? '#e4e6ea' : '#2b2f3a'),
             ungroupedStroke: document.documentElement.getAttribute('data-theme-mode') === 'light' ? '#b8bcc4' : '#4d5462',
             // 같은 권역의 지역구끼리는 경계선을 지우고 권역 둘레만 그린다
             groupOf: key => {
-                if(!districtGrid[ch][key]) return null;
-                const regionId = districtRegionMap[ch]?.[key];
-                return (regions[ch]||[]).some(r => r.id === regionId) ? regionId : null;
+                if(!simState.districtGrid[ch][key]) return null;
+                const regionId = simState.districtRegionMap[ch]?.[key];
+                return (simState.regions[ch]||[]).some(r => r.id === regionId) ? regionId : null;
             },
             title: key => {
-                const nm = districtNames.house[key] || key;
-                if(!districtGrid[ch][key]) return i18n('sim.district.129', { nm });
-                const regionId = districtRegionMap[ch]?.[key];
-                const region = (regions[ch]||[]).find(r => r.id === regionId);
+                const nm = simState.districtNames.house[key] || key;
+                if(!simState.districtGrid[ch][key]) return i18n('sim.district.129', { nm });
+                const regionId = simState.districtRegionMap[ch]?.[key];
+                const region = (simState.regions[ch]||[]).find(r => r.id === regionId);
                 return `${nm}${region ? ' — '+region.name : (" " + i18n('sim.district.130'))}`;
             },
             onClickKey: key => {
-                if(!districtGrid[ch][key]) return;
+                if(!simState.districtGrid[ch][key]) return;
                 regionAssignDistrict(ch, key);
                 renderRegionTab();
             }
@@ -198,7 +198,7 @@ function renderRegionMap() {
 }
 
 function regionChamberKeys(chamber) {
-    return Object.keys(districtGrid[chamber] || {});
+    return Object.keys(simState.districtGrid[chamber] || {});
 }
 function regionGetBounds(chamber) {
     const keys = regionChamberKeys(chamber);
@@ -239,12 +239,12 @@ function regionDrawHexMap(cvs, chamber) {
         ctx.moveTo(...corners[0]);
         corners.slice(1).forEach(c=>ctx.lineTo(...c));
         ctx.closePath();
-        const regionId = districtRegionMap[chamber]?.[key];
-        const region = (regions[chamber]||[]).find(r => r.id === regionId);
+        const regionId = simState.districtRegionMap[chamber]?.[key];
+        const region = (simState.regions[chamber]||[]).find(r => r.id === regionId);
         if(region) {
             ctx.fillStyle = region.color;
             ctx.fill();
-            const isActive = region.id === regionActiveId;
+            const isActive = region.id === viewState.regionActiveId;
             ctx.strokeStyle = isActive ? '#fff' : region.color;
             ctx.lineWidth = isActive ? 2 : 1;
             ctx.stroke();
@@ -261,15 +261,15 @@ function regionBindHexMapEvents(cvs, chamber) {
     let painting = false, middleDrag = false, mx=0, my=0, paintMode = 'assign';
     cvs.addEventListener('mousedown', e => {
         if(e.button===1) { middleDrag=true; mx=e.offsetX; my=e.offsetY; e.preventDefault(); return; }
-        if(e.button===0 && regionActiveId) {
+        if(e.button===0 && viewState.regionActiveId) {
             const off = cvs._regionOffset; if(!off) return;
             const [q,r] = districtPixelToAxial(e.offsetX, e.offsetY, off.size, off.x, off.y);
             const key = `${q},${r}`;
-            if(!districtGrid[chamber][key]) return;
+            if(!simState.districtGrid[chamber][key]) return;
             painting = true;
-            paintMode = (districtRegionMap[chamber]?.[key] === regionActiveId) ? 'erase' : 'assign';
-            if(paintMode === 'erase') delete districtRegionMap[chamber][key];
-            else { if(!districtRegionMap[chamber]) districtRegionMap[chamber]={}; districtRegionMap[chamber][key] = regionActiveId; }
+            paintMode = (simState.districtRegionMap[chamber]?.[key] === viewState.regionActiveId) ? 'erase' : 'assign';
+            if(paintMode === 'erase') delete simState.districtRegionMap[chamber][key];
+            else { if(!simState.districtRegionMap[chamber]) simState.districtRegionMap[chamber]={}; simState.districtRegionMap[chamber][key] = viewState.regionActiveId; }
             regionDrawHexMap(cvs, chamber);
         }
     });
@@ -281,13 +281,13 @@ function regionBindHexMapEvents(cvs, chamber) {
             regionDrawHexMap(cvs, chamber);
             return;
         }
-        if(painting && regionActiveId) {
+        if(painting && viewState.regionActiveId) {
             const off = cvs._regionOffset; if(!off) return;
             const [q,r] = districtPixelToAxial(e.offsetX, e.offsetY, off.size, off.x, off.y);
             const key = `${q},${r}`;
-            if(!districtGrid[chamber][key]) return;
-            if(paintMode === 'erase') { if(districtRegionMap[chamber]?.[key]===regionActiveId) delete districtRegionMap[chamber][key]; }
-            else { if(!districtRegionMap[chamber]) districtRegionMap[chamber]={}; districtRegionMap[chamber][key] = regionActiveId; }
+            if(!simState.districtGrid[chamber][key]) return;
+            if(paintMode === 'erase') { if(simState.districtRegionMap[chamber]?.[key]===viewState.regionActiveId) delete simState.districtRegionMap[chamber][key]; }
+            else { if(!simState.districtRegionMap[chamber]) simState.districtRegionMap[chamber]={}; simState.districtRegionMap[chamber][key] = viewState.regionActiveId; }
             regionDrawHexMap(cvs, chamber);
         }
     });

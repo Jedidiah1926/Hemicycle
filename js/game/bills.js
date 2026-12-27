@@ -2,38 +2,38 @@
 // bill: { id, title, content, houseStatus: 'pending'|'pass'|'fail', senateStatus: 'pending'|'pass'|'fail',
 //         houseVote: {yea,nay,abs}, senateVote: {yea,nay,abs},
 //         version, parentBillId, isAmendment, voteHistory: [{chamber,result,date,yea,nay,abs,total,required,at}] }
-let bills = [
+simState.bills = [
     { id: 'b1', title: i18n('sim.bill.1'), threshold: 0.5, tags: [i18n('sim.bill.2'), i18n('sim.bill.3')],
       content: i18n('sim.bill.4'),
       houseStatus: 'pending', senateStatus: 'pending', thirdStatus: 'pending', houseVote: null, senateVote: null, thirdVote: null,
       version: 1, parentBillId: null, isAmendment: false, voteHistory: [] }
 ];
-let activeBillId = null;
-let amendmentSourceId = null;
+simState.activeBillId = null;
+viewState.amendmentSourceId = null;
 
 // ===== 태그 필터 상태 =====
-let activeBillTagFilter = null;
-let activeArchiveTagFilter = null;
-let activeArchiveStatusFilter = null; // null(전체) | 'passed' | 'rejected'(부결+거부권 행사) | 'awaiting_veto'
+viewState.activeBillTagFilter = null;
+viewState.activeArchiveTagFilter = null;
+viewState.activeArchiveStatusFilter = null; // null(전체) | 'passed' | 'rejected'(부결+거부권 행사) | 'awaiting_veto'
 // 국무회의가 의결한 법안은 입법 > 기록이 아니라 내각 > 기록에 모은다 (필터 상태는 따로)
-let activeCouncilArchiveTagFilter = null;
-let activeCouncilArchiveStatusFilter = null;
+viewState.activeCouncilArchiveTagFilter = null;
+viewState.activeCouncilArchiveStatusFilter = null;
 const ARCHIVE_SCOPES = {
     law:     { list: 'archiveList',        search: 'archiveSearchInput',        status: 'archiveStatusFilter',        tags: 'archiveTagFilter',
                include: b => billTabledTo(b) !== 'council',
-               get: () => ({ tag: activeArchiveTagFilter, status: activeArchiveStatusFilter }),
-               set: (k, v) => { if(k === 'tag') activeArchiveTagFilter = v; else activeArchiveStatusFilter = v; } },
+               get: () => ({ tag: viewState.activeArchiveTagFilter, status: viewState.activeArchiveStatusFilter }),
+               set: (k, v) => { if(k === 'tag') viewState.activeArchiveTagFilter = v; else viewState.activeArchiveStatusFilter = v; } },
     council: { list: 'councilArchiveList', search: 'councilArchiveSearchInput', status: 'councilArchiveStatusFilter', tags: 'councilArchiveTagFilter',
                include: b => billTabledTo(b) === 'council',
-               get: () => ({ tag: activeCouncilArchiveTagFilter, status: activeCouncilArchiveStatusFilter }),
-               set: (k, v) => { if(k === 'tag') activeCouncilArchiveTagFilter = v; else activeCouncilArchiveStatusFilter = v; } },
+               get: () => ({ tag: viewState.activeCouncilArchiveTagFilter, status: viewState.activeCouncilArchiveStatusFilter }),
+               set: (k, v) => { if(k === 'tag') viewState.activeCouncilArchiveTagFilter = v; else viewState.activeCouncilArchiveStatusFilter = v; } },
 };
 
 // ===== VOTE STATE =====
-let voteState = { house: {}, senate: {}, third: {} };
-let currentVoteMode = 'none';
-let dotCache = { house: [], senate: [], third: [], _elec: [] };
-let hoveredSeat = { house: -1, senate: -1, third: -1 };
+simState.voteState = { house: {}, senate: {}, third: {} };
+viewState.currentVoteMode = 'none';
+localState.dotCache = { house: [], senate: [], third: [], _elec: [] };
+viewState.hoveredSeat = { house: -1, senate: -1, third: -1 };
 
 // ===== BILL FUNCTIONS =====
 // ── 가결 기준 "지정..." — 원(하원/상원/삼원)마다 분자/분모를 둘 수 있다 ──
@@ -50,7 +50,7 @@ function thrIds(prefix, ch) {
     return { numer: base + 'Numer' + suffix, denom: base + 'Denom' + suffix, preview: base + 'Preview' + suffix, same: base + 'SameRatio' };
 }
 function chamberValidSeatCount(ch) {
-    const dots = dotCache[ch] || [];
+    const dots = localState.dotCache[ch] || [];
     if(dots.length) return dots.filter(d => !isVacantSeat(d) && d.partyStatus !== 'banned').length;
     const el = document.getElementById({house:'houseTotal', senate:'senateTotal', third:'thirdTotal'}[ch]);
     return el ? (parseInt(el.value) || 0) : 0;
@@ -180,27 +180,27 @@ function addBill() {
     const tagsRaw = document.getElementById('newBillTags')?.value || '';
     const tags = tagsRaw.split(',').map(t => t.trim()).filter(t => t.length > 0);
     if(!title) { showCustomAlert(i18n('sim.bill.9')); return; }
-    const amendedBill = amendmentSourceId ? bills.find(b => b.id === amendmentSourceId) : null;
+    const amendedBill = viewState.amendmentSourceId ? simState.bills.find(b => b.id === viewState.amendmentSourceId) : null;
     const newBill = HemiElection.legislation.propose({
         id: 'b'+Date.now(), title, content, articles, kind, threshold, numer, denom, chamberThresholds, tags
-    }, amendedBill, isCouncilVotingMode(), committees);
-    bills.push(newBill);
+    }, amendedBill, isCouncilVotingMode(), simState.committees);
+    gameSession.send({type:'bill.add',bill:newBill});
     document.getElementById('newBillTitle').value = '';
     legisRenderArticleEditor('newBillArticles', []);
     const kindSel = document.getElementById('newBillKind'); if(kindSel) kindSel.value = 'law';
     if(kind === 'constitution') { const thrSel = document.getElementById('newBillThreshold'); if(thrSel) { thrSel.value = '0.5'; toggleCustomThreshold(); } }
     document.getElementById('newBillTags').value = '';
-    amendmentSourceId = null;
+    viewState.amendmentSourceId = null;
     renderAmendmentBanner();
     renderBillList(); syncBillSelect();
 }
 
 // ── 개정안 발의 ──────────────────────────
 function startAmendment(id) {
-    const orig = bills.find(b => b.id === id);
+    const orig = simState.bills.find(b => b.id === id);
     if(!orig) return;
     if(getBillOverallStatus(orig) !== 'passed') { showCustomAlert(i18n('sim.bill.10')); return; }
-    amendmentSourceId = id;
+    viewState.amendmentSourceId = id;
     switchSubTab('law', 'bill');
     document.getElementById('newBillTitle').value = orig.title + (" " + i18n('sim.bill.11'));
     legisRenderArticleEditor('newBillArticles', billArticles(orig));
@@ -210,7 +210,7 @@ function startAmendment(id) {
 }
 
 function cancelAmendment() {
-    amendmentSourceId = null;
+    viewState.amendmentSourceId = null;
     renderAmendmentBanner();
 }
 
@@ -218,20 +218,23 @@ function renderAmendmentBanner() {
     const banner = document.getElementById('amendmentBanner');
     const text = document.getElementById('amendmentBannerText');
     if(!banner || !text) return;
-    const orig = amendmentSourceId ? bills.find(b => b.id === amendmentSourceId) : null;
+    const orig = viewState.amendmentSourceId ? simState.bills.find(b => b.id === viewState.amendmentSourceId) : null;
     if(!orig) { banner.classList.remove('show'); return; }
     text.innerHTML = `${escapeHtmlText(i18n('sim.bill.12'))}<br>${orig.title} ${escapeHtmlText(i18n('sim.bill.13', { v: orig.version || 1 }))}`;
     banner.classList.add('show');
 }
 
 function getAmendmentsOf(id) {
-    return bills.filter(b => b.parentBillId === id);
+    return simState.bills.filter(b => b.parentBillId === id);
 }
 
 function removeBill(id) {
-    bills = bills.filter(b => b.id !== id);
-    if(activeBillId === id) { activeBillId = null; voteState = {house:{}, senate:{}, third:{}}; redrawAll(); updateVoteResults(); }
-    if(activeCouncilBillId === id) { activeCouncilBillId = null; cabinetCouncilVote = {}; renderCabinetDisplay(); }
+    if(!simState.bills.some(b => b.id === id)) return;
+    const chamberSelected = simState.activeBillId === id;
+    const councilSelected = simState.activeCouncilBillId === id;
+    gameSession.send({type:'bill.remove',id});
+    if(chamberSelected) { redrawAll(); updateVoteResults(); }
+    if(councilSelected) renderCabinetDisplay();
     renderBillList();
     syncBillSelect();
 }
@@ -244,24 +247,24 @@ function billTabledTo(bill) {
 // 입법 > 상정 탭에서 법안을 국회 또는 국무회의로 상정 — 계엄령으로 의회가 정지된 동안은 국무회의만 선택 가능
 function setBillTabledTo(id, dest) {
     if(!['parliament','council'].includes(dest)) return;
-    const bill = bills.find(b => b.id === id);
+    const bill = simState.bills.find(b => b.id === id);
     if(!bill) return;
     if(dest === 'parliament' && isCouncilVotingMode()) { showCustomAlert(i18n('sim.bill.15')); return; }
-    bill.tabledTo = dest;
-    if(activeBillId === id && dest !== 'parliament') { activeBillId = null; voteState = {house:{}, senate:{}, third:{}}; redrawAll(); updateVoteResults(); }
-    if(activeCouncilBillId === id && dest !== 'council') { activeCouncilBillId = null; cabinetCouncilVote = {}; }
+    const leaving = simState.activeBillId === id && dest !== 'parliament';
+    gameSession.send({type:'bill.route',id,destination:dest});
+    if(leaving) { redrawAll(); updateVoteResults(); }
     renderBillList();
     syncBillSelect();
     renderCabinetDisplay();
 }
 
 function selectBillForVote(id) {
-    const blocked = id ? legisPlenaryBlock(bills.find(b => b.id === id)) : null;
+    const blocked = id ? legisPlenaryBlock(simState.bills.find(b => b.id === id)) : null;
     if(blocked) { showCustomAlert(blocked); syncBillSelect(); return; }
     if(anyVoteAnimRunning()) { syncBillSelect(); return; }
     clearVoteSortView();
-    activeBillId = id;
-    voteState = { house: {}, senate: {}, third: {} };
+    simState.activeBillId = id;
+    simState.voteState = { house: {}, senate: {}, third: {} };
     renderBillList();
     renderActiveBillDisplay();
     redrawAll();
@@ -271,52 +274,52 @@ function selectBillForVote(id) {
     renderBulkPartyList();
     const dateInput = document.getElementById('voteDateInput');
     if(dateInput) {
-        const bill = bills.find(b=>b.id===id);
+        const bill = simState.bills.find(b=>b.id===id);
         dateInput.value = billVoteDateInputValue(bill);
         refreshAutoDatePlaceholders();
     }
 }
 
 function updateVoteDate(val) {
-    if(!activeBillId) return;
-    const bill = bills.find(b=>b.id===activeBillId);
+    if(!simState.activeBillId) return;
+    const bill = simState.bills.find(b=>b.id===simState.activeBillId);
     if(bill) { bill.voteDate = val.trim(); bill.voteDateAuto = !bill.voteDate; renderBillList(); renderArchiveList(); }
 }
 
 function renderActiveBillDisplay() {
     const el = document.getElementById('voteActiveBillDisplay');
     const sel = document.getElementById('voteSelectBill');
-    if(!activeBillId || !bills.find(b=>b.id===activeBillId)) {
+    if(!simState.activeBillId || !simState.bills.find(b=>b.id===simState.activeBillId)) {
         el.innerHTML = `<span style="color:#444; font-size:0.9rem;">${escapeHtmlText(i18n('sim.contentVote.2'))}</span>`;
         sel.value = '';
         return;
     }
-    const bill = bills.find(b=>b.id===activeBillId);
+    const bill = simState.bills.find(b=>b.id===simState.activeBillId);
     el.innerHTML = `
                 <div style="color:var(--tno-gold); font-size:1rem; margin-bottom:3px;">${bill.title}</div>
                 ${billBodyHtml(bill, 2)}
             `;
-    sel.value = activeBillId;
+    sel.value = simState.activeBillId;
 }
 
 // 국무회의 탭 — 국무회의로 상정된 법안 심의 선택 (표결 탭의 selectBillForVote와 대응, cabinetCouncilVote 초기화)
 function selectBillForCouncilVote(id) {
-    activeCouncilBillId = id;
-    cabinetCouncilVote = {};
+    simState.activeCouncilBillId = id;
+    simState.cabinetCouncilVote = {};
     renderBillList();
     renderCouncilActiveBillDisplay();
     renderCabinetDisplay();
     const dateInput = document.getElementById('councilVoteDateInput');
     if(dateInput) {
-        const bill = bills.find(b=>b.id===id);
+        const bill = simState.bills.find(b=>b.id===id);
         dateInput.value = billVoteDateInputValue(bill);
         refreshAutoDatePlaceholders();
     }
 }
 
 function updateCouncilVoteDate(val) {
-    if(!activeCouncilBillId) return;
-    const bill = bills.find(b=>b.id===activeCouncilBillId);
+    if(!simState.activeCouncilBillId) return;
+    const bill = simState.bills.find(b=>b.id===simState.activeCouncilBillId);
     if(bill) { bill.voteDate = val.trim(); bill.voteDateAuto = !bill.voteDate; renderBillList(); renderArchiveList(); }
 }
 
@@ -324,22 +327,22 @@ function renderCouncilActiveBillDisplay() {
     const el = document.getElementById('councilActiveBillDisplay');
     const sel = document.getElementById('councilSelectBill');
     if(!el || !sel) return;
-    if(!activeCouncilBillId || !bills.find(b=>b.id===activeCouncilBillId)) {
+    if(!simState.activeCouncilBillId || !simState.bills.find(b=>b.id===simState.activeCouncilBillId)) {
         el.innerHTML = `<span style="color:#444; font-size:0.9rem;">${escapeHtmlText(i18n('sim.contentVote.2'))}</span>`;
         sel.value = '';
         return;
     }
-    const bill = bills.find(b=>b.id===activeCouncilBillId);
+    const bill = simState.bills.find(b=>b.id===simState.activeCouncilBillId);
     el.innerHTML = `
                 <div style="color:var(--tno-gold); font-size:1rem; margin-bottom:3px;">${bill.title}</div>
                 ${billBodyHtml(bill, 2)}
             `;
-    sel.value = activeCouncilBillId;
+    sel.value = simState.activeCouncilBillId;
 }
 
 // 방금 결론 난 법안은 화면을 떠날 때까지 결과를 보여 준다 — 그동안 고르기 칸이 비어 보이지 않게 그 법안을 목록에 더해 둔다
 function keepDecidedOption(sel, id) {
-    const bill = id && bills.find(b => b.id === id);
+    const bill = id && simState.bills.find(b => b.id === id);
     if(bill && ![...sel.options].some(o => o.value === String(id))) sel.appendChild(new Option(bill.title + getBillStatusSuffix(bill), id));
     sel.value = bill ? id : '';
 }
@@ -347,7 +350,7 @@ function syncBillSelect() {
     const sel = document.getElementById('voteSelectBill');
     if(sel) {
         sel.innerHTML = `<option value="">${escapeHtmlText(i18n('sim.contentVote.3'))}</option>`;
-        bills.filter(b => getBillOverallStatus(b) === 'pending' && billTabledTo(b) === 'parliament').forEach(b => {
+        simState.bills.filter(b => getBillOverallStatus(b) === 'pending' && billTabledTo(b) === 'parliament').forEach(b => {
             const opt = document.createElement('option');
             opt.value = b.id;
             const block = legisPlenaryBlock(b);
@@ -355,7 +358,7 @@ function syncBillSelect() {
             if(block) opt.disabled = true;
             sel.appendChild(opt);
         });
-        keepDecidedOption(sel, activeBillId);
+        keepDecidedOption(sel, simState.activeBillId);
         renderActiveBillDisplay();
     }
     // 제출 탭의 "기존 법안 수정" 드롭다운도 함께 동기화 (대기 중인 법안만 수정 가능, 상정 대상 무관)
@@ -363,13 +366,13 @@ function syncBillSelect() {
     if(editSel) {
         const prevEdit = editSel.value;
         editSel.innerHTML = `<option value="">${escapeHtmlText(i18n('sim.contentBill.15'))}</option>`;
-        bills.filter(b => getBillOverallStatus(b) === 'pending').forEach(b => {
+        simState.bills.filter(b => getBillOverallStatus(b) === 'pending').forEach(b => {
             const opt = document.createElement('option');
             opt.value = b.id;
             opt.textContent = b.title + getBillStatusSuffix(b);
             editSel.appendChild(opt);
         });
-        if(bills.find(b=>b.id===prevEdit)) editSel.value = prevEdit;
+        if(simState.bills.find(b=>b.id===prevEdit)) editSel.value = prevEdit;
     }
     syncCouncilBillSelect();
 }
@@ -379,23 +382,23 @@ function syncCouncilBillSelect() {
     const sel = document.getElementById('councilSelectBill');
     if(!sel) return;
     sel.innerHTML = `<option value="">${escapeHtmlText(i18n('sim.contentVote.3'))}</option>`;
-    bills.filter(b => getBillOverallStatus(b) === 'pending' && billTabledTo(b) === 'council').forEach(b => {
+    simState.bills.filter(b => getBillOverallStatus(b) === 'pending' && billTabledTo(b) === 'council').forEach(b => {
         const opt = document.createElement('option');
         opt.value = b.id;
         opt.textContent = b.title + getBillStatusSuffix(b);
         sel.appendChild(opt);
     });
-    keepDecidedOption(sel, activeCouncilBillId);
+    keepDecidedOption(sel, simState.activeCouncilBillId);
     renderCouncilActiveBillDisplay();
 }
 
 // ── 기존 법안 수정 (제출 탭) ──────────────
-let editingBillId = null;
+viewState.editingBillId = null;
 function selectBillForEdit(id) {
-    editingBillId = id || null;
+    viewState.editingBillId = id || null;
     const form = document.getElementById('editBillForm');
-    if(!editingBillId) { form.style.display = 'none'; return; }
-    const bill = bills.find(b=>b.id===editingBillId);
+    if(!viewState.editingBillId) { form.style.display = 'none'; return; }
+    const bill = simState.bills.find(b=>b.id===viewState.editingBillId);
     if(!bill) { form.style.display = 'none'; return; }
     form.style.display = 'block';
     document.getElementById('editBillTitle').value = bill.title || '';
@@ -418,8 +421,8 @@ function toggleEditCustomThreshold() {
 }
 
 function saveEditBill() {
-    if(!editingBillId) return;
-    const bill = bills.find(b=>b.id===editingBillId);
+    if(!viewState.editingBillId) return;
+    const bill = simState.bills.find(b=>b.id===viewState.editingBillId);
     if(!bill) return;
     const title = document.getElementById('editBillTitle').value.trim();
     if(!title) { showCustomAlert(i18n('sim.bill.9')); return; }
@@ -439,7 +442,7 @@ function saveEditBill() {
     }
     renderBillList(); renderArchiveList(); syncBillSelect(); renderActiveBillDisplay();
     // 저장 후 "-- 수정할 법안 선택 --" 상태로 초기화
-    editingBillId = null;
+    viewState.editingBillId = null;
     const editSel = document.getElementById('editBillSelect');
     if(editSel) editSel.value = '';
     const editForm = document.getElementById('editBillForm');

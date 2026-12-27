@@ -1,5 +1,5 @@
 async function elecRun(isRerun) {
-    if(elecRunning) return;
+    if(viewState.elecRunning) return;
 
     // 지지율은 입력칸 oninput에서 elecStore[해당 의원실]에 실시간으로 이미 반영되어 있으므로
     // (다중 의원실 순차 개표 시 화면에는 다른 의원실 탭이 떠 있을 수 있어) 여기서 DOM을 다시 읽지 않는다.
@@ -22,9 +22,9 @@ async function elecRun(isRerun) {
         for(let i=0; i<order.length; i++) {
             document.querySelectorAll('input[name="elecTarget"]').forEach(el => { el.checked = (el.value === order[i]); });
             await elecRun(false);
-            if(!elecRunning && i < order.length-1) {
+            if(!viewState.elecRunning && i < order.length-1) {
                 await new Promise(r=>setTimeout(r,600));
-            } else if(elecRunning) {
+            } else if(viewState.elecRunning) {
                 break; // 도중 취소/에러 시 중단
             }
         }
@@ -41,7 +41,7 @@ async function elecRun(isRerun) {
 
     // 보궐선거: 궐석 처리된 지역구만 대상으로 재선거
     if(isByElection) {
-        const vacantKeys = Object.keys(districtMembers[chamber]).filter(k => districtMembers[chamber][k]?.vacant);
+        const vacantKeys = Object.keys(simState.districtMembers[chamber]).filter(k => simState.districtMembers[chamber][k]?.vacant);
         if(vacantKeys.length === 0) {
             showCustomAlert(i18n('sim.district.135'));
             return;
@@ -68,12 +68,12 @@ async function elecRun(isRerun) {
     // 비례 의석이 있으면 지지율 검사 (활동 금지된 정당은 저장된 수치가 있어도 반영 대상에서 제외)
     // 권역형은 국가 단위 지지율(elecStore)이 아니라 권역별 득표 데이터로 배분하므로 별도로 검사
     const isRegionalList = getElectionSystem(chamber).listScope === 'regional';
-    const chamberStore = elecStore[chamber] || {};
+    const chamberStore = simState.elecStore[chamber] || {};
     // 그 원에 참여하지 않는 정당(정당 카드에서 그 원 체크를 끈 원외 정당)은 지지율 입력 목록에 없으므로 개표에서도 빠진다 — 지역구 후보와 같은 기준
     const runsHere = p => partyRunsInChamber(p, chamber);
     // 비례 득표율을 따로 정했으면 비례 의석 · 봉쇄조항은 그 값으로 (지역구는 성향)
-    const listVote = elecListVote[chamber];
-    const partyProb = parties.reduce((s,p)=>s+(runsHere(p)?(listVote ? (Number(listVote[p.id])||0) : (chamberStore[p.id]?.prob||0)):0),0);
+    const listVote = simState.elecListVote[chamber];
+    const partyProb = simState.parties.reduce((s,p)=>s+(runsHere(p)?(listVote ? (Number(listVote[p.id])||0) : (chamberStore[p.id]?.prob||0)):0),0);
     if(propSeats > 0 && !isRegionalList && partyProb<=0) {
         showCustomAlert(listVote ? i18n('sim.district.136') : i18n('sim.district.137'));
         return;
@@ -88,9 +88,9 @@ async function elecRun(isRerun) {
         return;
     }
 
-    elecRunning   = true;
-    elecPaused    = false;
-    elecSkipToEnd = false;
+    viewState.elecRunning   = true;
+    viewState.elecPaused    = false;
+    viewState.elecSkipToEnd = false;
 
     const runBtn   = document.getElementById('elecRunBtn');
     const midCtrl  = document.getElementById('elecMidControls');
@@ -106,7 +106,7 @@ async function elecRun(isRerun) {
     // 발각되는 순간 개표를 멈추고 해당 정당은 활동 금지 → 조작 표를 무효로 하고 처음부터 다시 개표한다.
     // 발각되지 않으면 득표율 부풀리기/지역구 조작이 그대로 반영됨. 결과와 무관하게 시도는 이 개표 1회로 소진(초기화)됨.
     const fraudAttempts = [];
-    parties.forEach(p => {
+    simState.parties.forEach(p => {
         const fa = p.fraudAttempt;
         if(!fa || fa.chamber !== chamber) return;
         // 정권 상태에 따른 발각 확률 보정(1.6.9 — js/politics.js의 HemiFraudRegime)
@@ -132,7 +132,7 @@ async function elecRun(isRerun) {
     let droppedDistrictKeys = []; // 전체 의석 상한으로 당선을 무효로 한 지역구 (반영할 때 당선자를 비운다)
     const computeOutcome = () => {
         // ── 오차 적용 후 각 당 지지율 계산 (활동 금지된 정당은 저장된 지지율과 무관하게 가중치 0) ──
-        const partyWeighted = parties.map(p => {
+        const partyWeighted = simState.parties.map(p => {
             const st = effChamberStore[p.id]||{prob:0,err:0};
             // 비례 득표율을 따로 정했으면 그 값에 부정선거 득표 부풀리기만 더한다
             const prob = listVote ? (Number(listVote[p.id])||0) + ((st.prob||0) - (chamberStore[p.id]?.prob||0)) : st.prob;
@@ -154,17 +154,17 @@ async function elecRun(isRerun) {
         // 무소속은 "무소속 포함하기"를 켰을 때만 무당파 표를 받는다 (끄면 지지율 0인 무소속이 무작위 몫으로 당선되던 문제 방지)
         const swingTakes = p => runsHere(p) && (p.ideologyId !== IND_IDEOLOGY_ID || !!swingSt.includeInd);
         // 그룹A: 각 당에 균등 랜덤 분배 (난수 비중) — 활동 금지된 정당은 무당파 배분도 받지 않음
-        const randWeights = parties.map(p => swingTakes(p) ? Math.random() : 0);
+        const randWeights = simState.parties.map(p => swingTakes(p) ? Math.random() : 0);
         const randTotal   = randWeights.reduce((a,b)=>a+b,0);
 
         // 그룹B: 각 당의 (지지율 × 친화도 계수) 비중으로 분배
         // 친화도 계수: 0.5~1.5 사이 랜덤 (매 선거 당마다 다름)
-        const affinities = parties.map(() => 0.5 + Math.random());
-        const bWeights   = partyWeighted.map((p,i) => swingTakes(parties[i]) ? Math.max(0, p.w) * affinities[i] : 0);
+        const affinities = simState.parties.map(() => 0.5 + Math.random());
+        const bWeights   = partyWeighted.map((p,i) => swingTakes(simState.parties[i]) ? Math.max(0, p.w) * affinities[i] : 0);
         const bTotal     = bWeights.reduce((a,b)=>a+b,0);
 
         // 각 당에 무당파 배분량 합산
-        const swingBonus = parties.map((p,i) => {
+        const swingBonus = simState.parties.map((p,i) => {
             const fromA = randTotal  > 0 ? swingA * (randWeights[i] / randTotal) : 0;
             const fromB = bTotal     > 0 ? swingB * (bWeights[i]    / bTotal)    : 0;
             return fromA + fromB;
@@ -241,7 +241,7 @@ async function elecRun(isRerun) {
     // 지역구 전용 개표에서는 지지율을 하나도 입력하지 않았어도 막을 이유가 없음
     // (이 조건 없이 막으면 지역구만 개표할 때 안내 문구 하나 없이 조용히 실패한 것처럼 보임)
     if(propSeats > 0 && !isRegionalList && wTotal<=0) {
-        elecRunning=false;
+        viewState.elecRunning=false;
         runBtn.style.background='var(--tno-neon)'; runBtn.style.color='#000'; runBtn.textContent=i18n('sim.contentElecPresidential.8'); runBtn.dataset.modernLabel=i18n('sim.district.142');
         showCustomAlert(i18n('sim.district.137'));
         return;
@@ -252,10 +252,10 @@ async function elecRun(isRerun) {
     // ── 결과 저장 (반영/재개표용) ───────
     // prevSeatMap: 개표로 이 원의 실제 의석(party[seatKey])이 리셋되기 직전의 스냅샷 —
     // 선거 결과 화면에서 "직전 대비 의석 변동"을 계산하는 기준이 된다
-    const prevSeatMap = parties.map(p => ({ id: p.id, n: p[inKeyFor(chamber)] ? (p[seatKey]||0) : 0 })); // 원외 정당은 직전 의석 0
+    const prevSeatMap = simState.parties.map(p => ({ id: p.id, n: p[inKeyFor(chamber)] ? (p[seatKey]||0) : 0 })); // 원외 정당은 직전 의석 0
     const saveLastResult = () => {
-        elecLastResult = { chamber, isSenate: chamber==='senate', seatMap: seatMap.map(x=>({...x})), weighted, districtResults: [...districtResults], droppedDistrictKeys: [...droppedDistrictKeys], mode: elecMode, prevSeatMap, thresholdOut };
-        elecLastResults[chamber] = elecLastResult;
+        simState.elecLastResult = { chamber, isSenate: chamber==='senate', seatMap: seatMap.map(x=>({...x})), weighted, districtResults: [...districtResults], droppedDistrictKeys: [...droppedDistrictKeys], mode: elecMode, prevSeatMap, thresholdOut };
+        simState.elecLastResults[chamber] = simState.elecLastResult;
     };
     saveLastResult();
 
@@ -281,10 +281,10 @@ async function elecRun(isRerun) {
     // 한 차례 개표 애니메이션 — detectAt(개표된 의석 수)에 이르면 부정선거 발각으로 중단하고 true를 돌려준다
     const runCount = async (detectAt) => {
         counts = {};
-        parties.forEach(p=>{ counts[p.id]=0; });
+        simState.parties.forEach(p=>{ counts[p.id]=0; });
         const hit = n => detectAt != null && n >= detectAt;
         // ── 1단계: 지역구 개표 애니메이션 ─────
-        if(districtSeats > 0 && districtMapMode === 'svg' && elecCountMode === 'manual') {
+        if(districtSeats > 0 && simState.districtMapMode === 'svg' && simState.elecCountMode === 'manual') {
             // 선택 개표: 자동으로 순서를 섞어 넘기지 않고, 사용자가 결과 지도에서 지역구를 하나씩 클릭해 개표
             const pauseBtn = document.getElementById('elecPauseBtn');
             if(pauseBtn) pauseBtn.style.display = 'none'; // 자동 진행이 없으므로 일시정지는 의미가 없음
@@ -295,11 +295,11 @@ async function elecRun(isRerun) {
                 if(aborted || revealedKeys.has(key)) return;
                 revealedKeys.add(key);
                 districtResults.filter(d => d.key === key).forEach(({ partyId }) => {
-                    const p = parties.find(x => x.id === partyId);
+                    const p = simState.parties.find(x => x.id === partyId);
                     if(p) { counts[p.id]=(counts[p.id]||0)+1; revealedSeats++; }
                 });
                 elecDrawDistrictResultManualSvg(chamber, districtResults, revealedKeys, revealOne);
-                const distName = districtNames[chamber][key];
+                const distName = simState.districtNames[chamber][key];
                 document.getElementById('elecResultTitle'+suf).innerText = i18n('sim.district.145', { elecTitle, elecYear, chamberName, key: distName || key });
                 const pct = (revealedSeats/totalSeats*100).toFixed(1)+'%';
                 document.getElementById('elecProgressBar').style.width = pct;
@@ -310,13 +310,13 @@ async function elecRun(isRerun) {
             };
             document.getElementById('elecResultTitle'+suf).innerText = i18n('sim.district.146', { elecTitle, elecYear, chamberName });
             elecDrawDistrictResultManualSvg(chamber, districtResults, revealedKeys, revealOne);
-            while(revealedKeys.size < allDistrictKeys.length && !elecSkipToEnd && !aborted) {
+            while(revealedKeys.size < allDistrictKeys.length && !viewState.elecSkipToEnd && !aborted) {
                 await new Promise(r=>setTimeout(r,100));
             }
-            if(elecSkipToEnd) allDistrictKeys.forEach(k => revealOne(k)); // 즉시 완료 시 남은 지역구 일괄 개표
+            if(viewState.elecSkipToEnd) allDistrictKeys.forEach(k => revealOne(k)); // 즉시 완료 시 남은 지역구 일괄 개표
             if(pauseBtn) pauseBtn.style.display = ''; // 비례 단계는 다시 자동 애니메이션이므로 복원
             if(aborted) return true;
-            if(propSeats > 0 && !elecSkipToEnd) {
+            if(propSeats > 0 && !viewState.elecSkipToEnd) {
                 await new Promise(r=>setTimeout(r,300));
                 elecSetView('arc', chamber);
                 await new Promise(r=>setTimeout(r,200));
@@ -325,17 +325,17 @@ async function elecRun(isRerun) {
         } else if(districtSeats > 0) {
             const districtSpeed = Math.max(speed, 20);
             for(let i = 0; i < districtResults.length; i++) {
-                if(elecSkipToEnd) break;
-                while(elecPaused && !elecSkipToEnd) await new Promise(r=>setTimeout(r,80));
-                if(elecSkipToEnd) break;
+                if(viewState.elecSkipToEnd) break;
+                while(viewState.elecPaused && !viewState.elecSkipToEnd) await new Promise(r=>setTimeout(r,80));
+                if(viewState.elecSkipToEnd) break;
 
                 const { key, partyId } = districtResults[i];
-                const p = parties.find(x=>x.id===partyId);
+                const p = simState.parties.find(x=>x.id===partyId);
                 if(p){ counts[p.id]=(counts[p.id]||0)+1; }
 
                 elecDrawDistrictResult(districtResults, i+1, chamber);
 
-                const distName = districtNames[chamber][key];
+                const distName = simState.districtNames[chamber][key];
                 document.getElementById('elecResultTitle'+suf).innerText = i18n('sim.district.145', { elecTitle, elecYear, chamberName, key: distName || key });
 
                 const pct = ((i+1)/totalSeats*100).toFixed(1)+'%';
@@ -350,7 +350,7 @@ async function elecRun(isRerun) {
                 if(districtSpeed > 0) await new Promise(r=>setTimeout(r, districtSpeed));
             }
             // 지역구 끝나면 비례로 view 전환
-            if(propSeats > 0 && !elecSkipToEnd) {
+            if(propSeats > 0 && !viewState.elecSkipToEnd) {
                 await new Promise(r=>setTimeout(r,300));
                 elecSetView('arc', chamber);
                 await new Promise(r=>setTimeout(r,200));
@@ -378,29 +378,29 @@ async function elecRun(isRerun) {
         const countedTitle = counted => revealRank
             ? i18n('sim.district.147', { elecTitle, elecYear, chamberName, totalSeats: (Math.min(counted, totalSeats) / totalSeats * 100).toFixed(1) })
             : null;
-        if(revealRank && propSeats > 0 && !elecSkipToEnd) {
+        if(revealRank && propSeats > 0 && !viewState.elecSkipToEnd) {
             drawChamber('elecCanvas'+suf, seatFillMap(null, districtResults.length), totalSeats, '_elec');
             document.getElementById('elecResultTitle'+suf).innerText = countedTitle(districtResults.length);
         }
 
         for(let i=0; i<pool.length; i++) {
-            if(elecSkipToEnd) {
+            if(viewState.elecSkipToEnd) {
                 for(let j=i; j<pool.length; j++) {
-                    const pp=parties.find(x=>x.id===pool[j]);
+                    const pp=simState.parties.find(x=>x.id===pool[j]);
                     if(pp){ counts[pp.id]=(counts[pp.id]||0)+1; }
                 }
                 break;
             }
-            while(elecPaused && !elecSkipToEnd) await new Promise(r=>setTimeout(r,80));
-            if(elecSkipToEnd) {
+            while(viewState.elecPaused && !viewState.elecSkipToEnd) await new Promise(r=>setTimeout(r,80));
+            if(viewState.elecSkipToEnd) {
                 for(let j=i; j<pool.length; j++) {
-                    const pp=parties.find(x=>x.id===pool[j]);
+                    const pp=simState.parties.find(x=>x.id===pool[j]);
                     if(pp){ counts[pp.id]=(counts[pp.id]||0)+1; }
                 }
                 break;
             }
 
-            const p = parties.find(x=>x.id===pool[i]);
+            const p = simState.parties.find(x=>x.id===pool[i]);
             if(p){ counts[p.id]=(counts[p.id]||0)+1; }
 
             const pct = ((districtResults.length + i + 1)/totalSeats*100).toFixed(1)+'%';
@@ -461,7 +461,7 @@ async function elecRun(isRerun) {
     if(districtSeats > 0) elecDrawDistrictResult(districtResults, districtResults.length, chamber);
 
     // ── 개표 완료 ──────────────────────
-    const thNames = thresholdOut.map(id => parties.find(p => p.id === id)?.name).filter(Boolean);
+    const thNames = thresholdOut.map(id => simState.parties.find(p => p.id === id)?.name).filter(Boolean);
     const thPct = parseFloat(getElectionSystem(chamber).threshold) || 0;
     document.getElementById('elecResultTitle'+suf).innerText = i18n('sim.district.153', { elecTitle, elecYear, chamberName })
         + (thNames.length ? (" " + i18n('sim.district.155', { thPct, thNames: thNames.length > 4 ? thNames.slice(0, 4).join(', ') + (" " + i18n('sim.district.154', { thNames: thNames.length - 4 })) : thNames.join(', ') })) : '');
@@ -479,7 +479,7 @@ async function elecRun(isRerun) {
         } catch(e) { /* 기록 실패는 무시 */ }
     }
 
-    elecRunning=false;
+    viewState.elecRunning=false;
     runBtn.style.background='var(--tno-neon)'; runBtn.style.color='#000'; runBtn.textContent=i18n('sim.contentElecPresidential.8'); runBtn.dataset.modernLabel=i18n('sim.district.142');
 }
 
@@ -487,11 +487,11 @@ async function elecRun(isRerun) {
 function buildElecMap(chamber, totalSeats, counts) {
     const hG = document.getElementById('chkGovHighlight').checked;
     const seatKey = seatKeyFor(chamber);
-    const rulingCoal = coalitions.find(c=>c.isRuling);
+    const rulingCoal = simState.coalitions.find(c=>c.isRuling);
     let map=[];
-    parties.forEach(p=>{
+    simState.parties.forEach(p=>{
         const cnt = counts ? (counts[p.id]||0) : p[seatKey];
-        const coal = coalitions.find(c=>c.members.includes(p.id));
+        const coal = simState.coalitions.find(c=>c.members.includes(p.id));
         const isPartyRuling = p.isRuling;
         const isCoalRuling  = !isPartyRuling && (coal && coal.isRuling);
         const isGov = isPartyRuling || isCoalRuling;
@@ -509,7 +509,7 @@ function buildElecMap(chamber, totalSeats, counts) {
             factions.forEach(f => {
                 const fc = factionSeatColor(p, f);
                 const fKey = `${p.id}__${f.id}`;
-                const fCoal = coalitions.find(c=>c.members.includes(fKey));
+                const fCoal = simState.coalitions.find(c=>c.members.includes(fKey));
                 const fCoalRuling = !isPartyRuling && (fCoal && fCoal.isRuling);
                 const fIsGov = isPartyRuling || fCoalRuling;
                 const fEffCoal = (isPartyRuling && !(fCoal && fCoal.isRuling)) ? null : fCoal;

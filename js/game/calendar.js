@@ -1,5 +1,5 @@
 function setNationSessionType(type) {
-    nationSessionType = type;
+    simState.nationSessionType = type;
     document.getElementById('nationSessionTypeRegularBtn')?.classList.toggle('active', type==='regular');
     document.getElementById('nationSessionTypeExtraBtn')?.classList.toggle('active', type==='extraordinary');
     updateDispInfoBar();
@@ -26,7 +26,7 @@ function migrateLegacyNationDateSession(cfg) {
         const m = t.match(/제\s*(\d+)\s*대\s*(.*?)\s*제\s*(\d+)\s*회\s*(정기회|임시회)?/);
         if(m) {
             set('nationSessionTerm', m[1]); set('nationSessionOrgName', m[2].trim()); set('nationSessionNumber', m[3]);
-            if(m[4]) nationSessionType = m[4] === '임시회' ? 'extraordinary' : 'regular';
+            if(m[4]) simState.nationSessionType = m[4] === '임시회' ? 'extraordinary' : 'regular';
         }
     }
 }
@@ -88,8 +88,8 @@ function autoStartRegularSessions(from, to) {
         if(start > from && start <= to) count++;
     }
     if(!count) return;
-    const keepNext = nationNextSessionType;
-    for(let i = 0; i < count; i++) { nationNextSessionType = 'regular'; advanceNationSession(); }
+    const keepNext = simState.nationNextSessionType;
+    for(let i = 0; i < count; i++) { simState.nationNextSessionType = 'regular'; advanceNationSession(); }
     setNationNextSessionType(keepNext); // 날짜 줄에서 골라 둔 "다음:" 선택은 그대로 둔다
     if(typeof showKbdToast === 'function') showKbdToast(i18n('sim.auto.1', { formatNationSession: formatNationSession() }));
 }
@@ -109,15 +109,15 @@ function advanceNationSession() {
     const numEl = document.getElementById('nationSessionNumber');
     const num = parseInt(numEl.value) || 0;
     numEl.value = num + 1;
-    setNationSessionType(nationNextSessionType); // 골라 둔 다음 회기 종류가 이제 지금 회기 종류가 됨
+    setNationSessionType(simState.nationNextSessionType); // 골라 둔 다음 회기 종류가 이제 지금 회기 종류가 됨
 }
 // 날짜 줄의 정기회/임시회 토글 — 지금 회기는 그대로, 다음 회기부터 적용
 function setNationNextSessionType(type) {
-    nationNextSessionType = type === 'extraordinary' ? 'extraordinary' : 'regular';
+    simState.nationNextSessionType = type === 'extraordinary' ? 'extraordinary' : 'regular';
     updateDispInfoBar();
 }
 function toggleNationNextSessionType() {
-    setNationNextSessionType(nationNextSessionType === 'regular' ? 'extraordinary' : 'regular');
+    setNationNextSessionType(simState.nationNextSessionType === 'regular' ? 'extraordinary' : 'regular');
 }
 
 function formatNationDate() {
@@ -162,7 +162,7 @@ function formatNationSession() {
     const orgName = document.getElementById('nationSessionOrgName')?.value?.trim() || i18n('sim.contentDate.12');
     const num  = document.getElementById('nationSessionNumber')?.value;
     if(!term && !num) return '';
-    const typeLabel = nationSessionType === 'extraordinary' ? i18n('sim.contentDate.15') : i18n('sim.contentDate.14');
+    const typeLabel = simState.nationSessionType === 'extraordinary' ? i18n('sim.contentDate.15') : i18n('sim.contentDate.14');
     return i18n('sim.auto.6', { term: term||'?', orgName, num: num||'?', typeLabel });
 }
 
@@ -179,7 +179,7 @@ function updateDispInfoBar() {
     if(sessCtl) sessCtl.style.visibility = '';
     const nextBtn = document.getElementById('dispNextSessionTypeBtn');
     if(nextBtn) {
-        const extra = nationNextSessionType === 'extraordinary';
+        const extra = simState.nationNextSessionType === 'extraordinary';
         nextBtn.textContent = extra ? i18n('sim.auto.7') : i18n('sim.dispNextSessionTypeBtn.2');
         nextBtn.classList.toggle('is-extra', extra);
     }

@@ -1,12 +1,12 @@
 // ===== 프리셋에서 새 세이브 만들기 =====
 // 프리셋을 고르면 그 상태 그대로 새 탭(세이브)에 담아 즉시 전환한다.
 // (목록·불러오기는 js/presets.js의 HemiPresets가 담당 — 내장 프리셋 + 모드 · 창작마당 프리셋)
-let presetListCache = null;
-let pendingPresetId = null;
+localState.presetListCache = null;
+localState.pendingPresetId = null;
 
 async function loadPresetList() {
-    if(!presetListCache) presetListCache = window.HemiPresets ? await HemiPresets.list() : [];
-    return presetListCache;
+    if(!localState.presetListCache) localState.presetListCache = window.HemiPresets ? await HemiPresets.list() : [];
+    return localState.presetListCache;
 }
 
 async function showSaveTabPresetList() {
@@ -40,14 +40,14 @@ function showSaveTabOpenList() {
 function reopenSaveTab(id) {
     hideSaveTabAllPopups();
     ensureTabOpen(id);
-    if(noOpenTab || id !== currentTabId()) switchToSaveTab(id);
+    if(localState.noOpenTab || id !== currentTabId()) switchToSaveTab(id);
     else renderSaveTabBar();
 }
 
 function selectPresetForNewTab(index) {
-    const preset = (presetListCache || [])[index];
+    const preset = (localState.presetListCache || [])[index];
     if(!preset) return;
-    pendingPresetId = preset.id;
+    localState.pendingPresetId = preset.id;
     showSaveTabNewInput();
     const input = document.getElementById('saveTabNewInput');
     input.value = uniqueSaveName(preset.title);
@@ -64,7 +64,7 @@ async function confirmSaveTabNew() {
     if(namedSlotsCheck.some(s => s.name === name)) { showCustomAlert(i18n('sim.saveList.17', { name })); return; }
     if(namedSlotsCheck.length >= MAX_SAVE_SLOTS) { showCustomAlert(i18n('sim.saveAs.5', { MAX_SAVE_SLOTS })); return; }
 
-    const presetId = pendingPresetId;
+    const presetId = localState.pendingPresetId;
     let presetState = null, presetMeta = null;
     if(presetId) {
         try {
@@ -109,7 +109,7 @@ function deleteSaveTab(id) {
 
 // 탭 클릭 시 즉시 전환 — 나가는 탭의 상태는 자동저장으로 남기고, 확인창 없이 대상 탭으로 교체
 function switchToSaveTab(id) {
-    if(!noOpenTab && activeSlotId === id) return;
+    if(!localState.noOpenTab && localState.activeSlotId === id) return;
     const go = () => {
         if(!findSave(id)) return;
         const state = loadSlotState(id);
@@ -126,10 +126,10 @@ function switchToSaveTab(id) {
 }
 // 지금 세이브를 떠나기 전(탭 옮기기 · 닫기 · 메인 화면) — 자동저장이 켜져 있으면 저장하고 바로, 꺼져 있고 바뀐 게 있으면 저장할지 묻고
 function confirmSaveBeforeLeaving(message, go) {
-    if(noOpenTab || !activeSlotId) { go(); return; }
+    if(localState.noOpenTab || !localState.activeSlotId) { go(); return; }
     flushSaveSoon();
-    if(autosaveEnabled) { saveActiveNow(); go(); return; }
-    if(!saveDirty) { go(); return; }
+    if(localState.autosaveEnabled) { saveActiveNow(); go(); return; }
+    if(!localState.saveDirty) { go(); return; }
     showCustomConfirm(message, () => { if(saveActiveNow()) go(); });
 }
 
@@ -160,7 +160,7 @@ async function startFromPresetOnBoot(presetId, name) {
         simulate(); refreshUI();
         HemiLoad.set(85, 'sim.load.save'); HemiLoad.creep(99, est * .3);
         // 첫 저장은 뒤에서 미리 압축해 두고(브라우저 내장 압축 — 화면이 멈추지 않음) 그 글자를 그대로 쓴다
-        if(!dataLang && typeof getLang === 'function' && getLang() === 'kr') dataLang = 'kr';
+        if(!viewState.dataLang && typeof getLang === 'function' && getLang() === 'kr') viewState.dataLang = 'kr';
         const id = 'slot' + Date.now(), json = currentStateJSON();
         try { if(window.HemiSlotStore && HemiSlotStore.prepack) await HemiSlotStore.prepack(LS_PREFIX + SAVE_SLOTS_KEY, id, json); }
         catch(e) { /* 미리 못 해도 저장은 한다 */ }
@@ -171,8 +171,8 @@ async function startFromPresetOnBoot(presetId, name) {
     } finally { HemiLoad.done(); }
     try {
         // 프리셋을 못 불러왔거나 세이브를 만들지 못했으면 빈 화면 (아무 세이브에도 저장하지 않음)
-        if(!activeSlotId && !unsavedPlay) setNoOpenTab(true);
-        if(autosaveEnabled) startAutosaveTimer();
+        if(!localState.activeSlotId && !localState.unsavedPlay) setNoOpenTab(true);
+        if(localState.autosaveEnabled) startAutosaveTimer();
         renderSaveTabUI();
     } catch(e) { /* 자동저장 UI 갱신 실패는 앱 동작에 영향 없음 */ }
     // 튜토리얼은 시작 화면의 "튜토리얼" 탭에서 과정을 고른 경우에만 연다 (프리셋 목록의 서독은 프리셋으로만)

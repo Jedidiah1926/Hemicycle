@@ -6,11 +6,11 @@ function simulate() {
     const sTotal = parseInt(document.getElementById('senateTotal').value) || 100;
     const hTotal = parseInt(document.getElementById('houseTotal').value) || 300;
     // 이름을 비운 정당은 공석으로 세던 문제 — 이름이 비면 "이름 없는 정당"으로 (예전 세이브 · 다른 화면에서 비운 것도 여기서)
-    parties.forEach(p => { if(!String(p.name ?? '').trim()) p.name = unnamedPartyName(p); });
-    ['houseTotal', 'senateTotal', 'thirdTotal'].forEach(id => { const n = parseInt(document.getElementById(id)?.value); if(n >= 1) lastChamberTotal[id] = n; });
+    simState.parties.forEach(p => { if(!String(p.name ?? '').trim()) p.name = unnamedPartyName(p); });
+    ['houseTotal', 'senateTotal', 'thirdTotal'].forEach(id => { const n = parseInt(document.getElementById(id)?.value); if(n >= 1) viewState.lastChamberTotal[id] = n; });
 
-    if(!manualSort) {
-        parties.sort((a,b) => {
+    if(!simState.manualSort) {
+        simState.parties.sort((a,b) => {
             const ia = ideologySortKey(a.ideologyId);
             const ib = ideologySortKey(b.ideologyId);
             if(a.ideologyId===IND_IDEOLOGY_ID && b.ideologyId!==IND_IDEOLOGY_ID) return 1;
@@ -19,14 +19,14 @@ function simulate() {
         });
     }
 
-    const rulingCoal = coalitions.find(c=>c.isRuling);
+    const rulingCoal = simState.coalitions.find(c=>c.isRuling);
     const getMap = (targetTotal, chamberKey, checkKey) => {
         const seatKey = chamberKey;
-        const active = parties.filter(p=>p[checkKey]);
+        const active = simState.parties.filter(p=>p[checkKey]);
         let map = [];
         active.forEach(p => {
             const cnt = p[chamberKey];
-            const coal = coalitions.find(c=>c.members.includes(p.id));
+            const coal = simState.coalitions.find(c=>c.members.includes(p.id));
             const isPartyRuling = p.isRuling;
             const isCoalRuling  = !isPartyRuling && (coal && coal.isRuling);
             const isGov = isPartyRuling || isCoalRuling;
@@ -46,7 +46,7 @@ function simulate() {
                     const fc = factionSeatColor(p, f);
                     const fKey = `${p.id}__${f.id}`;
                     // 파벌 자체가 연정 멤버인지만 체크 (당 연정 폴백 없음)
-                    const fCoal = coalitions.find(c=>c.members.includes(fKey));
+                    const fCoal = simState.coalitions.find(c=>c.members.includes(fKey));
                     const fCoalRuling = !isPartyRuling && (fCoal && fCoal.isRuling);
                     const fIsGov = isPartyRuling || fCoalRuling;
                     const fEffCoal = (isPartyRuling && !(fCoal && fCoal.isRuling)) ? null : fCoal; // 당 연정 폴백 제거
@@ -68,7 +68,7 @@ function simulate() {
             } else {
                 const isIndParty = p.ideologyId === IND_IDEOLOGY_ID;
                 const chName = chamberKey==='seatsHouse'?'house':chamberKey==='seatsSenate'?'senate':'third';
-                const indList = isIndParty ? independents.filter(x=>x.chamber===chName).sort((a,b)=>a.seatIndex-b.seatIndex) : [];
+                const indList = isIndParty ? simState.independents.filter(x=>x.chamber===chName).sort((a,b)=>a.seatIndex-b.seatIndex) : [];
                 for(let k=0; k<cnt; k++) {
                     if(map.length >= targetTotal) break;
                     const indEntry = indList[k];
@@ -77,7 +77,7 @@ function simulate() {
                     let indExtSupport = isExtSupport?(rulingCoal.externalSupportLabel||i18n('sim.auto.23')):false;
                     if(isIndParty && indEntry) {
                         const indKey = 'ind__' + indEntry.id;
-                        const indCoal = coalitions.find(c => c.members.includes(indKey));
+                        const indCoal = simState.coalitions.find(c => c.members.includes(indKey));
                         const indExtCoal = !indCoal && rulingCoal ? (rulingCoal.externalSupporters?.includes(indKey) ? rulingCoal : null) : null;
                         if(indCoal) {
                             indIsGov = !!indCoal.isRuling;
@@ -108,14 +108,14 @@ function simulate() {
     };
 
     const hMap = getMap(hTotal, 'seatsHouse', 'inHouse');
-    seatMaps = { house: hMap, senate: [], third: [] }; // 좌석 순서(번호) — 의원 ↔ 좌석 배정의 기준 (drawChamber 여부와 무관)
-    seatAssignCache = {};
+    viewState.seatMaps = { house: hMap, senate: [], third: [] }; // 좌석 순서(번호) — 의원 ↔ 좌석 배정의 기준 (drawChamber 여부와 무관)
+    localState.seatAssignCache = {};
     drawChamber('houseCanvas', hMap, hTotal, 'house');
     updateStats('houseStats', hMap, hTotal);
 
     if(isBicameral) {
         const sMap = getMap(sTotal, 'seatsSenate', 'inSenate');
-        seatMaps.senate = sMap;
+        viewState.seatMaps.senate = sMap;
         drawChamber('senateCanvas', sMap, sTotal, 'senate');
         updateStats('senateStats', sMap, sTotal);
     }
@@ -123,14 +123,14 @@ function simulate() {
     if(hasThirdChamber()) {
         const tTotal = parseInt(document.getElementById('thirdTotal')?.value) || 100;
         const tMap = getMap(tTotal, 'seatsThird', 'inThird');
-        seatMaps.third = tMap;
+        viewState.seatMaps.third = tMap;
         drawChamber('thirdCanvas', tMap, tTotal, 'third');
         updateStats('thirdStats', tMap, tTotal);
     }
 
     updateVoteResults();
     renderBulkPartyList();
-    if(currentSubTab?.law === 'bill') renderBillList();
+    if(viewState.currentSubTab?.law === 'bill') renderBillList();
     checkPmConfirmationBills();
     checkNoConfidenceBills();
     checkMartialLawLiftBills();

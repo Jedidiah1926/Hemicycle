@@ -2,11 +2,11 @@
 // 반원 좌석 번호(왼쪽부터 1, 2, …)를 기준으로, 정당마다 그 정당 좌석에 소속 의원을 차례로 앉힌다 —
 // 파벌 좌석에는 그 파벌 의원을 먼저, 나머지는 지역구 의원(지역구 순서) → 비례대표 순. 무소속은 좌석마다 개별 의원이 정해져 있다.
 // 의원 키: 지역구 'd:<지역구 키>' · 비례 'l:<정당 id>:<의원 id>' · 비례 무소속 'i:<무소속 id>'
-let seatMaps = { house: [], senate: [], third: [] };
-let seatAssignCache = {};
+viewState.seatMaps = { house: [], senate: [], third: [] };
+localState.seatAssignCache = {};
 function seatAssignments(ch) {
-    if(seatAssignCache[ch]) return seatAssignCache[ch];
-    const map = seatMaps[ch] || [];
+    if(localState.seatAssignCache[ch]) return localState.seatAssignCache[ch];
+    const map = viewState.seatMaps[ch] || [];
     const out = { byMember: {}, bySeat: [] };
     const seatsByParty = new Map();
     map.forEach((d, i) => {
@@ -16,22 +16,22 @@ function seatAssignments(ch) {
         seatsByParty.get(k).push(i);
     });
     const sit = (key, i) => { out.byMember[key] = i; out.bySeat[i] = key; };
-    parties.forEach(p => {
+    simState.parties.forEach(p => {
         const seats = seatsByParty.get(String(p.id)) || [];
         if(!seats.length) return;
         if(p.ideologyId === IND_IDEOLOGY_ID) {
             seats.forEach(i => {
-                const ind = map[i].independentId ? independents.find(x => x.id === map[i].independentId) : null;
+                const ind = map[i].independentId ? simState.independents.find(x => x.id === map[i].independentId) : null;
                 if(ind) sit(ind.districtKey ? 'd:' + ind.districtKey : 'i:' + ind.id, i);
             });
             return;
         }
         const members = [];
         (typeof districtMemberKeys === 'function' ? districtMemberKeys(ch) : []).forEach(k => {
-            const m = districtMembers[ch]?.[k];
+            const m = simState.districtMembers[ch]?.[k];
             if(m && !m.vacant && String(m.partyId) === String(p.id)) members.push({ key: 'd:' + k, factionId: m.factionId || null });
         });
-        (listMembers[ch]?.[p.id] || []).forEach(m => { if(!m.vacant) members.push({ key: 'l:' + p.id + ':' + m.id, factionId: m.factionId || null }); });
+        (simState.listMembers[ch]?.[p.id] || []).forEach(m => { if(!m.vacant) members.push({ key: 'l:' + p.id + ':' + m.id, factionId: m.factionId || null }); });
         const used = new Set();
         const byFaction = {};
         seats.forEach(i => { const f = map[i].factionId; if(f != null) (byFaction[f] = byFaction[f] || []).push(i); });
@@ -43,7 +43,7 @@ function seatAssignments(ch) {
         let r = 0;
         seats.forEach(i => { if(out.bySeat[i] || r >= rest.length) return; const m = rest[r++]; sit(m.key, i); used.add(m.key); });
     });
-    seatAssignCache[ch] = out;
+    localState.seatAssignCache[ch] = out;
     return out;
 }
 function independentSeatNo(ind) {
@@ -60,25 +60,25 @@ function seatMemberInfo(ch, i) {
     if(!key) return null;
     if(key.startsWith('d:')) {
         const dk = key.slice(2);
-        const m = districtMembers[ch]?.[dk];
-        const ind = independents.find(x => x.chamber === ch && x.districtKey === dk);
-        const party = m ? parties.find(p => p.id === m.partyId) : null;
+        const m = simState.districtMembers[ch]?.[dk];
+        const ind = simState.independents.find(x => x.chamber === ch && x.districtKey === dk);
+        const party = m ? simState.parties.find(p => p.id === m.partyId) : null;
         const name = party?.ideologyId === IND_IDEOLOGY_ID ? (ind?.name || '') : (m?.name || '');
         return { name, place: typeof districtMemberLabel === 'function' ? districtMemberLabel(ch, dk) : dk, kind: 'district' };
     }
     if(key.startsWith('l:')) {
         const [, pid, mid] = key.split(':');
-        const m = (listMembers[ch]?.[pid] || listMembers[ch]?.[parseInt(pid)] || []).find(x => String(x.id) === mid);
+        const m = (simState.listMembers[ch]?.[pid] || simState.listMembers[ch]?.[parseInt(pid)] || []).find(x => String(x.id) === mid);
         return { name: m?.name || '', place: i18n('sim.mainContentSetup.6'), kind: 'list' };
     }
-    const ind = independents.find(x => x.id === key.slice(2));
+    const ind = simState.independents.find(x => x.id === key.slice(2));
     return { name: ind?.name || '', place: i18n('sim.mainContentSetup.6'), kind: 'list' };
 }
 
 function drawChamber(cvsId, map, total, chamber) {
     const cvs = document.getElementById(cvsId);
     if(!cvs) return;
-    lastChamberDraw[cvsId] = { map, total, chamber };
+    viewState.lastChamberDraw[cvsId] = { map, total, chamber };
     // CSS width:100%는 유지한 채, 부모(래퍼)의 실제 렌더 너비만 측정
     // (cvs 자체의 style.width를 px로 고정하지 않아야 매번 컨테이너 크기 변화에 반응함)
     const parent = cvs.parentElement;
@@ -138,7 +138,7 @@ function drawChamber(cvsId, map, total, chamber) {
     pts.sort((a,b) => b.angle - a.angle);
 
     // Save dot positions for click detection
-    dotCache[chamber] = pts.map((pt, i) => ({
+    localState.dotCache[chamber] = pts.map((pt, i) => ({
         x: pt.x, y: pt.y, r: dotR,
         cx: CX, cy: CY,
         color: map[i]?.color || '#222',
@@ -159,7 +159,7 @@ function drawChamber(cvsId, map, total, chamber) {
     }));
 
     const highlightGov = document.getElementById('chkGovHighlight').checked;
-    const chamberVoteState = voteState[chamber] || {};
+    const chamberVoteState = simState.voteState[chamber] || {};
 
     // Draw dots (with vote state)
     pts.forEach((pt, i) => {
@@ -212,11 +212,11 @@ function drawChamber(cvsId, map, total, chamber) {
         }
 
         // 마우스를 올린 좌석 · 정보 카드를 연 좌석: 살짝 커지며 떠오름
-        if(hoveredSeat[chamber] === i || seatIsSelected(chamber, i)) drawSeatFocus(ctx, pt.x, pt.y, dotR, (typeof voteColor !== 'undefined' && voteColor) || d.color, seatIsSelected(chamber, i));
+        if(viewState.hoveredSeat[chamber] === i || seatIsSelected(chamber, i)) drawSeatFocus(ctx, pt.x, pt.y, dotR, (typeof voteColor !== 'undefined' && voteColor) || d.color, seatIsSelected(chamber, i));
     });
 
     // Center label
     drawChamberCenter(ctx, CX, CY, total, chamber, cvsId, width);
     // 표결 결과 화면(모은 자리)이 떠 있으면 그것으로 다시 그림
-    if(voteSortView[chamber]) redrawChamber(cvsId, chamber);
+    if(viewState.voteSortView[chamber]) redrawChamber(cvsId, chamber);
 }

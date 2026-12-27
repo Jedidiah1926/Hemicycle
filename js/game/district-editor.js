@@ -10,7 +10,7 @@ function districtManualSeatsHtml(key, chambers, chLabel) {
                 <div class="dist-manual" style="margin-bottom:10px;padding:8px;background:#0a0c10;border:1px solid #222;">
                     <div style="color:#888;font-size:0.75rem;margin-bottom:6px;">${escapeHtmlText(i18n('sim.district.25'))} <span style="color:#555;">${escapeHtmlText(i18n('sim.district.26'))}</span></div>
                     ${chambers.map(ch => {
-                const n = districtSeatCounts[key]?.[ch] || 0;
+                const n = simState.districtSeatCounts[key]?.[ch] || 0;
                 const cur = districtSeatList(ch, key);
                 return `
                             <div style="margin-bottom:6px;">
@@ -26,7 +26,7 @@ function districtManualSeatsHtml(key, chambers, chLabel) {
                 </div>`;
 }
 function districtManualSetSeat(key, ch, idx, pid) {
-    const n = districtSeatCounts[key]?.[ch] || 0;
+    const n = simState.districtSeatCounts[key]?.[ch] || 0;
     const list = districtSeatList(ch, key);
     while(list.length < n) list.push('');
     list[idx] = pid || '';
@@ -39,7 +39,7 @@ function districtApplyManualResult(ch, key, next) {
     const prev = results[key] || {};
     const seatKey = seatKeyFor(ch), inKey = inKeyFor(ch);
     new Set([...Object.keys(prev), ...Object.keys(next)]).forEach(pid => {
-        const party = parties.find(p => String(p.id) === String(pid));
+        const party = simState.parties.find(p => String(p.id) === String(pid));
         if(!party) return;
         const delta = (next[pid] || 0) - (prev[pid] || 0);
         if(!delta) return;
@@ -47,7 +47,7 @@ function districtApplyManualResult(ch, key, next) {
         if(delta > 0) party[inKey] = true;
     });
     if(Object.keys(next).length) results[key] = next; else delete results[key];
-    districtSeatResults[ch] = results;
+    simState.districtSeatResults[ch] = results;
     // 지역구 의원은 의석 하나에 한 명씩 — 같은 정당이 지키는 자리의 이름 · 사진은 그대로 둔다
     districtSetSeatMembers(ch, key, districtSeatListFrom(next), true);
     simulate(); refreshUI();
@@ -58,23 +58,23 @@ function districtApplyManualResult(ch, key, next) {
 
 // 지역구/성향 탭이 공유하는 선택 상태(selectedDistrictKey)를 해제 — 양쪽 탭에 모두 반영
 function clearSelectedDistrict() {
-    selectedDistrictKey = null;
+    viewState.selectedDistrictKey = null;
     districtRenderNamePanel();
     districtRenderMap();
-    if(districtMapMode === 'svg') tendencyRenderMaps();
+    if(simState.districtMapMode === 'svg') tendencyRenderMaps();
 }
 
 function districtSetName(name) {
-    if(!selectedDistrictKey) return;
-    if(name.trim()) districtNames[districtChamber][selectedDistrictKey] = name.trim();
-    else delete districtNames[districtChamber][selectedDistrictKey];
+    if(!viewState.selectedDistrictKey) return;
+    if(name.trim()) simState.districtNames[viewState.districtChamber][viewState.selectedDistrictKey] = name.trim();
+    else delete simState.districtNames[viewState.districtChamber][viewState.selectedDistrictKey];
     renderDistrictListPanel();
 }
 
 // ── 지역구 목록 패널 (하원/상원/삼원 3차 탭 + 드래그 정렬) ──
-let districtListInnerTab = 'house';
+viewState.districtListInnerTab = 'house';
 function switchDistrictListInnerTab(ch) {
-    districtListInnerTab = ch;
+    viewState.districtListInnerTab = ch;
     ['house','senate','third'].forEach(c => {
         document.getElementById('innerTabDistList'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===ch);
     });
@@ -91,12 +91,12 @@ function renderDistrictListPanel() {
         const btn = document.getElementById('innerTabDistList'+c.charAt(0).toUpperCase()+c.slice(1));
         if(btn) btn.style.display = chambers.includes(c) ? '' : 'none';
     });
-    if(!chambers.includes(districtListInnerTab)) districtListInnerTab = chambers[0] || 'house';
+    if(!chambers.includes(viewState.districtListInnerTab)) viewState.districtListInnerTab = chambers[0] || 'house';
     ['house','senate','third'].forEach(c => {
-        document.getElementById('innerTabDistList'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===districtListInnerTab);
+        document.getElementById('innerTabDistList'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===viewState.districtListInnerTab);
     });
 
-    const ch = districtListInnerTab;
+    const ch = viewState.districtListInnerTab;
     const keys = districtSortedKeys(ch);
 
     if(keys.length === 0) {
@@ -104,7 +104,7 @@ function renderDistrictListPanel() {
         return;
     }
 
-    const totalPop = keys.reduce((sum, k) => sum + (districtPopulation[ch][k] || 0), 0);
+    const totalPop = keys.reduce((sum, k) => sum + (simState.districtPopulation[ch][k] || 0), 0);
     if(totalPop > 0) {
         const sumEl = document.createElement('div');
         sumEl.style.cssText = 'color:#666;font-size:0.75rem;text-align:right;margin-bottom:5px;';
@@ -116,54 +116,54 @@ function renderDistrictListPanel() {
         const div = document.createElement('div');
         div.className = 'drag-card-district';
         div.style.cssText = 'display:flex;align-items:center;gap:6px;padding:6px 8px;background:#0a0c10;border:1px solid #222;margin-bottom:5px;';
-        const name = districtNames[ch][key] || '';
+        const name = simState.districtNames[ch][key] || '';
         div.innerHTML = `
                     <span class="drag-handle">⋮⋮</span>
                     <span style="color:#555;font-size:0.75rem;flex-shrink:0;width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtmlText(districtShapeLabel(key))}">${escapeHtmlText(districtShapeLabel(key))}</span>
                     <input type="text" value="${name}" placeholder="${escapeHtmlText(i18n('sim.core.7'))}"
                         style="flex:1;min-width:0;background:#000;border:1px solid #2a2a2a;color:#ddd;font-family:inherit;font-size:0.85rem;padding:4px 6px;"
                         onchange="districtSetNameByKey('${ch}','${key}',this.value)">
-                    <input type="number" min="0" step="1" value="${districtPopulation[ch][key] ?? ''}" placeholder="${escapeHtmlText(i18n('sim.district.29'))}" title="${escapeHtmlText(i18n('sim.district.29'))}"
+                    <input type="number" min="0" step="1" value="${simState.districtPopulation[ch][key] ?? ''}" placeholder="${escapeHtmlText(i18n('sim.district.29'))}" title="${escapeHtmlText(i18n('sim.district.29'))}"
                         style="width:96px;flex-shrink:0;background:#000;border:1px solid #2a2a2a;color:#aaa;font-family:inherit;font-size:0.8rem;padding:4px 6px;text-align:right;"
                         onchange="districtSetPopulation('${ch}','${key}',this.value)">
                 `;
         container.appendChild(div);
-        startDragReorder(div.querySelector('.drag-handle'), 'districtListPanel', '.drag-card-district', districtOrder[ch], renderDistrictListPanel);
+        startDragReorder(div.querySelector('.drag-handle'), 'districtListPanel', '.drag-card-district', simState.districtOrder[ch], renderDistrictListPanel);
     });
 }
 
 // 지역구 인구 — 비우면 삭제. SVG 지역구는 이름처럼 세 원이 한 도형을 공유하므로 세 원에 함께 저장
 function districtSetPopulation(ch, key, value) {
     const n = Math.max(0, Math.floor(Number(String(value).replace(/,/g, ''))));
-    const chs = districtMapMode === 'svg' ? ['house','senate','third'] : [ch];
+    const chs = simState.districtMapMode === 'svg' ? ['house','senate','third'] : [ch];
     chs.forEach(c => {
-        if(String(value).trim() === '' || !isFinite(n)) delete districtPopulation[c][key];
-        else districtPopulation[c][key] = n;
+        if(String(value).trim() === '' || !isFinite(n)) delete simState.districtPopulation[c][key];
+        else simState.districtPopulation[c][key] = n;
     });
     renderDistrictListPanel();
-    if(key === selectedDistrictKey) districtRenderNamePanel();
+    if(key === viewState.selectedDistrictKey) districtRenderNamePanel();
 }
 
 function districtPopulationInputHtml(ch, key, extraStyle) {
     return `<div style="display:flex;align-items:center;gap:6px;${extraStyle||''}">
                     <span style="color:#666;font-size:0.75rem;flex-shrink:0;">${escapeHtmlText(i18n('sim.district.29'))}</span>
-                    <input type="number" min="0" step="1" placeholder="${escapeHtmlText(i18n('sim.district.30'))}" value="${districtPopulation[ch]?.[key] ?? ''}"
+                    <input type="number" min="0" step="1" placeholder="${escapeHtmlText(i18n('sim.district.30'))}" value="${simState.districtPopulation[ch]?.[key] ?? ''}"
                         style="flex:1;min-width:0;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-text);font-family:inherit;font-size:0.85rem;padding:6px;"
                         onchange="districtSetPopulation('${ch}','${key}',this.value)">
                 </div>`;
 }
 
 function districtSetNameByKey(ch, key, name) {
-    if(name.trim()) districtNames[ch][key] = name.trim();
-    else delete districtNames[ch][key];
-    if(ch === districtChamber && key === selectedDistrictKey) districtRenderNamePanel();
+    if(name.trim()) simState.districtNames[ch][key] = name.trim();
+    else delete simState.districtNames[ch][key];
+    if(ch === viewState.districtChamber && key === viewState.selectedDistrictKey) districtRenderNamePanel();
     districtRenderMap();
 }
 
 // 좌표가 어느 의원실 소속인지 찾아 이름(또는 빈 문자열) 반환, 활성 지역구가 아니면 null
 function districtNameFor(key) {
     for(const ch of ['house','senate','third']) {
-        if(districtGrid[ch][key]) return districtNames[ch][key] || '';
+        if(simState.districtGrid[ch][key]) return simState.districtNames[ch][key] || '';
     }
     return null;
 }
@@ -211,8 +211,8 @@ function districtDrawCanvas() {
     const ctx = cvs.getContext('2d');
     ctx.clearRect(0, 0, cvs.width, cvs.height);
 
-    const size = HEX_SIZE * districtView.zoom;
-    const { panX, panY } = districtView;
+    const size = HEX_SIZE * viewState.districtView.zoom;
+    const { panX, panY } = viewState.districtView;
     const neonColor = getComputedStyle(document.documentElement).getPropertyValue('--tno-neon').trim() || '#00ffff';
 
     // 화면 네 모서리의 axial 좌표를 모두 구해서 그리드 범위 결정
@@ -235,9 +235,9 @@ function districtDrawCanvas() {
             if(cx < -size*2 || cx > cvs.width+size*2 || cy < -size*2 || cy > cvs.height+size*2) continue;
 
             const key = `${q},${r}`;
-            const activeHouse   = !!districtGrid.house[key];
-            const activeSenate  = !!districtGrid.senate[key];
-            const activeThird   = !!districtGrid.third[key];
+            const activeHouse   = !!simState.districtGrid.house[key];
+            const activeSenate  = !!simState.districtGrid.senate[key];
+            const activeThird   = !!simState.districtGrid.third[key];
             const active = activeHouse || activeSenate || activeThird;
             const corners = districtHexCorners(cx, cy, size * 0.95);
 
@@ -277,9 +277,9 @@ function districtDrawCanvas() {
         }
     }
 
-    const cntH = Object.keys(districtGrid.house).length;
-    const cntS = Object.keys(districtGrid.senate).length;
-    const cntT = Object.keys(districtGrid.third).length;
+    const cntH = Object.keys(simState.districtGrid.house).length;
+    const cntS = Object.keys(simState.districtGrid.senate).length;
+    const cntT = Object.keys(simState.districtGrid.third).length;
     const isBi = hasSenateChamber();
     const isTri = hasThirdChamber();
     const el = document.getElementById('districtCount');
@@ -292,10 +292,10 @@ function districtDrawCanvas() {
 }
 
 function districtFitView() {
-    if(districtMapMode === 'svg') return; // SVG는 뷰포트에 맞춰 자동으로 표시됨
+    if(simState.districtMapMode === 'svg') return; // SVG는 뷰포트에 맞춰 자동으로 표시됨
     const cvs = document.getElementById('districtCanvas');
     if(!cvs) return;
-    const allKeys = [...new Set([...Object.keys(districtGrid.house), ...Object.keys(districtGrid.senate)])];
+    const allKeys = [...new Set([...Object.keys(simState.districtGrid.house), ...Object.keys(simState.districtGrid.senate)])];
     if(allKeys.length === 0) return; // 활성 칸 없으면 그대로
 
     const w = cvs.offsetWidth  || 500;
@@ -328,41 +328,41 @@ function districtFitView() {
         newSize * (3/2 * cq),
         newSize * (Math.sqrt(3)/2 * cq + Math.sqrt(3) * cr)
     ];
-    districtView.zoom = newSize / HEX_SIZE;
-    districtView.panX = w/2 - px;
-    districtView.panY = h/2 - py;
+    viewState.districtView.zoom = newSize / HEX_SIZE;
+    viewState.districtView.panX = w/2 - px;
+    viewState.districtView.panY = h/2 - py;
     districtDrawCanvas();
 }
 
 function districtZoom(factor) {
-    if(districtMapMode === 'svg') return;
+    if(simState.districtMapMode === 'svg') return;
     const cvs = document.getElementById('districtCanvas');
     if(!cvs) return;
-    const cx = districtView.panX, cy = districtView.panY;
-    districtView.panX = cx + (districtView.panX - cx) * factor;
-    districtView.panY = cy + (districtView.panY - cy) * factor;
-    districtView.zoom = Math.max(0.3, Math.min(5, districtView.zoom * factor));
+    const cx = viewState.districtView.panX, cy = viewState.districtView.panY;
+    viewState.districtView.panX = cx + (viewState.districtView.panX - cx) * factor;
+    viewState.districtView.panY = cy + (viewState.districtView.panY - cy) * factor;
+    viewState.districtView.zoom = Math.max(0.3, Math.min(5, viewState.districtView.zoom * factor));
     districtDrawCanvas();
 }
 
 function districtResetView() {
-    if(districtMapMode === 'svg') return;
+    if(simState.districtMapMode === 'svg') return;
     const cvs = document.getElementById('districtCanvas');
     if(!cvs) return;
     const w = cvs.offsetWidth || 500;
     const h = cvs.offsetHeight || 400;
-    districtView = { zoom: 1, panX: w/2, panY: h/2 };
+    viewState.districtView = { zoom: 1, panX: w/2, panY: h/2 };
     districtDrawCanvas();
 }
 
 function districtClearAll() {
-    if(districtMapMode === 'svg') {
+    if(simState.districtMapMode === 'svg') {
         // SVG 지도의 도형 자체는 업로드된 파일에서 오므로 유지하고, 이름만 초기화 (세 원 공유이므로 전부 초기화)
-        const hasAnyName = ['house','senate','third'].some(ch => Object.keys(districtNames[ch]||{}).length > 0);
+        const hasAnyName = ['house','senate','third'].some(ch => Object.keys(simState.districtNames[ch]||{}).length > 0);
         if(!hasAnyName) return;
         showCustomConfirm(i18n('sim.district.34'), () => {
-            ['house','senate','third'].forEach(ch => { districtNames[ch] = {}; });
-            selectedDistrictKey = null;
+            ['house','senate','third'].forEach(ch => { simState.districtNames[ch] = {}; });
+            viewState.selectedDistrictKey = null;
             const namePanel = document.getElementById('districtNamePanel');
             if(namePanel) namePanel.style.display = 'none';
             districtRenderMap();
@@ -370,11 +370,11 @@ function districtClearAll() {
         });
         return;
     }
-    districtGrid[districtChamber] = {};
-    districtNames[districtChamber] = {};
-    districtPopulation[districtChamber] = {};
-    districtOrder[districtChamber] = [];
-    selectedDistrictKey = null;
+    simState.districtGrid[viewState.districtChamber] = {};
+    simState.districtNames[viewState.districtChamber] = {};
+    simState.districtPopulation[viewState.districtChamber] = {};
+    simState.districtOrder[viewState.districtChamber] = [];
+    viewState.selectedDistrictKey = null;
     const namePanel = document.getElementById('districtNamePanel');
     if(namePanel) namePanel.style.display = 'none';
     districtRenderMap();
@@ -385,17 +385,17 @@ function districtInitCanvas() {
     const cvs = document.getElementById('districtCanvas');
     if(!cvs) return;
 
-    if(districtMapMode === 'svg') { districtRenderMap(); return; }
+    if(simState.districtMapMode === 'svg') { districtRenderMap(); return; }
 
     // 실제 너비 확보 (탭이 숨겨졌다 열려도 올바르게)
     let w = cvs.offsetWidth  || cvs.parentElement?.offsetWidth  || 500;
     const h = cvs.offsetHeight || cvs.parentElement?.offsetHeight || 400;
 
-    if(districtView.panX === 0) {
-        districtView.panX = w / 2;
-        districtView.panY = h / 2;
+    if(viewState.districtView.panX === 0) {
+        viewState.districtView.panX = w / 2;
+        viewState.districtView.panY = h / 2;
         // 활성 칸 있으면 자동으로 맞추기
-        const allKeys = [...Object.keys(districtGrid.house), ...Object.keys(districtGrid.senate)];
+        const allKeys = [...Object.keys(simState.districtGrid.house), ...Object.keys(simState.districtGrid.senate)];
         if(allKeys.length > 0) {
             setTimeout(() => districtFitView(), 0);
         }
@@ -414,66 +414,66 @@ function districtInitCanvas() {
                 e.preventDefault(); return;
             }
             if(e.button === 0) {
-                if(districtMode === 'none') {
+                if(viewState.districtMode === 'none') {
                     // 선택 해제 모드: 좌클릭 드래그로 이동만 가능
                     isMiddle = true;
                     lastX = e.offsetX; lastY = e.offsetY;
                     return;
                 }
-                const size = HEX_SIZE * districtView.zoom;
-                const [q, r] = districtPixelToAxial(e.offsetX, e.offsetY, size, districtView.panX, districtView.panY);
+                const size = HEX_SIZE * viewState.districtView.zoom;
+                const [q, r] = districtPixelToAxial(e.offsetX, e.offsetY, size, viewState.districtView.panX, viewState.districtView.panY);
                 const key = `${q},${r}`;
-                if(districtMode === 'name') {
+                if(viewState.districtMode === 'name') {
                     // 이름 모드: 클릭으로 칸 선택 (드래그 아님)
-                    if(districtGrid[districtChamber][key]) {
-                        selectedDistrictKey = key;
+                    if(simState.districtGrid[viewState.districtChamber][key]) {
+                        viewState.selectedDistrictKey = key;
                         districtRenderNamePanel();
                         districtDrawCanvas();
                     }
                     return;
                 }
                 isPainting = true;
-                const others = ['house','senate','third'].filter(c=>c!==districtChamber);
-                if(districtMode === 'add') {
+                const others = ['house','senate','third'].filter(c=>c!==viewState.districtChamber);
+                if(viewState.districtMode === 'add') {
                     // 다른 의원실에 이미 있으면 추가 불가
-                    if(!others.some(o=>districtGrid[o][key])) { districtGrid[districtChamber][key] = true; districtOrderSync(districtChamber); }
+                    if(!others.some(o=>simState.districtGrid[o][key])) { simState.districtGrid[viewState.districtChamber][key] = true; districtOrderSync(viewState.districtChamber); }
                 } else {
-                    delete districtGrid[districtChamber][key];
-                    if(selectedDistrictKey === key) selectedDistrictKey = null;
-                    districtOrderSync(districtChamber);
+                    delete simState.districtGrid[viewState.districtChamber][key];
+                    if(viewState.selectedDistrictKey === key) viewState.selectedDistrictKey = null;
+                    districtOrderSync(viewState.districtChamber);
                 }
                 districtDrawCanvas();
             }
         });
         cvs.addEventListener('mousemove', e => {
             if(isMiddle) {
-                districtView.panX += e.offsetX - lastX;
-                districtView.panY += e.offsetY - lastY;
+                viewState.districtView.panX += e.offsetX - lastX;
+                viewState.districtView.panY += e.offsetY - lastY;
                 lastX = e.offsetX; lastY = e.offsetY;
                 districtDrawCanvas(); return;
             }
-            if(isPainting && districtMode !== 'none' && districtMode !== 'name') {
-                const size = HEX_SIZE * districtView.zoom;
-                const [q, r] = districtPixelToAxial(e.offsetX, e.offsetY, size, districtView.panX, districtView.panY);
+            if(isPainting && viewState.districtMode !== 'none' && viewState.districtMode !== 'name') {
+                const size = HEX_SIZE * viewState.districtView.zoom;
+                const [q, r] = districtPixelToAxial(e.offsetX, e.offsetY, size, viewState.districtView.panX, viewState.districtView.panY);
                 const key = `${q},${r}`;
-                const others2 = ['house','senate','third'].filter(c=>c!==districtChamber);
-                if(districtMode === 'add') {
-                    if(!others2.some(o=>districtGrid[o][key])) { districtGrid[districtChamber][key] = true; districtOrderSync(districtChamber); }
+                const others2 = ['house','senate','third'].filter(c=>c!==viewState.districtChamber);
+                if(viewState.districtMode === 'add') {
+                    if(!others2.some(o=>simState.districtGrid[o][key])) { simState.districtGrid[viewState.districtChamber][key] = true; districtOrderSync(viewState.districtChamber); }
                 } else {
-                    delete districtGrid[districtChamber][key];
-                    districtOrderSync(districtChamber);
+                    delete simState.districtGrid[viewState.districtChamber][key];
+                    districtOrderSync(viewState.districtChamber);
                 }
                 districtDrawCanvas();
                 return;
             }
             // 호버 툴팁 (그리기/이동 중이 아닐 때)
-            const size = HEX_SIZE * districtView.zoom;
-            const [hq, hr] = districtPixelToAxial(e.offsetX, e.offsetY, size, districtView.panX, districtView.panY);
+            const size = HEX_SIZE * viewState.districtView.zoom;
+            const [hq, hr] = districtPixelToAxial(e.offsetX, e.offsetY, size, viewState.districtView.panX, viewState.districtView.panY);
             const hkey = `${hq},${hr}`;
             const tip = document.getElementById('tooltipBox');
-            if(tip && districtGrid[districtChamber][hkey]) {
-                const nm = districtNames[districtChamber][hkey];
-                const text = (nm ? nm : `(${hkey})`) + districtMembersTooltipSuffix(districtChamber, hkey);
+            if(tip && simState.districtGrid[viewState.districtChamber][hkey]) {
+                const nm = simState.districtNames[viewState.districtChamber][hkey];
+                const text = (nm ? nm : `(${hkey})`) + districtMembersTooltipSuffix(viewState.districtChamber, hkey);
                 positionTooltip(tip, text, e.clientX, e.clientY);
             } else if(tip) {
                 tip.style.display = 'none';
@@ -484,9 +484,9 @@ function districtInitCanvas() {
         cvs.addEventListener('wheel', e => {
             e.preventDefault();
             const factor = e.deltaY < 0 ? 1.15 : 1/1.15;
-            districtView.panX = e.offsetX + (districtView.panX - e.offsetX) * factor;
-            districtView.panY = e.offsetY + (districtView.panY - e.offsetY) * factor;
-            districtView.zoom = Math.max(0.3, Math.min(5, districtView.zoom * factor));
+            viewState.districtView.panX = e.offsetX + (viewState.districtView.panX - e.offsetX) * factor;
+            viewState.districtView.panY = e.offsetY + (viewState.districtView.panY - e.offsetY) * factor;
+            viewState.districtView.zoom = Math.max(0.3, Math.min(5, viewState.districtView.zoom * factor));
             districtDrawCanvas();
         }, { passive: false });
     }

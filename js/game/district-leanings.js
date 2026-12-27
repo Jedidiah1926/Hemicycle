@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────
 // 성향 맵
 // ─────────────────────────────────────────
-let tendencyData   = {};   // { partyId: { "q,r": 0|25|50|75|100 } }
-let tendencyStrength = 50;
+simState.tendencyData   = {};   // { partyId: { "q,r": 0|25|50|75|100 } }
+simState.tendencyStrength = 50;
 
 // 성향 %에 따라 정당 색을 흰색↔원래 색 사이로 보간 — 100%면 원래 색 그대로, 낮을수록 점점 연해짐(밝아짐)
 // 성향(%) → 당색을 흰색과 섞은 색. 0%에 가까워도 당색이 알아볼 만큼 남도록 35%부터 시작한다
@@ -32,10 +32,10 @@ function tendencyMakeStripePattern(ctx, colors) {
     }
     return pattern;
 }
-let tendencySvgChamber = 'house'; // 지도(SVG) 지역구의 성향을 편집 중인 원 — 원별로 성향 데이터가 다르므로 필요
+viewState.tendencySvgChamber = 'house'; // 지도(SVG) 지역구의 성향을 편집 중인 원 — 원별로 성향 데이터가 다르므로 필요
 
 function tendencySetSvgChamber(ch) {
-    tendencySvgChamber = ch;
+    viewState.tendencySvgChamber = ch;
     tendencyRenderMaps();
 }
 
@@ -43,12 +43,12 @@ function tendencySetSvgChamber(ch) {
 // 선택 상태(selectedDistrictKey)는 지역구 탭과 공유되므로, 여기서 선택해도 지역구 탭의
 // 노란색 선택 표시·편집 패널에 그대로 반영되고 그 반대도 마찬가지다
 function tendencySvgSelectDistrict(key) {
-    selectedDistrictKey = key || null;
+    viewState.selectedDistrictKey = key || null;
     tendencyRenderMaps(true);
 }
 
 function tendencySetStrength(v) {
-    tendencyStrength = v;
+    simState.tendencyStrength = v;
     [0,25,50,75,100].forEach(s => {
         document.getElementById(`tendStrBtn${s}`)?.classList.toggle('active', s===v);
     });
@@ -68,8 +68,8 @@ function tendencyGetBounds() {
 
 function tendencyAllKeys() {
     // SVG 지도(뉴 지역구)의 키는 육각형 좌표("q,r")가 아니므로, 성향/육각형 렌더링에 섞이지 않도록 육각형 모드일 때만 포함
-    if(districtMapMode === 'svg') return [];
-    return [...new Set(['house','senate','third'].flatMap(c => Object.keys(districtGrid[c])))];
+    if(simState.districtMapMode === 'svg') return [];
+    return [...new Set(['house','senate','third'].flatMap(c => Object.keys(simState.districtGrid[c])))];
 }
 
 function tendencyDrawMap(cvs, partyId) {
@@ -104,9 +104,9 @@ function tendencyDrawMap(cvs, partyId) {
         const [q,r] = key.split(',').map(Number);
         const [cx,cy] = districtAxialToPixel(q, r, size, offX, offY);
         const corners = districtHexCorners(cx, cy, size*0.93);
-        const isHouse  = !!districtGrid.house[key];
-        const isSenate = !!districtGrid.senate[key];
-        const isThird  = !!districtGrid.third[key];
+        const isHouse  = !!simState.districtGrid.house[key];
+        const isSenate = !!simState.districtGrid.senate[key];
+        const isThird  = !!simState.districtGrid.third[key];
 
         ctx.beginPath();
         ctx.moveTo(...corners[0]);
@@ -116,7 +116,7 @@ function tendencyDrawMap(cvs, partyId) {
         if(isAll) {
             let bestParty = null, bestVal = -1;
             livingParties().forEach(p => {
-                const val = tendencyData[p.id]?.[key] || 0;
+                const val = simState.tendencyData[p.id]?.[key] || 0;
                 if(val > bestVal) { bestVal=val; bestParty=p; }
             });
             if(bestParty && bestVal > 0) {
@@ -137,8 +137,8 @@ function tendencyDrawMap(cvs, partyId) {
                 ctx.strokeStyle = tc('#222', '--m-border'); ctx.lineWidth=0.8; ctx.stroke();
             }
         } else {
-            const val = tendencyData[partyId]?.[key] || 0;
-            const p = parties.find(x=>x.id===partyId);
+            const val = simState.tendencyData[partyId]?.[key] || 0;
+            const p = simState.parties.find(x=>x.id===partyId);
             if(p && val > 0) {
                 ctx.fillStyle = tendencyColorForPct(p.color, val);
                 ctx.fill();
@@ -187,21 +187,21 @@ function tendencyDrawMap(cvs, partyId) {
     });
 }
 
-let tendencyView = 'all'; // 'all'=전체, 'overall'=종합만, 그 외에는 정당 id (해당 정당만)
+viewState.tendencyView = 'all'; // 'all'=전체, 'overall'=종합만, 그 외에는 정당 id (해당 정당만)
 
 function tendencyRenderViewButtons() {
     const box = document.getElementById('tendencyViewButtons');
     if(!box) return;
-    if(tendencyView !== 'all' && tendencyView !== 'overall' && !livingParties().some(p => p.id === tendencyView)) {
-        tendencyView = 'all'; // 선택돼 있던 정당이 삭제 · 해산된 경우 대비
+    if(viewState.tendencyView !== 'all' && viewState.tendencyView !== 'overall' && !livingParties().some(p => p.id === viewState.tendencyView)) {
+        viewState.tendencyView = 'all'; // 선택돼 있던 정당이 삭제 · 해산된 경우 대비
     }
     box.innerHTML = '';
     const opts = [{ key:'all', label:i18n('sim.contentVote.21') }, { key:'overall', label:i18n('sim.mainContentElection.1') }, ...livingParties().map(p => ({ key: p.id, label: p.name }))];
     opts.forEach(o => {
         const btn = document.createElement('button');
         btn.textContent = o.label;
-        btn.className = 'sub-tab-btn-3' + (tendencyView === o.key ? ' active' : '');
-        btn.onclick = () => { tendencyView = o.key; tendencyRenderMaps(); };
+        btn.className = 'sub-tab-btn-3' + (viewState.tendencyView === o.key ? ' active' : '');
+        btn.onclick = () => { viewState.tendencyView = o.key; tendencyRenderMaps(); };
         box.appendChild(btn);
     });
 }
@@ -209,7 +209,7 @@ function tendencyRenderViewButtons() {
 // 정당 하나의 성향 맵(캔버스+편집 이벤트)을 만들어 반환.
 // allCvs가 있으면 이 맵을 칠할 때 종합 맵도 같이 갱신한다 (전체 뷰에서만 필요).
 function tendencyBuildPartyWrap(p, allCvs) {
-    if(!tendencyData[p.id]) tendencyData[p.id] = {};
+    if(!simState.tendencyData[p.id]) simState.tendencyData[p.id] = {};
     const wrap = document.createElement('div');
     wrap.style.cssText = 'margin-bottom:12px;';
     wrap.innerHTML = `
@@ -251,9 +251,9 @@ function tendencyBuildPartyWrap(p, allCvs) {
             const off = getTendOffset(cvs); if(!off) return;
             const [q,r]=districtPixelToAxial(e.offsetX, e.offsetY, off.size, off.x, off.y);
             const key=`${q},${r}`;
-            if(districtGrid.house[key] || districtGrid.senate[key] || districtGrid.third[key]) {
-                if(tendencyStrength===0) delete tendencyData[p.id][key];
-                else tendencyData[p.id][key]=tendencyStrength;
+            if(simState.districtGrid.house[key] || simState.districtGrid.senate[key] || simState.districtGrid.third[key]) {
+                if(simState.tendencyStrength===0) delete simState.tendencyData[p.id][key];
+                else simState.tendencyData[p.id][key]=simState.tendencyStrength;
                 tendencyDrawMap(cvs, p.id);
                 if(allCvs) tendencyDrawMap(allCvs, '__all__');
             }
@@ -270,9 +270,9 @@ function tendencyBuildPartyWrap(p, allCvs) {
             const off = getTendOffset(cvs); if(!off) return;
             const [q,r]=districtPixelToAxial(e.offsetX, e.offsetY, off.size, off.x, off.y);
             const key=`${q},${r}`;
-            if(districtGrid.house[key] || districtGrid.senate[key] || districtGrid.third[key]) {
-                if(tendencyStrength===0) delete tendencyData[p.id][key];
-                else tendencyData[p.id][key]=tendencyStrength;
+            if(simState.districtGrid.house[key] || simState.districtGrid.senate[key] || simState.districtGrid.third[key]) {
+                if(simState.tendencyStrength===0) delete simState.tendencyData[p.id][key];
+                else simState.tendencyData[p.id][key]=simState.tendencyStrength;
                 tendencyDrawMap(cvs, p.id);
                 if(allCvs) tendencyDrawMap(allCvs, '__all__');
             }
@@ -286,7 +286,7 @@ function tendencyBuildPartyWrap(p, allCvs) {
             const hkey = `${hq},${hr}`;
             const nm = districtNameFor(hkey);
             if(nm !== null) {
-                const hCh = ['house','senate','third'].find(c => districtGrid[c][hkey]);
+                const hCh = ['house','senate','third'].find(c => simState.districtGrid[c][hkey]);
                 const text = (nm || `(${hkey})`) + (hCh ? districtMembersTooltipSuffix(hCh, hkey) : '');
                 positionTooltip(tip, text, e.clientX, e.clientY);
             } else {
@@ -304,7 +304,7 @@ function tendencyBuildPartyWrap(p, allCvs) {
 
 // 지도(뉴 지역구) 방식일 때 성향 탭에서 쓸 원(하원/상원/삼원) 탭 버튼 + 육각형 전용 UI 표시 여부를 갱신
 function tendencyUpdateSvgChamberTabs() {
-    const isSvg = districtMapMode === 'svg';
+    const isSvg = simState.districtMapMode === 'svg';
     const strBtns = document.getElementById('tendencyStrengthButtons');
     const hexHint = document.getElementById('tendencyHexHint');
     const viewBtns = document.getElementById('tendencyViewButtons');
@@ -320,12 +320,12 @@ function tendencyUpdateSvgChamberTabs() {
     box.style.display = isSvg ? '' : 'none';
     if(!isSvg) return;
     const chambers = chamberList();
-    if(!chambers.includes(tendencySvgChamber)) tendencySvgChamber = chambers[0] || 'house';
+    if(!chambers.includes(viewState.tendencySvgChamber)) viewState.tendencySvgChamber = chambers[0] || 'house';
     ['house','senate','third'].forEach(c => {
         const btn = document.getElementById('tendencySvgChamber'+c.charAt(0).toUpperCase()+c.slice(1)+'Btn');
         if(!btn) return;
         btn.style.display = chambers.includes(c) ? '' : 'none';
-        btn.classList.toggle('active', c === tendencySvgChamber);
+        btn.classList.toggle('active', c === viewState.tendencySvgChamber);
         btn.textContent = chamberDisplayName(c);
     });
 }
@@ -333,8 +333,8 @@ function tendencyUpdateSvgChamberTabs() {
 // 여러 정당이 최고 %로 동률(경합)일 때 겹쳐 표시할 빗금 패턴의 고유 id
 // scope: 지도 한 장마다 다른 값 — 하원 · 상원 지도가 한 화면(숨긴 탭 포함)에 같이 있을 때 id가 겹치면
 // fill="url(#..)"이 먼저 나온(숨겨진) 지도의 패턴을 가리켜 경합 지역구가 색칠되지 않던 문제 방지
-var tieScopeSeq = 0; // var: 스크립트를 읽는 도중 지도가 먼저 그려져도 쓸 수 있게
-function newTieScope() { return 's' + (++tieScopeSeq); }
+viewState.tieScopeSeq = 0; // var: 스크립트를 읽는 도중 지도가 먼저 그려져도 쓸 수 있게
+function newTieScope() { return 's' + (++viewState.tieScopeSeq); }
 function tendencySvgTiePatternId(colors, scope) {
     return 'tendTie_' + (scope ? scope + '_' : '') + colors.map(c => c.replace('#','')).join('_');
 }
@@ -363,13 +363,13 @@ function tendencySvgBuildOverallFill() {
     const fillMap = {};
     const titleMap = {};
     const living = livingParties();
-    (districtSvgMapFor(tendencySvgChamber)?.shapes || []).forEach(s => {
+    (districtSvgMapFor(viewState.tendencySvgChamber)?.shapes || []).forEach(s => {
         const key = s.key;
-        const nm = districtNames.house[key] || key;
-        const seats = districtSeatCounts[key]?.[tendencySvgChamber] || 0;
+        const nm = simState.districtNames.house[key] || key;
+        const seats = simState.districtSeatCounts[key]?.[viewState.tendencySvgChamber] || 0;
         if(seats <= 0) { fillMap[key] = '#141414'; titleMap[key] = i18n('sim.district.36', { nm }); return; }
         let bestVal = -1, tied = [];
-        const eff = districtTendencyFor(key, tendencySvgChamber);
+        const eff = districtTendencyFor(key, viewState.tendencySvgChamber);
         const fromRegion = eff.source === 'region' ? (" " + i18n('sim.district.37', { name: eff.region.name })) : '';
         living.forEach(p => {
             const val = Number(eff.values[p.id]) || 0;
@@ -384,7 +384,7 @@ function tendencySvgBuildOverallFill() {
             .map(e => `${e.p.name} ${e.val}%`)
             .join(' · ');
         if(tied.length === 0 || bestVal <= 0) { fillMap[key] = 'rgba(255,255,255,0.05)'; titleMap[key] = i18n('sim.district.38', { nm }); return; }
-        const undT = districtUndecidedFor(key, tendencySvgChamber);
+        const undT = districtUndecidedFor(key, viewState.tendencySvgChamber);
         const breakdownU = undT > 0 ? i18n('sim.district.39', { breakdown, undT }) : breakdown;
         if(tied.length === 1) { fillMap[key] = tendencyColorForPct(tied[0].color, bestVal); titleMap[key] = `${nm}${fromRegion}: ${breakdownU}`; return; }
         const colors = tied.map(p => tendencyColorForPct(p.color, bestVal));
@@ -393,7 +393,7 @@ function tendencySvgBuildOverallFill() {
     });
     return {
         getFill: key => fillMap[key] || 'rgba(255,255,255,0.05)',
-        getTitle: key => titleMap[key] || (districtNames.house[key] || key),
+        getTitle: key => titleMap[key] || (simState.districtNames.house[key] || key),
         defs: Array.from(patternDefs.values()).join('')
     };
 }
@@ -403,21 +403,21 @@ function tendencySvgBuildPartyFill(p) {
     const fillMap = {};
     const titleMap = {};
     // 정당별 지도는 그 정당이 가장 강한 지역구를 가장 진하게 — 지지율이 낮은 정당도 강세 · 약세 지역이 보이게
-    const shapes = districtSvgMapFor(tendencySvgChamber)?.shapes || [];
-    const maxVal = Math.max(0, ...shapes.map(s => (districtSeatCounts[s.key]?.[tendencySvgChamber] || 0) > 0 ? (Number(districtTendencyFor(s.key, tendencySvgChamber).values[p.id]) || 0) : 0));
+    const shapes = districtSvgMapFor(viewState.tendencySvgChamber)?.shapes || [];
+    const maxVal = Math.max(0, ...shapes.map(s => (simState.districtSeatCounts[s.key]?.[viewState.tendencySvgChamber] || 0) > 0 ? (Number(districtTendencyFor(s.key, viewState.tendencySvgChamber).values[p.id]) || 0) : 0));
     shapes.forEach(s => {
         const key = s.key;
-        const nm = districtNames.house[key] || key;
-        const seats = districtSeatCounts[key]?.[tendencySvgChamber] || 0;
+        const nm = simState.districtNames.house[key] || key;
+        const seats = simState.districtSeatCounts[key]?.[viewState.tendencySvgChamber] || 0;
         if(seats <= 0) { fillMap[key] = '#141414'; titleMap[key] = i18n('sim.district.36', { nm }); return; }
-        const eff = districtTendencyFor(key, tendencySvgChamber);
+        const eff = districtTendencyFor(key, viewState.tendencySvgChamber);
         const val = Number(eff.values[p.id]) || 0;
         fillMap[key] = val > 0 ? tendencyColorForPct(p.color, maxVal > 0 ? val / maxVal * 100 : 0) : 'rgba(255,255,255,0.05)';
         titleMap[key] = `${nm}: ${p.name} ${val}%${eff.source === 'region' ? (" " + i18n('sim.district.37', { name: eff.region.name })) : ''}`;
     });
     return {
         getFill: key => fillMap[key] || 'rgba(255,255,255,0.05)',
-        getTitle: key => titleMap[key] || (districtNames.house[key] || key),
+        getTitle: key => titleMap[key] || (simState.districtNames.house[key] || key),
         maxVal,
     };
 }
@@ -426,23 +426,23 @@ function tendencySvgBuildPartyFill(p) {
 // 맨 위에 종합 지도, 그 아래 정당별 지도를 나열하고(모두 클릭해서 지역구 선택 가능),
 // 좌측 패널에 선택된 지역구의 의석 수 + 정당별 성향(%)을 목록(정당명 + 입력칸)으로 편집 — 지지율 탭과 같은 방식
 // 성향 입력 방식 — 'district'(지역구마다) | 'region'(권역마다, 그 권역의 지역구 중 따로 정하지 않은 곳에 쓰임)
-let tendencySvgMode = 'district';
-let tendencyRegionSelected = null;
+viewState.tendencySvgMode = 'district';
+viewState.tendencyRegionSelected = null;
 function tendencySetSvgMode(mode) {
-    tendencySvgMode = mode === 'region' ? 'region' : 'district';
+    viewState.tendencySvgMode = mode === 'region' ? 'region' : 'district';
     tendencyRenderMaps();
 }
-function tendencySelectRegion(id) { tendencyRegionSelected = id || null; tendencyRenderMaps(); }
+function tendencySelectRegion(id) { viewState.tendencyRegionSelected = id || null; tendencyRenderMaps(); }
 function tendencyRegionPanelHtml() {
-    const ch = tendencySvgChamber;
-    const regs = regions[ch] || [];
+    const ch = viewState.tendencySvgChamber;
+    const regs = simState.regions[ch] || [];
     if(!regs.length) return `<div style="color:#666;font-size:0.8rem;padding:12px;border:1px solid #222;background:#0a0c10;line-height:1.6;">${escapeHtmlText(chamberDisplayName(ch))}${escapeHtmlText(i18n('sim.district.41'))}</div>`;
-    if(!regs.some(r => String(r.id) === String(tendencyRegionSelected))) tendencyRegionSelected = regs[0].id;
-    const r = regs.find(x => String(x.id) === String(tendencyRegionSelected));
-    const keys = Object.keys(districtRegionMap[ch] || {}).filter(k => String(districtRegionMap[ch][k]) === String(r.id) && districtGrid[ch]?.[k]);
-    const own = keys.filter(k => tendencyHasAny(districtSvgTendency[k]?.[ch]));
-    const rt = regionTendency[ch]?.[r.id] || {};
-    const total = parties.reduce((a, p) => a + (Number(rt[p.id]) || 0), 0);
+    if(!regs.some(r => String(r.id) === String(viewState.tendencyRegionSelected))) viewState.tendencyRegionSelected = regs[0].id;
+    const r = regs.find(x => String(x.id) === String(viewState.tendencyRegionSelected));
+    const keys = Object.keys(simState.districtRegionMap[ch] || {}).filter(k => String(simState.districtRegionMap[ch][k]) === String(r.id) && simState.districtGrid[ch]?.[k]);
+    const own = keys.filter(k => tendencyHasAny(simState.districtSvgTendency[k]?.[ch]));
+    const rt = simState.regionTendency[ch]?.[r.id] || {};
+    const total = simState.parties.reduce((a, p) => a + (Number(rt[p.id]) || 0), 0);
     return `
                 <select onchange="tendencySelectRegion(this.value)" style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;">
                     ${regs.map(x => `<option value="${escapeHtmlText(x.id)}" ${String(x.id) === String(r.id) ? 'selected' : ''}>${escapeHtmlText(x.name)}</option>`).join('')}
@@ -464,8 +464,8 @@ function tendencyRegionPanelHtml() {
                             style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;"
                             onchange="regionSetTendency('${ch}','${r.id}','${p.id}',this.value); tendencyRenderMaps();">
                     </div>`).join('')}
-                ${undecidedRowHtml({ value: Number(regionUndecided[ch]?.[r.id]) || 0, onchange: `regionSetUndecided('${ch}','${r.id}',this.value); tendencyRenderMaps();` })}
-                <div style="color:${total + (Number(regionUndecided[ch]?.[r.id]) || 0) > 0 && Math.abs(total + (Number(regionUndecided[ch]?.[r.id]) || 0) - 100) > 0.01 ? '#a07a3a' : '#555'};font-size:0.74rem;margin:2px 0 8px;">${escapeHtmlText(i18n('sim.party.10'))} ${Math.round((total + (Number(regionUndecided[ch]?.[r.id]) || 0)) * 10) / 10}%</div>
+                ${undecidedRowHtml({ value: Number(simState.regionUndecided[ch]?.[r.id]) || 0, onchange: `regionSetUndecided('${ch}','${r.id}',this.value); tendencyRenderMaps();` })}
+                <div style="color:${total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0) > 0 && Math.abs(total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0) - 100) > 0.01 ? '#a07a3a' : '#555'};font-size:0.74rem;margin:2px 0 8px;">${escapeHtmlText(i18n('sim.party.10'))} ${Math.round((total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0)) * 10) / 10}%</div>
                 ${own.length ? `<button onclick="regionClearDistrictTendencies('${ch}','${r.id}')" style="width:100%;background:transparent;border:1px solid #333;color:#888;padding:5px;font-family:inherit;font-size:0.78rem;cursor:pointer;">${escapeHtmlText(i18n('sim.district.47', { count: own.length }))}</button>` : ''}
                 <div style="color:#555;font-size:0.72rem;margin-top:8px;line-height:1.5;">${escapeHtmlText(i18n('sim.district.48'))}</div>`;
 }
@@ -489,11 +489,11 @@ function undecidedRowHtml(opts, partyTotal) {
 
 // 지도 모양은 그대로이고 성향 값이나 고른 지역구만 바뀌었을 때 — 지도(종합 + 정당 수만큼)를 새로 만들지 않고 색 · 선택 표시만 고친다.
 // 지역구 250곳 · 정당 20개면 도형 5천 개를 값 하나 고칠 때마다 새로 만들던 것. 조건이 조금이라도 다르면 false → 처음부터 그린다
-let tendencyDrawn = null; // { chamber, map, partyKey, maps: [{ wrap, party, getFill, live, label }] }
+viewState.tendencyDrawn = null; // { chamber, map, partyKey, maps: [{ wrap, party, getFill, live, label }] }
 const tendencyPartyKey = () => livingParties().map(p => p.id + p.color + p.name).join('|');
 function tendencyQuickRepaint() {
-    const d = tendencyDrawn;
-    if(!d || tendencySvgMode === 'region' || d.chamber !== tendencySvgChamber || d.map !== districtSvgMapFor(tendencySvgChamber) || d.partyKey !== tendencyPartyKey()) return false;
+    const d = viewState.tendencyDrawn;
+    if(!d || viewState.tendencySvgMode === 'region' || d.chamber !== viewState.tendencySvgChamber || d.map !== districtSvgMapFor(viewState.tendencySvgChamber) || d.partyKey !== tendencyPartyKey()) return false;
     // 미수복 · 종속국 표시처럼 다른 기능이 색을 바꿔 그린 지도면 처음부터
     if(d.maps.some(m => !m.wrap.isConnected || !m.wrap._distDraw || m.wrap._distDraw.getFill !== m.getFill)) return false;
     d.maps.forEach(m => {
@@ -507,7 +507,7 @@ function tendencyQuickRepaint() {
         shapeEls.forEach(({ s, el }) => {
             const c = f.getFill(s.key) || 'transparent';
             if(el.getAttribute('fill') !== c) el.setAttribute('fill', c);
-            if(selectedDistrictKey && s.key === selectedDistrictKey) svg.insertBefore(districtSelectedOverlay(s, '1.5'), svg.querySelector(':scope > text'));
+            if(viewState.selectedDistrictKey && s.key === viewState.selectedDistrictKey) svg.insertBefore(districtSelectedOverlay(s, '1.5'), svg.querySelector(':scope > text'));
         });
         if(m.label) m.label.textContent = f.maxVal > 0 ? `${i18n('sim.district.54')} ${Math.round(f.maxVal * 10) / 10}%` : '';
     });
@@ -518,9 +518,9 @@ function tendencySvgRenderMaps(quick) {
     const container = document.getElementById('tendencyMaps');
     const panel = document.getElementById('tendencySvgDistrictPanel');
     if(!container) return;
-    const tendencyMap = districtSvgMapFor(tendencySvgChamber);
+    const tendencyMap = districtSvgMapFor(viewState.tendencySvgChamber);
     const reuse = !!quick && tendencyQuickRepaint();
-    if(!reuse) { container.innerHTML = ''; tendencyDrawn = null; }
+    if(!reuse) { container.innerHTML = ''; viewState.tendencyDrawn = null; }
     if(!tendencyMap) {
         container.innerHTML = `<div style="text-align:center;color:#444;font-size:0.85rem;padding:30px 10px;">${escapeHtmlText(i18n('sim.district.52'))}</div>`;
         if(panel) panel.innerHTML = '';
@@ -528,17 +528,17 @@ function tendencySvgRenderMaps(quick) {
     }
 
     // 권역별 입력 중에는 지역구를 누르면 그 지역구가 속한 권역을 고르고, 지도는 권역 둘레로 묶어 보여 준다
-    const regionMode = tendencySvgMode === 'region';
-    const regionOf = key => districtRegionMap[tendencySvgChamber]?.[key] ?? null;
+    const regionMode = viewState.tendencySvgMode === 'region';
+    const regionOf = key => simState.districtRegionMap[viewState.tendencySvgChamber]?.[key] ?? null;
     const onSelect = key => {
-        if(regionMode) { const rid = regionOf(key); if(rid != null) tendencyRegionSelected = rid; }
-        selectedDistrictKey = key; tendencyRenderMaps(true);
+        if(regionMode) { const rid = regionOf(key); if(rid != null) viewState.tendencyRegionSelected = rid; }
+        viewState.selectedDistrictKey = key; tendencyRenderMaps(true);
     };
     // 지도 바탕(지역구 아닌 곳)을 누르면 선택 해제
-    const onDeselect = () => { if(selectedDistrictKey) clearSelectedDistrict(); };
+    const onDeselect = () => { if(viewState.selectedDistrictKey) clearSelectedDistrict(); };
 
     if(!reuse) {
-    const drawn = { chamber: tendencySvgChamber, map: tendencyMap, partyKey: tendencyPartyKey(), maps: [] };
+    const drawn = { chamber: viewState.tendencySvgChamber, map: tendencyMap, partyKey: tendencyPartyKey(), maps: [] };
     const overall = tendencySvgBuildOverallFill(), overallLive = { title: overall.getTitle };
     const overallWrap = document.createElement('div');
     overallWrap.style.cssText = 'margin-bottom:12px;';
@@ -547,14 +547,14 @@ function tendencySvgRenderMaps(quick) {
     overallWrap.appendChild(overallMapDiv);
     container.appendChild(overallWrap);
     renderDistrictSvgInto(overallMapDiv, {
-        chamber: tendencySvgChamber,
-        zoomKey: 'tendency:overall:' + tendencySvgChamber,
+        chamber: viewState.tendencySvgChamber,
+        zoomKey: 'tendency:overall:' + viewState.tendencySvgChamber,
         clickable: true,
         getFill: overall.getFill,
         title: k => overallLive.title(k),
         defs: overall.defs,
         groupOf: regionMode ? regionOf : undefined,
-        selectedKey: regionMode ? null : selectedDistrictKey,
+        selectedKey: regionMode ? null : viewState.selectedDistrictKey,
         onClickKey: onSelect,
         onClickBackground: onDeselect
     });
@@ -577,20 +577,20 @@ function tendencySvgRenderMaps(quick) {
         pWrap.appendChild(pMapDiv);
         partyGroup.appendChild(pWrap);
         renderDistrictSvgInto(pMapDiv, {
-            chamber: tendencySvgChamber,
-            zoomKey: 'tendency:party:' + tendencySvgChamber + ':' + p.id,
+            chamber: viewState.tendencySvgChamber,
+            zoomKey: 'tendency:party:' + viewState.tendencySvgChamber + ':' + p.id,
             clickable: true,
             hideAbbr: true,
             getFill: pf.getFill,
             title: k => live.title(k),
             groupOf: regionMode ? regionOf : undefined,
-            selectedKey: regionMode ? null : selectedDistrictKey,
+            selectedKey: regionMode ? null : viewState.selectedDistrictKey,
             onClickKey: onSelect,
             onClickBackground: onDeselect
         });
         drawn.maps.push({ wrap: pMapDiv, party: p, getFill: pf.getFill, live, label: pWrap.querySelector('[data-max]') });
     });
-    if(!regionMode) tendencyDrawn = drawn;
+    if(!regionMode) viewState.tendencyDrawn = drawn;
     }
 
     if(!panel) return;
@@ -599,36 +599,36 @@ function tendencySvgRenderMaps(quick) {
                     <button class="sub-tab-btn-3 ${regionMode ? 'active' : ''}" onclick="tendencySetSvgMode('region')">${escapeHtmlText(i18n('sim.district.56'))}</button>
                 </div>`;
     if(regionMode) { panel.innerHTML = modeHtml + tendencyRegionPanelHtml(); return; }
-    const key = selectedDistrictKey;
+    const key = viewState.selectedDistrictKey;
     // 지도에서 직접 클릭하는 것 외에, 이름으로 바로 찾아 바꿀 수 있는 선택 목록 — 항상 표시
     const pickerHtml = `
                 <select onchange="tendencySvgSelectDistrict(this.value)" style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;">
                     <option value="">${escapeHtmlText(i18n('sim.district.57'))}</option>
-                    ${tendencyMap.shapes.map(s => `<option value="${s.key}"${s.key===key?' selected':''}>${districtNames.house[s.key]||s.key}</option>`).join('')}
+                    ${tendencyMap.shapes.map(s => `<option value="${s.key}"${s.key===key?' selected':''}>${simState.districtNames.house[s.key]||s.key}</option>`).join('')}
                 </select>
             `;
     if(!key || !tendencyMap.shapes.some(s => s.key === key)) {
         panel.innerHTML = modeHtml + pickerHtml + `<div style="color:#444;font-size:0.78rem;text-align:center;padding:14px;border:1px solid #222;background:#0a0c10;">${escapeHtmlText(i18n('sim.district.58'))}</div>`;
         return;
     }
-    const nm = districtNames.house[key] || key;
-    const seats = districtSeatCounts[key]?.[tendencySvgChamber] || 0;
+    const nm = simState.districtNames.house[key] || key;
+    const seats = simState.districtSeatCounts[key]?.[viewState.tendencySvgChamber] || 0;
     const chLabel = {
         house:  document.getElementById('houseNameInput')?.value  || i18n('sim.contentSettings.5'),
         senate: document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6'),
         third:  document.getElementById('thirdNameInput')?.value  || i18n('sim.contentSettings.7'),
     };
-    const effT = districtTendencyFor(key, tendencySvgChamber);
+    const effT = districtTendencyFor(key, viewState.tendencySvgChamber);
     const regionHint = effT.source === 'region'
         ? `<div style="color:#8a8a5a;font-size:0.74rem;margin-bottom:6px;line-height:1.5;">${escapeHtmlText(i18n('sim.district.59'))} <b>${escapeHtmlText(effT.region.name)}</b>${escapeHtmlText(i18n('sim.district.60'))}</div>`
-        : effT.source === 'district' && effT.region && tendencyHasAny(regionTendency[tendencySvgChamber]?.[effT.region.id])
+        : effT.source === 'district' && effT.region && tendencyHasAny(simState.regionTendency[viewState.tendencySvgChamber]?.[effT.region.id])
             ? `<div style="color:#666;font-size:0.74rem;margin-bottom:6px;">${escapeHtmlText(i18n('sim.district.61', { region: effT.region.name }))}</div>` : '';
     panel.innerHTML = modeHtml + pickerHtml + `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
                     <span style="color:#888;font-size:0.78rem;">${escapeHtmlText(i18n('sim.district.16'))} <span style="color:var(--tno-neon);">${nm}</span></span>
                     <button onclick="clearSelectedDistrict()" style="background:transparent;border:1px solid #333;color:#888;padding:3px 8px;font-family:inherit;font-size:0.72rem;cursor:pointer;flex-shrink:0;">${escapeHtmlText(i18n('sim.fraud.15'))}</button>
                 </div>
-                ${seats <= 0 ? `<div style="color:#664444;font-size:0.75rem;margin-bottom:6px;">${escapeHtmlText(i18n('sim.district.63', { ch: chLabel[tendencySvgChamber] }))}</div>` : ''}
+                ${seats <= 0 ? `<div style="color:#664444;font-size:0.75rem;margin-bottom:6px;">${escapeHtmlText(i18n('sim.district.63', { ch: chLabel[viewState.tendencySvgChamber] }))}</div>` : ''}
                 ${regionHint}
                 <div style="display:grid;grid-template-columns:1fr 75px;gap:6px;padding:0 2px;margin-bottom:4px;color:#555;font-size:0.8rem;">
                     <span>${escapeHtmlText(i18n('sim.fraud.33'))}</span><span style="text-align:center;">${escapeHtmlText(i18n('sim.district.46'))}</span>
@@ -639,29 +639,29 @@ function tendencySvgRenderMaps(quick) {
                             <span style="width:10px;height:10px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
                             <span style="font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${p.name}">${p.name}</span>
                         </div>
-                        <input type="number" min="0" max="100" value="${effT.source === 'region' ? '' : (districtSvgTendency[key]?.[tendencySvgChamber]?.[p.id]||0)}" ${effT.source === 'region' ? `placeholder="${Number(effT.values[p.id]) || 0}" data-region-fallback="1"` : ''}
+                        <input type="number" min="0" max="100" value="${effT.source === 'region' ? '' : (simState.districtSvgTendency[key]?.[viewState.tendencySvgChamber]?.[p.id]||0)}" ${effT.source === 'region' ? `placeholder="${Number(effT.values[p.id]) || 0}" data-region-fallback="1"` : ''}
                             style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;"
-                            onchange="districtSvgSetTendency('${key}','${tendencySvgChamber}','${p.id}',this.value); tendencyRenderMaps(true);">
+                            onchange="districtSvgSetTendency('${key}','${viewState.tendencySvgChamber}','${p.id}',this.value); tendencyRenderMaps(true);">
                     </div>
                 `).join('')}
-                ${undecidedRowHtml(districtUndecided[key]?.[tendencySvgChamber] == null && effT.source === 'region'
-            ? { value: '', placeholder: Number(regionUndecided[tendencySvgChamber]?.[effT.region.id]) || 0, onchange: `districtSetUndecided('${key}','${tendencySvgChamber}',this.value); tendencyRenderMaps(true);` }
-            : { value: Number(districtUndecided[key]?.[tendencySvgChamber]) || 0, onchange: `districtSetUndecided('${key}','${tendencySvgChamber}',this.value); tendencyRenderMaps(true);` },
-            parties.reduce((a, p) => a + (Number(effT.values[p.id]) || 0), 0))}
+                ${undecidedRowHtml(simState.districtUndecided[key]?.[viewState.tendencySvgChamber] == null && effT.source === 'region'
+            ? { value: '', placeholder: Number(simState.regionUndecided[viewState.tendencySvgChamber]?.[effT.region.id]) || 0, onchange: `districtSetUndecided('${key}','${viewState.tendencySvgChamber}',this.value); tendencyRenderMaps(true);` }
+            : { value: Number(simState.districtUndecided[key]?.[viewState.tendencySvgChamber]) || 0, onchange: `districtSetUndecided('${key}','${viewState.tendencySvgChamber}',this.value); tendencyRenderMaps(true);` },
+            simState.parties.reduce((a, p) => a + (Number(effT.values[p.id]) || 0), 0))}
             `;
 }
 
 function tendencyRenderMaps(quick) { // quick: 성향 값 · 고른 지역구만 바뀜
     tendencyUpdateSvgChamberTabs();
-    if(districtMapMode === 'svg') { if(!drawMapLater('tendencyMaps')) tendencySvgRenderMaps(quick === true); return; }
+    if(simState.districtMapMode === 'svg') { if(!drawMapLater('tendencyMaps')) tendencySvgRenderMaps(quick === true); return; }
     tendencyRenderViewButtons();
     const container = document.getElementById('tendencyMaps');
     if(!container) return;
     container.innerHTML = '';
     // 오프셋 캐시 초기화 (맵 크기가 바뀔 수 있으니)
-    parties.forEach(p => { p._tendOffset = { x: null, y: null }; });
+    simState.parties.forEach(p => { p._tendOffset = { x: null, y: null }; });
 
-    if(tendencyView === 'overall') {
+    if(viewState.tendencyView === 'overall') {
         // 종합 지도만
         const allWrap = document.createElement('div');
         allWrap.innerHTML = `<div style="color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;">${escapeHtmlText(i18n('sim.district.53'))}</div>`;
@@ -673,14 +673,14 @@ function tendencyRenderMaps(quick) { // quick: 성향 값 · 고른 지역구만
         return;
     }
 
-    if(tendencyView !== 'all') {
+    if(viewState.tendencyView !== 'all') {
         // 특정 정당 지도만
-        const p = parties.find(x => x.id === tendencyView);
+        const p = simState.parties.find(x => x.id === viewState.tendencyView);
         if(p) {
             container.appendChild(tendencyBuildPartyWrap(p, null));
             return;
         }
-        tendencyView = 'all'; // 대상 정당이 없으면 전체로 폴백
+        viewState.tendencyView = 'all'; // 대상 정당이 없으면 전체로 폴백
     }
 
     // 전체 뷰: 종합(전체 너비) + 당별 지도(2열 그리드)

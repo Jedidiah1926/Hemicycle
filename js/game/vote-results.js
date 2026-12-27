@@ -13,7 +13,7 @@ function updateVoteResults() {
 }
 
 function calcAndRenderResult(chamber, total, prefix) {
-    const bill = activeBillId ? bills.find(b=>b.id===activeBillId) : null;
+    const bill = simState.activeBillId ? simState.bills.find(b=>b.id===simState.activeBillId) : null;
     const statusKey = chamber+'Status'; // houseStatus / senateStatus / thirdStatus
     const voteKey = chamber+'Vote';     // houseVote / senateVote / thirdVote
     const isConfirmed = bill && bill[statusKey] && bill[statusKey] !== 'pending' && bill[statusKey] !== 'skip' && bill[voteKey];
@@ -25,7 +25,7 @@ function calcAndRenderResult(chamber, total, prefix) {
         validSeats = bill[voteKey].total ?? total; // 구버전 파일 호환: total 없으면 현재 값으로 대체
     } else {
         ({ yea, nay, abs, total: validSeats } = HemiElection.legislation.chamberCount(
-            dotCache[chamber], voteState[chamber], voteCast[chamber]));
+            localState.dotCache[chamber], simState.voteState[chamber], viewState.voteCast[chamber]));
     }
     const none = validSeats - yea - nay - abs;
     const t = validSeats || 1;
@@ -73,8 +73,8 @@ function calcAndRenderResult(chamber, total, prefix) {
 
     // 부가 정보 (찬성수/기준, 기준명, 부족석)
     const infoEl = document.getElementById(prefix+'VoteInfo');
-    const isPlan = !isConfirmed && !voteCast[chamber] && voteStyleNew();
-    const planTag = isPlan && (yea + nay + abs) > 0 ? (i18n('sim.result.3') + " ") : (voteCast[chamber] ? (i18n('sim.result.4') + " ") : '');
+    const isPlan = !isConfirmed && !viewState.voteCast[chamber] && voteStyleNew();
+    const planTag = isPlan && (yea + nay + abs) > 0 ? (i18n('sim.result.3') + " ") : (viewState.voteCast[chamber] ? (i18n('sim.result.4') + " ") : '');
     if(infoEl) {
         if(yea + nay + abs === 0) {
             infoEl.textContent = i18n('sim.result.5', { thLabel, required });
@@ -88,11 +88,11 @@ function calcAndRenderResult(chamber, total, prefix) {
     // 판정문 (원래 형식)
     const vEl = document.getElementById(prefix+'Verdict');
     vEl.className = 'vote-verdict';
-    const billTitle = activeBillId ? (bills.find(b=>b.id===activeBillId)?.title || i18n('sim.result.7')) : i18n('sim.result.7');
+    const billTitle = simState.activeBillId ? (simState.bills.find(b=>b.id===simState.activeBillId)?.title || i18n('sim.result.7')) : i18n('sim.result.7');
     if(yea + nay + abs === 0) {
         vEl.textContent = i18n('sim.contentVote.27');
         vEl.classList.add('verdict-pending');
-    } else if(voteCast[chamber]) {
+    } else if(viewState.voteCast[chamber]) {
         vEl.textContent = i18n('sim.result.8', { nay: yea + nay + abs });
         vEl.classList.add('verdict-pending');
     } else if(yea >= required) {

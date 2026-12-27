@@ -1,11 +1,11 @@
 // ===== 의원실 중앙 표시 (의석 수 / 로고) — 국가>설정에서 의원실별로 선택 =====
-let chamberLogos = { house: '', senate: '', third: '' };
-let chamberCenterMode = { house: 'seats', senate: 'seats', third: 'seats' }; // 'seats' | 'logo'
-const chamberLogoImgCache = { house: null, senate: null, third: null }; // { src, img } — 매 프레임 새로 디코딩하지 않도록 캐시
+simState.chamberLogos = { house: '', senate: '', third: '' };
+simState.chamberCenterMode = { house: 'seats', senate: 'seats', third: 'seats' }; // 'seats' | 'logo'
+localState.chamberLogoImgCache = { house: null, senate: null, third: null }; // { src, img } — 매 프레임 새로 디코딩하지 않도록 캐시
 
 // ── 의회 > 의회 설정: 각 원의 의장/부의장 ──────────────
 // deputies: 부의장 — 여러 명 추가/삭제 가능 (기본 0명), 부총리(deputyPms)와 동일한 패턴
-let chamberLeaders = {
+simState.chamberLeaders = {
     house:  { speaker: { name: '', photo: '' }, deputies: [] },
     senate: { speaker: { name: '', photo: '' }, deputies: [] },
     third:  { speaker: { name: '', photo: '' }, deputies: [] },
@@ -21,18 +21,18 @@ function renderChamberLeaders() {
         third:  document.getElementById('thirdNameInput')?.value  || i18n('sim.contentSettings.7'),
     };
     container.innerHTML = chambers.map(ch => {
-        const deputies = chamberLeaders[ch].deputies || [];
+        const deputies = simState.chamberLeaders[ch].deputies || [];
         return `
                 <div style="margin-bottom:16px;">
                     <div style="color:#666;font-size:0.8rem;margin-bottom:8px;letter-spacing:1px;">▌ ${chamberLabel[ch]}</div>
                     <div class="dyn-row" style="display:flex;gap:10px;align-items:stretch;margin-bottom:8px;">
                         <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:44px;height:55px;flex-shrink:0;" title="${escapeHtmlText(i18n('sim.contentPresident.1'))}">
-                            ${chamberLeaders[ch].speaker.photo ? `<img src="${chamberLeaders[ch].speaker.photo}" alt="">` : '<div class="photo-ph" style="font-size:1.3rem;">👤</div>'}
+                            ${simState.chamberLeaders[ch].speaker.photo ? `<img src="${simState.chamberLeaders[ch].speaker.photo}" alt="">` : '<div class="photo-ph" style="font-size:1.3rem;">👤</div>'}
                             <input type="file" accept="image/*" onchange="uploadChamberLeaderPhoto(this,'${ch}')">
                         </div>
                         <div class="dyn-ref" style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;">
                             <span style="color:#888;font-size:0.78rem;">${escapeHtmlText(i18n('sim.contentSystem.13'))}</span>
-                            <input type="text" value="${chamberLeaders[ch].speaker.name||''}" placeholder="${escapeHtmlText(i18n('sim.contentCabinetmembers.1'))}"
+                            <input type="text" value="${simState.chamberLeaders[ch].speaker.name||''}" placeholder="${escapeHtmlText(i18n('sim.contentCabinetmembers.1'))}"
                                 style="background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:4px 8px;width:100%;box-sizing:border-box;"
                                 onchange="updateChamberLeader('${ch}','name',this.value)">
                         </div>
@@ -65,8 +65,8 @@ function renderChamberLeaders() {
 function renderChamberLeaderDisplay(ch) {
     const container = document.getElementById(ch + 'LeadersDisplay');
     if(!container) return;
-    const speaker = chamberLeaders[ch]?.speaker || { name: '', photo: '' };
-    const deputies = chamberLeaders[ch]?.deputies || [];
+    const speaker = simState.chamberLeaders[ch]?.speaker || { name: '', photo: '' };
+    const deputies = simState.chamberLeaders[ch]?.deputies || [];
     if(!speaker.name && !speaker.photo && deputies.length === 0) { container.innerHTML = ''; return; }
     const chip = (label, name, photo, small) => `
                 <div style="display:flex;align-items:center;gap:6px;">
@@ -89,39 +89,39 @@ function renderAllChamberLeaderDisplays() {
 }
 
 function updateChamberLeader(ch, key, val) {
-    if(!chamberLeaders[ch]) return;
-    chamberLeaders[ch].speaker[key] = val;
+    if(!simState.chamberLeaders[ch]) return;
+    simState.chamberLeaders[ch].speaker[key] = val;
     renderChamberLeaderDisplay(ch);
 }
 
 function uploadChamberLeaderPhoto(input, ch) {
     const file = input.files?.[0]; if(!file) return;
     const reader = new FileReader();
-    reader.onload = e => { chamberLeaders[ch].speaker.photo = e.target.result; renderChamberLeaders(); };
+    reader.onload = e => { simState.chamberLeaders[ch].speaker.photo = e.target.result; renderChamberLeaders(); };
     reader.readAsDataURL(file);
 }
 
 function addChamberDeputy(ch) {
-    if(!chamberLeaders[ch]) return;
-    chamberLeaders[ch].deputies.push({ id: 'cd_'+Date.now()+'_'+Math.floor(Math.random()*1000), name: '', photo: '' });
+    if(!simState.chamberLeaders[ch]) return;
+    simState.chamberLeaders[ch].deputies.push({ id: 'cd_'+Date.now()+'_'+Math.floor(Math.random()*1000), name: '', photo: '' });
     renderChamberLeaders();
 }
 
 function removeChamberDeputy(ch, id) {
-    if(!chamberLeaders[ch]) return;
-    chamberLeaders[ch].deputies = chamberLeaders[ch].deputies.filter(d => d.id !== id);
+    if(!simState.chamberLeaders[ch]) return;
+    simState.chamberLeaders[ch].deputies = simState.chamberLeaders[ch].deputies.filter(d => d.id !== id);
     renderChamberLeaders();
 }
 
 function updateChamberDeputy(ch, id, key, val) {
-    const d = chamberLeaders[ch]?.deputies.find(x => x.id === id);
+    const d = simState.chamberLeaders[ch]?.deputies.find(x => x.id === id);
     if(d) d[key] = val;
     renderChamberLeaderDisplay(ch);
 }
 
 function uploadChamberDeputyPhoto(input, ch, id) {
     const file = input.files?.[0]; if(!file) return;
-    const d = chamberLeaders[ch]?.deputies.find(x => x.id === id);
+    const d = simState.chamberLeaders[ch]?.deputies.find(x => x.id === id);
     if(!d) return;
     const reader = new FileReader();
     reader.onload = e => { d.photo = e.target.result; renderChamberLeaders(); };
@@ -130,21 +130,21 @@ function uploadChamberDeputyPhoto(input, ch, id) {
 
 // 이미지가 준비되어 있으면 반환, 아직 로딩 중이면 null (로딩 완료 시 onReady로 재요청)
 function getChamberLogoImage(chamber, onReady) {
-    const src = chamberLogos[chamber];
+    const src = simState.chamberLogos[chamber];
     if(!src) return null;
-    const cache = chamberLogoImgCache[chamber];
+    const cache = localState.chamberLogoImgCache[chamber];
     if(cache && cache.src === src) return (cache.img.complete && cache.img.naturalWidth > 0) ? cache.img : null;
     const img = new Image();
     img.onload = () => { onReady && onReady(); };
     img.src = src;
-    chamberLogoImgCache[chamber] = { src, img };
+    localState.chamberLogoImgCache[chamber] = { src, img };
     return null;
 }
 
 // 국가>설정에서 고른 모드(의석 수/로고)에 따라 반원 중앙에 표시할 내용을 그림
 // width: 반원 캔버스 전체 너비 — 중앙 빈 공간 크기에 비례해서 로고 크기를 정하기 위해 사용
 function drawChamberCenter(ctx, CX, CY, total, chamber, cvsId, width) {
-    const useLogo = chamberCenterMode[chamber] === 'logo' && chamberLogos[chamber];
+    const useLogo = simState.chamberCenterMode[chamber] === 'logo' && simState.chamberLogos[chamber];
     const img = useLogo ? getChamberLogoImage(chamber, () => redrawChamber(cvsId, chamber)) : null;
     if(img) {
         const boxSize = Math.max(34, Math.min((width || 0) * 0.132, 156));
@@ -179,13 +179,13 @@ function drawChamberCenter(ctx, CX, CY, total, chamber, cvsId, width) {
 }
 
 function setChamberCenterMode(chamber, mode) {
-    chamberCenterMode[chamber] = mode;
+    simState.chamberCenterMode[chamber] = mode;
     updateChamberCenterModeUI(chamber);
     simulate();
 }
 function updateChamberCenterModeUI(chamber) {
     const suf = chamber.charAt(0).toUpperCase() + chamber.slice(1);
-    const mode = chamberCenterMode[chamber] || 'seats';
+    const mode = simState.chamberCenterMode[chamber] || 'seats';
     document.getElementById('chamberCenterModeSeatsBtn' + suf)?.classList.toggle('active', mode === 'seats');
     document.getElementById('chamberCenterModeLogoBtn' + suf)?.classList.toggle('active', mode === 'logo');
 }
@@ -194,16 +194,16 @@ function uploadChamberLogo(input, chamber) {
     const file = input.files?.[0]; if(!file) return;
     const reader = new FileReader();
     reader.onload = e => {
-        chamberLogos[chamber] = e.target.result;
-        chamberLogoImgCache[chamber] = null;
+        simState.chamberLogos[chamber] = e.target.result;
+        localState.chamberLogoImgCache[chamber] = null;
         updateChamberLogoUI(chamber);
         simulate();
     };
     reader.readAsDataURL(file);
 }
 function removeChamberLogo(chamber) {
-    chamberLogos[chamber] = '';
-    chamberLogoImgCache[chamber] = null;
+    simState.chamberLogos[chamber] = '';
+    localState.chamberLogoImgCache[chamber] = null;
     updateChamberLogoUI(chamber);
     simulate();
 }
@@ -211,7 +211,7 @@ function updateChamberLogoUI(chamber) {
     const suf = chamber.charAt(0).toUpperCase() + chamber.slice(1);
     const box = document.getElementById('chamberLogoPreview' + suf);
     const removeBtn = document.getElementById('chamberLogoRemoveBtn' + suf);
-    const src = chamberLogos[chamber];
+    const src = simState.chamberLogos[chamber];
     // 파일 input을 함께 다시 그려야 함 — 이미지/플레이스홀더만 교체하면 업로드용 input이 사라져
     // 이후 클릭해도 파일 선택창이 뜨지 않게 되는 문제가 있었음
     if(box) box.innerHTML = (src ? `<img src="${src}" alt="">` : '<div class="photo-ph">⚑</div>') +
@@ -229,10 +229,10 @@ function redrawAll() {
 }
 
 function redrawChamber(cvsId, chamber) {
-    const dots = dotCache[chamber];
+    const dots = localState.dotCache[chamber];
     if(!dots || dots.length === 0) return;
     // 투표를 마친 결과 화면(찬성 · 반대 · 기권 순으로 모음)은 표결 탭에서만
-    if(voteSortView[chamber] && (onVoteSubTab() || voteAnim[chamber])) { drawVoteSortView(cvsId, chamber); return; }
+    if(viewState.voteSortView[chamber] && (onVoteSubTab() || viewState.voteAnim[chamber])) { drawVoteSortView(cvsId, chamber); return; }
     const cvs = document.getElementById(cvsId);
     const dpr = renderDpr();
     const ctx = cvs.getContext('2d');
@@ -295,7 +295,7 @@ function redrawChamber(cvsId, chamber) {
         }
 
         // 마우스를 올린 좌석 · 정보 카드를 연 좌석: 살짝 커지며 떠오름 (예전의 떨어진 흰 고리 대신)
-        if(hoveredSeat[chamber] === i || seatIsSelected(chamber, i)) drawSeatFocus(ctx, d.x, d.y, d.r, voteColor || d.color, seatIsSelected(chamber, i));
+        if(viewState.hoveredSeat[chamber] === i || seatIsSelected(chamber, i)) drawSeatFocus(ctx, d.x, d.y, d.r, voteColor || d.color, seatIsSelected(chamber, i));
     });
 
     // Center text
@@ -309,15 +309,15 @@ function redrawChamber(cvsId, chamber) {
 // ===== 캔버스 테마 색 =====
 // 캔버스는 CSS 변수를 못 쓰므로, 모던(라이트/다크) 모드일 때만 디자인 토큰의 실제 값을 읽어 쓰고
 // 네온 모드에서는 넘겨받은 기존 색을 그대로 돌려준다 (네온 모드 화면·내보내기는 픽셀 단위로 그대로)
-let canvasTokenCache = null;
+localState.canvasTokenCache = null;
 function isModernTheme() {
     return document.documentElement.getAttribute('data-theme-family') === 'modern';
 }
 function tc(tnoColor, token) {
     if(!isModernTheme()) return tnoColor;
     const mode = document.documentElement.getAttribute('data-theme-mode');
-    if(!canvasTokenCache || canvasTokenCache.mode !== mode) canvasTokenCache = { mode, vals: {} };
-    const vals = canvasTokenCache.vals;
+    if(!localState.canvasTokenCache || localState.canvasTokenCache.mode !== mode) localState.canvasTokenCache = { mode, vals: {} };
+    const vals = localState.canvasTokenCache.vals;
     if(!(token in vals)) vals[token] = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
     return vals[token] || tnoColor;
 }

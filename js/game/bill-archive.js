@@ -9,25 +9,26 @@ function getBillStatusSuffix(b) {
 }
 
 function getBillOverallStatus(bill) {
-    return HemiElection.legislation.status(bill, thrActiveChambers(), vetoHolder);
+    return HemiElection.legislation.status(bill, thrActiveChambers(), simState.vetoHolder);
 }
 
 function vetoHolderLabel() {
-    return vetoHolder === 'president' ? effRoleLabel('president') : vetoHolder === 'pm' ? effRoleLabel('pm') : vetoHolder === 'cabinet' ? i18n('sim.contentSystem.9') : '';
+    return simState.vetoHolder === 'president' ? effRoleLabel('president') : simState.vetoHolder === 'pm' ? effRoleLabel('pm') : simState.vetoHolder === 'cabinet' ? i18n('sim.contentSystem.9') : '';
 }
 
 function signBill(id) {
-    const bill = bills.find(b => b.id === id);
+    const bill = simState.bills.find(b => b.id === id);
     if(!bill) return;
-    bill.vetoStatus = 'signed';
+    gameSession.send({type:'bill.decide',id,decision:'signed'});
     renderArchiveList(); renderSignList(); renderLawPipeline();
 }
 
 function vetoBill(id) {
-    const bill = bills.find(b => b.id === id);
+    const bill = simState.bills.find(b => b.id === id);
     if(!bill) return;
     showCustomConfirm(i18n('sim.bill.24', { vetoHolderLabel: vetoHolderLabel() }), () => {
-        bill.vetoStatus = 'vetoed';
+        if(!simState.bills.includes(bill)) return;
+        gameSession.send({type:'bill.decide',id,decision:'vetoed'});
         renderArchiveList(); renderSignList(); renderLawPipeline();
     });
 }
@@ -100,7 +101,7 @@ function buildBillBadges(bill) {
         let row = '';
         if((bill.version || 1) > 1) row += `<span class="bill-version-badge">${escapeHtmlText(i18n('sim.bill.38', { v: bill.version }))}</span>`;
         if(bill.isAmendment) {
-            const orig = bills.find(b => b.id === bill.parentBillId);
+            const orig = simState.bills.find(b => b.id === bill.parentBillId);
             row += `<span class="bill-version-badge" title="${escapeHtmlText(i18n('sim.bill.40'))}">${escapeHtmlText(i18n('sim.bill.41'))} ${orig ? orig.title : escapeHtmlText(i18n('sim.bill.42'))}</span>`;
         }
         rows.push(row);
@@ -233,16 +234,16 @@ function renderBillList() {
     const container = document.getElementById('billList');
     if(!container) return;
     const query = document.getElementById('billSearchInput')?.value || '';
-    const pending = bills.filter(b => getBillOverallStatus(b) === 'pending');
+    const pending = simState.bills.filter(b => getBillOverallStatus(b) === 'pending');
 
     // 태그 필터 바 렌더
     const allTags = getAllTags(pending);
-    renderTagFilter('billTagFilter', allTags, activeBillTagFilter, (t) => {
-        activeBillTagFilter = activeBillTagFilter === t ? null : t;
+    renderTagFilter('billTagFilter', allTags, viewState.activeBillTagFilter, (t) => {
+        viewState.activeBillTagFilter = viewState.activeBillTagFilter === t ? null : t;
         renderBillList();
     });
 
-    const filtered = pending.filter(b => billMatchesFilter(b, query, activeBillTagFilter));
+    const filtered = pending.filter(b => billMatchesFilter(b, query, viewState.activeBillTagFilter));
 
     if(pending.length === 0) {
         container.innerHTML = `<div style="color:#333; text-align:center; padding:20px; border:1px dashed #222;">${escapeHtmlText(i18n('sim.bill.55'))}</div>`;
@@ -256,7 +257,7 @@ function renderBillList() {
     container.innerHTML = '';
     filtered.forEach(bill => {
         const dest = billTabledTo(bill);
-        const isActive = dest === 'council' ? bill.id === activeCouncilBillId : bill.id === activeBillId;
+        const isActive = dest === 'council' ? bill.id === simState.activeCouncilBillId : bill.id === simState.activeBillId;
         const thLabel = billThresholdLabel(bill);
         const suspended = isCouncilVotingMode();
         // 선택된 상정 대상은 색이 채워진 강조 스타일로, 선택되지 않은 쪽은 흐린 회색으로 — 한눈에 구분되도록
@@ -274,12 +275,12 @@ function renderBillList() {
         // 소관 상임위원회 — 본회의(국회)로 올릴 법안만. 심사가 끝나기 전에는 본회의 심의를 고를 수 없다
         const block = legisPlenaryBlock(bill);
         const cmLocked = bill.committeeStatus === 'pass' || bill.committeeStatus === 'fail';
-        const committeeRow = dest === 'parliament' && committees.length ? `
+        const committeeRow = dest === 'parliament' && simState.committees.length ? `
                     <span class="bill-route-label">${escapeHtmlText(i18n('sim.bill.58'))}</span>
                     <div class="bill-route-val">
                         <select class="bill-committee-select" ${cmLocked ? 'disabled' : ''} onclick="event.stopPropagation()" onchange="setBillCommittee('${bill.id}', this.value)">
                             <option value="">${escapeHtmlText(i18n('sim.bill.59'))}</option>
-                            ${committees.map(c => `<option value="${c.id}" ${bill.committeeId === c.id ? 'selected' : ''}>${escapeHtmlText(c.name)}</option>`).join('')}
+                            ${simState.committees.map(c => `<option value="${c.id}" ${bill.committeeId === c.id ? 'selected' : ''}>${escapeHtmlText(c.name)}</option>`).join('')}
                         </select>
                         ${bill.committeeStatus === 'pending' && committeeById(bill.committeeId) ? `<button class="bill-select-btn" style="margin-left:0;" onclick="event.stopPropagation(); switchSubTab('law','committee');">${escapeHtmlText(i18n('sim.bill.60'))}</button>` : ''}
                     </div>` : '';
@@ -321,12 +322,12 @@ function renderArchiveList(scope) {
     const container = document.getElementById(sc.list);
     if(!container) return;
     const query = document.getElementById(sc.search)?.value || '';
-    const done = [...bills.filter(b => getBillOverallStatus(b) !== 'pending' && sc.include(b))].reverse();
+    const done = [...simState.bills.filter(b => getBillOverallStatus(b) !== 'pending' && sc.include(b))].reverse();
     const { tag: activeTag, status: activeStatus } = sc.get();
     // 입법 › 표결 기록: 원 · 위원회를 고르면 그곳의 표결(위원회 심사)을 하나씩 (js/legis.js)
     if(scope === 'law' && typeof renderArchiveBodyFilter === 'function') {
         renderArchiveBodyFilter();
-        if(archiveBody) { renderArchiveBodyList(container, sc, query, activeTag); return; }
+        if(viewState.archiveBody) { renderArchiveBodyList(container, sc, query, activeTag); return; }
     }
 
     // 결과별 필터 + 태그 필터 바 렌더

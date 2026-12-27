@@ -3,12 +3,12 @@
 // 휠클릭(가운데 버튼) 드래그로 이동 — 지역구를 누르는 지도가 아니면 확대한 뒤 왼쪽 드래그로도 이동.
 // 상태 { zoom, cx, cy, baseViewBox }: opts.panZoom(지역구 편집 지도) → opts.zoomKey · 지도 칸 id(다시 만들어지는 지도도 유지) → 지도 칸 자체
 const MAP_ZOOM_MAX = 12;
-const mapZoomStates = {};
+viewState.mapZoomStates = {};
 function mapZoomState(wrapEl, opts) {
     if(opts.panZoom) return opts.panZoom;
     const key = opts.zoomKey || wrapEl.id;
     const fresh = () => ({ zoom: 1, cx: null, cy: null, baseViewBox: null });
-    if(key) return mapZoomStates[key] || (mapZoomStates[key] = fresh());
+    if(key) return viewState.mapZoomStates[key] || (viewState.mapZoomStates[key] = fresh());
     return wrapEl._mapZoom || (wrapEl._mapZoom = fresh());
 }
 function mapZoomView(pz) {
@@ -122,12 +122,12 @@ function mapZoomAttach(wrapEl, pz, opts) {
 
 // 지역구 지도(SVG) 편집 화면의 팬/줌 상태 (확대 · 이동은 모든 지도 공용 mapZoomAttach가 처리).
 // cx/cy는 뷰박스 좌표계 기준 현재 보기의 중심점(null=기본 위치=전체 보기)
-let districtSvgView = { zoom: 1, cx: null, cy: null, baseViewBox: null };
+viewState.districtSvgView = { zoom: 1, cx: null, cy: null, baseViewBox: null };
 
 function districtSvgResetView() {
-    districtSvgView.zoom = 1;
-    districtSvgView.cx = null;
-    districtSvgView.cy = null;
+    viewState.districtSvgView.zoom = 1;
+    viewState.districtSvgView.cx = null;
+    viewState.districtSvgView.cy = null;
     districtRenderMap();
 }
 
@@ -136,7 +136,7 @@ function districtRenderMap() {
     const cvs = document.getElementById('districtCanvas');
     const svgWrap = document.getElementById('districtSvgWrap');
     if(!cvs || !svgWrap) return;
-    const isSvg = districtMapMode === 'svg';
+    const isSvg = simState.districtMapMode === 'svg';
     cvs.style.display = isSvg ? 'none' : '';
     svgWrap.style.display = isSvg ? '' : 'none';
     const zoomControls = document.getElementById('districtZoomControls');
@@ -149,27 +149,27 @@ function districtRenderMap() {
         if(drawMapLater('districtSvgWrap')) return;
         // SVG 지역구는 도형이 파일에서 이미 정해져 있으므로 추가/제거 모드가 없고, 클릭하면 항상 편집 패널이 열림
         renderDistrictSvgInto(svgWrap, {
-            chamber: districtChamber,
+            chamber: viewState.districtChamber,
             clickable: true,
-            getFill: key => key === selectedDistrictKey ? 'rgba(255,215,0,0.25)' : 'transparent',
-            title: key => (districtNames.house[key] || key) + (districtPopulation.house[key] != null ? (" " + i18n('sim.union.56', { key: districtPopulation.house[key].toLocaleString() })) : ''),
+            getFill: key => key === viewState.selectedDistrictKey ? 'rgba(255,215,0,0.25)' : 'transparent',
+            title: key => (simState.districtNames.house[key] || key) + (simState.districtPopulation.house[key] != null ? (" " + i18n('sim.union.56', { key: simState.districtPopulation.house[key].toLocaleString() })) : ''),
             onClickKey: key => {
-                selectedDistrictKey = key;
+                viewState.selectedDistrictKey = key;
                 districtRenderNamePanel();
                 districtRenderMap();
             },
-            onClickBackground: () => { if(selectedDistrictKey) clearSelectedDistrict(); },
-            panZoom: districtSvgView
+            onClickBackground: () => { if(viewState.selectedDistrictKey) clearSelectedDistrict(); },
+            panZoom: viewState.districtSvgView
         });
         const cntEl = document.getElementById('districtCount');
-        if(cntEl) cntEl.textContent = i18n('sim.union.57', { shapes: districtSvgMapFor(districtChamber)?.shapes?.length||0 });
+        if(cntEl) cntEl.textContent = i18n('sim.union.57', { shapes: districtSvgMapFor(viewState.districtChamber)?.shapes?.length||0 });
     } else {
         districtDrawCanvas();
     }
 }
 
 function districtSetChamber(ch) {
-    districtChamber = ch;
+    viewState.districtChamber = ch;
     const hBtn = document.getElementById('districtChamberHouseBtn');
     const sBtn = document.getElementById('districtChamberSenateBtn');
     const tBtn = document.getElementById('districtChamberThirdBtn');
@@ -189,7 +189,7 @@ function districtSetChamber(ch) {
         tBtn.style.color        = ch==='third' ? '#cc33ff' : '#6a0080';
         tBtn.style.borderColor  = ch==='third' ? '#cc33ff' : '#6a0080';
     }
-    selectedDistrictKey = null;
+    viewState.selectedDistrictKey = null;
     const namePanel = document.getElementById('districtNamePanel');
     if(namePanel) namePanel.style.display = 'none';
     districtUpdateModeUI();
@@ -198,29 +198,29 @@ function districtSetChamber(ch) {
 
 // "구 지역구"/"뉴 지역구" 탭의 표시를 지역구 시스템 전체 방식(육각형/SVG)에 맞춰 동기화
 function districtUpdateModeUI() {
-    const isSvg = districtMapMode === 'svg';
+    const isSvg = simState.districtMapMode === 'svg';
     const hexUI = document.getElementById('districtHexEditUI');
     const svgUI = document.getElementById('districtSvgEditUI');
     if(hexUI) hexUI.style.display = isSvg ? 'none' : '';
     if(svgUI) svgUI.style.display = isSvg ? '' : 'none';
     // 지도(SVG) 방식에서도 원이 둘 이상이면 원을 골라 그 원이 쓸 지도(하원과 공유 · 따로)를 정한다
     const multi = chamberList().length > 1;
-    if(isSvg && !chamberList().includes(districtChamber)) districtChamber = 'house';
+    if(isSvg && !chamberList().includes(viewState.districtChamber)) viewState.districtChamber = 'house';
     const chamberSelectRow = document.getElementById('districtChamberSelectRow');
     if(chamberSelectRow) chamberSelectRow.style.display = (!isSvg || multi) ? 'flex' : 'none';
     const shareRow = document.getElementById('districtMapShareRow');
     if(shareRow) {
-        const showShare = isSvg && districtChamber !== 'house';
+        const showShare = isSvg && viewState.districtChamber !== 'house';
         shareRow.style.display = showShare ? '' : 'none';
         if(showShare) {
             const sharedBtn = document.getElementById('districtMapShareBtnShared');
             if(sharedBtn) sharedBtn.textContent = i18n('sim.union.58', { house: chamberDisplayName('house') });
-            const split = !!districtSvgSplit[districtChamber];
+            const split = !!simState.districtSvgSplit[viewState.districtChamber];
             document.getElementById('districtMapShareBtnShared')?.classList.toggle('active', !split);
             document.getElementById('districtMapShareBtnSplit')?.classList.toggle('active', split);
         }
     }
-    const districtSvgMap = districtSvgMapFor(districtChamber); // 아래 표시는 지금 고른 원이 쓰는 지도 기준
+    const districtSvgMap = districtSvgMapFor(viewState.districtChamber); // 아래 표시는 지금 고른 원이 쓰는 지도 기준
 
 
     const info = document.getElementById('districtSvgInfo');

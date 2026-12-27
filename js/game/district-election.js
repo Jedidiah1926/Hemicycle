@@ -7,22 +7,22 @@ function partyRunsInChamber(p, chamber) {
     return !!p && !!p[inKeyFor(chamber)] && p.status !== 'banned' && p.status !== 'dissolved';
 }
 function elecSimulateDistricts(chamber) {
-    unionShareCache = {}; // 단일화 지지율 비례 분배는 이번 개표 동안 한 번만 계산
-    try { return elecSimulateDistrictsRun(chamber); } finally { unionShareCache = null; }
+    localState.unionShareCache = {}; // 단일화 지지율 비례 분배는 이번 개표 동안 한 번만 계산
+    try { return elecSimulateDistrictsRun(chamber); } finally { localState.unionShareCache = null; }
 }
 function elecSimulateDistrictsRun(chamber) {
-    if(districtMapMode === 'svg') return elecSimulateDistrictsSvg(chamber);
+    if(simState.districtMapMode === 'svg') return elecSimulateDistrictsSvg(chamber);
     // 각 지역구마다 1위 결정 (성향 + 노이즈)
     // 반환: [{ key, partyId }] — 셔플 가능한 형태
     const results = [];
-    const districtKeys = Object.keys(districtGrid[chamber] || {});
+    const districtKeys = Object.keys(simState.districtGrid[chamber] || {});
     districtKeys.forEach(key => {
         let bestParty = null, bestScore = -1;
         const { scores: unionSupport, withdrawn } = applyCandidateUnions(
-            Object.fromEntries(parties.map(p => [p.id, tendencyData[p.id]?.[key] || 0])), 'district', { chamber, key });
+            Object.fromEntries(simState.parties.map(p => [p.id, simState.tendencyData[p.id]?.[key] || 0])), 'district', { chamber, key });
         // 이 지역구에 성향을 정한 정당이 있으면, 성향이 0인 정당(예: 무소속)은 노이즈만으로 당선되지 않는다
-        const anySupport = parties.some(p => !withdrawn.has(String(p.id)) && partyRunsInChamber(p, chamber) && (unionSupport[p.id] || 0) > 0);
-        parties.forEach(p => {
+        const anySupport = simState.parties.some(p => !withdrawn.has(String(p.id)) && partyRunsInChamber(p, chamber) && (unionSupport[p.id] || 0) > 0);
+        simState.parties.forEach(p => {
             if(withdrawn.has(String(p.id)) || !partyRunsInChamber(p, chamber)) return;
             const support = unionSupport[p.id] || 0;
             if(anySupport && support <= 0) return;
@@ -35,8 +35,8 @@ function elecSimulateDistrictsRun(chamber) {
             results.push({ key, partyId: bestParty.id });
         } else {
             // 지지도 없으면 그 원에 나온 정당 중 랜덤
-            const pool = parties.filter(x => partyRunsInChamber(x, chamber));
-            const p = pool[Math.floor(Math.random()*pool.length)] || parties[0];
+            const pool = simState.parties.filter(x => partyRunsInChamber(x, chamber));
+            const p = pool[Math.floor(Math.random()*pool.length)] || simState.parties[0];
             results.push({ key, partyId: p.id });
         }
     });
@@ -48,19 +48,19 @@ function elecSimulateDistrictsRun(chamber) {
 // 지역구는 한 정당이 전부 가져가지 않고, 실제 개표처럼 지역구 안에서도 여러 정당이 나눠 가질 수 있음
 function elecSimulateDistrictsSvg(chamber) {
     const results = [];
-    Object.keys(districtGrid[chamber] || {}).forEach(key => {
-        const seatCount = districtSeatCounts[key]?.[chamber] || 0;
+    Object.keys(simState.districtGrid[chamber] || {}).forEach(key => {
+        const seatCount = simState.districtSeatCounts[key]?.[chamber] || 0;
         if(seatCount <= 0) return;
         // 후보 단일화: 이 지역구에서 성향이 가장 높은 참여 정당이 후보를 내고, 참여 정당의 성향을 합쳐 받는다
         const { scores: unionScores, withdrawn } = applyCandidateUnions(
-            Object.fromEntries(parties.map(p => [p.id, districtTendencyValue(key, chamber, p.id)])), 'district', { chamber, key });
+            Object.fromEntries(simState.parties.map(p => [p.id, districtTendencyValue(key, chamber, p.id)])), 'district', { chamber, key });
         // 무당층 — 이번 개표에서 후보를 낸 정당들에 나눠 더한다
         const support = districtSpreadUndecided(unionScores,
-            parties.filter(p => !withdrawn.has(String(p.id)) && partyRunsInChamber(p, chamber)).map(p => p.id), districtUndecidedFor(key, chamber));
+            simState.parties.filter(p => !withdrawn.has(String(p.id)) && partyRunsInChamber(p, chamber)).map(p => p.id), districtUndecidedFor(key, chamber));
         // 이 지역구에 성향을 정한 정당이 있으면, 성향이 0인 정당은 노이즈(±15)만으로 표를 얻지 않는다 —
         // 예전엔 성향 0인 무소속도 노이즈로 표가 생겨, 의석이 여럿인 지역구에서 매번 무소속이 당선됐다
-        const anySupport = parties.some(p => !withdrawn.has(String(p.id)) && partyRunsInChamber(p, chamber) && (support[p.id] || 0) > 0);
-        const scored = parties.map(p => {
+        const anySupport = simState.parties.some(p => !withdrawn.has(String(p.id)) && partyRunsInChamber(p, chamber) && (support[p.id] || 0) > 0);
+        const scored = simState.parties.map(p => {
             if(withdrawn.has(String(p.id)) || !partyRunsInChamber(p, chamber)) return { id: p.id, score: 0 };
             const base = support[p.id] || 0;
             if(anySupport && base <= 0) return { id: p.id, score: 0 };
@@ -71,8 +71,8 @@ function elecSimulateDistrictsSvg(chamber) {
         if(total <= 0) {
             // 지지도 데이터가 전혀 없으면 무작위 한 정당이 그 지역구 의석을 모두 차지 (단일화로 후보를 내지 않은 정당 제외)
             // 성향을 정한 정당이 있는데 노이즈로 모두 0이 됐으면 그 정당들 중에서만 고른다
-            const running = parties.filter(x => !withdrawn.has(String(x.id)) && partyRunsInChamber(x, chamber) && (!anySupport || (support[x.id] || 0) > 0));
-            const p = running[Math.floor(Math.random()*running.length)] || parties[0];
+            const running = simState.parties.filter(x => !withdrawn.has(String(x.id)) && partyRunsInChamber(x, chamber) && (!anySupport || (support[x.id] || 0) > 0));
+            const p = running[Math.floor(Math.random()*running.length)] || simState.parties[0];
             for(let i=0; i<seatCount; i++) results.push({ key, partyId: p.id });
             return;
         }
@@ -109,8 +109,8 @@ function elecSvgBuildResultFill(breakdown, chamber) {
     const badgeMap = {};
     (districtSvgMapFor(chamber)?.shapes || []).forEach(s => {
         const key = s.key;
-        const nm = districtNames[chamber]?.[key] || districtNames.house[key] || key;
-        const seats = districtSeatCounts[key]?.[chamber] || 0;
+        const nm = simState.districtNames[chamber]?.[key] || simState.districtNames.house[key] || key;
+        const seats = simState.districtSeatCounts[key]?.[chamber] || 0;
         // 이 원에 의석이 배정되지 않은 지역구는 개표 결과가 없는 게 정상이므로, 완전히 투명하게(안 보이게)
         // 두지 않고 성향 지도와 같은 어두운 회색 + 안내 문구로 명확히 표시한다 (원마다 지역구 의석이
         // 다를 수 있어 하원/상원 중 한쪽에서만 이렇게 보이는 것은 버그가 아니라 의도된 동작)
@@ -120,7 +120,7 @@ function elecSvgBuildResultFill(breakdown, chamber) {
         const entries = Object.keys(dist).map(pid => ({ pid, n: dist[pid] }));
         const total = entries.reduce((s,e) => s + e.n, 0);
         if(total <= 0) { fillMap[key] = 'transparent'; titleMap[key] = nm; return; }
-        const withParty = entries.map(e => ({ ...e, party: parties.find(p => String(p.id)===String(e.pid)) })).filter(e => e.party);
+        const withParty = entries.map(e => ({ ...e, party: simState.parties.find(p => String(p.id)===String(e.pid)) })).filter(e => e.party);
         // 한 정당이 그 지역구 의석을 전부 가져갔다면(1석 지역구 포함) 색만으로 충분하므로 의석 수 배지는 숨김
         if(withParty.length > 1) badgeMap[key] = withParty.slice().sort((a,b) => b.n - a.n);
         if(withParty.length === 0) { fillMap[key] = 'transparent'; titleMap[key] = nm; return; }
@@ -141,7 +141,7 @@ function elecSvgBuildResultFill(breakdown, chamber) {
     });
     return {
         getFill: key => fillMap[key] || 'transparent',
-        getTitle: key => titleMap[key] || (districtNames[chamber]?.[key] || key),
+        getTitle: key => titleMap[key] || (simState.districtNames[chamber]?.[key] || key),
         getBadges: key => badgeMap[key] || null,
         defs: Array.from(patternDefs.values()).join('')
     };
@@ -165,13 +165,13 @@ function elecDrawDistrictResultManualSvg(chamber, districtResults, revealedKeys,
         getFill: key => {
             if(revealedKeys.has(key)) return result.getFill(key);
             if(allKeys.has(key)) return 'rgba(255,255,255,0.1)';
-            return (districtSeatCounts[key]?.[chamber] || 0) <= 0 ? '#141414' : 'transparent';
+            return (simState.districtSeatCounts[key]?.[chamber] || 0) <= 0 ? '#141414' : 'transparent';
         },
         title: key => {
             if(revealedKeys.has(key)) return result.getTitle(key);
-            const nm = districtNames[chamber]?.[key] || key;
+            const nm = simState.districtNames[chamber]?.[key] || key;
             if(allKeys.has(key)) return i18n('sim.district.132', { nm });
-            return (districtSeatCounts[key]?.[chamber] || 0) <= 0 ? i18n('sim.district.36', { nm }) : nm;
+            return (simState.districtSeatCounts[key]?.[chamber] || 0) <= 0 ? i18n('sim.district.36', { nm }) : nm;
         },
         seatBadges: key => revealedKeys.has(key) ? result.getBadges(key) : null,
         defs: result.defs,
@@ -182,22 +182,22 @@ function elecDrawDistrictResultManualSvg(chamber, districtResults, revealedKeys,
 // 지역구 시스템 방식에 관계없이 "그 의원실이 지역구에서 채울 수 있는 총 의석 수"를 반환
 // (육각형은 활성 칸 1개 = 1석, SVG는 지역구별 배정 의석 수의 합)
 function districtActiveSeatCount(chamber) {
-    if(districtMapMode !== 'svg') return Object.keys(districtGrid[chamber]||{}).length;
-    return Object.keys(districtGrid[chamber]||{}).reduce((sum, key) => sum + (districtSeatCounts[key]?.[chamber]||0), 0);
+    if(simState.districtMapMode !== 'svg') return Object.keys(simState.districtGrid[chamber]||{}).length;
+    return Object.keys(simState.districtGrid[chamber]||{}).reduce((sum, key) => sum + (simState.districtSeatCounts[key]?.[chamber]||0), 0);
 }
 
 // 선거 결과 지역구 캔버스 호버용: 마지막으로 그려진 데이터(좌표→이름) 기억
-let lastDistrictResultCtx = { house: null, senate: null, third: null };
-let elecDistrictHoverBound = { house: false, senate: false, third: false };
+viewState.lastDistrictResultCtx = { house: null, senate: null, third: null };
+viewState.elecDistrictHoverBound = { house: false, senate: false, third: false };
 
 function elecDistrictBindHover(chamber) {
-    if(elecDistrictHoverBound[chamber]) return;
+    if(viewState.elecDistrictHoverBound[chamber]) return;
     const suf = chamber.charAt(0).toUpperCase() + chamber.slice(1);
     const cvs = document.getElementById('elecDistrictResultCanvas'+suf);
     if(!cvs) return;
-    elecDistrictHoverBound[chamber] = true;
+    viewState.elecDistrictHoverBound[chamber] = true;
     cvs.addEventListener('mousemove', e => {
-        const ctxData = lastDistrictResultCtx[chamber];
+        const ctxData = viewState.lastDistrictResultCtx[chamber];
         const tip = document.getElementById('tooltipBox');
         if(!ctxData || !tip) { if(tip) tip.style.display='none'; return; }
         const [hq, hr] = districtPixelToAxial(e.offsetX, e.offsetY, ctxData.size, ctxData.offX, ctxData.offY);
@@ -218,8 +218,8 @@ function elecDrawDistrictResult(districtResults, progress, chamber) {
     const cvs = document.getElementById('elecDistrictResultCanvas'+suf);
     const svgWrap = document.getElementById('elecDistrictResultSvg'+suf);
     if(!cvs) return;
-    lastElecDistrictDraw[chamber] = { districtResults, progress };
-    if(districtMapMode === 'svg') {
+    viewState.lastElecDistrictDraw[chamber] = { districtResults, progress };
+    if(simState.districtMapMode === 'svg') {
         cvs.style.display = 'none';
         if(svgWrap) {
             svgWrap.style.display = '';
@@ -236,12 +236,12 @@ function elecDrawDistrictResult(districtResults, progress, chamber) {
             renderDistrictSvgInto(svgWrap, {
                 chamber,
                 getFill: key => {
-                    if(!isComplete && (districtSeatCounts[key]?.[chamber] || 0) > 0 && !countedSoFar[key]) return 'rgba(255,255,255,0.1)';
+                    if(!isComplete && (simState.districtSeatCounts[key]?.[chamber] || 0) > 0 && !countedSoFar[key]) return 'rgba(255,255,255,0.1)';
                     return result.getFill(key);
                 },
                 title: key => {
-                    if(!isComplete && (districtSeatCounts[key]?.[chamber] || 0) > 0 && !countedSoFar[key]) {
-                        return i18n('sim.district.133', { key: districtNames[chamber]?.[key] || key });
+                    if(!isComplete && (simState.districtSeatCounts[key]?.[chamber] || 0) > 0 && !countedSoFar[key]) {
+                        return i18n('sim.district.133', { key: simState.districtNames[chamber]?.[key] || key });
                     }
                     return result.getTitle(key);
                 },
@@ -281,8 +281,8 @@ function elecDrawDistrictResult(districtResults, progress, chamber) {
 
     // 호버 툴팁용 컨텍스트 저장 (기록 재생 시엔 고정된 districtName, 실시간이면 현재 이름)
     const nameMap = {};
-    districtResults.forEach(d => { nameMap[d.key] = (d.districtName !== undefined ? d.districtName : districtNames[chamber][d.key]) || ''; });
-    lastDistrictResultCtx[chamber] = { size, offX, offY, nameMap };
+    districtResults.forEach(d => { nameMap[d.key] = (d.districtName !== undefined ? d.districtName : simState.districtNames[chamber][d.key]) || ''; });
+    viewState.lastDistrictResultCtx[chamber] = { size, offX, offY, nameMap };
 
     // 모든 지역구를 배경으로 그리기
     tendencyAllKeys().forEach(key => {
@@ -302,10 +302,10 @@ function elecDrawDistrictResult(districtResults, progress, chamber) {
 
     // 진행도까지 결과 색 칠하기
     const highlightGov = document.getElementById('chkGovHighlight')?.checked;
-    const rulingCoal = coalitions.find(c=>c.isRuling);
+    const rulingCoal = simState.coalitions.find(c=>c.isRuling);
     for(let i = 0; i < Math.min(progress, districtResults.length); i++) {
         const { key, partyId } = districtResults[i];
-        const p = parties.find(x => x.id === partyId);
+        const p = simState.parties.find(x => x.id === partyId);
         if(!p) continue;
         const [q, r] = key.split(',').map(Number);
         const [cx, cy] = districtAxialToPixel(q, r, size, offX, offY);
@@ -322,7 +322,7 @@ function elecDrawDistrictResult(districtResults, progress, chamber) {
 
         // 집권 세력 강조
         if(highlightGov) {
-            const coal = coalitions.find(c=>c.members.includes(p.id));
+            const coal = simState.coalitions.find(c=>c.members.includes(p.id));
             const isGov = p.isRuling || (coal && coal.isRuling);
             const isExtSupport = !isGov && rulingCoal && rulingCoal.externalSupporters?.includes(p.id);
             if(isGov) {

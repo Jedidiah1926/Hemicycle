@@ -56,21 +56,24 @@ function makeUndoHistory() {
         shift() { if(below.length) size -= weigh(below.shift()); else top = null; }
     };
 }
-let undoStack = makeUndoHistory();
-let redoStack = makeUndoHistory();
-let pendingUndoSnapshot = null;
-let undoBatchTimer = null;
-let isApplyingHistory = false;
+localState.undoStack = makeUndoHistory();
+localState.redoStack = makeUndoHistory();
+localState.pendingUndoSnapshot = null;
+localState.undoBatchTimer = null;
+localState.isApplyingHistory = false;
 
 // ── 실행 취소 기준점 캐시 ──
 // 예전에는 클릭(mousedown)·포커스마다 전체 상태를 JSON으로 바꿨다 — 대한민국 같은 큰 프리셋은 6~10MB라 클릭마다 0.1초씩 멈췄다.
 // 마지막으로 상태를 글자로 바꾼 뒤(묶음 확정 · 저장 · 세이브 열기) 화면이 하나도 안 바뀌었고 입력도 없었다면 상태도 그대로라서,
 // 그때 만든 글자를 "이전 상태"로 그대로 쓴다. 화면이 바뀌었으면(=무언가 다시 그려졌으면) 예전처럼 새로 만든다.
-var undoBaseJson = null;   // 마지막으로 만든 상태 글자
-var undoBaseGen = -1;      // 그때의 화면 변경 번호
-var undoDomGen = 0;        // 화면(DOM)이 바뀌거나 입력이 있을 때마다 1씩
-var undoDomObserver = null;
-var undoGesture = 0, undoGestureAt = 0, undoPendingGesture = -1, undoPointerDown = false;
+localState.undoBaseJson = null;   // 마지막으로 만든 상태 글자
+localState.undoBaseGen = -1;      // 그때의 화면 변경 번호
+localState.undoDomGen = 0;        // 화면(DOM)이 바뀌거나 입력이 있을 때마다 1씩
+localState.undoDomObserver = null;
+localState.undoGesture = 0;
+localState.undoGestureAt = 0;
+localState.undoPendingGesture = -1;
+localState.undoPointerDown = false;
 // 상태와 상관없이 늘 바뀌는 화면 조각 — 말풍선 · 커서 · 토스트 · 시계
 const UNDO_DOM_NOISE = '.hemi-tip, #kbdToast, .kbd-toast, #hemi-cursor-style, [data-undo-ignore]';
 function undoNoiseNode(n) {
@@ -98,17 +101,17 @@ function undoRealMutation(m) {
     return true;
 }
 function undoFlushDomGen() {
-    if(undoDomObserver && undoDomObserver.takeRecords().some(undoRealMutation)) undoDomGen++;
+    if(localState.undoDomObserver && localState.undoDomObserver.takeRecords().some(undoRealMutation)) localState.undoDomGen++;
 }
 function rememberUndoBase(json) {
     undoFlushDomGen();
-    undoBaseJson = json;
-    undoBaseGen = undoDomGen;
+    localState.undoBaseJson = json;
+    localState.undoBaseGen = localState.undoDomGen;
 }
-function forgetUndoBase() { undoBaseJson = null; undoBaseGen = -1; }
+function forgetUndoBase() { localState.undoBaseJson = null; localState.undoBaseGen = -1; }
 // 상태를 바꾸는 중심 함수(setAppState · refreshUI · simulate)와 키 입력이 부른다 — 화면이 안 바뀌는 변경(숨은 탭의 목록 등)도 놓치지 않게
 function noteStateTouched() {
-    undoDomGen = (undoDomGen || 0) + 1;
+    localState.undoDomGen = (localState.undoDomGen || 0) + 1;
     if(typeof scheduleUndoBaseRefresh === 'function') scheduleUndoBaseRefresh();
 }
 function undoEditable(el) {
@@ -116,15 +119,15 @@ function undoEditable(el) {
 }
 // 화면이 바뀐 뒤 1.2초 동안 조용하면, 한가한 틈에 상태 글자를 미리 만들어 둔다 — 다음 클릭이 기다리지 않게.
 // 캠페인 실시간 진행처럼 화면이 계속 바뀌는 동안에는 조용해지지 않으니 만들지 않는다
-var undoRefreshTimer = null;
+localState.undoRefreshTimer = null;
 function scheduleUndoBaseRefresh() {
-    clearTimeout(undoRefreshTimer);
-    undoRefreshTimer = setTimeout(() => {
-        undoRefreshTimer = null;
+    clearTimeout(localState.undoRefreshTimer);
+    localState.undoRefreshTimer = setTimeout(() => {
+        localState.undoRefreshTimer = null;
         const run = () => {
-            if(undoRefreshTimer || isApplyingHistory || pendingUndoSnapshot !== null || !activeSlotId) return;
+            if(localState.undoRefreshTimer || localState.isApplyingHistory || localState.pendingUndoSnapshot !== null || !localState.activeSlotId) return;
             undoFlushDomGen();
-            if(undoBaseJson != null && undoBaseGen === undoDomGen) return;
+            if(localState.undoBaseJson != null && localState.undoBaseGen === localState.undoDomGen) return;
             try { currentStateJSON(); } catch(e) { /* 다음 클릭 때 만든다 */ }
         };
         if(typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 3000 }); else run();
@@ -133,7 +136,7 @@ function scheduleUndoBaseRefresh() {
 // 상태는 그대로 두고 화면 장식만 바꾸는 일(저장 표시 ● · 저장 카드) 뒤에도 캐시를 그대로 쓰게
 function keepUndoBaseThrough(json, fn) {
     undoFlushDomGen();
-    const fresh = undoBaseJson === json && undoBaseGen === undoDomGen;
+    const fresh = localState.undoBaseJson === json && localState.undoBaseGen === localState.undoDomGen;
     const r = fn();
     if(fresh) rememberUndoBase(json);
     return r;
@@ -141,92 +144,92 @@ function keepUndoBaseThrough(json, fn) {
 // 지금 상태 글자 — 캐시가 아직 맞으면 그대로, 아니면 새로 만들어 캐시에 넣는다
 function currentStateJSON() {
     undoFlushDomGen();
-    if(undoBaseJson != null && undoBaseGen === undoDomGen) return undoBaseJson;
+    if(localState.undoBaseJson != null && localState.undoBaseGen === localState.undoDomGen) return localState.undoBaseJson;
     const json = appStateJSON();
     rememberUndoBase(json);
     return json;
 }
 
 function captureUndoSnapshot() {
-    if(isApplyingHistory) return;
-    if(pendingUndoSnapshot === null) { pendingUndoSnapshot = currentStateJSON(); undoPendingGesture = undoGesture; }
+    if(localState.isApplyingHistory) return;
+    if(localState.pendingUndoSnapshot === null) { localState.pendingUndoSnapshot = currentStateJSON(); localState.undoPendingGesture = localState.undoGesture; }
     scheduleUndoCommit();
 }
 // 묶음 확정은 조작이 멎은 뒤 브라우저가 한가할 때 — 연속 클릭 사이에 끼어 멈추지 않게
 function scheduleUndoCommit() {
-    clearTimeout(undoBatchTimer);
-    undoBatchTimer = setTimeout(() => {
-        undoBatchTimer = null;
-        if(typeof requestIdleCallback === 'function') requestIdleCallback(() => { if(!undoBatchTimer) commitUndoBatch(); }, { timeout: 300 });
+    clearTimeout(localState.undoBatchTimer);
+    localState.undoBatchTimer = setTimeout(() => {
+        localState.undoBatchTimer = null;
+        if(typeof requestIdleCallback === 'function') requestIdleCallback(() => { if(!localState.undoBatchTimer) commitUndoBatch(); }, { timeout: 300 });
         else commitUndoBatch();
     }, UNDO_BATCH_DEBOUNCE_MS);
 }
 
 function commitUndoBatch() {
-    clearTimeout(undoBatchTimer);
-    undoBatchTimer = null;
-    if(pendingUndoSnapshot === null) return;
+    clearTimeout(localState.undoBatchTimer);
+    localState.undoBatchTimer = null;
+    if(localState.pendingUndoSnapshot === null) return;
     const current = currentStateJSON();
     // savedAt(만든 시각)은 매번 달라서 빼고 비교 — 안 그러면 아무 데나 눌러도 "바뀜"이 되고 실행 취소 기록이 쌓였다
-    if(current !== pendingUndoSnapshot && saveCompareText(current) !== saveCompareText(pendingUndoSnapshot)) {
+    if(current !== localState.pendingUndoSnapshot && saveCompareText(current) !== saveCompareText(localState.pendingUndoSnapshot)) {
         keepUndoBaseThrough(current, () => setSaveDirty(true));
-        undoStack.push(pendingUndoSnapshot);
-        if(undoStack.length > UNDO_HISTORY_LIMIT) undoStack.shift();
-        redoStack = makeUndoHistory();
+        localState.undoStack.push(localState.pendingUndoSnapshot);
+        if(localState.undoStack.length > UNDO_HISTORY_LIMIT) localState.undoStack.shift();
+        localState.redoStack = makeUndoHistory();
     }
-    pendingUndoSnapshot = null;
+    localState.pendingUndoSnapshot = null;
 }
 
 function applyHistorySnapshot(json) {
-    isApplyingHistory = true;
+    localState.isApplyingHistory = true;
     forgetUndoBase();
     try { withHiddenMapsLater(() => setAppState(JSON.parse(json))); setSaveDirty(true); }
     catch(e) { /* 손상된 스냅샷 — 조용히 무시 */ }
-    finally { isApplyingHistory = false; forgetUndoBase(); }
+    finally { localState.isApplyingHistory = false; forgetUndoBase(); }
 }
 
 function performUndo() {
     commitUndoBatch();
-    if(undoStack.length === 0) return;
-    const prev = undoStack.pop();
-    redoStack.push(currentStateJSON());
-    if(redoStack.length > UNDO_HISTORY_LIMIT) redoStack.shift();
+    if(localState.undoStack.length === 0) return;
+    const prev = localState.undoStack.pop();
+    localState.redoStack.push(currentStateJSON());
+    if(localState.redoStack.length > UNDO_HISTORY_LIMIT) localState.redoStack.shift();
     applyHistorySnapshot(prev);
 }
 
 function performRedo() {
     commitUndoBatch();
-    if(redoStack.length === 0) return;
-    const next = redoStack.pop();
-    undoStack.push(currentStateJSON());
-    if(undoStack.length > UNDO_HISTORY_LIMIT) undoStack.shift();
+    if(localState.redoStack.length === 0) return;
+    const next = localState.redoStack.pop();
+    localState.undoStack.push(currentStateJSON());
+    if(localState.undoStack.length > UNDO_HISTORY_LIMIT) localState.undoStack.shift();
     applyHistorySnapshot(next);
 }
 
 function initUndoRedoTracking() {
     // 조작 번호 — 누르기 · 키 입력마다 1씩. 묶음이 어느 조작에서 시작됐는지 기억해, 같은 클릭 안의 포커스 이동(창 열기 등)은 묶음을 닫지 않는다
-    document.addEventListener('mousedown', () => { undoGesture++; undoGestureAt = performance.now(); undoPointerDown = true; captureUndoSnapshot(); }, true);
-    document.addEventListener('click', () => { undoGestureAt = performance.now(); }, true);
+    document.addEventListener('mousedown', () => { localState.undoGesture++; localState.undoGestureAt = performance.now(); localState.undoPointerDown = true; captureUndoSnapshot(); }, true);
+    document.addEventListener('click', () => { localState.undoGestureAt = performance.now(); }, true);
     document.addEventListener('focusin', captureUndoSnapshot, true);
     // 포커스가 떠나면 묶음을 닫는다 — 단, 이번 클릭이 연 묶음에서 버튼이 포커스를 잃는 건(▶ → 날짜 창 같은 창 열기) 같은 조작이라 닫지 않는다.
     // 입력하다가 바로 버튼을 누르면 mousedown → (입력 묶음 닫힘) → click 순서라, 닫은 뒤 그 버튼 조작을 위해 새 묶음을 바로 연다 (방금 만든 글자를 쓰니 공짜)
-    window.addEventListener('mouseup', () => { undoPointerDown = false; }, true);
+    window.addEventListener('mouseup', () => { localState.undoPointerDown = false; }, true);
     document.addEventListener('focusout', e => {
         // 이번 클릭이 연 묶음에서 버튼의 포커스가 다른 요소로 옮겨 가는 것(▶ → 날짜 창처럼 창을 열며 그 안으로)은 같은 조작.
         // 탭 전환 · 숨김으로 포커스가 그냥 풀린 경우(relatedTarget 없음)는 묶음을 닫는다
-        if(!undoEditable(e.target) && e.relatedTarget && undoPendingGesture === undoGesture && performance.now() - undoGestureAt < 400) return;
+        if(!undoEditable(e.target) && e.relatedTarget && localState.undoPendingGesture === localState.undoGesture && performance.now() - localState.undoGestureAt < 400) return;
         commitUndoBatch();
-        if(undoPointerDown) captureUndoSnapshot();
+        if(localState.undoPointerDown) captureUndoSnapshot();
     }, true);
     // 상태가 바뀌었을 수 있는 신호 — 화면 변경 · 값 입력 · 캠페인 시간 흐름. 이 뒤로는 캐시를 안 쓴다
     if(typeof MutationObserver === 'function') {
-        undoDomObserver = new MutationObserver(records => { if(records.some(undoRealMutation)) { undoDomGen++; scheduleUndoBaseRefresh(); } });
-        undoDomObserver.observe(document.documentElement, { childList: true, subtree: true, characterData: true, characterDataOldValue: true, attributes: true, attributeOldValue: true, attributeFilter: ['value', 'checked', 'selected', 'class', 'style', 'hidden', 'disabled'] });
+        localState.undoDomObserver = new MutationObserver(records => { if(records.some(undoRealMutation)) { localState.undoDomGen++; scheduleUndoBaseRefresh(); } });
+        localState.undoDomObserver.observe(document.documentElement, { childList: true, subtree: true, characterData: true, characterDataOldValue: true, attributes: true, attributeOldValue: true, attributeFilter: ['value', 'checked', 'selected', 'class', 'style', 'hidden', 'disabled'] });
     }
-    const bump = () => { undoDomGen++; scheduleUndoBaseRefresh(); };
+    const bump = () => { localState.undoDomGen++; scheduleUndoBaseRefresh(); };
     document.addEventListener('input', bump, true);
     document.addEventListener('change', bump, true);
-    document.addEventListener('keydown', e => { undoGesture++; undoGestureAt = performance.now(); if(!['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) bump(); }, true);
+    document.addEventListener('keydown', e => { localState.undoGesture++; localState.undoGestureAt = performance.now(); if(!['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) bump(); }, true);
     window.addEventListener('hemi-campaign-ticked', bump);
     window.addEventListener('keydown', (e) => {
         const key = e.key.toLowerCase();

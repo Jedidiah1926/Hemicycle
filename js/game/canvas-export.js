@@ -1,5 +1,5 @@
 // 캔버스/SVG 우클릭 → 내보내기 메뉴 → 내보내기 옵션 창 (앱 전체 canvas·svg 요소 공용, 사이트 전역에서 한 번만 등록)
-let canvasExportTarget = null;
+viewState.canvasExportTarget = null;
 document.addEventListener('contextmenu', e => {
     // 계엄령으로 의회가 정지되면 .chamber-box 위에 클릭을 가로채는 shade가 덮이므로,
     // 우클릭 대상이 shade여도 그 안의 실제 캔버스/svg를 찾아 내보내기 대상으로 삼는다
@@ -10,7 +10,7 @@ document.addEventListener('contextmenu', e => {
     }
     if(!el) return;
     e.preventDefault();
-    canvasExportTarget = el;
+    viewState.canvasExportTarget = el;
     const menu = document.getElementById('canvasExportMenu');
     if(!menu) return;
     menu.style.display = 'block';
@@ -21,11 +21,11 @@ document.addEventListener('click', () => {
     if(menu) menu.style.display = 'none';
 });
 
-let exportDialogTarget = null;
-let exportFormat = 'png';
+viewState.exportDialogTarget = null;
+viewState.exportFormat = 'png';
 
 function setExportFormat(fmt) {
-    exportFormat = fmt;
+    viewState.exportFormat = fmt;
     document.querySelectorAll('#exportDialogOverlay .sub-tab-btn-3[data-format]').forEach(b => b.classList.toggle('active', b.dataset.format === fmt));
     const sec = document.getElementById('exportScaleSection');
     if(sec) sec.style.display = fmt === 'svg' ? 'none' : '';
@@ -34,14 +34,14 @@ function setExportFormat(fmt) {
 // 화면 배율과 상관없이 고른 배율로 다시 그려 내보낸다 (예: 배율 100% 모니터에서도 2×면 두 배 크기로 선명하게).
 // 마지막으로 고른 값을 기억하고, 처음엔 2×
 const EXPORT_SCALE_KEY = 'hemiExportScale';
-let exportScale = (() => { const v = parseInt(safeLsGet(EXPORT_SCALE_KEY), 10); return [1, 2, 3].includes(v) ? v : 2; })();
+viewState.exportScale = (() => { const v = parseInt(safeLsGet(EXPORT_SCALE_KEY), 10); return [1, 2, 3].includes(v) ? v : 2; })();
 function setExportScale(v) {
     if(![1, 2, 3].includes(v)) return;
-    exportScale = v;
+    viewState.exportScale = v;
     safeLsSet(EXPORT_SCALE_KEY, String(v));
     document.querySelectorAll('#exportDialogOverlay .sub-tab-btn-3[data-scale]').forEach(b => b.classList.toggle('active', +b.dataset.scale === v));
     const hint = document.getElementById('exportScaleHint');
-    const t = exportDialogTarget;
+    const t = viewState.exportDialogTarget;
     if(hint && t) {
         const r = t.getBoundingClientRect();
         const w = Math.round((t.clientWidth || r.width) * v), h = Math.round((t.clientHeight || r.height) * v);
@@ -49,8 +49,8 @@ function setExportScale(v) {
     }
 }
 // 그림을 그릴 때 쓰는 픽셀 배율 — 평소엔 화면 배율, 내보내는 동안만 고른 해상도
-let exportDprOverride = null;
-function renderDpr() { return exportDprOverride || window.devicePixelRatio || 1; }
+viewState.exportDprOverride = null;
+function renderDpr() { return viewState.exportDprOverride || window.devicePixelRatio || 1; }
 
 function onExportIncludeStatsChange() {
     const show = document.getElementById('exportIncludeStats').checked;
@@ -59,8 +59,8 @@ function onExportIncludeStatsChange() {
 
 function openExportDialog() {
     document.getElementById('canvasExportMenu').style.display = 'none';
-    if(!canvasExportTarget) return;
-    exportDialogTarget = canvasExportTarget;
+    if(!viewState.canvasExportTarget) return;
+    viewState.exportDialogTarget = viewState.canvasExportTarget;
     document.getElementById('exportIncludeFlag').checked = false;
     document.getElementById('exportIncludeName').checked = false;
     document.getElementById('exportIncludeDate').checked = false;
@@ -71,10 +71,10 @@ function openExportDialog() {
     document.getElementById('exportIncludeExtraParties').checked = false;
     onExportIncludeStatsChange();
     setExportFormat('png');
-    setExportScale(exportScale);
+    setExportScale(viewState.exportScale);
     // 내각 카드 그리드는 통계/헤더 옵션이 적용되지 않으므로 해당 섹션을 숨긴다
     const headerStatsSection = document.getElementById('exportHeaderStatsSection');
-    if(headerStatsSection) headerStatsSection.style.display = canvasExportTarget.dataset?.exportKind === 'cabinet' ? 'none' : '';
+    if(headerStatsSection) headerStatsSection.style.display = viewState.canvasExportTarget.dataset?.exportKind === 'cabinet' ? 'none' : '';
     document.getElementById('exportDialogOverlay').style.display = 'flex';
 }
 
@@ -151,7 +151,7 @@ function martialLawShadeSvgMarkup(w, h) {
 // 최상단 정보(국기/국가 이름/날짜/회기) 체크박스 상태 + 실제 국가 데이터를 조합해,
 // 그릴 내용이 실제로 하나라도 있을 때만 헤더 정보 객체를 반환(전부 비어있으면 null → 헤더 자체를 생략)
 function buildExportHeaderInfo(headerOptions = {}) {
-    const flag = headerOptions.includeFlag && nationFlag ? nationFlag : null;
+    const flag = headerOptions.includeFlag && simState.nationFlag ? simState.nationFlag : null;
     const name = headerOptions.includeName ? (document.getElementById('nationNameInput')?.value?.trim() || '') : '';
     const date = headerOptions.includeDate ? formatNationDate() : '';
     const session = headerOptions.includeSession ? formatNationSession() : '';
@@ -550,15 +550,15 @@ async function renderExportCanvas(target, box, statsOptions = {}, headerOptions 
 // 같은 출처(main.css)의 스타일 규칙 텍스트를 모아 반환 — 외부(구글 폰트 등) 스타일시트는
 // CORS 때문에 JS로 규칙을 읽을 수 없으므로 제외하고, 대신 @import로 원본 주소를 그대로 참조.
 // (이 함수는 SVG 형식 내보내기에만 쓰여 래스터화하지 않으므로, 캔버스 오염 문제와 무관함)
-let cachedInlineCss = null;
+viewState.cachedInlineCss = null;
 function getExportInlineCss() {
-    if(cachedInlineCss !== null) return cachedInlineCss;
+    if(viewState.cachedInlineCss !== null) return viewState.cachedInlineCss;
     let css = "@import url('https://cdn.jsdelivr.net/gh/neodgm/neodgm-webfont@latest/neodgm/style.css');\n";
     for(const sheet of document.styleSheets) {
         try { for(const rule of sheet.cssRules) css += rule.cssText + '\n'; }
         catch(e) { /* 외부(cross-origin) 스타일시트 — 건너뜀 */ }
     }
-    cachedInlineCss = css;
+    viewState.cachedInlineCss = css;
     return css;
 }
 
@@ -595,10 +595,10 @@ function buildStatsForeignObjectSvg(box, statsOptions = {}, headerInfo = null) {
         const chamber = statsElOrig ? inferChamberFromStatsId(statsElOrig.id) : 'house';
         const header = clone.querySelector('[onclick="toggleExtraPartiesCollapse()"]');
         if(header) {
-            const prevCollapsed = extraPartiesCollapsed;
-            extraPartiesCollapsed = false;
+            const prevCollapsed = viewState.extraPartiesCollapsed;
+            viewState.extraPartiesCollapsed = false;
             const expandedHtml = renderExtraPartiesSection(chamber);
-            extraPartiesCollapsed = prevCollapsed;
+            viewState.extraPartiesCollapsed = prevCollapsed;
             header.outerHTML = expandedHtml;
         }
     }
@@ -651,7 +651,7 @@ function buildExportSvgMarkup(target, box, statsOptions = {}, headerOptions = {}
 }
 
 async function performExport() {
-    const target = exportDialogTarget;
+    const target = viewState.exportDialogTarget;
     const includeStats = document.getElementById('exportIncludeStats').checked;
     const statsOptions = {
         includePhotos: document.getElementById('exportIncludePhotos').checked,
@@ -664,7 +664,7 @@ async function performExport() {
         includeDate: document.getElementById('exportIncludeDate').checked,
         includeSession: document.getElementById('exportIncludeSession').checked,
     };
-    const format = exportFormat;
+    const format = viewState.exportFormat;
     closeExportDialog();
     if(!target) return;
     try {
@@ -679,13 +679,13 @@ async function performExport() {
 async function exportVisualElement(target, includeStats, format, statsOptions = {}, headerOptions = {}) {
     if(format === 'svg') return exportVisualElementAt(target, includeStats, format, statsOptions, headerOptions, null);
     const isCanvas = target.tagName === 'CANVAS';
-    exportDprOverride = exportScale;
+    viewState.exportDprOverride = viewState.exportScale;
     try {
         let base = null;
         if(isCanvas) {
             redrawCanvasForCurrentSize(target);
             const cssW = target.clientWidth || target.getBoundingClientRect().width;
-            const wantW = Math.round(cssW * exportScale);
+            const wantW = Math.round(cssW * viewState.exportScale);
             if(cssW > 0 && target.width < wantW * 0.9) {
                 // 이 캔버스는 해상도를 따르지 않음 — 원하는 크기로 확대한 사본
                 base = document.createElement('canvas');
@@ -705,7 +705,7 @@ async function exportVisualElement(target, includeStats, format, statsOptions = 
         }
         return await exportVisualElementAt(target, includeStats, format, statsOptions, headerOptions, base);
     } finally {
-        exportDprOverride = null;
+        viewState.exportDprOverride = null;
         if(isCanvas) redrawCanvasForCurrentSize(target);
     }
 }

@@ -16,11 +16,11 @@ const AUTOSAVE_INTERVAL_KEY = 'hemiParliamentAutosaveIntervalSec';
 const AUTOSAVE_INTERVAL_OPTIONS = [15, 30, 60, 180, 300, 600]; // 초 단위 — 15초/30초/1분/3분/5분/10분
 const AUTOSAVE_INTERVAL_DEFAULT = 15;
 const MAX_SAVE_SLOTS = 20;
-let autosaveEnabled = true;
-let autosaveIntervalSec = AUTOSAVE_INTERVAL_DEFAULT;
-let autosaveTimer = null;
-let localStorageAvailable = true;
-let activeSlotId = null;
+localState.autosaveEnabled = true;
+localState.autosaveIntervalSec = AUTOSAVE_INTERVAL_DEFAULT;
+localState.autosaveTimer = null;
+localState.localStorageAvailable = true;
+localState.activeSlotId = null;
 
 function checkLocalStorageAvailable() {
     try {
@@ -41,11 +41,11 @@ function normalizeSaveMeta(state) {
 
 // 모든 세이브를 상태까지 통째로 — 예전 형식을 고칠 때 말고는 쓰지 말 것 (세이브가 많으면 화면이 멈춘다). 목록은 loadSaveMetas, 하나는 loadSlotState
 function loadSaveSlots() {
-    if(!localStorageAvailable) return [];
+    if(!localState.localStorageAvailable) return [];
     let slots;
     try { slots = JSON.parse(safeLsGet(SAVE_SLOTS_KEY) || '[]'); } catch(e) { return []; }
     if(!Array.isArray(slots)) return [];
-    saveSlotsChecked = true;
+    localState.saveSlotsChecked = true;
     // 예전 자동저장 칸(js/slotstore.js tidy)과 예전 형식(DATANET) 세이브는 Hemicycle 형식으로 바꿔 한 번 다시 저장
     let changed = HemiSlotStore.tidy(slots);
     slots.forEach(sl => { if(sl && normalizeSaveMeta(sl.state)) changed = true; });
@@ -74,22 +74,22 @@ const folderFailed = () => !!(window.HemiSaveFolder && HemiSaveFolder.lastErrorC
 function persistSaveSlots(slots) { return safeLsSet(SAVE_SLOTS_KEY, JSON.stringify(slots)); }
 // 세이브 목록의 정보만 (이름 · 시각 · 색 등, 상태 빼고) — 목록 · 탭 바 · 지금 세이브 카드를 그릴 때.
 // 목록 전체를 읽으면 모든 세이브의 상태까지 풀어야 해서 큰 세이브에서 저장 · 탭 전환마다 화면이 멈췄다 (v1.7.1)
-let saveSlotsChecked = false; // 예전 형식 고치기(loadSaveSlots)를 한 번은 거친 뒤에만 빠른 길을 쓴다
+localState.saveSlotsChecked = false; // 예전 형식 고치기(loadSaveSlots)를 한 번은 거친 뒤에만 빠른 길을 쓴다
 function loadSaveMetas() {
-    if(!localStorageAvailable) return [];
+    if(!localState.localStorageAvailable) return [];
     const key = LS_PREFIX + SAVE_SLOTS_KEY;
-    if(!saveSlotsChecked && HemiSlotStore.inFolder && HemiSlotStore.inFolder(key)) saveSlotsChecked = true; // 앱의 저장 폴더 — 목록만 읽으면 된다
-    return (saveSlotsChecked && HemiSlotStore.metas(key)) || loadSaveSlots();
+    if(!localState.saveSlotsChecked && HemiSlotStore.inFolder && HemiSlotStore.inFolder(key)) localState.saveSlotsChecked = true; // 앱의 저장 폴더 — 목록만 읽으면 된다
+    return (localState.saveSlotsChecked && HemiSlotStore.metas(key)) || loadSaveSlots();
 }
 
-function loadActiveSlotId() { activeSlotId = safeLsGet(ACTIVE_SLOT_KEY) || null; }
+function loadActiveSlotId() { localState.activeSlotId = safeLsGet(ACTIVE_SLOT_KEY) || null; }
 function setActiveSlotId(id) {
-    activeSlotId = id || null;
-    if(activeSlotId) safeLsSet(ACTIVE_SLOT_KEY, activeSlotId);
+    localState.activeSlotId = id || null;
+    if(localState.activeSlotId) safeLsSet(ACTIVE_SLOT_KEY, localState.activeSlotId);
     else safeLsRemove(ACTIVE_SLOT_KEY);
     // 무엇이든 열면(탭 전환·세이브 열기·새로 만들기) 그 탭을 탭 바에 띄우고 빈 화면 상태를 끝낸다.
     // 아무 세이브도 열려 있지 않으면 빈 화면
-    if(activeSlotId) { ensureTabOpen(activeSlotId); setNoOpenTab(false); }
+    if(localState.activeSlotId) { ensureTabOpen(localState.activeSlotId); setNoOpenTab(false); }
     else setNoOpenTab(true);
 }
 
@@ -110,9 +110,9 @@ function migrateLegacyAutosave() {
 // ===== 열린 탭 목록 (진짜 프로그램처럼) — 탭을 닫아도 세이브는 지워지지 않는다(삭제는 저장 목록에서) =====
 // 저장값이 없으면(이전 버전) 기본 세션 + 모든 세이브가 열린 것으로 본다. 탭을 모두 닫으면 아래 화면은 빈다.
 const OPEN_TABS_KEY = 'hemiOpenSaveTabs';
-let noOpenTab = false;
-let unsavedPlay = false; // 미리보기를 저장 없이 연 상태
-function currentTabId() { return activeSlotId; }
+localState.noOpenTab = false;
+localState.unsavedPlay = false; // 미리보기를 저장 없이 연 상태
+function currentTabId() { return localState.activeSlotId; }
 function loadOpenTabs(slots = loadSaveMetas()) {
     const named = slots.filter(s => !s.isAutosave).sort((a,b) => new Date(a.createdAt||a.savedAt||0) - new Date(b.createdAt||b.savedAt||0));
     let ids = null;
@@ -121,21 +121,21 @@ function loadOpenTabs(slots = loadSaveMetas()) {
     const valid = new Set(named.map(n => n.id));
     return ids.filter((id, i) => valid.has(id) && ids.indexOf(id) === i);
 }
-function saveOpenTabs(ids) { if(localStorageAvailable) safeLsSet(OPEN_TABS_KEY, JSON.stringify(ids)); }
+function saveOpenTabs(ids) { if(localState.localStorageAvailable) safeLsSet(OPEN_TABS_KEY, JSON.stringify(ids)); }
 function ensureTabOpen(id) {
     const ids = loadOpenTabs();
     if(!ids.includes(id)) { ids.push(id); saveOpenTabs(ids); }
 }
 function setNoOpenTab(on) {
-    noOpenTab = !!on;
-    document.body?.classList.toggle('no-open-tab', noOpenTab);
-    if(noOpenTab) renderEmptyWorkspace();
+    localState.noOpenTab = !!on;
+    document.body?.classList.toggle('no-open-tab', localState.noOpenTab);
+    if(localState.noOpenTab) renderEmptyWorkspace();
 }
 // 열린 세이브가 없을 때 — 텅 빈 화면에 갇히지 않게 다음에 할 일을 보여 준다
 function renderEmptyWorkspace() {
     let box = document.getElementById('emptyWorkspace');
     if(!box) { box = document.createElement('div'); box.id = 'emptyWorkspace'; document.body.appendChild(box); }
-    const full = storageFull;
+    const full = localState.storageFull;
     box.innerHTML = `<div class="empty-ws-box"><div class="empty-ws-title">${escapeHtmlText(full ? i18n('sim.emptyWs.fullTitle') : i18n('sim.emptyWs.title'))}</div>
                 <p>${escapeHtmlText(full ? i18n('sim.emptyWs.fullText') : i18n('sim.emptyWs.text'))}</p>
                 <div class="empty-ws-btns"><button type="button" class="empty-ws-btn" data-ws="saves">${escapeHtmlText(full ? i18n('sim.emptyWs.clean') : i18n('sim.emptyWs.open'))}</button><button type="button" class="empty-ws-btn" data-ws="home">${escapeHtmlText(i18n('sim.emptyWs.home'))}</button></div></div>`;
@@ -147,7 +147,7 @@ function closeSaveTab(id) {
     const ids = loadOpenTabs();
     const idx = ids.indexOf(id);
     if(idx < 0) return;
-    const isCurrent = !noOpenTab && id === currentTabId();
+    const isCurrent = !localState.noOpenTab && id === currentTabId();
     const doClose = () => {
         ids.splice(idx, 1);
         saveOpenTabs(ids);
@@ -162,35 +162,35 @@ function closeSaveTab(id) {
 }
 
 function loadAutosavePreference() {
-    localStorageAvailable = checkLocalStorageAvailable();
-    if(!localStorageAvailable) { autosaveEnabled = false; return; }
+    localState.localStorageAvailable = checkLocalStorageAvailable();
+    if(!localState.localStorageAvailable) { localState.autosaveEnabled = false; return; }
     migrateLegacyAutosave();
     loadActiveSlotId(); // 탭으로 띄우는 건 부팅 때 (탭을 모두 닫아 두었으면 다시 띄우지 않음)
     const stored = safeLsGet(AUTOSAVE_ENABLED_KEY);
-    autosaveEnabled = stored === null ? true : stored === 'true';
+    localState.autosaveEnabled = stored === null ? true : stored === 'true';
     const storedInterval = parseInt(safeLsGet(AUTOSAVE_INTERVAL_KEY), 10);
-    autosaveIntervalSec = AUTOSAVE_INTERVAL_OPTIONS.includes(storedInterval) ? storedInterval : AUTOSAVE_INTERVAL_DEFAULT;
+    localState.autosaveIntervalSec = AUTOSAVE_INTERVAL_OPTIONS.includes(storedInterval) ? storedInterval : AUTOSAVE_INTERVAL_DEFAULT;
 }
 
 function autosaveIntervalLabel() {
-    return autosaveIntervalSec >= 60 ? i18n('sim.tabs.2', { autosaveIntervalSec: autosaveIntervalSec / 60 }) : i18n('sim.tabs.3', { autosaveIntervalSec });
+    return localState.autosaveIntervalSec >= 60 ? i18n('sim.tabs.2', { autosaveIntervalSec: localState.autosaveIntervalSec / 60 }) : i18n('sim.tabs.3', { autosaveIntervalSec: localState.autosaveIntervalSec });
 }
 function setAutosaveInterval(sec) {
     sec = parseInt(sec, 10);
     if(!AUTOSAVE_INTERVAL_OPTIONS.includes(sec)) return;
-    autosaveIntervalSec = sec;
+    localState.autosaveIntervalSec = sec;
     safeLsSet(AUTOSAVE_INTERVAL_KEY, String(sec));
-    if(autosaveEnabled) startAutosaveTimer();
+    if(localState.autosaveEnabled) startAutosaveTimer();
     renderSaveTabUI();
 }
 
 function setAutosaveEnabled(enabled) {
-    if(!localStorageAvailable) {
+    if(!localState.localStorageAvailable) {
         showCustomAlert(i18n('sim.tabs.4'));
         renderSaveTabUI();
         return;
     }
-    autosaveEnabled = enabled;
+    localState.autosaveEnabled = enabled;
     safeLsSet(AUTOSAVE_ENABLED_KEY, String(enabled));
     if(enabled) { autosaveNow(); startAutosaveTimer(); }
     else stopAutosaveTimer();
@@ -200,21 +200,21 @@ function setAutosaveEnabled(enabled) {
 // ── 저장하지 않은 변경사항 ──
 // saveDirty: 마지막 저장 뒤로 바뀐 게 있는지 (탭 이름 옆 ● 표시). 실행 취소 기록이 쌓일 때 켜지고, 저장하면 꺼진다.
 // lastSavedJSON: 마지막으로 저장하거나 연 상태 — 자동저장 주기마다 비교해서 바뀐 게 없으면 저장소에 다시 쓰지 않는다
-let saveDirty = false;
-let lastSavedJSON = null;
-let storageFull = false;
-let saveDirtyMarks = 0; // "바뀜" 표시가 켜진 횟수 — 뒤에서 저장하는 동안 새로 바뀐 게 있었는지 알아보려고
+localState.saveDirty = false;
+localState.lastSavedJSON = null;
+localState.storageFull = false;
+localState.saveDirtyMarks = 0; // "바뀜" 표시가 켜진 횟수 — 뒤에서 저장하는 동안 새로 바뀐 게 있었는지 알아보려고
 function setSaveDirty(v) {
     v = !!v;
-    if(v) saveDirtyMarks++;
-    if(saveDirty === v) return;
-    saveDirty = v;
+    if(v) localState.saveDirtyMarks++;
+    if(localState.saveDirty === v) return;
+    localState.saveDirty = v;
     document.querySelector('#saveTabBar .save-tab.active')?.classList.toggle('dirty', v);
     renderSaveCurrentCard();
 }
 // 세이브를 열거나 새로 만든 직후 — 지금 상태를 "저장된 상태"로 기억
 function markSavedBaseline() {
-    try { lastSavedJSON = saveCompareText(currentStateJSON()); } catch(e) { lastSavedJSON = null; }
+    try { localState.lastSavedJSON = saveCompareText(currentStateJSON()); } catch(e) { localState.lastSavedJSON = null; }
     setSaveDirty(false);
 }
 // 상태 JSON에서 저장 시각(meta.savedAt)만 뺀 글자 — "바뀐 게 없음" 비교용.
@@ -227,70 +227,72 @@ function saveCompareText(json) {
 }
 // 열려 있는 세이브에 지금 상태를 저장 — 자동저장 · 지금 저장(Ctrl+S) · 탭 전환이 모두 여기로. 열린 세이브가 없으면 저장할 것도 없다
 function saveActiveNow(force) {
-    if(!localStorageAvailable || noOpenTab || !activeSlotId) return false;
+    if(!localState.localStorageAvailable || localState.noOpenTab || !localState.activeSlotId) return false;
     cancelSaveSoon(); // 곧 하려던 저장은 이 저장이 대신한다
     // 화면이 그대로면 마지막에 만든 상태 글자를 다시 쓴다 (자동저장 주기마다 6~10MB를 새로 만들지 않게)
     const json = currentStateJSON();
-    if(!force && saveCompareText(json) === lastSavedJSON) { keepUndoBaseThrough(json, () => setSaveDirty(false)); return true; } // 바뀐 게 없음
+    if(!force && saveCompareText(json) === localState.lastSavedJSON) { keepUndoBaseThrough(json, () => setSaveDirty(false)); return true; } // 바뀐 게 없음
     return keepUndoBaseThrough(json, () => commitSave(json));
 }
 function commitSave(json) {
     // 이 세이브의 상태 글자만 갈아 끼운다 (목록 전체를 다시 읽고 쓰지 않음)
     let done = null;
     loadSaveMetas(); // 예전 형식 고치기를 먼저 거치게
-    try { done = HemiSlotStore.updateSlot(LS_PREFIX + SAVE_SLOTS_KEY, activeSlotId, { savedAt: new Date().toISOString() }, json); }
-    catch(e) { warnStorageFull((findSave(activeSlotId) || {}).name || ''); return false; }
+    try { done = HemiSlotStore.updateSlot(LS_PREFIX + SAVE_SLOTS_KEY, localState.activeSlotId, { savedAt: new Date().toISOString() }, json); }
+    catch(e) { warnStorageFull((findSave(localState.activeSlotId) || {}).name || ''); return false; }
     if(done !== 'ok') { setActiveSlotId(null); renderSaveTabUI(); return false; } // 세이브가 (다른 창에서) 삭제됨 — 빈 화면으로
-    storageFull = false;
-    lastSavedJSON = saveCompareText(json);
+    localState.storageFull = false;
+    localState.lastSavedJSON = saveCompareText(json);
     setSaveDirty(false);
     renderSaveTabUI();
     return true;
 }
 // 곧 저장 — 연달아 오는 저장 요청(지도 칠하기 · 실시간 시계)을 하나로 묶고, 큰 세이브는 압축을 먼저 뒤에서 해 둔 다음 쓴다.
 // 세이브를 떠나거나(탭 옮기기 · 닫기) 창을 닫을 때는 기다리던 저장을 그 자리에서 마친다 (flushSaveSoon)
-let saveSoonTimer = null, saveSoonSeq = 0, saveSoonWaiting = false;
+localState.saveSoonTimer = null;
+localState.saveSoonSeq = 0;
+localState.saveSoonWaiting = false;
 function cancelSaveSoon() {
-    if(saveSoonTimer) { clearTimeout(saveSoonTimer); saveSoonTimer = null; }
-    saveSoonSeq++;
-    saveSoonWaiting = false;
+    if(localState.saveSoonTimer) { clearTimeout(localState.saveSoonTimer); localState.saveSoonTimer = null; }
+    localState.saveSoonSeq++;
+    localState.saveSoonWaiting = false;
 }
 function saveActiveSoon(delay) {
-    if(!localStorageAvailable || noOpenTab || !activeSlotId) return;
-    if(saveSoonTimer) clearTimeout(saveSoonTimer);
-    saveSoonWaiting = true;
-    saveSoonTimer = setTimeout(runSaveSoon, delay == null ? 250 : delay);
+    if(!localState.localStorageAvailable || localState.noOpenTab || !localState.activeSlotId) return;
+    if(localState.saveSoonTimer) clearTimeout(localState.saveSoonTimer);
+    localState.saveSoonWaiting = true;
+    localState.saveSoonTimer = setTimeout(runSaveSoon, delay == null ? 250 : delay);
 }
 async function runSaveSoon() {
-    saveSoonTimer = null;
-    const seq = ++saveSoonSeq, slotId = activeSlotId;
-    if(!localStorageAvailable || noOpenTab || !slotId) { saveSoonWaiting = false; return; }
-    const marks = saveDirtyMarks;
+    localState.saveSoonTimer = null;
+    const seq = ++localState.saveSoonSeq, slotId = localState.activeSlotId;
+    if(!localState.localStorageAvailable || localState.noOpenTab || !slotId) { localState.saveSoonWaiting = false; return; }
+    const marks = localState.saveDirtyMarks;
     const json = currentStateJSON();
     try { if(window.HemiSlotStore && HemiSlotStore.prepack) await HemiSlotStore.prepack(LS_PREFIX + SAVE_SLOTS_KEY, slotId, json); }
     catch(e) { /* 압축을 미리 못 해도 저장은 한다 */ }
-    if(seq !== saveSoonSeq || saveSoonTimer) return; // 그새 바로 저장했거나 새 요청이 왔다 — 그쪽이 더 새 상태를 저장한다
-    saveSoonWaiting = false;
-    if(slotId !== activeSlotId || noOpenTab) return;
+    if(seq !== localState.saveSoonSeq || localState.saveSoonTimer) return; // 그새 바로 저장했거나 새 요청이 왔다 — 그쪽이 더 새 상태를 저장한다
+    localState.saveSoonWaiting = false;
+    if(slotId !== localState.activeSlotId || localState.noOpenTab) return;
     keepUndoBaseThrough(json, () => commitSave(json));
-    if(marks !== saveDirtyMarks) setSaveDirty(true); // 압축하는 사이 바뀐 것은 아직 저장 전
+    if(marks !== localState.saveDirtyMarks) setSaveDirty(true); // 압축하는 사이 바뀐 것은 아직 저장 전
 }
-function flushSaveSoon() { if(saveSoonWaiting) saveActiveNow(true); }
+function flushSaveSoon() { if(localState.saveSoonWaiting) saveActiveNow(true); }
 // 자동저장이 켜져 있을 때만 저장 (주기 타이머 · 탭 옮기기 · 페이지 닫기)
 function autosaveNow() {
-    if(autosaveEnabled) saveActiveNow();
+    if(localState.autosaveEnabled) saveActiveNow();
 }
 // 저장 공간이 가득 차 저장에 실패 — 한 번만 알리고, 저장 창에도 빨갛게 표시
 function warnStorageFull(name) {
     setSaveDirty(true);
-    if(storageFull) { renderSaveCurrentCard(); return; }
+    if(localState.storageFull) { renderSaveCurrentCard(); return; }
     if(folderFailed()) { renderSaveCurrentCard(); return; }
-    storageFull = true;
+    localState.storageFull = true;
     renderSaveCurrentCard();
     showCustomAlert(i18n('sim.tabs.5', { name }));
 }
 // 앱이 뒤에서 하던 저장이 실패했다 (js/desktopsaves.js가 까닭을 알린다) — 아직 저장 전으로 되돌려 다음 자동저장이 다시 쓰게
-window.addEventListener('hemi-save-failed', e => { if(e.detail.id === activeSlotId) { lastSavedJSON = null; setSaveDirty(true); } });
+window.addEventListener('hemi-save-failed', e => { if(e.detail.id === localState.activeSlotId) { localState.lastSavedJSON = null; setSaveDirty(true); } });
 function saveStorageUsageText() {
     // 실제로 저장소에 쓰인 크기 (js/slotstore.js가 세이브를 압축해 둠)
     const len = HemiSlotStore.storedLength(LS_PREFIX + SAVE_SLOTS_KEY), n = namedSaves().length;
@@ -302,25 +304,25 @@ function saveStorageUsageText() {
 // 자동저장 주기 — 바뀐 게 있을 때만, 그리고 미리 압축하는 뒤쪽 저장(saveActiveSoon)으로.
 // 바로 저장(saveActiveNow)은 큰 프리셋(6~10MB)에서 압축 없이 통째로 써서 15초마다 화면이 0.3~0.5초 멈췄다
 function autosaveTick() {
-    if(!autosaveEnabled || !localStorageAvailable || noOpenTab || !activeSlotId || saveSoonWaiting) return;
-    if(pendingUndoSnapshot !== null) return; // 조작 중 — 끝난 뒤 다음 주기에
+    if(!localState.autosaveEnabled || !localState.localStorageAvailable || localState.noOpenTab || !localState.activeSlotId || localState.saveSoonWaiting) return;
+    if(localState.pendingUndoSnapshot !== null) return; // 조작 중 — 끝난 뒤 다음 주기에
     let json;
     try { json = currentStateJSON(); } catch(e) { return; }
-    if(saveCompareText(json) === lastSavedJSON) { keepUndoBaseThrough(json, () => setSaveDirty(false)); return; }
+    if(saveCompareText(json) === localState.lastSavedJSON) { keepUndoBaseThrough(json, () => setSaveDirty(false)); return; }
     saveActiveSoon(0);
 }
 function startAutosaveTimer() {
     stopAutosaveTimer();
-    autosaveTimer = setInterval(autosaveTick, autosaveIntervalSec * 1000);
+    localState.autosaveTimer = setInterval(autosaveTick, localState.autosaveIntervalSec * 1000);
 }
 function stopAutosaveTimer() {
-    if(autosaveTimer) { clearInterval(autosaveTimer); autosaveTimer = null; }
+    if(localState.autosaveTimer) { clearInterval(localState.autosaveTimer); localState.autosaveTimer = null; }
 }
 
 // 열려 있는 세이브를 다시 불러온다
 function loadFromAutosave() {
-    if(!localStorageAvailable || !activeSlotId) return false;
-    const state = loadSlotState(activeSlotId);
+    if(!localState.localStorageAvailable || !localState.activeSlotId) return false;
+    const state = loadSlotState(localState.activeSlotId);
     if(!state) return false;
     try { applyStateSafely(state); return true; }
     catch(e) { return false; }
@@ -328,7 +330,7 @@ function loadFromAutosave() {
 
 // 저장하지 않은 변경사항을 버리고 마지막으로 저장한 상태로 되돌린다
 function revertToLastSave() {
-    if(!activeSlotId) return;
+    if(!localState.activeSlotId) return;
     showCustomConfirm(i18n('sim.tabs.7'), () => {
         if(!loadFromAutosave()) { showCustomAlert(i18n('sim.tabs.8')); return; }
         simulate(); refreshUI();
@@ -344,19 +346,19 @@ function renderSaveTabUI() {
     const toggle = document.getElementById('autosaveToggle');
     const info = document.getElementById('autosaveStatusText');
     const intervalSelect = document.getElementById('autosaveIntervalSelect');
-    if(intervalSelect) intervalSelect.value = String(autosaveIntervalSec);
-    if(!localStorageAvailable) {
+    if(intervalSelect) intervalSelect.value = String(localState.autosaveIntervalSec);
+    if(!localState.localStorageAvailable) {
         if(toggle) { toggle.checked = false; toggle.disabled = true; }
         if(intervalSelect) intervalSelect.disabled = true;
         if(info) info.textContent = i18n('sim.tabs.9');
         return;
     }
-    if(toggle) { toggle.checked = autosaveEnabled; toggle.disabled = false; }
+    if(toggle) { toggle.checked = localState.autosaveEnabled; toggle.disabled = false; }
     if(intervalSelect) intervalSelect.disabled = false;
     if(!info) return;
-    if(!autosaveEnabled) { info.textContent = i18n('sim.tabs.10'); return; }
+    if(!localState.autosaveEnabled) { info.textContent = i18n('sim.tabs.10'); return; }
     const slots = loadSaveMetas();
-    const cur = activeSlotId ? slots.find(s => s.id === activeSlotId && !s.isAutosave) : null;
+    const cur = localState.activeSlotId ? slots.find(s => s.id === localState.activeSlotId && !s.isAutosave) : null;
     info.textContent = cur ? i18n('sim.tabs.11', { autosaveIntervalLabel: autosaveIntervalLabel(), name: cur.name }) : i18n('sim.tabs.12');
 }
 

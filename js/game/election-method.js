@@ -58,7 +58,7 @@ function onElecTargetAllChange(checked) {
 }
 
 // 지역구 개표 방식 — 'auto': 기존처럼 순서를 섞어 자동으로 하나씩 애니메이션, 'manual': 지도(SVG)에서 사용자가 직접 지역구를 클릭해 개표
-let elecCountMode = 'auto';
+simState.elecCountMode = 'auto';
 
 // 개표 연출(반원 의석 채우기) — 'seq': 정당 순서대로 왼쪽부터 채움(예전 방식), 'random': 최종 자리 배치에서
 // 무작위 순서로 의석이 켜지며 개표율 표시. 화면 취향이라 세이브가 아니라 이 브라우저(앱)에 저장
@@ -71,7 +71,7 @@ function syncElecSeatFillUI() {
 document.addEventListener('DOMContentLoaded', syncElecSeatFillUI);
 function setElecCountMode(mode) {
     if(mode !== 'auto' && mode !== 'manual') return;
-    elecCountMode = mode;
+    simState.elecCountMode = mode;
     document.getElementById('elecCountModeAutoBtn')?.classList.toggle('active', mode === 'auto');
     document.getElementById('elecCountModeManualBtn')?.classList.toggle('active', mode === 'manual');
     const hint = document.getElementById('elecCountModeHint');
@@ -80,8 +80,8 @@ function setElecCountMode(mode) {
 
 function elecUpdateDistrictInfo() {
     const countRow = document.getElementById('elecCountModeRow');
-    if(countRow) countRow.style.display = districtMapMode === 'svg' ? 'flex' : 'none';
-    if(districtMapMode !== 'svg' && elecCountMode === 'manual') setElecCountMode('auto');
+    if(countRow) countRow.style.display = simState.districtMapMode === 'svg' ? 'flex' : 'none';
+    if(simState.districtMapMode !== 'svg' && simState.elecCountMode === 'manual') setElecCountMode('auto');
     const targets = getElecTargets();
     const hName = document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5');
     const sName = document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6');
@@ -113,35 +113,35 @@ const { largestRemainderAlloc, computeListSeats } = HemiElection;
 
 // 해당 원의 특정 권역에 배정된 (실제로 존재하는) 지역구 키 목록
 function regionDistrictKeysOf(chamber, regionId) {
-    const map = districtRegionMap[chamber] || {};
-    return Object.keys(districtGrid[chamber]||{}).filter(k => districtGrid[chamber][k] && map[k] === regionId);
+    const map = simState.districtRegionMap[chamber] || {};
+    return Object.keys(simState.districtGrid[chamber]||{}).filter(k => simState.districtGrid[chamber][k] && map[k] === regionId);
 }
 
 // 어느 권역에도 배정되지 않은 활성 지역구 키 목록
 function regionUnassignedDistrictKeys(chamber) {
-    const map = districtRegionMap[chamber] || {};
-    const validIds = new Set((regions[chamber]||[]).map(r=>r.id));
-    return Object.keys(districtGrid[chamber]||{}).filter(k => districtGrid[chamber][k] && (!map[k] || !validIds.has(map[k])));
+    const map = simState.districtRegionMap[chamber] || {};
+    const validIds = new Set((simState.regions[chamber]||[]).map(r=>r.id));
+    return Object.keys(simState.districtGrid[chamber]||{}).filter(k => simState.districtGrid[chamber][k] && (!map[k] || !validIds.has(map[k])));
 }
 
 // 권역 자동 집계 득표(가중치) — 권역에 속한 지역구들의 성향(%) 평균
 function regionAutoVoteWeights(chamber, districtKeys) {
-    if(districtKeys.length === 0) return parties.map(p => ({ id:p.id, w:0 }));
-    return parties.map(p => {
+    if(districtKeys.length === 0) return simState.parties.map(p => ({ id:p.id, w:0 }));
+    return simState.parties.map(p => {
         if(p.status === 'banned' || p.status === 'dissolved') return { id:p.id, w:0 };
         let sum = 0;
         districtKeys.forEach(k => {
-            sum += districtMapMode === 'svg' ? districtTendencyValue(k, chamber, p.id) : (tendencyData[p.id]?.[k]||0);
+            sum += simState.districtMapMode === 'svg' ? districtTendencyValue(k, chamber, p.id) : (simState.tendencyData[p.id]?.[k]||0);
         });
         return { id:p.id, w: sum / districtKeys.length };
     });
 }
 function regionManualVoteWeights(chamber, regionId) {
-    const store = (regionVoteStore[chamber]||{})[regionId] || {};
-    return parties.map(p => ({ id:p.id, w: (p.status==='banned' || p.status==='dissolved') ? 0 : Math.max(0, store[p.id]?.prob||0) }));
+    const store = (simState.regionVoteStore[chamber]||{})[regionId] || {};
+    return simState.parties.map(p => ({ id:p.id, w: (p.status==='banned' || p.status==='dissolved') ? 0 : Math.max(0, store[p.id]?.prob||0) }));
 }
 function getRegionVoteWeights(chamber, regionId, districtKeys) {
-    return (regionVoteMode[chamber]==='manual') ? regionManualVoteWeights(chamber, regionId) : regionAutoVoteWeights(chamber, districtKeys);
+    return (simState.regionVoteMode[chamber]==='manual') ? regionManualVoteWeights(chamber, regionId) : regionAutoVoteWeights(chamber, districtKeys);
 }
 
 // 정당별 "비례 의석" 배분 — 전국형(national)/권역형(regional) × 병립~연동 절충을 모두 처리
@@ -178,7 +178,7 @@ function allocateListSeats(chamber, weighted, districtResults, propSeats, totalS
         return computeListSeats(weighted, districtWins, propSeats, totalSeats, sys.compensationPct);
     }
 
-    const groups = (regions[chamber]||[]).map(r => ({ id:r.id, keys: regionDistrictKeysOf(chamber, r.id) }));
+    const groups = (simState.regions[chamber]||[]).map(r => ({ id:r.id, keys: regionDistrictKeysOf(chamber, r.id) }));
     const unassignedKeys = regionUnassignedDistrictKeys(chamber);
     if(unassignedKeys.length > 0) groups.push({ id:'__unassigned__', keys: unassignedKeys });
     if(groups.length === 0) return computeListSeats(weighted, districtWins, propSeats, totalSeats, sys.compensationPct);
@@ -204,7 +204,7 @@ function allocateListSeats(chamber, weighted, districtResults, propSeats, totalS
 // 권역형일 때, 국가 단위 지지율(elecStore) 대신 권역별 득표 데이터가 하나라도 있는지 검사 —
 // 전국형과 달리 개표 진행 가능 여부를 이 데이터로 판단해야 함
 function regionScopeHasVoteData(chamber) {
-    const groups = (regions[chamber]||[]).map(r => ({ id:r.id, keys: regionDistrictKeysOf(chamber, r.id) }));
+    const groups = (simState.regions[chamber]||[]).map(r => ({ id:r.id, keys: regionDistrictKeysOf(chamber, r.id) }));
     const unassignedKeys = regionUnassignedDistrictKeys(chamber);
     if(unassignedKeys.length > 0) groups.push({ id:'__unassigned__', keys: unassignedKeys });
     if(groups.length === 0) return false;

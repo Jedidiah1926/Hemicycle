@@ -1,9 +1,9 @@
 // ===== 정당 순서 =====
-let manualSort = false; // false: 이념 자동정렬, true: 수동정렬
+simState.manualSort = false; // false: 이념 자동정렬, true: 수동정렬
 
 function autoSortParties() {
-    manualSort = false;
-    parties.sort((a,b) => {
+    simState.manualSort = false;
+    simState.parties.sort((a,b) => {
         const ia = ideologySortKey(a.ideologyId);
         const ib = ideologySortKey(b.ideologyId);
         if(a.ideologyId===IND_IDEOLOGY_ID && b.ideologyId!==IND_IDEOLOGY_ID) return 1;
@@ -14,17 +14,15 @@ function autoSortParties() {
 }
 
 function moveParty(idx, dir) {
-    manualSort = true;
-    const target = idx + dir;
-    if(target < 0 || target >= parties.length) return;
-    [parties[idx], parties[target]] = [parties[target], parties[idx]];
+    if(!simState.parties[idx] || !simState.parties[idx+dir]) return;
+    gameSession.send({type:'party.move',index:idx,delta:dir});
     simulate(); refreshUI();
 }
 
 function renderIdeologyList() {
     const container = document.getElementById('ideologyList');
     container.innerHTML = '';
-    ideologies.forEach((ide, index) => {
+    simState.ideologies.forEach((ide, index) => {
         const div = document.createElement('div');
         div.className = 'drag-card-ideology';
         div.style.display='flex'; div.style.gap='5px'; div.style.marginBottom='5px'; div.style.alignItems='center';
@@ -48,7 +46,7 @@ function renderIdeologyList() {
                     ${subsHtml}
                 `;
         container.appendChild(div);
-        startDragReorder(div.querySelector('.drag-handle'), 'ideologyList', '.drag-card-ideology', ideologies, renderIdeologyList);
+        startDragReorder(div.querySelector('.drag-handle'), 'ideologyList', '.drag-card-ideology', simState.ideologies, renderIdeologyList);
         div.querySelectorAll('.subideo-drag-handle').forEach(h => startDragReorder(h, `subIdeoList_${ide.id}`, '.drag-card-subideo', ide.subs, () => { renderIdeologyList(); refreshUI(); }));
     });
 }
@@ -56,7 +54,7 @@ function renderIdeologyList() {
 // 의회 › 이념의 무소속 "사용" — 끄면 무소속 정당이 모든 원에서 빠지고(참여 해제), 켜면 끄기 전 참여 상태로 되돌린다.
 // 무소속 의석이 남아 있으면 끌 수 없다 (지역구 당선자 · 비례 명단이 무소속을 가리키고 있으므로)
 function setIndependentEnabled(on) {
-    const ide = ideologies.find(i => i.id === IND_IDEOLOGY_ID);
+    const ide = simState.ideologies.find(i => i.id === IND_IDEOLOGY_ID);
     if(!ide) return;
     const p = getIndependentParty();
     if(!on) {
@@ -91,7 +89,7 @@ function renderPartyList(type) {
     const thisChamberName = type === 'house' ? hName : type === 'senate' ? sName : tName;
     const inKey = inKeyFor(type);
 
-    const visibleParties = parties.map((p,idx)=>({...p,originalIdx:idx}))
+    const visibleParties = simState.parties.map((p,idx)=>({...p,originalIdx:idx}))
         .filter(p => p[inKey] && (p.status !== 'dissolved' || p[seatKeyFor(type)] > 0));
 
     if(visibleParties.length === 0) {
@@ -172,7 +170,7 @@ function reorderGlobalPartiesForChamber(type, newOrderIds) {
     const shown = new Set(newOrderIds); // 목록에 없는 정당(그 원에 없거나 해산됨)은 제자리에
     let insertAt = -1;
     const remaining = [];
-    parties.forEach(p => {
+    simState.parties.forEach(p => {
         if(shown.has(p.id)) {
             if(insertAt === -1) insertAt = remaining.length;
         } else {
@@ -180,10 +178,10 @@ function reorderGlobalPartiesForChamber(type, newOrderIds) {
         }
     });
     if(insertAt === -1) insertAt = remaining.length;
-    const reordered = newOrderIds.map(id => parties.find(p=>p.id===id)).filter(Boolean);
+    const reordered = newOrderIds.map(id => simState.parties.find(p=>p.id===id)).filter(Boolean);
     remaining.splice(insertAt, 0, ...reordered);
-    parties = remaining;
-    manualSort = true;
+    simState.parties = remaining;
+    simState.manualSort = true;
 }
 
 // 무소속 의원 순서 변경: 배열 위치가 아니라 seatIndex를 재할당 (getMap이 seatIndex 기준 정렬로 좌석 배정하므로)
@@ -201,7 +199,7 @@ function startIndependentDragReorder(handleEl, containerId, cardSelector, chambe
 
         function applyOrder() {
             idList.forEach((id, i) => {
-                const ind = independents.find(x=>x.id===id);
+                const ind = simState.independents.find(x=>x.id===id);
                 if(ind) ind.seatIndex = i+1;
             });
         }
@@ -290,13 +288,13 @@ function startPartyListDragReorder(handleEl, containerId, cardSelector, type) {
 
 function moveCoalition(idx, dir) {
     const target = idx + dir;
-    if(target < 0 || target >= coalitions.length) return;
-    [coalitions[idx], coalitions[target]] = [coalitions[target], coalitions[idx]];
+    if(target < 0 || target >= simState.coalitions.length) return;
+    [simState.coalitions[idx], simState.coalitions[target]] = [simState.coalitions[target], simState.coalitions[idx]];
     renderCoalitions();
 }
 
 function toggleCoalitionSection(cid, section) {
-    const coal = coalitions.find(c=>c.id===cid);
+    const coal = simState.coalitions.find(c=>c.id===cid);
     if(!coal) return;
     if(section === 'members') coal._membersCollapsed = !(coal._membersCollapsed ?? false);
     else coal._extCollapsed = !(coal._extCollapsed ?? true);
@@ -306,7 +304,7 @@ function toggleCoalitionSection(cid, section) {
 function renderCoalitions() {
     const container = document.getElementById('coalitionList');
     container.innerHTML = '';
-    coalitions.forEach((coal, cIdx) => {
+    simState.coalitions.forEach((coal, cIdx) => {
         const div = document.createElement('div');
         div.className = `card-item drag-card-coalition ${coal.isRuling?'is-ruling':''}`;
         div.style.borderLeftColor = coal.color;
@@ -346,7 +344,7 @@ function renderCoalitions() {
 
         // 무소속 탭에서 개별 배정된 의원(indKey) — 정당 체크박스로는 안 잡히므로 이름/좌석번호로 별도 표시
         const indLabelFor = (indKey) => {
-            const ind = independents.find(x => 'ind__'+x.id === indKey);
+            const ind = simState.independents.find(x => 'ind__'+x.id === indKey);
             if(!ind) return indKey;
             return ind.name ? ind.name : `#${independentSeatNo(ind) ?? '—'}`;
         };
@@ -419,13 +417,13 @@ function renderCoalitions() {
                     <div class="coalition-members" style="display:${membersCollapsed?'none':'block'};">${memberChecks}${memberIndRows}</div>
                     ${extSectionHtml}`;
         container.appendChild(div);
-        startDragReorder(div.querySelector('.drag-handle'), 'coalitionList', '.drag-card-coalition', coalitions, renderCoalitions);
+        startDragReorder(div.querySelector('.drag-handle'), 'coalitionList', '.drag-card-coalition', simState.coalitions, renderCoalitions);
     });
     const singleHeader = document.createElement('div');
     singleHeader.style.cssText = 'margin-top:20px;border-top:1px dashed #444;color:#666;padding-top:8px;';
     singleHeader.innerText = i18n('sim.party.24');
     container.appendChild(singleHeader);
-    parties.filter(p => p.status !== 'dissolved' || p.isRuling).forEach(p => {
+    simState.parties.filter(p => p.status !== 'dissolved' || p.isRuling).forEach(p => {
         const div = document.createElement('div');
         div.className = `ruling-selector ${p.isRuling?'active':''}`;
         div.onclick = () => setRuling('party', p.id);

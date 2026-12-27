@@ -1,6 +1,6 @@
 // ── 선거 기록: 총선 · 대선 · 총리 선거 · 지방선거 · 국민투표를 한 목록에 (최근 순), 검색 · 종류 필터 ──
 // 국무회의 기록처럼 기록이 없어도 검색 창은 늘 보인다
-let elecRecordKindFilter = null; // null(전체) | 'general' | 'president' | 'pm' | 'local' | 'ref'
+viewState.elecRecordKindFilter = null; // null(전체) | 'general' | 'president' | 'pm' | 'local' | 'ref'
 const ELEC_RECORD_KINDS = [
     { key: 'general', label: i18n('sim.mainContentVote.2'), color: 'var(--tno-neon)' },
     { key: 'president', label: () => i18n('sim.district.106', { president: effRoleLabel('president') }), color: 'var(--tno-gold)' },
@@ -10,22 +10,22 @@ const ELEC_RECORD_KINDS = [
 ];
 const elecRecordKindLabel = k => { const d = ELEC_RECORD_KINDS.find(x => x.key === k); return d ? (typeof d.label === 'function' ? d.label() : d.label) : k; };
 function toggleElecRecordKind(k) {
-    elecRecordKindFilter = elecRecordKindFilter === k ? null : k;
+    viewState.elecRecordKindFilter = viewState.elecRecordKindFilter === k ? null : k;
     elecRenderRecords();
 }
 function elecDeletePresRecord(id) {
     showCustomConfirm(i18n('sim.district.108'), () => {
-        presElectionRecords = presElectionRecords.filter(r => r.id !== id);
+        simState.presElectionRecords = simState.presElectionRecords.filter(r => r.id !== id);
         elecRenderRecords();
     });
 }
 function elecAllRecords() {
     const t = v => (v ? new Date(v).getTime() || 0 : 0);
     const list = [];
-    elecRecords.forEach(r => list.push({ kind: 'general', id: r.id, at: t(r.savedAt) || Number(String(r.id).replace(/\D/g, '')) || 0, r,
+    simState.elecRecords.forEach(r => list.push({ kind: 'general', id: r.id, at: t(r.savedAt) || Number(String(r.id).replace(/\D/g, '')) || 0, r,
         search: [r.title, r.year, r.gameDate, r.chamber, ...r.parties.filter(p => p.seats > 0).map(p => p.name)].join(' ') }));
-    presElectionRecords.forEach(r => {
-        const p = parties.find(x => String(x.id) === String(r.winnerPartyId));
+    simState.presElectionRecords.forEach(r => {
+        const p = simState.parties.find(x => String(x.id) === String(r.winnerPartyId));
         list.push({ kind: r.office === 'pm' ? 'pm' : 'president', id: r.id, at: t(r.date), r, party: p,
             search: [r.title, r.year, r.winnerName, p?.name, chamberDisplayName(r.chamber)].join(' ') });
     });
@@ -93,15 +93,15 @@ function elecRenderRecords() {
     // 종류 필터 — 총선 · 대선 · 지방선거 · 국민투표는 늘, 총리 선거는 총리직선제를 켰거나 기록이 있을 때
     const kindEl = document.getElementById('elecRecordKindFilter');
     if(kindEl) {
-        const kinds = ELEC_RECORD_KINDS.filter(k => k.key !== 'pm' || pmDirectElectionEnabled || all.some(x => x.kind === 'pm'));
-        if(elecRecordKindFilter && !kinds.some(k => k.key === elecRecordKindFilter)) elecRecordKindFilter = null;
+        const kinds = ELEC_RECORD_KINDS.filter(k => k.key !== 'pm' || simState.pmDirectElectionEnabled || all.some(x => x.kind === 'pm'));
+        if(viewState.elecRecordKindFilter && !kinds.some(k => k.key === viewState.elecRecordKindFilter)) viewState.elecRecordKindFilter = null;
         kindEl.innerHTML = kinds.map(k => {
             const n = all.filter(x => x.kind === k.key).length;
-            return `<span class="tag-badge ${elecRecordKindFilter === k.key ? 'active' : ''}" onclick="toggleElecRecordKind('${k.key}')">${escapeHtmlText(elecRecordKindLabel(k.key))}<span style="opacity:.7;margin-left:5px;">${n}</span></span>`;
+            return `<span class="tag-badge ${viewState.elecRecordKindFilter === k.key ? 'active' : ''}" onclick="toggleElecRecordKind('${k.key}')">${escapeHtmlText(elecRecordKindLabel(k.key))}<span style="opacity:.7;margin-left:5px;">${n}</span></span>`;
         }).join('');
     }
     const q = (document.getElementById('elecRecordSearchInput')?.value || '').trim().toLowerCase();
-    const shown = all.filter(x => (!elecRecordKindFilter || x.kind === elecRecordKindFilter)
+    const shown = all.filter(x => (!viewState.elecRecordKindFilter || x.kind === viewState.elecRecordKindFilter)
         && (!q || [elecRecordKindLabel(x.kind), x.search].join(' ').toLowerCase().includes(q)));
     if(shown.length === 0) {
         const msg = all.length === 0 ? i18n('sim.district.118') : i18n('sim.district.119');
@@ -112,15 +112,15 @@ function elecRenderRecords() {
 }
 
 function elecViewRecord(id) {
-    const r = elecRecords.find(x=>x.id===id);
+    const r = simState.elecRecords.find(x=>x.id===id);
     if(!r) return;
     // 임시로 해당 기록의 의석을 map으로 빌드해서 통계만 표시
     const total = r.totalSeats || r.parties.reduce((s,p)=>s+p.seats,0);
     const map = [];
     r.parties.forEach(rp => {
-        const p = parties.find(x=>x.id===rp.id);
+        const p = simState.parties.find(x=>x.id===rp.id);
         if(!p) return;
-        const coal = coalitions.find(c=>c.members.includes(p.id));
+        const coal = simState.coalitions.find(c=>c.members.includes(p.id));
         const isPartyRuling = p.isRuling;
         const effectiveCoal = (isPartyRuling && !(coal && coal.isRuling)) ? null : coal;
         const isGov = isPartyRuling || (!isPartyRuling && coal?.isRuling);
@@ -153,11 +153,11 @@ function elecViewRecord(id) {
 }
 
 function elecLoadRecord(id) {
-    const r = elecRecords.find(x=>x.id===id);
+    const r = simState.elecRecords.find(x=>x.id===id);
     if(!r) return;
     const chType = r.chamberType || (r.isSenate ? 'senate' : 'house');
     const seatKey = seatKeyFor(chType);
-    parties.forEach(p => {
+    simState.parties.forEach(p => {
         const rp = r.parties.find(x=>x.id===p.id);
         p[seatKey] = rp?.seats||0;
     });
@@ -166,7 +166,7 @@ function elecLoadRecord(id) {
 }
 
 function elecDeleteRecord(id) {
-    elecRecords = elecRecords.filter(x=>x.id!==id);
+    simState.elecRecords = simState.elecRecords.filter(x=>x.id!==id);
     elecRenderRecords();
 }
 

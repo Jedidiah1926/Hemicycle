@@ -14,8 +14,8 @@
 //           "치르기"로 한 번 정해 둔다(u.nominee — 정하기 전에는 지지율 1위)
 // 결집률(transfer, %): 후보를 내지 않는 참여 정당의 표가 단일후보에게 가는 비율 (경선을 치르면 승복 효과로 +5%p).
 //   총선 지역구에서 결집하지 않은 표는 단일화 밖 정당에게 득표 비율대로 흩어진다 (비례 투표는 따로)
-let candidateUnions = [];
-const unionNationalSupport = (pid, chamber) => Math.max(0, Number(elecStore[chamber || 'house']?.[pid]?.prob) || 0);
+simState.candidateUnions = [];
+const unionNationalSupport = (pid, chamber) => Math.max(0, Number(simState.elecStore[chamber || 'house']?.[pid]?.prob) || 0);
 // 단일후보 정하는 방식 목록 — 후보 단일화와 지방선거 연대(js/vassals.js)가 함께 쓴다. 1.6.9 정치(js/politics.js)가 add로 방식을 더한다
 //   kind 'top' — 지지율 1위
 //   kind 'split' — 단위(지역구)들을 몫(weights(members, chamber))대로 나눠 맡음(각자 상대적으로 강한 단위부터), 대선 · 총리 선거는 몫 비례 추첨
@@ -78,16 +78,16 @@ function unionPrimaryScores(members, localShare, chamber, mix) {
     return Object.fromEntries(members.map((p, i) => [p.id, Math.round(raw[i] / rs * 1000) / 10]));
 }
 // 나눠 맡기(split) — 지역구 키 → 후보를 내는 참여 정당 id
-let unionShareCache = null; // 한 번의 지역구 개표(elecSimulateDistricts) 동안만 — 지역구마다 다시 계산하지 않게
+localState.unionShareCache = null; // 한 번의 지역구 개표(elecSimulateDistricts) 동안만 — 지역구마다 다시 계산하지 않게
 function unionShareMapFor(u, chamber) {
     const M = window.HemiCandMethods.find(u.method);
     const ck = u.id + '|' + u.method + '|' + chamber;
-    if(unionShareCache && unionShareCache[ck]) return unionShareCache[ck];
+    if(localState.unionShareCache && localState.unionShareCache[ck]) return localState.unionShareCache[ck];
     const members = candidateUnionMembers(u);
-    const keys = Object.keys(districtGrid[chamber] || {}).filter(k => districtGrid[chamber][k] && (districtMapMode !== 'svg' || (districtSeatCounts[k]?.[chamber] || 0) > 0));
-    const tend = (k, pid) => districtMapMode === 'svg' ? districtTendencyValue(k, chamber, pid) : (Number(tendencyData[pid]?.[k]) || 0);
+    const keys = Object.keys(simState.districtGrid[chamber] || {}).filter(k => simState.districtGrid[chamber][k] && (simState.districtMapMode !== 'svg' || (simState.districtSeatCounts[k]?.[chamber] || 0) > 0));
+    const tend = (k, pid) => simState.districtMapMode === 'svg' ? districtTendencyValue(k, chamber, pid) : (Number(simState.tendencyData[pid]?.[k]) || 0);
     const map = candSplitAssign(members, keys, M.weights ? M.weights(members, chamber) : members.map(() => 1), tend);
-    if(unionShareCache) unionShareCache[ck] = map;
+    if(localState.unionShareCache) localState.unionShareCache[ck] = map;
     return map;
 }
 function unionLeadFor(u, members, out, scope, ctx) {
@@ -106,9 +106,9 @@ function unionLeadFor(u, members, out, scope, ctx) {
 }
 // 대선 · 총리 선거의 단일후보를 정해 둔다 — 지지율 비례 추첨 또는 예비선거 (기준 원 지지율)
 function runCandidateUnionNominee(id) {
-    const u = candidateUnions.find(x => x.id === id);
+    const u = simState.candidateUnions.find(x => x.id === id);
     if(!u) return;
-    const ch = presElectionChamberBasis;
+    const ch = simState.presElectionChamberBasis;
     const members = candidateUnionMembers(u).filter(p => p.status !== 'banned' && p.status !== 'dissolved');
     if(members.length < 2) return;
     const sup = members.map(p => unionNationalSupport(p.id, ch));
@@ -136,10 +136,10 @@ function runCandidateUnionNominee(id) {
     renderCandidateUnions();
 }
 function candidateUnionMembers(u) {
-    return (u?.partyIds || []).map(id => parties.find(p => String(p.id) === String(id))).filter(Boolean);
+    return (u?.partyIds || []).map(id => simState.parties.find(p => String(p.id) === String(id))).filter(Boolean);
 }
 function activeCandidateUnions(scope) {
-    return candidateUnions.filter(u => u[scope] && candidateUnionMembers(u).length >= 2);
+    return simState.candidateUnions.filter(u => u[scope] && candidateUnionMembers(u).length >= 2);
 }
 function candidateUnionOf(partyId, scope) {
     return activeCandidateUnions(scope).find(u => u.partyIds.some(id => String(id) === String(partyId))) || null;
@@ -172,28 +172,28 @@ function applyCandidateUnions(scores, scope, ctx) {
     return { scores: out, withdrawn };
 }
 function addCandidateUnion() {
-    candidateUnions.push(cleanCandidateUnion({ id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: '', partyIds: [], pres: true, district: true }));
+    simState.candidateUnions.push(cleanCandidateUnion({ id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: '', partyIds: [], pres: true, district: true }));
     renderCandidateUnions();
 }
 function removeCandidateUnion(id) {
-    candidateUnions = candidateUnions.filter(u => u.id !== id);
+    simState.candidateUnions = simState.candidateUnions.filter(u => u.id !== id);
     renderCandidateUnions();
 }
 function updateCandidateUnion(id, field, value) {
-    const u = candidateUnions.find(x => x.id === id);
+    const u = simState.candidateUnions.find(x => x.id === id);
     if(!u) return;
     u[field] = value;
     if(field === 'method') { u.nominee = null; u.primaryResult = null; } // 방식을 바꾸면 정해 둔 대선 단일후보는 다시
     if(field !== 'name') renderCandidateUnions();
 }
 function toggleCandidateUnionParty(id, partyId, on) {
-    const u = candidateUnions.find(x => x.id === id);
+    const u = simState.candidateUnions.find(x => x.id === id);
     if(!u) return;
     const pid = String(partyId);
     if(on) {
         // 다른 단일화에 있던 정당이면 그쪽에서 빼 온다
-        candidateUnions.forEach(x => { x.partyIds = x.partyIds.filter(v => String(v) !== pid); });
-        const party = parties.find(p => String(p.id) === pid);
+        simState.candidateUnions.forEach(x => { x.partyIds = x.partyIds.filter(v => String(v) !== pid); });
+        const party = simState.parties.find(p => String(p.id) === pid);
         if(party) u.partyIds.push(party.id);
     } else {
         u.partyIds = u.partyIds.filter(v => String(v) !== pid);
@@ -204,13 +204,13 @@ function renderCandidateUnions() {
     const box = document.getElementById('candidateUnionList');
     if(!box) return;
     // 없어진 정당은 목록에서 정리
-    candidateUnions.forEach(u => { u.partyIds = u.partyIds.filter(id => parties.some(p => String(p.id) === String(id))); });
-    if(!candidateUnions.length) {
+    simState.candidateUnions.forEach(u => { u.partyIds = u.partyIds.filter(id => simState.parties.some(p => String(p.id) === String(id))); });
+    if(!simState.candidateUnions.length) {
         box.innerHTML = `<div style="color:#555;font-size:0.78rem;margin-bottom:6px;">${escapeHtmlText(i18n('sim.union.8'))}</div>`;
     } else {
-        box.innerHTML = candidateUnions.map(u => {
+        box.innerHTML = simState.candidateUnions.map(u => {
             const members = candidateUnionMembers(u);
-            const inOther = pid => candidateUnions.some(x => x !== u && x.partyIds.some(v => String(v) === String(pid)));
+            const inOther = pid => simState.candidateUnions.some(x => x !== u && x.partyIds.some(v => String(v) === String(pid)));
             return `
                     <div class="cand-union" style="border:1px solid #2a2a2a;background:#0a0c10;padding:8px;margin-bottom:8px;">
                         <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
@@ -250,7 +250,7 @@ function candidateUnionMethodHtml(u, members) {
                 onchange="updateCandidateUnion('${u.id}','${field}',Math.max(0,Math.min(100,parseFloat(this.value)||0)))">`;
     const nom = members.find(p => String(p.id) === String(u.nominee));
     const res = u.primaryResult && nom ? Object.entries(u.primaryResult.scores || {}).sort((a, b) => b[1] - a[1])
-        .map(([pid, v]) => `${escapeHtmlText(parties.find(p => String(p.id) === String(pid))?.name || '?')} ${v}%`).join(' · ') : '';
+        .map(([pid, v]) => `${escapeHtmlText(simState.parties.find(p => String(p.id) === String(pid))?.name || '?')} ${v}%`).join(' · ') : '';
     const action = M.kind === 'primary' ? (nom ? i18n('sim.union.15') : i18n('sim.union.16')) : M.kind === 'split' ? (nom ? i18n('sim.union.17') : i18n('sim.union.18')) : (nom ? i18n('sim.union.19') : i18n('sim.union.20'));
     const presBox = u.pres && M.kind !== 'top' && members.length >= 2 ? `
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:0.78rem;color:#888;">

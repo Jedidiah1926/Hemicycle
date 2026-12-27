@@ -4,7 +4,7 @@ function computeIndependentOffset(chamber) {
     const seatKey = seatKeyFor(chamber);
     const inKey = inKeyFor(chamber);
     let offset = 0;
-    for(const p of parties) {
+    for(const p of simState.parties) {
         if(!p[inKey]) continue;
         if(p.ideologyId === IND_IDEOLOGY_ID) break;
         offset += p[seatKey] || 0;
@@ -20,7 +20,7 @@ function rerenderIndependentOwner(ind) {
 }
 
 function updateIndependent(id, key, val) {
-    const ind = independents.find(x=>x.id===id);
+    const ind = simState.independents.find(x=>x.id===id);
     if(!ind) return;
     ind[key] = val;
     if(key === 'name' || key === 'status' || key === 'ideologyId') rerenderIndependentOwner(ind); // 이념을 바꾸면 서브 이념 칸 목록도 다시
@@ -31,37 +31,37 @@ function uploadIndependentPhoto(input, id) {
     const file = input.files?.[0]; if(!file) return;
     const reader = new FileReader();
     reader.onload = e => {
-        const ind = independents.find(x=>x.id===id);
+        const ind = simState.independents.find(x=>x.id===id);
         if(ind){ ind.photo = e.target.result; rerenderIndependentOwner(ind); renderCabinetDisplay(); }
     };
     reader.readAsDataURL(file);
 }
 
 function removeIndependentPhoto(id) {
-    const ind = independents.find(x=>x.id===id);
+    const ind = simState.independents.find(x=>x.id===id);
     if(ind){ ind.photo=''; rerenderIndependentOwner(ind); renderCabinetDisplay(); }
 }
 
 // ===== 의원/비례 탭 공용: 검색창 + 필터(팝업) UI, 무소속 카드 =====
-let memberFilterState = {
+viewState.memberFilterState = {
     members: { query:'', partyIds:new Set(), ideologyIds:new Set() },
     list:    { query:'', partyIds:new Set(), ideologyIds:new Set() }
 };
 function memberFilterRerender(ns) { if(ns==='members') renderMembersList(); else renderListMemberList(); }
-function onMemberSearchInput(ns, v) { memberFilterState[ns].query = v; memberFilterRerender(ns); }
+function onMemberSearchInput(ns, v) { viewState.memberFilterState[ns].query = v; memberFilterRerender(ns); }
 function toggleMemberFilterParty(ns, partyId, checked) {
-    const set = memberFilterState[ns].partyIds;
+    const set = viewState.memberFilterState[ns].partyIds;
     if(checked) set.add(String(partyId)); else set.delete(String(partyId));
     memberFilterRerender(ns);
 }
 function toggleMemberFilterIdeology(ns, ideoId, checked) {
-    const set = memberFilterState[ns].ideologyIds;
+    const set = viewState.memberFilterState[ns].ideologyIds;
     if(checked) set.add(String(ideoId)); else set.delete(String(ideoId));
     memberFilterRerender(ns);
 }
 function clearMemberFilters(ns) {
-    memberFilterState[ns].partyIds.clear();
-    memberFilterState[ns].ideologyIds.clear();
+    viewState.memberFilterState[ns].partyIds.clear();
+    viewState.memberFilterState[ns].ideologyIds.clear();
     memberFilterRerender(ns);
 }
 function toggleMemberFilterPopup(ns) {
@@ -85,7 +85,7 @@ document.addEventListener('click', (e) => {
 function updateMemberFilterBtn(ns) {
     const btn = document.getElementById(ns+'FilterBtn');
     if(!btn) return;
-    const st = memberFilterState[ns];
+    const st = viewState.memberFilterState[ns];
     const n = st.partyIds.size + st.ideologyIds.size;
     btn.textContent = n>0 ? i18n('sim.indep.1', { v: n }) : i18n('sim.contentMembers.2');
     btn.style.background = n>0 ? '#1a1200' : '#000';
@@ -96,7 +96,7 @@ function updateMemberFilterBtn(ns) {
 function updateMemberFilterPopup(ns, ch) {
     const popup = document.getElementById(ns+'FilterPopup');
     if(!popup) return;
-    const st = memberFilterState[ns];
+    const st = viewState.memberFilterState[ns];
     const chamberParties = livingParties([...st.partyIds]).filter(p=>p[inKeyFor(ch)]);
     const usedIdeologyIds = [...new Set(chamberParties.flatMap(p => [p.ideologyId, ...(p.factions||[]).map(f=>f.ideologyId)]).filter(Boolean))];
     popup.innerHTML = `
@@ -115,7 +115,7 @@ function updateMemberFilterPopup(ns, ch) {
                 </div>
                 <div style="color:#888;font-size:0.78rem;letter-spacing:1px;margin-bottom:6px;">${escapeHtmlText(i18n('sim.main.26'))}</div>
                 <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;scrollbar-gutter:stable;">
-                    ${ideologies.filter(i=>i.id!==IND_IDEOLOGY_ID).flatMap(i => {
+                    ${simState.ideologies.filter(i=>i.id!==IND_IDEOLOGY_ID).flatMap(i => {
                 const subs = (i.subs || []).filter(sb => usedIdeologyIds.includes(sb.id));
                 if(!usedIdeologyIds.includes(i.id) && !subs.length) return [];
                 return [{ i, sub:false }, ...subs.map(sb => ({ i: sb, sub:true }))];
@@ -131,7 +131,7 @@ function updateMemberFilterPopup(ns, ch) {
 }
 // 검색(이름 / #좌석번호) + 정당/이념 필터를 함께 적용
 function applyMemberFilters(ns, entries, ch) {
-    const st = memberFilterState[ns];
+    const st = viewState.memberFilterState[ns];
     const query = (st.query||'').trim();
     let filtered = entries;
     if(query.startsWith('#')) {
@@ -151,17 +151,17 @@ function applyMemberFilters(ns, entries, ch) {
 function buildIndependentCardBody(ind, opts = {}) {
     const indKey = 'ind__' + ind.id;
     let currentValue = '';
-    for(const coal of coalitions) {
+    for(const coal of simState.coalitions) {
         if(coal.members.includes(indKey)) { currentValue = 'm_'+coal.id; break; }
         if(coal.externalSupporters?.includes(indKey)) { currentValue = 'e_'+coal.id; break; }
     }
     const dis = opts.disabled ? 'disabled' : '';
-    const coalitionField = coalitions.length === 0
+    const coalitionField = simState.coalitions.length === 0
         ? `<div style="color:#444;font-size:0.78rem;padding:5px 0;">${escapeHtmlText(i18n('sim.indep.4'))}</div>`
         : `<select ${dis} onchange="updateIndCoalitionMembership('${ind.id}',this.value)"
                     style="width:100%;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:5px;">
                     <option value="" ${currentValue===''?'selected':''}>${escapeHtmlText(i18n('sim.indep.5'))}</option>
-                    ${coalitions.map(coal => `
+                    ${simState.coalitions.map(coal => `
                         <option value="m_${coal.id}" ${currentValue==='m_'+coal.id?'selected':''}>${coal.name} ${escapeHtmlText(i18n('sim.indep.6'))}</option>
                         <option value="e_${coal.id}" ${currentValue==='e_'+coal.id?'selected':''}>${coal.name} — ${coal.externalSupportLabel||escapeHtmlText(i18n('sim.auto.23'))}</option>
                     `).join('')}
@@ -198,13 +198,13 @@ function buildIndependentCardBody(ind, opts = {}) {
 function updateIndCoalitionMembership(indId, value) {
     const indKey = 'ind__' + indId;
     // 모든 연정에서 우선 제거
-    coalitions.forEach(coal => {
+    simState.coalitions.forEach(coal => {
         coal.members = coal.members.filter(m => m !== indKey);
         if(coal.externalSupporters) coal.externalSupporters = coal.externalSupporters.filter(m => m !== indKey);
     });
     if(value) {
         const [type, coalId] = [value.slice(0,1), value.slice(2)];
-        const coal = coalitions.find(c => c.id === coalId);
+        const coal = simState.coalitions.find(c => c.id === coalId);
         if(coal) {
             if(type === 'm') coal.members.push(indKey);
             else { if(!coal.externalSupporters) coal.externalSupporters = []; coal.externalSupporters.push(indKey); }
@@ -214,9 +214,9 @@ function updateIndCoalitionMembership(indId, value) {
 }
 
 // ===== 의회 > 의원 탭: 지역구 당선 의원 개별 관리 =====
-let membersInnerTab = 'house';
+viewState.membersInnerTab = 'house';
 function switchMembersInnerTab(ch) {
-    membersInnerTab = ch;
+    viewState.membersInnerTab = ch;
     ['house','senate','third'].forEach(c => {
         document.getElementById('innerTabMembers'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===ch);
     });
@@ -227,7 +227,7 @@ function switchMembersInnerTab(ch) {
 function getDistrictMemberEntries(ch) {
     const keys = districtMemberKeys(ch);
     // 좌석 번호는 반원의 실제 좌석 (궐석이면 없음) — 좌석 정보 카드의 #번호와 같다
-    return keys.map(key => ({ key, member: districtMembers[ch][key], name: districtMemberLabel(ch, key), seatNo: memberSeatNo(ch, 'd:' + key) }));
+    return keys.map(key => ({ key, member: simState.districtMembers[ch][key], name: districtMemberLabel(ch, key), seatNo: memberSeatNo(ch, 'd:' + key) }));
 }
 
 // 의원 카드의 유효 이념(파벌 지정 시 파벌 이념 우선) id 반환
@@ -248,12 +248,12 @@ function renderMembersList() {
         const btn = document.getElementById('innerTabMembers'+c.charAt(0).toUpperCase()+c.slice(1));
         if(btn) btn.style.display = chambers.includes(c) ? '' : 'none';
     });
-    if(!chambers.includes(membersInnerTab)) membersInnerTab = chambers[0] || 'house';
+    if(!chambers.includes(viewState.membersInnerTab)) viewState.membersInnerTab = chambers[0] || 'house';
     ['house','senate','third'].forEach(c => {
-        document.getElementById('innerTabMembers'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===membersInnerTab);
+        document.getElementById('innerTabMembers'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===viewState.membersInnerTab);
     });
 
-    const ch = membersInnerTab;
+    const ch = viewState.membersInnerTab;
     updateMemberFilterPopup('members', ch);
     const rawEntries = getDistrictMemberEntries(ch);
 
@@ -263,9 +263,9 @@ function renderMembersList() {
     }
 
     const entries = rawEntries.map(e => {
-        const party = parties.find(p=>p.id===e.member.partyId);
+        const party = simState.parties.find(p=>p.id===e.member.partyId);
         const isInd = party?.ideologyId === IND_IDEOLOGY_ID;
-        const ind = isInd ? independents.find(x=>x.chamber===ch && x.districtKey===e.key) : null;
+        const ind = isInd ? simState.independents.find(x=>x.chamber===ch && x.districtKey===e.key) : null;
         return { ...e, partyId: e.member.partyId, personName: ind ? ind.name : e.member.name,
             effectiveIdeologyId: isInd ? (ind?.ideologyId ?? null) : memberEffectiveIdeologyId(e.member, party) };
     });
@@ -278,7 +278,7 @@ function renderMembersList() {
 
     // 지역구 의원이 수백 명이어도 버벅이지 않게 앞쪽 카드만 그리고, 목록 끝에 가까워지면 이어서 그린다 (renderMemberCardsPaged)
     const buildCard = ({key, member, name, seatNo}) => {
-        const party = parties.find(p=>p.id===member.partyId);
+        const party = simState.parties.find(p=>p.id===member.partyId);
         const div = document.createElement('div');
         div.className = 'card-item';
 
@@ -339,7 +339,7 @@ function renderMembersList() {
 }
 
 function updateDistrictMember(ch, key, field, value) {
-    const m = districtMembers[ch][key];
+    const m = simState.districtMembers[ch][key];
     if(!m) return;
     m[field] = value;
     if(field !== 'name') simulate();
@@ -349,11 +349,11 @@ function updateDistrictMember(ch, key, field, value) {
 
 // 지역구 의원 정당 변경 (당적 변경/이적) — 기존 정당 의석 -1, 새 정당 의석 +1
 function updateDistrictMemberParty(ch, key, newPartyId) {
-    const m = districtMembers[ch][key];
+    const m = simState.districtMembers[ch][key];
     if(!m || m.partyId === newPartyId) return;
     const seatKey = seatKeyFor(ch);
-    const oldParty = parties.find(p=>p.id===m.partyId);
-    const newParty = parties.find(p=>p.id===newPartyId);
+    const oldParty = simState.parties.find(p=>p.id===m.partyId);
+    const newParty = simState.parties.find(p=>p.id===newPartyId);
     if(oldParty) oldParty[seatKey] = Math.max(0, (oldParty[seatKey]||0) - 1);
     if(newParty) newParty[seatKey] = (newParty[seatKey]||0) + 1;
     m.partyId = newPartyId;
@@ -365,23 +365,23 @@ function uploadDistrictMemberPhoto(input, ch, key) {
     const file = input.files?.[0]; if(!file) return;
     const reader = new FileReader();
     reader.onload = e => {
-        const m = districtMembers[ch]?.[key];
+        const m = simState.districtMembers[ch]?.[key];
         if(m) { m.photo = e.target.result; renderMembersList(); renderCabinetDisplay(); }
     };
     reader.readAsDataURL(file);
 }
 function removeDistrictMemberPhoto(ch, key) {
-    const m = districtMembers[ch]?.[key];
+    const m = simState.districtMembers[ch]?.[key];
     if(m) { m.photo = ''; renderMembersList(); renderCabinetDisplay(); }
 }
 
 // 궐석 처리: 의원이 사퇴/사망 등으로 빠짐 — 소속 정당 의석에서 -1 (보궐선거 전까지 공석)
 function vacateSeat(ch, key) {
-    const m = districtMembers[ch][key];
+    const m = simState.districtMembers[ch][key];
     if(!m || m.vacant) return;
     showCustomConfirm(i18n('sim.member.8'), () => {
         const seatKey = seatKeyFor(ch);
-        const party = parties.find(p=>p.id===m.partyId);
+        const party = simState.parties.find(p=>p.id===m.partyId);
         if(party) party[seatKey] = Math.max(0, (party[seatKey]||0) - 1);
         m.vacant = true;
         simulate(); refreshUI();

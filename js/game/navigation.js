@@ -1,23 +1,23 @@
 // ===== 2단 탭 전환 =====
-let currentMainTab = 'nation';
-let currentSubTab = { setup: 'party', nation: 'symbol' };
+viewState.currentMainTab = 'nation';
+viewState.currentSubTab = { setup: 'party', nation: 'symbol' };
 
 // 표결 탭을 벗어날 때, 선택된 법안이 완전히 결론(가결/부결) 났으면 선택 초기화
 function checkResetVoteSelectionOnLeave() {
-    if(currentMainTab === 'law' && currentSubTab['law'] === 'vote' && activeBillId) {
-        const bill = bills.find(b=>b.id===activeBillId);
+    if(viewState.currentMainTab === 'law' && viewState.currentSubTab['law'] === 'vote' && simState.activeBillId) {
+        const bill = simState.bills.find(b=>b.id===simState.activeBillId);
         if(bill && getBillOverallStatus(bill) !== 'pending') {
-            activeBillId = null;
+            simState.activeBillId = null;
         }
     }
 }
 
 // 국무회의 탭을 벗어날 때, 심의 중이던 법안이 이미 결론(가결/부결) 났으면 선택 초기화 (표결 탭과 동일한 패턴)
 function checkResetCouncilSelectionOnLeave() {
-    if(currentMainTab === 'cabinet' && currentSubTab['cabinet'] === 'council' && activeCouncilBillId) {
-        const bill = bills.find(b=>b.id===activeCouncilBillId);
+    if(viewState.currentMainTab === 'cabinet' && viewState.currentSubTab['cabinet'] === 'council' && simState.activeCouncilBillId) {
+        const bill = simState.bills.find(b=>b.id===simState.activeCouncilBillId);
         if(bill && getBillOverallStatus(bill) !== 'pending') {
-            activeCouncilBillId = null;
+            simState.activeCouncilBillId = null;
         }
     }
 }
@@ -26,13 +26,13 @@ function switchMainTab(main) {
     checkResetVoteSelectionOnLeave();
     checkResetCouncilSelectionOnLeave();
     closeSeatInfoCard();
-    currentMainTab = main;
+    viewState.currentMainTab = main;
     document.querySelectorAll('.main-tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('mainTab' + main.charAt(0).toUpperCase() + main.slice(1)).classList.add('active');
     document.querySelectorAll('.main-tab-content').forEach(c => c.classList.remove('active'));
     document.getElementById('mainContent' + main.charAt(0).toUpperCase() + main.slice(1)).classList.add('active');
     if(main === 'election') { elecRenderList(); elecRenderRecords(); elecSwitchSub(elecActiveSub()); return; }
-    switchSubTab(main, currentSubTab[main] || defaultSubTabFor(main), false);
+    switchSubTab(main, viewState.currentSubTab[main] || defaultSubTabFor(main), false);
 }
 function defaultSubTabFor(main) {
     return main === 'setup' ? 'party' : main === 'cabinet' ? 'system' : main === 'help' ? 'helpsetup' : main === 'vote' ? 'elecGeneral' : main === 'law' ? 'bill' : 'symbol';
@@ -40,12 +40,12 @@ function defaultSubTabFor(main) {
 
 function switchSubTab(main, sub, doMainSwitch = true) {
     // 구 위치(국가 > 선거 / ⚠) 호환 — 선거 메인탭으로 옮겨짐
-    if(main === 'nation' && sub === 'election') { main = 'vote'; sub = 'elec' + electionInnerTab.charAt(0).toUpperCase() + electionInnerTab.slice(1); doMainSwitch = true; }
+    if(main === 'nation' && sub === 'election') { main = 'vote'; sub = 'elec' + viewState.electionInnerTab.charAt(0).toUpperCase() + viewState.electionInnerTab.slice(1); doMainSwitch = true; }
     if(main === 'nation' && sub === 'fraud') { main = 'vote'; doMainSwitch = true; }
     // 구 위치(국가 > 입법 > 국무회의) 호환 — 내각 > 국무회의로 옮겨짐
     if(main === 'nation' && sub === 'council') { main = 'cabinet'; doMainSwitch = true; }
     // 구 위치(국가 > 설정 > 의회/상징/날짜/저장) 호환 — 국가의 하위탭으로 펼쳐짐
-    if(main === 'nation' && sub === 'config') sub = configInnerTab;
+    if(main === 'nation' && sub === 'config') sub = viewState.configInnerTab;
     // 구 위치(국가 > 저장) 호환 — 탭 바 오른쪽 "저장" 창으로 옮겨짐
     if(main === 'nation' && sub === 'save') { openSavePanel(); return; }
     // 구 위치(국가 > 날짜) 호환 — 날짜 줄의 ⚙로 여는 날짜 · 회기 설정 창으로 옮겨짐
@@ -53,16 +53,16 @@ function switchSubTab(main, sub, doMainSwitch = true) {
     // 구 위치(국가 > 의회) 호환 — 의회 > 의회 설정으로 옮겨짐
     if(main === 'nation' && sub === 'assembly') { main = 'setup'; doMainSwitch = true; }
     // 구 위치(국가 > 입법 / 기록) 호환 — 입법 메인탭으로 옮겨짐
-    if(main === 'nation' && sub === 'legislation') { main = 'law'; sub = legislationInnerTab; doMainSwitch = true; }
+    if(main === 'nation' && sub === 'legislation') { main = 'law'; sub = viewState.legislationInnerTab; doMainSwitch = true; }
     if(main === 'nation' && sub === 'record') { main = 'law'; sub = 'archive'; doMainSwitch = true; }
     if(main === 'law' && sub !== 'vote') checkResetVoteSelectionOnLeave();
     // 다른 메인 탭에서 바로 왔으면 메인 탭을 여는 쪽이 이 하위 탭까지 그린다 (예전에는 마지막에 보던 하위 탭을 그린 뒤 또 그렸다)
-    if(doMainSwitch && currentMainTab !== main) {
+    if(doMainSwitch && viewState.currentMainTab !== main) {
         if(main === 'election') switchMainTab(main);
-        else { if(sub !== 'council') checkResetCouncilSelectionOnLeave(); currentSubTab[main] = sub; switchMainTab(main); return; }
+        else { if(sub !== 'council') checkResetCouncilSelectionOnLeave(); viewState.currentSubTab[main] = sub; switchMainTab(main); return; }
     }
     if(sub !== 'council') checkResetCouncilSelectionOnLeave();
-    currentSubTab[main] = sub;
+    viewState.currentSubTab[main] = sub;
     const groupEl = document.getElementById('mainContent' + main.charAt(0).toUpperCase() + main.slice(1));
     if(!groupEl) return;
     groupEl.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
@@ -72,8 +72,8 @@ function switchSubTab(main, sub, doMainSwitch = true) {
     if(btn) btn.classList.add('active');
     if(content) content.classList.add('active');
     // 의원 · 비례 · 이념 · 연정 목록은 refreshUI가 그린다 — 여기서 또 그리면 수백 장을 두 번 만든다
-    if(sub === 'list') listMemberInnerTab = 'house';
-    if(sub === 'members') membersInnerTab = 'house';
+    if(sub === 'list') viewState.listMemberInnerTab = 'house';
+    if(sub === 'members') viewState.membersInnerTab = 'house';
     refreshUI();
     if(main === 'nation') onConfigSubTabShown(sub);
     if(main === 'nation' && sub === 'territory') showTerritoryTab();
@@ -90,8 +90,8 @@ function switchSubTab(main, sub, doMainSwitch = true) {
     if(sub === 'referendum' && window.PopVote) PopVote.renderRef();
     if(sub === 'settings') { switchSetupInnerTab('house'); }
     if(sub === 'system') {
-        setGovType(govType); setVetoHolder(vetoHolder);
-        Object.keys(EMERGENCY_POWERS).forEach(k => setEmergencyHolder(k, emergencyPowers[k].holder));
+        setGovType(simState.govType); setVetoHolder(simState.vetoHolder);
+        Object.keys(EMERGENCY_POWERS).forEach(k => setEmergencyHolder(k, simState.emergencyPowers[k].holder));
     }
     if(sub === 'president') { renderPresidentSection(); renderEmergencyPowers(); }
     if(sub === 'pm') { renderPmSection(); renderDeputyPmsList(); renderEmergencyPowers(); }
@@ -102,7 +102,7 @@ function switchSubTab(main, sub, doMainSwitch = true) {
 }
 
 // 국가 하위탭 (상징/날짜/저장) — 구 국가 > 설정의 내부 탭. 의회는 의회 > 의회 설정으로 옮겨짐
-let configInnerTab = 'symbol';
+viewState.configInnerTab = 'symbol';
 // 예전 호출 호환: 국가의 해당 하위탭(의회는 의회 > 의회 설정)으로 이동
 function switchConfigInnerTab(inner) {
     if(inner === 'assembly') { switchSubTab('setup', 'assembly'); return; }
@@ -114,12 +114,12 @@ function switchConfigInnerTab(inner) {
 // 국가 하위탭이 열릴 때 그 화면을 그린다 (switchSubTab에서 호출)
 function onConfigSubTabShown(sub) {
     if(!['symbol','nationSettings'].includes(sub)) return;
-    configInnerTab = sub;
+    viewState.configInnerTab = sub;
     if(sub === 'symbol') renderNationConfig();
 }
 
 // 입법 메인탭 (제출/상정/표결/기록) — 구 국가 > 입법 · 기록. 국무회의는 내각 > 국무회의
-let legislationInnerTab = 'bill';
+viewState.legislationInnerTab = 'bill';
 // 예전 호출 호환: 입법 메인탭의 해당 하위탭으로 이동
 function switchLegislationInnerTab(inner) {
     if(inner === 'council') { switchSubTab('cabinet', 'council'); return; }
@@ -128,7 +128,7 @@ function switchLegislationInnerTab(inner) {
 }
 // 입법 하위탭이 열릴 때 그 화면을 그린다 (switchSubTab에서 호출)
 function onLegislationSubTabShown(sub) {
-    if(['bill','table','vote'].includes(sub)) legislationInnerTab = sub;
+    if(['bill','table','vote'].includes(sub)) viewState.legislationInnerTab = sub;
     if(sub === 'vote') { renderBulkPartyList(); syncBillSelect(); renderActiveBillDisplay(); updateConfirmButtons(); }
     if(sub === 'bill' || sub === 'table') renderBillList();
     if(sub === 'archive') renderArchiveList();
@@ -152,9 +152,9 @@ function switchTab(tabName) {
 }
 
 // 의회 > 설정 내부 탭 (하원/상원/삼원)
-let setupInnerTab = 'house';
+viewState.setupInnerTab = 'house';
 function switchSetupInnerTab(ch) {
-    setupInnerTab = ch;
+    viewState.setupInnerTab = ch;
     ['house','senate','third'].forEach(c => {
         document.getElementById('innerTabSetup'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===ch);
         document.getElementById('content'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===ch);
@@ -178,8 +178,8 @@ function toggleSystem() {
     const thirdVoteResult = document.getElementById('thirdVoteResult');
     if(thirdVoteResult) thirdVoteResult.style.display = hasThird ? 'block' : 'none';
     // 설정 탭 내부(하원/상원/삼원)에서 더 이상 존재하지 않는 의원실을 보고 있었다면 하원으로 전환
-    if(!hasSenate && setupInnerTab === 'senate') switchSetupInnerTab('house');
-    if(!hasThird && setupInnerTab === 'third') switchSetupInnerTab('house');
+    if(!hasSenate && viewState.setupInnerTab === 'senate') switchSetupInnerTab('house');
+    if(!hasThird && viewState.setupInnerTab === 'third') switchSetupInnerTab('house');
     // 비례 탭의 내부 탭도 동기화
     const listSenateBtn = document.getElementById('innerTabListSenate');
     if(listSenateBtn) listSenateBtn.style.display = hasSenate ? '' : 'none';
@@ -202,26 +202,26 @@ function toggleSystem() {
     if(senDistBtn) senDistBtn.style.display = hasSenate ? '' : 'none';
     const thirdDistBtn = document.getElementById('districtChamberThirdBtn');
     if(thirdDistBtn) thirdDistBtn.style.display = hasThird ? '' : 'none';
-    if(!hasSenate && districtChamber === 'senate') districtSetChamber('house');
-    if(!hasThird && districtChamber === 'third') districtSetChamber('house');
+    if(!hasSenate && viewState.districtChamber === 'senate') districtSetChamber('house');
+    if(!hasThird && viewState.districtChamber === 'third') districtSetChamber('house');
     // 존재하지 않는 의원실의 지역구 데이터 자체를 삭제 (뉴 지역구는 지도 자체는 유지, 그 원의 의석 수만 0으로)
     // 없어진 원이 따로 쓰던 지역구 지도는 함께 정리
     [['senate', hasSenate], ['third', hasThird]].forEach(([c, has]) => {
-        if(has || !districtSvgSplit[c]) return;
+        if(has || !simState.districtSvgSplit[c]) return;
         districtDropSplitKeys(c);
-        districtSvgSplit[c] = false; districtSvgMaps[c] = null; districtOrder[c] = [];
+        simState.districtSvgSplit[c] = false; simState.districtSvgMaps[c] = null; simState.districtOrder[c] = [];
     });
-    if(!hasSenate && districtGrid.senate && Object.keys(districtGrid.senate).length > 0) {
-        districtGrid.senate = {};
-        districtMembers.senate = {};
-        Object.values(districtSeatCounts).forEach(s => { if(s) s.senate = 0; });
+    if(!hasSenate && simState.districtGrid.senate && Object.keys(simState.districtGrid.senate).length > 0) {
+        simState.districtGrid.senate = {};
+        simState.districtMembers.senate = {};
+        Object.values(simState.districtSeatCounts).forEach(s => { if(s) s.senate = 0; });
         districtRenderMap();
         elecUpdateDistrictInfo();
     }
-    if(!hasThird && districtGrid.third && Object.keys(districtGrid.third).length > 0) {
-        districtGrid.third = {};
-        districtMembers.third = {};
-        Object.values(districtSeatCounts).forEach(s => { if(s) s.third = 0; });
+    if(!hasThird && simState.districtGrid.third && Object.keys(simState.districtGrid.third).length > 0) {
+        simState.districtGrid.third = {};
+        simState.districtMembers.third = {};
+        Object.values(simState.districtSeatCounts).forEach(s => { if(s) s.third = 0; });
         districtRenderMap();
         elecUpdateDistrictInfo();
     }
@@ -363,7 +363,7 @@ function updateNames() {
 // ── 세이브 데이터 언어 (1.6.0) ──
 // 세이브에 든 이름 · 제목은 화면 언어와 상관없이 그대로 둔다. 데이터가 어느 언어로 쓰였는지만 기억한다(meta.dataLang).
 // (예전에는 언어 정보가 없는 세이브를 다른 언어 화면에서 열면 사전 번역으로 기본 이름을 한 번 바꿨다 — 사전 번역을 없애며 함께 없앰)
-let dataLang = null;
+viewState.dataLang = null;
 
 // 화면 갱신 — 자료 맞추기는 늘 하고, 목록은 지금 보이는 것만 다시 그린다 (v1.7.1 성능).
 // 안 보이는 목록(다른 탭 · 접힌 패널)은 "다시 그려야 함"으로만 적어 두었다가 보이는 순간 그린다:
@@ -377,11 +377,11 @@ const LAZY_LISTS = [
     ['coalitionList', () => renderCoalitions()],
     ['partyInfoList', () => renderPartyInfoList()],
 ];
-const lazyListDirty = new Set();
+viewState.lazyListDirty = new Set();
 const lazyListShown = id => { const el = document.getElementById(id); return !!el && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0); }; // checkVisibility는 배치를 다시 계산하지 않는다
 function flushLazyLists() {
-    if(!lazyListDirty.size) return;
-    LAZY_LISTS.concat(LAZY_MAPS).forEach(([id, draw]) => { if(lazyListDirty.has(id) && lazyListShown(id)) { lazyListDirty.delete(id); draw(); } });
+    if(!viewState.lazyListDirty.size) return;
+    LAZY_LISTS.concat(LAZY_MAPS).forEach(([id, draw]) => { if(viewState.lazyListDirty.has(id) && lazyListShown(id)) { viewState.lazyListDirty.delete(id); draw(); } });
 }
 // 지역구 지도 · 성향 지도 · 지역구 목록 — 세이브를 통째로 바꿀 때(열기 · 실행 취소) 안 보이면 비워 두고, 보이는 순간 그린다.
 // 지역구 250곳 · 정당 20개면 도형이 5천 개라, 닫힌 탭의 지도를 두 번씩 그리느라 여는 시간이 0.2초쯤 늘었다
@@ -390,16 +390,16 @@ const LAZY_MAPS = [
     ['tendencyMaps', () => tendencyRenderMaps()],
     ['districtListPanel', () => renderDistrictListPanel()],
 ];
-let hiddenMapsLater = 0;
+viewState.hiddenMapsLater = 0;
 function withHiddenMapsLater(fn) {
-    hiddenMapsLater++;
-    try { return fn(); } finally { hiddenMapsLater--; }
+    viewState.hiddenMapsLater++;
+    try { return fn(); } finally { viewState.hiddenMapsLater--; }
 }
 // 그리기 함수 앞에서 — 지금 안 그려도 되면 비우고 적어 둔 뒤 true
 function drawMapLater(id) {
-    if(!hiddenMapsLater || lazyListShown(id)) { lazyListDirty.delete(id); return false; }
+    if(!viewState.hiddenMapsLater || lazyListShown(id)) { viewState.lazyListDirty.delete(id); return false; }
     document.getElementById(id)?.replaceChildren(); // 이전 세이브의 지도가 남지 않게
-    lazyListDirty.add(id);
+    viewState.lazyListDirty.add(id);
     return true;
 }
 function refreshUI() {
@@ -408,7 +408,7 @@ function refreshUI() {
     syncIndependents();
     syncListMembers();
     const shownLists = LAZY_LISTS.map(([id]) => lazyListShown(id)); // 그리기 전에 한꺼번에 본다
-    LAZY_LISTS.forEach(([id, draw], i) => { if(shownLists[i]) { lazyListDirty.delete(id); draw(); } else lazyListDirty.add(id); });
+    LAZY_LISTS.forEach(([id, draw], i) => { if(shownLists[i]) { viewState.lazyListDirty.delete(id); draw(); } else viewState.lazyListDirty.add(id); });
     renderListMemberList();
     renderMembersList();
 }
@@ -467,7 +467,7 @@ function startDragReorder(handleEl, containerId, cardSelector, arr, renderFn) {
                 idx = newIdx;
                 // 정당 목록을 드래그로 옮기면 이념순 자동정렬이 그 순서를 되돌리지 않도록 수동정렬로 전환
                 // (화살표 버튼으로 옮길 때의 moveParty()와 동일한 처리)
-                if(arr === parties) manualSort = true;
+                if(arr === simState.parties) simState.manualSort = true;
                 renderFn();
                 requestAnimationFrame(() => {
                     const newCards = document.getElementById(containerId)?.querySelectorAll(cardSelector);

@@ -12,10 +12,10 @@ async function elecRunByElection(chamber, vacantKeys, chamberName) {
         const ranked = districtSeatListFrom(elecBuildDistrictSeatBreakdown(allResults.filter(r => r.key === base))[base]);
         if(!ranked.length) return;
         keys.forEach((k, i) => {
-            const party = parties.find(p=>String(p.id)===String(ranked[i % ranked.length]));
+            const party = simState.parties.find(p=>String(p.id)===String(ranked[i % ranked.length]));
             if(!party) return;
             party[seatKey] = (party[seatKey]||0) + 1;
-            districtMembers[chamber][k] = { name:'', partyId: party.id, factionId:null, vacant:false };
+            simState.districtMembers[chamber][k] = { name:'', partyId: party.id, factionId:null, vacant:false };
             summary.push(`${districtMemberLabel(chamber, k)} : ${party.name}`);
         });
         districtSyncSeatResultFromMembers(chamber, base);
@@ -29,11 +29,11 @@ function elecApplyToParliament() {
     // 여러 의원실을 한 번에 개표했을 경우 대기 중인 모든 의원실 결과를 순서대로 반영
     // (마지막 의원실 결과만 elecLastResult에 남아 있어, 예전에는 그 의원실만 반영되고
     // 나머지 의원실은 지역구 당선자 정보가 비어 있는 채로 남는 문제가 있었음)
-    const pending = Object.keys(elecLastResults);
+    const pending = Object.keys(simState.elecLastResults);
     // 이미 반영한 결과는 다시 반영하지 않는다 — 예전엔 두 번 누르거나 보궐선거 · 수동 편집 뒤에 누르면
     // 지난 총선 결과로 의회가 조용히 되돌아갔다
     if(pending.length === 0) {
-        if(elecLastResult && !elecLastResult.applied) pending.push(elecLastResult.chamber || (elecLastResult.isSenate?'senate':'house'));
+        if(simState.elecLastResult && !simState.elecLastResult.applied) pending.push(simState.elecLastResult.chamber || (simState.elecLastResult.isSenate?'senate':'house'));
         else { showCustomAlert(i18n('sim.district.98')); return; }
     }
 
@@ -41,12 +41,12 @@ function elecApplyToParliament() {
     let hadSplit = false;
     let lastCh = null;
     pending.forEach(ch => {
-        const result = elecLastResults[ch] || elecLastResult;
+        const result = simState.elecLastResults[ch] || simState.elecLastResult;
         if(!result) return;
         const { seatMap, districtResults } = result;
         const seatKey = seatKeyFor(ch);
         const regionTotals = regionSeatTotalsByParty(ch); // 직접 지정한 권역 선거구 의석은 선거와 별개로 유지
-        parties.forEach(p => {
+        simState.parties.forEach(p => {
             const s = seatMap.find(x=>x.id===p.id);
             const prevTotal = p[seatKey] || 0;
             const prevF = (p.factions || []).map(f => f[seatKey] || 0);
@@ -69,7 +69,7 @@ function elecApplyToParliament() {
         if(Array.isArray(districtResults) && districtResults.length > 0) {
             const breakdown = elecBuildDistrictSeatBreakdown(districtResults);
             Object.keys(breakdown).forEach(key => districtSetSeatMembers(ch, key, districtSeatListFrom(breakdown[key]), false));
-            districtSeatResults[ch] = breakdown;
+            simState.districtSeatResults[ch] = breakdown;
         }
         // 전체 의석 상한으로 당선이 무효가 된 지역구 — 남은 당선자가 없으면 자리를 비운다 (지난 당선자가 남지 않게)
         const dropped = [...new Set(result.droppedDistrictKeys || [])];
@@ -79,19 +79,19 @@ function elecApplyToParliament() {
         }
         lastCh = ch;
     });
-    elecLastResults = {};
-    if(elecLastResult) elecLastResult.applied = true;
+    simState.elecLastResults = {};
+    if(simState.elecLastResult) simState.elecLastResult.applied = true;
     // 총선 반영으로 의회가 새로 구성되므로, 선포돼 있던 의회 해산은 여기서만 해제된다.
     // 해산권이 원별로 분할돼 있으면, 이번에 반영된 원(pending)의 해산만 해제된다
     // 한 원만 해산한 경우엔 그 원의 선거가 반영될 때만 해제
     const dissolvedLabel = emergencyPowerLabel('dissolution');
     const scopeNow = dissolutionScope();
-    const wasDissolved = emergencyPowers.dissolution.active && (scopeNow === 'all' || pending.includes(scopeNow));
-    if(wasDissolved) emergencyPowers.dissolution.active = false;
-    const releasedSenate = emergencyPowers.dissolutionSenate.active && pending.includes('senate');
-    if(releasedSenate) emergencyPowers.dissolutionSenate.active = false;
-    const releasedHouse = emergencyPowers.dissolutionHouse.active && pending.includes('house');
-    if(releasedHouse) emergencyPowers.dissolutionHouse.active = false;
+    const wasDissolved = simState.emergencyPowers.dissolution.active && (scopeNow === 'all' || pending.includes(scopeNow));
+    if(wasDissolved) simState.emergencyPowers.dissolution.active = false;
+    const releasedSenate = simState.emergencyPowers.dissolutionSenate.active && pending.includes('senate');
+    if(releasedSenate) simState.emergencyPowers.dissolutionSenate.active = false;
+    const releasedHouse = simState.emergencyPowers.dissolutionHouse.active && pending.includes('house');
+    if(releasedHouse) simState.emergencyPowers.dissolutionHouse.active = false;
     if(wasDissolved || releasedSenate || releasedHouse) renderEmergencyPowers();
     simulate(); refreshUI();
     if(lastCh) switchDispTab(lastCh);
@@ -111,7 +111,7 @@ function elecApplyToParliament() {
 
 // ── 재개표 ────────────────────────────
 function elecRerun() {
-    if(!elecLastResult) return;
+    if(!simState.elecLastResult) return;
     elecRun(true);
 }
 
@@ -132,14 +132,14 @@ function elecSaveRecord(title, year, chamber, seatMap, weightedResult, districtR
         chamberType: chamber,
         isSenate: chamber==='senate',
         savedAt: new Date().toISOString(),
-        parties: parties.map(p => {
+        parties: simState.parties.map(p => {
             const w = weightedResult.find(x=>x.id===p.id);
             const s = seatMap.find(x=>x.id===p.id);
             return { id:p.id, name:p.name, color:p.color, prob: (w && wTotal>0) ? w.w/wTotal : 0, seats: s?.n||0 };
         }),
         totalSeats: seatMap.reduce((a,b)=>a+b.n,0),
-        districtResults: (districtResults || []).map(d => ({ ...d, districtName: districtNames[chamber][d.key] || '' }))
+        districtResults: (districtResults || []).map(d => ({ ...d, districtName: simState.districtNames[chamber][d.key] || '' }))
     };
-    elecRecords.unshift(record);
+    simState.elecRecords.unshift(record);
     elecRenderRecords();
 }

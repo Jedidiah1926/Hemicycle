@@ -1,7 +1,7 @@
 // ===== 키보드 단축키 (Ctrl+S 저장 / Enter 실행 / Esc 닫기) =====
 // 화면 하단에 잠깐 떴다 사라지는 토스트 — showCustomAlert처럼 확인 클릭을 요구하면
 // Ctrl+S 같은 빈번한 단축키에는 너무 무거우므로 가볍게 자동 소멸되는 알림을 별도로 둔다
-let kbdToastTimer = null;
+localState.kbdToastTimer = null;
 function showKbdToast(message) {
     let el = document.getElementById('kbdToast');
     if(!el) {
@@ -12,8 +12,8 @@ function showKbdToast(message) {
     }
     el.textContent = message;
     el.classList.add('show');
-    clearTimeout(kbdToastTimer);
-    kbdToastTimer = setTimeout(() => el.classList.remove('show'), 1500);
+    clearTimeout(localState.kbdToastTimer);
+    localState.kbdToastTimer = setTimeout(() => el.classList.remove('show'), 1500);
 }
 
 // Esc로 닫을 대상 중 실제로 열려 있는 것 하나만(우선순위대로) 닫는다
@@ -65,11 +65,11 @@ function applyControlsPanelWidth(px) {
 // 패널 폭이 바뀌면 반원 좌석 캔버스는 부모 컨테이너 폭에 맞춰 다시 그려줘야
 // 기존 해상도가 늘어난/줄어든 박스에 그대로 늘려져 찌그러지지 않음 — 드래그 중 매 프레임 다시
 // 그리면 버벅이므로 requestAnimationFrame으로 한 프레임당 한 번만 실행되게 묶는다
-let panelResizeRedrawScheduled = false;
+localState.panelResizeRedrawScheduled = false;
 function schedulePanelResizeRedraw() {
-    if(panelResizeRedrawScheduled) return;
-    panelResizeRedrawScheduled = true;
-    requestAnimationFrame(() => { panelResizeRedrawScheduled = false; simulate(); });
+    if(localState.panelResizeRedrawScheduled) return;
+    localState.panelResizeRedrawScheduled = true;
+    requestAnimationFrame(() => { localState.panelResizeRedrawScheduled = false; simulate(); });
 }
 
 function initPanelResizer() {

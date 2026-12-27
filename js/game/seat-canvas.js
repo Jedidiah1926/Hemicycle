@@ -13,10 +13,10 @@ function drawSeatFocus(ctx, x, y, r, fill, strong) {
     ctx.stroke();
     ctx.restore();
 }
-const seatIsSelected = (chamber, i) => !!seatInfoCardTarget && seatInfoCardTarget.chamber === chamber && seatInfoCardTarget.hit === i;
+const seatIsSelected = (chamber, i) => !!viewState.seatInfoCardTarget && viewState.seatInfoCardTarget.chamber === chamber && viewState.seatInfoCardTarget.hit === i;
 // 마우스를 올린 좌석의 짧은 미리보기 — #번호 · 의원 · 정당 (자세한 정보는 눌러서 카드로)
 function seatHoverText(chamber, i) {
-    const d = dotCache[chamber]?.[i];
+    const d = localState.dotCache[chamber]?.[i];
     if(!d) return '';
     const seated = seatMemberInfo(chamber, i);
     const who = d.partyName === '무소속' ? (d.independentName || '무소속') : (seated?.name || '');
@@ -42,7 +42,7 @@ function handleCanvasMouseMove(e, chamber) {
     const mx = (e.clientX - rect.left) * scaleX;
     const my = (e.clientY - rect.top) * scaleY;
 
-    const dots = dotCache[chamber];
+    const dots = localState.dotCache[chamber];
     let hit = -1;
     dots.forEach((d, i) => {
         if(Math.hypot(mx - d.x, my - d.y) <= d.r * 1.5) hit = i;
@@ -55,8 +55,8 @@ function handleCanvasMouseMove(e, chamber) {
         tip.dataset.seatTip = hit !== -1 ? '1' : '';
     }
 
-    if(hoveredSeat[chamber] !== hit) {
-        hoveredSeat[chamber] = hit;
+    if(viewState.hoveredSeat[chamber] !== hit) {
+        viewState.hoveredSeat[chamber] = hit;
         redrawChamber(cvs.id, chamber);
     }
 }
@@ -65,26 +65,26 @@ function handleCanvasMouseLeave(e, chamber) {
     if(e?.target) e.target.style.cursor = 'default';
     const tip = document.getElementById('tooltipBox');
     if(tip && tip.dataset.seatTip) { tip.style.display = 'none'; tip.dataset.seatTip = ''; }
-    if(hoveredSeat[chamber] !== -1) {
-        hoveredSeat[chamber] = -1;
+    if(viewState.hoveredSeat[chamber] !== -1) {
+        viewState.hoveredSeat[chamber] = -1;
         redrawChamber(e.target.id, chamber);
     }
 }
 
 // 좌석 클릭 시 뜨는 정보 카드 (호버 대신 클릭으로 열고 닫음)
-let seatInfoCardTarget = null;
+viewState.seatInfoCardTarget = null;
 function showSeatInfoCard(chamber, hit, clientX, clientY) {
     const card = document.getElementById('seatInfoCard');
     const body = document.getElementById('seatInfoCardBody');
     if(!card || !body) return;
 
     // 같은 좌석을 다시 클릭하면 닫기
-    if(seatInfoCardTarget && seatInfoCardTarget.chamber === chamber && seatInfoCardTarget.hit === hit && card.style.display === 'block') {
+    if(viewState.seatInfoCardTarget && viewState.seatInfoCardTarget.chamber === chamber && viewState.seatInfoCardTarget.hit === hit && card.style.display === 'block') {
         closeSeatInfoCard();
         return;
     }
 
-    const d = dotCache[chamber][hit];
+    const d = localState.dotCache[chamber][hit];
     if(!d) return;
     const nameLabel = d.independentName ? d.independentName : d.partyName;
     // 좌석 번호는 반원 좌석 순서 하나로 통일 — 의원 카드의 #번호와 같다
@@ -111,9 +111,9 @@ function showSeatInfoCard(chamber, hit, clientX, clientY) {
     if(d.partyStatus === 'banned') rows.push(`${escapeHtmlText(i18n('sim.export.14'))} <span class="party-status-badge status-banned">${escapeHtmlText(i18n('sim.vote.32'))}</span>`);
     body.innerHTML = rows.map(r => `<div>${r}</div>`).join('') + seatCabinetHtml(chamber, hit);
 
-    lastSeatCardPos = { x: clientX, y: clientY };
-    const prevTarget = seatInfoCardTarget;
-    seatInfoCardTarget = { chamber, hit };
+    viewState.lastSeatCardPos = { x: clientX, y: clientY };
+    const prevTarget = viewState.seatInfoCardTarget;
+    viewState.seatInfoCardTarget = { chamber, hit };
     card.style.display = 'block';
     positionFloatingBox(card, clientX, clientY);
     const tip = document.getElementById('tooltipBox'); if(tip) tip.style.display = 'none';
@@ -144,14 +144,14 @@ function fillCabinetPicker(sel) {
     const posts = cabinetPostList();
     const held = posts.filter(x => sameSeatLink(x.post.linkedSeat, link));
     const opts = posts.filter(x => !held.includes(x)).map(x => `<option value="${esc(x.id)}">${esc(x.label)}${postHolderName(x.post) ? (" " + i18n('sim.export.17', { post: esc(postHolderName(x.post)) })) : (" " + i18n('sim.export.18'))}</option>`).join('')
-        + (govType !== 'collective' ? `<option value="dpm:new">${escapeHtmlText(i18n('sim.export.19'))} ${esc(effRoleLabel('deputyPm'))}</option>` : '')
+        + (simState.govType !== 'collective' ? `<option value="dpm:new">${escapeHtmlText(i18n('sim.export.19'))} ${esc(effRoleLabel('deputyPm'))}</option>` : '')
         + `<option value="cm:new">${escapeHtmlText(i18n('sim.export.19'))} ${esc(effRoleLabel('cabinetMember'))}</option>`;
     sel.insertAdjacentHTML('beforeend', opts);
 }
 
 function closeSeatInfoCard() {
-    const prev = seatInfoCardTarget;
-    seatInfoCardTarget = null;
+    const prev = viewState.seatInfoCardTarget;
+    viewState.seatInfoCardTarget = null;
     const card = document.getElementById('seatInfoCard');
     if(card) card.style.display = 'none';
     if(prev) redrawSeatChambers([prev.chamber]);

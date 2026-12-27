@@ -78,11 +78,11 @@ function buildParliamentMap(chamberType) {
     const total = parseInt(document.getElementById(chamberType==='senate'?'senateTotal':chamberType==='third'?'thirdTotal':'houseTotal').value)||0;
     const highlightGov = document.getElementById('chkGovHighlight').checked;
     const seatKey = seatKeyFor(chamberType);
-    const rulingCoal = coalitions.find(c=>c.isRuling);
+    const rulingCoal = simState.coalitions.find(c=>c.isRuling);
     let map = [];
-    parties.filter(p => p[inKeyFor(chamberType)]).forEach(p => {
+    simState.parties.filter(p => p[inKeyFor(chamberType)]).forEach(p => {
         const cnt = p[seatKey];
-        const coal = coalitions.find(c=>c.members.includes(p.id));
+        const coal = simState.coalitions.find(c=>c.members.includes(p.id));
         const isPartyRuling = p.isRuling;
         const isCoalRuling  = !isPartyRuling && (coal && coal.isRuling);
         const isGov = isPartyRuling || isCoalRuling;
@@ -100,7 +100,7 @@ function buildParliamentMap(chamberType) {
             factions.forEach(f => {
                 const fc = factionSeatColor(p, f);
                 const fKey = `${p.id}__${f.id}`;
-                const fCoal = coalitions.find(c=>c.members.includes(fKey));
+                const fCoal = simState.coalitions.find(c=>c.members.includes(fKey));
                 const fCoalRuling = !isPartyRuling && (fCoal && fCoal.isRuling);
                 const fIsGov = isPartyRuling || fCoalRuling;
                 const fEffCoal = (isPartyRuling && !(fCoal && fCoal.isRuling)) ? null : fCoal;
@@ -200,14 +200,14 @@ function elecIsColorDark(hex) {
 // (지지율 탭의 설정용 바 + 선거 탭의 읽기전용 바가 동시에 DOM에 있을 수 있음)
 function elecUpdateAllBars() {
     chamberList().forEach(c => updateProbBar(c));
-    elecRenderFactionSplits(elecProbChamber);
+    elecRenderFactionSplits(viewState.elecProbChamber);
 }
 
 // 특정 원(chamber)의 지지율 바 세그먼트/오차/레이블을 갱신한다.
 // 같은 chamber를 가리키는 바 인스턴스가 여러 개 동시에 존재할 수 있어(설정용+읽기전용),
 // document 전역이 아니라 [data-chamber] 컨테이너 단위로 찾아 전부 갱신한다.
 function updateProbBar(chamber) {
-    const store = elecStore[chamber] || {};
+    const store = simState.elecStore[chamber] || {};
     const inKey = inKeyFor(chamber);
     // 활동 금지된 정당은 저장된 수치와 무관하게 실제 반영(막대·계산)에서는 0으로 취급
     const allEntries = [
@@ -237,7 +237,7 @@ function updateProbBar(chamber) {
         });
         barEl.querySelectorAll('.elec-legend-split').forEach(lg => {
             const seg = segs.find(x => String(x.id) === lg.dataset.id);
-            const fs = seg && factionSupportShares(parties.find(p => p.id === seg.id), chamber);
+            const fs = seg && factionSupportShares(simState.parties.find(p => p.id === seg.id), chamber);
             lg.textContent = fs ? '(' + fs.map(f => `${f.name} ${(seg.prob * f.share).toFixed(1)}%`).join(' · ') + ')' : '';
         });
         segs.forEach(seg => {
@@ -250,7 +250,7 @@ function updateProbBar(chamber) {
                 el.style.left = seg.pos + '%'; el.style.width = seg.pct + '%';
                 el.style.borderRightWidth = seg.pct > 0 ? '1px' : '0'; // 0%인 정당의 구분선이 겹쳐 보이지 않게
                 // 파벌 나눠서: 정당 칸 안을 파벌 몫대로 나눠 칠한다
-                const fs = seg.id !== '__swing__' ? factionSupportShares(parties.find(p => p.id === seg.id), chamber) : null;
+                const fs = seg.id !== '__swing__' ? factionSupportShares(simState.parties.find(p => p.id === seg.id), chamber) : null;
                 el.style.display = fs ? 'flex' : '';
                 el.innerHTML = fs ? fs.map((f, i) => `<span title="${escapeHtmlText(f.name)} ${(seg.prob * f.share).toFixed(1)}%" style="height:100%;width:${f.share * 100}%;background:${f.color};${i ? 'border-left:1px dashed rgba(0,0,0,0.55);' : ''}box-sizing:border-box;"></span>`).join('') : '';
             }
@@ -303,10 +303,10 @@ function updateProbBar(chamber) {
 // 지지율 입력 목록의 "파벌 나눠서" 정당 아래 줄 — 파벌별 지지율
 function elecRenderFactionSplits(ch) {
     document.querySelectorAll('.elec-faction-split').forEach(el => {
-        const p = parties.find(x => String(x.id) === el.dataset.id);
+        const p = simState.parties.find(x => String(x.id) === el.dataset.id);
         const fs = factionSupportShares(p, ch);
         if(!fs) { el.innerHTML = ''; return; }
-        const prob = p.status === 'banned' ? 0 : Math.max(0, elecStore[ch]?.[p.id]?.prob || 0);
+        const prob = p.status === 'banned' ? 0 : Math.max(0, simState.elecStore[ch]?.[p.id]?.prob || 0);
         el.innerHTML = `<span>${escapeHtmlText(i18n('sim.district.65'))}</span>` + fs.map(f => `<span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:7px;height:7px;border-radius:50%;background:${f.color};"></span>${escapeHtmlText(f.name)} <b style="color:#aaa;">${(prob * f.share).toFixed(1)}%</b></span>`).join('');
     });
 }
@@ -341,7 +341,7 @@ function buildProbBarHtml(chamber, opts = {}) {
                 <div class="elec-seg-err-r" data-id="__swing__" style="position:absolute;top:0;bottom:0;background:${swHatch};pointer-events:none;z-index:2;"></div>`;
     segHtml += `<div class="elec-seg" data-id="__swing__" style="position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#333,#333 3px,#444 3px,#444 6px);border-right:1px solid #101218;z-index:1;"></div>`;
 
-    const store = elecStore[chamber] || {};
+    const store = simState.elecStore[chamber] || {};
     const elecFactionSplitText = (fs, prob) => fs.map(f => `${escapeHtmlText(f.name)} ${(prob * f.share).toFixed(1)}%`).join(' · ');
     const legend = chamberParties.map(p=>{
             const fs = factionSupportShares(p, chamber);
@@ -382,52 +382,52 @@ function elecRenderProbBars() {
 }
 
 // "전체에 반영" (지지율 탭) — 켜져 있으면 한 원에서 값을 바꿀 때 그 정당이 속한 다른 원에도 그대로 반영
-let elecProbSyncAll = false;
+viewState.elecProbSyncAll = false;
 
 function elecPropagateProb(fromChamber, partyId, entry) {
-    const party = partyId === '__swing__' ? null : parties.find(p=>String(p.id)===String(partyId));
+    const party = partyId === '__swing__' ? null : simState.parties.find(p=>String(p.id)===String(partyId));
     chamberList().forEach(c => {
         if(c === fromChamber) return;
         if(party && !party[inKeyFor(c)]) return; // 그 원에 없는 정당이면 건너뜀
-        if(!elecStore[c]) elecStore[c] = {};
-        elecStore[c][partyId] = { ...(elecStore[c][partyId] || {}), prob: entry.prob, err: entry.err };
+        if(!simState.elecStore[c]) simState.elecStore[c] = {};
+        simState.elecStore[c][partyId] = { ...(simState.elecStore[c][partyId] || {}), prob: entry.prob, err: entry.err };
     });
 }
 
 function elecSetProb(chamber, partyId, val) {
-    const store = elecStore[chamber] || (elecStore[chamber] = {});
+    const store = simState.elecStore[chamber] || (simState.elecStore[chamber] = {});
     if(!store[partyId]) store[partyId] = { prob:0, err:0 };
     store[partyId].prob = val;
-    if(elecProbSyncAll) elecPropagateProb(chamber, partyId, store[partyId]);
+    if(viewState.elecProbSyncAll) elecPropagateProb(chamber, partyId, store[partyId]);
     elecUpdateAllBars();
 }
 
 // 비례 득표율 따로 정하기 — 켤 때는 지금 지지율을 복사해 두고 시작
 function elecToggleListVote(chamber, on) {
     if(on) {
-        const st = elecStore[chamber] || {};
-        elecListVote[chamber] = Object.fromEntries(parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID).map(p => [p.id, Number(st[p.id]?.prob) || 0]));
-    } else elecListVote[chamber] = null;
+        const st = simState.elecStore[chamber] || {};
+        simState.elecListVote[chamber] = Object.fromEntries(simState.parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID).map(p => [p.id, Number(st[p.id]?.prob) || 0]));
+    } else simState.elecListVote[chamber] = null;
     elecRenderList();
 }
 function elecSetListVote(chamber, partyId, val) {
-    if(!elecListVote[chamber]) return;
-    elecListVote[chamber][partyId] = Math.max(0, Math.min(100, Number(val) || 0));
+    if(!simState.elecListVote[chamber]) return;
+    simState.elecListVote[chamber][partyId] = Math.max(0, Math.min(100, Number(val) || 0));
 }
 function elecSetErr(chamber, partyId, val) {
-    const store = elecStore[chamber] || (elecStore[chamber] = {});
+    const store = simState.elecStore[chamber] || (simState.elecStore[chamber] = {});
     if(!store[partyId]) store[partyId] = { prob:0, err:0 };
     store[partyId].err = val;
-    if(elecProbSyncAll) elecPropagateProb(chamber, partyId, store[partyId]);
+    if(viewState.elecProbSyncAll) elecPropagateProb(chamber, partyId, store[partyId]);
     elecUpdateAllBars();
 }
 
 // "전체에 반영" 체크박스 — 켜는 순간 현재 탭(원)의 값을 다른 모든 원에 즉시 동기화
 function onElecProbSyncAllChange(checked) {
-    elecProbSyncAll = checked;
+    viewState.elecProbSyncAll = checked;
     if(checked) {
-        const store = elecStore[elecProbChamber] || {};
-        Object.keys(store).forEach(partyId => elecPropagateProb(elecProbChamber, partyId, store[partyId]));
+        const store = simState.elecStore[viewState.elecProbChamber] || {};
+        Object.keys(store).forEach(partyId => elecPropagateProb(viewState.elecProbChamber, partyId, store[partyId]));
         elecUpdateAllBars();
     }
 }
@@ -437,7 +437,7 @@ function onElecProbSyncAllChange(checked) {
 function elecSyncCurrentProbDom() {
     const container = document.getElementById('elecInputList');
     if(!container) return;
-    const store = elecStore[elecProbChamber] || (elecStore[elecProbChamber] = {});
+    const store = simState.elecStore[viewState.elecProbChamber] || (simState.elecStore[viewState.elecProbChamber] = {});
     container.querySelectorAll('.elec-prob').forEach(el => {
         const id = el.dataset.id;
         if(!store[id]) store[id]={prob:0,err:0};
@@ -453,7 +453,7 @@ function elecSyncCurrentProbDom() {
 // 지지율 입력 탭(하원/상원/삼원) 전환 — 의원실마다 정당 구성이 다를 수 있어 지지율을 독립적으로 관리
 function switchElecProbChamber(ch) {
     elecSyncCurrentProbDom(); // 이전 탭에서 입력 중이던 값을 먼저 그 탭의 저장소에 반영
-    elecProbChamber = ch;
+    viewState.elecProbChamber = ch;
     elecRenderList();
 }
 
@@ -465,7 +465,7 @@ function setElectionSystemField(chamber, field, val) {
 function renderElecSystemSettings() {
     const container = document.getElementById('elecSystemSettings');
     if(!container) return;
-    const ch = elecProbChamber;
+    const ch = viewState.elecProbChamber;
     const sys = getElectionSystem(ch);
     const chName = document.getElementById(ch==='senate'?'senateNameInput':ch==='third'?'thirdNameInput':'houseNameInput')?.value
         || ({house:i18n('sim.contentSettings.5'),senate:i18n('sim.contentSettings.6'),third:i18n('sim.contentSettings.7')}[ch]);
@@ -519,17 +519,17 @@ function elecRenderList() {
         const btn = document.getElementById('innerTabElecProb'+c.charAt(0).toUpperCase()+c.slice(1));
         if(btn) btn.style.display = chambers.includes(c) ? '' : 'none';
     });
-    if(!chambers.includes(elecProbChamber)) elecProbChamber = chambers[0] || 'house';
+    if(!chambers.includes(viewState.elecProbChamber)) viewState.elecProbChamber = chambers[0] || 'house';
     ['house','senate','third'].forEach(c => {
-        document.getElementById('innerTabElecProb'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===elecProbChamber);
+        document.getElementById('innerTabElecProb'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===viewState.elecProbChamber);
     });
 
     renderElecSystemSettings();
 
     const container = document.getElementById('elecInputList');
     if(!container) return;
-    const store = elecStore[elecProbChamber] || (elecStore[elecProbChamber] = {});
-    const inKey = inKeyFor(elecProbChamber);
+    const store = simState.elecStore[viewState.elecProbChamber] || (simState.elecStore[viewState.elecProbChamber] = {});
+    const inKey = inKeyFor(viewState.elecProbChamber);
 
     // (DOM → store 동기화는 oninput으로 매 입력마다 즉시 반영되고, 탭 전환 시에는
     //  elecSyncCurrentProbDom()이 전환 "직전"에 처리하므로 여기서는 다시 읽지 않는다 —
@@ -539,20 +539,20 @@ function elecRenderList() {
     container.innerHTML = '';
 
     // ── 통합 바 (설정 탭용 + 선거 탭 읽기전용 바 공통 렌더러) ──
-    container.insertAdjacentHTML('beforeend', buildProbBarHtml(elecProbChamber, { title: i18n('sim.district.87') }));
+    container.insertAdjacentHTML('beforeend', buildProbBarHtml(viewState.elecProbChamber, { title: i18n('sim.district.87') }));
     elecRenderProbBars(); // 선거 탭의 읽기전용 바 묶음도 함께 최신화
 
     // ── 비례 득표율 따로 정하기 (위성정당 등) ──
-    const listOn = !!elecListVote[elecProbChamber];
+    const listOn = !!simState.elecListVote[viewState.elecProbChamber];
     const listBox = document.createElement('div');
     listBox.style.cssText = 'margin:2px 0 8px;font-size:0.78rem;color:#888;';
-    listBox.innerHTML = `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${listOn ? 'checked' : ''} onchange="elecToggleListVote('${elecProbChamber}', this.checked)"> ${escapeHtmlText(i18n('sim.district.88'))}</label>
+    listBox.innerHTML = `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${listOn ? 'checked' : ''} onchange="elecToggleListVote('${viewState.elecProbChamber}', this.checked)"> ${escapeHtmlText(i18n('sim.district.88'))}</label>
                 ${listOn ? `<div style="color:#666;font-size:0.72rem;margin-top:3px;line-height:1.5;">${escapeHtmlText(i18n('sim.district.89'))}</div>` : ''}`;
     container.appendChild(listBox);
     const COLS = listOn ? '1fr 60px 60px 50px' : '1fr 75px 60px';
-    const listCell = id => `<input type="number" class="elec-list" data-id="${id}" value="${elecListVote[elecProbChamber][id] ?? 0}" min="0" max="100" placeholder="0" title="${escapeHtmlText(i18n('sim.district.90'))}"
+    const listCell = id => `<input type="number" class="elec-list" data-id="${id}" value="${simState.elecListVote[viewState.elecProbChamber][id] ?? 0}" min="0" max="100" placeholder="0" title="${escapeHtmlText(i18n('sim.district.90'))}"
                 style="background:#000;border:1px solid #6a5acd;color:#b9a8ff;font-family:inherit;font-size:0.9rem;padding:4px;text-align:center;width:100%;box-sizing:border-box;"
-                oninput="elecSetListVote('${elecProbChamber}','${id}', parseFloat(this.value)||0)">`;
+                oninput="elecSetListVote('${viewState.elecProbChamber}','${id}', parseFloat(this.value)||0)">`;
 
     // ── 헤더 (정당명/지지율/오차) — 지지율 분포 바로 아래, 입력 행 바로 위 ──
     const headerRow = document.createElement('div');
@@ -563,7 +563,7 @@ function elecRenderList() {
     // ── 정당 행 (무소속 제외, 현재 탭 의원실에 참여하는 정당만) ──────────────
     const regularParties = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
     const indPartiesForElec = livingParties().filter(p => p.ideologyId === IND_IDEOLOGY_ID && p[inKey]); // 이념이 무소속인 정당은 여럿일 수 있다
-    const ch = elecProbChamber;
+    const ch = viewState.elecProbChamber;
     regularParties.forEach(p => {
         const st = store[p.id]||{prob:0,err:0};
         const banned = p.status === 'banned';
@@ -644,7 +644,7 @@ function elecRenderList() {
 
     // ── 무소속 포함하기 (무당파 칸 바로 아래) — 끄면 무당파 표가 무소속에게는 가지 않는다 ──
     // (켜져 있으면 무소속 지지율이 0이어도 무당파 표 중 무작위 몫을 받아 무소속이 당선될 수 있음)
-    const indParty = parties.find(p => p.ideologyId === IND_IDEOLOGY_ID && p[inKeyFor(ch)]);
+    const indParty = simState.parties.find(p => p.ideologyId === IND_IDEOLOGY_ID && p[inKeyFor(ch)]);
     if(indParty) {
         const incRow = document.createElement('label');
         incRow.className = 'elec-swing-ind';
@@ -657,26 +657,26 @@ function elecRenderList() {
     elecUpdateAllBars();
 }
 function elecSetSwingIncludeInd(chamber, on) {
-    const store = elecStore[chamber] || (elecStore[chamber] = {});
+    const store = simState.elecStore[chamber] || (simState.elecStore[chamber] = {});
     if(!store['__swing__']) store['__swing__'] = { prob:0, err:0 };
     store['__swing__'].includeInd = !!on;
     // "전체에 반영"이 켜져 있으면 다른 원의 무당파 설정도 같이
-    if(elecProbSyncAll) chamberList().forEach(c => {
+    if(viewState.elecProbSyncAll) chamberList().forEach(c => {
         if(c === chamber) return;
-        const st = elecStore[c] || (elecStore[c] = {});
+        const st = simState.elecStore[c] || (simState.elecStore[c] = {});
         st['__swing__'] = { ...(st['__swing__'] || { prob:0, err:0 }), includeInd: !!on };
     });
 }
 
 // ── 개표 일시정지 / 재개 ───────────────
 function elecTogglePause() {
-    elecPaused = !elecPaused;
+    viewState.elecPaused = !viewState.elecPaused;
     const btn = document.getElementById('elecPauseBtn');
-    if(btn) btn.textContent = elecPaused ? i18n('sim.district.96') : i18n('sim.contentElecGeneral.20');
+    if(btn) btn.textContent = viewState.elecPaused ? i18n('sim.district.96') : i18n('sim.contentElecGeneral.20');
 }
 
 // ── 즉시 완료 ──────────────────────────
 function elecFinishNow() {
-    elecSkipToEnd = true;
-    elecPaused = false;
+    viewState.elecSkipToEnd = true;
+    viewState.elecPaused = false;
 }

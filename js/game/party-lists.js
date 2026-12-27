@@ -1,9 +1,9 @@
 // ===== 의회 > 비례 탭: 정당별 비례(지역구 외) 의석 개별 관리 (구 무소속 탭) =====
 // 무소속 정당의 비례 인원은 independents[] 중 지역구에 연결되지 않은 인원을 그대로 사용하고,
 // 그 외 정당은 listMembers[ch][partyId] 배열(총 의석 - 지역구 당선자 수만큼 자동 동기화)을 사용한다.
-let listMemberInnerTab = 'house';
+viewState.listMemberInnerTab = 'house';
 function switchListMemberInnerTab(ch) {
-    listMemberInnerTab = ch;
+    viewState.listMemberInnerTab = ch;
     ['house','senate','third'].forEach(c => {
         document.getElementById('innerTabList'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===ch);
     });
@@ -11,7 +11,7 @@ function switchListMemberInnerTab(ch) {
 }
 
 function updateListMember(ch, partyId, memberId, field, value) {
-    const arr = listMembers[ch]?.[partyId];
+    const arr = simState.listMembers[ch]?.[partyId];
     const m = arr?.find(x=>String(x.id)===String(memberId));
     if(!m) return;
     m[field] = value;
@@ -21,13 +21,13 @@ function updateListMember(ch, partyId, memberId, field, value) {
 
 // 비례 의원 당적 변경 — 기존 정당 의석 -1, 새 정당 의석 +1 (이름은 새 소속의 빈 슬롯으로 이어받음)
 function updateListMemberParty(ch, oldPartyId, memberId, newPartyId) {
-    const arr = listMembers[ch]?.[oldPartyId];
+    const arr = simState.listMembers[ch]?.[oldPartyId];
     const idx = arr?.findIndex(x=>String(x.id)===String(memberId));
     if(idx === undefined || idx === -1) return;
     const movedName = arr[idx].name;
     const movedPhoto = arr[idx].photo;
-    const oldParty = parties.find(p=>String(p.id)===String(oldPartyId));
-    const newParty = parties.find(p=>String(p.id)===String(newPartyId));
+    const oldParty = simState.parties.find(p=>String(p.id)===String(oldPartyId));
+    const newParty = simState.parties.find(p=>String(p.id)===String(newPartyId));
     if(!newParty || String(newParty.id)===String(oldPartyId)) return;
     // 이 의원이 맡은 내각 자리 — 옮긴 뒤 새 자리로 다시 잇는다 (정당이 바뀌면 연결 정보가 달라져 끊어졌다)
     const heldPosts = cabinetPostList().map(x => x.post).filter(o => sameSeatLink(o.linkedSeat, { type:'list', chamber: ch, partyId: oldPartyId, memberId }));
@@ -41,10 +41,10 @@ function updateListMemberParty(ch, oldPartyId, memberId, newPartyId) {
     if(movedName || movedPhoto || heldPosts.length) {
         let newLink = null;
         if(newParty.ideologyId === IND_IDEOLOGY_ID) {
-            const freeInd = independents.find(x=>x.chamber===ch && !x.districtKey && !x.name && !x.photo);
+            const freeInd = simState.independents.find(x=>x.chamber===ch && !x.districtKey && !x.name && !x.photo);
             if(freeInd) { if(movedName) freeInd.name = movedName; if(movedPhoto) freeInd.photo = movedPhoto; newLink = { type:'independent', memberId: freeInd.id }; }
         } else {
-            const newArr = listMembers[ch]?.[newParty.id] || [];
+            const newArr = simState.listMembers[ch]?.[newParty.id] || [];
             const target = [...newArr].reverse().find(x => !x.name && !x.photo);
             if(target) { if(movedName) target.name = movedName; if(movedPhoto) target.photo = movedPhoto; newLink = { type:'list', chamber: ch, partyId: newParty.id, memberId: target.id }; }
         }
@@ -58,21 +58,21 @@ function uploadListMemberPhoto(input, ch, partyId, memberId) {
     const file = input.files?.[0]; if(!file) return;
     const reader = new FileReader();
     reader.onload = e => {
-        const arr = listMembers[ch]?.[partyId];
+        const arr = simState.listMembers[ch]?.[partyId];
         const m = arr?.find(x=>String(x.id)===String(memberId));
         if(m) { m.photo = e.target.result; renderListMemberList(); renderCabinetDisplay(); }
     };
     reader.readAsDataURL(file);
 }
 function removeListMemberPhoto(ch, partyId, memberId) {
-    const arr = listMembers[ch]?.[partyId];
+    const arr = simState.listMembers[ch]?.[partyId];
     const m = arr?.find(x=>String(x.id)===String(memberId));
     if(m) { m.photo = ''; renderListMemberList(); renderCabinetDisplay(); }
 }
 
 // 의원 목록은 수백 장이 될 수 있어서, 탭이 안 보일 때(refreshUI 등)는 건너뛰고 탭을 열 때 그린다
 function isSetupSubTabShown(sub) {
-    return currentMainTab === 'setup' && !!document.getElementById('content' + sub)?.classList.contains('active');
+    return viewState.currentMainTab === 'setup' && !!document.getElementById('content' + sub)?.classList.contains('active');
 }
 
 function renderListMemberList() {
@@ -87,22 +87,22 @@ function renderListMemberList() {
         const btn = document.getElementById('innerTabList'+c.charAt(0).toUpperCase()+c.slice(1));
         if(btn) btn.style.display = chambers.includes(c) ? '' : 'none';
     });
-    if(!chambers.includes(listMemberInnerTab)) listMemberInnerTab = chambers[0] || 'house';
+    if(!chambers.includes(viewState.listMemberInnerTab)) viewState.listMemberInnerTab = chambers[0] || 'house';
     ['house','senate','third'].forEach(c => {
-        document.getElementById('innerTabList'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===listMemberInnerTab);
+        document.getElementById('innerTabList'+c.charAt(0).toUpperCase()+c.slice(1))?.classList.toggle('active', c===viewState.listMemberInnerTab);
     });
 
-    const ch = listMemberInnerTab;
+    const ch = viewState.listMemberInnerTab;
     updateMemberFilterPopup('list', ch);
 
-    const chamberParties = parties.filter(p=>p[inKeyFor(ch)]);
+    const chamberParties = simState.parties.filter(p=>p[inKeyFor(ch)]);
     const raw = [];
     chamberParties.forEach(p => {
         if(p.ideologyId === IND_IDEOLOGY_ID) {
-            independents.filter(x=>x.chamber===ch && !x.districtKey).sort((a,b)=>a.seatIndex-b.seatIndex)
+            simState.independents.filter(x=>x.chamber===ch && !x.districtKey).sort((a,b)=>a.seatIndex-b.seatIndex)
                 .forEach(ind => raw.push({ kind:'ind', ind, partyId:p.id }));
         } else {
-            (listMembers[ch]?.[p.id]||[]).forEach(m => raw.push({ kind:'list', member:m, partyId:p.id }));
+            (simState.listMembers[ch]?.[p.id]||[]).forEach(m => raw.push({ kind:'list', member:m, partyId:p.id }));
         }
     });
 
@@ -112,7 +112,7 @@ function renderListMemberList() {
     }
 
     const entries = raw.map(e => {
-        const party = parties.find(p=>p.id===e.partyId);
+        const party = simState.parties.find(p=>p.id===e.partyId);
         const personName = e.kind==='ind' ? e.ind.name : e.member.name;
         const effectiveIdeologyId = e.kind==='ind' ? (e.ind.ideologyId ?? null) : memberEffectiveIdeologyId(e.member, party);
         const seatNo = memberSeatNo(ch, e.kind === 'ind' ? 'i:' + e.ind.id : 'l:' + e.partyId + ':' + e.member.id);
@@ -126,9 +126,9 @@ function renderListMemberList() {
     }
 
     // 비례 의원이 수백 명이어도 버벅이지 않게 앞쪽 카드만 그리고, 목록 끝에 가까워지면 이어서 그린다 (renderMemberCardsPaged)
-    const chamberPartyOptions = parties.filter(p=>p[inKeyFor(ch)]);
+    const chamberPartyOptions = simState.parties.filter(p=>p[inKeyFor(ch)]);
     const buildCard = e => {
-        const party = parties.find(p=>p.id===e.partyId);
+        const party = simState.parties.find(p=>p.id===e.partyId);
         const div = document.createElement('div');
 
         if(e.kind === 'ind') {
@@ -182,7 +182,7 @@ function renderListMemberList() {
 // 목록 끝(“더 보기” 줄)이 화면에 가까워지면 다음 MEMBER_PAGE장을 붙인다. 이미 펼친 장수와 스크롤 위치는
 // 같은 목록(원 · 검색 · 필터가 같음)을 다시 그릴 때 그대로 유지하고, 원이나 검색 · 필터가 바뀌면 처음부터.
 const MEMBER_PAGE = 40;
-const memberPagerView = { members: { key: null, shown: MEMBER_PAGE }, list: { key: null, shown: MEMBER_PAGE } };
+viewState.memberPagerView = { members: { key: null, shown: MEMBER_PAGE }, list: { key: null, shown: MEMBER_PAGE } };
 // 다시 그리기 직전(목록을 비우기 전)에 부름 — 이어 그리기를 멈추고 지금 스크롤 위치를 기억해 둔다
 function memberPagerStop(container) {
     if(!container) return;
@@ -200,9 +200,9 @@ function memberScrollParent(el) {
     return null;
 }
 function renderMemberCardsPaged(ns, container, items, buildCard, ch) {
-    const st = memberFilterState[ns];
+    const st = viewState.memberFilterState[ns];
     const viewKey = [ch, st.query || '', [...st.partyIds].sort().join(','), [...st.ideologyIds].sort().join(',')].join('|');
-    const view = memberPagerView[ns];
+    const view = viewState.memberPagerView[ns];
     const sameView = view.key === viewKey;
     if(!sameView) { view.key = viewKey; view.shown = MEMBER_PAGE; }
     const scroller = memberScrollParent(container);
