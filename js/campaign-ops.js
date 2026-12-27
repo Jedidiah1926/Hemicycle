@@ -114,7 +114,7 @@
         return `<div class="cp-card"><div class="cp-h">${esc(i18n('sim.campaignOps.61'))}</div><div class="cp-dim">${esc(i18n('sim.campaignOps.62'))}</div>${visible.map(row).join('') || `<div class="cp-dim">${esc(i18n('sim.campaignOps.63'))}</div>`}</div>`;
     }
 
-    const onTab = () => typeof currentMainTab !== 'undefined' && currentMainTab === 'campaign' && currentSubTab && currentSubTab.campaign === 'campops';
+    const onTab = () => typeof viewState.currentMainTab !== 'undefined' && viewState.currentMainTab === 'campaign' && viewState.currentSubTab && viewState.currentSubTab.campaign === 'campops';
     const origSwitch = window.switchSubTab;
     window.switchSubTab = function (main, sub) { const r = origSwitch.apply(this, arguments); if (main === 'campaign' && sub === 'campops') render(); return r; };
     window.addEventListener('hemi-campaign-changed', () => setTimeout(() => { render(); if (tab.style.display === 'none' && onTab()) switchSubTab('campaign', 'campaign'); }, 0));

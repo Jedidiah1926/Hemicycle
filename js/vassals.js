@@ -57,17 +57,17 @@
     const isOut = key => isVassal(key) || isLib(key);
     // 본국 선거에서 빠지는 땅 — 독립국과 종속국 땅. 다만 "본국 총선에도 참여"를 켠 종속국(스코틀랜드 · 카탈루냐 같은 자치 지역)은
     // 따로 의회를 두면서도 그 땅의 지역구가 본국 총선 · 지방선거 · 국민투표에 들어가고 지역구 의석에도 셈한다
-    const isOutOfHome = key => isLib(key) || (isVassal(key) && !vassalOfKey(key).homeVote);
+    const isOutOfHome = key => HemiElection.territory.excluded(vassalOfKey(key), isLib(key));
     window.isDistrictVassal = isOutOfHome; // 지방선거 · 국민투표(js/popvote.js) · 시민 수(js/people.js) · 부정선거가 이걸 보고 뺀다
     window.isDistrictVassalLand = isOut;   // 선거와 상관없이 종속국 · 독립국 땅인지 (경제 집계 · 공납 — js/economy.js)
     const unrecPrev = key => typeof window.isDistrictUnrecovered === 'function' && window.isDistrictUnrecovered(key);
     const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s)) : String(s));
-    const nameOf = key => districtNames.house?.[key] || key;
+    const nameOf = key => simState.districtNames.house?.[key] || key;
     const keysOf = id => Object.keys(vassalOf).filter(k => vassalOf[k] === id);
     const libKeysOf = id => Object.keys(liberatedOf).filter(k => liberatedOf[k] === id);
     const hex = c => (/^#[0-9a-f]{6}$/i.test(c) ? c : null);
     const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-    const seatsOf = key => (districtMapMode !== 'svg' ? 1 : (districtSeatCounts[key]?.house || 0));
+    const seatsOf = key => (simState.districtMapMode !== 'svg' ? 1 : (simState.districtSeatCounts[key]?.house || 0));
 
     function newId(prefix, list) {
         let n = 1;
@@ -145,8 +145,8 @@
     window.districtActiveSeatCount = function (chamber) {
         const total = origCount.apply(this, arguments);
         // 미수복 지역(1.6.7)으로도 칠한 곳은 거기서 이미 뺐으므로 두 번 빼지 않는다
-        const lost = Object.keys(districtGrid[chamber] || {}).filter(k => isOutOfHome(k) && !unrecPrev(k))
-            .reduce((sum, key) => sum + (districtMapMode !== 'svg' ? 1 : (districtSeatCounts[key]?.[chamber] || 0)), 0);
+        const lost = Object.keys(simState.districtGrid[chamber] || {}).filter(k => isOutOfHome(k) && !unrecPrev(k))
+            .reduce((sum, key) => sum + (simState.districtMapMode !== 'svg' ? 1 : (simState.districtSeatCounts[key]?.[chamber] || 0)), 0);
         return Math.max(0, total - lost);
     };
 
@@ -187,7 +187,7 @@
         }
         if (!brush && onVassalTab() && wrapEl && wrapEl.id === 'districtSvgWrap' && o.clickable) {
             // 국가 › 종속국 탭에서는 지역구를 누르면 그 탭 안에서 종속국을 고르는 칸이 열린다
-            o.onClickKey = key => { selectedDistrictKey = key; refreshUI(); };
+            o.onClickKey = key => { viewState.selectedDistrictKey = key; refreshUI(); };
         }
         if (brush && wrapEl && wrapEl.id === 'districtSvgWrap' && o.clickable) {
             o.onClickKey = key => paint(key);
@@ -206,11 +206,8 @@
 
     // ---- 칠하기 도구 ----
     function paint(key) {
-        if (brush === 'erase') delete vassalOf[key];
-        else if (vassalById(brush)) {
-            if (vassalOf[key] === brush) delete vassalOf[key];
-            else { vassalOf[key] = brush; delete liberatedOf[key]; }
-        }
+        if (brush === 'erase' || vassalById(brush))
+            HemiElection.territory.assign(vassalOf, liberatedOf, key, brush === 'erase' || vassalOf[key] === brush ? null : brush);
         refreshUI();
     }
     function setBrush(b) {
@@ -218,7 +215,7 @@
         refreshUI();
     }
     function setVassal(key, id) {
-        if (id && vassalById(id)) { vassalOf[key] = id; delete liberatedOf[key]; } else delete vassalOf[key];
+        HemiElection.territory.assign(vassalOf, liberatedOf, key, vassalById(id)?.id);
         refreshUI();
     }
 
@@ -241,7 +238,7 @@
     window.districtRenderNamePanel = function () {
         const r = origPanel.apply(this, arguments);
         const panel = document.getElementById('districtNamePanel');
-        const key = typeof selectedDistrictKey !== 'undefined' ? selectedDistrictKey : null;
+        const key = typeof viewState.selectedDistrictKey !== 'undefined' ? viewState.selectedDistrictKey : null;
         if (panel && key && panel.style.display !== 'none') {
             const box = document.createElement('label');
             box.className = 'vassal-toggle';
@@ -261,7 +258,7 @@
         const list = P.parties.filter(p => p.support > 0);
         if (!list.length) { showCustomAlert(i18n('sim.vassals.13', { name: v.name, name2: P.name })); return; }
         // 지지율에 ±15% 흔들림을 준 득표
-        const votes = list.map(p => Math.max(0.0001, p.support * (1 + (Math.random() * 2 - 1) * 0.15)));
+        const votes = list.map(p => Math.max(0.0001, p.support * (1 + (gameSession.random() * 2 - 1) * 0.15)));
         const sum = votes.reduce((a, b) => a + b, 0);
         const shares = votes.map(x => x / sum);
         let pass = list.map((p, i) => shares[i] * 100 >= P.threshold);
@@ -280,7 +277,7 @@
     }
     function importHomeParties(v) {
         const P = v.parliament;
-        const src = (typeof parties !== 'undefined' && Array.isArray(parties) ? parties : []).filter(p => (p.seatsHouse || 0) > 0);
+        const src = (typeof simState.parties !== 'undefined' && Array.isArray(simState.parties) ? simState.parties : []).filter(p => (p.seatsHouse || 0) > 0);
         if (!src.length) { showCustomAlert(i18n('sim.vassals.14')); return; }
         const total = src.reduce((a, p) => a + (p.seatsHouse || 0), 0) || 1;
         const go = () => {
@@ -340,21 +337,17 @@
         if (!v) return;
         const keys = keysOf(id);
         showCustomConfirm(i18n('sim.vassals.19', { name: v.name, keys: keys.length, HemiHistory: window.HemiHistory ? (" " + i18n('sim.vassals.18')) : '' }), () => {
-            liberated.push({ id: v.id, name: v.name, color: v.color, kind: v.kind });
-            keys.forEach(k => { liberatedOf[k] = v.id; });
+            HemiElection.territory.release(v, keysOf(id), vassalOf, liberatedOf, liberated);
             dropVassal(id);
             const rows = window.HemiHistory?.ranking?.rows;
-            if (Array.isArray(rows) && !rows.some(r => r.name === v.name)) {
-                rows.push({ id: 'v68' + v.id + Date.now().toString(36), name: v.name, flag: '', flagKey: '', flagImg: '', bloc: 'nonaligned', ideo: '', score: 20, prevRank: null, self: false });
-            }
+            if (Array.isArray(rows)) HemiElection.territory.recognize(rows, v, () => 'v68' + v.id + Date.now().toString(36));
             refreshUI();
         });
     }
     function revassalize(id) {
         const l = libById(id);
         if (!l) return;
-        const v = { id: l.id, name: l.name, color: l.color, kind: l.kind, parliament: freshParliament() };
-        libKeysOf(id).forEach(k => { delete liberatedOf[k]; vassalOf[k] = v.id; });
+        const v = HemiElection.territory.restore(l, libKeysOf(id), vassalOf, liberatedOf, freshParliament());
         liberated = liberated.filter(x => x.id !== id);
         vassals.push(v);
         refreshUI();
@@ -366,7 +359,7 @@
         const keys = libKeysOf(id);
         showCustomConfirm(i18n('sim.vassals.20', { name: l.name, keys: keys.length }), () => {
             ['house', 'senate', 'third'].forEach(ch => {
-                const grid = districtGrid[ch];
+                const grid = simState.districtGrid[ch];
                 if (!grid) return;
                 let changed = false;
                 keys.forEach(k => { if (grid[k]) { delete grid[k]; changed = true; } });
@@ -396,7 +389,7 @@
         nationBar.insertBefore(el(`<button class="sub-tab-btn" onclick="switchSubTab('nation','vassals')" id="subTabVassals">${esc(i18n('sim.vassals.11'))}</button>`), settingsBtn);
         nation.insertBefore(el(`<div id="contentVassals" class="sub-tab-content"></div>`), settings);
     })();
-    const onTab = sub => typeof currentMainTab !== 'undefined' && currentMainTab === 'nation' && typeof currentSubTab !== 'undefined' && currentSubTab.nation === sub;
+    const onTab = sub => typeof viewState.currentMainTab !== 'undefined' && viewState.currentMainTab === 'nation' && typeof viewState.currentSubTab !== 'undefined' && viewState.currentSubTab.nation === sub;
     function onVassalTab() { return onTab('vassals'); }
     function showDistrictMap() {
         if (typeof showTerritoryTab === 'function') { showTerritoryTab(); return; }
@@ -489,7 +482,7 @@
                 <button type="button" class="vassal-btn" data-act="revassal">${esc(i18n('sim.vassals.57'))}</button>
                 <button type="button" class="vassal-btn" data-act="detach">${esc(i18n('sim.vassals.58'))}</button>
             </div>`).join('');
-        const sel = typeof selectedDistrictKey !== 'undefined' ? selectedDistrictKey : null;
+        const sel = typeof viewState.selectedDistrictKey !== 'undefined' ? viewState.selectedDistrictKey : null;
         host.innerHTML = `
             <div class="vassal-summary">
                 <div class="vassal-row vassal-between"><span class="vassal-count">${esc(i18n('sim.vassals.11'))} ${vassals.length}${esc(i18n('sim.vassals.59'))} ${esc(i18n('sim.common.places', { count: total }))}${liberated.length ? esc((" " + i18n('sim.vassals.60', { liberated: liberated.length }))) : ''}</span></div>
@@ -611,7 +604,7 @@
             if (typeof districtRedrawAllMaps === 'function') districtRedrawAllMaps();
             if (typeof renderDistrictListPanel === 'function') renderDistrictListPanel();
             if (typeof elecUpdateDistrictInfo === 'function') elecUpdateDistrictInfo();
-            if (typeof selectedDistrictKey !== 'undefined' && selectedDistrictKey) window.districtRenderNamePanel();
+            if (typeof viewState.selectedDistrictKey !== 'undefined' && viewState.selectedDistrictKey) window.districtRenderNamePanel();
         } catch (e) { /* 아직 화면이 덜 그려진 시점 */ }
     }
     window.HemiVassals = {
@@ -711,8 +704,8 @@
     const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
-    const partyById = id => parties.find(p => String(p.id) === String(id)) || null;
-    const running = () => parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved');
+    const partyById = id => simState.parties.find(p => String(p.id) === String(id)) || null;
+    const running = () => simState.parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved');
     // alliances = [{ id, name, partyIds:[pid], method:'primary'|'top', mix: 유동층(여론조사) 반영 %, transfer: 결집률 % }]
     let alliances = [];
     let host = null, hostCh = 'house';
@@ -761,7 +754,7 @@
     function resolve(ch, level, unit, votes) {
         const out = { ...votes };
         const notes = [];
-        const swingOf = pid => Math.max(0, num(elecStore?.[ch]?.[pid]?.prob, 0)); // 유동층 호감 — 전국 지지율
+        const swingOf = pid => Math.max(0, num(simState.elecStore?.[ch]?.[pid]?.prob, 0)); // 유동층 호감 — 전국 지지율
         alliances.forEach(a => {
             const ms = members(a).map(p => String(p.id)).filter(pid => (out[pid] || 0) > 0);
             if (ms.length < 2) return;
@@ -778,9 +771,9 @@
                 }
             } else {
                 const mix = a.mix / 100;
-                const appeal = ms.map(pid => Math.max(0.1, swingOf(pid)) * (0.5 + Math.random())); // 여론조사 — 지지율 × 친화도(0.5 ~ 1.5)
+                const appeal = ms.map(pid => Math.max(0.1, swingOf(pid)) * (0.5 + gameSession.random())); // 여론조사 — 지지율 × 친화도(0.5 ~ 1.5)
                 const asum = appeal.reduce((s, v) => s + v, 0) || 1;
-                ms.forEach((pid, i) => { scores[pid] = Math.max(0, ((1 - mix) * out[pid] / total + mix * appeal[i] / asum) * 100 + (Math.random() * 6 - 3)); });
+                ms.forEach((pid, i) => { scores[pid] = Math.max(0, ((1 - mix) * out[pid] / total + mix * appeal[i] / asum) * 100 + (gameSession.random() * 6 - 3)); });
                 const ssum = Object.values(scores).reduce((s, v) => s + v, 0) || 1;
                 Object.keys(scores).forEach(pid => { scores[pid] = scores[pid] / ssum * 100; });
             }
@@ -804,7 +797,7 @@
         if (!host || !host.isConnected) return;
         const list = running().filter(p => p.ideologyId !== 9999);
         const used = (a, pid) => alliances.some(x => x !== a && x.partyIds.includes(String(pid)));
-        const swingPct = num(elecStore?.[hostCh]?.__swing__?.prob, 0);
+        const swingPct = num(simState.elecStore?.[hostCh]?.__swing__?.prob, 0);
         host.innerHTML = `
             <div class="la-box">
                 <div class="la-head"><span>${esc(i18n('sim.vassals.82'))}</span></div>

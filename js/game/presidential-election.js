@@ -115,7 +115,7 @@ function computeElectionRounds(mode, chamberBasis, candidates) {
         const union = candidateUnionOf(partyId,'pres');
         return union ? candidates.find(c=>union.partyIds.some(id=>String(id)===String(c.id)))?.id ?? partyId : partyId;
     }) : [];
-    return HemiElection.electionRounds(mode,ballot,electors);
+    return HemiElection.electionRounds(mode,ballot,electors,gameSession.random);
 }
 
 function runPresidentialElection() {

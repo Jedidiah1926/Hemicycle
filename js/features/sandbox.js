@@ -1,14 +1,14 @@
-// ===== 스크립트 실행 공간 (1.7.9 미리보기) =====
+// ===== 스크립트 실행 공간 (1.7.9) =====
 // 시나리오 · 챌린지에 든 코드(JavaScript · Lua · Python)를 게임과 떨어진 곳에서 돌린다. 남이 만든 코드를 받아 돌려도 안전하도록:
 //   - 출처가 없는 iframe(sandbox="allow-scripts") 안의 워커 — 게임 화면 · 세이브 · 이 기기의 저장 공간에 닿지 않는다
 //   - CSP default-src 'none' — 인터넷에 연결할 수 없다
 //   - 한 번 부를 때마다 시간 제한(LIMIT) — 끝나지 않으면 그 스크립트만 끈다
-//   - 코드가 돌려주는 것은 "효과 목록"뿐. 게임이 이미 아는 시나리오 효과(docs/MODDING.md)만 적용한다 (js/preview/script.js)
+//   - 코드가 돌려주는 것은 "효과 목록"뿐. 게임이 이미 아는 시나리오 효과(docs/MODDING.md)만 적용한다 (js/features/script.js)
 // 세 언어의 game 기능은 모두 아래 workerMain의 api 하나에서 나온다 — 목록은 docs/SCRIPTING.md.
 (function () {
     'use strict';
     const LIMIT = 1000, BOOT = 15000, HOOKS = ['on_start', 'on_day', 'on_month', 'on_year', 'on_election', 'on_event', 'on_decision', 'on_focus'];
-    const LANGS = { js: { name: 'JavaScript', ext: 'js' }, lua: { name: 'Lua', ext: 'lua', src: 'js/preview/lang/lua.js' }, python: { name: 'Python', ext: 'py', src: 'js/preview/lang/python.js' } };
+    const LANGS = { js: { name: 'JavaScript', ext: 'js' }, lua: { name: 'Lua', ext: 'lua', src: 'js/features/lang/lua.js' }, python: { name: 'Python', ext: 'py', src: 'js/features/lang/python.js' } };
 
     // ---- 워커 안 — 이 함수의 글자가 그대로 워커가 된다. 바깥 이름을 쓰지 말 것 ----
     function workerMain(HOOKS) {

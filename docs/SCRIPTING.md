@@ -1,6 +1,6 @@
-# 스크립트 (1.7.9 미리보기)
+# 스크립트 (1.7.9)
 
-시나리오(`.hemicmp`)와 챌린지(`.hemichl`)에 JavaScript · Lua · Python 코드를 넣을 수 있습니다. 지금은 개발자 모드의 1.7.9 미리보기에서만 돌아갑니다. 본편은 `scripts` 칸을 읽지 않습니다.
+시나리오(`.hemicmp`)와 챌린지(`.hemichl`)에 JavaScript · Lua · Python 코드를 넣을 수 있습니다. 지금은 개발자 모드의 1.7.9에서만 돌아갑니다. 본편은 `scripts` 칸을 읽지 않습니다.
 
 대부분의 이야기는 코드 없이 만들 수 있습니다. 새 메이커(만들기 › 새 메이커)에서 조건과 효과를 문장으로 고르세요. 스크립트는 반복, 계산, 여러 정당을 훑는 일처럼 문장으로 적기 어려울 때 씁니다.
 
@@ -98,9 +98,9 @@ def on_month():
 
 ## 개발 메모
 
-- `js/preview/sandbox.js` — 격리된 iframe과 워커. 세 언어의 `game`은 여기 `api` 하나에서 나옵니다. 기능을 더하면 이 문서, `js/preview/ai-guide.js`의 `API`, `lang/preview.js`의 `pv.studio.a_*`도 함께 고칩니다.
-- `js/preview/script.js` — 언제 부를지 정하고, 돌아온 효과를 적용합니다.
-- `js/preview/lang/` — Lua(wasmoon, MIT) · Python(MicroPython, MIT) 실행기. `node tools/build-langs.js <npm 폴더>`로 다시 만듭니다.
+- `js/features/sandbox.js` — 격리된 iframe과 워커. 세 언어의 `game`은 여기 `api` 하나에서 나옵니다. 기능을 더하면 이 문서, `js/features/ai-guide.js`의 `API`, `lang/kr.js · lang/en.js`의 `pv.studio.a_*`도 함께 고칩니다.
+- `js/features/script.js` — 언제 부를지 정하고, 돌아온 효과를 적용합니다.
+- `js/features/lang/` — Lua(wasmoon, MIT) · Python(MicroPython, MIT) 실행기. `node tools/build-langs.js <npm 폴더>`로 다시 만듭니다.
 - 시험: `tests/studio.browser.cjs` · `tests/studio.electron.cjs`
 
 ## 세이브 폴더 안의 파일 (데스크톱 앱)

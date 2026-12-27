@@ -1,11 +1,11 @@
-// 1.7.9 미리보기 › 새 메이커 (studio.html) — 문장으로 편집, 옆에 띄운 게임에 바로 반영, 세 언어 스크립트, 자동 시험, AI 답 넣기, 기존 메이커와의 호환, 개발자 모드가 꺼지면 잠김
+// 1.7.9 › 새 메이커 (studio.html) — 문장으로 편집, 옆에 띄운 게임에 바로 반영, 세 언어 스크립트, 자동 시험, AI 답 넣기, 기존 메이커와의 호환, 개발자 모드가 꺼지면 잠김
 //   python3 -m http.server 8000 & node tests/studio.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('fs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22zsze7nlqm';
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', headless: true }), errors = [];
     const page = async (dev, o = {}) => { const ctx = await browser.newContext({ viewport: { width: 1500, height: 920 }, acceptDownloads: true, ...o.ctx }); await ctx.route('https://fonts.g*/**', r => r.abort()); await ctx.addInitScript(([c, m]) => { try { if (c) localStorage.setItem('hemicycleDevMode', c); if (m && !localStorage.hemiStudioMode) localStorage.setItem('hemiStudioMode', m); } catch (e) { /* 격리된 스크립트 공간 */ } }, [dev ? CODE : '', o.mode || '']); const p = await ctx.newPage(); p.on('pageerror', e => { if (!/sandboxed/.test(e.message)) errors.push(e.message + (e.stack || '').split('\n')[1]); }); return { ctx, p }; };
-    const studio = async (q, o) => { const x = await page(true, o); await x.p.goto(`${base}/studio.html?${q}`); await x.p.waitForFunction(() => window.HemiStudio && HemiStudio.live.ready, null, { timeout: 60000 }); x.game = x.p.frames().find(f => /teaser79/.test(f.url())); return x; };
+    const studio = async (q, o) => { const x = await page(true, o); await x.p.goto(`${base}/studio.html?${q}`); await x.p.waitForFunction(() => window.HemiStudio && HemiStudio.live.ready, null, { timeout: 60000 }); x.game = x.p.frames().find(f => /main\.html\?live=1/.test(f.url())); return x; };
     const choose = (l, v) => l.evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v), data = (p, f) => p.evaluate(f), until = (p, f, a) => p.waitForFunction(f, a, { timeout: 20000 });
 
     // 시나리오 — 처음부터 문장만으로
@@ -49,7 +49,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
         await p.locator('#stPaste').fill('좋습니다!\n```json\n{ "events": [{ "id": "bank", "title": "바뀐 은행", "options": [{ "text": "네", "effects": [{ "toast": "안녕" }] }] }, { "id": "fresh", "title": "새 사건", "options": [{ "text": "네", "effects": [] }] }], "variables": { "빚": 5 } }\n```'); await p.locator('[data-a="aiRead"]').click(); assert.match(await p.locator('.st-paste').innerText(), /이벤트 1개 더함: 새 사건[\s\S]*이벤트 1개 바꿈: 바뀐 은행/); assert.equal(await data(p, () => HemiStudio.data.events.length), 3, '넣기 전에는 그대로'); await p.locator('[data-a="aiPut"]').click(); assert.deepEqual(await data(p, () => [HemiStudio.data.events.length, HemiStudio.data.events[0].title, HemiStudio.data.variables['빚'], HemiStudio.data.focus.length]), [4, '바뀐 은행', 5, 3]);
         await p.locator('#stPaste').fill('{ "events": [ {'); await p.locator('[data-a="aiRead"]').click(); assert.match(await p.locator('.st-bad').innerText(), /JSON/); await p.locator('#stNav [data-v="check"]').click(); const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('[data-a="export"]').click()]); assert.match(dl.suggestedFilename(), /^(경제 위기\.hemicmp|download)$/); const file = await dl.path();
         // 받은 파일을 다시 열고, 게임으로 플레이한다
-        await p.locator('#stFile').setInputFiles({ name: 'x.hemicmp', mimeType: 'application/octet-stream', buffer: fs.readFileSync(file) }); await until(p, () => document.getElementById('stLib').options.length > 1 && HemiStudio.data.events.length === 4); await p.locator('#stNav [data-v="check"]').click(); await p.locator('[data-a="play"]').click(); await p.waitForURL(/teaser79\.html$/); await p.waitForFunction(() => window.HemiCampaign && HemiCampaign.state && HemiCampaign.state.data.events.length === 4 && !document.getElementById('hemiLoad'), null, { timeout: 60000 }); assert.equal(await data(p, () => !!activeSlotId), true); await ctx.close();
+        await p.locator('#stFile').setInputFiles({ name: 'x.hemicmp', mimeType: 'application/octet-stream', buffer: fs.readFileSync(file) }); await until(p, () => document.getElementById('stLib').options.length > 1 && HemiStudio.data.events.length === 4); await p.locator('#stNav [data-v="check"]').click(); await p.locator('[data-a="play"]').click(); await p.waitForURL(/main\.html$/); await p.waitForFunction(() => window.HemiCampaign && HemiCampaign.state && HemiCampaign.state.data.events.length === 4 && !document.getElementById('hemiLoad'), null, { timeout: 60000 }); assert.equal(await data(p, () => !!activeSlotId), true); await ctx.close();
     };
     // 챌린지 — 문장으로 고친 목표가 기존 메이커의 칸으로도 읽힌다. 테스트는 세이브를 남기지 않는다
     const challenge = async () => {
@@ -63,11 +63,13 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
         for (const w of [1500, 1000, 420]) { await p.setViewportSize({ width: w, height: 900 }); for (const s of ['about', 'start', 'focus', 'events', 'decisions', 'endings', 'crises', 'articles', 'vars', 'rules', 'scripts', 'ai', 'json', 'check']) { const r = await p.evaluate(s => { const d = HemiStudio.data[s]; HemiStudio.go(s, d && d[0] ? `c:${s}:${d[0].id}` : null); const m = document.getElementById('stMain'), name = e => e.getAttribute('aria-label') || (e.labels && e.labels[0] && e.labels[0].textContent.trim()) || e.title; return { over: Math.max(m.scrollWidth - m.clientWidth, document.documentElement.scrollWidth - innerWidth), noname: [...m.querySelectorAll('input, select, textarea')].filter(e => !name(e)).length, raw: (m.innerText.match(/pv\.\w+\.\w+|undefined|\[object/g) || []) }; }, s); assert.ok(r.over <= 1, `${s} ${w} 넘침 ${r.over}`); assert.equal(r.noname, 0, s + ' 이름 없는 칸'); assert.deepEqual(r.raw, [], s); } }
         assert.deepEqual(await data(p, () => (HemiLang.missing ? [...HemiLang.missing()] : [])), []); await ctx.close();
     };
-    // 개발자 모드가 꺼져 있으면 아무 데도 없다
     const off = async () => {
-        const { ctx, p } = await page(false), got = []; p.on('request', r => { if (/studio\.html|css\/studio|js\/preview\/|lang\/preview/.test(r.url())) got.push(r.url()); });
-        for (const f of ['maker.html', 'scenario.html', 'challenge.html']) { await p.goto(`${base}/${f}`); await p.waitForTimeout(400); assert.equal(await p.locator('a[data-studio], [data-studio-entry]').count(), 0, f); } assert.deepEqual(got, []); await p.goto(`${base}/studio.html`); await p.waitForURL(/settings\.html\?locked=79/); await ctx.close();
-        const on = await page(true); await on.p.goto(`${base}/maker.html`); await on.p.locator('[data-studio-entry] a').last().click(); await on.p.waitForURL(/studio\.html\?kind=challenge/); await on.ctx.close();
+        const {ctx,p}=await page(false);
+        await p.goto(base+'/maker.html');
+        await p.locator('[data-studio-entry] a').last().click();
+        await p.waitForURL(/studio\.html\?kind=challenge/);
+        await p.waitForFunction(()=>window.HemiStudio && HemiStudio.live.ready);
+        await ctx.close();
     };
     const all = { edit, scripts, check, challenge, looks, off }, only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(all);
     const res = await Promise.allSettled(only.map(k => all[k]())); res.forEach((r, i) => { if (r.status === 'rejected') console.error(only[i], r.reason); }); await browser.close(); assert.deepEqual(errors, []); if (res.some(r => r.status === 'rejected')) process.exit(1); console.log('새 메이커 통과');

@@ -8,7 +8,7 @@
 (function () {
     'use strict';
     const PICK = { time: ['hemiTimeMode', 'turn', 'realtime'], vote: ['hemiVoteStyle', 'new', 'classic'], count: ['hemiElecSeatFill', 'seq', 'random'] }; // [저장 이름, 처음 값, 다른 값]
-    const LINKS = [{ id: 'action', ver: '1.7.9' }, { id: 'flow', ver: '1.7.9' }, { id: 'econ' }, { id: 'ruling' }, { id: 'street' }, { id: 'affair' }, { id: 'local' }, { id: 'rank' }, { id: 'seat' }, { id: 'aide' }], OFF = 'hemiLinkOff';
+    const LINKS = [{ id: 'action' }, { id: 'flow' }, { id: 'econ' }, { id: 'ruling' }, { id: 'street' }, { id: 'affair' }, { id: 'local' }, { id: 'rank' }, { id: 'seat' }, { id: 'aide' }], OFF = 'hemiLinkOff';
     const IDS = [...Object.keys(PICK), ...LINKS.map(l => l.id)], fits = (id, v) => (PICK[id] ? PICK[id].indexOf(v) > 0 : typeof v === 'boolean');
     const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 — 이 화면에서만 */ } };
     const offList = () => { try { const a = JSON.parse(read(OFF) || '[]'); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; } };

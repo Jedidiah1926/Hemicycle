@@ -32,7 +32,7 @@
         });
         M.touched = true;
     }
-    function rateAll() { const m = posts(); HP.people.forEach(p => { const l = m[p.id] || [], k = l.length ? RANK[top(l)[0].kind] ?? 9 : 9, party = P.partyById(p.partyId), e = ex(p.id), key = l.map(s => s.key); HemiElection.careers.rate(e, key, k, party && P.isGov(party) ? P.appr() : 50, Math.random); }); }
+    function rateAll() { const m = posts(); HP.people.forEach(p => { const l = m[p.id] || [], k = l.length ? RANK[top(l)[0].kind] ?? 9 : 9, party = P.partyById(p.partyId), e = ex(p.id), key = l.map(s => s.key); HemiElection.careers.rate(e, key, k, party && P.isGov(party) ? P.appr() : 50, gameSession.random); }); }
     const score = id => { const e = see(id); return r1(e.fame * .4 + e.favor * .35 + e.trust * .25); };
 
     // ---- 신상 변화 ----
@@ -52,7 +52,7 @@
     }
     function day(c) {
         if (!D().on) return; sync(); if (!c.months) return;
-        Object.entries(D().ex).forEach(([id, e]) => { e.cases.forEach(k => { const next = HemiElection.careers.advanceCase(k.status, k.sev, Math.random); if (next !== k.status) move(id, k, next); }); if (e.status === 'active') { e.favor = clamp(e.favor + (50 - e.favor) * .01 * c.months); e.trust = clamp(e.trust + (50 - e.trust) * .01 * c.months); } });
+        Object.entries(D().ex).forEach(([id, e]) => { e.cases.forEach(k => { const next = HemiElection.careers.advanceCase(k.status, k.sev, gameSession.random); if (next !== k.status) move(id, k, next); }); if (e.status === 'active') { e.favor = clamp(e.favor + (50 - e.favor) * .01 * c.months); e.trust = clamp(e.trust + (50 - e.trust) * .01 * c.months); } });
     }
 
     // ---- 화면 ----
@@ -88,7 +88,7 @@
         clean(d) { d.on = !!d.on; d.snap = obj(d.snap); d.vac = arr(d.vac); d.ex = Object.fromEntries(Object.entries(obj(d.ex)).map(([k, e]) => [k, { ...blank(), ...obj(e), career: arr(e.career), rel: arr(e.rel), cases: arr(e.cases), infl: obj(e.infl) }])); lastSync = ''; },
         need(path) { const m = path.match(/^d\/ex\/([^/]+)/); if (m) ex(m[1]); },
         on: {
-            begin() { if (!HP.people.length) HP.importFromSeats(); D().on = true; sync(true); rateAll(); M.log('begin', L('lBegin', { n: fmt(HP.people.length) })); }, rate() { rateAll(); HP.people.forEach(p => { const e = ex(p.id); if (e.skill == null) e.skill = Math.round(40 + Math.random() * 55); }); }, open(v) { M.ui.id = v; M.ui.view = 'person'; M.render(); M.drawDisp(); return false; }, list() { M.ui.view = 'list'; M.render(); return false; }, disp() { M.showDisp(); return false; }, png(v) { P.cardImage(`${nm(v)}.png`, cardData(v)); return false; },
+            begin() { if (!HP.people.length) HP.importFromSeats(); D().on = true; sync(true); rateAll(); M.log('begin', L('lBegin', { n: fmt(HP.people.length) })); }, rate() { rateAll(); HP.people.forEach(p => { const e = ex(p.id); if (e.skill == null) e.skill = Math.round(40 + gameSession.random() * 55); }); }, open(v) { M.ui.id = v; M.ui.view = 'person'; M.render(); M.drawDisp(); return false; }, list() { M.ui.view = 'list'; M.render(); return false; }, disp() { M.showDisp(); return false; }, png(v) { P.cardImage(`${nm(v)}.png`, cardData(v)); return false; },
             st(v) { const [id, s] = parts(v), go = () => { setStatus(id, s); M.done(); }; if (s === 'active') { go(); return false; } showCustomConfirm(L('ask_' + s, { p: nm(id) }), go); return false; }, resign(v) { const [id, k] = parts(v); leave(id, [k], 'l_resign'); sync(); },
             addCase(v) { const i = document.getElementById('plCase'); newCase(v, { title: i.value.trim().slice(0, 100) || L('caseT'), sev: +document.getElementById('plSev').value }); i.value = ''; }, delCase(v) { const [id, c] = parts(v); ex(id).cases = ex(id).cases.filter(x => !same(x.id, c)); }, case(v) { const [id, r] = parts(v), [c, s] = parts(r); move(id, ex(id).cases.find(x => same(x.id, c)), s); },
             addRel(v) { const t = byName(document.getElementById('plRel').value.trim()), k = document.getElementById('plRelK').value; if (!t || same(t.id, v)) { showCustomAlert(L('noSuch')); return false; } [[v, t.id], [t.id, v]].forEach(([a, b]) => { const e = ex(a); e.rel = [...e.rel.filter(r => !same(r.to, b)), { to: b, kind: k }]; }); document.getElementById('plRel').value = ''; }, delRel(v) { const [a, b] = parts(v); [[a, b], [b, a]].forEach(([x, y]) => { ex(x).rel = ex(x).rel.filter(r => !same(r.to, y)); }); },

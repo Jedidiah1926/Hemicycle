@@ -1,5 +1,5 @@
 // ===== 새 기능 공용 도구 (1.7.4부터) =====
-// 본 게임의 js/civil.js(시민사회)와, 다음 업데이트 미리보기(js/preview/ — 개발자 모드에서만 열리는 teaserNN.html)가 함께 쓴다.
+// 본 게임의 js/civil.js(시민사회)와, 다음 업데이트 미리보기(js/features/ — 개발자 모드에서만 열리는 teaserNN.html)가 함께 쓴다.
 // HemiKit.module({ … })이 하위 탭 · 세이브 칸(pv<이름>) · 화면 다시 그리기 · 칸 입력 · 날짜 진행 · 법안 결과를 맡고, 각 파일은 규칙과 화면 글만 적는다.
 //   칸: data-set="d/경로"(세이브) · "u/경로"(보는 중인 화면) — 목록은 번호 또는 #id로 짚는다 (d/orgs/#o1/name)
 //   버튼: data-a="동작" data-v="값" — def.on[동작](값, 요소) · 화면(views)은 사이드바의 하위 항목이 된다
@@ -52,22 +52,22 @@
     // 정당 지지율 — 모든 원에 같은 만큼
     function addProb(pid, v, via) {
         const p = partyById(pid); if (!p || !v || !passes(via)) return;
-        chambers().forEach(ch => { const st = elecStore[ch] || (elecStore[ch] = {}), c = st[p.id] || (st[p.id] = { prob: 0, err: 0 }); c.prob = Math.round(clamp((Number(c.prob) || 0) + v) * 100) / 100; });
+        chambers().forEach(ch => { const st = simState.elecStore[ch] || (simState.elecStore[ch] = {}), c = st[p.id] || (st[p.id] = { prob: 0, err: 0 }); c.prob = Math.round(clamp((Number(c.prob) || 0) + v) * 100) / 100; });
     }
     const econ = () => { const e = window.HemiEconomy; try { if (e) e.ensureInit(); } catch (x) { return null; } return e && e.state && e.state.nat ? e.state.nat : null; };
     const addEcon = (k, v, via) => { const n = passes(via) ? econ() : null; if (n && Number.isFinite(n[k])) n[k] = Math.round((n[k] + v) * 100) / 100; };
-    const martial = () => { try { return !!emergencyPowers.martialLaw.active; } catch (e) { return false; } }; // eslint-disable-line no-undef
+    const martial = () => { try { return !!simState.emergencyPowers.martialLaw.active; } catch (e) { return false; } }; // eslint-disable-line no-undef
     const regime = () => { try { const r = window.HemiFraudRegime.regime(); return r === 'normal' ? '' : r || ''; } catch (e) { return ''; } };
     const lead = f => { const l = realParties().slice().sort((a, b) => f(b) - f(a)); return l[0] || null; };
 
     // ---- 지역 ----
     const out = k => (typeof window.isDistrictUnrecovered === 'function' && window.isDistrictUnrecovered(k)) || (typeof window.isDistrictVassal === 'function' && window.isDistrictVassal(k));
-    const keysOf = (ch = 'house') => Object.keys(districtGrid[ch] || {}).filter(k => !out(k));
-    const popOf = k => Number(districtPopulation.house?.[k]) || Number(districtPopulation.senate?.[k]) || 100000;
-    const nameOf = k => districtNames.house?.[k] || districtNames.senate?.[k] || k;
+    const keysOf = (ch = 'house') => Object.keys(simState.districtGrid[ch] || {}).filter(k => !out(k));
+    const popOf = k => Number(simState.districtPopulation.house?.[k]) || Number(simState.districtPopulation.senate?.[k]) || 100000;
+    const nameOf = k => simState.districtNames.house?.[k] || simState.districtNames.senate?.[k] || k;
     // 권역 — 권역을 만들지 않은 나라는 지역구 하나하나, 지도도 없으면 전국 하나
     function areas(ch = 'house') {
-        const keys = keysOf(ch), rs = (regions[ch] || []).map(r => ({ id: String(r.id), name: r.name, color: r.color, unit: 'region', keys: keys.filter(k => districtRegionMap[ch]?.[k] === r.id) })).filter(r => r.keys.length);
+        const keys = keysOf(ch), rs = (simState.regions[ch] || []).map(r => ({ id: String(r.id), name: r.name, color: r.color, unit: 'region', keys: keys.filter(k => simState.districtRegionMap[ch]?.[k] === r.id) })).filter(r => r.keys.length);
         if (rs.length) return rs;
         return keys.length ? keys.map(k => ({ id: String(k), name: nameOf(k), color: '', unit: 'district', keys: [k] })) : [{ id: 'nation', name: C('nation'), color: '', unit: 'nation', keys: [] }];
     }
@@ -165,16 +165,16 @@
         const b = { id: 'b' + Date.now() + Math.floor(Math.random() * 1000), title: o.title, content: o.content || '', articles: [], kind: o.kind || 'law', threshold: o.threshold || 0.5, numer: null, denom: null, chamberThresholds: null, tags: o.tags || [],
             houseStatus: 'pending', senateStatus: 'pending', thirdStatus: 'pending', houseVote: null, senateVote: null, thirdVote: null, version: 1, parentBillId: null, isAmendment: false, voteHistory: [], tabledTo: 'parliament', committeeId: null, committeeStatus: null, committeeVote: null,
             pv: { mod, act, args: args || {}, done: false } };
-        bills.push(b); renderBillList(); syncBillSelect(); toast(C('billMade', { title: b.title }));
+        simState.bills.push(b); renderBillList(); syncBillSelect(); toast(C('billMade', { title: b.title }));
         return b;
     }
-    const billOf = id => bills.find(b => same(b.id, id)) || null;
-    const openBills = () => bills.filter(b => ['pending', 'awaiting_veto'].includes(getBillOverallStatus(b)));
+    const billOf = id => simState.bills.find(b => same(b.id, id)) || null;
+    const openBills = () => simState.bills.filter(b => ['pending', 'awaiting_veto'].includes(getBillOverallStatus(b)));
     const dropBill = b => { ['house', 'senate', 'third'].forEach((c, i) => { if (b[c + 'Status'] === 'pending') b[c + 'Status'] = i ? 'skip' : 'fail'; }); if (b.houseStatus === 'pass') b.vetoStatus = 'vetoed'; renderBillList(); };
     let settling = false;
     function settle() {
         if (settling) return; settling = true;
-        try { bills.forEach(b => { if (!b.pv || b.pv.done) return; const s = getBillOverallStatus(b); if (s !== 'passed' && s !== 'failed' && s !== 'vetoed') return; b.pv.done = true; const m = mods[b.pv.mod], f = m && m.def.bill && m.def.bill[b.pv.act]; if (f) f(b.pv.args || {}, s === 'passed', b); }); } finally { settling = false; }
+        try { simState.bills.forEach(b => { if (!b.pv || b.pv.done) return; const s = getBillOverallStatus(b); if (s !== 'passed' && s !== 'failed' && s !== 'vetoed') return; b.pv.done = true; const m = mods[b.pv.mod], f = m && m.def.bill && m.def.bill[b.pv.act]; if (f) f(b.pv.args || {}, s === 'passed', b); }); } finally { settling = false; }
     }
 
     // ---------------------------------------------------------------
@@ -200,7 +200,7 @@
         mods[key] = M; order.push(M);
         const isVote = def.main === 'election', btnId = isVote ? 'elecSubTab' + cap(def.sub) : 'subTab' + cap(def.sub), boxId = isVote ? 'elecSub' + cap(def.sub) : 'content' + cap(def.sub);
         const box = () => document.getElementById(boxId);
-        M.log = (kind, title, text, extra) => { const e = { id: newId('l'), key: nowKey(), kind, title, text: text || '', ...(extra || {}) }; M.D.log = arr(M.D.log); M.D.log.push(e); if (M.D.log.length > 1200) M.D.log.splice(0, M.D.log.length - 1200); return e; };
+        M.log = (kind, title, text, extra) => { const e = { id: newId('l'), key: nowKey(), kind, title, text: text || '', ...(extra || {}) }; M.D.log = arr(M.D.log); M.D.log.push(e); gameSession.timeline.touch({source: M.key, entry: e}); if (M.D.log.length > 1200) M.D.log.splice(0, M.D.log.length - 1200); return e; };
         let drawing = false;
         M.render = function () {
             const b = box(); if (drawing || !b) return;
@@ -322,7 +322,7 @@
         const ref = document.getElementById(afterId), cont = document.getElementById(afterId.replace('mainTab', 'mainContent')); if (!ref || !cont) return;
         const b = el(`<button class="main-tab-btn" id="mainTab${cap(key)}" onclick="switchMainTab('${key}')">${esc(label)}</button>`); ref.parentElement.insertBefore(b, ref.nextSibling);
         cont.parentElement.insertBefore(el(`<div id="mainContent${cap(key)}" class="main-tab-content"><div class="sub-tab-container"></div></div>`), cont.nextSibling);
-        currentSubTab[key] = currentSubTab[key] || first;
+        viewState.currentSubTab[key] = viewState.currentSubTab[key] || first;
     }
 
     css.textContent = `
@@ -342,7 +342,7 @@
         html[data-theme-family="modern"] .pvk-stats > div { border-radius: var(--m-radius-sm, 8px); } .pvk .nw-btn:disabled { opacity: .45; cursor: not-allowed; }
         .pvk-svg { width: 100%; height: auto; display: block; } .pvk-svg text { fill: var(--pv-dim); font-size: 11px; font-family: inherit; }
     `;
-    window.HemiKit = { version: Number(document.documentElement.getAttribute('data-teaser')) || 0, mods, order, module, mainMenu, rule, ruleFns, cmp, partyRef, H, C, CE, esc, el, r1, clamp, num, arr, obj, sum, copy, same, cap, newId, fmt, signed, toast, today, nowKey, askDate, keyOf, strOf, dateText, keyAdd, monthIdx, between, dayNum,
+    window.HemiKit = { version: 79, mods, order, module, mainMenu, rule, ruleFns, cmp, partyRef, H, C, CE, esc, el, r1, clamp, num, arr, obj, sum, copy, same, cap, newId, fmt, signed, toast, today, nowKey, askDate, keyOf, strOf, dateText, keyAdd, monthIdx, between, dayNum,
         realParties, partyById, isGov, probOf, chambers, chName, seatsOf, totalSeats, shareOf, rulers, lead, appr, addAppr, wearAppr, addProb, econ, addEcon, martial, regime, keysOf, popOf, nameOf, areas, areaPop, nationPop, supportIn, nudge, allot, people, namesList, map, ramp, line, legend, save, csv, cardImage, fileBase, bill, billOf, openBills, dropBill, settle, renderAll, wrap, NW, lockWhy, css: t => { css.textContent += t; } };
     // 본편의 잠긴 탭을 눌러 왔으면 세이브가 열린 뒤 그 탭을 바로 연다 (js/devmode.js openCopy)
     window.addEventListener('load', () => {
@@ -350,11 +350,11 @@
         if (!id) return; let n = 0;
         const t = setInterval(() => {
             if (++n > 150) { clearInterval(t); return; }
-            if (!(activeSlotId || unsavedPlay) || document.getElementById('hemiLoad')) return; clearInterval(t);
+            if (!(localState.activeSlotId || localState.unsavedPlay) || document.getElementById('hemiLoad')) return; clearInterval(t);
             const b = document.getElementById(id), c = b && b.closest('.main-tab-content'), m = c && document.getElementById(c.id.replace('mainContent', 'mainTab')); if (!m) return; // eslint-disable-line no-undef
             m.click(); b.click();
         }, 200);
     });
 })();
 // 지역구 성향 표는 main.js의 let이라 전역 이름으로만 닿는다
-window.HemiKitTend = k => { try { return districtSvgTendency[k] || null; } catch (e) { return null; } }; // eslint-disable-line no-undef
+window.HemiKitTend = k => { try { return simState.districtSvgTendency[k] || null; } catch (e) { return null; } }; // eslint-disable-line no-undef

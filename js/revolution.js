@@ -24,7 +24,7 @@
     const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const uid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const partyById = id => parties.find(p => String(p.id) === String(id)) || null;
+    const partyById = id => simState.parties.find(p => String(p.id) === String(id)) || null;
     const HemiCoup = () => window.HemiCoup || null;
     const isInd = p => p && p.ideologyId === 9999;
     const activeParty = p => p && p.status !== 'banned' && p.status !== 'dissolved' && !isInd(p);
@@ -36,13 +36,13 @@
     // 활동 금지 · 해산된 혁명 정당을 되살린다 (해산이면 원래 이름 · 약칭도 — main.js updatePartyStatus)
     function revive(p) {
         if (!underground(p)) return false;
-        const i = parties.indexOf(p);
+        const i = simState.parties.indexOf(p);
         if (typeof updatePartyStatus === 'function' && i >= 0) updatePartyStatus(i, 'active'); else p.status = 'active';
         S.revBanned = (S.revBanned || []).filter(id => String(id) !== String(p.id));
         return true;
     }
-    const support = pid => Math.max(0, Number(elecStore?.house?.[pid]?.prob) || 0);
-    const isGovParty = p => !!p && (p.isRuling || coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id))));
+    const support = pid => Math.max(0, Number(simState.elecStore?.house?.[pid]?.prob) || 0);
+    const isGovParty = p => !!p && (p.isRuling || simState.coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id))));
     const DEFAULT_POP = 100000;
 
     // ---- 상태 (세이브의 revolution 칸 — 1.6.3 미리보기 세이브는 teaser63 칸) ----
@@ -84,8 +84,8 @@
     };
 
     // ================= 혁명 =================
-    function houseKeys() { return Object.keys(districtGrid.house || {}).filter(k => districtGrid.house[k]); }
-    const popOf = k => Number(districtPopulation?.house?.[k]) || DEFAULT_POP;
+    function houseKeys() { return Object.keys(simState.districtGrid.house || {}).filter(k => simState.districtGrid.house[k]); }
+    const popOf = k => Number(simState.districtPopulation?.house?.[k]) || DEFAULT_POP;
     // 혁명 정당 · 연합(없으면 정부 · 여당이 아닌 정당 전체)이 성향 1위인 지역의 인구 비율 — "여론 · 인구와 연계"
     function popShareLed(partyIds) {
         const keys = houseKeys();
@@ -94,7 +94,7 @@
         keys.forEach(k => {
             const pop = popOf(k); all += pop;
             const v = districtTendencyFor(k, 'house').values || {};
-            const ranked = parties.filter(activeParty).map(p => [p, Number(v[p.id]) || 0]).sort((a, b) => b[1] - a[1]);
+            const ranked = simState.parties.filter(activeParty).map(p => [p, Number(v[p.id]) || 0]).sort((a, b) => b[1] - a[1]);
             if (!ranked.length || ranked[0][1] <= 0) return;
             const top = ranked[0][0];
             if (partyIds ? partyIds.some(id => String(top.id) === String(id)) : !isGovParty(top)) led += pop;
@@ -104,15 +104,15 @@
     function revChance(kind, partyId, partners) {
         const coup = HemiCoup();
         return HemiElection.unrest.revChance(kind, partyId, partners || [], {
-            parties, partyState: !!S.partyState, junta: !!coup?.junta, military: coup?.military,
-            isCouncil, pname, namesOf, popShareLed, martial: emergencyPowers?.martialLaw?.active,
+            parties: simState.parties, partyState: !!S.partyState, junta: !!coup?.junta, military: coup?.military,
+            isCouncil, pname, namesOf, popShareLed, martial: simState.emergencyPowers?.martialLaw?.active,
             i18n, partyById, isGovParty, support
         });
     }
 
     function liftMartialLaw() {
-        emergencyPowers.martialLaw.active = false;
-        emergencyPowers.martialLaw.suspendParliament = false;
+        simState.emergencyPowers.martialLaw.active = false;
+        simState.emergencyPowers.martialLaw.suspendParliament = false;
         if (typeof renderEmergencyPowers === 'function') renderEmergencyPowers();
         if (typeof applyMartialLawEffects === 'function') applyMartialLawEffects();
     }
@@ -127,7 +127,7 @@
     function applyNationIdentity() {
         if (ui.newName.trim()) { const inp = document.getElementById('nationNameInput'); if (inp) { inp.value = ui.newName.trim(); } }
         if (ui.newFlag) window.nationFlag = ui.newFlag; // main.js 전역 let — 같은 이름으로 바꾼다
-        try { if (ui.newFlag) nationFlag = ui.newFlag; } catch (e) { /* 이름 접근 불가 */ } // eslint-disable-line no-global-assign
+        try { if (ui.newFlag) simState.nationFlag = ui.newFlag; } catch (e) { /* 이름 접근 불가 */ } // eslint-disable-line no-global-assign
         try { renderNationConfig(); updateNationIdBar(); } catch (e) { /* 화면 준비 전 */ }
     }
     const nationName = () => document.getElementById('nationNameInput')?.value?.trim() || '';
@@ -178,35 +178,9 @@
             ] };
     }
     // 평의회 체제의 의석: 혁명 연합 정당끼리 지지율 비율로 나눔 (원마다 총 의석은 그대로)
-    function councilSeats(bloc) {
-        const list = bloc.map(partyById).filter(Boolean);
-        if (!list.length) return;
-        chamberList().forEach(ch => {
-            const key = seatKeyFor(ch);
-            const total = parties.reduce((a, x) => a + (x[key] || 0), 0);
-            if (!total) return;
-            parties.forEach(x => { x[key] = 0; });
-            const n = largestRemainder(list.map(x => Math.max(1, support(x.id))), total);
-            list.forEach((x, i) => { x[key] = n[i]; (x.factions || []).forEach(f => { f[key] = 0; }); });
-        });
-    }
-    // 당-국가 체제의 의석: 혁명 정당 85% · 우당이 지지율 비율로 나머지 (원마다 총 의석은 그대로)
-    function partyStateSeats(p, allies) {
-        chamberList().forEach(ch => {
-            const key = seatKeyFor(ch);
-            const total = parties.reduce((a, x) => a + (x[key] || 0), 0);
-            if (!total) return;
-            const allyList = allies.map(partyById).filter(Boolean);
-            const allyTotal = allyList.length ? Math.round(total * 0.15) : 0;
-            parties.forEach(x => { x[key] = 0; });
-            p[key] = total - allyTotal;
-            const w = allyList.map(a => Math.max(1, support(a.id)));
-            const sw = w.reduce((a, b) => a + b, 0) || 1;
-            let given = 0;
-            allyList.forEach((a, i) => { const n = i === allyList.length - 1 ? allyTotal - given : Math.round(allyTotal * w[i] / sw); a[key] = n; given += n; });
-            (p.factions || []).forEach(f => { f[key] = 0; });
-        });
-    }
+    const seatsContext = () => ({parties: simState.parties, partyById, support, chamberList, seatKeyFor});
+    const councilSeats = bloc => HemiElection.regime.councilSeats(bloc,seatsContext());
+    const partyStateSeats = (p,allies) => HemiElection.regime.partyStateSeats(p,allies,seatsContext());
     function endPartyState() {
         if (!S.partyState) return;
         const prev = S.partyState.prevNames || {};
@@ -228,7 +202,7 @@
         const label = kind === 'communist' ? i18n('sim.revolution.59') : i18n('sim.revolution.60');
         const who = [p ? i18n('sim.revolution.61', { pname: pname(p) }) : '', partners.length ? i18n('sim.revolution.62', { partners: namesOf(partners) }) : ''].filter(Boolean).join(' · ');
         showCustomConfirm(i18n('sim.revolution.63', { label, who: who ? ` — ${who}` : '', chance }), () => {
-            const success = Math.random() * 100 < chance;
+            const success = gameSession.random() * 100 < chance;
             const effects = success ? (kind === 'communist' ? communistWin(p, partners) : democraticWin(p, partners)) : revFail(p, partners);
             if (success) {
                 const system = window.HemiEconomy?.afterRevolution(kind);
@@ -252,20 +226,9 @@
         const revived = [p, ...partners].filter(revive);
         if (revived.length) fx.push(i18n('sim.revolution.65', { revived: namesOf(revived) }));
         // 평의회 체제는 혁명 연합이 있어야 — 연합 정당은 bloc으로 남아 경쟁, 당-국가 체제면 연합 정당은 우당이 된다
-        const council = ui.regime === 'council' && partners.length > 0;
-        const bloc = council ? [String(p.id), ...partners.map(x => String(x.id))] : [];
-        const allies = council ? [] : [...new Set([
-            ...Object.keys(ui.allies).filter(id => ui.allies[id] && String(id) !== String(p.id) && activeParty(partyById(id))),
-            ...partners.map(x => String(x.id)),
-        ])];
-        const banned = [];
-        parties.forEach(x => {
-            if (x === p || allies.includes(String(x.id)) || bloc.includes(String(x.id)) || isInd(x) || x.status === 'banned' || x.status === 'dissolved') return;
-            x.status = 'banned'; banned.push(x.id);
-        });
+        const {council,bloc,allies,banned} = HemiElection.regime.revolution(p,partners,simState.parties,simState.coalitions,ui,
+            id => activeParty(partyById(id)),isInd);
         S.revBanned = [...new Set([...(S.revBanned || []), ...banned])];
-        parties.forEach(x => { x.isRuling = x === p; });
-        coalitions.forEach(c => { c.isRuling = false; });
         const prevNames = {};
         chamberList().forEach(ch => { prevNames[ch] = chamberNameInput(ch)?.value ?? null; });
         S.partyState = { partyId: p.id, mode: council ? 'council' : 'vanguard', allies, bloc, banned, prevNames, since: formatNationDate() };
@@ -274,7 +237,7 @@
             setChamberName('house', i18n('sim.revolution.50'));
             councilSeats(bloc);
             const leader = p.leaderName || i18n('sim.revolution.66', { name: p.name });
-            Object.assign(president, { name: leader, photo: p.leaderPhoto || '', partyId: p.id, linkedSeat: null });
+            Object.assign(simState.president, { name: leader, photo: p.leaderPhoto || '', partyId: p.id, linkedSeat: null });
             setConstitution(councilConstitution(p, partners));
             fx.push(i18n('sim.revolution.67', { partners: namesOf([p, ...partners]) }), i18n('sim.revolution.68', { leader, name: p.name }),
                 i18n('sim.revolution.69', { banned: banned.length }), i18n('sim.revolution.70'),
@@ -286,7 +249,7 @@
         setChamberName('house', i18n('sim.revolution.74'));
         partyStateSeats(p, allies);
         const leader = p.leaderName || i18n('sim.revolution.75', { name: p.name });
-        Object.assign(president, { name: leader, photo: p.leaderPhoto || '', partyId: p.id, linkedSeat: null });
+        Object.assign(simState.president, { name: leader, photo: p.leaderPhoto || '', partyId: p.id, linkedSeat: null });
         setConstitution(partyStateConstitution(p));
         if (partners.length) fx.push(i18n('sim.revolution.76', { partners: namesOf(partners) }));
         fx.push(i18n('sim.revolution.77', { name: p.name }), i18n('sim.revolution.78', { leader }),
@@ -304,16 +267,14 @@
         const coupApi = HemiCoup();
         if (coupApi && coupApi.junta) { coupApi.endJunta('revolution'); fx.push(i18n('sim.revolution.64')); }
         if (S.partyState) { const was = isCouncil() ? i18n('sim.revolution.83') : i18n('sim.revolution.84'); endPartyState(); fx.push(i18n('sim.revolution.85', { was })); }
-        if (emergencyPowers?.martialLaw?.active) { liftMartialLaw(); fx.push(i18n('sim.revolution.86')); }
-        const bannedBefore = parties.filter(x => x.status === 'banned').length;
+        if (simState.emergencyPowers?.martialLaw?.active) { liftMartialLaw(); fx.push(i18n('sim.revolution.86')); }
+        const bannedBefore = simState.parties.filter(x => x.status === 'banned').length;
         restoreRevBanned();
         if (coupApi) coupApi.restoreBanned();
-        const restored = bannedBefore - parties.filter(x => x.status === 'banned').length;
+        const restored = bannedBefore - simState.parties.filter(x => x.status === 'banned').length;
         if (restored > 0) fx.push(i18n('sim.revolution.87', { restored }));
-        Object.assign(president, { name: '', photo: '', partyId: null, linkedSeat: null });
-        Object.assign(pm, { name: '', photo: '', partyId: null, linkedSeat: null });
-        parties.forEach(x => { x.isRuling = false; });
-        coalitions.forEach(c => { c.isRuling = false; });
+        HemiElection.regime.clearOffices(simState.president, simState.pm);
+        HemiElection.regime.setGovernment(simState.parties, simState.coalitions, null);
         applyNationIdentity();
         setConstitution(democraticConstitution());
         fx.push(i18n('sim.revolution.88'), i18n('sim.revolution.89'), i18n('sim.revolution.90'));
@@ -324,7 +285,7 @@
         return fx;
     }
     function cutSupport(pid, factor) {
-        chamberList().forEach(ch => { const st = elecStore?.[ch]?.[pid]; if (st) st.prob = Math.round(Math.min(100, (Number(st.prob) || 0) * factor) * 10) / 10; });
+        chamberList().forEach(ch => { const st = simState.elecStore?.[ch]?.[pid]; if (st) st.prob = Math.round(Math.min(100, (Number(st.prob) || 0) * factor) * 10) / 10; });
     }
     function revFail(p, partners) {
         partners = partners || [];
@@ -340,10 +301,10 @@
             partners.forEach(x => { if (x.status !== 'dissolved') x.status = 'banned'; cutSupport(x.id, 0.7); });
             fx.push(i18n('sim.revolution.95', { partners: namesOf(partners) }));
         }
-        if (!(HemiCoup() && HemiCoup().junta) && !S.partyState && !emergencyPowers?.martialLaw?.active) {
-            emergencyPowers.martialLaw.holder = 'president';
-            emergencyPowers.martialLaw.suspendParliament = false;
-            emergencyPowers.martialLaw.active = true;
+        if (!(HemiCoup() && HemiCoup().junta) && !S.partyState && !simState.emergencyPowers?.martialLaw?.active) {
+            simState.emergencyPowers.martialLaw.holder = 'president';
+            simState.emergencyPowers.martialLaw.suspendParliament = false;
+            simState.emergencyPowers.martialLaw.active = true;
             if (typeof renderEmergencyPowers === 'function') renderEmergencyPowers();
             if (typeof applyMartialLawEffects === 'function') applyMartialLawEffects();
             fx.push(i18n('sim.revolution.96'));
@@ -354,8 +315,8 @@
     function yesNoElection() {
         if (!S.partyState || isCouncil()) return;
         const p = partyById(S.partyState.partyId);
-        const turnout = 99 + Math.random() * 0.9;
-        const yes = 97 + Math.random() * 2.9;
+        const turnout = 99 + gameSession.random() * 0.9;
+        const yes = 97 + gameSession.random() * 2.9;
         partyStateSeats(p, S.partyState.allies || []);
         S.log.unshift({ id: uid(), at: Date.now(), date: formatNationDate(), kind: 'yesno', party: p ? p.name : '', chance: null, success: true,
             effects: [i18n('sim.revolution.98'), i18n('sim.revolution.99', { turnout: turnout.toFixed(2), yes: yes.toFixed(2) }), i18n('sim.revolution.100')] });
@@ -367,7 +328,7 @@
     // 디버그 모드: 혁명 없이 바로 당-국가 체제 (설정 › 기타 설정 › 숨겨진 정부 형태 보이기, js/devmode.js)
     function debugPartyState() {
         if (S.partyState) { showCustomAlert(i18n('sim.revolution.101')); return; }
-        const cands = parties.filter(activeParty);
+        const cands = simState.parties.filter(activeParty);
         const p = cands.find(x => String(x.id) === String(ui.partyId)) || cands.slice().sort((a, b) => support(b.id) - support(a.id))[0];
         if (!p) { showCustomAlert(i18n('sim.revolution.102')); return; }
         showCustomConfirm(i18n('sim.revolution.103', { name: p.name }), () => {
@@ -402,29 +363,21 @@
     // ================= 선거인단 =================
     // 선거인 단위 — 권역(기준 원의 권역, 권역에 안 든 지역구는 따로 한 단위) 또는 지역구
     function ecUnits(ch) {
-        const keys = Object.keys(districtGrid[ch] || {}).filter(k => districtGrid[ch][k]);
-        const name = k => districtNames?.[ch]?.[k] || districtNames?.house?.[k] || k;
-        if (S.ec.unit === 'region' && (regions[ch] || []).length) {
-            const units = (regions[ch] || []).map(r => ({ id: 'r:' + r.id, name: r.name, keys: keys.filter(k => String(districtRegionMap[ch]?.[k]) === String(r.id)) })).filter(u => u.keys.length);
+        const keys = Object.keys(simState.districtGrid[ch] || {}).filter(k => simState.districtGrid[ch][k]);
+        const name = k => simState.districtNames?.[ch]?.[k] || simState.districtNames?.house?.[k] || k;
+        if (S.ec.unit === 'region' && (simState.regions[ch] || []).length) {
+            const units = (simState.regions[ch] || []).map(r => ({ id: 'r:' + r.id, name: r.name, keys: keys.filter(k => String(simState.districtRegionMap[ch]?.[k]) === String(r.id)) })).filter(u => u.keys.length);
             const inR = new Set(units.flatMap(u => u.keys));
             keys.filter(k => !inR.has(k)).forEach(k => units.push({ id: 'd:' + k, name: name(k), keys: [k] }));
             return units;
         }
         return keys.map(k => ({ id: 'd:' + k, name: name(k), keys: [k] }));
     }
-    function largestRemainder(weights, total) {
-        const sum = weights.reduce((a, b) => a + b, 0);
-        if (!sum || total <= 0) return weights.map(() => 0);
-        const raw = weights.map(w => w / sum * total);
-        const out = raw.map(Math.floor);
-        let left = total - out.reduce((a, b) => a + b, 0);
-        raw.map((r, i) => [r - out[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
-        return out;
-    }
+    const largestRemainder = HemiElection.regime.largestRemainder;
     function ecElectorCounts(ch, units) {
         const e = S.ec;
         if (e.electors === 'manual') return units.map(u => Math.max(0, Math.round(Number(e.manual[u.id]) || 3)));
-        if (e.electors === 'seats') return units.map(u => u.keys.reduce((a, k) => a + (districtSeatCounts[k]?.[ch] || 0), 0) + Math.max(0, Number(e.bonus) || 0));
+        if (e.electors === 'seats') return units.map(u => u.keys.reduce((a, k) => a + (simState.districtSeatCounts[k]?.[ch] || 0), 0) + Math.max(0, Number(e.bonus) || 0));
         // 인구 비례: 총 선거인 수를 인구로 나누되 단위마다 최소 1명
         const total = Math.max(units.length, Math.round(Number(e.total) || 538));
         const pops = units.map(u => u.keys.reduce((a, k) => a + popOf(k), 0));
@@ -449,12 +402,12 @@
             u.keys.forEach(k => {
                 const t = typeof districtTendencyFor === 'function' ? districtTendencyFor(k, ch).values : {};
                 const has = Object.values(t || {}).some(v => Number(v) > 0);
-                parties.forEach(p => {
+                simState.parties.forEach(p => {
                     const c = cid(p.id);
                     if (!ids.includes(c)) return;
-                    const base = has ? (Number(t[p.id]) || 0) : (Number(elecStore?.[ch]?.[p.id]?.prob) || 0);
+                    const base = has ? (Number(t[p.id]) || 0) : (Number(simState.elecStore?.[ch]?.[p.id]?.prob) || 0);
                     if (base <= 0) return;
-                    votes[c] += Math.max(0, base + (Math.random() * 10 - 5)) * popOf(k);
+                    votes[c] += Math.max(0, base + (gameSession.random() * 10 - 5)) * popOf(k);
                 });
             });
             const vsum = Object.values(votes).reduce((a, b) => a + b, 0) || 1;
@@ -468,7 +421,7 @@
             const fp = clamp(Number(S.ec.faithless) || 0, 0, 100) / 100;
             if (fp > 0 && ids.length > 1) {
                 const moved = ids.map(() => 0);
-                alloc.forEach((cnt, i) => { for (let j = 0; j < cnt; j++) if (Math.random() < fp) { moved[i]--; let to = Math.floor(Math.random() * (ids.length - 1)); if (to >= i) to++; moved[to]++; faithless++; } });
+                alloc.forEach((cnt, i) => { for (let j = 0; j < cnt; j++) if (gameSession.random() < fp) { moved[i]--; let to = Math.floor(gameSession.random() * (ids.length - 1)); if (to >= i) to++; moved[to]++; faithless++; } });
                 alloc = alloc.map((c, i) => c + moved[i]);
             }
             ids.forEach((id, i) => { electors[id] += alloc[i]; });
@@ -543,9 +496,9 @@
         }
     }
     const origPres = window.renderPresElecResultPanel;
-    window.renderPresElecResultPanel = function () { const r = origPres.apply(this, arguments); appendEcDetails('presElecResultPanel', window.presElectionLastResult || safeGet(() => presElectionLastResult)); return r; };
+    window.renderPresElecResultPanel = function () { const r = origPres.apply(this, arguments); appendEcDetails('presElecResultPanel', window.presElectionLastResult || safeGet(() => simState.presElectionLastResult)); return r; };
     const origPm = window.renderPmElecResultPanel;
-    if (origPm) window.renderPmElecResultPanel = function () { const r = origPm.apply(this, arguments); appendEcDetails('pmElecResultPanel', safeGet(() => pmElectionLastResult)); return r; };
+    if (origPm) window.renderPmElecResultPanel = function () { const r = origPm.apply(this, arguments); appendEcDetails('pmElecResultPanel', safeGet(() => simState.pmElectionLastResult)); return r; };
     function safeGet(fn) { try { return fn(); } catch (e) { return null; } }
 
     // 선거인단 설정 칸 — 선거 › 선거 제도의 선거 방식 버튼 아래 (선거인단제일 때만)
@@ -554,11 +507,11 @@
         const hint = document.getElementById('presElecModeHint');
         if (!hint) return;
         if (!box) { box = document.createElement('div'); box.id = 'revEcPanel'; hint.parentElement.insertBefore(box, hint.nextSibling); }
-        const mode = safeGet(() => presElectionMode);
+        const mode = safeGet(() => simState.presElectionMode);
         box.style.display = mode === 'electoral' ? '' : 'none';
         if (mode !== 'electoral') return;
         const e = S.ec;
-        const ch = safeGet(() => window.presElectionChamberBasis) || safeGet(() => presElectionChamberBasis) || 'house';
+        const ch = safeGet(() => window.presElectionChamberBasis) || safeGet(() => simState.presElectionChamberBasis) || 'house';
         const units = ecUnits(ch);
         const counts = ecElectorCounts(ch, units);
         const totalE = counts.reduce((a, b) => a + b, 0);
@@ -568,7 +521,7 @@
                 <div class="rev-ecset-title">${esc(i18n('sim.revolution.127'))} <span class="rev-dim">— ${units.length}${esc(i18n('sim.revolution.128'))} ${totalE}${esc(i18n('sim.revolution.107'))} ${Math.floor(totalE / 2) + 1}${esc(i18n('sim.revolution.124'))}</span></div>
                 <label class="rev-dim">${esc(i18n('sim.revolution.129'))}</label>
                 <div class="system-radio-group">${radio('unit', 'region', esc(i18n('sim.revolution.130')))}${radio('unit', 'district', esc(i18n('sim.revolution.131')))}</div>
-                ${e.unit === 'region' && !(regions[ch] || []).length ? `<div class="rev-dim rev-small">${esc(i18n('sim.revolution.132'))}</div>` : ''}
+                ${e.unit === 'region' && !(simState.regions[ch] || []).length ? `<div class="rev-dim rev-small">${esc(i18n('sim.revolution.132'))}</div>` : ''}
                 <label class="rev-dim">${esc(i18n('sim.revolution.133'))}</label>
                 <div class="system-radio-group">${radio('electors', 'pop', esc(i18n('sim.revolution.134')))}${radio('electors', 'seats', esc(i18n('sim.revolution.135')))}${radio('electors', 'manual', esc(i18n('sim.revolution.136')))}</div>
                 ${e.electors === 'pop' ? `<div class="rev-row"><span class="rev-dim">${esc(i18n('sim.revolution.137'))}</span><input type="number" min="1" data-n="total" value="${e.total}"></div><div class="rev-dim rev-small">${esc(i18n('sim.revolution.138'))} ${DEFAULT_POP.toLocaleString()}${esc(i18n('sim.revolution.139'))}</div>` : ''}
@@ -617,8 +570,8 @@
             if (p) {
                 if (!b) { b = el('<div id="revPartyStateBanner" class="rev-banner"></div>'); grid.parentElement.insertBefore(b, grid); }
                 b.innerHTML = isCouncil()
-                    ? `${esc(i18n('sim.revolution.150'))} ${esc(namesOf((S.partyState.bloc || []).map(partyById).filter(Boolean)))} ${esc(i18n('sim.revolution.151'))} <b>${esc(president.name || '')}</b>${S.partyState.since ? esc((" " + i18n('sim.revolution.152', { since: (S.partyState.since) }))) : ''}`
-                    : `${esc(i18n('sim.revolution.153'))} ${esc(p.name)} ${esc(i18n('sim.revolution.154'))} <b>${esc(president.name || '')}</b>${S.partyState.since ? esc((" " + i18n('sim.revolution.152', { since: (S.partyState.since) }))) : ''}`;
+                    ? `${esc(i18n('sim.revolution.150'))} ${esc(namesOf((S.partyState.bloc || []).map(partyById).filter(Boolean)))} ${esc(i18n('sim.revolution.151'))} <b>${esc(simState.president.name || '')}</b>${S.partyState.since ? esc((" " + i18n('sim.revolution.152', { since: (S.partyState.since) }))) : ''}`
+                    : `${esc(i18n('sim.revolution.153'))} ${esc(p.name)} ${esc(i18n('sim.revolution.154'))} <b>${esc(simState.president.name || '')}</b>${S.partyState.since ? esc((" " + i18n('sim.revolution.152', { since: (S.partyState.since) }))) : ''}`;
             } else if (b) b.remove();
         }
         return r;
@@ -633,7 +586,7 @@
         const ps = S.partyState && partyById(S.partyState.partyId);
         if (ps && ui.kind === 'communist') ui.kind = 'democratic'; // 당-국가 체제는 민주 혁명으로만 무너뜨린다
         const kind = ui.kind;
-        const cands = parties.filter(canRevolt).filter(p => !(ps && p === ps));
+        const cands = simState.parties.filter(canRevolt).filter(p => !(ps && p === ps));
         if (ui.partyId && !cands.some(p => String(p.id) === String(ui.partyId))) ui.partyId = '';
         if (kind === 'communist' && !ui.partyId) {
             const left = cands.filter(p => /사회|공산|혁명|노동/.test((typeof ideologyName === 'function' ? ideologyName(p.ideologyId) : '') + p.name));
@@ -645,18 +598,18 @@
         const last = S.log.find(x => x.id === ui.lastId);
         const council = isCouncil();
         const blocList = council ? (S.partyState.bloc || []).map(partyById).filter(Boolean) : [];
-        const status = junta ? i18n('sim.revolution.156', { chairName: esc(junta.chairName) }) : ps ? (council ? i18n('sim.revolution.157', { blocList: esc(namesOf(blocList)) }) : i18n('sim.revolution.158', { name: esc(ps.name) })) : emergencyPowers?.martialLaw?.active ? i18n('sim.revolution.159') : i18n('sim.revolution.160');
+        const status = junta ? i18n('sim.revolution.156', { chairName: esc(junta.chairName) }) : ps ? (council ? i18n('sim.revolution.157', { blocList: esc(namesOf(blocList)) }) : i18n('sim.revolution.158', { name: esc(ps.name) })) : simState.emergencyPowers?.martialLaw?.active ? i18n('sim.revolution.159') : i18n('sim.revolution.160');
         const partnerPick = cands.filter(x => x !== p);
         box.innerHTML = `
             <div class="rev-intro">${esc(i18n('sim.revolution.161'))}</div>
             <div class="rev-status">${esc(i18n('sim.revolution.162'))} <b>${status}</b></div>
             ${ps && council ? `<div class="rev-ps">
                 <div class="rev-ps-title">${esc(i18n('sim.revolution.163'))}</div>
-                <div class="rev-dim">${esc(i18n('sim.revolution.48'))} ${esc(namesOf(blocList))} ${esc(i18n('sim.revolution.151'))} ${esc(president.name || '')} ${esc(i18n('sim.revolution.164'))}</div>
+                <div class="rev-dim">${esc(i18n('sim.revolution.48'))} ${esc(namesOf(blocList))} ${esc(i18n('sim.revolution.151'))} ${esc(simState.president.name || '')} ${esc(i18n('sim.revolution.164'))}</div>
                 <div class="rev-dim rev-small">${esc(i18n('sim.revolution.165'))}</div>
             </div>` : ps ? `<div class="rev-ps">
                 <div class="rev-ps-title">${esc(i18n('sim.revolution.166'))}</div>
-                <div class="rev-dim">${esc(ps.name)} ${esc(i18n('sim.revolution.154'))} ${esc(president.name || '')} ${esc(i18n('sim.revolution.167'))}${(S.partyState.allies || []).length ? esc((" " + i18n('sim.revolution.168', { name: S.partyState.allies.map(id => esc(partyById(id)?.name || '?')).join(' · ') }))) : ''}</div>
+                <div class="rev-dim">${esc(ps.name)} ${esc(i18n('sim.revolution.154'))} ${esc(simState.president.name || '')} ${esc(i18n('sim.revolution.167'))}${(S.partyState.allies || []).length ? esc((" " + i18n('sim.revolution.168', { name: S.partyState.allies.map(id => esc(partyById(id)?.name || '?')).join(' · ') }))) : ''}</div>
                 <button type="button" class="rev-btn" data-act="yesno">${esc(i18n('sim.revolution.169'))}</button>
                 <div class="rev-dim rev-small">${esc(i18n('sim.revolution.170'))}</div>
             </div>` : ''}

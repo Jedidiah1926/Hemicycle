@@ -283,7 +283,6 @@ const sideNav = gamePlay && fromOuter('HemiSideNav');
 function pickMenuMode(m) { playOuter.changeSaveView({ menuMode: m }); renderPlayPrefs(); }
 function setPlayScope(s) { playScope = s; renderPlayPrefs(); }
 // 미리보기의 연동은 개발자 모드에서만, 게임 안에서는 그 미리보기 화면일 때만 보인다
-function linkShown(l) { return !l.ver || (HemiDev.isOn() && (playScope === 'base' || (playScope === 'game' ? !!playOuter.document.documentElement.dataset.teaser : !!(playOuter.HemiDev && playOuter.HemiDev.target)))); }
 function renderPlayPrefs() {
     const now = PLAY[playScope], get = now.get, own = id => (now.own(id) ? `<span class="set-badge">${setEsc(i18n(playScope === 'new' ? 'settings.scope.ownNew' : 'settings.scope.own'))}</span><button type="button" class="set-reset" onclick="pickPlay('${id}', null)">${setEsc(i18n('settings.scope.reset'))}</button>` : '');
     pickSeg({ timeModeTurnBtn: get('time') !== 'realtime', timeModeRealtimeBtn: get('time') === 'realtime', voteStyleNew: get('vote') !== 'classic', voteStyleClassic: get('vote') === 'classic', seatFillSeq: get('count') !== 'random', seatFillRandom: get('count') === 'random', playScopeGame: playScope === 'game', playScopeBase: playScope === 'base' });
@@ -292,7 +291,7 @@ function renderPlayPrefs() {
     document.querySelectorAll('[data-base-only]').forEach(r => { r.hidden = playScope !== 'base'; });
     document.querySelectorAll('[data-own]').forEach(e => { e.innerHTML = own(e.dataset.own); });
     const f = document.activeElement && document.activeElement.id;
-    $id('linkPrefList').innerHTML = HemiPlay.LINKS.filter(linkShown).map(l => { const name = setEsc(i18n('settings.link.' + l.id)); return `<div class="set-row"><div class="set-text"><div class="set-name">${name}${l.ver ? `<span class="set-badge">${setEsc(i18n('sim.devmode.teaser', { ver: l.ver }))}</span>` : ''}${own(l.id)}</div><div class="set-desc">${setEsc(i18n(`settings.link.${l.id}Hint`))}</div></div>
+    $id('linkPrefList').innerHTML = HemiPlay.LINKS.map(l => { const name = setEsc(i18n('settings.link.' + l.id)); return `<div class="set-row"><div class="set-text"><div class="set-name">${name}${own(l.id)}</div><div class="set-desc">${setEsc(i18n(`settings.link.${l.id}Hint`))}</div></div>
         <div class="set-ctl"><button type="button" class="set-switch" id="link_${l.id}" role="switch" aria-label="${name}" aria-checked="${get(l.id)}" onclick="pickPlay('${l.id}', ${!get(l.id)})"><i></i></button></div></div>`; }).join('');
     if (f && /^link_/.test(f) && $id(f)) $id(f).focus({ preventScroll: true });
 }
@@ -406,7 +405,6 @@ function renderDevMode(msgKey) {
     $id('devOnBox').hidden = !on;
     $id('devCodeMsg').textContent = i18n(msgKey || (full ? 'settings.etc.devIsOn' : 'settings.etc.devHint'));
     $id('devCodeMsg').classList.toggle('is-error', msgKey === 'settings.etc.devWrong');
-    $id('devTeaserList').innerHTML = on ? HemiDev.teasers.map(t => `<a class="dev-teaser-link" href="${HemiDev.entry(t)}" target="_top"><b>${t.title}</b><span>${t.note}</span></a>`).join('') : '';
     const note = $id('devLockedNote'), locked = new URLSearchParams(location.search).get('locked');
     note.hidden = !locked || HemiDev.canOpen(locked);
     if (locked) note.textContent = i18n('settings.etc.devLocked', { id: String(locked).replace(/[^\w]/g, '') });

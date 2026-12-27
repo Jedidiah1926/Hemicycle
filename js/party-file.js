@@ -30,14 +30,14 @@
 
     const host = () => document.getElementById('partyInfoList'), bar = () => document.getElementById('partyListBar'), foot = () => document.getElementById('partyListFoot');
     // 진짜 무소속 정당(첫 번째) 하나만 숨긴다 — 실수로 무소속 이념을 단 정당은 보여야 고치거나 지울 수 있다
-    const listed = () => { const ind = parties.find(p => p.ideologyId === IND_IDEOLOGY_ID); return parties.filter(p => p !== ind); };
+    const listed = () => { const ind = simState.parties.find(p => p.ideologyId === IND_IDEOLOGY_ID); return simState.parties.filter(p => p !== ind); };
     const gone = p => p.status === 'dissolved';
     const seats = (p, ch) => (p[inKeyFor(ch)] ? p[seatKeyFor(ch)] || 0 : 0);
     const allSeats = p => chamberList().reduce((n, ch) => n + seats(p, ch), 0);
-    const support = (p, ch = chamberList()[0]) => (p.status === 'banned' ? 0 : Math.max(0, Number(elecStore[ch]?.[p.id]?.prob) || 0));
+    const support = (p, ch = chamberList()[0]) => (p.status === 'banned' ? 0 : Math.max(0, Number(simState.elecStore[ch]?.[p.id]?.prob) || 0));
     const pct = v => `${Math.round(v * 10) / 10}%`;
-    const coalitionOf = p => coalitions.find(c => c.members.includes(p.id)) || null;
-    const backerOf = p => coalitions.find(c => c.isRuling && (c.externalSupporters || []).includes(p.id)) || null;
+    const coalitionOf = p => simState.coalitions.find(c => c.members.includes(p.id)) || null;
+    const backerOf = p => simState.coalitions.find(c => c.isRuling && (c.externalSupporters || []).includes(p.id)) || null;
     const extLabel = c => c.externalSupportLabel ?? i18n('sim.auto.23');
 
     function badges(p) {
@@ -78,7 +78,7 @@
         const hit = l => (q ? l.filter(p => `${partyOriginalName(p)} ${(gone(p) && p._abbrBeforeDissolution) || p.abbr || ''}`.toLowerCase().includes(q)) : l);
         const main = hit(g.main), extra = hit(g.extra), old = hit(g.gone);
         box.className = 'pf-list';
-        box.innerHTML = (ui.sort === 'order' ? `<div class="pf-order"><span>${escapeHtmlText(i18n(manualSort ? 'sim.fraud.28' : 'sim.fraud.29'))}</span><button type="button" class="pf-btn" onclick="autoSortParties()">${escapeHtmlText(i18n('sim.fraud.30'))}</button><small>${E('orderHint')}</small></div>` : '')
+        box.innerHTML = (ui.sort === 'order' ? `<div class="pf-order"><span>${escapeHtmlText(i18n(simState.manualSort ? 'sim.fraud.28' : 'sim.fraud.29'))}</span><button type="button" class="pf-btn" onclick="autoSortParties()">${escapeHtmlText(i18n('sim.fraud.30'))}</button><small>${E('orderHint')}</small></div>` : '')
             + (main.length || extra.length || old.length ? '' : `<div class="pf-empty">${E(q ? 'none' : 'empty')}</div>`)
             + (main.length ? `<div class="pf-row pf-head" aria-hidden="true"><span class="pf-name">${E('party')}</span>${chs.map(ch => { const n = chs.length > 1 ? chamberDisplayName(ch) : T('seats'); return `<span class="pf-num" title="${attr(n)}">${escapeHtmlText(n)}</span>`; }).join('')}<span class="pf-num">${E('support')}</span><span class="pf-go"></span></div>` : '')
             + main.map(p => rowHtml(p, drag)).join('') + groupHtml('extra', extra, ui.extra || !!q) + groupHtml('gone', old, ui.gone || !!q);
@@ -86,8 +86,8 @@
         // 끌어서 옮길 때는 화면에 보이는 정당끼리만 자리를 바꾸고, 무소속 · 해산된 정당은 제자리에 둔다
         const order = g.main.slice();
         const commit = () => {
-            const moving = new Set(order), slots = parties.map((p, i) => (moving.has(p) ? i : -1)).filter(i => i >= 0);
-            if (slots.some((at, i) => parties[at] !== order[i])) { slots.forEach((at, i) => { parties[at] = order[i]; }); manualSort = true; }
+            const moving = new Set(order), slots = simState.parties.map((p, i) => (moving.has(p) ? i : -1)).filter(i => i >= 0);
+            if (slots.some((at, i) => simState.parties[at] !== order[i])) { slots.forEach((at, i) => { simState.parties[at] = order[i]; }); simState.manualSort = true; }
             render();
         };
         box.querySelectorAll('.drag-handle').forEach(h => startDragReorder(h, 'partyInfoList', '.drag-card-party', order, commit));
@@ -152,7 +152,7 @@
                     const inn = !!p[inKeyFor(ch)], off = !inn || gone(p) ? 'disabled' : '', free = Math.max(0, chamberTotalSeats(ch) - chamberSeatSum(ch)), nm = escapeHtmlText(chamberDisplayName(ch));
                     return `<span class="pf-label">${nm}<small>${inn ? E('free', { n: free }) : E('notIn')}</small></span>
                         <input type="number" min="0" max="${Math.max(seats(p, ch), chamberTotalSeats(ch) - chamberSeatSum(ch, p.id))}" value="${seats(p, ch)}" aria-label="${nm} ${E('seats')}" onchange="setPartySeats(${idx},'${ch}',this.value)" ${off}>
-                        <input type="number" min="0" max="100" step="0.1" value="${Number(elecStore[ch]?.[p.id]?.prob) || 0}" aria-label="${nm} ${E('support')}" onchange="elecSetProb('${ch}',${arg(String(p.id))},parseFloat(this.value)||0);HemiPartyFile.supportChanged()" ${p.status === 'banned' ? 'disabled' : off}>`;
+                        <input type="number" min="0" max="100" step="0.1" value="${Number(simState.elecStore[ch]?.[p.id]?.prob) || 0}" aria-label="${nm} ${E('support')}" onchange="elecSetProb('${ch}',${arg(String(p.id))},parseFloat(this.value)||0);HemiPartyFile.supportChanged()" ${p.status === 'banned' ? 'disabled' : off}>`;
                 }).join('')}</div>`;
             },
         },
@@ -162,7 +162,7 @@
             body(p) {
                 const c = coalitionOf(p), b = backerOf(p), now = c ? 'm:' + c.id : b ? 'e:' + b.id : p.isRuling ? 'solo' : '';
                 const o = (v, l) => `<option value="${attr(v)}" ${v === now ? 'selected' : ''}>${escapeHtmlText(l)}</option>`;
-                return `<select data-party-coalition aria-label="${E('coal')}" onchange="setPartyCoalition(${arg(p.id)},this.value)" ${gone(p) ? 'disabled' : ''}>${o('', T('coalNone'))}${o('solo', T('coalSolo'))}${coalitions.map(x => o('m:' + x.id, T(x.isRuling ? 'coalRuling' : 'coalJoin', { name: x.name }))).join('')}${coalitions.filter(x => x.isRuling).map(x => o('e:' + x.id, `${x.name} · ${extLabel(x)}`)).join('')}</select>
+                return `<select data-party-coalition aria-label="${E('coal')}" onchange="setPartyCoalition(${arg(p.id)},this.value)" ${gone(p) ? 'disabled' : ''}>${o('', T('coalNone'))}${o('solo', T('coalSolo'))}${simState.coalitions.map(x => o('m:' + x.id, T(x.isRuling ? 'coalRuling' : 'coalJoin', { name: x.name }))).join('')}${simState.coalitions.filter(x => x.isRuling).map(x => o('e:' + x.id, `${x.name} · ${extLabel(x)}`)).join('')}</select>
                     <div class="pf-acts">${small(E('coalOpen'), "switchSubTab('setup','coalition')")}</div>`;
             },
         },
@@ -211,7 +211,7 @@
     }
     const neighbors = p => { const g = groups(); return gone(p) ? g.gone : [...g.main, ...g.extra]; };
     function renderFile(box, p) {
-        const idx = parties.indexOf(p), near = neighbors(p), at = near.indexOf(p), nm = partyOriginalName(p);
+        const idx = simState.parties.indexOf(p), near = neighbors(p), at = near.indexOf(p), nm = partyOriginalName(p);
         box.className = 'pf-file'; box.dataset.partyId = p.id;
         box.innerHTML = `<div class="pf-file-head"><button type="button" class="pf-back" data-pf-home>‹ ${E('back')}</button><i class="pf-dot big" style="background:${attr(p.color)}"></i><b class="pf-title" title="${attr(nm)}">${escapeHtmlText(nm)}</b>${badges(p)}${gone(p) ? partyStatusBadge(p) : ''}
             <span class="pf-nav"><button type="button" data-pf-step="-1" aria-label="${E('prev')}" title="${E('prev')}" ${at > 0 ? '' : 'disabled'}>‹</button><span>${at + 1} / ${near.length}</span><button type="button" data-pf-step="1" aria-label="${E('next')}" title="${E('next')}" ${at < near.length - 1 ? '' : 'disabled'}>›</button></span></div>`
@@ -246,7 +246,7 @@
         document.querySelectorAll('#partyUiPick button').forEach(b => { const on = (b.dataset.partyUi === 'cards') === c; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
         if (bar()) { bar().hidden = c || !!p; bar().querySelector('#partySort').value = ui.sort; }
         if (foot()) foot().hidden = c ? view !== 'info' : !!p;
-        if (!lazyListShown('contentParty')) { lazyListDirty.add('partyInfoList'); return; } // 안 보이는 동안은 적어만 두고 열 때 그린다
+        if (!lazyListShown('contentParty')) { viewState.lazyListDirty.add('partyInfoList'); return; } // 안 보이는 동안은 적어만 두고 열 때 그린다
         delete box.dataset.partyId;
         if (cards()) { HemiPartyCards.draw(box, view); box.dataset.partyId = 'cards-' + view; return; }
         if (p) renderFile(box, p); else renderList(box);
@@ -255,11 +255,11 @@
     // 기존 카드 — 정보 · 당수 · 로고 중 하나. 튜토리얼은 늘 카드로 진행한다
     let view = 'info';
     const tutoring = () => !!(window.HemiTutorial && window.HemiTutorial.active);
-    const cards = () => partyUi !== 'file' || tutoring();
+    const cards = () => viewState.partyUi !== 'file' || tutoring();
     const VIEWS = { info: 'sim.contentParty.1', leader: 'sim.contentParty.2', logo: 'sim.contentParty.3' };
     const goView = v => { view = VIEWS[v] ? v : 'info'; render(); };
     // 사이드바에서 고르면 곧이어 탭을 여는 쪽(refreshUI)이 그린다 — 여기서는 적어만 두어 두 번 그리지 않는다. 그리지 않았으면 잠시 뒤에
-    const pickView = v => { view = VIEWS[v] ? v : 'info'; lazyListDirty.add('partyInfoList'); setTimeout(flushLazyLists, 0); };
+    const pickView = v => { view = VIEWS[v] ? v : 'info'; viewState.lazyListDirty.add('partyInfoList'); setTimeout(flushLazyLists, 0); };
     (window.HemiSideViews = window.HemiSideViews || {}).subTabParty = { list: () => (cards() ? Object.entries(VIEWS).map(([id, k]) => ({ id, label: i18n(k) })) : []), now: () => view, go: pickView };
     function openCard(id, sec) {
         const p = id == null ? null : listed().find(x => same(x.id, id));

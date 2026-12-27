@@ -32,7 +32,7 @@
             { key: 'world', icon: '🌐', label: i18n('sim.mainContentHelp.7'), ver: '1.6.5', after: 'economy', items: [['subTabWorldmap', i18n('sim.sidenav.1')], ['subTabRanking', i18n('sim.history.197')], ['subTabBlocs', i18n('sim.history.191')], ['subTabEconblocs', i18n('sim.sidenav.2')]] },
         ],
         items: [
-            // 1.7.9 미리보기 — 개발자 모드에서 그 버전 화면을 열면 실제 탭이 나온다
+            // 1.7.9 — 개발자 모드에서 그 버전 화면을 열면 실제 탭이 나온다
             { main: 'nation', id: 'subTabAnnals', label: i18n('sim.sidenav.pv.annals'), ver: '1.7.9', after: 'subTabPoliticians' },
             { main: 'nation', id: 'subTabLinks', label: i18n('sim.sidenav.pv.links'), ver: '1.7.9', after: 'subTabAnnals' },
             { main: 'election', id: 'elecSubTabIssues', label: i18n('sim.sidenav.pv.issues'), ver: '1.7.9', after: 'elecSubTabOverview' },
@@ -78,24 +78,7 @@
         + '<path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
     // 잠긴 기능을 누르면 — 개발자 모드면 그 기능이 있는 Teaser 화면으로 갈지 묻고, 아니면 언제 열리는지 알려 준다
     function lockedInfo(label, ver, tabId) {
-        const page = ver === '1.7.9' ? '79' : ''; // 미리보기 화면이 있는 버전 → 번호 (teaser79)
         const msg = i18n('sim.sidenav.7', { label, ver });
-        const dev = window.HemiDev && page && (window.HemiDev.canOpen ? window.HemiDev.canOpen(page) : window.HemiDev.isOn());
-        if (dev) {
-            // 지금 세이브의 복사본을 들고 가서 누른 탭을 바로 연다 (본편 세이브는 떠나기 전에 저장)
-            const go = () => {
-                let text = '', name = '';
-                try { text = currentStateJSON(); name = (loadSaveMetas().find(s => s.id === activeSlotId) || {}).name || ''; } catch (e) { text = ''; }
-                confirmSaveBeforeLeaving(i18n('sim.panels.2'), () => {
-                    if (!text) { location.href = `teaser${page}.html`; return; }
-                    window.HemiDev.openCopy(`teaser${page}.html`, name, text, tabId).catch(() => { location.href = `teaser${page}.html`; });
-                });
-            };
-            const q = i18n('sim.sidenav.8', { msg, ver });
-            if (window.HemiUI && window.HemiUI.confirm) window.HemiUI.confirm(q).then(ok => { if (ok) go(); });
-            else if (confirm(q)) go();
-            return;
-        }
         if (window.HemiUI && window.HemiUI.alert) window.HemiUI.alert(msg); else alert(msg);
     }
     function lockedItem(label, ver, id) {
@@ -222,7 +205,7 @@
     let refresh = () => {};
     // 보는 화면이나 숫자가 바뀌었을 때만 다시 맞춘다 (화면을 그릴 때마다 불러도 가볍게)
     let seen = '';
-    window.HemiSideNav = { mode: () => menuMode, sync() { refresh(); }, refresh() { let sig = ''; try { sig = JSON.stringify(Object.values(VIEWS).map(v => [v.now(), v.list()])); } catch (e) { sig = ''; } if (sig === seen) return; seen = sig; refresh(); } };
+    window.HemiSideNav = { mode: () => viewState.menuMode, sync() { refresh(); }, refresh() { let sig = ''; try { sig = JSON.stringify(Object.values(VIEWS).map(v => [v.now(), v.list()])); } catch (e) { sig = ''; } if (sig === seen) return; seen = sig; refresh(); } };
     function closedGroups() {
         try { return new Set(JSON.parse(safeGet(CLOSED_GROUPS_KEY) || '[]')); } catch (e) { return new Set(); }
     }
@@ -372,7 +355,7 @@
         more.type = 'button'; more.className = 'mn-more';
         groupsEl.appendChild(more);
         const setMode = m => { changeSaveView({ menuMode: m }); sync(); };
-        const mode = () => menuMode;
+        const mode = () => viewState.menuMode;
         more.addEventListener('click', () => { setMode('full'); (nav.querySelector('.mn-item.active') || nav.querySelector('#mnSearchInput')).focus(); });
         document.addEventListener('hemi-tutorial', () => scheduleSync());
 

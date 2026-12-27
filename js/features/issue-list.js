@@ -1,7 +1,7 @@
-// ===== 이슈 목록 (1.7.9 미리보기) — 규칙만 적는다. 글은 lang/preview.js의 pv.iss.* =====
+// ===== 이슈 목록 (1.7.9) — 규칙만 적는다. 글은 lang/kr.js · lang/en.js의 pv.iss.* =====
 //   w     지금 형편에서 일어나기 쉬운 정도 (0이면 일어나지 않는다). c = { e: 경제 지표 | null, y: 연도, appr, tension: 거리의 긴장, area: 지역이 있는지, post: 장관이 있는지, party: 여당이 있는지 }
 //   opts  [이름, 경제 방향, 사회 방향, 민심, 효과, 통할 가능성, 덧붙임]
-//         방향은 js/preview/reaction.js와 같다 (경제 -1 나눔 ~ 1 시장, 사회 -1 자유 ~ 1 질서). 효과 = 경제 지표 + tension(거리의 긴장) + rate(기준금리)
+//         방향은 js/features/reaction.js와 같다 (경제 -1 나눔 ~ 1 시장, 사회 -1 자유 ~ 1 질서). 효과 = 경제 지표 + tension(거리의 긴장) + rate(기준금리)
 //         덧붙임 bill: 법안을 내고 의회가 정한다 · protest: 통하지 않으면 시위가 난다 · fire: 그 장관이 물러난다 · unity: 여당 결속도
 //   need  이 이슈의 글에 들어갈 것 — area(지역) · post(장관) · party(여당)
 (function () {

@@ -64,7 +64,7 @@
     const regionName = k => W.state?.preset?.district?.names?.house?.[k] || k;
     const selfId = () => String((window.HemiHistory?.ranking?.rows || []).find(r => r.self)?.id ?? '');
     const norm = s => String(s || '').toLowerCase().replace(/[\s·._-]+/g, '');
-    const distName = k => (typeof districtNames !== 'undefined' && districtNames?.house?.[k]) || k;
+    const distName = k => (typeof simState.districtNames !== 'undefined' && simState.districtNames?.house?.[k]) || k;
     // 구역 → { key, zone, own, dist(이어진 지역구), pop, gdp, ind, infra, est } — 자료가 없으면 gdp가 null
     function build() {
         const S = W.state, regions = W.economic.regions, me = selfId(), out = { rows: [], by: new Map(), zone: new Map() };

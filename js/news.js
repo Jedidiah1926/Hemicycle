@@ -105,23 +105,23 @@
     const todayStr = () => { const t = today(); return t ? strOf(t.key) : ''; };
 
     const IND = () => (typeof IND_IDEOLOGY_ID !== 'undefined' ? IND_IDEOLOGY_ID : 9999);
-    const allParties = () => (typeof parties !== 'undefined' ? parties : []);
+    const allParties = () => (typeof simState.parties !== 'undefined' ? simState.parties : []);
     const realParties = () => allParties().filter(p => p.ideologyId !== IND() && p.status !== 'dissolved');
     const partyById = id => allParties().find(p => String(p.id) === String(id)) || null;
     const chambers = () => { try { return chamberList(); } catch (e) { return ['house']; } };
     const chName = ch => { try { return chamberDisplayName(ch); } catch (e) { return ch; } };
-    const isGov = p => !!p && (p.isRuling || (typeof coalitions !== 'undefined' ? coalitions : []).some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id) || String(id).startsWith(p.id + '__'))));
-    const probOf = (p, ch = 'house') => Number(elecStore?.[ch]?.[p.id]?.prob) || 0;
+    const isGov = p => !!p && (p.isRuling || (typeof simState.coalitions !== 'undefined' ? simState.coalitions : []).some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id) || String(id).startsWith(p.id + '__'))));
+    const probOf = (p, ch = 'house') => Number(simState.elecStore?.[ch]?.[p.id]?.prob) || 0;
     const role = k => { try { return effRoleLabel(k); } catch (e) { return { president: i18n('sim.mainContentCabinet.2'), pm: i18n('sim.mainContentCabinet.3'), chair: i18n('sim.contentSystem.13') }[k] || k; } };
 
     // 지금 정부 형태에서 국정 지지율을 매기는 자리 — [{ key, label, name }]
     function targets() {
-        const gt = typeof govType !== 'undefined' ? govType : 'parliamentary';
+        const gt = typeof simState.govType !== 'undefined' ? simState.govType : 'parliamentary';
         const out = [];
-        if (gt === 'collective') out.push({ key: 'chair', label: role('chair'), name: (typeof collectiveChair !== 'undefined' && collectiveChair?.name) || '' });
+        if (gt === 'collective') out.push({ key: 'chair', label: role('chair'), name: (typeof simState.collectiveChair !== 'undefined' && simState.collectiveChair?.name) || '' });
         else {
-            out.push({ key: 'president', label: role('president'), name: (typeof president !== 'undefined' && president?.name) || '' });
-            out.push({ key: 'pm', label: role('pm'), name: (typeof pm !== 'undefined' && pm?.name) || '' });
+            out.push({ key: 'president', label: role('president'), name: (typeof simState.president !== 'undefined' && simState.president?.name) || '' });
+            out.push({ key: 'pm', label: role('pm'), name: (typeof simState.pm !== 'undefined' && simState.pm?.name) || '' });
         }
         out.push({ key: 'cabinet', label: i18n('sim.contentSystem.9'), name: '' });
         return out;
@@ -146,21 +146,21 @@
     // ---------------------------------------------------------------
     // 효과 (발행 · 취소)
     // ---------------------------------------------------------------
-    const svgOn = () => typeof districtMapMode === 'undefined' || districtMapMode === 'svg';
+    const svgOn = () => typeof simState.districtMapMode === 'undefined' || simState.districtMapMode === 'svg';
     function districtList(ch) {
         let keys = [];
         try { const map = districtSvgMapFor(ch); if (map && Array.isArray(map.shapes)) keys = map.shapes.map(s => s.key); } catch (e) { /* 지도 없음 */ }
-        const names = (typeof districtNames !== 'undefined' && districtNames[ch]) || {};
+        const names = (typeof simState.districtNames !== 'undefined' && simState.districtNames[ch]) || {};
         return keys.map(k => ({ key: k, name: names[k] || k }));
     }
-    const regionList = ch => ((typeof regions !== 'undefined' && regions[ch]) || []).map(r => ({ key: r.id, name: r.name }));
+    const regionList = ch => ((typeof simState.regions !== 'undefined' && simState.regions[ch]) || []).map(r => ({ key: r.id, name: r.name }));
     function scopeKeys(scope) {
         if (!scope || scope.kind === 'national') return null;
         const ch = scope.ch || 'house';
         const sel = new Set((scope.keys || []).map(String));
         if (scope.kind === 'district') return districtList(ch).map(d => d.key).filter(k => sel.has(String(k)));
         if (scope.kind === 'region') {
-            const rm = (typeof districtRegionMap !== 'undefined' && districtRegionMap[ch]) || {};
+            const rm = (typeof simState.districtRegionMap !== 'undefined' && simState.districtRegionMap[ch]) || {};
             return districtList(ch).map(d => d.key).filter(k => sel.has(String(rm[k])));
         }
         return null;
@@ -177,12 +177,12 @@
         const p = partyById(ef.partyId);
         if (!p) return;
         const keys = scopeKeys(scope);
-        const changes = opinion.partyEffect(elecStore,districtSvgTendency,p.id,delta,chambers(),scope?.ch || 'house',keys);
+        const changes = opinion.partyEffect(simState.elecStore,simState.districtSvgTendency,p.id,delta,chambers(),scope?.ch || 'house',keys);
         for(const change of changes) log.push(change);
     }
     function revert(l) {
         if(l.k==='appr') shift(l.w,-l.d,-(l.m??l.d));
-        else opinion.revert(elecStore,districtSvgTendency,l);
+        else opinion.revert(simState.elecStore,simState.districtSvgTendency,l);
     }
     const media = () => window.HemiMedia || null;
     // force: 이미 발행됐던 기사를 고쳐 다시 넣을 때 · 검열 예외 — 언론사 상태 · 검열을 보지 않는다
@@ -238,7 +238,7 @@
             const tot = gov.reduce((s, p) => s + probOf(p), 0);
             gov.forEach(p => {
                 const share = tot > 0 ? probOf(p) / tot : 1 / gov.length;
-                chambers().forEach(ch => { const cur = elecStore?.[ch]?.[p.id]; if (cur) cur.prob = r1(clamp((Number(cur.prob) || 0) + dc * k * share)); });
+                chambers().forEach(ch => { const cur = simState.elecStore?.[ch]?.[p.id]; if (cur) cur.prob = r1(clamp((Number(cur.prob) || 0) + dc * k * share)); });
             });
         }
     }
@@ -413,7 +413,7 @@
         const chs = chambers();
         const plist = realParties();
         const people = (window.HemiPeople && Array.isArray(window.HemiPeople.people) ? window.HemiPeople.people : []);
-        const billList = (typeof bills !== 'undefined' ? bills : []);
+        const billList = (typeof simState.bills !== 'undefined' ? simState.bills : []);
         const outlets = [...new Set([...(media() ? media().names() : []), ...N.articles.map(x => x.outlet).filter(Boolean)])];
         const reporters = [...new Set(N.articles.map(x => x.reporter).filter(Boolean))];
         const tg = targets();
@@ -783,7 +783,7 @@
     function storyHtml() {
         const a = articleById(page().id);
         const people = (window.HemiPeople && Array.isArray(window.HemiPeople.people) ? window.HemiPeople.people : []);
-        const billList = (typeof bills !== 'undefined' ? bills : []);
+        const billList = (typeof simState.bills !== 'undefined' ? simState.bills : []);
         const links = [
             ...a.links.parties.map(id => partyById(id)).filter(Boolean).map(p => `<span class="nw-tag" style="border-color:${esc(p.color)}">${esc(p.name)}</span>`),
             ...(a.links.gov ? [`<span class="nw-tag">${esc(i18n('sim.coup.28'))}</span>`] : []),

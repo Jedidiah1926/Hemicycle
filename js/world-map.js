@@ -191,9 +191,7 @@
     function applyZones(changes,source='script'){
         if(!S||!Array.isArray(changes))return 0;
         const known=new Set(S.preset.district.svgMap.shapes.map(sh=>sh.key));
-        if(changes.some(c=>!c||!known.has(c.key)||typeof c.to!=='string'||(c.to&&!zoneById(c.to))))return 0;
-        const keys=[];
-        for(const c of changes){if(zoneOf(c.key)===c.to)continue;if(c.to)E.regions[c.key]=c.to;else delete E.regions[c.key];keys.push(c.key);}
+        const keys=HemiElection.territory.transfer(E.regions,known,changes, zoneById);
         if(!keys.length)return 0;
         if(stroke&&layer==='zones'){const id=stroke.id;stroke=null;if(svg.hasPointerCapture(id))svg.releasePointerCapture(id);}
         zPast=[];zFuture=[];if(layer==='zones')keys.forEach(styleRegion);updateControls();save();notify(source,keys,'zones');
@@ -204,9 +202,7 @@
     function applyOwners(changes,source='script'){
         if(!S||!Array.isArray(changes))return 0;
         const known=new Set(S.preset.district.svgMap.shapes.map(sh=>sh.key));
-        if(changes.some(c=>!c||!known.has(c.key)||typeof c.to!=='string'))return 0;
-        const keys=[];
-        for(const c of changes){if(ownerOf(c.key)===c.to)continue;if(c.to)S.owners[c.key]=c.to;else delete S.owners[c.key];keys.push(c.key);}
+        const keys=HemiElection.territory.transfer(S.owners,known,changes);
         if(!keys.length)return 0;
         if(stroke&&layer==='owners'){const id=stroke.id;stroke=null;if(svg.hasPointerCapture(id))svg.releasePointerCapture(id);}
         past=[];future=[];keys.forEach(styleRegion);updateControls();save();notify(source,keys);
@@ -223,7 +219,7 @@
         const previous=selected;selected=key;styleRegion(previous);
         if(lockedNow()){styleRegion(key);return;} // 잠긴 시나리오에서는 어떤 도구든 구역 확인만 (버튼 · 드래그 · 키보드 모두 이 자리를 지난다)
         if(layer==='zones'){if(tool!=='inspect'&&S&&(tool==='erase'||zoneById(zone))){if(tool==='erase')delete E.regions[key];else E.regions[key]=zone;}}
-        else if(tool!=='inspect'&&S&&(tool==='erase'||countryOf(country))){if(tool==='erase')delete S.owners[key];else S.owners[key]=country;}
+        else if(tool!=='inspect'&&S&&(tool==='erase'||countryOf(country))){HemiElection.territory.transfer(S.owners,new Set([key]),[{key,to:tool==='erase'?'':country}]);}
         styleRegion(key);
     }
     svg.addEventListener('pointerdown',e=>{

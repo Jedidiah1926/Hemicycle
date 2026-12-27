@@ -1,4 +1,4 @@
-// ===== 행동 연동 (1.7.9 미리보기) — 행동마다 정당 지지율이 반응한다 =====
+// ===== 행동 연동 (1.7.9) — 행동마다 정당 지지율이 반응한다 =====
 // 행동 = { dir: [경제, 사회], pop, size, … }
 //   dir  정책의 방향. 경제 -1(나눔 · 국가) ~ 1(시장), 사회 -1(자유 · 개방) ~ 1(질서 · 전통)
 //   pop  성향과 상관없이 국민이 반기는 정도 -1 ~ 1
@@ -6,7 +6,7 @@
 // 한 쪽(정부 · 정당)이 얻으면 그만큼 다른 당이 잃는다. 떠난 표는 그 행동에 반대하는 당으로, 새로 온 표는 생각이 가까운 당에서.
 //
 // 하루의 시작(base)과 지금을 견줘 바뀐 것만 본다. 같은 날 세율을 열 번 고쳐도 한 번이고, 되돌리면 반응도 되돌아간다.
-// 켜고 끄기는 기기 설정(설정 › 진행 · 연출 › 연동, js/play-prefs.js의 action) — 기본은 켜짐. 화면과 세이브 칸은 js/preview/issues.js가 맡는다.
+// 켜고 끄기는 기기 설정(설정 › 진행 · 연출 › 연동, js/play-prefs.js의 action) — 기본은 켜짐. 화면과 세이브 칸은 js/features/issues.js가 맡는다.
 /* global i18n, bills, ideologies, findIdeology, president, pm, collectiveChair, cabinetMembers, emergencyPowers, govType, getBillOverallStatus, dotCache, voteState, activeBillId, parties */
 (function () {
     'use strict';
@@ -27,7 +27,7 @@
     function guess(p) {
         const f = (() => { try { return findIdeology(p.ideologyId); } catch (e) { return null; } })(), names = f ? [f.name, f.parentName] : [];
         for (const n of names) { const hit = n && LEAN.find(([re]) => re.test(n)); if (hit) return { x: hit[1], y: hit[2] }; }
-        const l = arr(ideologies).filter(i => i.id !== 9999), at = l.findIndex(i => same(i.id, f && f.parentId != null ? f.parentId : p.ideologyId)), t = at < 0 || l.length < 2 ? .5 : at / (l.length - 1); return { x: Math.round(-80 + t * 160), y: Math.round(-20 + t * 80) };
+        const l = arr(simState.ideologies).filter(i => i.id !== 9999), at = l.findIndex(i => same(i.id, f && f.parentId != null ? f.parentId : p.ideologyId)), t = at < 0 || l.length < 2 ? .5 : at / (l.length - 1); return { x: Math.round(-80 + t * 160), y: Math.round(-20 + t * 80) };
     }
     const lean = p => (D && D.lean[p.id]) || guess(p), fit = (p, dir) => { const v = lean(p); return clamp((dir[0] * v.x + dir[1] * v.y) / 100, -1, 1); }, near = (a, b) => { const u = lean(a), v = lean(b); return 1 - Math.min(1, Math.hypot(u.x - v.x, u.y - v.y) / 200); };
 
@@ -82,8 +82,8 @@
     const map = (l, k, v) => Object.fromEntries(l.map(x => [k(x), v(x)]));
     function look() {
         const E = eco(), m = media(), cv = mod('civil');
-        return { bill: map(arr(bills), b => b.id, b => ({ passed: 'y', failed: 'n', vetoed: 'v' }[st(b)] || '')), eco: E ? { rate: E.settings.indep ? null : E.nat.rate, print: E.nat.print, sys: E.sys, indep: !!E.settings.indep, spend: { ...E.spend }, tax: { ...E.taxes }, temp: arr(E.temps).filter(t => ['qe', 'qt', 'taxcut', 'taxhike'].includes(t.type)).length } : null,
-            cab: map(arr(cabinetMembers), c => c.id, c => [c.position || '', name(c)]), gov: P.rulers().map(p => String(p.id)).sort(), type: govType, emer: Object.keys(emergencyPowers).filter(k => emergencyPowers[k].active), party: map(P.realParties(), p => p.id, p => [p.status || '', p.leaderName || '']),
+        return { bill: map(arr(simState.bills), b => b.id, b => ({ passed: 'y', failed: 'n', vetoed: 'v' }[st(b)] || '')), eco: E ? { rate: E.settings.indep ? null : E.nat.rate, print: E.nat.print, sys: E.sys, indep: !!E.settings.indep, spend: { ...E.spend }, tax: { ...E.taxes }, temp: arr(E.temps).filter(t => ['qe', 'qt', 'taxcut', 'taxhike'].includes(t.type)).length } : null,
+            cab: map(arr(simState.cabinetMembers), c => c.id, c => [c.position || '', name(c)]), gov: P.rulers().map(p => String(p.id)).sort(), type: simState.govType, emer: Object.keys(simState.emergencyPowers).filter(k => simState.emergencyPowers[k].active), party: map(P.realParties(), p => p.id, p => [p.status || '', p.leaderName || '']),
             press: m ? { censor: !!m.press.censor.on, free: num(m.press.freedom, 70), shut: arr(m.outlets).filter(o => o.status === 'shut').length } : null, civil: cv ? { stance: map(cv.api.active(), p => p.id, p => p.stance), law: { ...cv.D.law } } : null, hist: map(Object.keys(hist()), k => k, k => (arr(hist()[k].history).slice(-1)[0] || {}).id || ''), lost: P.keysOf().length };
     }
 
@@ -102,7 +102,7 @@
     function diff(a, b) {
         const out = [], add = (k, sig, act, t, v) => out.push({ k, sig: String(sig), a: act, t, v: v || {} }), gov = (dir, pop, size, x) => ({ by: 'gov', dir, pop, size, ...x });
         // 법안 — 정부의 성패, 그리고 표결에서 어느 쪽에 섰는지
-        arr(bills).forEach(x => {
+        arr(simState.bills).forEach(x => {
             const s = b.bill[x.id], was = a.bill[x.id] || ''; if (!s || was) return; const t = lawOf(x), votes = D.votes[x.id], g = P.rulers(), side = votes && g.length ? sum(g.map(p => num(votes[p.id]) * Math.max(1, P.seatsOf(p, 'house')))) / sum(g.map(p => Math.max(1, P.seatsOf(p, 'house')))) : 0, mine = x.pv && x.pv.mod === 'issues', v = { t: x.title };
             const pass = s === 'y', put = { dir: pass ? t.dir : flip(t.dir), pop: pass ? t.pop : -t.pop };
             if (votes && Object.values(votes).some(Boolean)) add('vote:' + x.id, s, { votes: pass ? votes : map(Object.keys(votes), k => k, k => -votes[k]), ...put, size: x.isNoConfidence ? .9 : .7 }, pass ? 'votedY' : 'votedN', v);
@@ -163,7 +163,7 @@
     }
     // 곧바로 일어나고 되돌릴 수 없는 일 (이슈 대처 · 재판 · 탄핵 …)
     function once(k, a, t, v, more) { if (!D) return null; scan(); const x = record(k, a, t, v, { once: 1, ...(more || {}) }); if (x) { D.open.unshift(x); tell([x]); } return x; }
-    function close() { D.feed = [...D.open.map(({ sig, ...x }) => x), ...D.feed].slice(0, 160); D.open = []; D.none = {}; D.quit = []; D.base = look(); const ids = new Set(arr(bills).map(b => String(b.id))); Object.keys(D.votes).forEach(k => { if (!ids.has(k)) delete D.votes[k]; }); }
+    function close() { D.feed = [...D.open.map(({ sig, ...x }) => x), ...D.feed].slice(0, 160); D.open = []; D.none = {}; D.quit = []; D.base = look(); const ids = new Set(arr(simState.bills).map(b => String(b.id))); Object.keys(D.votes).forEach(k => { if (!ids.has(k)) delete D.votes[k]; }); }
     const rebase = () => { if (!D || !D.base) return; const seen = new Set(D.open.filter(o => !o.once).map(o => o.k)); D.open.forEach(o => { if (seen.has(o.k)) { o.once = 1; delete o.sig; } }); D.base = look(); D.none = {}; };
     // 이 일이 하는 변화는 행동으로 치지 않는다 (이슈의 효과 · 시나리오의 효과)
     function quietly(f) { scan(); busy = true; try { return f(); } finally { busy = false; rebase(); } }
@@ -182,7 +182,7 @@
         P.wrap('noteStateTouched', function (o, a) { const r = o.apply(this, a); if (!busy) soon(); return r; }); P.wrap('refreshUI', function (o, a) { const r = o.apply(this, a); if (!busy) soon(); return r; });
         // 표결 — 정당마다 찬성 쪽(+1)인지 반대 쪽(-1)인지. 두 원을 거치면 평균
         P.wrap('finalizeChamberVote', function (o, a) {
-            const b = activeBillId ? P.billOf(activeBillId) : null, n = b ? arr(b.voteHistory).length : 0, c = {}; if (b && D) arr(dotCache[a[0]]).forEach((d, i) => { const v = (voteState[a[0]] || {})[i]; if (d && d.partyId != null && (v === 'yea' || v === 'nay' || v === 'abs')) { const x = c[d.partyId] || (c[d.partyId] = [0, 0]); x[0] += v === 'yea' ? 1 : v === 'nay' ? -1 : 0; x[1]++; } });
+            const b = simState.activeBillId ? P.billOf(simState.activeBillId) : null, n = b ? arr(b.voteHistory).length : 0, c = {}; if (b && D) arr(localState.dotCache[a[0]]).forEach((d, i) => { const v = (simState.voteState[a[0]] || {})[i]; if (d && d.partyId != null && (v === 'yea' || v === 'nay' || v === 'abs')) { const x = c[d.partyId] || (c[d.partyId] = [0, 0]); x[0] += v === 'yea' ? 1 : v === 'nay' ? -1 : 0; x[1]++; } });
             const r = o.apply(this, a); if (b && D && arr(b.voteHistory).length > n) { const s = D.votes[b.id] || (D.votes[b.id] = {}); Object.keys(c).forEach(id => { const v = c[id][0] / c[id][1]; s[id] = r2(s[id] == null ? v : (s[id] + v) / 2); }); soon(); } return r;
         });
         window.addEventListener('hemi-economy-ready', () => { if (D && D.base && !D.base.eco) D.base.eco = look().eco; });

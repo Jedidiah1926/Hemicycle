@@ -1,5 +1,5 @@
-// ===== 실시간 테스트 — 게임 쪽 (1.7.9 미리보기) =====
-// 새 메이커(studio.html)가 teaser79.html?live=1을 화면 안에 띄우고 편지(postMessage)로 부린다. 앱(file://)에서는 화면끼리 직접 만질 수 없어 편지만 쓴다.
+// ===== 실시간 테스트 — 게임 쪽 (1.7.9) =====
+// 새 메이커(studio.html)가 main.html?live=1을 화면 안에 띄우고 편지(postMessage)로 부린다. 앱(file://)에서는 화면끼리 직접 만질 수 없어 편지만 쓴다.
 //   - 이 화면에서는 아무것도 저장하지 않는다 (저장 없이 연 상태 unsavedPlay)
 //   - 고친 내용은 update()로 진행을 그대로 둔 채 바꿔 끼운다. "처음부터"는 시작 상태를 기억해 두었다가 되돌린다
 //   - 자동 시험(trial)은 아무 선택이나 하며 여러 번 끝까지 돌려 보고, 한 번도 일어나지 않은 사건을 알려 준다
@@ -12,7 +12,7 @@
     let base = null, kind = '', data = null, startId = null, conds = {}, sent = '', auto = false, busy = false, log = [], seen = null, stop = false;
     const modId = () => (kind === 'campaign' ? 'campaign.' : 'challenge.') + safe(data && data.id);
 
-    window.createNamedSlotFromCurrentState = function () { unsavedPlay = true; activeSlotId = null; setNoOpenTab(false); renderSaveTabUI(); setTimeout(() => up({ push: 'hello' }), 30); }; // eslint-disable-line no-global-assign, no-undef
+    window.createNamedSlotFromCurrentState = function () { localState.unsavedPlay = true; localState.activeSlotId = null; setNoOpenTab(false); renderSaveTabUI(); setTimeout(() => up({ push: 'hello' }), 30); }; // eslint-disable-line no-global-assign, no-undef
     window.addEventListener('pagehide', () => up({ push: 'bye' }));
 
     // ---- 창 — 사건 · 소개 · 결과 · 알림 ----
@@ -33,7 +33,7 @@
         (kind === 'campaign' ? HemiCampaign : HemiChallenge).update(data);
         // 시작 값을 고쳤는데 아직 그 값 그대로면 지금 값도 함께 바꾼다. 지운 값은 치운다
         const v = SM.vars(modId()), a0 = (old && old.variables) || {}, a1 = data.variables || {}; Object.keys(a1).forEach(k => { if (k in a0 && v[k] === a0[k]) v[k] = Number(a1[k]) || 0; }); Object.keys(a0).forEach(k => { if (!(k in a1)) delete v[k]; });
-        try { if (typeof currentMainTab !== 'undefined' && currentMainTab === 'campaign') switchSubTab('campaign', currentSubTab.campaign); } catch (e) { /* 화면이 없으면 그만 */ } seen = mark(); push(true); // 고쳐서 달라진 것은 기록하지 않는다
+        try { if (typeof viewState.currentMainTab !== 'undefined' && viewState.currentMainTab === 'campaign') switchSubTab('campaign', viewState.currentSubTab.campaign); } catch (e) { /* 화면이 없으면 그만 */ } seen = mark(); push(true); // 고쳐서 달라진 것은 기록하지 않는다
     }
 
     // ---- 지금 상태 ----

@@ -1,8 +1,8 @@
-// ===== 새 메이커 (1.7.9 미리보기 · studio.html) =====
+// ===== 새 메이커 (1.7.9 · studio.html) =====
 // 시나리오(.hemicmp)와 챌린지(.hemichl)를 한 화면에서 만든다. 저장소 · 파일 형식은 지금 메이커와 같아서 어느 쪽에서 열어도 된다.
 //   - 왼쪽 차례(#stNav)에서 고르고 가운데(#stMain)에서 고친다. 간단 모드는 꼭 필요한 것만, 전체 모드는 형식이 가진 모든 칸
-//   - 조건 · 효과는 문장으로 (js/preview/phrases.js). 문장으로 옮길 수 없는 것은 JSON 그대로 두고 전체 모드에서 고친다
-//   - 오른쪽(#stLive)은 실제 게임 (js/preview/studio-live.js ↔ live.js). 조건 옆 점은 지금 게임에서 맞는지, 사건 옆 글은 몇 번 일어났는지
+//   - 조건 · 효과는 문장으로 (js/features/phrases.js). 문장으로 옮길 수 없는 것은 JSON 그대로 두고 전체 모드에서 고친다
+//   - 오른쪽(#stLive)은 실제 게임 (js/features/studio-live.js ↔ live.js). 조건 옆 점은 지금 게임에서 맞는지, 사건 옆 글은 몇 번 일어났는지
 /* global i18n, HemiUI, HemiPresets, HemiFile */
 (function () {
     'use strict';
@@ -295,7 +295,7 @@
     async function play() {
         await saveNow(); const bad = issues().filter(x => x.level === 'error'); if (bad.length) { tell(L('playBad') + '\n\n' + bad.slice(0, 5).map(x => '• ' + x.text).join('\n')); return; } const w = work(), st = w.start, name = S.title || L('untitled'), boot = kind === 'campaign' ? 'Campaign' : 'Challenge', text = JSON.stringify(kind === 'campaign' ? { ...w.data, _startId: st.id } : { ...w.data, start: { kind: st.kind, preset: st.preset, name: st.name } });
         ['hemiBootCampaign', 'hemiBootCampaignPending', 'hemiBootChallenge', 'hemiBootChallengePending', 'hemiBootPresetId', 'hemiBootNewSaveName', 'hemiBootImportedStateJSON', 'hemiBootImportedName', 'hemiBootImportPending'].forEach(k => sessionStorage.removeItem(k)); try { sessionStorage.setItem('hemiBoot' + boot, text); } catch (e) { await HemiFile.stash('boot' + boot, { text }); sessionStorage.setItem(`hemiBoot${boot}Pending`, '1'); }
-        if (st.kind === 'save') { await HemiFile.stash('bootImport', { name, text: JSON.stringify(st.state) }); sessionStorage.setItem('hemiBootImportPending', '1'); } else { sessionStorage.setItem('hemiBootPresetId', st.preset || 'builtin:tutorial'); sessionStorage.setItem('hemiBootNewSaveName', name); } location.href = 'teaser79.html';
+        if (st.kind === 'save') { await HemiFile.stash('bootImport', { name, text: JSON.stringify(st.state) }); sessionStorage.setItem('hemiBootImportPending', '1'); } else { sessionStorage.setItem('hemiBootPresetId', st.preset || 'builtin:tutorial'); sessionStorage.setItem('hemiBootNewSaveName', name); } location.href = 'main.html';
     }
 
     // ---------------------------------------------------------------

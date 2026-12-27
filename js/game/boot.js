@@ -1,0 +1,27 @@
+function bootGame() {
+    // Capture the complete adapter chain after all extensions have registered.
+    const { timeline } = gameSession;
+    const get = window.getAppState, set = window.setAppState;
+    timeline.bind(() => get.call(window), state => set.call(window, state));
+    window.getAppState = timeline.snapshot;
+    window.setAppState = timeline.restore;
+    // 아무것도 불러오기 전의 깨끗한 기본 상태를 기억해 둔다 — 새 세이브·프리셋은 여기서부터 시작
+    try { localState.FRESH_STATE_JSON = JSON.stringify(getAppState()); } catch(e) { localState.FRESH_STATE_JSON = null; }
+    const { restored, bootNewSaveName, bootPresetId, bootImportName, bootImported, bootEmpty } = restoreStartup();
+    if(!restored) { toggleSystem(); simulate(); refreshUI(); renderBillList(); renderArchiveList(); syncBillSelect(); elecRenderList(); elecRenderRecords(); updateNationIdBar(); updateDispInfoBar(); renderCabinetRoleLabelInputs(); }
+    // 프리셋으로 시작: 프리셋을 불러와 적용한 뒤에 프리셋 제목으로 새 세이브를 만든다
+    if(bootPresetId) { startFromPresetOnBoot(bootPresetId, bootNewSaveName); return; }
+    try {
+        if(STUDIO_FRAME) { localState.unsavedPlay = true; localState.activeSlotId = null; setNoOpenTab(false); renderSaveTabUI(); return; }
+        if(bootNewSaveName) { HemiPlay.load(HemiNewSave.takePlay()); createNamedSlotFromCurrentState(uniqueSaveName(bootNewSaveName)); }
+        // 파일에서 불러온 세이브도 새 세이브로 (이름: 파일 이름 → 국가 이름 → "불러온 세이브")
+        else if(bootImported) createNamedSlotFromCurrentState(uniqueSaveName((bootImportName || '').trim() || document.getElementById('nationNameInput')?.value?.trim() || i18n('sim.run.1')));
+        else if(bootEmpty) {
+            // 열 세이브가 하나도 없음 — 빈 화면(탭 바의 "+"로 시작)
+            setNoOpenTab(true);
+        }
+        if(localState.activeSlotId && restored) markSavedBaseline();
+        if(localState.autosaveEnabled) startAutosaveTimer();
+        renderSaveTabUI();
+    } catch(e) { /* 자동저장 UI 갱신 실패는 앱 동작에 영향 없음 */ }
+}

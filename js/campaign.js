@@ -451,7 +451,7 @@
             <div id="contentCampfocus" class="sub-tab-content"></div>
             <div id="contentCampcrisis" class="sub-tab-content"></div><div id="contentCamparticles" class="sub-tab-content"></div>
         </div>`), ref);
-        try { if (typeof currentSubTab !== 'undefined' && !currentSubTab.campaign) currentSubTab.campaign = 'campaign'; } catch (e) { /* 없음 */ }
+        try { if (typeof viewState.currentSubTab !== 'undefined' && !viewState.currentSubTab.campaign) viewState.currentSubTab.campaign = 'campaign'; } catch (e) { /* 없음 */ }
     })();
     const origSwitchSub = window.switchSubTab;
     window.switchSubTab = function (main, sub) {
@@ -464,7 +464,7 @@
         }
         return r;
     };
-    const curCampSub = () => (typeof currentMainTab !== 'undefined' && currentMainTab === 'campaign' && typeof currentSubTab !== 'undefined' ? currentSubTab.campaign || 'campaign' : null);
+    const curCampSub = () => (typeof viewState.currentMainTab !== 'undefined' && viewState.currentMainTab === 'campaign' && typeof viewState.currentSubTab !== 'undefined' ? viewState.currentSubTab.campaign || 'campaign' : null);
     const onTab = () => !!curCampSub();
     function openTab(sub) { try { switchSubTab('campaign', sub || 'campaign'); } catch (e) { /* 화면 없음 */ } }
 

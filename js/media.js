@@ -120,7 +120,7 @@
     }
     // 이념 목록의 순서(왼쪽 → 오른쪽)로 정당의 자리를 -100 ~ 100으로
     function partyPosition(p) {
-        const list = (typeof ideologies !== 'undefined' ? ideologies : []).filter(i => i.id !== 9999);
+        const list = (typeof simState.ideologies !== 'undefined' ? simState.ideologies : []).filter(i => i.id !== 9999);
         const i = list.findIndex(x => x.id === p.ideologyId || (x.subs || []).some(s => s.id === p.ideologyId));
         return i < 0 || list.length < 2 ? 0 : Math.round(-100 + 200 * i / (list.length - 1));
     }
@@ -255,19 +255,19 @@
         if (p.kind === 'candidate') {
             if (p.race === 'pres') {
                 let list = []; try { list = presElectionCandidates(); } catch (e) { /* 대선 없음 */ }
-                const st = elecStore[presElectionChamberBasis] || {};
+                const st = simState.elecStore[simState.presElectionChamberBasis] || {};
                 return withRest(list.map(x => { const c = resolveElectionCandidate(x); return row(x.id, c.name ? `${c.name} (${x.name})` : x.name, x.color, presUnionProb(x, st)); }).filter(r => r.actual > 0));
             }
             const [, ch, ...k] = p.race.split(':'), key = k.join(':');
             const P = window.HemiPeople, ids = (P && P.candidates && P.candidates[ch] && P.candidates[ch][key]) || [];
             const person = pid => (P ? P.people : []).find(h => ids.includes(h.id) && String(h.partyId) === String(pid));
-            return withRest(parties.filter(x => partyRunsInChamber(x, ch)).map(x => { const h = person(x.id); return row(x.id, h && h.name ? `${h.name} (${x.name})` : x.name, x.color, districtTendencyValue(key, ch, x.id)); }).filter(r => r.actual > 0));
+            return withRest(simState.parties.filter(x => partyRunsInChamber(x, ch)).map(x => { const h = person(x.id); return row(x.id, h && h.name ? `${h.name} (${x.name})` : x.name, x.color, districtTendencyValue(key, ch, x.id)); }).filter(r => r.actual > 0));
         }
         return withRest(realParties().map(x => row(x.id, x.name, x.color, probOf(x, p.ch))).filter(r => r.actual > 0));
     }
     const fit = opinion.fit;
     function sample(p) {
-        opinion.sample(p,agencyById(p.agencyId)?.bias);
+        opinion.sample(p,agencyById(p.agencyId)?.bias,gameSession.random);
     }
     const pollTitle = p => p.title || (p.kind === 'party' ? i18n('sim.media.ptParty', { chamber: chambers().length > 1 ? ` (${chName(p.ch)})` : '' }) : p.kind === 'approval' ? i18n('sim.media.ptApproval', { who: (targets().find(t => t.key === p.target) || { label: '' }).label }) : i18n('sim.media.ptCandidate', { race: raceLabel(p.race) }));
     const ranked = p => p.rows.filter(r => r.key !== DK).sort((a, b) => b.value - a.value);

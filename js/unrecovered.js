@@ -28,7 +28,7 @@
     const territoryOf = key => territoryById(unrecovered[key]);
     window.isDistrictUnrecovered = isUnrec; // 지방선거 · 국민투표(js/popvote.js)가 이걸 보고 뺀다
     const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s)) : String(s));
-    const nameOf = key => districtNames.house?.[key] || key;
+    const nameOf = key => simState.districtNames.house?.[key] || key;
     const keysOf = id => Object.keys(unrecovered).filter(k => unrecovered[k] === id);
 
     function addTerritory(name) {
@@ -59,15 +59,15 @@
     // 미수복 지역이 지도엔 있지만 지역구가 아닌 땅으로 저장돼 있으면 (예: 서독 튜토리얼의 동독 주 — 본 게임엔 미수복이 없어 지역구에서 뺌)
     // 의석 수가 정해진 원에서 지역구로 들인다. 미수복이라 선거에선 빠지고, 통일하면 그대로 일반 지역구가 된다
     function adoptUnrecDistricts() {
-        if (districtMapMode !== 'svg') return;
+        if (simState.districtMapMode !== 'svg') return;
         ['house', 'senate', 'third'].forEach(ch => {
             const shapes = new Set((districtSvgMapFor(ch)?.shapes || []).map(s => s.key));
             let added = false;
             Object.keys(unrecovered).forEach(key => {
-                if (!shapes.has(key) || !(districtSeatCounts[key]?.[ch] > 0)) return;
-                districtGrid[ch] = districtGrid[ch] || {};
-                if (districtGrid[ch][key]) return;
-                districtGrid[ch][key] = true;
+                if (!shapes.has(key) || !(simState.districtSeatCounts[key]?.[ch] > 0)) return;
+                simState.districtGrid[ch] = simState.districtGrid[ch] || {};
+                if (simState.districtGrid[ch][key]) return;
+                simState.districtGrid[ch][key] = true;
                 added = true;
             });
             if (added) districtOrderSync(ch);
@@ -97,8 +97,8 @@
     const origCount = window.districtActiveSeatCount;
     window.districtActiveSeatCount = function (chamber) {
         const total = origCount.apply(this, arguments);
-        const lost = Object.keys(districtGrid[chamber] || {}).filter(isUnrec)
-            .reduce((sum, key) => sum + (districtMapMode !== 'svg' ? 1 : (districtSeatCounts[key]?.[chamber] || 0)), 0);
+        const lost = Object.keys(simState.districtGrid[chamber] || {}).filter(isUnrec)
+            .reduce((sum, key) => sum + (simState.districtMapMode !== 'svg' ? 1 : (simState.districtSeatCounts[key]?.[chamber] || 0)), 0);
         return Math.max(0, total - lost);
     };
 
@@ -140,7 +140,7 @@
         // 칠하기 도구가 켜져 있으면 지역구 편집 지도에서 누르는 지역구를 바로 칠한다 (편집 칸을 열지 않음)
         if (!brush && onUnrecTab() && wrapEl && wrapEl.id === 'districtSvgWrap' && o.clickable) {
             // 국가 › 미수복 탭에서는 지역구를 누르면 그 탭 안에서 종류를 고르는 칸이 열린다
-            o.onClickKey = key => { selectedDistrictKey = key; refreshUI(); };
+            o.onClickKey = key => { viewState.selectedDistrictKey = key; refreshUI(); };
         }
         if (brush && wrapEl && wrapEl.id === 'districtSvgWrap' && o.clickable) {
             o.onClickKey = key => paint(key);
@@ -194,7 +194,7 @@
     window.districtRenderNamePanel = function () {
         const r = origPanel.apply(this, arguments);
         const panel = document.getElementById('districtNamePanel');
-        const key = typeof selectedDistrictKey !== 'undefined' ? selectedDistrictKey : null;
+        const key = typeof viewState.selectedDistrictKey !== 'undefined' ? viewState.selectedDistrictKey : null;
         if (panel && key && panel.style.display !== 'none') {
             const box = document.createElement('label');
             box.className = 'teaser-unrec-toggle';
@@ -271,7 +271,7 @@
         districtContent.insertBefore(el(`<div id="teaserUnrecLink" class="teaser-unrec-link"></div>`), districtContent.firstChild);
     })();
     var legacyTabs; // 예전 화면에서 지역구 편집을 옮겼는지
-    const onTab = sub => typeof currentMainTab !== 'undefined' && currentMainTab === 'nation' && typeof currentSubTab !== 'undefined' && currentSubTab.nation === sub;
+    const onTab = sub => typeof viewState.currentMainTab !== 'undefined' && viewState.currentMainTab === 'nation' && typeof viewState.currentSubTab !== 'undefined' && viewState.currentSubTab.nation === sub;
     function onUnrecTab() { return onTab('unrecovered'); }
     // 오른쪽 화면에 지역구 지도를 띄운다 (국가 › 지역구 지도를 열 때와 같은 준비)
     function showDistrictMap() {
@@ -340,7 +340,7 @@
                 ${keys.length ? `<div class="teaser-chips">${keys.slice(0, LIMIT).map(k => `<span class="teaser-chip" data-key="${esc(k)}">${esc(nameOf(k))}<button data-ic type="button" title="${esc(i18n('sim.unrecovered.22'))}">✕</button></span>`).join('')}${keys.length > LIMIT ? `<span class="teaser-dim teaser-small">${esc(i18n('sim.common.morePlaces', { count: keys.length - LIMIT }))}</span>` : ''}</div>` : `<div class="teaser-dim teaser-small">${esc(i18n('sim.unrecovered.24'))}</div>`}
             </div>`;
         }).join('');
-        const sel = typeof selectedDistrictKey !== 'undefined' ? selectedDistrictKey : null;
+        const sel = typeof viewState.selectedDistrictKey !== 'undefined' ? viewState.selectedDistrictKey : null;
         host.innerHTML = `
             <div class="teaser-unrec-summary">
                 <div class="teaser-unrec-row">
@@ -397,7 +397,7 @@
             if (typeof districtRedrawAllMaps === 'function') districtRedrawAllMaps();
             if (typeof renderDistrictListPanel === 'function') renderDistrictListPanel();
             if (typeof elecUpdateDistrictInfo === 'function') elecUpdateDistrictInfo();
-            if (typeof selectedDistrictKey !== 'undefined' && selectedDistrictKey) window.districtRenderNamePanel();
+            if (typeof viewState.selectedDistrictKey !== 'undefined' && viewState.selectedDistrictKey) window.districtRenderNamePanel();
         } catch (e) { /* 아직 화면이 덜 그려진 시점 */ }
     }
 

@@ -1,6 +1,6 @@
-// ===== 조건 · 효과를 문장으로 (1.7.9 미리보기 · 새 메이커) =====
+// ===== 조건 · 효과를 문장으로 (1.7.9 · 새 메이커) =====
 // 시나리오 · 챌린지의 조건과 효과(JSON)를 "[여당] 의석이 전체의 [50]% [미만]" 같은 문장으로 읽고 다시 JSON으로 적는다. 파일 형식은 그대로다.
-//   문장은 lang/preview.js의 pv.ph.c_이름 · e_이름 — {칸} 자리에 고르는 칸이 들어간다. 칸 종류(t): party · of · econ · num · text · date · var · flag · event · decision · focus · status · color
+//   문장은 lang/kr.js · lang/en.js의 pv.ph.c_이름 · e_이름 — {칸} 자리에 고르는 칸이 들어간다. 칸 종류(t): party · of · econ · num · text · date · var · flag · event · decision · focus · status · color
 //   한 문장으로 옮길 수 없는 것(묶음 · 만약 · 무작위 · 확장)은 read()가 null을 준다 — 화면은 "직접 쓴 것"으로 그대로 둔다.
 /* global i18n */
 (function () {

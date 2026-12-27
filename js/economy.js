@@ -182,11 +182,11 @@
         || (typeof window.isDistrictVassalLand === 'function' ? window.isDistrictVassalLand(k) : (typeof window.isDistrictVassal === 'function' && window.isDistrictVassal(k)));
     function activeKeys() {
         let keys = [];
-        try { keys = Object.keys(districtGrid.house || {}).filter(k => districtGrid.house[k] && !excludedKey(k)); } catch (e) { keys = []; }
+        try { keys = Object.keys(simState.districtGrid.house || {}).filter(k => simState.districtGrid.house[k] && !excludedKey(k)); } catch (e) { keys = []; }
         return keys;
     }
-    const popOf = k => { const v = districtPopulation?.house?.[k]; return Number.isFinite(v) && v > 0 ? v : null; };
-    const nameOf = k => (k === '__nation' ? i18n('econ.region.1') : (districtNames?.house?.[k] || k));
+    const popOf = k => { const v = simState.districtPopulation?.house?.[k]; return Number.isFinite(v) && v > 0 ? v : null; };
+    const nameOf = k => (k === '__nation' ? i18n('econ.region.1') : (simState.districtNames?.house?.[k] || k));
     function defaultDist(k) {
         const h = hash(k);
         const a = 0.03 + (h % 7) / 100, m = 0.28 + ((h >> 3) % 20) / 100;
@@ -280,7 +280,7 @@
         if (/보수|기독|민족|국가|권위|파시|왕당/.test(n)) return -0.6;
         return 0;
     }
-    const rulingParties = () => (Array.isArray(parties) ? parties.filter(p => p.isRuling && p.status !== 'banned' && p.status !== 'dissolved') : []);
+    const rulingParties = () => (Array.isArray(simState.parties) ? simState.parties.filter(p => p.isRuling && p.status !== 'banned' && p.status !== 'dissolved') : []);
     function defaultSys() {
         const rp = rulingParties(); if (!rp.length) return 0.65;
         const l = sum(rp.map(leanOf)) / rp.length;
@@ -424,180 +424,11 @@
     }
 
     // 한 턴 — S2를 바꾼다 (예측 · 민감도는 복사본에서). 반환: 분해 · 예산 기록
-    function step(S2, r, opts) {
-        const o = opts || {};
-        const dt = DT[S2.unit] || 0.25, N = S2.nat;
-        const keys = o.keys || distList();
-        if (S2.ageFrom == null) S2.ageFrom = S2.clock || 0;
-        // 이벤트 — 시작할 때 한 번 (신뢰도 · 통화가치 · 부채 탕감)
-        const ev = schedEffects(S2);
-        if (ev.conf) N.conf = clamp(N.conf + ev.conf, 0, 100);
-        if (ev.cur) N.cur = clamp(N.cur * (1 + ev.cur / 100), 2, 400);
-        if (ev.debtCut) N.debt = Math.max(0, N.debt * (1 - Math.min(100, ev.debtCut) / 100));
-        const evG = ev.g * dt + ev.lvl;
-        // 0. 진행 중인 패키지 정책
-        let print = N.print, rateAdj = 0, premAdj = 0, qeDemand = 0;
-        (S2.temps || []).forEach(tp => {
-            if (tp.type === 'qe') { print += 3; rateAdj -= 0.5; premAdj -= 1; qeDemand += 0.3; }
-            if (tp.type === 'qt') { print -= 2; rateAdj += 0.5; }
+    function step(state, random, options) {
+        return HemiElection.macroeconomy.step(state, random, options, {
+            DT, distList, schedEffects, ruleValue, ruleK, r2, effSpend, budgetOf, zoneFx,
+            assetEffect, taxDefs, gauss, itemDefs, RATE_SENS, FX_SENS, assetDefs, growthTrend, inflSafeExtra,
         });
-        const sys = S2.sys ?? 0.65;
-        // 중앙은행 독립 — 테일러 준칙
-        if (S2.settings.indep && !(S2.rules['nat.rate'] && ruleValue(S2.rules['nat.rate'], ruleK(S2) + 1) != null)) N.rate = r2(clamp(2 + N.infl + 0.5 * (N.infl - 2) + 0.5 * N.gap, 0, 40));
-        const rate = N.rate + rateAdj;
-        const NN = nationalFromDist(S2, keys);
-        const spend = effSpend(S2), G = sum(Object.values(spend));
-        const b0 = budgetOf(S2, N, keys);
-        const zf = zoneFx(), zoneG = k => (zf ? (zf.all + (zf.by[k] || 0)) * dt : 0), zNat = zf ? zf.nat * dt : 0;
-        // 1. 잠재성장
-        const pot = 1.6 + assetEffect(S2, 'growth') + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0);
-        // 2. 수요 충격 (그 턴 GDP 수준 변화 %)
-        const mult = 0.9 * (0.5 + N.conf / 100);
-        const fiscal = (G - (S2.prevG ?? G)) * mult - (b0.totalRev - (S2.prevRev ?? b0.totalRev)) * 0.5;
-        const realRate = rate - N.inflE;
-        const monetary = (clamp(-0.5 * (realRate - 2), -6, 6) + qeDemand) * dt;
-        // 하이퍼인플레이션은 경제를 무너뜨린다 (거래 · 저축 · 투자 마비)
-        const hyperDrag = -Math.min(15, 0.04 * Math.max(0, N.infl - 30)) * dt;
-        const m = print * 4; // 연간 통화 증가율
-        const money = clamp(0.08 * (m - (pot + 2)), -3, 6) * dt;
-        const fx = -0.06 * (N.cur - (S2.prevCur ?? N.cur)) * NN.manuf * 2;
-        const taxes = effTaxes(S2);
-        const taxSide = sum(taxDefs().map(t => ((taxes[t.id] ?? t.rate0) - t.rate0) * ((t.side || {}).growth || 0))) * dt;
-        const noise = r ? gauss(r) * (0.5 + 0.8 * sys) * Math.sqrt(dt) : 0;
-        // 경기 순환 — 몇 분기씩 이어지는 호황 · 불황과 원자재값. 시장 경제일수록 크고, 가끔 세계 경기 침체가 온다. 흔들림 없는 예측(r 없음)에서는 잦아들기만 한다
-        const lvl = clamp(Number(S2.settings.cycle ?? 1) || 0, 0, 2);
-        S2.wave = (Number(S2.wave) || 0) * Math.exp(-0.9 * dt); S2.cost = (Number(S2.cost) || 0) * Math.exp(-1.1 * dt);
-        if (r && lvl) {
-            S2.wave += gauss(r) * 1.5 * (0.5 + 0.7 * sys) * lvl * Math.sqrt(dt); S2.cost += gauss(r) * 0.9 * lvl * Math.sqrt(dt);
-            if (r() < 0.05 * lvl * dt) { S2.wave -= 3 + 3 * r(); if (r() < 0.4) S2.cost += 1 + 2 * r(); }
-        }
-        S2.wave = clamp(S2.wave, -9, 6); S2.cost = clamp(S2.cost, -3, 6);
-        const wave = S2.wave * dt;
-        // 지역구마다
-        const jobsBy = {};
-        itemDefs().forEach(d => { jobsBy[d.id] = ((spend[d.id] ?? d.s0) - d.s0) * (d.jobs || 0); });
-        const jobs = sum(Object.values(jobsBy));
-        const agriJobs = jobsBy.agri || 0;
-        const un = 3 + 4 * sys + assetEffect(S2, 'unemp');
-        const before = sum(keys.map(k => S2.dist[k].gdp));
-        const dlnBy = {}, uPart = { cyc: 0, pull: 0, w: 0 };
-        keys.forEach(k => {
-            const d = S2.dist[k];
-            const rs = (d.ind[0] * RATE_SENS[0] + d.ind[1] * RATE_SENS[1] + d.ind[2] * RATE_SENS[2]) / 0.65;
-            const fs = (d.ind[0] * FX_SENS[0] + d.ind[1] * FX_SENS[1] + d.ind[2] * FX_SENS[2]) / 0.7;
-            const fis = 1 + 0.1 * (3 - d.income);
-            const local = r ? gauss(r) * 0.15 * Math.sqrt(dt) : 0;
-            const dln = pot * dt + fiscal * fis + monetary * rs + money + fx * fs + taxSide + noise + wave + local + hyperDrag + evG + zoneG(k);
-            dlnBy[k] = dln;
-            d.gdp *= Math.exp(dln / 100);
-            // 실업 — 오쿤의 법칙 + 자연실업률로 수렴 (농업보조는 농업 지역 일자리에 더 크게)
-            const unK = un + jobs - agriJobs + agriJobs * d.ind[0] * 8 + (d.uBase || 0) * 0.8 + ev.u;
-            const uc = -0.4 * (dln - pot * dt - 0.8 * zoneG(k)), up = (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)), uw = d.pop || 1;
-            uPart.cyc += uc * uw; uPart.pull += up * uw; uPart.w += uw;
-            d.unemp = clamp(d.unemp + uc + up, 0.5, 60);
-        });
-        const after = sum(keys.map(k => S2.dist[k].gdp));
-        const dlnNat = Math.log(after / before) * 100;
-        // 성장률은 전년 대비 (통계처럼) — 한 기간 변화를 연율로 늘리면 1개월 · 1분기 흔들림이 12배 · 4배로 커져 미친 듯이 오르내린다.
-        // 누적 로그 지수(같은 지역구끼리 잰 변화만 — 통일로 늘어난 지역구는 성장이 아님)를 1년 전과 비교
-        N.growthQ = dlnNat / dt;
-        const c0 = S2.clock || 0, buf = S2.gbuf && S2.gbuf.length ? S2.gbuf : (S2.gbuf = [{ y: c0 - 1, L: -(N.growth || 0) }, { y: c0, L: 0 }]);
-        S2.clock = c0 + dt;
-        const Lnow = buf[buf.length - 1].L + dlnNat;
-        buf.push({ y: S2.clock, L: Lnow });
-        const yAgo = S2.clock - 1;
-        while (buf.length > 2 && buf[1].y <= yAgo + 1e-9) buf.shift();
-        const [p0, p1] = buf, Lthen = p0.y >= yAgo - 1e-9 || p1.y === p0.y ? p0.L : p0.L + (p1.L - p0.L) * (yAgo - p0.y) / (p1.y - p0.y);
-        N.growth = p0.y > yAgo + 1e-9 ? (Lnow - p0.L) / (S2.clock - p0.y) : Lnow - Lthen;
-        N.gap = clamp(N.gap * Math.exp(-1.2 * dt) + (dlnNat - pot * dt - 0.8 * zNat), -15, 15);
-        // 성장 흐름 — 최근 약 3년 성장률의 지수 평균 (인플레이션 안전 범위 · 변동성의 기준)
-        N.gTrend = Number.isFinite(N.gTrend) ? N.gTrend + (N.growth - N.gTrend) * (1 - Math.exp(-dt / 3)) : N.growth;
-        const N2 = nationalFromDist(S2, keys);
-        N.unemp = N2.unemp; N.gdp = after;
-        // 3. 인플레이션 — 기대(신뢰도가 높으면 목표 2%에 고정) + 과열 + 과잉 통화 + 수입물가
-        const w = clamp(N.conf / 100 + (S2.settings.indep ? 0.15 : 0), 0, 1);
-        // 신뢰가 무너지면 지난 인플레이션를 따라가되, 통화 증가가 멈추면 기대도 꺾인다 (하이퍼인플레이션가 끝날 수 있게)
-        const inflE = w * 2 + (1 - w) * (0.6 * N.infl + 0.4 * Math.max(-2, m - pot));
-        const dCur = N.cur - (S2.prevCur ?? N.cur);
-        // 수요 견인(총수요) — 산출 갭(경기 과열)이 클수록 더 가파르게: 과열 쪽은 볼록 (총수요가 공급 능력을 넘으면 물가가 급히 오름)
-        const pGap = 0.35 * N.gap + 0.06 * Math.max(0, N.gap) ** 2, pMoney = 0.45 * (m - pot - 2), pImport = clamp(-0.3 * dCur / dt * 0.25, -10, 30);
-        const pTax = sum(taxDefs().map(t => ((taxes[t.id] ?? t.rate0) - t.rate0) * ((t.side || {}).infl || 0))) + assetEffect(S2, 'infl');
-        let target = inflE + pGap + pMoney + pImport + pTax + S2.cost + ev.i + (zf ? zf.infl : 0); // 경제권 성장은 대부분 공급 쪽이라 과열로 세지 않는다
-        if (m > 40) target *= 1 + (m - 40) / 40;
-        const k = 1 - Math.exp(-2.5 * dt);
-        const inflPrev = N.infl;
-        N.infl = clamp(N.infl + (target - N.infl) * k, -15, 5000);
-        // 인플레이션 변동 — 고성장 · 과열일수록 물가가 크게 출렁인다 (저성장 안정기에는 거의 없음). 흔들림 없는 예측(r 없음)에는 안 들어감
-        if (r) N.infl = clamp(N.infl + gauss(r) * (0.3 + 0.35 * Math.max(0, growthTrend(N) - 3) + 0.15 * Math.max(0, N.gap)) * Math.sqrt(dt), -15, 5000);
-        N.inflE = inflE;
-        // 4. 통화가치
-        S2.prevCur = N.cur;
-        const dcur = (0.5 * (rate - N.infl - 1) - 0.35 * (N.infl - 2.5) + 0.05 * (N.conf - 60) - 0.25 * Math.max(0, m - 8)) * dt;
-        N.cur = clamp(N.cur * (1 + dcur / 100), 2, 400);
-        // 5. 재정
-        const b = budgetOf(S2, N, keys);
-        let disc = sum(Object.values(b.spend)), mand = sum(Object.values(b.mand)), rev = b.totalRev;
-        let balance = rev - disc - mand, shutdown = false;
-        if (S2.ceiling != null && N.debt >= S2.ceiling && balance < 0) { disc = Math.max(0, disc + balance); balance = rev - disc - mand; if (balance < 0) balance = 0; shutdown = true; }
-        const nominal = (N.growth + N.infl) / 100;
-        if (balance > 0) { if (S2.autoRepay) N.debt = Math.max(0, N.debt - balance * dt); else N.reserves += balance * dt; }
-        else N.debt += -balance * dt;
-        N.debt = Math.max(0, N.debt / (1 + nominal * dt));
-        N.reserves = Math.max(0, N.reserves / (1 + nominal * dt));
-        N.balance = balance; N.rev = rev; N.spend = disc + mand;
-        S2.prevG = G; S2.prevRev = rev;
-        // 6. 자산 — 축적 · 감가상각 · 수확체감 (+ 자산끼리 효과)
-        const ad = assetDefs(), cyc = new Set(S2._cyc || []);
-        ad.forEach(a => {
-            const items = itemDefs().filter(d => d.asset === a.id);
-            let gain = 0;
-            items.forEach(d => { const c = 50 * a.decay / Math.pow(Math.max(d.s0, 0.1), d.eff || 0.6) / Math.max(1, items.length); gain += c * Math.pow(Math.max(0, spend[d.id] ?? d.s0), d.eff || 0.6); });
-            const cross = sum(ad.filter(x => x.id !== a.id && (x.effects || {})[a.id] && !(cyc.has(x.id) && cyc.has(a.id))).map(x => ((S2.assets[x.id] ?? 50) - 50) * x.effects[a.id]));
-            const A = S2.assets[a.id] ?? 50;
-            S2.assets[a.id] = clamp(A * (1 - a.decay * dt) + (items.length ? gain : a.decay * 50) * dt + cross * dt, 0, 200);
-        });
-        // 7. 신뢰도 · 국채금리
-        const safeX = inflSafeExtra(growthTrend(N)); // 인플레이션 안전 범위의 성장 흐름 가산
-        const Cstar = 77 - 0.25 * Math.max(0, N.debt - 60) - 1.2 * Math.max(0, N.infl - 4 - safeX) - 1.5 * Math.max(0, -balance - 3) + 0.12 * (N.mood - 50) - 0.6 * Math.max(0, m - 10) + (S2.settings.indep ? 5 : 0) + assetEffect(S2, 'conf') - (shutdown ? 10 : 0) + ev.cs;
-        N.conf = clamp(N.conf + (Cstar - N.conf) * (1 - Math.exp(-1.4 * dt)), 0, 100);
-        N.yield = Math.max(0, rate + Math.max(0, (65 - N.conf) / 6) + Math.max(0, (N.debt - 90) / 20) + premAdj);
-        // 8. 지역구 민심 · 소득등급
-        const welfareGap = sum(itemDefs().filter(d => d.welfare).map(d => (spend[d.id] ?? d.s0) - d.s0));
-        const moodItems = sum(itemDefs().filter(d => !d.welfare).map(d => ((spend[d.id] ?? d.s0) - d.s0) * (d.mood || 0)));
-        const moodWelfare = sum(itemDefs().filter(d => d.welfare).map(d => ((spend[d.id] ?? d.s0) - d.s0) * (d.mood || 0)));
-        const assetMood = assetEffect(S2, 'mood');
-        const taxList = taxDefs(); // 지역구마다 새로 만들지 않게 (지역구가 수백 개)
-        keys.forEach(kk => {
-            const d = S2.dist[kk];
-            const gA = dlnBy[kk] / dt;
-            const incW = 1 + 0.25 * (3 - d.income);
-            let tax = 0;
-            taxList.forEach(t => {
-                const dlt = (taxes[t.id] ?? t.rate0) - t.rate0, s = t.side || {};
-                if (s.moodHigh) tax += dlt * s.moodHigh * Math.max(0, (d.income - 2.5) / 2);
-                if (s.moodLow) tax += dlt * s.moodLow * Math.max(0, (3.5 - d.income) / 2);
-            });
-            const Mstar = 55 - 1.5 * (d.unemp - 5) - 0.8 * Math.max(0, N.infl - 3 - safeX) - 0.1 * Math.max(0, N.infl - 15 - 2 * safeX) + 0.8 * clamp(gA, -10, 10)
-                + moodItems + moodWelfare * incW + assetMood + tax + (zf ? zf.moodAll + (zf.mood[kk] || 0) : 0) - (shutdown ? 5 : 0);
-            d.mood = clamp(d.mood + (clamp(Mstar, 0, 100) - d.mood) * (1 - Math.exp(-1.6 * dt)), 0, 100);
-            d.income = clamp(d.income + (0.03 * (gA - 1.5) - 0.02 * Math.max(0, d.unemp - 7) + (welfareGap > 0 ? 0.01 * welfareGap : 0)) * dt, 1, 5);
-        });
-        N.mood = nationalFromDist(S2, keys).mood;
-        // 민심이 어디로 가고 있는지 — 전국 값으로 어림한 요인 (왜 창)
-        const moodPart = { unemp: -1.5 * (N.unemp - 5), infl: -0.8 * Math.max(0, N.infl - 3 - safeX) - 0.1 * Math.max(0, N.infl - 15 - 2 * safeX), growth: 0.8 * clamp(dlnNat / dt, -10, 10), spend: moodItems + moodWelfare + assetMood,
-            tax: sum(taxList.map(t => { const s = t.side || {}; return ((taxes[t.id] ?? t.rate0) - t.rate0) * ((s.moodHigh || 0) * 0.35 + (s.moodLow || 0) * 0.3); })), other: (zf ? zf.moodAll : 0) - (shutdown ? 5 : 0) };
-        // 9. 패키지 정책 남은 턴
-        S2.temps = (S2.temps || []).map(tp => ({ ...tp, left: tp.left - 1 })).filter(tp => tp.left > 0);
-        S2.pkgUsed = 0;
-        return {
-            dec: {
-                g: { pot: pot + hyperDrag / dt + zNat / dt, fiscal: fiscal / dt, monetary: monetary / dt, money: money / dt, fx: fx / dt, tax: taxSide / dt, noise: (noise) / dt, cycle: S2.wave, event: evG / dt },
-                p: { exp: inflE, gap: pGap, money: pMoney, imp: pImport, cost: S2.cost, other: pTax + ev.i + (zf ? zf.infl : 0), adj: N.infl - target, prev: inflPrev },
-                u: { cyc: uPart.cyc / (uPart.w || 1), pull: uPart.pull / (uPart.w || 1) }, m: moodPart,
-            },
-            bud: { rev: b.rev, spend: b.spend, mand: b.mand, disc, shutdown },
-            realRate, m, dlnBy,
-        };
     }
 
     // ================= 신용등급 · 상태 · 경고 =================
@@ -707,7 +538,7 @@
         const dM = E.nat.mood - prevMood;
         try {
             (typeof chamberList === 'function' ? chamberList() : ['house']).forEach(ch => {
-                const st = elecStore && elecStore[ch]; if (!st) return;
+                const st = simState.elecStore && simState.elecStore[ch]; if (!st) return;
                 const ids = Object.keys(st).filter(id => (st[id]?.prob || 0) > 0);
                 const rIds = ids.filter(id => rid.has(String(id))), oIds = ids.filter(id => !rid.has(String(id)));
                 if (!rIds.length || !oIds.length) return;
@@ -716,11 +547,11 @@
                 rIds.forEach(id => { st[id].prob = r1(Math.max(0, st[id].prob + move * st[id].prob / rT)); });
                 oIds.forEach(id => { st[id].prob = r1(Math.max(0, st[id].prob - move * st[id].prob / oT)); });
             });
-            if (typeof districtSvgTendency === 'object' && districtSvgTendency) {
+            if (typeof simState.districtSvgTendency === 'object' && simState.districtSvgTendency) {
                 distList().forEach(k => {
                     const d = E.dist[k]; if (!d || prevDistMood[k] == null) return;
                     const dm = d.mood - prevDistMood[k];
-                    Object.values(districtSvgTendency[k] || {}).forEach(vals => {
+                    Object.values(simState.districtSvgTendency[k] || {}).forEach(vals => {
                         if (!vals || typeof vals !== 'object') return;
                         Object.keys(vals).forEach(pid => { if (rid.has(String(pid)) && vals[pid] > 0) vals[pid] = r1(clamp(vals[pid] + dm * 0.4, 0, 100)); });
                     });
@@ -957,7 +788,7 @@
             houseStatus: 'pending', senateStatus: 'pending', thirdStatus: 'pending', houseVote: null, senateVote: null, thirdVote: null,
             version: 1, parentBillId: null, isAmendment: false, voteHistory: [], econBudget: true,
         };
-        try { bills.push(bill); renderBillList(); if (typeof syncBillSelect === 'function') syncBillSelect(); } catch (e) { showCustomAlert(i18n('econ.budget.15')); return; }
+        try { simState.bills.push(bill); renderBillList(); if (typeof syncBillSelect === 'function') syncBillSelect(); } catch (e) { showCustomAlert(i18n('econ.budget.15')); return; }
         E.budgetBill = { id: bill.id, status: 'pending', draft: deep(E.draft), title: bill.title }; E.desk = null;
         addEvent('budget', i18n.ref('econ.budget.16', { title: bill.title }));
         if (quiet) return;
@@ -968,7 +799,7 @@
         const bb = E.budgetBill;
         if (!bb || bb.status !== 'pending') return;
         let bill = null;
-        try { bill = (bills || []).find(b => b.id === bb.id); } catch (e) { return; }
+        try { bill = (simState.bills || []).find(b => b.id === bb.id); } catch (e) { return; }
         if (!bill) { E.budgetBill = null; return; }
         const st = getBillOverallStatus(bill);
         if (st === 'passed') {
@@ -1004,7 +835,7 @@
     }
     function govStance(p) {
         if (p.isRuling) return 1;
-        try { if ((coalitions || []).some(c => c.isRuling && (c.externalSupporters || []).some(id => String(id) === String(p.id)))) return 0.6; } catch (e) { /* 없음 */ }
+        try { if ((simState.coalitions || []).some(c => c.isRuling && (c.externalSupporters || []).some(id => String(id) === String(p.id)))) return 0.6; } catch (e) { /* 없음 */ }
         return -0.5;
     }
     function districtInterest(k, draft) {
@@ -1026,7 +857,7 @@
     }
     function predictVotes(draft) {
         const dr = draft || E.draft || E.budgetBill?.draft; if (!dr) return [];
-        const list = (parties || []).filter(p => p.status !== 'banned' && ((p.seatsHouse || 0) + (p.seatsSenate || 0) + (p.seatsThird || 0)) > 0);
+        const list = (simState.parties || []).filter(p => p.status !== 'banned' && ((p.seatsHouse || 0) + (p.seatsSenate || 0) + (p.seatsThird || 0)) > 0);
         return list.map(p => {
             const prefs = partyPrefs(p), L = leanOf(p);
             let tag = 0;
@@ -1046,7 +877,7 @@
             // 지역구 의원 이탈 예상
             let defect = 0, members = 0;
             try {
-                Object.entries(districtMembers.house || {}).forEach(([key, m]) => {
+                Object.entries(simState.districtMembers.house || {}).forEach(([key, m]) => {
                     if (!m || String(m.partyId) !== String(p.id)) return;
                     const base = typeof districtBaseKey === 'function' ? districtBaseKey('house', key) : key;
                     members++;
@@ -1105,7 +936,7 @@
             bar.appendChild(el(`<button class="sub-tab-btn${i ? '' : ' active'}" onclick="switchSubTab('economy','${sub}')" id="subTab${id.charAt(0).toUpperCase() + id.slice(1)}">${label}</button>`));
             host.appendChild(el(`<div id="content${id.charAt(0).toUpperCase() + id.slice(1)}" class="sub-tab-content econ-content${i ? '' : ' active'}"></div>`));
         });
-        try { if (!currentSubTab.economy) currentSubTab.economy = 'overview'; } catch (e) { /* main.js 없음 */ }
+        try { if (!viewState.currentSubTab.economy) viewState.currentSubTab.economy = 'overview'; } catch (e) { /* main.js 없음 */ }
     })();
     // 경제 탭 이름 ↔ 하위 탭 id
     const SUB_ID = { overview: 'EcoOverview', analysis: 'EcoAnalysis', monetary: 'EcoMonetary', fiscal: 'EcoFiscal', region: 'EcoRegion', scenario: 'EcoScenario', events: 'EcoEvents', items: 'EcoItems' };
@@ -1116,7 +947,7 @@
         if (main === 'economy' && !SUB_ID[sub]) sub = Object.keys(SUB_ID).find(k => SUB_ID[k].toLowerCase() === String(sub).toLowerCase()) || 'overview';
         if (main === 'economy' && SUB_ID[sub]) {
             const r = origSwitchSub.call(this, main, SUB_ID[sub].charAt(0).toLowerCase() + SUB_ID[sub].slice(1), ...[].slice.call(arguments, 2));
-            try { currentSubTab.economy = sub; } catch (e) { /* 없음 */ }
+            try { viewState.currentSubTab.economy = sub; } catch (e) { /* 없음 */ }
             renderTab(sub);
             // keepDisp: 개요 계기를 눌러 왼쪽 탭만 바꿀 때는 오른쪽 시각 화면(개요)을 그대로 둔다 — 실업률 · 민심이 지역 지도로 넘어가지 않게
             if (keepDisp) { keepDisp = false; renderDisp(); }
@@ -1125,7 +956,7 @@
         }
         return origSwitchSub.apply(this, arguments);
     };
-    const curSub = () => { try { return currentSubTab.economy || 'overview'; } catch (e) { return 'overview'; } };
+    const curSub = () => { try { return viewState.currentSubTab.economy || 'overview'; } catch (e) { return 'overview'; } };
     const contentOf = sub => document.getElementById('content' + SUB_ID[sub]);
     function renderTab(sub) {
         ensureInit();
@@ -1795,7 +1626,7 @@
         validateDefs();
         const assets = assetDefs();
         const targets = Object.entries(EFFECT_TARGETS).concat(assets.map(a => [a.id, a.name]));
-        const plist = (parties || []).filter(p => p.status !== 'banned');
+        const plist = (simState.parties || []).filter(p => p.status !== 'banned');
         box.innerHTML = `
             <div class="econ-intro">${esc(i18n('econ.ui.301'))} <b>${esc(i18n('econ.ui.278'))}</b>${esc(i18n('econ.ui.302'))}</div>
             ${warnings.length ? `<div class="econ-alert">${warnings.map(w => `<div>⚠ ${esc(w)}</div>`).join('')}</div>` : ''}
@@ -1956,7 +1787,7 @@
     function renderTagPrefs(focus) {
         const box = document.getElementById('econTagPrefs');
         if (!box) return;
-        const plist = (parties || []).filter(p => p.status !== 'banned' && p.ideologyId !== 9999);
+        const plist = (simState.parties || []).filter(p => p.status !== 'banned' && p.ideologyId !== 9999);
         box.innerHTML = `
             <div class="econ-tp-head"><b>${esc(i18n('econ.ui.327'))}</b><span class="econ-dim">${esc(i18n('econ.disp.3'))}</span></div>
             <div class="econ-tp-wrap"><table class="econ-tp"><thead><tr><th>${esc(i18n('econ.ui.138'))}</th>${TAGS.map(t => `<th>${esc(tagLabel(t))}</th>`).join('')}<th></th></tr></thead><tbody>
@@ -1967,13 +1798,13 @@
             </tbody></table></div>`;
         box.querySelectorAll('tr[data-pid] .econ-tagin').forEach(inp => inp.addEventListener('change', () => {
             const pid = inp.closest('tr').dataset.pid, t = inp.dataset.tag, raw = inp.value.trim();
-            const key = (parties.find(p => String(p.id) === pid) || {}).id ?? pid;
+            const key = (simState.parties.find(p => String(p.id) === pid) || {}).id ?? pid;
             E.tagPrefs[key] = E.tagPrefs[key] || {};
             if (raw === '') delete E.tagPrefs[key][t]; else E.tagPrefs[key][t] = num(raw, 0, -2, 2);
             if (!Object.keys(E.tagPrefs[key]).length) delete E.tagPrefs[key];
             renderTagPrefs(`${pid}|${t}`); renderTab('fiscal');
         }));
-        box.querySelectorAll('[data-tp-reset]').forEach(b => { b.onclick = () => { const pid = b.closest('tr').dataset.pid; const key = (parties.find(p => String(p.id) === pid) || {}).id ?? pid; delete E.tagPrefs[key]; renderTagPrefs(); renderTab('fiscal'); }; });
+        box.querySelectorAll('[data-tp-reset]').forEach(b => { b.onclick = () => { const pid = b.closest('tr').dataset.pid; const key = (simState.parties.find(p => String(p.id) === pid) || {}).id ?? pid; delete E.tagPrefs[key]; renderTagPrefs(); renderTab('fiscal'); }; });
         // 값을 바꾼 뒤 Tab으로 다음 칸에 갈 수 있게 다음 칸에 포커스
         if (focus) {
             const [pid, t] = focus.split('|');
@@ -2454,7 +2285,7 @@
         const target = svg || disp;
         e.preventDefault(); e.stopPropagation();
         target.dataset.exportKind = svg ? 'econchart' : 'econpanel';
-        try { canvasExportTarget = target; } catch (err) { return; } // eslint-disable-line no-undef
+        try { viewState.canvasExportTarget = target; } catch (err) { return; } // eslint-disable-line no-undef
         const menu = document.getElementById('canvasExportMenu');
         if (!menu) return;
         menu.style.display = 'block';
@@ -2464,14 +2295,14 @@
     function exportDispPhoto() {
         const disp = document.getElementById('econDisp'); if (!disp) return;
         disp.dataset.exportKind = 'econpanel';
-        try { canvasExportTarget = disp; } catch (e) { return; } // eslint-disable-line no-undef
+        try { viewState.canvasExportTarget = disp; } catch (e) { return; } // eslint-disable-line no-undef
         if (typeof window.openExportDialog === 'function') window.openExportDialog();
     }
     const origOpenExport = window.openExportDialog;
     if (typeof origOpenExport === 'function') {
         window.openExportDialog = function () {
             const r = origOpenExport.apply(this, arguments);
-            try { if (String(canvasExportTarget?.dataset?.exportKind || '').startsWith('econ')) { const sec = document.getElementById('exportHeaderStatsSection'); if (sec) sec.style.display = 'none'; } } catch (e) { /* 없음 */ } // eslint-disable-line no-undef
+            try { if (String(viewState.canvasExportTarget?.dataset?.exportKind || '').startsWith('econ')) { const sec = document.getElementById('exportHeaderStatsSection'); if (sec) sec.style.display = 'none'; } } catch (e) { /* 없음 */ } // eslint-disable-line no-undef
             return r;
         };
     }
@@ -2609,7 +2440,7 @@
         const stamp = (typeof formatKstTimestampCompact === 'function') ? formatKstTimestampCompact() : Date.now().toString(36); // eslint-disable-line no-undef
         const name = panel ? `economy_${E.ui.view || 'overview'}_${stamp}` : `economy_chart_${stamp}`;
         if (format === 'svg') { const url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml;charset=utf-8' })); dl(url, `${name}.svg`); setTimeout(() => URL.revokeObjectURL(url), 2000); return; }
-        const scale = (typeof exportScale !== 'undefined' && [1, 2, 3].includes(exportScale)) ? exportScale : 2; // eslint-disable-line no-undef
+        const scale = (typeof viewState.exportScale !== 'undefined' && [1, 2, 3].includes(viewState.exportScale)) ? viewState.exportScale : 2; // eslint-disable-line no-undef
         let c;
         if (kit) c = await kit.rasterize(text, scale, format === 'jpg');
         else {
@@ -2640,7 +2471,7 @@
         newEconomy();
         validateDefs();
         inited = true;
-        window.dispatchEvent(new Event('hemi-economy-ready')); // 경제는 처음 열 때 만들어진다 (js/preview/reaction.js가 이때부터 견준다)
+        window.dispatchEvent(new Event('hemi-economy-ready')); // 경제는 처음 열 때 만들어진다 (js/features/reaction.js가 이때부터 견준다)
     }
     function loadState(src) {
         if (!src || typeof src !== 'object' || !Array.isArray(src.hist) || !src.hist.length) { const ui = E.ui; E = fresh(); E.ui = { ...E.ui, ...ui, full: false }; inited = false; return; }
@@ -2676,7 +2507,7 @@
         const r = origSet.apply(this, arguments);
         loadState(state && (state.economy || state.teaser69));
         document.body.classList.remove('econ-full');
-        try { if (typeof currentMainTab !== 'undefined' && currentMainTab === 'economy') renderTab(curSub()); } catch (e) { /* 없음 */ } // eslint-disable-line no-undef
+        try { if (typeof viewState.currentMainTab !== 'undefined' && viewState.currentMainTab === 'economy') renderTab(curSub()); } catch (e) { /* 없음 */ } // eslint-disable-line no-undef
         renderDisp();
         return r;
     };
@@ -2931,5 +2762,5 @@
         @media (max-width: 760px) { .econ-dgrid { grid-template-columns: repeat(2, minmax(0,1fr)); } .econ-top { grid-template-columns: auto minmax(0,1fr); } .econ-next { grid-column: 1 / -1; } }
     `;
     document.head.appendChild(style);
-    window.addEventListener('load', () => setTimeout(() => { try { if (typeof currentMainTab !== 'undefined' && currentMainTab === 'economy') renderTab(curSub()); } catch (e) { /* 없음 */ } }, 0)); // eslint-disable-line no-undef
+    window.addEventListener('load', () => setTimeout(() => { try { if (typeof viewState.currentMainTab !== 'undefined' && viewState.currentMainTab === 'economy') renderTab(curSub()); } catch (e) { /* 없음 */ } }, 0)); // eslint-disable-line no-undef
 })();

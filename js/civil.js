@@ -44,7 +44,7 @@
 
     // ---- 하루 ----
     function step(p, key) {
-        const severity = HemiElection.unrest.step(p, key, anger(p), () => sizeOf(p), Math.random);
+        const severity = HemiElection.unrest.step(p, key, anger(p), () => sizeOf(p), gameSession.random);
         const n = p.size;
         if (severity) clash(p, key, severity);
         const scale = clamp(n / P.nationPop() * 1000, 0, 12); // 인구 0.1%가 1
@@ -59,7 +59,7 @@
     const acc = { appr: 0, growth: 0, mood: 0 };
     const rulersKey = () => P.rulers().map(q => q.id).sort().join(',');
     function clash(p, key, hard) {
-        const n = p.size, hurt = Math.max(1, Math.round(n * (.0004 + Math.random() * .002) * (.4 + hard))), arrest = Math.round(n * (.0003 + Math.random() * .003) * hard);
+        const n = p.size, hurt = Math.max(1, Math.round(n * (.0004 + gameSession.random() * .002) * (.4 + hard))), arrest = Math.round(n * (.0003 + gameSession.random() * .003) * hard);
         p.hurt += hurt; p.arrest += arrest; p.mood = clamp(p.mood + 4 + hard * 8); D().tension = clamp(D().tension + 1 + hard * 4); D().crackdown += hard > .9 ? 1 : 0; acc.appr -= hard * .5;
         M.log('clash', L('lClash', { name: p.name }), L('lClashT', { hurt: fmt(hurt), arrest: fmt(arrest) }), { pid: p.id, key, hard });
     }
@@ -74,7 +74,7 @@
     function respond(p, how) {
         if (STANCE.includes(how)) { if (p.stance === how) return; p.stance = how; M.log('answer', L('lStance', { name: p.name, how: L('s_' + how) }), '', { pid: p.id }); if (how === 'disperse') { clash(p, P.nowKey(), 1); p.force *= .7; flush(); } return; }
         if (how === 'offer') { // 협상안 — 분노가 낮고 요구가 가벼울수록 받아들인다
-            const chance = clamp(75 - p.mood * .6 - (p.goal === 'resign' ? 25 : p.goal === 'election' ? 10 : 0) + (p.stance === 'talk' ? 15 : 0), 3, 95), ok = Math.random() * 100 < chance;
+            const chance = clamp(75 - p.mood * .6 - (p.goal === 'resign' ? 25 : p.goal === 'election' ? 10 : 0) + (p.stance === 'talk' ? 15 : 0), 3, 95), ok = gameSession.random() * 100 < chance;
             if (ok) { P.addAppr(.8, 'affair'); end(p, 'deal'); } else { p.mood = clamp(p.mood + 3); M.log('answer', L('lReject', { name: p.name }), '', { pid: p.id }); }
             P.toast(ok ? L('dealOk') : L('dealNo')); return;
         }
@@ -120,7 +120,7 @@
         },
         law() {
             const lv = (f, n, k) => H.sec(L('law_' + f), `<div class="pp-seg" role="group">${Array.from({ length: n }, (_, i) => `<button type="button" data-a="law" data-v="${f}|${i}" class="${D().law[f] === i ? 'on' : ''}" aria-pressed="${D().law[f] === i}">${esc(L(k + i))}</button>`).join('')}</div><div class="nw-dim">${esc(L(k + 'd' + D().law[f]))}</div>`);
-            const wait = bills.filter(b => b.pv && b.pv.mod === 'civil' && !b.pv.done);
+            const wait = simState.bills.filter(b => b.pv && b.pv.mod === 'civil' && !b.pv.done);
             return `<div class="nw-dim">${esc(ruleBreak() ? L('lawDirect') : L('lawByBill'))}</div>${lv('assembly', 5, 'asm')}${lv('labour', 4, 'lab')}
                 ${wait.length ? H.sec(L('lawWait'), wait.map(b => H.row(`<span>${esc(b.title)}</span>${H.btn('goVote', L('toVote'), '', b.id)}`)).join('')) : ''}
                 ${H.sec(L('linkT'), H.check('d/link', D().link, L('link')) + (HemiPlay.note('street') ? H.dim(HemiPlay.note('street')) : '') + (P.martial() ? H.dim(L('martialOn')) : ''))}`;

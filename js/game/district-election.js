@@ -27,7 +27,7 @@ function simulateDistrictMap(chamber, svg) {
         const ids = simState.parties.filter(p=>!withdrawn.has(String(p.id)) && partyRunsInChamber(p,chamber)).map(p=>p.id);
         const support = svg ? districtSpreadUndecided(scores,ids,districtUndecidedFor(key,chamber)) : scores;
         const running = ids.map(id=>({id,w:Number(support[id]) || 0}));
-        for(const partyId of HemiElection.districtWinners(running,seats,districtNoiseRoll)) results.push({key,partyId});
+        for(const partyId of HemiElection.districtWinners(running,seats,districtNoiseRoll,gameSession.random)) results.push({key,partyId});
     }
     return results;
 }

@@ -35,7 +35,7 @@
         const minR = width * 0.15;
         let top = CY - 34; // 의석 수 글씨(30px)의 윗부분
         try {
-            if (chamberCenterMode[ch] === 'logo' && chamberLogos[ch]) {
+            if (simState.chamberCenterMode[ch] === 'logo' && simState.chamberLogos[ch]) {
                 const box = Math.max(34, Math.min(width * 0.132, 156));
                 top = CY + 27 - box;
             }

@@ -1,7 +1,7 @@
 // ===== 시작하기 › 이어하기 — 세이브 목록 =====
 // 맨 위에 마지막으로 한 세이브를 크게, 그 아래에 즐겨찾기 · 나머지를 한 줄씩. 줄마다 국기와 그 의회의 의석 줄을 보여 이름이 비슷한 세이브도 구분되게 한다.
 // 세이브를 읽고 쓰는 일(loadSaveSlotsForMenu · deleteSaveFromMenu · continueSave …)은 index.html에 있다.
-/* global i18n, HemiLang, HemiUI, HemiSlotStore, loadSaveSlotsForMenu, loadTeaserSlotsForMenu, loadFavorites, targetSlots, previewTarget, teaserOf, saveIngameDate, saveRealTime, TRASH_ICON, TEASER_PREFIX, SAVE_SLOTS_KEY */
+/* global i18n, HemiLang, HemiUI, HemiSlotStore, loadSaveSlotsForMenu, loadFavorites, targetSlots, saveIngameDate, saveRealTime, TRASH_ICON, TEASER_PREFIX, SAVE_SLOTS_KEY */
 (function () {
     'use strict';
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), num = v => Math.max(0, parseInt(v) || 0);
@@ -26,10 +26,9 @@
         try { const f = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }); return s < 60 ? i18n('saveSelect.justNow') : s < 3600 ? f.format(-Math.floor(s / 60), 'minute') : s < 86400 ? f.format(-Math.floor(s / 3600), 'hour') : f.format(-Math.floor(s / 86400), 'day'); } catch (e) { return saveRealTime(iso); }
     }
     const nation = s => ((s.state && s.state.config) || {}).nationName || '';
-    const args = s => `'${esc(s.id)}'${s.teaserId ? `, '${esc(s.teaserId)}'` : ''}`;
+    const args = s => `'${esc(s.id)}'`;
     function tags(s) {
         const st = s.state || {}, out = [];
-        if (s.teaserId) out.push((teaserOf(s.teaserId) || {}).title || 'Teaser');
         if (st.campaign && st.campaign.def) out.push(i18n('saveSelect.stories.campaigns')); else if (st.challenge && (st.challenge.def || st.challenge.id)) out.push(i18n('saveSelect.stories.challenges'));
         return out.map(t => `<span class="sl-tag">${esc(t)}</span>`).join('');
     }
@@ -48,7 +47,7 @@
 
     function render() {
         const box = document.getElementById('saveSelectList'); if (!box) return;
-        const all = loadSaveSlotsForMenu().concat(previewTarget ? targetSlots() : loadTeaserSlotsForMenu()).sort((a, b) => new Date(b.savedAt || 0) - new Date(a.savedAt || 0)), fav = loadFavorites();
+        const all = loadSaveSlotsForMenu().sort((a, b) => new Date(b.savedAt || 0) - new Date(a.savedAt || 0)), fav = loadFavorites();
         const q = (document.getElementById('saveSearchInput')?.value || '').trim().toLowerCase(), hit = s => `${s.name} ${nation(s)}`.toLowerCase().includes(q);
         if (!all.length) { box.innerHTML = `<div class="save-select-empty sl-empty">${esc(i18n('saveSelect.empty.first'))}</div>`; return; }
         const list = q ? all.filter(hit) : all.slice(1), favs = list.filter(s => fav.has(s.id)), rest = list.filter(s => !fav.has(s.id));
@@ -57,8 +56,8 @@
     }
 
     // 이름 바꾸기 — 같은 이름은 안 된다 (저장 폴더의 파일 이름이 된다)
-    async function rename(id, teaserId) {
-        const key = (teaserId ? TEASER_PREFIX(teaserId) : '') + SAVE_SLOTS_KEY, slots = HemiSlotStore.metas(key) || [];
+    async function rename(id) {
+        const key = SAVE_SLOTS_KEY, slots = HemiSlotStore.metas(key) || [];
         const slot = slots.find(s => s && s.id === id); if (!slot) return;
         const typed = await HemiUI.prompt(i18n('saveSelect.renameAsk'), slot.name, { title: i18n('saveSelect.rename'), maxLength: 40 }), name = String(typed || '').trim().slice(0, 40);
         if (!name || name === slot.name) return;

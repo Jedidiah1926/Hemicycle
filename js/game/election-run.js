@@ -111,7 +111,7 @@ async function elecRun(isRerun) {
         if(!fa || fa.chamber !== chamber) return;
         // 정권 상태에 따른 발각 확률 보정(1.6.9 — js/politics.js의 HemiFraudRegime)
         const chance = window.HemiFraudRegime ? window.HemiFraudRegime.catchChance(p, fa.catchChance ?? 0) : (fa.catchChance ?? 0);
-        fraudAttempts.push({ p, fa, chance, caught: Math.random()*100 < chance });
+        fraudAttempts.push({ p, fa, chance, caught: gameSession.random()*100 < chance });
         p.fraudAttempt = null;
     });
     let effChamberStore, fraudRiggedByKey; // fraudRiggedByKey: { districtKey: partyId }
@@ -134,7 +134,7 @@ async function elecRun(isRerun) {
         const entrants = simState.parties.map(p=>({
             id:p.id, runs:runsHere(p), independent:p.ideologyId===IND_IDEOLOGY_ID
         }));
-        const weighted = HemiElection.listWeights(entrants,chamberStore,effChamberStore,listVote);
+        const weighted = HemiElection.listWeights(entrants,chamberStore,effChamberStore,listVote,gameSession.random);
         const wTotal = weighted.reduce((s,p)=>s+p.w,0);
 
         // ── 지역구 선거 결과 먼저 계산 (연동형/권역형 비례 배분에 지역구 당선 결과가 필요) ──
@@ -146,20 +146,20 @@ async function elecRun(isRerun) {
         const budget = getElectionSystem(chamber).capTotal
             ? totalSeats - Object.values(regionSeatTotalsByParty(chamber)).reduce((n,x)=>n+(x||0),0)
             : null;
-        const final = HemiElection.finalizeSeats(weighted,districts,lists,budget);
+        const final = HemiElection.finalizeSeats(weighted,districts,lists,budget,gameSession.random);
         const {seatMap,listSeatMap,districtResults} = final;
         droppedDistrictKeys = final.droppedDistrictKeys;
 
         // 지역구 개표 순서 셔플 (연출용)
         for(let i=districtResults.length-1; i>0; i--) {
-            const j = Math.floor(Math.random()*(i+1));
+            const j = Math.floor(gameSession.random()*(i+1));
             [districtResults[i], districtResults[j]] = [districtResults[j], districtResults[i]];
         }
         // ── 비례 풀 생성 + 셔플 ─────────────────
         const pool=[];
         weighted.forEach(p => { const n = listSeatMap[p.id]||0; for(let i=0;i<n;i++) pool.push(p.id); });
         for(let i=pool.length-1;i>0;i--){
-            const j=Math.floor(Math.random()*(i+1));
+            const j=Math.floor(gameSession.random()*(i+1));
             [pool[i],pool[j]]=[pool[j],pool[i]];
         }
         const thresholdOut = [...listThresholdOut(chamber, weighted, districtResults)];
@@ -297,7 +297,7 @@ async function elecRun(isRerun) {
             pool.forEach(id => { finalCounts[id] = (finalCounts[id] || 0) + 1; });
             finalSeatMap = buildElecMap(chamber, totalSeats, finalCounts);
             const order = Array.from({ length: totalSeats }, (_, k) => k);
-            for(let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+            for(let k = order.length - 1; k > 0; k--) { const j = Math.floor(gameSession.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
             revealRank = new Array(totalSeats);
             order.forEach((seat, r) => { revealRank[seat] = r; });
         }
@@ -352,7 +352,7 @@ async function elecRun(isRerun) {
 
     // 발각될 시도가 있으면 전체 개표 의석의 15~85% 사이 무작위 시점에 발각
     const countTotal = districtResults.length + pool.length;
-    const fraudDetectAt = caughtFraud.length > 0 ? Math.max(1, Math.round(countTotal * (0.15 + Math.random()*0.7))) : null;
+    const fraudDetectAt = caughtFraud.length > 0 ? Math.max(1, Math.round(countTotal * (0.15 + gameSession.random()*0.7))) : null;
     const fraudHit = await runCount(fraudDetectAt);
     if(caughtFraud.length > 0) {
         // 즉시 완료 등으로 발각 시점을 지나쳐 끝까지 개표했더라도, 결과 확정 전에 발각된다

@@ -27,14 +27,14 @@
     const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const partyById = id => parties.find(p => String(p.id) === String(id)) || null;
-    const partyByName = n => parties.find(p => p.name === n) || null;
-    const seatParty = d => parties.find(p => seatOfParty(d, p)) || partyByName(d.partyName);
+    const partyById = id => simState.parties.find(p => String(p.id) === String(id)) || null;
+    const partyByName = n => simState.parties.find(p => p.name === n) || null;
+    const seatParty = d => simState.parties.find(p => seatOfParty(d, p)) || partyByName(d.partyName);
     const HemiCoup = () => window.HemiCoup || null;
-    const isGovParty = p => !!p && (p.isRuling || coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id))));
+    const isGovParty = p => !!p && (p.isRuling || simState.coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id))));
     const nowDate = () => { try { return formatNationDate(); } catch (e) { return ''; } };
     const houseName = () => { try { return chamberDisplayName('house'); } catch (e) { return i18n('sim.contentSettings.5'); } };
-    const speakerName = () => (typeof chamberLeaders !== 'undefined' && chamberLeaders?.house?.speaker?.name) || '';
+    const speakerName = () => (typeof simState.chamberLeaders !== 'undefined' && simState.chamberLeaders?.house?.speaker?.name) || '';
 
     // ---- 상태 (세이브의 siege 칸 — 1.6.4 미리보기 세이브는 teaser64 칸) ----
     //   advancedAct: 국회선진화법 · cohesion: { pid: 0~100 } 정당 결속도 (기본 70)
@@ -66,7 +66,7 @@
     const cohesionOf = p => clamp(Number(S.cohesion[p.id] ?? 70), 0, 100);
     // 하원 좌석 목록: [{ i, party, key, name }] — 공석 · 활동 금지 정당은 뺀다
     function houseSeats() {
-        const dots = (typeof dotCache !== 'undefined' && dotCache.house) || [];
+        const dots = (typeof localState.dotCache !== 'undefined' && localState.dotCache.house) || [];
         let bySeat = [];
         try { bySeat = seatAssignments('house').bySeat || []; } catch (e) { /* 배정 전 */ }
         return dots.map((d, i) => ({ i, d, party: seatParty(d), key: bySeat[i] || `#${i}` }))
@@ -81,7 +81,7 @@
     const injuredKeys = ch => new Set(S.injured.filter(x => x.ch === ch).map(x => x.key));
 
     function cutSupport(p, factor) {
-        chamberList().forEach(ch => { const st = elecStore?.[ch]?.[p.id]; if (st) st.prob = Math.round((Number(st.prob) || 0) * factor * 10) / 10; });
+        chamberList().forEach(ch => { const st = simState.elecStore?.[ch]?.[p.id]; if (st) st.prob = Math.round((Number(st.prob) || 0) * factor * 10) / 10; });
     }
     function injure(pool, n) {
         const picked = [];
@@ -155,7 +155,7 @@
     }
 
     function breakthrough() {
-        if (!emergencyPowers.martialLaw.active) { showCustomAlert(i18n('sim.siege.2')); return; }
+        if (!simState.emergencyPowers.martialLaw.active) { showCustomAlert(i18n('sim.siege.2')); return; }
         if (HemiCoup() && HemiCoup().junta) { showCustomAlert(i18n('sim.siege.3')); return; }
         const odds = breakthroughOdds();
         showCustomConfirm(i18n('sim.siege.5', { houseName: houseName(), wall: odds.wall.n ? ("\n" + i18n('sim.siege.4', { name: blockerParties().map(p => p.name).join(' · '), wall: odds.wall.n })) : '', seats: odds.seats.length, need: odds.need, chance: odds.chance }), () => {
@@ -195,12 +195,12 @@
         const hurtList = hurtSeats.length ? injure(hurtSeats, hurtSeats.length) : [];
         if (hurtList.length) effects.push(i18n('sim.siege.11', { hurtList: hurtList.join(', ') }));
         // 결의안 기록 — 상정된 해제 결의안이 있으면 그것을, 없으면 새로
-        let bill = bills.find(b => b.isMartialLawLift && getBillOverallStatus(b) === 'pending');
+        let bill = simState.bills.find(b => b.isMartialLawLift && getBillOverallStatus(b) === 'pending');
         if (!bill) {
             bill = { id: 'b' + Date.now(), title: i18n('sim.core.58'), content: '', threshold: 0.5, numer: null, denom: null, tags: [i18n('sim.core.59')],
                 houseStatus: 'pending', senateStatus: 'pending', thirdStatus: 'pending', houseVote: null, senateVote: null, thirdVote: null,
                 version: 1, parentBillId: null, isAmendment: false, voteHistory: [], isMartialLawLift: true, martialLawLiftApplied: false };
-            bills.push(bill);
+            simState.bills.push(bill);
         }
         const res = success ? 'pass' : 'fail';
         bill.houseStatus = res;
@@ -213,8 +213,8 @@
         if (success) {
             bill.martialLawLiftApplied = true;
             bill.vetoStatus = 'signed'; // 계엄 해제 결의안은 거부권 대상이 아님
-            emergencyPowers.martialLaw.active = false;
-            emergencyPowers.martialLaw.suspendParliament = false;
+            simState.emergencyPowers.martialLaw.active = false;
+            simState.emergencyPowers.martialLaw.suspendParliament = false;
             try { renderEmergencyPowers(); applyMartialLawEffects(); } catch (e) { /* 화면 준비 전 */ }
             effects.push(i18n('sim.siege.12'));
         } else {
@@ -230,7 +230,7 @@
     // 하원 반원이 보이지 않거나(다른 탭) 움직임 줄이기 설정이면 건너뛰고 바로 결과. 화면을 누르면 끝으로 건너뜀.
     function houseCanvasReady() {
         const cvs = document.getElementById('houseCanvas');
-        return cvs && cvs.offsetParent !== null && cvs.clientWidth > 50 && (dotCache.house || []).length ? cvs : null;
+        return cvs && cvs.offsetParent !== null && cvs.clientWidth > 50 && (localState.dotCache.house || []).length ? cvs : null;
     }
     // 애니메이션을 틀 수 있으면 하원 반원을 앞으로 띄우고 run(cvs), 아니면 바로 finish()
     function playAnim(run, done) {
@@ -288,7 +288,7 @@
         const dark = root.getAttribute('data-theme-mode') === 'dark';
         const C = modern ? { bg: dark ? 'rgba(10,10,12,.88)' : 'rgba(255,255,255,.9)', seat: dark ? '#3f3f46' : '#d4d4d8', text: dark ? '#fafafa' : '#18181b', dim: dark ? '#a1a1aa' : '#71717a', wood: dark ? '#5b4636' : '#c8a27a', font: 'Pretendard, system-ui, sans-serif' }
             : { bg: 'rgba(5,7,10,.9)', seat: '#333', text: '#e6e6e6', dim: '#888', wood: '#6b5233', font: "'NeoDunggeunmo', monospace" };
-        let dots = dotCache.house, fit = 1;
+        let dots = localState.dotCache.house, fit = 1;
         let d0 = dots[0] || { cx: W / 2, cy: H - 60, r: 4 };
         if (crowd) {
             const TOP = 46, arc = d0.cy - Math.min(...dots.map(d => d.y - d.r));
@@ -711,7 +711,7 @@
 
     // ================= 물리적 의사 방해 (의장석 점거) =================
     function pendingBills() {
-        return (typeof bills !== 'undefined' ? bills : []).filter(b => !b.isMartialLawLift && (b.tabledTo || 'parliament') !== 'council'
+        return (typeof simState.bills !== 'undefined' ? simState.bills : []).filter(b => !b.isMartialLawLift && (b.tabledTo || 'parliament') !== 'council'
             && getBillOverallStatus(b) === 'pending' && b.houseStatus === 'pending');
     }
     function obstructorParties() {
@@ -741,18 +741,18 @@
     }
 
     function obstruct() {
-        const bill = bills.find(b => b.id === ui.billId);
+        const bill = simState.bills.find(b => b.id === ui.billId);
         if (!bill) { showCustomAlert(i18n('sim.siege.41')); return; }
         const obs = obstructorParties();
         if (!obs.length) { showCustomAlert(i18n('sim.siege.42')); return; }
         const odds = obstructOdds();
         if (!odds.n) { showCustomAlert(i18n('sim.siege.43')); return; }
         showCustomConfirm(i18n('sim.siege.44', { title: bill.title, name: obs.map(p => p.name).join(' · '), odds: odds.n, chance: odds.chance }), () => {
-            const success = Math.random() * 100 < odds.chance;
+            const success = gameSession.random() * 100 < odds.chance;
             // 점거 인원과 부상자는 미리 정해 애니메이션에 보여 준 뒤 그대로 반영
-            const part = odds.obsSeats.slice().sort(() => Math.random() - 0.5).slice(0, odds.n);
-            const hurtN = Math.max(ui.guard ? 1 : 0, Math.round(odds.n * (0.02 + Math.random() * 0.04) * (ui.guard ? 1.6 : 1)));
-            const pool = part.slice().sort(() => Math.random() - 0.5).concat(odds.seats.filter(s => !obs.includes(s.party)).sort(() => Math.random() - 0.5).slice(0, Math.ceil(hurtN / 4)));
+            const part = odds.obsSeats.slice().sort(() => gameSession.random() - 0.5).slice(0, odds.n);
+            const hurtN = Math.max(ui.guard ? 1 : 0, Math.round(odds.n * (0.02 + gameSession.random() * 0.04) * (ui.guard ? 1.6 : 1)));
+            const pool = part.slice().sort(() => gameSession.random() - 0.5).concat(odds.seats.filter(s => !obs.includes(s.party)).sort(() => gameSession.random() - 0.5).slice(0, Math.ceil(hurtN / 4)));
             const hurtSeats = pool.filter(s => !S.injured.some(x => x.ch === 'house' && x.key === s.key)).slice(0, hurtN);
             const direct = ui.direct && !S.advancedAct, guard = ui.guard;
             playObstruct({ part, hurtSeats, success, guard, direct, billTitle: bill.title },
@@ -774,7 +774,7 @@
         obs.forEach(p => cutSupport(p, 1 - pen));
         effects.push(i18n('sim.siege.49', { name: obs.map(p => p.name).join(' · '), pen: Math.round(pen * 100), advancedAct: S.advancedAct ? (" " + i18n('sim.siege.48')) : '' }));
         if (guard) {
-            const gov = parties.filter(p => isGovParty(p) && !obs.includes(p));
+            const gov = simState.parties.filter(p => isGovParty(p) && !obs.includes(p));
             if (gov.length) { gov.forEach(p => cutSupport(p, 1 - 0.02 * mult)); effects.push(i18n('sim.siege.50', { name: gov.map(p => p.name).join(' · '), mult: 2 * mult })); }
         }
         // 부상 — 점거 의원 위주, 경호권이면 더 많이
@@ -793,9 +793,9 @@
         return bySeat.map((k, i) => (keys.has(k) ? i : -1)).filter(i => i >= 0);
     }
     function clearInjuredVotes(ch) {
-        if (typeof voteState === 'undefined' || !voteState[ch]) return 0;
+        if (typeof simState.voteState === 'undefined' || !simState.voteState[ch]) return 0;
         let n = 0;
-        injuredIndexes(ch).forEach(i => { if (voteState[ch][i]) { delete voteState[ch][i]; n++; } });
+        injuredIndexes(ch).forEach(i => { if (simState.voteState[ch][i]) { delete simState.voteState[ch][i]; n++; } });
         return n;
     }
     // 표결 버튼(confirmChamberVote)은 투표 연출을 돌린 뒤 finalizeChamberVote로 결과를 기록한다 —
@@ -808,7 +808,7 @@
     const origConfirm = window.finalizeChamberVote || origStart;
     window[window.finalizeChamberVote ? 'finalizeChamberVote' : 'confirmChamberVote'] = function (chamber) {
         clearInjuredVotes(chamber);
-        const before = (typeof bills !== 'undefined' && bills.find(b => b.id === activeBillIdSafe())) || null;
+        const before = (typeof simState.bills !== 'undefined' && simState.bills.find(b => b.id === activeBillIdSafe())) || null;
         const hist = before ? (before.voteHistory || []).length : 0;
         const r = origConfirm.apply(this, arguments);
         // 표결이 실제로 확정됐을 때만 회복이 한 번 진행
@@ -819,7 +819,7 @@
         }
         return r;
     };
-    function activeBillIdSafe() { try { return activeBillId; } catch (e) { return null; } } // eslint-disable-line no-undef
+    function activeBillIdSafe() { try { return simState.activeBillId; } catch (e) { return null; } } // eslint-disable-line no-undef
     ['applyPartyVote', 'applyFactionVote'].forEach(fn => {
         const orig = window[fn];
         if (typeof orig !== 'function') return;
@@ -882,11 +882,11 @@
     // 계엄령은 권한 주체(대통령 · 총리 · 내각)의 탭에서 선포한다 — 그 탭으로 데려가고, 주체가 없으면 정부 형태 · 권한의 계엄령 권한 주체로
     const MARTIAL_TAB = { president: ['president', 'presidentEmergencyPowers'], pm: ['pm', 'pmEmergencyPowers'], cabinet: ['cabinetmembers', 'cabinetEmergencyPowers'] };
     function martialTabLabel() {
-        const h = emergencyPowers.martialLaw.holder;
+        const h = simState.emergencyPowers.martialLaw.holder;
         return h === 'cabinet' ? i18n('sim.mainContentCabinet.4') : MARTIAL_TAB[h] ? effRoleLabel(h) : i18n('sim.mainContentCabinet.1');
     }
     function goDeclareMartialLaw() {
-        const t = MARTIAL_TAB[emergencyPowers.martialLaw.holder];
+        const t = MARTIAL_TAB[simState.emergencyPowers.martialLaw.holder];
         switchSubTab('cabinet', t ? t[0] : 'system');
         const target = document.getElementById(t ? t[1] : 'emergencyHolderNoneMartialLaw');
         const block = t ? target : target && target.closest('div[style*="margin-top"]');
@@ -900,7 +900,7 @@
 
     function renderBreakPanel(seats, last) {
         const res = last && last.kind === 'breakthrough' ? resultCard(last) : '';
-        const ml = emergencyPowers.martialLaw;
+        const ml = simState.emergencyPowers.martialLaw;
         if (!ml.active) return res + emptyState('🚧', `${esc(i18n('sim.siege.66'))}<br>${esc(i18n('sim.siege.67'))}`,
             `<button type="button" class="siege-btn" data-act="martial">${esc(martialTabLabel())} ${esc(i18n('sim.siege.68'))}</button>`);
         if (HemiCoup() && HemiCoup().junta) return res + emptyState('🎖', `${esc(i18n('sim.siege.69'))}<br>${esc(i18n('sim.siege.70'))}`);
@@ -980,7 +980,7 @@
     function renderSiege() {
         const box = document.getElementById('contentSiege');
         if (!box) return;
-        const ml = emergencyPowers.martialLaw;
+        const ml = simState.emergencyPowers.martialLaw;
         const seats = houseSeats();
         const ps = seatParties(seats);
         const last = S.log.find(x => x.id === ui.last);

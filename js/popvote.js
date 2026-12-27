@@ -28,25 +28,25 @@
     const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])));
     const fmt = n => Math.round(n).toLocaleString('ko-KR');
     const pct = (a, b) => (b > 0 ? (a / b * 100) : 0);
-    const rand = (a) => (Math.random() * 2 - 1) * a;
+    const rand = (a) => (gameSession.random() * 2 - 1) * a;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     // 선거일 자동 — 연도를 비우면 지금 게임 연도, 기록에는 그때의 게임 날짜 (js/main.js)
     const autoYear = () => (typeof nationYearAuto === 'function' ? nationYearAuto() : '');
     const gameDate = () => (typeof formatNationDate === 'function' ? formatNationDate() : '');
-    const partyById = id => parties.find(p => String(p.id) === String(id)) || null;
+    const partyById = id => simState.parties.find(p => String(p.id) === String(id)) || null;
     const chamberOk = ch => chamberList().includes(ch) ? ch : 'house';
-    const runningParties = () => parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved');
+    const runningParties = () => simState.parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved');
 
     // ---- 지역구 · 인구 ----
     // 미수복 지역(1.6.7 — js/unrecovered.js) · 종속국 땅(1.6.8 — js/vassals.js)은 선거에서 뺀다
     const excluded = k => (typeof window.isDistrictUnrecovered === 'function' && window.isDistrictUnrecovered(k))
         || (typeof window.isDistrictVassal === 'function' && window.isDistrictVassal(k));
-    function districtKeys(ch) { return Object.keys(districtGrid[ch] || {}).filter(k => !excluded(k)); }
+    function districtKeys(ch) { return Object.keys(simState.districtGrid[ch] || {}).filter(k => !excluded(k)); }
     function popOf(ch, key) {
-        const v = districtPopulation[ch]?.[key] ?? districtPopulation.house?.[key];
+        const v = simState.districtPopulation[ch]?.[key] ?? simState.districtPopulation.house?.[key];
         return Number.isFinite(v) && v > 0 ? v : null;
     }
-    function nameOf(ch, key) { return districtNames[ch]?.[key] || districtNames.house?.[key] || key; }
+    function nameOf(ch, key) { return simState.districtNames[ch]?.[key] || simState.districtNames.house?.[key] || key; }
     // 시민 · 이민자(1.6.1 — js/people.js): 유권자 = 시민 + (그 선거에 투표권이 있으면) 이민자, 이민자 성향도 섞는다
     const voterPop = (ch, key, kind, pop) => (window.HemiVoters ? window.HemiVoters.electorate(ch, key, kind, pop) : pop);
     const voterShares = (ch, key, kind, shares) => (window.HemiVoters ? window.HemiVoters.shares(ch, key, kind, shares) : shares);
@@ -55,9 +55,9 @@
     // noUnions: 지방선거 연대(1.6.8 — window.HemiLocalAlliance)가 단위마다 단일후보를 정할 때는 총선 지역구 단일화를 쓰지 않는다
     function partySharesFor(ch, key, noise, noUnions) {
         const list = runningParties();
-        const tend = typeof districtTendencyFor === 'function' ? districtTendencyFor(key, ch).values : (districtSvgTendency[key]?.[ch] || {}); // 지역구 성향 → 없으면 권역 성향
+        const tend = typeof districtTendencyFor === 'function' ? districtTendencyFor(key, ch).values : (simState.districtSvgTendency[key]?.[ch] || {}); // 지역구 성향 → 없으면 권역 성향
         const hasTend = list.some(p => (tend[p.id] || 0) > 0);
-        const store = elecStore[ch] || {};
+        const store = simState.elecStore[ch] || {};
         const raw = {};
         list.forEach(p => {
             const base = hasTend ? (tend[p.id] || 0) : (store[p.id]?.prob || 0);
@@ -91,7 +91,7 @@
     const LEVELS = ['region', 'district'];
     function regionUnits(ch) {
         const keys = districtKeys(ch);
-        return (regions[ch] || []).map(r => ({ id: r.id, name: r.name, color: r.color, keys: keys.filter(k => districtRegionMap[ch]?.[k] === r.id) })).filter(u => u.keys.length);
+        return (simState.regions[ch] || []).map(r => ({ id: r.id, name: r.name, color: r.color, keys: keys.filter(k => simState.districtRegionMap[ch]?.[k] === r.id) })).filter(u => u.keys.length);
     }
     function districtUnits(ch) { return districtKeys(ch).map(k => ({ id: k, name: nameOf(ch, k), keys: [k] })); }
     function unitsOf(ch, level) { return level === 'region' ? regionUnits(ch) : districtUnits(ch); }
@@ -458,16 +458,16 @@
                 if (pop == null) { pop = DEFAULT_POP; missingPop++; }
                 pop = voterPop(ch, k, 'referendum', pop);
                 const shares = voterShares(ch, k, 'referendum', partySharesFor(ch, k, 5));
-                parts.push(opinion.referendumArea(R,{key:k,name:nameOf(ch,k),electorate:pop},shares));
+                parts.push(opinion.referendumArea(R,{key:k,name:nameOf(ch,k),electorate:pop},shares,gameSession.random));
             });
         } else {
             // 지역구가 없으면 전국 하나로 — 지지율 탭의 전국 지지율 사용
-            const store = elecStore[ch] || {};
+            const store = simState.elecStore[ch] || {};
             const list = runningParties();
             const tot = list.reduce((a, p) => a + (store[p.id]?.prob || 0), 0);
             const shares = {};
             if (tot > 0) list.forEach(p => { if ((store[p.id]?.prob || 0) > 0) shares[p.id] = store[p.id].prob / tot; });
-            parts.push(opinion.referendumArea(R,{key:null,name:i18n('sim.popvote.41'),electorate:NATION_VOTERS},shares));
+            parts.push(opinion.referendumArea(R,{key:null,name:i18n('sim.popvote.41'),electorate:NATION_VOTERS},shares,gameSession.random));
         }
         const result = opinion.referendumResult(R,parts);
         const rec = {
@@ -651,7 +651,7 @@
         if (!keys.length) return i18n('sim.popvote.52');
         const withPop = keys.filter(k => popOf(ch, k) != null);
         const total = withPop.reduce((a, k) => a + popOf(ch, k), 0);
-        const regionCount = (regions[ch] || []).length;
+        const regionCount = (simState.regions[ch] || []).length;
         return i18n('sim.popvote.53', { keys: keys.length, withPop: withPop.length, total: fmt(total) })
             + (unit === 'region' ? (" " + i18n('sim.popvote.55', { regionCount, regionCount2: regionCount ? '' : (" " + i18n('sim.popvote.54')) })) : '');
     }

@@ -51,10 +51,10 @@
     function render() {
         const box = document.getElementById('fraudPortal');
         if (!box) return;
-        const ops = (typeof parties !== 'undefined' ? parties : []).filter(p => p.fraudAttempt);
+        const ops = (typeof simState.parties !== 'undefined' ? simState.parties : []).filter(p => p.fraudAttempt);
         const opsHtml = ops.length ? ops.map(p => {
             const fa = p.fraudAttempt, risk = RISK(fa.catchChance ?? 0);
-            const names = (fa.riggedDistricts || []).map(k => (typeof districtNames !== 'undefined' && (districtNames[fa.chamber]?.[k] || districtNames.house?.[k])) || k);
+            const names = (fa.riggedDistricts || []).map(k => (typeof simState.districtNames !== 'undefined' && (simState.districtNames[fa.chamber]?.[k] || simState.districtNames.house?.[k])) || k);
             return `<div class="fp-op">
                 <div class="fp-op-head"><span class="fp-code">${codeOf(p.id + ':' + fa.chamber)}</span><i class="fp-dot" style="--pc:${esc(p.color)}"></i><b>${esc(p.name)}</b><span class="fp-tag">${esc(chName(fa.chamber))}</span><span class="fp-status">${esc(i18n('sim.fraudportal.4'))}</span></div>
                 <div class="fp-op-body">
@@ -91,14 +91,14 @@
         const maps = box.querySelector('#fpMaps');
         const chs = [...new Set(ops.map(p => p.fraudAttempt.chamber))];
         chs.forEach(ch => {
-            if (typeof districtMapMode !== 'undefined' && districtMapMode !== 'svg') return;
+            if (typeof simState.districtMapMode !== 'undefined' && simState.districtMapMode !== 'svg') return;
             if (typeof districtSvgMapFor !== 'function' || !districtSvgMapFor(ch) || typeof renderDistrictSvgInto !== 'function') return;
             const opsCh = ops.filter(p => p.fraudAttempt.chamber === ch);
             if (!opsCh.some(p => p.id === activeBy[ch])) activeBy[ch] = opsCh[0].id;
             const rig = {};
             opsCh.forEach(p => (p.fraudAttempt.riggedDistricts || []).forEach(k => { rig[k] = p; }));
             const inCh = k => canRig(ch, k);
-            const nameOf = k => (districtNames[ch]?.[k] || districtNames.house?.[k] || k);
+            const nameOf = k => (simState.districtNames[ch]?.[k] || simState.districtNames.house?.[k] || k);
             const active = opsCh.find(p => p.id === activeBy[ch]);
             const fills = {};
             (districtSvgMapFor(ch).shapes || []).forEach(sh => { fills[sh.key] = rig[sh.key] ? rig[sh.key].color : inCh(sh.key) ? '#0b0f0c' : '#050605'; });
@@ -130,7 +130,7 @@
     const canRig = (ch, k) => (typeof fraudCanRigDistrict === 'function' ? fraudCanRigDistrict(ch, k) : false);
     function toggleRig(ch, key) {
         if (!canRig(ch, key)) return;
-        const opsCh = parties.filter(p => p.fraudAttempt && p.fraudAttempt.chamber === ch);
+        const opsCh = simState.parties.filter(p => p.fraudAttempt && p.fraudAttempt.chamber === ch);
         const me = opsCh.find(p => p.id === activeBy[ch]) || opsCh[0];
         if (!me) return;
         const owner = opsCh.find(p => (p.fraudAttempt.riggedDistricts || []).includes(key));

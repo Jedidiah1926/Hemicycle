@@ -529,9 +529,9 @@ function districtSpreadUndecided(scores, ids, S) {
     if(!(S > 0) || !ids.length) return scores;
     const anyPos = ids.some(id => (scores[id] || 0) > 0);
     const pool = anyPos ? ids.filter(id => (scores[id] || 0) > 0) : ids;
-    const r = Math.random();
-    const u = pool.map(() => Math.random()), uSum = u.reduce((a, b) => a + b, 0) || 1;
-    const wa = pool.map(id => Math.max(0, scores[id] || 0) * (0.5 + Math.random())), waSum = wa.reduce((a, b) => a + b, 0);
+    const r = gameSession.random();
+    const u = pool.map(() => gameSession.random()), uSum = u.reduce((a, b) => a + b, 0) || 1;
+    const wa = pool.map(id => Math.max(0, scores[id] || 0) * (0.5 + gameSession.random())), waSum = wa.reduce((a, b) => a + b, 0);
     const out = { ...scores };
     pool.forEach((id, i) => {
         out[id] = (out[id] || 0) + S * r * u[i] / uSum + (waSum > 0 ? S * (1 - r) * wa[i] / waSum : S * (1 - r) / pool.length);

@@ -139,7 +139,7 @@ function renderEmptyWorkspace() {
     box.innerHTML = `<div class="empty-ws-box"><div class="empty-ws-title">${escapeHtmlText(full ? i18n('sim.emptyWs.fullTitle') : i18n('sim.emptyWs.title'))}</div>
                 <p>${escapeHtmlText(full ? i18n('sim.emptyWs.fullText') : i18n('sim.emptyWs.text'))}</p>
                 <div class="empty-ws-btns"><button type="button" class="empty-ws-btn" data-ws="saves">${escapeHtmlText(full ? i18n('sim.emptyWs.clean') : i18n('sim.emptyWs.open'))}</button><button type="button" class="empty-ws-btn" data-ws="home">${escapeHtmlText(i18n('sim.emptyWs.home'))}</button></div></div>`;
-    box.querySelector('[data-ws="saves"]').addEventListener('click', () => HemiLoad.home(full ? 'index.html#saves-continue' : IS_TEASER_MODE ? HemiDev.pickUrl(TEASER_ID) : 'index.html#saves'));
+    box.querySelector('[data-ws="saves"]').addEventListener('click', () => HemiLoad.home(full ? 'index.html#saves-continue' : 'index.html#saves'));
     box.querySelector('[data-ws="home"]').addEventListener('click', () => HemiLoad.home());
 }
 // 탭 닫기 — 지금 탭을 닫으면 오른쪽(없으면 왼쪽) 탭으로 옮겨 가고, 남은 탭이 없으면 빈 화면

@@ -8,7 +8,7 @@
     let dissolvedPartiesCollapsed = true; // 목록 맨 아래 "해산된 정당" 묶음
     const partyCardCollapsed = p => p._collapsed ?? (p.status === 'dissolved'); // 해산된 정당은 한 줄로 접혀 있는 게 기본
     function togglePartyCollapse(pid) {
-        const p = parties.find(x => x.id === pid);
+        const p = simState.parties.find(x => x.id === pid);
         if (!p) return;
         p._collapsed = !partyCardCollapsed(p);
         renderPartyInfoList();
@@ -24,27 +24,27 @@
         const sortBar = document.createElement('div');
         sortBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:5px 8px;background:#0a0c10;border:1px solid #222;font-size:0.8rem;';
         sortBar.innerHTML = `
-            <span style="color:${manualSort?'var(--tno-gold)':'#555'};">${manualSort?escapeHtmlText(i18n('sim.fraud.28')):escapeHtmlText(i18n('sim.fraud.29'))}</span>
-            <button onclick="autoSortParties()" style="background:transparent;border:1px solid ${manualSort?'var(--tno-gold)':'#333'};color:${manualSort?'var(--tno-gold)':'#444'};font-family:'NeoDunggeunmo','VT323',monospace;font-size:0.75rem;padding:2px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.fraud.30'))}</button>
+            <span style="color:${simState.manualSort?'var(--tno-gold)':'#555'};">${simState.manualSort?escapeHtmlText(i18n('sim.fraud.28')):escapeHtmlText(i18n('sim.fraud.29'))}</span>
+            <button onclick="autoSortParties()" style="background:transparent;border:1px solid ${simState.manualSort?'var(--tno-gold)':'#333'};color:${simState.manualSort?'var(--tno-gold)':'#444'};font-family:'NeoDunggeunmo','VT323',monospace;font-size:0.75rem;padding:2px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.fraud.30'))}</button>
         `;
         container.appendChild(sortBar);
         // 무소속 이념 슬롯은 원래 시스템이 자동 관리하는 가상 정당(getIndependentParty()) 하나만 있어야 하는데,
         // 예전엔 이 목록의 이념 선택 드롭다운에 "무소속"이 실수로 노출되어 일반 정당에 잘못 지정될 수 있었음 —
         // 그렇게 잘못 지정된 정당은 무소속으로 취급돼 이 목록에서 통째로 숨겨져 삭제할 방법이 없었으므로,
         // 진짜 시스템 관리 무소속 정당(첫 번째로 찾은 것) 하나만 숨기고 나머지는 정상 노출해 삭제/재지정이 가능하게 함
-        const canonicalIndParty = parties.find(x => x.ideologyId === IND_IDEOLOGY_ID);
-        const dissolvedCount = parties.filter(p => p !== canonicalIndParty && p.status === 'dissolved').length;
+        const canonicalIndParty = simState.parties.find(x => x.ideologyId === IND_IDEOLOGY_ID);
+        const dissolvedCount = simState.parties.filter(p => p !== canonicalIndParty && p.status === 'dissolved').length;
         const dissolvedBox = document.createElement('div'); // 해산된 정당은 목록 맨 아래에 접어서 모아 둔다
         dissolvedBox.id = 'dissolvedPartyList';
         // 끌어서 옮길 때는 화면에 보이는 정당끼리만 자리를 바꾸고, 무소속 · 해산된 정당은 제자리에 둔다
-        const order = parties.filter(p => p !== canonicalIndParty && p.status !== 'dissolved');
+        const order = simState.parties.filter(p => p !== canonicalIndParty && p.status !== 'dissolved');
         const commitOrder = () => {
             const moving = new Set(order);
-            const slots = parties.map((p, i) => moving.has(p) ? i : -1).filter(i => i >= 0);
-            if(slots.some((at, i) => parties[at] !== order[i])) { slots.forEach((at, i) => { parties[at] = order[i]; }); manualSort = true; }
+            const slots = simState.parties.map((p, i) => moving.has(p) ? i : -1).filter(i => i >= 0);
+            if(slots.some((at, i) => simState.parties[at] !== order[i])) { slots.forEach((at, i) => { simState.parties[at] = order[i]; }); simState.manualSort = true; }
             renderPartyInfoList();
         };
-        parties.forEach((p, idx) => {
+        simState.parties.forEach((p, idx) => {
             if(p === canonicalIndParty) return; // 무소속은 정당>무소속 탭에서 별도 관리
             const gone = p.status === 'dissolved';
             if(gone && dissolvedPartiesCollapsed) return;
@@ -160,12 +160,12 @@
             container.appendChild(dissolvedBox);
         }
         // 전체 체크박스 초기 동기화
-        parties.forEach((p, idx) => syncPartyChamberAll(idx));
+        simState.parties.forEach((p, idx) => syncPartyChamberAll(idx));
     }
 
     // 정당별 소속 의원실 "전체" 체크박스 동기화
     function syncPartyChamberAll(idx) {
-        const p = parties[idx];
+        const p = simState.parties[idx];
         if(!p) return;
         const chambers = chamberList();
         const allBox = document.getElementById('partyChamberAll_'+idx);
@@ -262,7 +262,7 @@
 
     function renderLeaders(container) {
         container.innerHTML = '';
-        parties.forEach((p, idx) => {
+        simState.parties.forEach((p, idx) => {
             if(p.status === 'dissolved') return;
             const div = document.createElement('div');
             div.className = `card-item ${p.isRuling?'is-ruling':''}`;
@@ -377,7 +377,7 @@
     }
 
     function renderLogos(container) {
-        if(parties.length === 0) { container.innerHTML = `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.party.25'))}</div>`; return; }
+        if(simState.parties.length === 0) { container.innerHTML = `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.party.25'))}</div>`; return; }
         // 로고 바탕: 당색(기본) · 흰색(바탕이 흰 로고용) — #fefefe는 테마가 인라인 #fff를 바꾸지 않게
         const box = (src, color, size, onchange, title, logoBg) => `
             <div class="leader-photo-box" title="${title}" style="width:${size}px;height:${size}px;flex-shrink:0;">
@@ -389,7 +389,7 @@
         const idArg = v => JSON.stringify(v).replace(/"/g, '&quot;');
         const bgToggle = (cur, pid, fid) => `<span class="system-radio-group logo-bg-toggle" title="${escapeHtmlText(i18n('sim.party.26'))}" style="margin:0;display:inline-flex;align-items:center;"><span style="font-size:0.72rem;color:#777;padding:0 4px;">${escapeHtmlText(i18n('sim.party.27'))}</span>
             ${[['party', escapeHtmlText(i18n('sim.party.28'))], ['white', escapeHtmlText(i18n('sim.party.29'))], ['none', escapeHtmlText(i18n('sim.party.30'))]].map(([k, t]) => `<button type="button" class="system-radio-btn ${(cur === 'white' || cur === 'none' ? cur : 'party') === k ? 'active' : ''}" style="font-size:0.72rem;padding:2px 8px;white-space:nowrap;flex:none;" onclick="setLogoBg(${idArg(pid)},${idArg(fid)},'${k}')">${t}</button>`).join('')}</span>`;
-        container.innerHTML = parties.map((p, idx) => {
+        container.innerHTML = simState.parties.map((p, idx) => {
             if(p.status === 'dissolved') return '';
             const factions = (p.factions || []).map(f => {
                 const fc = f.usePartyColor ? p.color : f.color;

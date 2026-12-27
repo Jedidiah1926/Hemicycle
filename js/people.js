@@ -20,7 +20,7 @@
 
     const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const uid = () => 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const partyById = id => parties.find(p => String(p.id) === String(id)) || null;
+    const partyById = id => simState.parties.find(p => String(p.id) === String(id)) || null;
     const sameId = (a, b) => a != null && b != null && String(a) === String(b);
     const IND = 9999;
     const chs = () => (typeof chamberList === 'function' ? chamberList() : ['house']);
@@ -90,10 +90,10 @@
         chs().forEach(ch => {
             const cn = chName(ch);
             districtMemberKeys(ch).forEach(key => {
-                const m = districtMembers[ch][key];
+                const m = simState.districtMembers[ch][key];
                 if (!m || m.vacant) return;
                 const party = partyById(m.partyId);
-                const ind = party && party.ideologyId === IND ? independents.find(x => x.chamber === ch && x.districtKey === key) : null;
+                const ind = party && party.ideologyId === IND ? simState.independents.find(x => x.chamber === ch && x.districtKey === key) : null;
                 out.push({
                     key: `d:${ch}:${key}`, kind: 'district', group: i18n('sim.people.1', { cn }), partyId: m.partyId,
                     label: `${districtMemberLabel(ch, key)} (${party ? party.name : '?'})`,
@@ -101,15 +101,15 @@
                     name: () => (ind ? ind.name : m.name) || '',
                 });
             });
-            parties.forEach(p => (listMembers[ch]?.[p.id] || []).forEach((m, i) => {
+            simState.parties.forEach(p => (simState.listMembers[ch]?.[p.id] || []).forEach((m, i) => {
                 if (!m || m.vacant) return;
                 out.push({ key: `l:${ch}:${p.id}:${m.id}`, kind: 'list', group: i18n('sim.people.2', { cn }), partyId: p.id, label: i18n('sim.people.3', { name: p.name, v: i + 1 }), obj: m, name: () => m.name || '' });
             }));
-            independents.filter(x => x.chamber === ch && !x.districtKey).forEach((x, i) => {
-                out.push({ key: `i:${x.id}`, kind: 'independent', group: i18n('sim.people.4', { cn }), partyId: (parties.find(p => p.ideologyId === IND) || {}).id, label: i18n('sim.people.5', { v: i + 1 }), obj: x, name: () => x.name || '' });
+            simState.independents.filter(x => x.chamber === ch && !x.districtKey).forEach((x, i) => {
+                out.push({ key: `i:${x.id}`, kind: 'independent', group: i18n('sim.people.4', { cn }), partyId: (simState.parties.find(p => p.ideologyId === IND) || {}).id, label: i18n('sim.people.5', { v: i + 1 }), obj: x, name: () => x.name || '' });
             });
         });
-        parties.filter(p => p.ideologyId !== IND).forEach(p => {
+        simState.parties.filter(p => p.ideologyId !== IND).forEach(p => {
             out.push({ key: `pl:${p.id}`, kind: 'leader', group: i18n('sim.people.6'), partyId: p.id, label: i18n('sim.people.7', { name: p.name }), obj: p, nameKey: 'leaderName', photoKey: 'leaderPhoto', pidKey: 'leaderPersonId', name: () => p.leaderName || '' });
             // 원내대표는 원마다 (양원제 · 삼원제) — 하원은 예전 칸(floorLeaderName …), 상원 · 삼원은 p.floorLeaders[원]
             const flChs = typeof floorLeaderChambers === 'function' ? floorLeaderChambers(p) : ['house'];
@@ -125,21 +125,21 @@
             });
         });
         const role = k => { try { return effRoleLabel(k); } catch (e) { return k; } };
-        out.push({ key: 'c:president', kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: role('president'), obj: president, name: () => president.name || '' });
-        out.push({ key: 'c:pm', kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: role('pm'), obj: pm, name: () => pm.name || '' });
-        if (typeof collectiveChair !== 'undefined' && collectiveChair) out.push({ key: 'c:chair', kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: i18n('sim.people.10'), obj: collectiveChair, name: () => collectiveChair.name || '' });
-        (deputyPms || []).forEach(d => out.push({ key: `c:dpm:${d.id}`, kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: d.position || i18n('sim.contentSystem.11'), obj: d, name: () => d.name || '' }));
-        (cabinetMembers || []).forEach(c => out.push({ key: `c:cm:${c.id}`, kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: c.position || i18n('sim.mainContentCabinet.4'), obj: c, name: () => c.name || '' }));
+        out.push({ key: 'c:president', kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: role('president'), obj: simState.president, name: () => simState.president.name || '' });
+        out.push({ key: 'c:pm', kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: role('pm'), obj: simState.pm, name: () => simState.pm.name || '' });
+        if (typeof simState.collectiveChair !== 'undefined' && simState.collectiveChair) out.push({ key: 'c:chair', kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: i18n('sim.people.10'), obj: simState.collectiveChair, name: () => simState.collectiveChair.name || '' });
+        (simState.deputyPms || []).forEach(d => out.push({ key: `c:dpm:${d.id}`, kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: d.position || i18n('sim.contentSystem.11'), obj: d, name: () => d.name || '' }));
+        (simState.cabinetMembers || []).forEach(c => out.push({ key: `c:cm:${c.id}`, kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: c.position || i18n('sim.mainContentCabinet.4'), obj: c, name: () => c.name || '' }));
         // 의장 · 부의장 (원마다)
-        if (typeof chamberLeaders !== 'undefined' && chamberLeaders) chs().forEach(ch => {
-            const L = chamberLeaders[ch];
+        if (typeof simState.chamberLeaders !== 'undefined' && simState.chamberLeaders) chs().forEach(ch => {
+            const L = simState.chamberLeaders[ch];
             if (!L) return;
             if (L.speaker) out.push({ key: `sp:${ch}`, kind: 'speaker', group: i18n('sim.contentAssembly.2'), label: i18n('sim.people.11', { ch: chName(ch) }), obj: L.speaker, name: () => L.speaker.name || '' });
             const deps = L.deputies || [];
             deps.forEach((d, i) => out.push({ key: `dp:${ch}:${d.id}`, kind: 'speaker', group: i18n('sim.contentAssembly.2'), label: i18n('sim.people.12', { ch: chName(ch), deps: deps.length > 1 ? i + 1 : '' }), obj: d, name: () => d.name || '' }));
         });
         // 파벌 대표
-        parties.forEach(p => (p.factions || []).forEach(f => out.push({ key: `fl:${p.id}:${f.id}`, kind: 'leader', group: i18n('sim.people.6'), partyId: p.id, label: i18n('sim.people.14', { name: p.name, name2: f.name || i18n('sim.people.13') }), obj: f, nameKey: 'leaderName', photoKey: 'leaderPhoto', pidKey: 'leaderPersonId', name: () => f.leaderName || '' })));
+        simState.parties.forEach(p => (p.factions || []).forEach(f => out.push({ key: `fl:${p.id}:${f.id}`, kind: 'leader', group: i18n('sim.people.6'), partyId: p.id, label: i18n('sim.people.14', { name: p.name, name2: f.name || i18n('sim.people.13') }), obj: f, nameKey: 'leaderName', photoKey: 'leaderPhoto', pidKey: 'leaderPersonId', name: () => f.leaderName || '' })));
         // 현직 지방 단체장 (선거 › 지방선거 — js/popvote.js)
         if (window.PopVote && typeof PopVote.peopleSeats === 'function') {
             try { PopVote.peopleSeats().forEach(h => out.push({ key: `lh:${h.key}`, kind: 'local', group: i18n('sim.people.15'), partyId: h.partyId, label: h.label, obj: h.obj, name: () => h.obj.name || '' })); } catch (e) { /* 지방선거 준비 전 */ }
@@ -210,11 +210,11 @@
         Object.entries(S.candidates).forEach(([ch, m]) => Object.entries(m || {}).forEach(([key, ids]) => { if ((ids || []).includes(id)) out.push({ ch, key }); }));
         return out;
     }
-    const placeName = (ch, key) => `${chName(ch)} · ${(districtNames[ch] && districtNames[ch][key]) || key}`;
+    const placeName = (ch, key) => `${chName(ch)} · ${(simState.districtNames[ch] && simState.districtNames[ch][key]) || key}`;
     // 선거 결과를 반영한 뒤: 후보 → 그 지역구에서 후보의 정당이 이긴 의석에 배정, 후보가 없으면 같은 정당 현역을 다시 그 자리에
     function placeAfterElection(ch, incumbents, onlyBases) {
         const elected = [], lost = [];
-        const dm = districtMembers[ch] || {};
+        const dm = simState.districtMembers[ch] || {};
         const bases = onlyBases || Array.from(new Set([...Object.keys(candOf(ch)), ...incumbents.map(x => x.base)]));
         bases.forEach(base => {
             const keys = districtMemberKeysOf(ch, base).filter(k => dm[k] && !dm[k].vacant);
@@ -235,12 +235,12 @@
         });
         return { elected, lost };
     }
-    const incumbentsOf = ch => districtMemberKeys(ch).map(k => { const m = districtMembers[ch][k]; return m && m.personId ? { base: districtBaseKey(ch, k), personId: m.personId, partyId: m.partyId } : null; }).filter(Boolean);
+    const incumbentsOf = ch => districtMemberKeys(ch).map(k => { const m = simState.districtMembers[ch][k]; return m && m.personId ? { base: districtBaseKey(ch, k), personId: m.personId, partyId: m.partyId } : null; }).filter(Boolean);
     const origApply = window.elecApplyToParliament;
     if (typeof origApply === 'function') {
         window.elecApplyToParliament = function () {
-            const pending = Object.keys(typeof elecLastResults !== 'undefined' ? elecLastResults : {});
-            if (!pending.length && typeof elecLastResult !== 'undefined' && elecLastResult && !elecLastResult.applied) pending.push(elecLastResult.chamber || (elecLastResult.isSenate ? 'senate' : 'house'));
+            const pending = Object.keys(typeof simState.elecLastResults !== 'undefined' ? simState.elecLastResults : {});
+            if (!pending.length && typeof simState.elecLastResult !== 'undefined' && simState.elecLastResult && !simState.elecLastResult.applied) pending.push(simState.elecLastResult.chamber || (simState.elecLastResult.isSenate ? 'senate' : 'house'));
             const inc = Object.fromEntries(pending.map(ch => [ch, incumbentsOf(ch)]));
             const r = origApply.apply(this, arguments);
             if (pending.length) {
@@ -304,7 +304,7 @@
 
     function ideologyOptions(cur) {
         const opts = [`<option value="">${esc(i18n('sim.people.21'))}</option>`];
-        (ideologies || []).forEach(i => {
+        (simState.ideologies || []).forEach(i => {
             opts.push(`<option value="${i.id}" ${sameId(i.id, cur) ? 'selected' : ''}>${esc(i.name)}</option>`);
             (i.subs || []).forEach(sb => opts.push(`<option value="${sb.id}" ${sameId(sb.id, cur) ? 'selected' : ''}>　└ ${esc(sb.name)}</option>`));
         });
@@ -328,7 +328,7 @@
         chs().forEach(ch => {
             const keys = typeof districtSortedKeys === 'function' ? districtSortedKeys(ch) : [];
             if (!keys.length) return;
-            out.push(`<optgroup label="${esc(chName(ch))}">${keys.map(k => `<option value="${esc(ch)}|${esc(k)}">${esc((districtNames[ch] && districtNames[ch][k]) || k)}</option>`).join('')}</optgroup>`);
+            out.push(`<optgroup label="${esc(chName(ch))}">${keys.map(k => `<option value="${esc(ch)}|${esc(k)}">${esc((simState.districtNames[ch] && simState.districtNames[ch][k]) || k)}</option>`).join('')}</optgroup>`);
         });
         return out.join('');
     }
@@ -464,7 +464,7 @@
             if (as) as.onchange = () => {
                 if (as.value === '__newcm') {
                     const cm = { id: Date.now(), name: '', position: i18n('sim.core.1'), photo: '', partyId: null, linkedSeat: null };
-                    cabinetMembers.push(cm);
+                    simState.cabinetMembers.push(cm);
                     assign(p.id, `c:cm:${cm.id}`);
                 } else if (as.value) assign(p.id, as.value);
             };
@@ -500,7 +500,7 @@
     const excludedKey = k => (typeof window.isDistrictUnrecovered === 'function' && window.isDistrictUnrecovered(k))
         || (typeof window.isDistrictVassal === 'function' && window.isDistrictVassal(k));
     function popRaw(ch, k) {
-        const v = districtPopulation[ch]?.[k] ?? districtPopulation.house?.[k];
+        const v = simState.districtPopulation[ch]?.[k] ?? simState.districtPopulation.house?.[k];
         return Number.isFinite(v) && v > 0 ? v : null;
     }
     const citRaw = (ch, k) => { const v = S.citizens[ch]?.[k] ?? S.citizens.house?.[k]; return Number.isFinite(v) && v >= 0 ? v : null; };
@@ -517,14 +517,14 @@
     const migrantsVote = kind => !!S.migrantVote[kind];
     function totals(ch) {
         let pop = 0, cit = 0, mig = 0;
-        Object.keys(districtGrid[ch] || {}).filter(k => districtGrid[ch][k] && !excludedKey(k)).forEach(k => {
+        Object.keys(simState.districtGrid[ch] || {}).filter(k => simState.districtGrid[ch][k] && !excludedKey(k)).forEach(k => {
             const p = popRaw(ch, k);
             if (p == null) return;
             pop += p; cit += citizensOf(ch, k) || 0; mig += migrantsOf(ch, k);
         });
         return { pop, cit, mig };
     }
-    const votingParties = () => parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved');
+    const votingParties = () => simState.parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved');
     // 정당별 값 → 몫(합 1), 투표할 수 있는 정당만. 비어 있으면 null
     function sharesOf(vals) {
         if (!vals) return null;
@@ -544,7 +544,7 @@
         const M = S.opinion.migrant;
         const own = sharesOf(M.svgTendency[key] && M.svgTendency[key][ch]);
         if (own) return own;
-        const rid = typeof districtRegionMap !== 'undefined' ? districtRegionMap[ch]?.[key] : null;
+        const rid = typeof simState.districtRegionMap !== 'undefined' ? simState.districtRegionMap[ch]?.[key] : null;
         const reg = rid != null ? sharesOf(M.regionTendency[ch] && M.regionTendency[ch][rid]) : null;
         return reg || sharesOf(probVals(M.prob[ch]));
     }
@@ -592,23 +592,23 @@
     function withNationalMix(kind, chambers, fn) {
         const saved = {};
         swapOut();
-        if (migrantsVote(kind) && typeof elecStore === 'object') {
+        if (migrantsVote(kind) && typeof simState.elecStore === 'object') {
             chambers.forEach(ch => {
                 const lean = migNationalShares(ch);
                 const { cit, mig } = totals(ch);
-                const store = elecStore[ch];
+                const store = simState.elecStore[ch];
                 if (!lean || !(mig > 0) || !store) return;
-                const sumP = parties.reduce((a, p) => a + (Number(store[p.id]?.prob) || 0), 0);
+                const sumP = simState.parties.reduce((a, p) => a + (Number(store[p.id]?.prob) || 0), 0);
                 if (sumP <= 0) return;
                 saved[ch] = JSON.parse(JSON.stringify(store));
-                parties.forEach(p => {
+                simState.parties.forEach(p => {
                     const P = Number(store[p.id]?.prob) || 0, l = lean[String(p.id)] || 0;
                     const np = sumP * (cit * P / sumP + mig * l) / (cit + mig);
                     if (np > 0 || store[p.id]) store[p.id] = { err: 0, ...(store[p.id] || {}), prob: Math.round(np * 100) / 100 };
                 });
             });
         }
-        const restore = () => Object.entries(saved).forEach(([ch, snap]) => { elecStore[ch] = snap; });
+        const restore = () => Object.entries(saved).forEach(([ch, snap]) => { simState.elecStore[ch] = snap; });
         const prevCtx = ctx;
         ctx = kind;
         let r;
@@ -629,7 +629,7 @@
         const orig = window[n];
         if (typeof orig !== 'function') return;
         window[n] = function () {
-            const basis = typeof presElectionChamberBasis !== 'undefined' ? presElectionChamberBasis : 'house'; // eslint-disable-line no-undef
+            const basis = typeof simState.presElectionChamberBasis !== 'undefined' ? simState.presElectionChamberBasis : 'house'; // eslint-disable-line no-undef
             return withNationalMix('presidential', [basis], () => orig.apply(this, arguments));
         };
     });
@@ -638,13 +638,13 @@
     function setCitizens(ch, key, value) {
         const raw = String(value).replace(/,/g, '').trim();
         const n = Math.max(0, Math.floor(Number(raw)));
-        const list = districtMapMode === 'svg' ? ['house', 'senate', 'third'] : [ch];
+        const list = simState.districtMapMode === 'svg' ? ['house', 'senate', 'third'] : [ch];
         list.forEach(c => {
             S.citizens[c] = S.citizens[c] || {};
             if (raw === '' || !isFinite(n)) delete S.citizens[c][key]; else S.citizens[c][key] = n;
         });
         try { renderDistrictListPanel(); } catch (e) { /* 화면 전 */ }
-        if (key === selectedDistrictKey) try { districtRenderNamePanel(); } catch (e) { /* 화면 전 */ }
+        if (key === viewState.selectedDistrictKey) try { districtRenderNamePanel(); } catch (e) { /* 화면 전 */ }
         renderMigrantCard();
     }
     window.peopleSetCitizens = setCitizens;
@@ -726,16 +726,16 @@
     }
     // 지금 시민 성향 그대로 (시민 데이터가 변수에 있을 때 부른다)
     function citizenSnapshot() {
-        return { svgTendency: clone(districtSvgTendency), regionTendency: { house: {}, senate: {}, third: {}, ...clone(regionTendency) },
-            tendencyData: clone(tendencyData), prob: Object.fromEntries(CHS3.map(ch => [ch, clone(elecStore[ch])])) };
+        return { svgTendency: clone(simState.districtSvgTendency), regionTendency: { house: {}, senate: {}, third: {}, ...clone(simState.regionTendency) },
+            tendencyData: clone(simState.tendencyData), prob: Object.fromEntries(CHS3.map(ch => [ch, clone(simState.elecStore[ch])])) };
     }
     function exchange() {
         const M = S.opinion.migrant;
         let t;
-        t = districtSvgTendency; districtSvgTendency = M.svgTendency; M.svgTendency = t;
-        t = regionTendency; regionTendency = M.regionTendency; M.regionTendency = t;
-        t = tendencyData; tendencyData = M.tendencyData; M.tendencyData = t;
-        CHS3.forEach(ch => { t = elecStore[ch]; elecStore[ch] = M.prob[ch] || {}; M.prob[ch] = t || {}; });
+        t = simState.districtSvgTendency; simState.districtSvgTendency = M.svgTendency; M.svgTendency = t;
+        t = simState.regionTendency; simState.regionTendency = M.regionTendency; M.regionTendency = t;
+        t = simState.tendencyData; simState.tendencyData = M.tendencyData; M.tendencyData = t;
+        CHS3.forEach(ch => { t = simState.elecStore[ch]; simState.elecStore[ch] = M.prob[ch] || {}; M.prob[ch] = t || {}; });
     }
     function swapIn() {
         if (layer === 'migrant') return;
@@ -797,10 +797,10 @@
         const M = S.opinion.migrant;
         const tables = chs().map(ch => {
             const { cit, mig } = totals(ch);
-            const cs = elecStore[ch] || {}, ms = split && M ? (M.prob[ch] || {}) : cs;
+            const cs = simState.elecStore[ch] || {}, ms = split && M ? (M.prob[ch] || {}) : cs;
             // 지지율이 0인 정당도 빼지 않는다 — 목록에 없으면 정당이 사라진 것처럼 보인다
             const has = p => Number(cs[p.id]?.prob) > 0 || Number(ms[p.id]?.prob) > 0, inKey = 'in' + ch.charAt(0).toUpperCase() + ch.slice(1);
-            const list = parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved' && (p[inKey] || has(p)));
+            const list = simState.parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved' && (p[inKey] || has(p)));
             if (!list.some(has)) return `<div class="op-ch">${esc(chName(ch))}</div><div class="people-dim people-small">${esc(i18n('sim.people.70'))}</div>`;
             const rows = list.map(p => {
                 const c = Number(cs[p.id]?.prob) || 0, m = Number(ms[p.id]?.prob) || 0;

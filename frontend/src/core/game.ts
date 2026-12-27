@@ -1,3 +1,4 @@
+import {createTimeline} from './timeline'
 import {decideAction,applyAction,type PartyRecords,type PartyActionCommand,type PartyActionEvent} from './party-actions'
 import {initialPowers,decideEmergency,applyEmergency,type Emergency,type EmergencyCommand,type EmergencyEvent} from './emergency'
 import {decideCoalition,applyCoalition,type CoalitionCommand,type CoalitionEvent} from './coalitions'
@@ -213,5 +214,7 @@ export function createGame(beforeCommit?:()=>void) {
     const expectedRevision=commands.revision
     return commands.dispatch({id:'local:'+expectedRevision,expectedRevision,command})
   }
-  return {simState,viewState,localState,commands,send}
+  const timeline=createTimeline()
+  commands.subscribe(entry=>timeline.touch(entry))
+  return {simState,viewState,localState,commands,send,timeline,random:timeline.random}
 }

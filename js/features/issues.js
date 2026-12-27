@@ -1,6 +1,6 @@
-// ===== 이슈 (1.7.9 미리보기) — 여론 › 이슈 =====
+// ===== 이슈 (1.7.9) — 여론 › 이슈 =====
 // 나라 형편에 맞는 이슈가 터지고, 정부가 어떻게 대처할지 고른다. 고르면 정당 지지율 · 국정 지지율 · 경제가 바로 움직이고, 얼마 뒤 통했는지 드러난다.
-// 행동 연동(js/preview/reaction.js)의 세이브 칸 · 기록 · 정당 성향 화면도 여기서 맡는다. 이슈의 규칙은 js/preview/issue-list.js.
+// 행동 연동(js/features/reaction.js)의 세이브 칸 · 기록 · 정당 성향 화면도 여기서 맡는다. 이슈의 규칙은 js/features/issue-list.js.
 //   이슈: { id, kind, key, until, ctx, st: open(대처 기다림) · bill(법안 심의) · wait(결과 기다림), pick, due, stand: { 정당: 고른 대처 번호 } }
 /* global i18n, cabinetMembers, simulate, refreshUI, renderCabinetDisplay */
 (function () {
@@ -20,9 +20,9 @@
     const favor = (p, x) => { const d = defOf(x); let best = 0, top = -9; d.opts.forEach((_, i) => { const o = opt(x, i), v = R.fit(p, o.dir) + o.pop * .3; if (v > top) { top = v; best = i; } }); return best; };
     const standOf = (x, p) => (x.stand[p.id] != null && opt(x, x.stand[p.id]) ? x.stand[p.id] : x.pick != null && x.pick >= 0 && P.isGov(p) ? x.pick : favor(p, x));
 
-    const year = () => { const k = P.nowKey(); return k ? Math.floor(k / 10000) : new Date().getFullYear(); }, civil = () => P.mods.civil, posts = () => arr(cabinetMembers).filter(m => m.name && m.position);
+    const year = () => { const k = P.nowKey(); return k ? Math.floor(k / 10000) : new Date().getFullYear(); }, civil = () => P.mods.civil, posts = () => arr(simState.cabinetMembers).filter(m => m.name && m.position);
     const scene = () => ({ e: P.econ(), y: year(), appr: P.appr(), tension: civil() ? num(civil().D.tension) + civil().api.risk() * .3 : 0, area: P.areas()[0].unit !== 'nation', post: posts().length > 0, party: !!R.chief() });
-    const any = l => l[Math.floor(Math.random() * l.length)];
+    const any = l => l[Math.floor(gameSession.random() * l.length)];
     function context(d) {
         if (d.need === 'area') { const l = P.areas(); return { area: any(l).name }; } if (d.need === 'post') { const m = any(posts()); return m ? { name: m.name, post: m.position, cid: m.id } : null; }
         if (d.need === 'party') { const p = R.chief(); return p ? { party: p.name, pid: p.id } : null; } return {};
@@ -30,7 +30,7 @@
     // 이슈를 일으킨다 — 이미 있는 이슈면 그대로 둔다
     function raise(kind, own, key) {
         const d = own || BY[kind], k = key || P.nowKey(); if (!d || !k || (!own && D().live.some(x => x.kind === kind))) return null; const ctx = own ? {} : context(d); if (!ctx) return null;
-        const x = { id: newId('is'), kind: own ? 'own' : kind, key: k, until: P.keyAdd(k, own ? 45 : 35 + Math.floor(Math.random() * 20)), ctx, st: 'open', stand: {}, ...(own ? { def: P.copy(own) } : {}) }; D().live.push(x); M.log('start', titleOf(x), '', { iid: x.id }); M.touched = true; return x;
+        const x = { id: newId('is'), kind: own ? 'own' : kind, key: k, until: P.keyAdd(k, own ? 45 : 35 + Math.floor(gameSession.random() * 20)), ctx, st: 'open', stand: {}, ...(own ? { def: P.copy(own) } : {}) }; D().live.push(x); M.log('start', titleOf(x), '', { iid: x.id }); M.touched = true; return x;
     }
 
     // 국정 지지율 — 이미 낮으면 덜 내려가고, 이미 높으면 덜 올라간다
@@ -48,12 +48,12 @@
         const o = opt(x, i), k = key || P.nowKey(); if (!o || x.st !== 'open') return false; const a = act(x, i), name = optName(x, i); x.pick = i; x.at = k;
         const e = R.once('issue:' + x.id, a, '', {}, { title: `${titleOf(x)} — ${name}`, ...(key ? { key } : {}) }); x.e = e ? P.copy(e.e) : {}; approve(o.pop * 1.6 * (o.x.bill ? .5 : 1));
         if (o.x.unity) unity(x.ctx.pid, o.x.unity); if (o.x.fire) sack(x);
-        if (o.x.bill) { const b = P.bill('issues', 'law', { iid: x.id }, { title: L('billT', { t: name }), content: `${titleOf(x)}\n${descOf(x)}` }); x.st = 'bill'; x.billId = b.id; } else { effects(o.fx, 'now'); x.st = 'wait'; x.due = P.keyAdd(k, 25 + Math.floor(Math.random() * 40)); }
+        if (o.x.bill) { const b = P.bill('issues', 'law', { iid: x.id }, { title: L('billT', { t: name }), content: `${titleOf(x)}\n${descOf(x)}` }); x.st = 'bill'; x.billId = b.id; } else { effects(o.fx, 'now'); x.st = 'wait'; x.due = P.keyAdd(k, 25 + Math.floor(gameSession.random() * 40)); }
         M.log('pick', `${titleOf(x)} — ${name}`, '', { iid: x.id }); M.touched = true; return true;
     }
     function unity(pid, v) { const s = window.HemiPartyPolitics && HemiPartyPolitics.state.parties, q = s && s[pid]; if (q && Number.isFinite(q.cohesion)) q.cohesion = clamp(q.cohesion + v); }
     // 장관이 물러난다 — 자리는 비워 둔다
-    function sack(x) { const m = arr(cabinetMembers).find(c => same(c.id, x.ctx.cid)); if (!m || m.name !== x.ctx.name) return; R.quietly(() => { Object.assign(m, { name: '', photo: '', partyId: null, linkedSeat: null }); renderCabinetDisplay(); }); }
+    function sack(x) { const m = arr(simState.cabinetMembers).find(c => same(c.id, x.ctx.cid)); if (!m || m.name !== x.ctx.name) return; R.quietly(() => { Object.assign(m, { name: '', photo: '', partyId: null, linkedSeat: null }); renderCabinetDisplay(); }); }
     // end: good(통함) · bad(통하지 않음) · ignored(대처 없이 지나감)
     function finish(x, end, key) {
         const o = x.pick >= 0 ? opt(x, x.pick) : null, good = end === 'good', k = key || P.nowKey(), a = { by: 'gov', dir: [0, 0], pop: good ? .5 : end === 'bad' ? -.6 : -.8, size: end === 'ignored' ? 1 : .7 };
@@ -61,7 +61,7 @@
         if (o) { a.votes = Object.fromEntries(R.live().filter(p => !P.isGov(p)).map(p => { const s = opt(x, standOf(x, p)); return [p.id, standOf(x, p) === x.pick ? .6 : -Math.min(.6, Math.hypot(s.dir[0] - o.dir[0], s.dir[1] - o.dir[1]) / 2)]; })); }
         const e = R.once('issue:' + x.id + ':end', a, '', {}, { title: `${titleOf(x)} — ${L('end_' + end)}`, ...(key ? { key } : {}) }), all = { ...obj(x.e) }; if (e) Object.keys(e.e).forEach(id => { all[id] = [Math.round((num((all[id] || [])[0]) + e.e[id][0]) * 100) / 100, '']; });
         approve(good ? 1 : end === 'bad' ? -1.4 : -2); if (o && good) effects(o.fx, 'late');
-        if (!good && (end === 'ignored' || o.x.protest) && Math.random() < (o ? .7 : .35)) takeStreet(x);
+        if (!good && (end === 'ignored' || o.x.protest) && gameSession.random() < (o ? .7 : .35)) takeStreet(x);
         D().live = D().live.filter(z => z !== x); D().past.unshift({ id: x.id, kind: x.kind, ctx: x.ctx, def: x.def, key: x.key, endKey: k, pick: x.pick == null ? -1 : x.pick, end, e: all }); D().past = D().past.slice(0, 120);
         M.log('end', `${titleOf(x)} — ${L('end_' + end)}`, '', { iid: x.id, how: end }); M.touched = true;
     }
@@ -69,7 +69,7 @@
     // 의회가 붙들고 있는 이슈 — 여덟 달이 지나도록 통과하지 않으면 흐지부지된다. 새 이슈를 막지는 않는다
     const BILLDAYS = 240, pending = () => D().live.filter(x => x.st === 'bill').length;
     // 정부가 알아서 고른다 — 이끄는 정당의 성향, 민심, 통할 가능성 순서로 무겁게
-    function byItself(x, key) { const boss = R.chief(), d = defOf(x), jam = pending() > 1; let best = 0, top = -9; d.opts.forEach((_, i) => { const o = opt(x, i), v = (boss ? R.fit(boss, o.dir) * .9 : 0) + o.pop * .6 + o.ok * .4 + Math.random() * .3 - (jam && o.x.bill ? 9 : 0); if (v > top) { top = v; best = i; } }); choose(x, best, key); }
+    function byItself(x, key) { const boss = R.chief(), d = defOf(x), jam = pending() > 1; let best = 0, top = -9; d.opts.forEach((_, i) => { const o = opt(x, i), v = (boss ? R.fit(boss, o.dir) * .9 : 0) + o.pop * .6 + o.ok * .4 + gameSession.random() * .3 - (jam && o.x.bill ? 9 : 0); if (v > top) { top = v; best = i; } }); choose(x, best, key); }
 
     // ---- 시간 ----
     // 시나리오 · 챌린지에서는 만든 사람이 넣은 이슈(start_issue)만 — 저절로 터지지 않는다
@@ -78,12 +78,12 @@
         goHome(k);
         D().live.slice().forEach(x => {
             if (x.st === 'open') { if (D().auto && P.between(x.key, k) >= 7) byItself(x, k); else if (k >= x.until) { if (jump || D().auto) byItself(x, k); else finish(x, 'ignored', k); } }
-            else if (x.st === 'wait' && k >= x.due) finish(x, Math.random() < chance(x, x.pick) ? 'good' : 'bad', k);
+            else if (x.st === 'wait' && k >= x.due) finish(x, gameSession.random() < chance(x, x.pick) ? 'good' : 'bad', k);
             else if (x.st === 'bill' && (!P.billOf(x.billId) || (x.at && P.between(x.at, k) > BILLDAYS))) finish(x, 'bad', k);
         });
-        const f = D().freq; if (!f || authored() || D().live.length - pending() >= MOST[f] || Math.random() > 1 - Math.exp(-RATE[f] * days / 30.4)) return null;
+        const f = D().freq; if (!f || authored() || D().live.length - pending() >= MOST[f] || gameSession.random() > 1 - Math.exp(-RATE[f] * days / 30.4)) return null;
         const c = scene(), rest = id => D().live.some(x => x.kind === id) || D().past.some(x => x.kind === id && P.between(x.endKey, k) < 900), pool = LIST.map(d => [d, rest(d.id) ? 0 : num(d.w(c))]).filter(([, w]) => w > 0), all = sum(pool.map(x => x[1])); if (!all) return null;
-        let r = Math.random() * all; const d = (pool.find(([, w]) => (r -= w) <= 0) || pool[0])[0]; return raise(d.id, null, k);
+        let r = gameSession.random() * all; const d = (pool.find(([, w]) => (r -= w) <= 0) || pool[0])[0]; return raise(d.id, null, k);
     }
     function day(c) {
         R.scan(); R.close(); const jump = c.days > 40; let left = Math.min(c.days, 1830), k = P.keyAdd(c.now, -left), born = null; R.fade(Math.min(c.days, 1830) / 30.4);
@@ -170,7 +170,7 @@
             if (path === 'u/stand') { const x = find(elm.dataset.x); if (x) { x.stand[elm.dataset.p] = +val; M.done(); } } const lean = /^u\/lean\/(.+)\/([xy])$/.exec(path); if (path === 'u/sel') M.drawDisp(); if (path === 'u/link') HemiPlay.setOwn('action', !!val); if (/^u\/draft\/opts\/\d\/[xyp]$/.test(path)) M.ui.draft.opts[+path.split('/')[3]][path.slice(-1)] = +val;
             if (lean) { M.ui.lean = leanUi(); if (M.blocked('d/lean')) return; const p = P.partyById(lean[1]); if (p) { D().re.lean[p.id] = { ...R.lean(p), [lean[2]]: +val }; M.done(); } }
         },
-        bill: { law(a, ok, b) { const x = find(a.iid); if (!x || x.st !== 'bill') return; if (!ok) { finish(x, 'bad'); return; } effects(opt(x, x.pick).fx, 'now'); x.st = 'wait'; x.due = P.keyAdd(P.nowKey(), 25 + Math.floor(Math.random() * 40)); P.addAppr(.6); M.log('law', b.title, '', { iid: x.id }); } },
+        bill: { law(a, ok, b) { const x = find(a.iid); if (!x || x.st !== 'bill') return; if (!ok) { finish(x, 'bad'); return; } effects(opt(x, x.pick).fx, 'now'); x.st = 'wait'; x.due = P.keyAdd(P.nowKey(), 25 + Math.floor(gameSession.random() * 40)); P.addAppr(.6); M.log('law', b.title, '', { iid: x.id }); } },
         on: {
             choose(v) { const [id, i] = two(v), x = find(id); if (x) choose(x, +i); }, drop(v) { showCustomConfirm(L('dropAsk'), () => { D().live = D().live.filter(x => !same(x.id, v)); M.done(); }); return false; }, show(v) { M.ui.sel = v; M.showDisp(); return false; }, disp() { M.showDisp(); return false; }, // eslint-disable-line no-undef
             bill() { switchMainTab('law'); return false; }, forget(v) { R.forget(v); }, turnOn() { HemiPlay.setOwn('action', true); }, date() { P.askDate(() => M.done()); return false; }, pickOne() { M.ui.view = 'make'; M.render(); return false; }, unlean(v) { if (M.blocked('d/lean')) return false; delete D().re.lean[v]; }, // eslint-disable-line no-undef

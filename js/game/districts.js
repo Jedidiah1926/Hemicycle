@@ -310,7 +310,7 @@ window.addEventListener('load', () => {
 simState.districtSvgTendency = {};
 // 총선 지역구 개표 때 정당마다 더하는 무작위 변동(±%p) — 0이면 성향(무당층 포함)대로 늘 같은 결과. 예전부터 ±15
 simState.districtNoise = 15;
-const districtNoiseRoll = () => (simState.districtNoise > 0 ? (Math.random() * 2 - 1) * simState.districtNoise : 0);
+const districtNoiseRoll = () => (simState.districtNoise > 0 ? (gameSession.random() * 2 - 1) * simState.districtNoise : 0);
 // 지역구 · 권역 무당층(%) — 성향에 넣지 않은 표의 몫. 개표 때마다 그 지역구에 나온 정당들에 나뉜다 (여론 › 지지율의 무당파와 같은 방식)
 // districtUndecided[key] = { house, senate, third } · regionUndecided[원][권역 id] = %
 simState.districtUndecided = {};

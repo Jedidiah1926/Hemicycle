@@ -1,5 +1,5 @@
-// ===== 시나리오 · 챌린지의 스크립트 (1.7.9 미리보기) =====
-// 시나리오 · 챌린지의 scripts 칸 — [{ id, name, lang: 'js' | 'lua' | 'python', code, off }] — 에 든 코드를 격리된 곳(js/preview/sandbox.js)에서 돌린다.
+// ===== 시나리오 · 챌린지의 스크립트 (1.7.9) =====
+// 시나리오 · 챌린지의 scripts 칸 — [{ id, name, lang: 'js' | 'lua' | 'python', code, off }] — 에 든 코드를 격리된 곳(js/features/sandbox.js)에서 돌린다.
 //   날짜 · 선거 · 사건 · 결정 · 방향성마다 정해진 이름의 함수(on_month 같은)를 부르고, 돌아온 효과 목록을 게임의 시나리오 효과로 적용한다.
 //   코드가 할 수 있는 일은 JSON으로 적는 효과와 똑같다. 오래 남길 값은 game.set_var로 적어야 세이브에 남는다 (코드 안 변수는 세이브를 다시 열면 처음 값).
 /* global i18n, getAppState, elecApplyToParliament */

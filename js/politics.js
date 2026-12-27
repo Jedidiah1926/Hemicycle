@@ -14,7 +14,7 @@
     const root = document.documentElement;
     const H = window.HemiCandMethods;
     const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
-    const partyById = id => parties.find(p => String(p.id) === String(id)) || null;
+    const partyById = id => simState.parties.find(p => String(p.id) === String(id)) || null;
     const seatsIn = (p, ch) => Number(p?.[seatKeyFor(ch || 'house')]) || 0;
 
     // ================= 후보 선출 방법 =================
@@ -39,14 +39,14 @@
         H.add({ id: 'incumbent', label: i18n('sim.politics.7'), kind: 'pick',
             pick: (members, scoreOf, ctx) => holderOf(members, ctx.chamber, ctx.keys || (ctx.key != null ? [ctx.key] : [])),
             pickPres: members => {
-                const holder = (typeof electionKind !== 'undefined' && electionKind === 'pm') ? pm : president;
+                const holder = (typeof viewState.electionKind !== 'undefined' && viewState.electionKind === 'pm') ? simState.pm : simState.president;
                 return members.find(p => holder && String(p.id) === String(holder.partyId)) || null;
             },
             hint: i18n('sim.politics.8'),
             localHint: i18n('sim.politics.9') });
         H.add({ id: 'lottery', label: i18n('sim.politics.10'), kind: 'pick',
-            pick: members => members[Math.floor(Math.random() * members.length)] || null,
-            pickPres: members => members[Math.floor(Math.random() * members.length)] || null,
+            pick: members => members[Math.floor(gameSession.random() * members.length)] || null,
+            pickPres: members => members[Math.floor(gameSession.random() * members.length)] || null,
             hint: i18n('sim.politics.11'),
             localHint: i18n('sim.politics.12') });
     }
@@ -102,7 +102,7 @@
         const used = (g, pid) => groups.some(x => x !== g && x.chamber === g.chamber && x.partyIds.includes(String(pid)));
         // 교섭단체 현황 (첫 번째 원 — 양원이면 하원)
         const ch0 = chs[0] || 'house';
-        const live = parties.filter(p => seatsIn(p, ch0) > 0 && p.status !== 'dissolved' && !isInd(p));
+        const live = simState.parties.filter(p => seatsIn(p, ch0) > 0 && p.status !== 'dissolved' && !isInd(p));
         const inValid = new Set(groups.filter(g => isValid(g, ch0)).flatMap(g => g.partyIds));
         const solo = min > 0 ? live.filter(p => seatsIn(p, ch0) >= min && !inValid.has(String(p.id))) : live.filter(p => !inValid.has(String(p.id)));
         const minor = min > 0 ? live.filter(p => seatsIn(p, ch0) < min && !inValid.has(String(p.id))) : [];
@@ -114,7 +114,7 @@
                 ${min ? '' : `<button type="button" class="jg-btn" data-act="min20">${DEFAULT_MIN}${esc(i18n('sim.politics.16'))}</button>`}</div>
             ${groups.map(g => {
                 const ms = membersOf(g), seats = groupSeats(g), ok = isValid(g);
-                const cand = parties.filter(p => seatsIn(p, g.chamber) > 0 && p.status !== 'dissolved' && p.status !== 'banned');
+                const cand = simState.parties.filter(p => seatsIn(p, g.chamber) > 0 && p.status !== 'dissolved' && p.status !== 'banned');
                 return `<div class="jg-card${ok ? ' jg-ok' : ''}" data-id="${esc(g.id)}">
                     <div class="jg-row"><input type="text" data-f="name" value="${esc(g.name)}" maxlength="40" placeholder="${esc(i18n('sim.politics.17'))}">
                         ${chs.length > 1 ? `<select data-f="chamber">${chs.map(c => `<option value="${c}" ${c === g.chamber ? 'selected' : ''}>${esc(chName(c))}</option>`).join('')}</select>` : ''}
@@ -209,12 +209,12 @@
     const root = document.documentElement;
     const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     let managed = false; // 군정 관제 선거 허용
-    const isGov = p => !!p && (p.isRuling || (typeof coalitions !== 'undefined' && coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id)))));
+    const isGov = p => !!p && (p.isRuling || (typeof simState.coalitions !== 'undefined' && simState.coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id)))));
     function regime() {
         if (window.HemiCoup && window.HemiCoup.junta) return 'junta';
         const m = window.HemiRoyal && window.HemiRoyal.monarchy;
         if (m && m.kind === 'absolute') return 'absolute';
-        if (typeof emergencyPowers !== 'undefined' && emergencyPowers?.martialLaw?.active) return 'martial';
+        if (typeof simState.emergencyPowers !== 'undefined' && simState.emergencyPowers?.martialLaw?.active) return 'martial';
         return 'normal';
     }
     // 정권 쪽 정당인가
@@ -238,7 +238,7 @@
     const OPP_TEXT = { martial: i18n('sim.politics.34'), absolute: i18n('sim.politics.35'), junta: i18n('sim.politics.36') };
     function cutSupport(pid, factor) {
         (typeof chamberList === 'function' ? chamberList() : ['house']).forEach(ch => {
-            const st = elecStore?.[ch]?.[pid];
+            const st = simState.elecStore?.[ch]?.[pid];
             if (st) st.prob = Math.round(Math.min(100, (Number(st.prob) || 0) * factor) * 10) / 10;
         });
     }
@@ -281,7 +281,7 @@
         let box = document.getElementById('econFraudRegime');
         if (!box) { box = el('<div id="econFraudRegime" class="fr-box"></div>'); host.insertBefore(box, document.getElementById('fraudPartyList')); }
         const r = regime(), R = RULES[r];
-        const tries = parties.filter(p => p.fraudAttempt);
+        const tries = simState.parties.filter(p => p.fraudAttempt);
         box.innerHTML = !R
             ? `<div class="fr-head">${esc(i18n('sim.politics.37'))}</div><div class="fr-dim">${esc(i18n('sim.politics.38'))}</div>`
             : `<div class="fr-head">${esc(i18n('sim.politics.39'))} ${esc(R.name)}</div>

@@ -73,7 +73,7 @@
     // 달 이름을 지었으면 그 이름을 넣은 날짜 글자, 아니면 '' (부르는 쪽이 원래 글자를 쓴다)
     const monthName = m => (cfg && cfg.months[m - 1] && cfg.months[m - 1].name) || '';
     function named(y, m, d, era) { const month = monthName(Number(m)); return month ? root.i18n('sim.calendar.named', { era: era ? era + ' ' : '', y, month, d }) : ''; }
-    // 날짜 글자에 든 달 이름을 숫자로 (js/preview/annals.js처럼 글자에서 날짜를 읽는 곳)
+    // 날짜 글자에 든 달 이름을 숫자로 (js/features/annals.js처럼 글자에서 날짜를 읽는 곳)
     function numeric(text) {
         let s = String(text || '');
         if (cfg) cfg.months.map((x, i) => [x.name, i + 1]).filter(x => x[0]).sort((a, b) => b[0].length - a[0].length).some(([n, i]) => { if (!s.includes(n)) return false; s = s.replace(n, ` ${i} `); return true; });

@@ -1,12 +1,12 @@
-// 1.7.9 미리보기 › 이슈 · 행동 연동 — 모든 행동에 정당 지지율이 반응하는지, 되돌리면 돌아오는지, 끄면 멈추는지, 이슈의 대처가 듣는지, 오래 돌려도 치닫지 않는지
+// 1.7.9 › 이슈 · 행동 연동 — 모든 행동에 정당 지지율이 반응하는지, 되돌리면 돌아오는지, 끄면 멈추는지, 이슈의 대처가 듣는지, 오래 돌려도 치닫지 않는지
 //   python3 -m http.server 8000 & node tests/issues.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22zsze7nlqm';
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', headless: true }), errors = [];
     const open = async (preset, lazy = false) => {
-        const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } }); await ctx.route('https://fonts.g*/**', r => r.abort()); await ctx.addInitScript(c => localStorage.setItem('hemicycleDevMode', c), CODE);
-        const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.goto(base + '/index.html'); await p.evaluate(id => sessionStorage.setItem('hemiBootPresetId', id), preset); await p.goto(base + '/teaser79.html');
+        const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } }); await ctx.route('https://fonts.g*/**', r => r.abort());
+        const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.goto(base + '/index.html'); await p.evaluate(id => sessionStorage.setItem('hemiBootPresetId', id), preset); await p.goto(base + '/main.html');
         await p.waitForFunction(() => typeof activeSlotId !== 'undefined' && (activeSlotId || unsavedPlay) && !document.getElementById('hemiLoad'), null, { timeout: 60000 });
         await p.evaluate(lazy => { [['nationDateYear', 2024], ['nationDateMonth', 1], ['nationDateDay', 1]].forEach(([i, v]) => { document.getElementById(i).value = v; }); updateDispInfoBar(); if (!lazy) { HemiEconomy.ensureInit(); HemiKit.mods.issues.D.freq = 0; HemiReaction.rebase(); }
             window.sup = () => Object.fromEntries(HemiReaction.live().map(p => [p.id, +HemiKit.probOf(p, 'house').toFixed(4)])); window.diff = (a, b) => Object.entries(b).filter(([k, v]) => Math.abs(v - a[k]) > .0005).map(([k, v]) => [k, +(v - a[k]).toFixed(3)]); window.total = o => Object.values(o).reduce((a, b) => a + b, 0); }, lazy);

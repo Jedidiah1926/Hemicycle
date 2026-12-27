@@ -1,5 +1,5 @@
-// ===== 실시간 테스트 — 메이커 쪽 (1.7.9 미리보기) =====
-// 게임(teaser79.html?live=1)을 화면 안에 띄우고 편지로 부린다. 게임 쪽은 js/preview/live.js.
+// ===== 실시간 테스트 — 메이커 쪽 (1.7.9) =====
+// 게임(main.html?live=1)을 화면 안에 띄우고 편지로 부린다. 게임 쪽은 js/features/live.js.
 //   HemiStudioLive.create({ frame, work, onState, onStatus }) — work(): { kind, start, startId, data, conds }
 (function () {
     'use strict';
@@ -15,7 +15,7 @@
         function boot() {
             clearTimeout(applyT); applyT = 0; const w = work(); on = true; ready = false; state = null; startKey = keyOf(w); waits.forEach(f => f(null)); waits.clear(); status('loading'); CLEAR.forEach(k => sessionStorage.removeItem(k));
             if (w.start && w.start.kind === 'save') { if (!w.start.state) { status('nosave'); return; } } else sessionStorage.setItem('hemiBootPresetId', (w.start && w.start.preset) || 'builtin:tutorial');
-            sessionStorage.setItem('hemiBootNewSaveName', 'live'); frame.src = 'teaser79.html?live=1&t=' + Date.now(); clearTimeout(bootT); bootT = setTimeout(() => { if (!ready) status('slow'); }, 45000);
+            sessionStorage.setItem('hemiBootNewSaveName', 'live'); frame.src = 'main.html?live=1&t=' + Date.now(); clearTimeout(bootT); bootT = setTimeout(() => { if (!ready) status('slow'); }, 45000);
         }
         window.addEventListener('message', async e => {
             const m = e.data; if (!on || !m || m.hemiLive !== 1 || (e.source !== frame.contentWindow && m.push !== 'bye')) return; // 나가는 화면의 편지는 보낸 곳이 비어 있다

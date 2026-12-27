@@ -26,16 +26,16 @@
     const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const uid = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const partyById = id => parties.find(p => String(p.id) === String(id)) || null;
+    const partyById = id => simState.parties.find(p => String(p.id) === String(id)) || null;
     const HemiCoup = () => window.HemiCoup || null;
     const isInd = p => p && p.ideologyId === 9999;
     const activeParty = p => p && p.status !== 'banned' && p.status !== 'dissolved' && !isInd(p);
-    const support = pid => Math.max(0, Number(elecStore?.house?.[pid]?.prob) || 0);
-    const isGovParty = p => !!p && (p.isRuling || coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id))));
+    const support = pid => Math.max(0, Number(simState.elecStore?.house?.[pid]?.prob) || 0);
+    const isGovParty = p => !!p && (p.isRuling || simState.coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id))));
     function seatShare(filter) {
         const key = seatKeyFor('house');
-        const total = parties.reduce((a, p) => a + (p[key] || 0), 0);
-        return total ? parties.filter(filter).reduce((a, p) => a + (p[key] || 0), 0) / total : 0;
+        const total = simState.parties.reduce((a, p) => a + (p[key] || 0), 0);
+        return total ? simState.parties.filter(filter).reduce((a, p) => a + (p[key] || 0), 0) / total : 0;
     }
     const RULES = { salic: i18n('sim.royal.1'), male: i18n('sim.royal.2'), equal: i18n('sim.royal.3') };
     const TITLES = ['국왕', '여왕', '황제', '여제', '대공', '술탄'];
@@ -95,20 +95,20 @@
         try { simulate(); refreshUI(); } catch (e) { /* 화면 준비 전 */ }
     }
     function seatMonarch(x) {
-        Object.assign(president, { name: x.c.name || '', photo: x.c.photo || '', partyId: null, linkedSeat: null });
+        Object.assign(simState.president, { name: x.c.name || '', photo: x.c.photo || '', partyId: null, linkedSeat: null });
         S.monarchy.claimantId = x.c.id;
         S.monarchy.dynastyId = x.d.id;
         if (x.c.gender === 'f' && S.monarchy.title === '국왕') S.monarchy.title = '여왕';
         if (x.c.gender !== 'f' && S.monarchy.title === '여왕') S.monarchy.title = '국왕';
     }
-    function setHolders(holder) { Object.keys(emergencyPowers).forEach(k => { try { setEmergencyHolder(k, holder); } catch (e) { emergencyPowers[k].holder = holder; } }); }
+    function setHolders(holder) { Object.keys(simState.emergencyPowers).forEach(k => { try { setEmergencyHolder(k, holder); } catch (e) { simState.emergencyPowers[k].holder = holder; } }); }
     function declareMartialLaw() {
         if (HemiCoup()) { HemiCoup().declareMartialLaw(); return; }
-        emergencyPowers.martialLaw.holder = 'president'; emergencyPowers.martialLaw.suspendParliament = true; emergencyPowers.martialLaw.active = true;
+        simState.emergencyPowers.martialLaw.holder = 'president'; simState.emergencyPowers.martialLaw.suspendParliament = true; simState.emergencyPowers.martialLaw.active = true;
         try { renderEmergencyPowers(); applyMartialLawEffects(); } catch (e) { /* 화면 준비 전 */ }
     }
     function liftMartialLaw() {
-        emergencyPowers.martialLaw.active = false; emergencyPowers.martialLaw.suspendParliament = false;
+        simState.emergencyPowers.martialLaw.active = false; simState.emergencyPowers.martialLaw.suspendParliament = false;
         try { renderEmergencyPowers(); applyMartialLawEffects(); } catch (e) { /* 화면 준비 전 */ }
     }
     // 전제군주정: 대통령제 틀 위에 왕을 앉힌다 — 왕이 총리 임명 · 거부권 · 비상 권한
@@ -127,10 +127,10 @@
         const coupApi = HemiCoup();
         const fx = [];
         if (coupApi && coupApi.junta) { coupApi.endJunta('revolution'); fx.push(i18n('sim.royal.5')); }
-        S.monarchy = { kind, title: x.c.gender === 'f' ? i18n('sim.royal.6') : i18n('sim.core.3'), since: formatNationDate(), prevGovType: govType,
-            prevPresident: { name: president.name || '', photo: president.photo || '', partyId: president.partyId ?? null },
-            prevVeto: typeof vetoHolder !== 'undefined' ? vetoHolder : 'none',
-            prevHolders: Object.fromEntries(Object.keys(emergencyPowers).map(k => [k, emergencyPowers[k].holder])), banned: [], prevNation: nationName() };
+        S.monarchy = { kind, title: x.c.gender === 'f' ? i18n('sim.royal.6') : i18n('sim.core.3'), since: formatNationDate(), prevGovType: simState.govType,
+            prevPresident: { name: simState.president.name || '', photo: simState.president.photo || '', partyId: simState.president.partyId ?? null },
+            prevVeto: typeof simState.vetoHolder !== 'undefined' ? simState.vetoHolder : 'none',
+            prevHolders: Object.fromEntries(Object.keys(simState.emergencyPowers).map(k => [k, simState.emergencyPowers[k].holder])), banned: [], prevNation: nationName() };
         const kn = kingdomName(nationName());
         if (kn && kn !== nationName()) { setNationName(kn); fx.push(i18n('sim.royal.7', { prevNation: S.monarchy.prevNation, kn })); }
         seatMonarch(x);
@@ -145,7 +145,7 @@
         const rep = prev && prev.prevNation && !/(왕국|제국|대공국|공국)$/.test(prev.prevNation) ? prev.prevNation : (nationRoot(nationName()) ? i18n('sim.royal.8', { nationName: nationRoot(nationName()) }) : '');
         if (rep && rep !== nationName()) setNationName(rep);
         setGovType(gov || (prev && prev.prevGovType && prev.prevGovType !== 'monarchy' ? prev.prevGovType : 'parliamentary'));
-        Object.assign(president, { name: '', photo: '', partyId: null, linkedSeat: null });
+        Object.assign(simState.president, { name: '', photo: '', partyId: null, linkedSeat: null });
         if (prev) {
             try { setVetoHolder(prev.prevVeto && prev.prevVeto !== 'president' ? prev.prevVeto : 'none'); } catch (e) { /* 없음 */ }
             (prev.banned || []).forEach(id => { const p = partyById(id); if (p && p.status === 'banned') p.status = 'active'; });
@@ -202,7 +202,7 @@
     }
     function cutSupport(pid, factor) {
         if (HemiCoup()) { HemiCoup().cutSupport(pid, factor); return; }
-        chamberList().forEach(ch => { const st = elecStore?.[ch]?.[pid]; if (st) st.prob = Math.round((Number(st.prob) || 0) * factor * 10) / 10; });
+        chamberList().forEach(ch => { const st = simState.elecStore?.[ch]?.[pid]; if (st) st.prob = Math.round((Number(st.prob) || 0) * factor * 10) / 10; });
     }
 
     // ---- 확률 ----
@@ -238,7 +238,7 @@
         const x = monarchX();
         add(i18n('sim.royal.38'), 10);
         if (S.monarchy && S.monarchy.kind === 'absolute') add(i18n('sim.royal.48'), 20);
-        if (emergencyPowers?.martialLaw?.active) add(i18n('sim.core.46'), 10);
+        if (simState.emergencyPowers?.martialLaw?.active) add(i18n('sim.core.46'), 10);
         const p = partyById(pid);
         if (p) add(i18n('sim.royal.49', { name: p.name, support: support(p.id) }), support(p.id) * 0.4);
         if (x) add(i18n('sim.royal.50', { backingSupport: Math.round(backingSupport(x.c)) }), -backingSupport(x.c) * 0.3);
@@ -272,7 +272,7 @@
         const { chance } = restorationChance(x);
         const kindName = ui.kind === 'absolute' ? i18n('sim.royal.60') : i18n('sim.contentSystem.5');
         showCustomConfirm(i18n('sim.royal.61', { claimantLabel: claimantLabel(x), kindName, chance }), () => {
-            const success = Math.random() * 100 < chance;
+            const success = gameSession.random() * 100 < chance;
             let fx = [];
             if (success) {
                 fx = startMonarchy(x, ui.kind);
@@ -311,14 +311,14 @@
         if (!S.monarchy || S.monarchy.kind !== 'constitutional' || !x) return;
         const { chance } = selfCoupChance();
         showCustomConfirm(i18n('sim.royal.72', { title: S.monarchy.title, name: x.c.name, chance }), () => {
-            const success = Math.random() * 100 < chance;
+            const success = gameSession.random() * 100 < chance;
             const fx = [];
             if (success) {
                 makeAbsolute(); declareMartialLaw();
                 setConstitution(monarchyConstitution(x, 'absolute'));
                 // 왕을 지지하지 않는 정당은 활동 금지 (공화 혁명 · 입헌 개혁 때 복권)
                 const keep = new Set(backers(x.c).map(p => String(p.id)));
-                parties.forEach(p => { if (!keep.has(String(p.id)) && activeParty(p)) { p.status = 'banned'; S.monarchy.banned.push(p.id); } });
+                simState.parties.forEach(p => { if (!keep.has(String(p.id)) && activeParty(p)) { p.status = 'banned'; S.monarchy.banned.push(p.id); } });
                 fx.push(i18n('sim.royal.73'), i18n('sim.royal.64'), i18n('sim.royal.74', { banned: S.monarchy.banned.length }));
             } else {
                 const next = succession(true);
@@ -343,7 +343,7 @@
         const p = partyById(ui.repParty);
         const { chance } = republicChance(ui.repParty);
         showCustomConfirm(i18n('sim.royal.83', { name: p ? (" " + i18n('sim.royal.82', { name: p.name })) : '', repGov: GOV_NAME[ui.repGov], chance }), () => {
-            const success = Math.random() * 100 < chance;
+            const success = gameSession.random() * 100 < chance;
             const x = monarchX();
             const fx = [];
             if (success) {
@@ -371,7 +371,7 @@
             if (others[0]) { next = others[0].c; nd = others[0].d; }
         }
         if (x && x.d) x.d.claimants = x.d.claimants.filter(c => c.id !== x.c.id); // 물러난 왕은 주장자 목록에서 빠짐
-        if (!next) { Object.assign(president, { name: '', photo: '', partyId: null, linkedSeat: null }); S.monarchy.claimantId = null; return null; }
+        if (!next) { Object.assign(simState.president, { name: '', photo: '', partyId: null, linkedSeat: null }); S.monarchy.claimantId = null; return null; }
         seatMonarch({ c: next, d: nd });
         if (S.dispute && S.dispute.rivalId === next.id) S.dispute = null;
         rerenderGov();
@@ -405,7 +405,7 @@
                 w = clamp(w + (al(r.c) - al(x.c)) * 0.08, 0.05, 0.95);
             }
             chance = Math.round(w * 100);
-            rivalWins = Math.random() < w;
+            rivalWins = gameSession.random() < w;
         }
         const fx = [];
         if (rivalWins) {
@@ -533,7 +533,7 @@
             const rival = S.dispute && findClaimant(S.dispute.rivalId);
             const rivals = allClaimants().filter(y => !mx || y.c.id !== mx.c.id);
             if (!rivals.some(y => y.c.id === ui.rivalId)) ui.rivalId = (rivals[0] || { c: {} }).c.id || '';
-            const repParties = parties.filter(activeParty);
+            const repParties = simState.parties.filter(activeParty);
             action = `<div class="royal-card royal-reign" style="--royal-c:${esc((mx && mx.d.color) || '#7a1f2b')}">
                 <div class="royal-head">👑 ${abs ? esc(i18n('sim.royal.60')) : esc(i18n('sim.contentSystem.5'))}</div>
                 <div class="royal-row"><span class="royal-dim">${esc(i18n('sim.royal.139'))}</span><select data-ui="title">${[...new Set([S.monarchy.title, ...TITLES])].map(t => `<option ${t === S.monarchy.title ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
@@ -588,9 +588,9 @@
                 const c = d.claimants.find(x => x.id === row.dataset.cl); if (!c) return;
                 row.querySelectorAll('[data-cf]').forEach(i => {
                     const f = i.dataset.cf;
-                    if (f === 'photo') i.onchange = () => { const file = i.files && i.files[0]; if (!file) return; const rd = new FileReader(); rd.onload = e => { c.photo = e.target.result; if (monarchX() && monarchX().c === c) president.photo = c.photo; render(); rerenderGov(); }; rd.readAsDataURL(file); };
+                    if (f === 'photo') i.onchange = () => { const file = i.files && i.files[0]; if (!file) return; const rd = new FileReader(); rd.onload = e => { c.photo = e.target.result; if (monarchX() && monarchX().c === c) simState.president.photo = c.photo; render(); rerenderGov(); }; rd.readAsDataURL(file); };
                     else if (f === 'back') i.onchange = () => { if (i.value) { c.partyIds = [...new Set([...(c.partyIds || []), i.value])]; render(); } };
-                    else i.onchange = () => { c[f] = i.value; if (f === 'name' && monarchX() && monarchX().c === c) { president.name = c.name; rerenderGov(); } render(); };
+                    else i.onchange = () => { c[f] = i.value; if (f === 'name' && monarchX() && monarchX().c === c) { simState.president.name = c.name; rerenderGov(); } render(); };
                 });
                 row.querySelectorAll('[data-unback]').forEach(b => { b.onclick = () => { c.partyIds = c.partyIds.filter(x => String(x) !== String(b.dataset.unback)); render(); }; });
                 row.querySelector('[data-cact="del"]').onclick = () => {

@@ -14,12 +14,12 @@
     const KEYS = Object.keys(CALM);
     const chance = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; // 같은 사람 · 같은 때면 늘 같은 값
 
-    const staff = () => { try { return [...cabinetMembers, ...deputyPms].filter(m => m && (m.name || '').trim()); } catch (e) { return []; } };
+    const staff = () => { try { return [...simState.cabinetMembers, ...simState.deputyPms].filter(m => m && (m.name || '').trim()); } catch (e) { return []; } };
     // 보고하는 사람 — 직접 고른 사람 → 재무 · 재정 → 경제 → 정부 수반
     function who(E) {
         const l = staff(), pick = E.aideId && l.find(m => String(m.id) === String(E.aideId)), m = pick || l.find(x => MONEY.test(x.position || '')) || l.find(x => ECON.test(x.position || ''));
         if (m) return { id: String(m.id), name: m.name.trim(), post: (m.position || '').trim() };
-        try { const role = govType === 'presidential' ? 'president' : 'pm', o = role === 'pm' ? pm : president; if (o && (o.name || '').trim()) return { id: '', name: o.name.trim(), post: effRoleLabel(role) }; } catch (e) { /* 내각 화면 없음 */ }
+        try { const role = simState.govType === 'presidential' ? 'president' : 'pm', o = role === 'pm' ? simState.pm : simState.president; if (o && (o.name || '').trim()) return { id: '', name: o.name.trim(), post: effRoleLabel(role) }; } catch (e) { /* 내각 화면 없음 */ }
         return { id: '', name: '', post: '' };
     }
     const file = name => { const P = window.HemiKit && HemiKit.mods.politicians, p = name && window.HemiPeople && HemiPeople.people.find(x => (x.name || '').trim() === name); return P && p ? { M: P, id: p.id } : null; };

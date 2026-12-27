@@ -1,4 +1,4 @@
-// ===== 연결 (1.7.9 미리보기) — 국가 › 연결 =====
+// ===== 연결 (1.7.9) — 국가 › 연결 =====
 // 경제 · 여론 · 시민사회 · 지방정부 · 연정 · 선거운동 · 정치인 · 사법 · 당내 정치 · 입법 · 언론 · 군이 서로 영향을 주고받게 잇는다.
 //   흐름(read): 형편이 이어지는 동안 달마다 조금씩. 하루씩 넘겨도 같은 빠르기가 되게 날수만큼 모았다가 step을 넘으면 옮긴다
 //   사건(on): 어느 기능이든 M.log(종류, …)로 기록을 남기면 그 순간 이어진 곳으로 번진다. 번진 곳이 또 기록을 남기면 거기서 다시 번진다(최대 4단계, 같은 연결은 한 번)
@@ -17,9 +17,9 @@
     const mod = k => P.mods[k], pol = () => (mod('politicians') && mod('politicians').D.on ? mod('politicians').api : null), pacts = () => (mod('compact') ? mod('compact').api.live() : []), civil = () => mod('civil') && mod('civil').api, camp = () => (mod('campaigning') ? mod('campaigning').api.on() : null);
     const courtD = () => mod('court') && mod('court').D, indep = () => (courtD() && courtD().judges.length ? courtD().indep : null), recOf = id => { const s = window.HemiPartyPolitics && HemiPartyPolitics.state.parties; return (s && s[id]) || null; };
     const lead = () => P.rulers().sort((a, b) => P.seatsOf(b, 'house') - P.seatsOf(a, 'house'))[0] || null, rulersKey = () => P.rulers().map(q => q.id).sort().join(','), pn = id => (P.partyById(id) || {}).name || '';
-    const headName = () => { try { const o = govType === 'collective' ? collectiveChair : govType === 'presidential' || !pm.name ? president : pm; return (o && o.name) || ''; } catch (e) { return ''; } };
+    const headName = () => { try { const o = simState.govType === 'collective' ? simState.collectiveChair : simState.govType === 'presidential' || !simState.pm.name ? simState.president : simState.pm; return (o && o.name) || ''; } catch (e) { return ''; } };
     const who = n => { const a = pol(); return a && n ? a.byName(n) || null : null; }, leaderOf = p => (p ? who(p.leaderName) : null), exOf = p => (p ? pol().ex(p.id) : null);
-    const minister = re => { const m = cabinetMembers.find(x => x.name && re.test(x.position || '')); return m ? who(m.name) : null; };
+    const minister = re => { const m = simState.cabinetMembers.find(x => x.name && re.test(x.position || '')); return m ? who(m.name) : null; };
     const FIN = /재무|기획재정|경제|재정|finance|treasury|economy/i, INT = /내무|행정안전|행정자치|경찰|치안|interior|home/i;
     const locals = () => (mod('localgov') ? mod('localgov').api.list() : []), army = () => arr(window.HemiCoup && HemiCoup.military);
     // 전국 평가에는 여당이 맡은 지역의 인구 비중만 반영한다.
@@ -155,11 +155,11 @@
     // 기록을 따로 두는 곳 — 새로 생긴 것만 알린다. 세이브를 열거나 되돌리면 그때의 상태를 기준으로 다시 센다
     let seen = null;
     const st = b => { try { return getBillOverallStatus(b); } catch (e) { return ''; } }, artIds = () => arr(P.NW.state.articles).filter(a => a.status === 'published').map(a => String(a.id)), ecoEv = () => arr(window.HemiEconomy && HemiEconomy.state && HemiEconomy.state.events);
-    const look = () => ({ bill: Object.fromEntries(bills.map(b => [b.id, st(b)])), rec: arr(elecRecords).map(r => String(r.id)), ecoN: ecoEv().length, coup: arr(window.HemiCoup && HemiCoup.log).length, art: artIds() });
+    const look = () => ({ bill: Object.fromEntries(simState.bills.map(b => [b.id, st(b)])), rec: arr(simState.elecRecords).map(r => String(r.id)), ecoN: ecoEv().length, coup: arr(window.HemiCoup && HemiCoup.log).length, art: artIds() });
     function scan() {
         if (chain.length) return; const n = look(), o = seen; seen = n; if (!o || !awake()) return;
-        bills.forEach(b => { const s = n.bill[b.id]; if (o.bill[b.id] && o.bill[b.id] !== s && ['failed', 'vetoed', 'passed'].includes(s)) emit('law:' + s, L('law_' + s, { t: b.title }), { id: b.id }); });
-        arr(elecRecords).filter(r => !o.rec.includes(String(r.id))).forEach(r => { const prev = arr(elecRecords).filter(x => o.rec.includes(String(x.id)) && (x.chamberType || 'house') === (r.chamberType || 'house'))[0], tot = l => sum(arr(l).map(p => p.seats)) || 1; if (!prev) return; const was = Object.fromEntries(arr(prev.parties).map(p => [p.id, num(p.seats) / tot(prev.parties)])); emit('vote:result', r.title || L('elec'), { diff: arr(r.parties).map(p => [String(p.id), num(p.seats) / tot(r.parties) - num(was[p.id])]).filter(([, d]) => Math.abs(d) > .01) }); });
+        simState.bills.forEach(b => { const s = n.bill[b.id]; if (o.bill[b.id] && o.bill[b.id] !== s && ['failed', 'vetoed', 'passed'].includes(s)) emit('law:' + s, L('law_' + s, { t: b.title }), { id: b.id }); });
+        arr(simState.elecRecords).filter(r => !o.rec.includes(String(r.id))).forEach(r => { const prev = arr(simState.elecRecords).filter(x => o.rec.includes(String(x.id)) && (x.chamberType || 'house') === (r.chamberType || 'house'))[0], tot = l => sum(arr(l).map(p => p.seats)) || 1; if (!prev) return; const was = Object.fromEntries(arr(prev.parties).map(p => [p.id, num(p.seats) / tot(prev.parties)])); emit('vote:result', r.title || L('elec'), { diff: arr(r.parties).map(p => [String(p.id), num(p.seats) / tot(r.parties) - num(was[p.id])]).filter(([, d]) => Math.abs(d) > .01) }); });
         ecoEv().slice(o.ecoN).filter(v => v.kind === 'crisis' || (v.kind === 'cycle' && /slump/.test(v.key || ''))).slice(-2).forEach(v => emit('econ:crisis', (v.key ? i18n(v.key, v.vars) : v.label) || L('crisis'), {}));
         if (n.coup > o.coup) emit('army:coup', L('coup'), {}); arr(P.NW.state.articles).filter(a => n.art.includes(String(a.id)) && !o.art.includes(String(a.id))).slice(0, 3).forEach(a => emit('press:article', a.title, { art: a }));
         seen = look();
@@ -186,7 +186,7 @@
         if (!awake()) return; const f = Math.min(c.days, 366) / 30.4, k = power();
         LINKS.forEach(l => {
             if (!isOn(l)) return;
-            if (l.odds) { const p = l.odds(); if (p > 0 && Math.random() < weights.hazard(p, f, k)) emit(l.a + ':self', l.title(), {}, l); return; }
+            if (l.odds) { const p = l.odds(); if (p > 0 && gameSession.random() < weights.hazard(p, f, k)) emit(l.a + ':self', l.title(), {}, l); return; }
             if (!l.read || (l.need && !l.need())) return;
             (l.each ? l.each() : [null]).forEach(x => {
                 const { id, delta } = projected(l, x, Math.min(f, 12), true);

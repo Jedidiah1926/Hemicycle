@@ -35,7 +35,7 @@ function createNamedSlotFromCurrentState(name, id = 'slot'+Date.now(), json = nu
     if(!addSaveSlot(id, name, json || currentStateJSON())) {
         // 미리보기는 저장할 자리가 없어도 열어서 볼 수 있게 — 저장만 안 된다 (큰 지도 세이브 하나가 웹 저장 공간의 대부분을 쓴다)
         // 앱의 저장 폴더에 쓰지 못했을 때도 — 까닭은 이미 알렸다
-        if(IS_TEASER_MODE || folderFailed()) { localState.unsavedPlay = true; localState.activeSlotId = null; setNoOpenTab(false); renderSaveTabUI(); if(!folderFailed()) showCustomAlert(i18n('sim.emptyWs.unsaved')); return; }
+        if(STUDIO_FRAME || folderFailed()) { localState.unsavedPlay = true; localState.activeSlotId = null; setNoOpenTab(false); renderSaveTabUI(); if(!folderFailed()) showCustomAlert(i18n('sim.emptyWs.unsaved')); return; }
         warnStorageFull(name); return;
     }
     setActiveSlotId(id);

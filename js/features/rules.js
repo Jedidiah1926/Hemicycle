@@ -5,7 +5,7 @@
 (function () {
     'use strict';
     const R = window.HemiFeatureRules; if (!R) return;
-    // 이슈 이름 — js/preview/issue-list.js와 같은 순서 (tests/issues.browser.cjs가 견준다)
+    // 이슈 이름 — js/features/issue-list.js와 같은 순서 (tests/issues.browser.cjs가 견준다)
     const ISSUES = ['prices', 'layoffs', 'fuel', 'housing', 'minwage', 'pension', 'platform', 'robots', 'harvest', 'broke', 'clinic', 'tuition', 'births', 'textbook', 'climate', 'power', 'flood', 'accident', 'plague', 'crime', 'refugee', 'border', 'minister', 'spying', 'ruling', 'press', 'split', 'strike'];
     window.HemiIssueIds = ISSUES;
     const plain = id => i18n('pv.iss.' + id, { area: i18n('pv.issues.someArea'), name: i18n('pv.issues.someName'), post: i18n('pv.issues.somePost'), party: i18n('pv.issues.someParty') });
@@ -13,12 +13,12 @@
         const issue = { k: 'id', t: 'sel', opts: [['any', i18n('pv.rule.o_any')], ...ISSUES.map(k => [k, plain(k)])], def: 'any', label: i18n('pv.rule.f_issue') };
         return {
             cond: {
-                issue: { ver: '1.7.9', cmp: 1, fields: [f('of', 'sel', o('open', 'good', 'bad', 'ignored'), 'open'), issue] },
-                regime_count: { ver: '1.7.9', cmp: 2, fields: [] },
+                issue: { cmp: 1, fields: [f('of', 'sel', o('open', 'good', 'bad', 'ignored'), 'open'), issue] },
+                regime_count: { cmp: 2, fields: [] },
             },
             eff: {
-                start_issue: { ver: '1.7.9', fields: [issue] },
-                history_note: { ver: '1.7.9', fields: [f('title', 'text', null, ''), f('text', 'text', null, '')] },
+                start_issue: { fields: [issue] },
+                history_note: { fields: [f('title', 'text', null, ''), f('text', 'text', null, '')] },
             },
         };
     });

@@ -29,7 +29,7 @@
     function elect(a, u) {
         const cfg = D().vote, old = u.head.pid;
         const { votes, comp: seats, winner } = HemiElection.localGovernment.elect(P.supportIn(a.keys), u.head, u.seats,
-            num(cfg.noise, 5), num(cfg.threshold, 5), cfg.headBy === 'people', P.allot, Math.random);
+            num(cfg.noise, 5), num(cfg.threshold, 5), cfg.headBy === 'people', P.allot, gameSession.random);
         u.comp = seats;
         if (winner != null && !same(old, winner)) u.head = { name: '', pid: winner, fav: 52 };
         const second = comp(u).find(x => !same(x.p.id, u.head.pid)), chair = comp(u)[0]; u.chair = { name: same(u.chair.pid, chair && chair.p.id) ? u.chair.name : '', pid: chair ? String(chair.p.id) : '' };
@@ -40,7 +40,7 @@
     }
     const addMonths = (k, m) => HemiCalendar.addMonths(k, m);
     function electAll(ids) {
-        const as = areas().filter(a => U(a.id) && (!ids || ids.includes(a.id))), rec = { id: newId('le'), key: P.nowKey(), title: ids ? L('elBy', { name: as.map(a => nameOf(a.id)).join(', ') }) : L('elTitle', { y: P.nowKey() ? Math.floor(P.nowKey() / 10000) : '' }).trim(), turnout: r1(clamp(num(D().vote.turnout, 55) + (Math.random() - .5) * 6)), rows: [] };
+        const as = areas().filter(a => U(a.id) && (!ids || ids.includes(a.id))), rec = { id: newId('le'), key: P.nowKey(), title: ids ? L('elBy', { name: as.map(a => nameOf(a.id)).join(', ') }) : L('elTitle', { y: P.nowKey() ? Math.floor(P.nowKey() / 10000) : '' }).trim(), turnout: r1(clamp(num(D().vote.turnout, 55) + (gameSession.random() - .5) * 6)), rows: [] };
         as.forEach(a => { const u = U(a.id), before = u.head.pid, votes = elect(a, u); rec.rows.push({ id: a.id, name: nameOf(a.id), votes, comp: { ...u.comp }, head: u.head.pid, before }); if (window.PopVote && a.unit !== 'nation') try { window.PopVote.setHolder(`${a.unit}:house:${a.id}`, 'partyId', String(u.head.pid)); } catch (e) { /* 지방선거 화면 없음 */ } });
         D().elections.unshift(rec); D().elections = D().elections.slice(0, 40); M.log('election', rec.title, heads(rec.rows).map(x => `${x.p.name} ${x.n}`).join(' · '), { eid: rec.id }); return rec;
     }
@@ -68,7 +68,7 @@
     function month(m) {
         let extra = 0;
         list().forEach(({ a, u }) => {
-            const b = u.budget; HemiElection.localGovernment.month(u, balance(u), HemiCalendar.months(), m, Math.random);
+            const b = u.budget; HemiElection.localGovernment.month(u, balance(u), HemiCalendar.months(), m, gameSession.random);
             extra += (b.transfer - 3) * P.areaPop(a) / P.nationPop();
             if (b.debt > 80 && !u.warned) { u.warned = true; M.log('budget', L('lDebt', { area: nameOf(a.id), n: Math.round(b.debt) }), '', { area: a.id, how: 'debt' }); } if (b.debt < 60) u.warned = false;
         });
@@ -78,9 +78,9 @@
     // ---- 중앙 ----
     function central(id, act) {
         const u = U(id), name = nameOf(id), run = () => {
-            u.status = { suspend: 'suspended', dissolve: 'dissolved', restore: 'normal' }[act]; if (act === 'dissolve') u.comp = {};
+            const impact = HemiElection.localGovernment.central(u, act, D().sys === 'federal');
             M.log('central', L('l_' + act, { area: name }), '', { area: id, how: act });
-            if (act !== 'restore') { P.addAppr(D().sys === 'federal' ? -3 : -1.5, 'affair'); u.head.fav = clamp(u.head.fav + 6); const c = P.mods.civil; if (c && u.head.pid && !P.isGov(P.partyById(u.head.pid))) c.api.start({ name: L('protest', { area: name }), kind: 'rally', goal: 'policy', demand: L('restoreBill', { area: name }), areas: [id], lean: u.head.pid, mood: 70 }); }
+            if (act !== 'restore') { P.addAppr(impact, 'affair'); const c = P.mods.civil; if (c && u.head.pid && !P.isGov(P.partyById(u.head.pid))) c.api.start({ name: L('protest', { area: name }), kind: 'rally', goal: 'policy', demand: L('restoreBill', { area: name }), areas: [id], lean: u.head.pid, mood: 70 }); }
             M.done(); refreshUI();
         };
         if (act === 'restore') run(); else showCustomConfirm(L('ask_' + act, { area: name }), run);
@@ -121,7 +121,7 @@
                 + H.sec(L('centralT'), H.dim(L('centralHint')) + H.row(H.btn('suspend', L('suspend'), 'nw-danger', id, u.status === 'suspended') + H.btn('dissolve', L('dissolve'), 'nw-danger', id, u.status !== 'normal')) + H.slide(path + '/extra', L('extra'), u.extra, L('extraHint'), -30, 30));
         },
         powers() {
-            const seg = (a, k, opts, cur) => `<div class="pp-seg" role="group">${opts.map(([v, l]) => `<button type="button" data-a="${a}" data-v="${k}${v}" class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}">${esc(l)}</button>`).join('')}</div>`, wait = bills.filter(b => b.pv && b.pv.mod === 'localgov' && !b.pv.done);
+            const seg = (a, k, opts, cur) => `<div class="pp-seg" role="group">${opts.map(([v, l]) => `<button type="button" data-a="${a}" data-v="${k}${v}" class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}">${esc(l)}</button>`).join('')}</div>`, wait = simState.bills.filter(b => b.pv && b.pv.mod === 'localgov' && !b.pv.done);
             return H.dim(P.martial() || P.regime() ? L('direct') : L('byBill')) + H.sec(L('system'), seg('sys', '', Object.keys(SYS).map(k => [k, L('s_' + k)]), D().sys) + H.dim(L('sd_' + D().sys))) + H.sec(L('powers'), DOM.map(d => H.row(`<span style="flex:0 0 76px">${esc(L('d_' + d))}</span>${seg('pow', d + '|', LV.map(v => [v, L('p_' + v)]), D().powers[d])}`)).join('')) + H.meter(autoAvg(), L('autonomy'))
                 + (wait.length ? H.sec(L('waiting'), wait.map(b => H.row(`<span style="flex:1">${esc(b.title)}</span>${H.btn('goVote', C('vote'), '', b.id)}`)).join('')) : '');
         },

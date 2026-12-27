@@ -1,4 +1,4 @@
-/* ===== 새 메이커 (studio.html, 1.7.9 미리보기) =====
+/* ===== 새 메이커 (studio.html, 1.7.9) =====
    왼쪽 차례 · 가운데 편집 · 오른쪽 실시간 테스트. 색은 --st-* 한 벌로 — 네온(TNO)이 기본, 모던 테마는 --m-*를 쓴다. */
 :root { --st-line: #2c333b; --st-line2: #222830; --st-bg: #08090d; --st-card: #0d0f14; --st-soft: #12151c; --st-text: var(--tno-text, #d5dde5); --st-dim: #93a0ad; --st-acc: var(--tno-neon); --st-on-acc: #000; --st-good: #58d68d; --st-bad: #ff7b7b; --st-wait: #f2c14e; --st-r: 0px; --st-rs: 0px; }
 html[data-theme-family="modern"] { --st-line: var(--m-border); --st-line2: var(--m-border); --st-bg: var(--m-bg, #f4f4f5); --st-card: var(--m-surface); --st-soft: var(--m-surface-2); --st-text: var(--m-text); --st-dim: var(--m-text-2); --st-acc: var(--m-accent); --st-on-acc: var(--m-on-accent, #fff); --st-good: #1b8a4b; --st-bad: #c93636; --st-wait: #9a6a00; --st-r: var(--m-radius-lg, 14px); --st-rs: var(--m-radius-sm, 8px); }

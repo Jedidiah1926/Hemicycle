@@ -85,7 +85,7 @@
         clearTimeout(redrawT);
         redrawT = setTimeout(() => {
             try { refreshUI(); } catch (e) { /* 화면 없음 */ }
-            try { const m = currentMainTab; if (m && currentSubTab[m]) switchSubTab(m, currentSubTab[m], false); } catch (e) { /* 화면 없음 */ }
+            try { const m = viewState.currentMainTab; if (m && viewState.currentSubTab[m]) switchSubTab(m, viewState.currentSubTab[m], false); } catch (e) { /* 화면 없음 */ }
             syncUi();
         }, 0);
     }

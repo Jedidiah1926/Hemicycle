@@ -1,12 +1,12 @@
-// 1.7.9 미리보기 › 연결 — 사건이 어디로 번지는지, 되풀이되면 약해지는지, 오래 돌려도 한쪽으로 치닫지 않는지
+// 1.7.9 › 연결 — 사건이 어디로 번지는지, 되풀이되면 약해지는지, 오래 돌려도 한쪽으로 치닫지 않는지
 //   python3 -m http.server 8000 & node tests/links.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22zsze7nlqm';
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', headless: true }), errors = [];
     const open = async preset => {
-        const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } }); await ctx.route('https://fonts.g*/**', r => r.abort()); await ctx.addInitScript(c => localStorage.setItem('hemicycleDevMode', c), CODE);
-        const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.goto(base + '/index.html'); await p.evaluate(id => sessionStorage.setItem('hemiBootPresetId', id), preset); await p.goto(base + '/teaser79.html');
+        const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 } }); await ctx.route('https://fonts.g*/**', r => r.abort());
+        const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.goto(base + '/index.html'); await p.evaluate(id => sessionStorage.setItem('hemiBootPresetId', id), preset); await p.goto(base + '/main.html');
         await p.waitForFunction(() => typeof activeSlotId !== 'undefined' && (activeSlotId || unsavedPlay) && !document.getElementById('hemiLoad'), null, { timeout: 60000 });
         await p.evaluate(() => { [['nationDateYear', 2024], ['nationDateMonth', 1], ['nationDateDay', 1]].forEach(([i, v]) => { document.getElementById(i).value = v; }); updateDispInfoBar(); const K = HemiKit, M = K.mods; HemiEconomy.ensureInit(); M.politicians.D.on = true; M.civil.def.on.seedOrg(); K.areas().forEach(a => M.localgov.api.make(a)); M.court.def.on.fill(); K.realParties().forEach(x => HemiPartyPolitics.own(x)); });
         return { ctx, p };

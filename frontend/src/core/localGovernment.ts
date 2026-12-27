@@ -102,3 +102,19 @@ export function month(
     ),
   )
 }
+
+export function central(
+  unit: { status: string; comp: Values; head: { fav: number } },
+  action: 'suspend' | 'dissolve' | 'restore',
+  federal: boolean,
+) {
+  unit.status = {
+    suspend: 'suspended',
+    dissolve: 'dissolved',
+    restore: 'normal',
+  }[action]
+  if (action === 'restore') return 0
+  if (action === 'dissolve') unit.comp = {}
+  unit.head.fav = clamp(unit.head.fav + 6)
+  return federal ? -3 : -1.5
+}

@@ -79,8 +79,8 @@ var HemiElection = (function(exports) {
     return new Set(weights.filter((p) => p.w > 0 && p.w / total * 100 < threshold && !(exemption > 0 && wins[p.id] >= exemption)).map((p) => p.id));
   }
   function allocateLists(sys, weights, results, pool, total, regions) {
-    const excluded = new Set([...excludedParties(sys, weights, results)].map(String));
-    const allowed = (votes) => votes.map((p) => excluded.has(String(p.id)) ? { ...p, w: 0 } : p);
+    const excluded2 = new Set([...excludedParties(sys, weights, results)].map(String));
+    const allowed = (votes) => votes.map((p) => excluded2.has(String(p.id)) ? { ...p, w: 0 } : p);
     if (!regions.length) return computeListSeats(allowed(weights), countWins(results), pool, total, sys.compensationPct);
     const pools = largestRemainderAlloc(regions.map((r) => ({ id: r.id, w: r.keys.length })), pool);
     const seats2 = empty(weights);
@@ -338,6 +338,144 @@ var HemiElection = (function(exports) {
       tabledTo: "parliament",
       ...b
     }));
+  }
+  function validateSave(s) {
+    const p = s?.parliament ?? s?.data;
+    if (!p || !["parties", "ideologies", "coalitions"].every((k) => Array.isArray(p[k])))
+      throw Error("Invalid parliament data");
+    const c = s.simulationClock;
+    if (c != null && (c.version !== 1 || !Number.isInteger(c.cursor) || c.cursor < 0 || c.cursor > 4294967295))
+      throw Error("Invalid simulation cursor");
+  }
+  function createTimeline() {
+    let cursor = null;
+    let recording = false;
+    let restoring = false;
+    let pending = false;
+    let epoch = 0;
+    let size = 0;
+    let sequence = 0;
+    let events = [];
+    const frames = [];
+    let read;
+    let write;
+    function seed(value) {
+      if (!Number.isInteger(value) || value < 0 || value > 4294967295)
+        throw Error("Invalid seed");
+      cursor = value;
+    }
+    function random() {
+      if (cursor === null) return Math.random();
+      cursor = cursor + 1831565813 >>> 0;
+      let t = Math.imul(cursor ^ cursor >>> 15, 1 | cursor);
+      t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    }
+    function snapshot() {
+      const s = read();
+      if (cursor !== null) s.simulationClock = { version: 1, cursor };
+      else delete s.simulationClock;
+      return s;
+    }
+    function stop() {
+      recording = false;
+      pending = false;
+      events = [];
+      epoch++;
+    }
+    function applySave(s) {
+      validateSave(s);
+      if (restoring) throw Error("Nested restore");
+      stop();
+      restoring = true;
+      const previous = cursor;
+      try {
+        const input = structuredClone(s);
+        cursor = input.simulationClock?.cursor ?? null;
+        write(input);
+        cursor = s.simulationClock?.cursor ?? null;
+      } catch (error) {
+        cursor = previous;
+        throw error;
+      } finally {
+        restoring = false;
+      }
+    }
+    function capture(label = "change") {
+      if (!recording || restoring) return;
+      pending = false;
+      const json = JSON.stringify(snapshot());
+      frames.push({ index: sequence++, label, events, json });
+      events = [];
+      size += json.length;
+      while (frames.length > 1 && (frames.length > 64 || size > 16 * 1024 * 1024))
+        size -= frames.shift().json.length;
+    }
+    function touch(event) {
+      if (!recording || restoring) return;
+      if (event !== void 0) events.push(structuredClone(event));
+      if (pending) return;
+      pending = true;
+      const token = epoch;
+      queueMicrotask(() => {
+        if (token === epoch && pending) capture();
+      });
+    }
+    return {
+      random,
+      seed,
+      stop() {
+        if (pending) capture();
+        stop();
+      },
+      snapshot,
+      restore(s) {
+        applySave(s);
+        frames.length = 0;
+        size = sequence = 0;
+      },
+      capture,
+      touch,
+      bind(get2, set) {
+        read = get2;
+        write = set;
+      },
+      start(value = cursor ?? Math.floor(Math.random() * 4294967296)) {
+        if (!read || restoring) throw Error("Session not ready");
+        seed(value);
+        stop();
+        frames.length = 0;
+        size = sequence = 0;
+        recording = true;
+        capture("baseline");
+      },
+      list() {
+        return frames.map(({ index, label, events: events2 }) => ({
+          index,
+          label,
+          events: structuredClone(events2)
+        }));
+      },
+      replay(index) {
+        const frame = frames.find((f) => f.index === index);
+        if (!frame) throw Error("Unknown checkpoint");
+        const before = JSON.stringify(snapshot());
+        try {
+          applySave(JSON.parse(frame.json));
+        } catch (error) {
+          applySave(JSON.parse(before));
+          throw error;
+        }
+      },
+      clear() {
+        stop();
+        frames.length = 0;
+        size = sequence = 0;
+      },
+      get recording() {
+        return recording;
+      }
+    };
   }
   const seatKeys = { house: "seatsHouse", senate: "seatsSenate", third: "seatsThird" };
   function emptyRoster() {
@@ -914,7 +1052,7 @@ var HemiElection = (function(exports) {
       }
     }
   }
-  function release(p, active2, pending) {
+  function release$1(p, active2, pending) {
     const target = scope(p, active2);
     const wasDissolved = p.dissolution.active && (target === "all" ? pending.length > 0 : pending.includes(target));
     const releasedSenate = p.dissolutionSenate.active && pending.includes("senate");
@@ -937,7 +1075,7 @@ var HemiElection = (function(exports) {
     decideEmergency,
     initialPowers,
     lift,
-    release,
+    release: release$1,
     resetSplit,
     scope,
     splitBlocked,
@@ -1866,7 +2004,9 @@ var HemiElection = (function(exports) {
       const expectedRevision = commands.revision;
       return commands.dispatch({ id: "local:" + expectedRevision, expectedRevision, command });
     }
-    return { simState, viewState, localState, commands, send };
+    const timeline = createTimeline();
+    commands.subscribe((entry) => timeline.touch(entry));
+    return { simState, viewState, localState, commands, send, timeline, random: timeline.random };
   }
   function splitAssign(members, units, weights, tendOf) {
     if (!members.length) return {};
@@ -1889,7 +2029,7 @@ var HemiElection = (function(exports) {
     });
     return map;
   }
-  function transfer(u, method) {
+  function transfer$1(u, method) {
     return Math.min(100, (u.transfer ?? 100) + (method.kind === "primary" ? 5 : 0)) / 100;
   }
   function primaryScores(members, localShare, chamber, mix, unionNationalSupport, random = Math.random) {
@@ -1941,7 +2081,7 @@ var HemiElection = (function(exports) {
       if (members.length < 2) return;
       const lead = leadFor(u, members, out, scope2, ctx, method, assignment, support2);
       const others = members.reduce((sum2, p) => sum2 + (p !== lead ? out[p.id] || 0 : 0), 0);
-      const t = transfer(u, method);
+      const t = transfer$1(u, method);
       members.forEach((p) => {
         if (p !== lead) {
           out[p.id] = 0;
@@ -1971,7 +2111,7 @@ var HemiElection = (function(exports) {
     nomineeSupport,
     primaryScores,
     splitAssign,
-    transfer
+    transfer: transfer$1
   }, Symbol.toStringTag, { value: "Module" }));
   function shares$1(fs, votes, prevTotal, prevF, grid) {
     const newTotal = 1;
@@ -2273,12 +2413,12 @@ var HemiElection = (function(exports) {
     }
     return result;
   }
-  function ballots(court, merit, against, old = {}, regime = false, random = Math.random) {
+  function ballots(court, merit, against, old = {}, regime2 = false, random = Math.random) {
     const votes = { ...old }, k = court.indep / 100;
     for (const j of bench(court)) {
       if (votes[j.id]?.set) continue;
       const bias = against ? 100 - j.lean : j.lean;
-      const score = k * merit + (1 - k) * bias + (regime ? against ? -25 : 25 : 0);
+      const score = k * merit + (1 - k) * bias + (regime2 ? against ? -25 : 25 : 0);
       votes[j.id] = { v: random() < Math.max(2, Math.min(98, score)) / 100 ? "yes" : "no", set: false, note: votes[j.id]?.note || "" };
     }
     return votes;
@@ -2651,8 +2791,20 @@ var HemiElection = (function(exports) {
       )
     );
   }
+  function central(unit, action, federal) {
+    unit.status = {
+      suspend: "suspended",
+      dissolve: "dissolved",
+      restore: "normal"
+    }[action];
+    if (action === "restore") return 0;
+    if (action === "dissolve") unit.comp = {};
+    unit.head.fav = clamp(unit.head.fav + 6);
+    return federal ? -3 : -1.5;
+  }
   const localGovernment = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
+    central,
     councilSize,
     effect,
     elect,
@@ -2741,12 +2893,12 @@ var HemiElection = (function(exports) {
     rate,
     updateTerms
   }, Symbol.toStringTag, { value: "Module" }));
-  function risk(total, pop, approval, tension, regime) {
+  function risk(total, pop, approval, tension, regime2) {
     return clamp(
-      total / pop * 5e3 + (50 - approval) * 0.5 + tension * 0.5 + (regime ? 10 : 0)
+      total / pop * 5e3 + (50 - approval) * 0.5 + tension * 0.5 + (regime2 ? 10 : 0)
     );
   }
-  function step(p, key, a, size, random) {
+  function step$1(p, key, a, size, random) {
     const rough = { watch: 0, talk: -0.02, restrict: 0.01, disperse: 0.05 }[p.stance];
     p.force = clamp(
       p.force * (1 + (a - 1) * 0.035 + rough * 0.6 - 0.012 + (random() - 0.5) * 0.08),
@@ -2923,7 +3075,7 @@ var HemiElection = (function(exports) {
     disloyalty,
     revChance,
     risk,
-    step
+    step: step$1
   }, Symbol.toStringTag, { value: "Module" }));
   const ceilings = {
     pain: 3,
@@ -2997,6 +3149,488 @@ var HemiElection = (function(exports) {
     standingEffect,
     transfers
   }, Symbol.toStringTag, { value: "Module" }));
+  function step(S2, r, opts, inputs) {
+    const o = opts || {};
+    const {
+      DT,
+      distList,
+      schedEffects,
+      ruleValue,
+      ruleK,
+      r2,
+      effSpend: effSpend2,
+      budgetOf: budgetOf2,
+      zoneFx,
+      assetEffect,
+      taxDefs,
+      gauss,
+      itemDefs,
+      RATE_SENS,
+      FX_SENS,
+      assetDefs,
+      growthTrend,
+      inflSafeExtra
+    } = inputs;
+    const dt = DT[S2.unit] || 0.25, N = S2.nat;
+    const keys = o.keys || distList();
+    if (S2.ageFrom == null) S2.ageFrom = S2.clock || 0;
+    const ev = schedEffects(S2);
+    if (ev.conf) N.conf = clamp(N.conf + ev.conf, 0, 100);
+    if (ev.cur) N.cur = clamp(N.cur * (1 + ev.cur / 100), 2, 400);
+    if (ev.debtCut)
+      N.debt = Math.max(0, N.debt * (1 - Math.min(100, ev.debtCut) / 100));
+    const evG = ev.g * dt + ev.lvl;
+    let print = N.print, rateAdj = 0, premAdj = 0, qeDemand = 0;
+    (S2.temps || []).forEach((tp) => {
+      if (tp.type === "qe") {
+        print += 3;
+        rateAdj -= 0.5;
+        premAdj -= 1;
+        qeDemand += 0.3;
+      }
+      if (tp.type === "qt") {
+        print -= 2;
+        rateAdj += 0.5;
+      }
+    });
+    const sys = S2.sys ?? 0.65;
+    if (S2.settings.indep && !(S2.rules["nat.rate"] && ruleValue(S2.rules["nat.rate"], ruleK(S2) + 1) != null))
+      N.rate = r2(clamp(2 + N.infl + 0.5 * (N.infl - 2) + 0.5 * N.gap, 0, 40));
+    const rate2 = N.rate + rateAdj;
+    const NN = nationalFromDist(S2, keys);
+    const spend = effSpend2(S2), G = sum(Object.values(spend));
+    const b0 = budgetOf2(S2, N, keys);
+    const zf = zoneFx(), zoneG = (k2) => zf ? (zf.all + (zf.by[k2] || 0)) * dt : 0, zNat = zf ? zf.nat * dt : 0;
+    const pot = 1.6 + assetEffect(S2, "growth") + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0);
+    const mult = 0.9 * (0.5 + N.conf / 100);
+    const fiscal2 = (G - (S2.prevG ?? G)) * mult - (b0.totalRev - (S2.prevRev ?? b0.totalRev)) * 0.5;
+    const realRate = rate2 - N.inflE;
+    const monetary = (clamp(-0.5 * (realRate - 2), -6, 6) + qeDemand) * dt;
+    const hyperDrag = -Math.min(15, 0.04 * Math.max(0, N.infl - 30)) * dt;
+    const m = print * 4;
+    const money = clamp(0.08 * (m - (pot + 2)), -3, 6) * dt;
+    const fx = -0.06 * (N.cur - (S2.prevCur ?? N.cur)) * NN.manuf * 2;
+    const taxes = effTaxes(S2);
+    const taxSide = sum(
+      taxDefs().map(
+        (t) => ((taxes[t.id] ?? t.rate0) - t.rate0) * ((t.side || {}).growth || 0)
+      )
+    ) * dt;
+    const noise = r ? gauss(r) * (0.5 + 0.8 * sys) * Math.sqrt(dt) : 0;
+    const lvl = clamp(Number(S2.settings.cycle ?? 1) || 0, 0, 2);
+    S2.wave = (Number(S2.wave) || 0) * Math.exp(-0.9 * dt);
+    S2.cost = (Number(S2.cost) || 0) * Math.exp(-1.1 * dt);
+    if (r && lvl) {
+      S2.wave += gauss(r) * 1.5 * (0.5 + 0.7 * sys) * lvl * Math.sqrt(dt);
+      S2.cost += gauss(r) * 0.9 * lvl * Math.sqrt(dt);
+      if (r() < 0.05 * lvl * dt) {
+        S2.wave -= 3 + 3 * r();
+        if (r() < 0.4) S2.cost += 1 + 2 * r();
+      }
+    }
+    S2.wave = clamp(S2.wave, -9, 6);
+    S2.cost = clamp(S2.cost, -3, 6);
+    const wave = S2.wave * dt;
+    const jobsBy = {};
+    itemDefs().forEach((d) => {
+      jobsBy[d.id] = ((spend[d.id] ?? d.s0) - d.s0) * (d.jobs || 0);
+    });
+    const jobs = sum(Object.values(jobsBy));
+    const agriJobs = jobsBy.agri || 0;
+    const un = 3 + 4 * sys + assetEffect(S2, "unemp");
+    const before = sum(keys.map((k2) => S2.dist[k2].gdp));
+    const dlnBy = {}, uPart = { cyc: 0, pull: 0, w: 0 };
+    keys.forEach((k2) => {
+      const d = S2.dist[k2];
+      const rs = (d.ind[0] * RATE_SENS[0] + d.ind[1] * RATE_SENS[1] + d.ind[2] * RATE_SENS[2]) / 0.65;
+      const fs = (d.ind[0] * FX_SENS[0] + d.ind[1] * FX_SENS[1] + d.ind[2] * FX_SENS[2]) / 0.7;
+      const fis = 1 + 0.1 * (3 - d.income);
+      const local = r ? gauss(r) * 0.15 * Math.sqrt(dt) : 0;
+      const dln = pot * dt + fiscal2 * fis + monetary * rs + money + fx * fs + taxSide + noise + wave + local + hyperDrag + evG + zoneG(k2);
+      dlnBy[k2] = dln;
+      d.gdp *= Math.exp(dln / 100);
+      const unK = un + jobs - agriJobs + agriJobs * d.ind[0] * 8 + (d.uBase || 0) * 0.8 + ev.u;
+      const uc = -0.4 * (dln - pot * dt - 0.8 * zoneG(k2)), up = (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)), uw = d.pop || 1;
+      uPart.cyc += uc * uw;
+      uPart.pull += up * uw;
+      uPart.w += uw;
+      d.unemp = clamp(d.unemp + uc + up, 0.5, 60);
+    });
+    const after = sum(keys.map((k2) => S2.dist[k2].gdp));
+    const dlnNat = Math.log(after / before) * 100;
+    N.growthQ = dlnNat / dt;
+    const c0 = S2.clock || 0, buf = S2.gbuf && S2.gbuf.length ? S2.gbuf : S2.gbuf = [
+      { y: c0 - 1, L: -(N.growth || 0) },
+      { y: c0, L: 0 }
+    ];
+    S2.clock = c0 + dt;
+    const Lnow = buf[buf.length - 1].L + dlnNat;
+    buf.push({ y: S2.clock, L: Lnow });
+    const yAgo = S2.clock - 1;
+    while (buf.length > 2 && buf[1].y <= yAgo + 1e-9) buf.shift();
+    const [p0, p1] = buf, Lthen = p0.y >= yAgo - 1e-9 || p1.y === p0.y ? p0.L : p0.L + (p1.L - p0.L) * (yAgo - p0.y) / (p1.y - p0.y);
+    N.growth = p0.y > yAgo + 1e-9 ? (Lnow - p0.L) / (S2.clock - p0.y) : Lnow - Lthen;
+    N.gap = clamp(
+      N.gap * Math.exp(-1.2 * dt) + (dlnNat - pot * dt - 0.8 * zNat),
+      -15,
+      15
+    );
+    N.gTrend = Number.isFinite(N.gTrend) ? N.gTrend + (N.growth - N.gTrend) * (1 - Math.exp(-dt / 3)) : N.growth;
+    const N2 = nationalFromDist(S2, keys);
+    N.unemp = N2.unemp;
+    N.gdp = after;
+    const w = clamp(N.conf / 100 + (S2.settings.indep ? 0.15 : 0), 0, 1);
+    const inflE = w * 2 + (1 - w) * (0.6 * N.infl + 0.4 * Math.max(-2, m - pot));
+    const dCur = N.cur - (S2.prevCur ?? N.cur);
+    const pGap = 0.35 * N.gap + 0.06 * Math.max(0, N.gap) ** 2, pMoney = 0.45 * (m - pot - 2), pImport = clamp(-0.3 * dCur / dt * 0.25, -10, 30);
+    const pTax = sum(
+      taxDefs().map(
+        (t) => ((taxes[t.id] ?? t.rate0) - t.rate0) * ((t.side || {}).infl || 0)
+      )
+    ) + assetEffect(S2, "infl");
+    let target = inflE + pGap + pMoney + pImport + pTax + S2.cost + ev.i + (zf ? zf.infl : 0);
+    if (m > 40) target *= 1 + (m - 40) / 40;
+    const k = 1 - Math.exp(-2.5 * dt);
+    const inflPrev = N.infl;
+    N.infl = clamp(N.infl + (target - N.infl) * k, -15, 5e3);
+    if (r)
+      N.infl = clamp(
+        N.infl + gauss(r) * (0.3 + 0.35 * Math.max(0, growthTrend(N) - 3) + 0.15 * Math.max(0, N.gap)) * Math.sqrt(dt),
+        -15,
+        5e3
+      );
+    N.inflE = inflE;
+    S2.prevCur = N.cur;
+    const dcur = (0.5 * (rate2 - N.infl - 1) - 0.35 * (N.infl - 2.5) + 0.05 * (N.conf - 60) - 0.25 * Math.max(0, m - 8)) * dt;
+    N.cur = clamp(N.cur * (1 + dcur / 100), 2, 400);
+    const b = budgetOf2(S2, N, keys);
+    let disc = sum(Object.values(b.spend)), mand = sum(Object.values(b.mand)), rev = b.totalRev;
+    let balance = rev - disc - mand, shutdown = false;
+    if (S2.ceiling != null && N.debt >= S2.ceiling && balance < 0) {
+      disc = Math.max(0, disc + balance);
+      balance = rev - disc - mand;
+      if (balance < 0) balance = 0;
+      shutdown = true;
+    }
+    const nominal = (N.growth + N.infl) / 100;
+    if (balance > 0) {
+      if (S2.autoRepay) N.debt = Math.max(0, N.debt - balance * dt);
+      else N.reserves += balance * dt;
+    } else N.debt += -balance * dt;
+    N.debt = Math.max(0, N.debt / (1 + nominal * dt));
+    N.reserves = Math.max(0, N.reserves / (1 + nominal * dt));
+    N.balance = balance;
+    N.rev = rev;
+    N.spend = disc + mand;
+    S2.prevG = G;
+    S2.prevRev = rev;
+    const ad = assetDefs(), cyc = new Set(S2._cyc || []);
+    ad.forEach((a) => {
+      const items = itemDefs().filter((d) => d.asset === a.id);
+      let gain = 0;
+      items.forEach((d) => {
+        const c = 50 * a.decay / Math.pow(Math.max(d.s0, 0.1), d.eff || 0.6) / Math.max(1, items.length);
+        gain += c * Math.pow(Math.max(0, spend[d.id] ?? d.s0), d.eff || 0.6);
+      });
+      const cross = sum(
+        ad.filter(
+          (x) => x.id !== a.id && (x.effects || {})[a.id] && !(cyc.has(x.id) && cyc.has(a.id))
+        ).map((x) => ((S2.assets[x.id] ?? 50) - 50) * x.effects[a.id])
+      );
+      const A = S2.assets[a.id] ?? 50;
+      S2.assets[a.id] = clamp(
+        A * (1 - a.decay * dt) + (items.length ? gain : a.decay * 50) * dt + cross * dt,
+        0,
+        200
+      );
+    });
+    const safeX = inflSafeExtra(growthTrend(N));
+    const Cstar = 77 - 0.25 * Math.max(0, N.debt - 60) - 1.2 * Math.max(0, N.infl - 4 - safeX) - 1.5 * Math.max(0, -balance - 3) + 0.12 * (N.mood - 50) - 0.6 * Math.max(0, m - 10) + (S2.settings.indep ? 5 : 0) + assetEffect(S2, "conf") - (shutdown ? 10 : 0) + ev.cs;
+    N.conf = clamp(N.conf + (Cstar - N.conf) * (1 - Math.exp(-1.4 * dt)), 0, 100);
+    N.yield = Math.max(
+      0,
+      rate2 + Math.max(0, (65 - N.conf) / 6) + Math.max(0, (N.debt - 90) / 20) + premAdj
+    );
+    const welfareGap = sum(
+      itemDefs().filter((d) => d.welfare).map((d) => (spend[d.id] ?? d.s0) - d.s0)
+    );
+    const moodItems = sum(
+      itemDefs().filter((d) => !d.welfare).map((d) => ((spend[d.id] ?? d.s0) - d.s0) * (d.mood || 0))
+    );
+    const moodWelfare = sum(
+      itemDefs().filter((d) => d.welfare).map((d) => ((spend[d.id] ?? d.s0) - d.s0) * (d.mood || 0))
+    );
+    const assetMood = assetEffect(S2, "mood");
+    const taxList = taxDefs();
+    keys.forEach((kk) => {
+      const d = S2.dist[kk];
+      const gA = dlnBy[kk] / dt;
+      const incW = 1 + 0.25 * (3 - d.income);
+      let tax = 0;
+      taxList.forEach((t) => {
+        const dlt = (taxes[t.id] ?? t.rate0) - t.rate0, s = t.side || {};
+        if (s.moodHigh)
+          tax += dlt * s.moodHigh * Math.max(0, (d.income - 2.5) / 2);
+        if (s.moodLow) tax += dlt * s.moodLow * Math.max(0, (3.5 - d.income) / 2);
+      });
+      const Mstar = 55 - 1.5 * (d.unemp - 5) - 0.8 * Math.max(0, N.infl - 3 - safeX) - 0.1 * Math.max(0, N.infl - 15 - 2 * safeX) + 0.8 * clamp(gA, -10, 10) + moodItems + moodWelfare * incW + assetMood + tax + (zf ? zf.moodAll + (zf.mood[kk] || 0) : 0) - (shutdown ? 5 : 0);
+      d.mood = clamp(
+        d.mood + (clamp(Mstar, 0, 100) - d.mood) * (1 - Math.exp(-1.6 * dt)),
+        0,
+        100
+      );
+      d.income = clamp(
+        d.income + (0.03 * (gA - 1.5) - 0.02 * Math.max(0, d.unemp - 7) + (welfareGap > 0 ? 0.01 * welfareGap : 0)) * dt,
+        1,
+        5
+      );
+    });
+    N.mood = nationalFromDist(S2, keys).mood;
+    const moodPart = {
+      unemp: -1.5 * (N.unemp - 5),
+      infl: -0.8 * Math.max(0, N.infl - 3 - safeX) - 0.1 * Math.max(0, N.infl - 15 - 2 * safeX),
+      growth: 0.8 * clamp(dlnNat / dt, -10, 10),
+      spend: moodItems + moodWelfare + assetMood,
+      tax: sum(
+        taxList.map((t) => {
+          const s = t.side || {};
+          return ((taxes[t.id] ?? t.rate0) - t.rate0) * ((s.moodHigh || 0) * 0.35 + (s.moodLow || 0) * 0.3);
+        })
+      ),
+      other: (zf ? zf.moodAll : 0) - (shutdown ? 5 : 0)
+    };
+    S2.temps = (S2.temps || []).map((tp) => ({ ...tp, left: tp.left - 1 })).filter((tp) => tp.left > 0);
+    S2.pkgUsed = 0;
+    return {
+      dec: {
+        g: {
+          pot: pot + hyperDrag / dt + zNat / dt,
+          fiscal: fiscal2 / dt,
+          monetary: monetary / dt,
+          money: money / dt,
+          fx: fx / dt,
+          tax: taxSide / dt,
+          noise: noise / dt,
+          cycle: S2.wave,
+          event: evG / dt
+        },
+        p: {
+          exp: inflE,
+          gap: pGap,
+          money: pMoney,
+          imp: pImport,
+          cost: S2.cost,
+          other: pTax + ev.i + (zf ? zf.infl : 0),
+          adj: N.infl - target,
+          prev: inflPrev
+        },
+        u: { cyc: uPart.cyc / (uPart.w || 1), pull: uPart.pull / (uPart.w || 1) },
+        m: moodPart
+      },
+      bud: { rev: b.rev, spend: b.spend, mand: b.mand, disc, shutdown },
+      realRate,
+      m,
+      dlnBy
+    };
+  }
+  const macroeconomy = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    step
+  }, Symbol.toStringTag, { value: "Module" }));
+  function transfer(map, known, changes, accept = () => true) {
+    if (!Array.isArray(changes) || changes.some(
+      (c) => !c || !known.has(c.key) || typeof c.to !== "string" || c.to && !accept(c.to)
+    ))
+      return [];
+    const final = new Map(changes.map(({ key, to }) => [key, to]));
+    const keys = [];
+    for (const [key, to] of final) {
+      if ((Object.hasOwn(map, key) ? map[key] : "") === to) continue;
+      if (to)
+        Object.defineProperty(map, key, {
+          value: to,
+          writable: true,
+          enumerable: true,
+          configurable: true
+        });
+      else delete map[key];
+      keys.push(key);
+    }
+    return keys;
+  }
+  function assign(subjects, independent2, key, id) {
+    if (!id) {
+      delete subjects[key];
+      return;
+    }
+    transfer(subjects, /* @__PURE__ */ new Set([key]), [{ key, to: id }]);
+    delete independent2[key];
+  }
+  function release(country, keys, subjects, independent2, free) {
+    const { id, name, color, kind } = country;
+    free.push({ id, name, color, kind });
+    for (const key of keys) {
+      delete subjects[key];
+      independent2[key] = id;
+    }
+  }
+  function restore(country, keys, subjects, independent2, parliament) {
+    for (const key of keys) assign(subjects, independent2, key, country.id);
+    const { id, name, color, kind } = country;
+    return { id, name, color, kind, parliament };
+  }
+  function excluded(subject, independent2) {
+    return independent2 || !!(subject && !subject.homeVote);
+  }
+  function recognize(rows, country, id) {
+    if (rows.some((r) => r.name === country.name)) return;
+    rows.push({
+      id: id(),
+      name: country.name,
+      flag: "",
+      flagKey: "",
+      flagImg: "",
+      bloc: "nonaligned",
+      ideo: "",
+      score: 20,
+      prevRank: null,
+      self: false
+    });
+  }
+  const territory = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    assign,
+    excluded,
+    recognize,
+    release,
+    restore,
+    transfer
+  }, Symbol.toStringTag, { value: "Module" }));
+  function setGovernment(parties2, coalitions2, leader) {
+    parties2.forEach((p) => p.isRuling = p === leader);
+    coalitions2.forEach((c) => c.isRuling = false);
+  }
+  function clearOffices(...offices2) {
+    for (const office2 of offices2)
+      Object.assign(office2, {
+        name: "",
+        photo: "",
+        partyId: null,
+        linkedSeat: null
+      });
+  }
+  function revolution(p, partners, parties2, coalitions2, ui, active2, isInd) {
+    const council2 = ui.regime === "council" && partners.length > 0;
+    const bloc = council2 ? [String(p.id), ...partners.map((x) => String(x.id))] : [];
+    const allies = council2 ? [] : [
+      .../* @__PURE__ */ new Set([
+        ...Object.keys(ui.allies).filter(
+          (id) => ui.allies[id] && String(id) !== String(p.id) && active2(id)
+        ),
+        ...partners.map((x) => String(x.id))
+      ])
+    ];
+    const banned = [];
+    parties2.forEach((x) => {
+      if (x === p || allies.includes(String(x.id)) || bloc.includes(String(x.id)) || isInd(x) || x.status === "banned" || x.status === "dissolved")
+        return;
+      x.status = "banned";
+      banned.push(x.id);
+    });
+    setGovernment(parties2, coalitions2, p);
+    return { council: council2, bloc, allies, banned };
+  }
+  function largestRemainder(weights, total) {
+    const sum2 = weights.reduce((a, b) => a + b, 0);
+    if (!sum2 || total <= 0) return weights.map(() => 0);
+    const raw = weights.map((w) => w / sum2 * total);
+    const out = raw.map(Math.floor);
+    let left = total - out.reduce((a, b) => a + b, 0);
+    raw.map((r, i) => [r - out[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => {
+      if (left > 0) {
+        out[i]++;
+        left--;
+      }
+    });
+    return out;
+  }
+  function councilSeats(bloc, { parties: parties2, partyById, support: support2, chamberList, seatKeyFor: seatKeyFor2 }) {
+    const list2 = bloc.map(partyById).filter((x) => x !== void 0);
+    if (!list2.length) return;
+    chamberList().forEach((ch) => {
+      const key = seatKeyFor2(ch);
+      const total = parties2.reduce((a, x) => a + (x[key] || 0), 0);
+      if (!total) return;
+      parties2.forEach((x) => {
+        x[key] = 0;
+      });
+      const n = largestRemainder(
+        list2.map((x) => Math.max(1, support2(x.id))),
+        total
+      );
+      list2.forEach((x, i) => {
+        x[key] = n[i];
+        (x.factions || []).forEach((f) => {
+          f[key] = 0;
+        });
+      });
+    });
+  }
+  function partyStateSeats(p, allies, { parties: parties2, partyById, support: support2, chamberList, seatKeyFor: seatKeyFor2 }) {
+    chamberList().forEach((ch) => {
+      const key = seatKeyFor2(ch);
+      const total = parties2.reduce((a, x) => a + (x[key] || 0), 0);
+      if (!total) return;
+      const allyList = allies.map(partyById).filter((x) => x !== void 0);
+      const allyTotal = allyList.length ? Math.round(total * 0.15) : 0;
+      parties2.forEach((x) => {
+        x[key] = 0;
+      });
+      p[key] = total - allyTotal;
+      const w = allyList.map((a) => Math.max(1, support2(a.id)));
+      const sw = w.reduce((a, b) => a + b, 0) || 1;
+      let given = 0;
+      allyList.forEach((a, i) => {
+        const n = i === allyList.length - 1 ? allyTotal - given : Math.round(allyTotal * w[i] / sw);
+        a[key] = n;
+        given += n;
+      });
+      (p.factions || []).forEach((f) => {
+        f[key] = 0;
+      });
+    });
+  }
+  function installJunta(junta, m, president, pm, emergencyPowers) {
+    junta.chairId = m.id;
+    junta.chairName = m.name || m.role;
+    junta.chairRole = m.role;
+    Object.assign(president, {
+      name: m.name || m.role,
+      photo: m.photo || "",
+      partyId: null,
+      linkedSeat: null
+    });
+    Object.assign(pm, {
+      name: m.name || m.role,
+      photo: m.photo || "",
+      partyId: null,
+      linkedSeat: null
+    });
+    Object.keys(emergencyPowers).forEach((k) => {
+      emergencyPowers[k].holder = "president";
+    });
+    m.loyalty = 100;
+  }
+  const regime = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    clearOffices,
+    councilSeats,
+    installJunta,
+    largestRemainder,
+    partyStateSeats,
+    revolution,
+    setGovernment
+  }, Symbol.toStringTag, { value: "Module" }));
   exports.allocateLists = allocateLists;
   exports.applyChamberSeats = applyChamberSeats;
   exports.careers = careers;
@@ -3017,14 +3651,17 @@ var HemiElection = (function(exports) {
   exports.legislation = legislation;
   exports.listWeights = listWeights;
   exports.localGovernment = localGovernment;
+  exports.macroeconomy = macroeconomy;
   exports.negotiations = negotiations;
   exports.opinion = opinion;
   exports.partyActions = partyActions;
   exports.partyPolitics = partyPolitics;
   exports.partyRules = parties;
+  exports.regime = regime;
   exports.restoreBills = restoreBills;
   exports.roster = roster;
   exports.spillovers = spillovers;
+  exports.territory = territory;
   exports.unions = unions;
   exports.unrest = unrest;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });

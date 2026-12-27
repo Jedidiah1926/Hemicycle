@@ -47,14 +47,14 @@ window.HemiCandMethods = {
 };
 function cleanCandidateUnion(u) {
     const num = (v, d) => Number.isFinite(Number(v)) ? Math.max(0, Math.min(100, Number(v))) : d;
-    return { id: String(u.id || ('u' + Math.random().toString(36).slice(2, 8))), name: String(u.name || ''), partyIds: u.partyIds, pres: u.pres !== false, district: u.district !== false,
+    return { id: String(u.id || ('u' + gameSession.random().toString(36).slice(2, 8))), name: String(u.name || ''), partyIds: u.partyIds, pres: u.pres !== false, district: u.district !== false,
         method: candMethod(u.method) ? u.method : 'top', mix: num(u.mix, 50), transfer: num(u.transfer, 100),
         nominee: u.nominee ?? null, primaryResult: u.primaryResult && typeof u.primaryResult === 'object' ? u.primaryResult : null };
 }
 const unionTransfer = u => HemiElection.unions.transfer(u,window.HemiCandMethods.find(u.method));
 // 예비선거 득표율 { partyId: % } — localShare(p): 참여 정당 지지 안에서의 몫(0~1)
 function unionPrimaryScores(members, localShare, chamber, mix) {
-    return HemiElection.unions.primaryScores(members,localShare,chamber,mix,unionNationalSupport);
+    return HemiElection.unions.primaryScores(members,localShare,chamber,mix,unionNationalSupport,gameSession.random);
 }
 // 나눠 맡기(split) — 지역구 키 → 후보를 내는 참여 정당 id
 localState.unionShareCache = null; // 한 번의 지역구 개표(elecSimulateDistricts) 동안만 — 지역구마다 다시 계산하지 않게
@@ -77,7 +77,7 @@ function runCandidateUnionNominee(id) {
     const members = candidateUnionMembers(u).filter(p => p.status !== 'banned' && p.status !== 'dissolved');
     if(members.length < 2) return;
     const result = HemiElection.unions.nominate(u,members,ch,window.HemiCandMethods.find(u.method),
-        unionNationalSupport,typeof formatNationDate === 'function' ? formatNationDate() : '');
+        unionNationalSupport,typeof formatNationDate === 'function' ? formatNationDate() : '',gameSession.random);
     Object.assign(u,result);
     renderCandidateUnions();
 }

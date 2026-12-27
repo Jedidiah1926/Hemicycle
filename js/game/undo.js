@@ -111,6 +111,7 @@ function rememberUndoBase(json) {
 function forgetUndoBase() { localState.undoBaseJson = null; localState.undoBaseGen = -1; }
 // 상태를 바꾸는 중심 함수(setAppState · refreshUI · simulate)와 키 입력이 부른다 — 화면이 안 바뀌는 변경(숨은 탭의 목록 등)도 놓치지 않게
 function noteStateTouched() {
+    gameSession.timeline.touch();
     localState.undoDomGen = (localState.undoDomGen || 0) + 1;
     if(typeof scheduleUndoBaseRefresh === 'function') scheduleUndoBaseRefresh();
 }

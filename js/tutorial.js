@@ -89,21 +89,9 @@
     const elecApplied = () => (typeof elecLastResult === 'undefined' || !elecLastResult) ? true : !!elecLastResult.applied;
     // id로 찾은 요소를 감싸는 가까운 블록 (없으면 그 요소 자체)
     // ---- 잠긴 과정 (다음 업데이트 미리보기 기능) ----
-    // locked: '1.7.x' — 개발자 모드(설정 › 기타 설정)를 켜야 열리고, 그 기능이 있는 Teaser 화면에서 진행한다
-    // (1.7.5 → teaser75 — 각 Teaser 화면은 1.7.5부터 그 버전까지의 기능을 담는다).
-    // 그 화면이 아니면 해당 teaser 화면으로 옮겨 서독 튜토리얼로 시작한 뒤 그 과정을 바로 연다.
     /* global emergencyPowers, presElectionMode */
-    const devOn = () => !!(window.HemiDev && window.HemiDev.isOn());
     const DEMO_BUILD = () => !!(window.HEMI_BUILD && window.HEMI_BUILD.demo); // Steam 데모 빌드 (맵 메이커 대신 맵 프리셋)
-    // 미리보기 화면마다 담긴 기능 버전 (지금은 teaser79 하나)
-    const PAGE_HAS = Object.fromEntries(['9'].map(n => ['7' + n, ['9'].filter(x => x <= n).map(x => '1.7.' + x)]));
-    const PREVIEW_PAGES = Object.keys(PAGE_HAS);
-    const previewPageFor = l => { const m = /^1\.(\d)\.(\d)$/.exec((l && l.locked) || ''); return m && PAGE_HAS[m[1] + m[2]] ? m[1] + m[2] : PREVIEW_PAGES[PREVIEW_PAGES.length - 1]; }; // 그 기능이 처음 들어간 버전의 Teaser 화면
-    const curPage = () => document.documentElement.getAttribute('data-teaser');
-    // 지금 화면이 미리보기 화면인지 — 과정을 주면 그 과정의 기능이 있는 화면인지
-    const onPreviewPage = l => PREVIEW_PAGES.includes(curPage()) && (!l || !l.locked || (PAGE_HAS[curPage()] || []).includes(l.locked));
-    const previewName = l => `Teaser 1.${previewPageFor(l).split('').join('.')}`;
-    // 새 기능 도구(js/feature-kit.js)를 쓰는 과정용 도우미 — 시민사회 · 지방정부 · 연정 협상 · 선거운동 · 정치인 · 사법, 그리고 Teaser 화면의 js/preview/*.js
+    // 새 기능 도구(js/feature-kit.js)를 쓰는 과정용 도우미 — 시민사회 · 지방정부 · 연정 협상 · 선거운동 · 정치인 · 사법, 그리고 Teaser 화면의 js/features/*.js
     const pvMod = k => (window.HemiKit && window.HemiKit.mods[k]) || null;
     const pvView = (k, v) => () => { const m = pvMod(k); if (m) m.go(v); };
     const pvLen = (k, f) => { const m = pvMod(k), v = m && m.D[f]; return v ? (Array.isArray(v) ? v.length : Object.keys(v).length) : 0; };
@@ -1876,7 +1864,7 @@
         },
         // ===================== 다음 업데이트 (잠긴 과정) =====================
         {
-            id: 'annals', locked: '1.7.9',
+            id: 'annals',
             title: i18n('tut.annals.1'),
             summary: i18n('tut.annals.2'),
             steps: [
@@ -1917,7 +1905,7 @@
             ],
         },
         {
-            id: 'links', locked: '1.7.9',
+            id: 'links',
             title: i18n('tut.links.1'),
             summary: i18n('tut.links.2'),
             steps: [
@@ -1951,7 +1939,7 @@
             ],
         },
         {
-            id: 'issues', locked: '1.7.9',
+            id: 'issues',
             title: i18n('tut.issues.1'),
             summary: i18n('tut.issues.2'),
             steps: [
@@ -1998,7 +1986,7 @@
         { id: 'country', title: i18n('tut.folder.country'), lessons: ['map', 'localgov', 'unrecovered', 'vassals', 'people', 'politicians', 'citizens'] },
         { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc'] },
         { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
-        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links', 'issues'] }, // 미리보기 — 본편에 들어가면 알맞은 폴더로 옮기고 locked를 지운다
+        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links', 'issues'] },
     ];
     const ORDER = [...BASIC, ...FOLDERS.flatMap(f => f.lessons)];
     LESSONS.forEach(l => {
@@ -2013,7 +2001,7 @@
     const basicCount = LESSONS.filter(l => l.group === 'basic').length;
     // 잠긴 과정은 개발자 모드가 꺼져 있으면 목차에 🔒로만 보이고, 진행 수 · "다음 과정"에서 빠진다
     // 번호는 잠긴 과정 자리도 그대로 세어 건너뛴다 (#11 → 🔒 → #13)
-    const isAvail = i => !!LESSONS[i] && (!LESSONS[i].locked || devOn());
+    const isAvail = i => !!LESSONS[i];
     const availIdx = () => LESSONS.map((_, i) => i).filter(isAvail);
     const noOf = i => i + 1;
     const nextAvail = i => { for (let j = i + 1; j < LESSONS.length; j++) if (isAvail(j)) return j; return -1; };
@@ -2313,23 +2301,10 @@
 
     function startLesson(li) {
         li = Math.max(0, Math.min(LESSONS.length - 1, li));
-        const l = LESSONS[li];
-        if (l.locked && !devOn()) { showMenu(); return; }
-        // 미리보기 기능은 Teaser 화면에만 있다 — 그 화면으로 옮겨 서독 튜토리얼로 시작한 뒤 이 과정을 연다
-        if (l.locked && !onPreviewPage(l)) { launchPreview(l); return; }
         lessonIdx = li;
         showStep(0);
     }
     const PENDING_KEY = 'hemiTutorialStartLesson';
-    function launchPreview(l) {
-        try {
-            sessionStorage.setItem('hemiBootPresetId', 'builtin:tutorial');
-            sessionStorage.setItem('hemiBootNewSaveName', i18n('tut.ui.10', { locked: l.locked }));
-            sessionStorage.setItem(PENDING_KEY, l.id);
-        } catch (e) { /* sessionStorage 없음 — 그냥 화면만 옮긴다 */ }
-        stop();
-        location.href = `teaser${previewPageFor(l)}.html`;
-    }
 
     function showComplete() {
         leaveCurrent();
@@ -2350,7 +2325,7 @@
                 ? i18n('tut.ui.13')
                 : basicDone
                     ? i18n('tut.ui.14', { basicCount, nextNo, title: nextLesson.title })
-                    : i18n('tut.ui.16', { nextNo, title: nextLesson.title, summary: nextLesson.summary, nextLesson: nextLesson.locked && !onPreviewPage(nextLesson) ? (" " + i18n('tut.ui.15', { nextLesson: previewName(nextLesson) })) : '' }),
+                    : i18n('tut.ui.16', { nextNo, title: nextLesson.title, summary: nextLesson.summary, nextLesson: '' }),
         });
         q('.tut-prev').style.display = 'none';
         q('.tut-toc').style.display = '';
@@ -2496,7 +2471,7 @@
         let pending = null;
         try { pending = sessionStorage.getItem(PENDING_KEY); sessionStorage.removeItem(PENDING_KEY); } catch (e) { /* 없음 */ }
         const pendingIdx = pending ? LESSONS.findIndex(l => l.id === pending) : -1;
-        if (typeof lesson !== 'number' && pendingIdx >= 0 && isAvail(pendingIdx) && (!LESSONS[pendingIdx].locked || onPreviewPage(LESSONS[pendingIdx]))) lesson = pendingIdx;
+        if (typeof lesson !== 'number' && pendingIdx >= 0 && isAvail(pendingIdx)) lesson = pendingIdx;
         if (typeof lesson === 'number') startLesson(lesson);
         else if (doneSet().size > 0) showMenu();
         else startLesson(0);
@@ -2539,7 +2514,7 @@
         nextId: () => { const i = nextTodo(); return i < 0 ? null : LESSONS[i].id; }, recommended: n => recommended().slice(0, n).map(i => LESSONS[i].id),
         lessonGroups: () => LESSONS.map(l => ({ id: l.id, group: l.group, title: l.title, steps: l.steps.length, targets: l.steps.map(st => !!st.target) })),
         isActive: () => active,
-        pageOf: id => { const l = LESSONS.find(x => x.id === id); return l && l.locked && devOn() ? `teaser${previewPageFor(l)}.html` : 'main.html'; }, // 그 과정을 여는 화면
+        pageOf: () => 'main.html',
         lessons: LESSONS.map(l => ({ title: l.title, steps: l.steps.length })),
         state: () => ({ mode, lesson: lessonIdx, step: stepIdx, taskDone }),
     };

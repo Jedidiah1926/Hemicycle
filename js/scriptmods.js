@@ -112,10 +112,10 @@
         return m ? +m[1] * 10000 + (+m[2] || 1) * 100 + (+m[3] || 1) : null;
     };
     const dayNum = k => HemiCalendar.dayOfKey(k);
-    const realParties = () => (typeof parties !== 'undefined' ? parties : []).filter(p => p.ideologyId !== (typeof IND_IDEOLOGY_ID !== 'undefined' ? IND_IDEOLOGY_ID : 9999));
+    const realParties = () => (typeof simState.parties !== 'undefined' ? simState.parties : []).filter(p => p.ideologyId !== (typeof IND_IDEOLOGY_ID !== 'undefined' ? IND_IDEOLOGY_ID : 9999));
     const chambersAll = () => { try { return chamberList(); } catch (e) { return ['house']; } };
     const seatsOf = (p, ch) => Number(p[typeof seatKeyFor === 'function' ? seatKeyFor(ch || 'house') : 'seatsHouse']) || 0;
-    const isGov = p => !!p && (p.isRuling || (typeof coalitions !== 'undefined' ? coalitions : []).some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id) || String(id).startsWith(p.id + '__'))));
+    const isGov = p => !!p && (p.isRuling || (typeof simState.coalitions !== 'undefined' ? simState.coalitions : []).some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id) || String(id).startsWith(p.id + '__'))));
     const byHouse = (a, b) => seatsOf(b, 'house') - seatsOf(a, 'house');
     // 정당 가리키기 — 번호(id) · 이름 · 약칭 · "ruling"(집권 세력 최대 정당) · "largest"(하원 최대 정당) · "opposition"(야당 최대 정당)
     function partyRef(ref) {
@@ -127,8 +127,8 @@
         if (r === 'opposition') return list.filter(p => !isGov(p) && p.status !== 'dissolved').sort(byHouse)[0] || null;
         return list.find(p => String(p.id) === r) || list.find(p => p.name === r) || list.find(p => p.abbr && p.abbr === r) || null;
     }
-    const chamberTotal = ch => realParties().reduce((t, p) => t + seatsOf(p, ch), 0) + (typeof parties !== 'undefined' ? parties : []).filter(p => !realParties().includes(p)).reduce((t, p) => t + seatsOf(p, ch), 0);
-    const supportOf = (p, ch) => Number(elecStore?.[ch || 'house']?.[p.id]?.prob) || 0;
+    const chamberTotal = ch => realParties().reduce((t, p) => t + seatsOf(p, ch), 0) + (typeof simState.parties !== 'undefined' ? simState.parties : []).filter(p => !realParties().includes(p)).reduce((t, p) => t + seatsOf(p, ch), 0);
+    const supportOf = (p, ch) => Number(simState.elecStore?.[ch || 'house']?.[p.id]?.prob) || 0;
     const econ = () => (window.HemiEconomy && window.HemiEconomy.state && window.HemiEconomy.state.nat) || null;
     const ECON_KEYS = ['growth', 'infl', 'unemp', 'rate', 'yield', 'debt', 'balance', 'mood', 'conf', 'cur'];
 
@@ -190,7 +190,7 @@
             case 'flag': case 'has_flag': return !!ns('flags', mod)[v];
             case 'not_flag': return !ns('flags', mod)[v];
             case 'var': return cmp(Number(ns('vars', mod)[v.name]) || 0, v);
-            case 'chance': return Math.random() * 100 < Number(v);
+            case 'chance': return (typeof gameSession === 'undefined' ? Math.random() : gameSession.random()) * 100 < Number(v);
             case 'event_fired': return !!ns('fired', mod)[v];
             case 'decision_taken': return ns('taken', mod)[v] != null;
             case 'party_exists': { const p = partyRef(v); return !!p && p.status !== 'dissolved'; }
@@ -238,7 +238,7 @@
                 // 지지율 — chamber를 안 적으면 모든 원. add는 더하기, set은 바꾸기 (0 ~ 100)
                 const p = partyRef(v.party); if (!p) { warn(mod, i18n('sim.scriptmods.11', { party: v.party })); return; }
                 (v.chamber ? [v.chamber] : chambersAll()).forEach(ch => {
-                    const st = elecStore?.[ch]; if (!st) return;
+                    const st = simState.elecStore?.[ch]; if (!st) return;
                     const cur = st[p.id] || (st[p.id] = { prob: 0, err: 0 });
                     cur.prob = Math.max(0, Math.min(100, 'set' in v ? Number(v.set) || 0 : (Number(cur.prob) || 0) + (Number(v.add) || 0)));
                 });
@@ -287,7 +287,7 @@
             case 'random_list': {
                 const list = Array.isArray(v) ? v : [];
                 const total = list.reduce((t, o) => t + Math.max(0, Number(o.weight) || 0), 0);
-                let r = Math.random() * total;
+                let r = (typeof gameSession === 'undefined' ? Math.random() : gameSession.random()) * total;
                 for (const o of list) { r -= Math.max(0, Number(o.weight) || 0); if (r < 0) { run(o.effects, mod); break; } }
                 return;
             }
@@ -367,7 +367,7 @@
             if (ev.once !== false && fired) return;
             if (S.queue.some(q => q.mod === mod.id && q.ev === ev.id)) return;
             if (!test(ev.trigger, mod)) return;
-            if (ev.chance != null && Math.random() * 100 >= Number(ev.chance)) return;
+            if (ev.chance != null && (typeof gameSession === 'undefined' ? Math.random() : gameSession.random()) * 100 >= Number(ev.chance)) return;
             queueEvent(mod, ev.id);
         }));
         if (S.queue.length) showNextEvent();
@@ -457,7 +457,7 @@
         if (main === 'nation' && sub === 'decisions') render();
         return r;
     };
-    const onTab = () => typeof currentMainTab !== 'undefined' && currentMainTab === 'nation' && typeof currentSubTab !== 'undefined' && currentSubTab.nation === 'decisions';
+    const onTab = () => typeof viewState.currentMainTab !== 'undefined' && viewState.currentMainTab === 'nation' && typeof viewState.currentSubTab !== 'undefined' && viewState.currentSubTab.nation === 'decisions';
     function refresh() { if (onTab()) render(); }
 
     const SRC_LABEL = { workshop: i18n('common.source.workshop'), local: i18n('common.source.mods'), imported: i18n('sim.scriptmods.31'), scenario: i18n('sim.scriptmods.32') };

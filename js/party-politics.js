@@ -153,10 +153,10 @@
         chambers().forEach(ch => {
             const out = [];
             districtMemberKeys(ch).forEach(k => {
-                const m = districtMembers[ch]?.[k];
+                const m = simState.districtMembers[ch]?.[k];
                 if (m && !m.vacant && same(m.partyId, p.id)) out.push({ ch, kind: 'district', id: k, key: `${ch}/d:${k}`, o: m, name: m.name || '', place: districtMemberLabel(ch, k), fid: String(m.factionId || '') });
             });
-            arr(listMembers[ch]?.[p.id]).forEach((m, i) => { if (!m.vacant) out.push({ ch, kind: 'list', id: m.id, key: `${ch}/l:${p.id}:${m.id}`, o: m, name: m.name || '', place: L('listSeat', { n: i + 1 }), fid: String(m.factionId || '') }); });
+            arr(simState.listMembers[ch]?.[p.id]).forEach((m, i) => { if (!m.vacant) out.push({ ch, kind: 'list', id: m.id, key: `${ch}/l:${p.id}:${m.id}`, o: m, name: m.name || '', place: L('listSeat', { n: i + 1 }), fid: String(m.factionId || '') }); });
             all.push(...out.slice(0, p[seatKeyFor(ch)] || 0)); // 명단이 의석보다 많은 세이브도 있다
         });
         return all;
@@ -214,7 +214,7 @@
         return { post, title: post === 'leader' ? L('conventionN', { n }) : L('caucusFor', { post: postLabel(post) }), date: '', method: rule.method === 'appoint' ? 'c' : rule.method, w: { ...rule.w }, term: rule.term, terms: {}, runoff: true, noise: true, cands: [], res: null };
     };
     function runContest(p, ct) {
-        ct.res = rules.contest(ct,weightsOf(ct),turnoutOf(rec(p)),(a,b)=>tensionOf(p,a,b));
+        ct.res = rules.contest(ct,weightsOf(ct),turnoutOf(rec(p)),(a,b)=>tensionOf(p,a,b),gameSession.random);
     }
     function applyContest(p, ct) {
         const x = own(p), w = ct.cands.find(c => c.id === ct.res.winner); if (!w) return;
@@ -256,9 +256,9 @@
     function autoMonths(p, x, months) {
         if (x.auto.leave) {
             const total = seatTotal(p), f = blocs(p).filter(b => b.id && b.seats && b.seats < total / 2 && leaveRisk(p, b.id) >= LEAVE_AT).sort((a, b) => leaveRisk(p, b.id) - leaveRisk(p, a.id))[0];
-            if (f && Math.random() < 1 - Math.pow(1 - (leaveRisk(p, f.id) - 50) / 250, months)) {
+            if (f && gameSession.random() < 1 - Math.pow(1 - (leaveRisk(p, f.id) - 50) / 250, months)) {
                 const s = newSplit(p, f.id), base = s.name.trim() || f.name; let n = 1;
-                s.name = base; while (parties.some(q => q.name === s.name)) s.name = `${base} ${++n}`;
+                s.name = base; while (simState.parties.some(q => q.name === s.name)) s.name = `${base} ${++n}`;
                 if (splitPlan(p, s).picks.length) {
                     executeSplit(p, s, true);
                     // 강경한 쪽이 나갔으니 남은 사람들과의 갈등은 가라앉는다 (같은 파벌이 다달이 또 갈라지지 않게)
@@ -276,8 +276,8 @@
     // ---------------------------------------------------------------
     // 당론
     // ---------------------------------------------------------------
-    const billOf = id => bills.find(b => same(b.id, id)) || null;
-    const openBills = () => bills.filter(b => ['houseStatus', 'senateStatus', 'thirdStatus'].some((k, i) => chambers().includes(CHS[i]) && b[k] === 'pending') && b.houseStatus !== 'fail');
+    const billOf = id => simState.bills.find(b => same(b.id, id)) || null;
+    const openBills = () => simState.bills.filter(b => ['houseStatus', 'senateStatus', 'thirdStatus'].some((k, i) => chambers().includes(CHS[i]) && b[k] === 'pending') && b.houseStatus !== 'fail');
     function autoPositions(p) {
         const out = {}; blocs(p).forEach(b => { out[b.id] = Math.round(clamp(50 + rec(p).cohesion * .45 - avgTension(p, b.id) * .4, 5, 95)); });
         return out;
@@ -289,7 +289,7 @@
     }
     function decideMotion(p, m) {
         const x = own(p), appointed = m.method === 'appoint';
-        const {yes:y,passed:ok,cohesion} = rules.decideMotion(appointed,appointed?100:motionYes(p,m));
+        const {yes:y,passed:ok,cohesion} = rules.decideMotion(appointed,appointed?100:motionYes(p,m),gameSession.random);
         m.status = ok ? 'passed' : 'failed'; m.yes = y; m.key = nowKey();
         if (m.kind === 'bill') m.billTitle = billOf(m.billId)?.title || '';
         addCohesion(p, cohesion);
@@ -298,7 +298,7 @@
         try { renderBulkPartyList(); } catch (e) { /* 표결 화면 전 */ }
         toast(ok ? L('motionPassed', { pct: y }) : L('motionFailed', { pct: y }));
     }
-    const seatFaction = (ch, i) => String((seatMaps[ch] || [])[i]?.factionId ?? '');
+    const seatFaction = (ch, i) => String((viewState.seatMaps[ch] || [])[i]?.factionId ?? '');
     // 이 의석이 당론을 어길 확률 — 파벌이 반대할수록, 결속이 약할수록, 권고 당론일수록 높다
     function dissentChance(p, w, fid) {
         const x = rec(p), m = x.motions.find(item=>item.id===w.mid);
@@ -308,11 +308,11 @@
         const w = rec(p).whip[bill.id]; if (!w || anyVoteAnimRunning() || isParliamentSuspended()) return;
         clearVoteSortView();
         let off = 0;
-        chambers().forEach(ch => arr(dotCache[ch]).forEach((d, i) => {
+        chambers().forEach(ch => arr(localState.dotCache[ch]).forEach((d, i) => {
             if (!seatOfParty(d, p) || d.partyStatus === 'banned') return;
-            const dis = Math.random() < dissentChance(p, w, seatFaction(ch, i));
+            const dis = gameSession.random() < dissentChance(p, w, seatFaction(ch, i));
             if (dis) off++;
-            voteState[ch][i] = !dis ? w.stance : Math.random() < .3 ? 'abs' : w.stance === 'yea' ? 'nay' : 'yea';
+            simState.voteState[ch][i] = !dis ? w.stance : gameSession.random() < .3 ? 'abs' : w.stance === 'yea' ? 'nay' : 'yea';
         }));
         redrawAll(); updateVoteResults(); renderBulkPartyList(); updateConfirmButtons();
         toast(L('whipApplied', { party: p.name, stance: L(w.stance), n: off }));
@@ -320,12 +320,12 @@
     // 표결이 확정되는 순간의 표를 당론과 견준다
     const origFinal = window.finalizeChamberVote;
     if (typeof origFinal === 'function') window.finalizeChamberVote = function (ch) {
-        const bill = activeBillId ? billOf(activeBillId) : null, hits = [], n0 = arr(bill?.voteHistory).length;
+        const bill = simState.activeBillId ? billOf(simState.activeBillId) : null, hits = [], n0 = arr(bill?.voteHistory).length;
         if (bill) realParties().forEach(p => {
             const w = D.parties[p.id]?.whip[bill.id]; if (!w) return;
             const seats = seatAssignments(ch).bySeat;
-            arr(dotCache[ch]).forEach((d, i) => {
-                const v = voteState[ch][i];
+            arr(localState.dotCache[ch]).forEach((d, i) => {
+                const v = simState.voteState[ch][i];
                 if (!seatOfParty(d, p) || !v || v === 'none' || v === w.stance) return;
                 const info = seatMemberInfo(ch, i) || {};
                 hits.push([p, { id: newId('ds'), key: nowKey(), billId: bill.id, bill: bill.title || '', ch, seat: i + 1, mkey: seats[i] ? `${ch}/${seats[i]}` : null, name: info.name || '', place: info.place || '', fid: seatFaction(ch, i), vote: v, line: w.stance, binding: w.binding, status: 'pending', until: null }]);
@@ -346,10 +346,10 @@
     if (typeof origBulk === 'function') window.renderBulkPartyList = function () {
         const r = origBulk.apply(this, arguments), box = document.getElementById('bulkPartyList');
         let bar = document.getElementById('ppWhipBar');
-        const list = activeBillId ? realParties().filter(p => D.parties[p.id]?.whip[activeBillId]) : [];
+        const list = simState.activeBillId ? realParties().filter(p => D.parties[p.id]?.whip[simState.activeBillId]) : [];
         if (!box || !list.length) { if (bar) bar.remove(); return r; }
-        if (!bar) { bar = document.createElement('div'); bar.id = 'ppWhipBar'; bar.className = 'nw-row pp-whipbar'; box.parentElement.insertBefore(bar, box); bar.addEventListener('click', e => { const b = e.target.closest('[data-whip]'), p = b && partyById(b.dataset.whip), bill = billOf(activeBillId); if (p && bill) applyWhip(p, bill); }); }
-        bar.innerHTML = `<span class="nw-dim">${E('whipBar')}</span>${list.map(p => { const w = D.parties[p.id].whip[activeBillId]; return `<button type="button" class="nw-btn" data-whip="${esc(p.id)}">${esc(p.name)} · ${E(w.stance)}</button>`; }).join('')}`;
+        if (!bar) { bar = document.createElement('div'); bar.id = 'ppWhipBar'; bar.className = 'nw-row pp-whipbar'; box.parentElement.insertBefore(bar, box); bar.addEventListener('click', e => { const b = e.target.closest('[data-whip]'), p = b && partyById(b.dataset.whip), bill = billOf(simState.activeBillId); if (p && bill) applyWhip(p, bill); }); }
+        bar.innerHTML = `<span class="nw-dim">${E('whipBar')}</span>${list.map(p => { const w = D.parties[p.id].whip[simState.activeBillId]; return `<button type="button" class="nw-btn" data-whip="${esc(p.id)}">${esc(p.name)} · ${E(w.stance)}</button>`; }).join('')}`;
         return r;
     };
 
@@ -358,9 +358,9 @@
     // ---------------------------------------------------------------
     const findMember = (p, mkey) => (mkey ? membersOf(p).find(m => m.key === mkey) || null : null);
     function toIndependent(p, m) {
-        const f = factionsOf(p).find(x => same(x.id, m.fid)), k = seatKeyFor(m.ch), had = parties.some(x => x.ideologyId === indId());
+        const f = factionsOf(p).find(x => same(x.id, m.fid)), k = seatKeyFor(m.ch), had = simState.parties.some(x => x.ideologyId === indId());
         const ind = getIndependentParty(); if (!had) CHS.forEach(ch => { ind[seatKeyFor(ch)] = 0; });
-        if (ideologies.find(i => i.id === indId())?.disabled) setIndependentEnabled(true);
+        if (simState.ideologies.find(i => i.id === indId())?.disabled) setIndependentEnabled(true);
         ind[inKeyFor(m.ch)] = true;
         if (f) f[k] = Math.max(0, (f[k] || 0) - 1);
         if (m.kind === 'district') updateDistrictMemberParty(m.ch, m.id, ind.id); else updateListMemberParty(m.ch, p.id, m.id, ind.id);
@@ -419,13 +419,13 @@
     function splitError(p, s, plan) {
         if (!plan.picks.length && !s.fids.length) return L('errPick');
         if (s.mode === 'ind') return plan.picks.length ? '' : L('errPick');
-        if (s.mode === 'new') return !s.name.trim() ? L('errName') : parties.some(x => x.name === s.name.trim()) ? L('errDup', { name: s.name.trim() }) : '';
+        if (s.mode === 'new') return !s.name.trim() ? L('errName') : simState.parties.some(x => x.name === s.name.trim()) ? L('errDup', { name: s.name.trim() }) : '';
         return partyById(s.joinId) && !same(s.joinId, p.id) ? '' : L('errJoin');
     }
     const refOf = p => ({ id: p.id, name: p.name, color: p.color });
     // 지지율 · 성향에서 from의 x(0~1)만큼 to로
     function moveSupport(from,to,x) {
-        actions.moveSupport({prob:elecStore,regionVoteStore,regionTendency,svgTendency:districtSvgTendency,tendencyData},from.id,to.id,x);
+        actions.moveSupport({prob:simState.elecStore,regionVoteStore: simState.regionVoteStore,regionTendency: simState.regionTendency,svgTendency:simState.districtSvgTendency,tendencyData: simState.tendencyData},from.id,to.id,x);
         const migrant=window.HemiPeople?.opinion?.migrant;
         if(migrant) actions.moveSupport(migrant,from.id,to.id,x);
     }
@@ -461,7 +461,7 @@
             let to = s.mode === 'join' ? partyById(s.joinId) : null;
             const f0 = s.fids.length === 1 ? factionsOf(p).find(f => same(f.id, s.fids[0])) : null;
             if (!to) {
-                to = { id: Date.now(), name: s.name.trim(), abbr: s.abbr.trim(), color: s.color, ideologyId: (ideologies.find(i => same(i.id, s.ideologyId)) || { id: isNaN(s.ideologyId) ? s.ideologyId : Number(s.ideologyId) }).id, seatsHouse: 0, seatsSenate: 0, seatsThird: 0, inHouse: !!p.inHouse, inSenate: !!p.inSenate, inThird: !!p.inThird,
+                to = { id: Date.now(), name: s.name.trim(), abbr: s.abbr.trim(), color: s.color, ideologyId: (simState.ideologies.find(i => same(i.id, s.ideologyId)) || { id: isNaN(s.ideologyId) ? s.ideologyId : Number(s.ideologyId) }).id, seatsHouse: 0, seatsSenate: 0, seatsThird: 0, inHouse: !!p.inHouse, inSenate: !!p.inSenate, inThird: !!p.inThird,
                     isRuling: false, leaderName: s.leader.trim(), leaderPhoto: f0 && f0.leaderName === s.leader.trim() ? f0.leaderPhoto || '' : '', logoPhoto: f0 ? f0.logoPhoto || '' : '', showLogoInStats: false, hideStatsPhoto: false, description: '', factions: [] };
             }
             const mm=Math.round(x.members*plan.mshare/100);
@@ -583,7 +583,7 @@
             return `<div class="nw-row">${btn('addMotion', L('addMotion'), 'nw-primary')}</div>` + open.map(form).join('')
                 + sec(L('secDecided'), closed.length ? closed.map(m => { const w = m.kind === 'bill' && x.whip[m.billId]?.mid === m.id ? x.whip[m.billId] : null, b = w && billOf(m.billId), live = b && ob.includes(b);
                     return `<div class="pp-card"><div class="nw-row"><span class="pp-badge ${m.status === 'passed' ? 'good' : ''}">${E(m.status)} ${m.method === 'appoint' ? '' : `${m.yes}%`}</span><b class="nw-grow">${esc(motionTitle(m))}</b><small class="nw-dim">${esc(dateLabel(m.key))}</small></div>
-                        <div class="nw-row"><span class="nw-dim nw-grow">${E('by_' + m.method)}${m.kind === 'bill' && m.status === 'passed' ? ` · ${m.binding ? E('binding') : E('advisory')}` : ''}</span>${live ? (same(activeBillId, b.id) ? btn('whip', L('applyWhip'), '', b.id) : `<span class="nw-dim">${E('whipLater')}</span>`) + btn('unwhip', L('unwhip'), 'nw-danger', b.id) : ''}</div></div>`; }).join('') : `<div class="nw-empty">${E('noDecided')}</div>`);
+                        <div class="nw-row"><span class="nw-dim nw-grow">${E('by_' + m.method)}${m.kind === 'bill' && m.status === 'passed' ? ` · ${m.binding ? E('binding') : E('advisory')}` : ''}</span>${live ? (same(simState.activeBillId, b.id) ? btn('whip', L('applyWhip'), '', b.id) : `<span class="nw-dim">${E('whipLater')}</span>`) + btn('unwhip', L('unwhip'), 'nw-danger', b.id) : ''}</div></div>`; }).join('') : `<div class="nw-empty">${E('noDecided')}</div>`);
         },
         discipline(p, x) {
             const l = x.dissents.slice().reverse(), wait = l.filter(d => d.status === 'pending'), rest = l.filter(d => d.status !== 'pending');
@@ -602,7 +602,7 @@
                     ${s.fids.length ? slide('s/follow', L('follow'), s.follow, L('followHint')) : ''}
                     <details class="pp-details" ${ui.q || !factionsOf(p).length ? 'open' : ''}><summary>${E('pickMembers', { n: plan.picks.length })}</summary>${inTxt('u/q', ui.q, L('findMember'))}<div class="pp-members">${all.slice(0, 80).map(m => `<label class="nw-check"><input type="checkbox" data-pick="${esc(m.key)}" ${on.has(m.key) ? 'checked' : ''}> ${esc(m.name || L('unnamed'))} <small class="nw-dim">${esc(m.place)} · ${esc(blocName(p, fill[m.key]))}</small></label>`).join('')}</div>${all.length > 80 ? `<div class="nw-dim">${E('more', { n: all.length - 80 })}</div>` : ''}</details>`)
                 + sec(L('secWhere'), `<div class="pp-seg">${['new', 'join', 'ind'].map(k => `<button type="button" data-a="splitMode" data-v="${k}" class="${s.mode === k ? 'on' : ''}" aria-pressed="${s.mode === k}">${E('to_' + k)}</button>`).join('')}</div>
-                    ${s.mode === 'new' ? `<div class="nw-row">${inTxt('s/name', s.name, L('newName'))}${inTxt('s/abbr', s.abbr, L('abbr'))}<input type="color" value="${esc(s.color)}" data-set="s/color" aria-label="${E('color')}"></div><div class="nw-row"><select class="nw-in nw-grow" data-set="s/ideologyId" aria-label="${E('ideology')}">${ideologyOptionsHtml(s.ideologyId)}</select>${inTxt('s/leader', s.leader, L('newLeader'), 'list="ppNames"')}</div>${coalitions.some(c => arr(c.members).some(id => same(id, p.id))) ? check('s/coalition', s.coalition, L('stayCoalition')) : ''}` : ''}
+                    ${s.mode === 'new' ? `<div class="nw-row">${inTxt('s/name', s.name, L('newName'))}${inTxt('s/abbr', s.abbr, L('abbr'))}<input type="color" value="${esc(s.color)}" data-set="s/color" aria-label="${E('color')}"></div><div class="nw-row"><select class="nw-in nw-grow" data-set="s/ideologyId" aria-label="${E('ideology')}">${ideologyOptionsHtml(s.ideologyId)}</select>${inTxt('s/leader', s.leader, L('newLeader'), 'list="ppNames"')}</div>${simState.coalitions.some(c => arr(c.members).some(id => same(id, p.id))) ? check('s/coalition', s.coalition, L('stayCoalition')) : ''}` : ''}
                     ${s.mode === 'join' ? `<select class="nw-in nw-grow" data-set="s/joinId" aria-label="${E('to_join')}">${opt('', L('pickParty'), s.joinId)}${others.map(x => opt(x.id, x.name, s.joinId)).join('')}</select>` : ''}
                     ${s.mode !== 'ind' && (s.mode === 'join' || s.fids.length > 1) ? check('s/keep', s.keep, L('keepFac')) : ''}`)
                 + (s.mode === 'ind' ? '' : sec(L('secDivide'), `<div class="pp-grid"><label>${E('moveSupport')}${inNum('s/share', plan.share, 0, 100, .1, L('moveSupport'))}</label><label>${E('moveMembers')}${inNum('s/mshare', plan.mshare, 0, 100, .1, L('moveMembers'))}</label><label>${E('moveFunds')}${inNum('s/fshare', plan.fshare, 0, 100, .1, L('moveFunds'))}</label></div><div class="nw-dim">${E('divideHint')}</div>`))

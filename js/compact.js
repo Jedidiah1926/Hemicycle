@@ -24,7 +24,7 @@
     const seatCount = id => seats([id]);
     const satOf = (t,m) => rules.satisfaction(t,m,seatCount);
     function round(t) {
-        const said = rules.negotiate(t,seatCount).map(e=>e.kind==='hLeave'
+        const said = rules.negotiate(t,seatCount,gameSession.random).map(e=>e.kind==='hLeave'
             ? L(e.kind,{p:pn(e.pid)}) : L(e.kind,{x:e.text}));
         t.hist.unshift({ n: t.round, key: P.nowKey(), text: said.join(' · ') || L('hNone') }); if (t.members.length < 2) close(t, 'broken');
     }
@@ -43,7 +43,7 @@
                 pid:x.pid,id:x.id==='pm'?'pm':'cm_'+newId('pv'),title:x.title||'',name:x.name||''
             }));
             changeCoalition(action);
-            coal = coalitions.find(c=>same(c.id,action.id));
+            coal = simState.coalitions.find(c=>same(c.id,action.id));
         }
         const x = { id: newId('p'), title: t.title, type: t.type, lead, members: ids, start: P.nowKey(), end: null, status: 'live', coal: coal ? coal.id : '', trust: Object.fromEntries(t.members.filter(m => !same(m.pid, lead)).map(m => [m.pid, Math.round(45 + satOf(t, m) * .4)])), items: t.items.filter(i => i.status === 'agreed').map(i => ({ id: i.id, text: i.text, kind: i.kind, billId: i.billId || '', by: i.by, note: i.note || '', due: i.due || null, status: 'todo' })), posts: P.copy(t.posts), text: t.text || '' };
         D().pacts.unshift(x); close(t, 'done'); D().talks = D().talks.filter(y => y !== t); renderCabinetMembersList(); renderPmSection(); renderCabinetDisplay(); M.done(); simulate(); refreshUI(); return x;
@@ -52,7 +52,7 @@
     // ---- 이행 ----
     function mark(x, i, how) { if (i.status === how) return; i.status = how; i.key = P.nowKey(); rules.promise(x.trust,i.by,how); if (how !== 'todo') M.log('promise', L(how === 'kept' ? 'lKept' : 'lBroken', { x: i.text }), x.title, { pid: x.id, how, by: i.by }); }
     function leave(x, pid, why) {
-        const p = pt(pid), c = coalitions.find(y => y.id === x.coal); delete x.trust[pid]; x.members = x.members.filter(m => !same(m, pid));
+        const p = pt(pid), c = simState.coalitions.find(y => y.id === x.coal); delete x.trust[pid]; x.members = x.members.filter(m => !same(m, pid));
         if (c && p) { c.members.filter(m => own(m, p.id)).forEach(m => toggleCoalitionMember(c.id, m, false)); if (arr(c.externalSupporters).some(m => same(m, p.id))) toggleCoalitionExternalSupport(c.id, p.id, false); }
         if(c && p && x.type==='coalition') changeCoalition({kind:'vacateMinisters',party:p.id});
         M.log('leave', L('lLeave', { p: p ? p.name : '?', title: x.title }), why || '', { pid: x.id, party: pid }); P.addAppr(-1.5, 'affair'); if (x.members.length < 2) end(x, 'collapsed');
@@ -62,7 +62,7 @@
     function day(c) {
         live().forEach(x => {
             x.items.forEach(i => { if (i.status === 'todo' && i.due && i.due < c.now) mark(x, i, 'broken'); });
-            if (!c.months) return; Object.keys(x.trust).forEach(k => { x.trust[k] = rules.monthlyTrust(x.trust[k],P.appr(),c.months); if (x.status === 'live' && x.trust[k] < 20 && Math.random() < 1 - Math.pow(.75, c.months)) leave(x, k, L('whyTrust')); });
+            if (!c.months) return; Object.keys(x.trust).forEach(k => { x.trust[k] = rules.monthlyTrust(x.trust[k],P.appr(),c.months,gameSession.random); if (x.status === 'live' && x.trust[k] < 20 && gameSession.random() < 1 - Math.pow(.75, c.months)) leave(x, k, L('whyTrust')); });
         });
     }
     // 법안이 정해지면 그 법안을 약속한 합의를 채운다 — 표결 화면에서 직접 고른 법안도 함께
@@ -95,7 +95,7 @@
     const shareTable = t => { const all = seats(t.members.map(m => m.pid)) || 1, n = t.posts.length; return H.table([C('party'), L('seatShare'), L('postShare')], t.members.map(m => { const c = t.posts.filter(p => same(p.pid, m.pid)).length; return [H.party(pt(m.pid)), r1(seats([m.pid]) / all * 100) + '%', `${c} (${r1(c / n * 100)}%)`]; })); };
     const kept = x => { const d = x.items.filter(i => i.status !== 'todo'); return { done: x.items.filter(i => i.status === 'kept').length, broken: x.items.filter(i => i.status === 'broken').length, all: x.items.length, judged: d.length }; };
     function pactCard(x) {
-        const k = kept(x), on = x.status === 'live', c = coalitions.find(y => y.id === x.coal), lost = on && x.type !== 'bills' && c && c.isRuling && seats(x.members) < need();
+        const k = kept(x), on = x.status === 'live', c = simState.coalitions.find(y => y.id === x.coal), lost = on && x.type !== 'bills' && c && c.isRuling && seats(x.members) < need();
         return `<details class="pp-card pvk-card" data-k="p${x.id}" ${on && D().pacts[0] === x ? 'open' : ''}><summary>${esc(x.title)} ${on ? H.badge(L('live'), 'good') : H.badge(L('why_' + x.why), 'bad')} <span class="nw-dim">${esc(P.dateText(x.start))}${x.end ? ' – ' + esc(P.dateText(x.end)) : ''}</span></summary>
             ${H.stat([[L('keptN'), `${k.done}/${k.all}`], [L('brokenN'), fmt(k.broken)]])}${mathBar(x.members)}${lost ? H.card(H.dim(L('lost')) + H.row(H.btn('nc', L('toNc')) + H.btn('snap', L('toSnap')) + H.btn('redo', L('redo'), 'nw-primary', x.id))) : ''}
             ${H.sec(L('trustT'), Object.entries(x.trust).map(([id, v]) => `<div class="cp-mem">${H.meter(v, pn(id), v < 25 ? 'bad' : v < 50 ? 'mid' : 'good')}${on ? H.row(H.btn('leave', L('leave'), 'nw-danger', x.id + '|' + id)) : ''}</div>`).join(''))}
@@ -117,7 +117,7 @@
             new(v) { newTalk({ type: v }); }, delTalk(v) { D().talks = D().talks.filter(t => !same(t.id, v)); }, reopen(v) { const t = talk(v); t.status = 'open'; }, inTalk(v) { const [t, p] = parts(v); join(talk(t), p); }, outTalk(v) { const [t, p] = parts(v), x = talk(t); x.members = x.members.filter(m => !same(m.pid, p)); x.posts.forEach(q => { if (same(q.pid, p)) q.pid = ''; }); },
             addItem(v) { const i = document.getElementById('cpItem_' + v), s = i.value.trim(); if (!s) { showCustomAlert(L('needItem')); return false; } talk(v).items.push({ id: newId('i'), text: s.slice(0, 160), kind: 'policy', by: talk(v).lead, pos: {}, status: 'open', note: '', due: null, billId: '' }); i.value = ''; }, delItem(v) { const [t, i] = parts(v); talk(t).items = talk(t).items.filter(x => !same(x.id, i)); },
             pos(v) { const [, , p, x] = parts(v); itemOf(v).pos[p] = x; }, item(v) { itemOf(v).status = parts(v)[2]; },
-            basePosts(v) { const t = talk(v), have = cabinetMembers.map(m => m.position).filter(Boolean); t.posts = [{ id: 'pm', title: L('pmPost'), pid: t.lead, name: '' }, ...(have.length ? have : MIN.map(k => L('m_' + k))).slice(0, 40).map(x => ({ id: newId('q'), title: x, pid: '', name: '' }))]; share(t); }, addPost(v) { talk(v).posts.push({ id: newId('q'), title: L('newPost'), pid: '', name: '' }); }, delPost(v) { const [t, i] = parts(v); talk(t).posts = talk(t).posts.filter(x => !same(x.id, i)); }, share(v) { share(talk(v)); },
+            basePosts(v) { const t = talk(v), have = simState.cabinetMembers.map(m => m.position).filter(Boolean); t.posts = [{ id: 'pm', title: L('pmPost'), pid: t.lead, name: '' }, ...(have.length ? have : MIN.map(k => L('m_' + k))).slice(0, 40).map(x => ({ id: newId('q'), title: x, pid: '', name: '' }))]; share(t); }, addPost(v) { talk(v).posts.push({ id: newId('q'), title: L('newPost'), pid: '', name: '' }); }, delPost(v) { const [t, i] = parts(v); talk(t).posts = talk(t).posts.filter(x => !same(x.id, i)); }, share(v) { share(talk(v)); },
             round(v) { round(talk(v)); }, pause(v) { const t = talk(v); t.status = 'paused'; M.log('talk', L('l_paused', { title: t.title })); }, resume(v) { talk(v).status = 'open'; }, break(v) { const t = talk(v); close(t, 'broken'); },
             settle(v) { const t = talk(v), bl = blockers(t), run = () => { const x = settle(t); M.ui.view = 'pacts'; M.ui.doc = x.id; M.render(); M.showDisp(); }; if (t.members.length < 2) { showCustomAlert(L('bTwo')); return false; } if (bl.length) showCustomConfirm(L('forceAsk', { why: bl.join('\n') }), run); else run(); return false; },
             mark(v) { const [x, i, s] = parts(v), q = pact(x); mark(q, q.items.find(y => same(y.id, i)), s); }, toBill(v) { const [x, i] = parts(v), q = pact(x), it = q.items.find(y => same(y.id, i)), con = it.kind === 'constitution'; it.billId = P.bill('compact', 'item', { pact: x, item: i }, { title: it.text, content: it.note || q.title, kind: con ? 'constitution' : 'law', threshold: con ? 2 / 3 : .5, tags: [L('k_' + it.kind)] }).id; },

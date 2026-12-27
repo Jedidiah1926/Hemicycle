@@ -10,11 +10,11 @@ function scripts(page) {
     return Array.from(read(page).matchAll(/<script\s+src="(js\/(?:game\/[^"]+|main|election-core|legis)\.js)"/g), m => m[1]);
 }
 
-test('main and teaser load every game script once in the same order', () => {
+test('release loads every game script once', () => {
     const files = scripts('main.html');
     const game = fs.readdirSync(path.join(root, 'js/game')).filter(f => f.endsWith('.js'));
     assert.deepEqual(files.filter(f => f.startsWith('js/game/')).sort(), game.map(f => 'js/game/' + f).sort());
-    assert.deepEqual(scripts('teaser79.html'), files);
+    assert.ok(read('main.html').includes('js/features/links.js'));
     assert.equal(files[0], 'js/election-core.js');
     assert.equal(files[1], 'js/game/storage.js');
     assert.equal(files.at(-1), 'js/legis.js');
@@ -24,13 +24,13 @@ test('main and teaser load every game script once in the same order', () => {
     new vm.Script(files.map(read).join('\n;\n'));
 });
 
-test('export settings use separate main and teaser storage during initialization', () => {
+test('export settings use separate main and studio storage during initialization', () => {
     const db = new Map();
-    function load(teaser) {
+    function load(studio) {
         const ctx = vm.createContext({
             i18n:key => key, viewState:{}, localState:{}, simState:{},
-            document: {documentElement:{getAttribute:key => teaser ? (key === 'data-teaser' ? '79' : 'teaser') : null},
-                addEventListener() {}},
+            window:{parent:{}}, location:{search:studio?'?live=1':''}, URLSearchParams,
+            document: {addEventListener() {}},
             localStorage:{getItem:k=>db.get(k), setItem:(k,v)=>db.set(k,v)}
         });
         for (const name of ['storage','canvas-export']) vm.runInContext(read('js/game/'+name+'.js'),ctx);

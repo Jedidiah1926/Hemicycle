@@ -32,7 +32,7 @@ function listSources() {
     for (const f of fs.readdirSync(ROOT)) if (/\.html$/.test(f) && !/^old/.test(f)) files.push(f);
     for (const f of fs.readdirSync(path.join(ROOT, 'js'))) if (/\.js$/.test(f) && f !== 'lang.js') files.push('js/' + f); // lang.js(엔진)는 주석에 예시 키가 있어 뺀다
     for (const f of fs.readdirSync(path.join(ROOT, 'js', 'game'))) if (f.endsWith('.js')) files.push('js/game/' + f);
-    for (const f of fs.readdirSync(path.join(ROOT, 'js', 'preview'))) if (/\.js$/.test(f)) files.push('js/preview/' + f); // 미리보기 (teaserNN)
+    for (const f of fs.readdirSync(path.join(ROOT, 'js', 'features'))) if (/\.js$/.test(f)) files.push('js/features/' + f); // 미리보기 (teaserNN)
     return files.sort();
 }
 

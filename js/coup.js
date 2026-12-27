@@ -21,7 +21,7 @@
     const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const uid = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const partyById = id => parties.find(p => String(p.id) === String(id)) || null;
+    const partyById = id => simState.parties.find(p => String(p.id) === String(id)) || null;
     const DEFAULT_ROSTER = [
         [i18n('sim.coup.1'), 55, 'mnd'], [i18n('sim.coup.2'), 60, 'jcs'], [i18n('sim.coup.3'), 60, 'army'], [i18n('sim.coup.4'), 65, 'navy'], [i18n('sim.coup.5'), 65, 'air'],
     ];
@@ -59,7 +59,7 @@
     const officerColor = m => (branchById(m.branchId) || {}).color || OFFICER_COLOR;
 
     // ---- 내각 연결 (예: 군부의 국방부 장관 ↔ 내각 › 내각 구성원의 국방부 장관) ----
-    const cabinetList = () => (typeof cabinetMembers !== 'undefined' && Array.isArray(cabinetMembers) ? cabinetMembers : []);
+    const cabinetList = () => (typeof simState.cabinetMembers !== 'undefined' && Array.isArray(simState.cabinetMembers) ? simState.cabinetMembers : []);
     const cabinetById = id => (id ? cabinetList().find(c => c.id === id) || null : null);
     // 내각 자리의 실제 값 — 그 자리가 의원과 연결돼 있으면 의원 값 (main.js 내각 구성원 목록과 같은 규칙)
     function cabinetEffective(c) {
@@ -102,19 +102,19 @@
     };
 
     // ---- 계산에 쓰는 값 ----
-    const isGovParty = p => !!p && (p.isRuling || coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id))));
+    const isGovParty = p => !!p && (p.isRuling || simState.coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id))));
     function seatShare(filter) {
         const key = seatKeyFor('house');
-        const total = parties.reduce((a, p) => a + (p[key] || 0), 0);
+        const total = simState.parties.reduce((a, p) => a + (p[key] || 0), 0);
         if (!total) return 0;
-        return parties.filter(filter).reduce((a, p) => a + (p[key] || 0), 0) / total;
+        return simState.parties.filter(filter).reduce((a, p) => a + (p[key] || 0), 0) / total;
     }
-    const support = pid => Math.max(0, Number(elecStore?.house?.[pid]?.prob) || 0); // 하원 지지율(%)
+    const support = pid => Math.max(0, Number(simState.elecStore?.house?.[pid]?.prob) || 0); // 하원 지지율(%)
     const militaryDisloyalty = exceptId => HemiElection.unrest.disloyalty(T.military, exceptId);
     function coupChance(type, opts) {
         syncCabinetLinks();
         return HemiElection.unrest.coupChance(type, opts, {
-            military: T.military, president, seatShare, martial: emergencyPowers?.martialLaw?.active,
+            military: T.military, president: simState.president, seatShare, martial: simState.emergencyPowers?.martialLaw?.active,
             i18n, partyById, isGovParty, support
         });
     }
@@ -122,16 +122,16 @@
     // ---- 쿠데타 일으키기 ----
     function snapshotPerson(o) { return { name: o.name || '', photo: o.photo || '', partyId: o.partyId ?? null, linkedSeat: o.linkedSeat || null }; }
     function declareMartialLaw() {
-        emergencyPowers.martialLaw.holder = 'president';
-        emergencyPowers.martialLaw.suspendParliament = true;
-        emergencyPowers.martialLaw.active = true;
+        simState.emergencyPowers.martialLaw.holder = 'president';
+        simState.emergencyPowers.martialLaw.suspendParliament = true;
+        simState.emergencyPowers.martialLaw.active = true;
         if (typeof renderEmergencyPowers === 'function') renderEmergencyPowers();
         if (typeof applyMartialLawEffects === 'function') applyMartialLawEffects();
     }
     function banOpposition(keepIds) {
         const keep = new Set(keepIds.map(String));
         const banned = [];
-        parties.forEach(p => {
+        simState.parties.forEach(p => {
             if (keep.has(String(p.id)) || p.status === 'banned' || p.status === 'dissolved') return;
             if (/무소속/.test(p.name) && p.ideologyId === 9999) return; // 무소속은 정당이 아니므로 그대로
             p.status = 'banned';
@@ -141,7 +141,7 @@
         return banned;
     }
     function cutSupport(pid, factor) {
-        chamberList().forEach(ch => { const st = elecStore?.[ch]?.[pid]; if (st) st.prob = Math.round((Number(st.prob) || 0) * factor * 10) / 10; });
+        chamberList().forEach(ch => { const st = simState.elecStore?.[ch]?.[pid]; if (st) st.prob = Math.round((Number(st.prob) || 0) * factor * 10) / 10; });
     }
     function rerenderGov() {
         ['renderPresidentSection', 'renderPmSection', 'renderCabinetDisplay'].forEach(fn => { try { window[fn] && window[fn](); } catch (e) { /* 화면 준비 전 */ } });
@@ -164,12 +164,12 @@
             if (!p || p.status === 'banned' || p.status === 'dissolved') { showCustomAlert(i18n('sim.coup.29')); return; }
             leaderName = p.name; target = i18n('sim.coup.28');
         } else {
-            if (!president.name && president.partyId == null) { showCustomAlert(i18n('sim.coup.30', { president: effRoleLabel('president') })); return; }
-            leaderName = `${effRoleLabel('president')} ${president.name || ''}`.trim(); target = i18n('sim.mainContentHelp.1');
+            if (!simState.president.name && simState.president.partyId == null) { showCustomAlert(i18n('sim.coup.30', { president: effRoleLabel('president') })); return; }
+            leaderName = `${effRoleLabel('president')} ${simState.president.name || ''}`.trim(); target = i18n('sim.mainContentHelp.1');
         }
         const { chance } = coupChance(type, { leaderId: ui.leaderId, partyId: ui.partyId });
         showCustomConfirm(i18n('sim.coup.32', { type: TYPE_LABEL[type] || i18n('sim.coup.31'), leaderName, chance }), () => {
-            const success = Math.random() * 100 < chance;
+            const success = gameSession.random() * 100 < chance;
             const effects = success ? applySuccess(type) : applyFailure(type);
             const entry = { id: uid(), at: Date.now(), date: (typeof formatNationDate === 'function' ? formatNationDate() : ''), type: type === 'counter' ? 'counter' : type,
                 leader: leaderName, target, chance, success, effects };
@@ -185,33 +185,27 @@
         if (type === 'military' || type === 'counter') {
             const m = T.military.find(x => x.id === ui.leaderId);
             if (!T.junta) {
-                T.junta = { prevPresident: snapshotPerson(president), prevPm: snapshotPerson(pm),
-                    prevRuling: Object.fromEntries(parties.map(p => [p.id, !!p.isRuling])), since: formatNationDate() };
-                parties.forEach(p => { p.isRuling = false; });
-                coalitions.forEach(c => { c._wasRuling = !!c.isRuling; c.isRuling = false; });
+                T.junta = { prevPresident: snapshotPerson(simState.president), prevPm: snapshotPerson(simState.pm),
+                    prevRuling: Object.fromEntries(simState.parties.map(p => [p.id, !!p.isRuling])), since: formatNationDate() };
+                simState.parties.forEach(p => { p.isRuling = false; });
+                simState.coalitions.forEach(c => { c._wasRuling = !!c.isRuling; c.isRuling = false; });
                 fx.push(i18n('sim.coup.33'));
             } else fx.push(i18n('sim.coup.34', { chairName: T.junta.chairName, role: m.name || m.role }));
-            T.junta.chairId = m.id; T.junta.chairName = m.name || m.role; T.junta.chairRole = m.role;
-            // 의장이 대통령 · 총리를 겸하고, 비상 권한을 모두 쥔다
-            Object.assign(president, { name: m.name || m.role, photo: m.photo || '', partyId: null, linkedSeat: null });
-            Object.assign(pm, { name: m.name || m.role, photo: m.photo || '', partyId: null, linkedSeat: null });
-            Object.keys(emergencyPowers).forEach(k => { emergencyPowers[k].holder = 'president'; });
-            m.loyalty = 100;
+            HemiElection.regime.installJunta(T.junta,m,simState.president,simState.pm,simState.emergencyPowers);
             declareMartialLaw();
             fx.push(i18n('sim.coup.35'), i18n('sim.coup.36', { role: m.name || m.role }));
         } else if (type === 'party') {
             const p = partyById(ui.partyId);
-            parties.forEach(x => { x.isRuling = x === p; });
-            coalitions.forEach(c => { c.isRuling = false; });
+            HemiElection.regime.setGovernment(simState.parties, simState.coalitions, p);
             const leader = p.leaderName || i18n('sim.coup.37', { name: p.name }); // 당수 이름을 안 적은 정당은 "OO 대표"로
-            Object.assign(president, { name: leader, photo: p.leaderPhoto || '', partyId: p.id, linkedSeat: null });
+            Object.assign(simState.president, { name: leader, photo: p.leaderPhoto || '', partyId: p.id, linkedSeat: null });
             declareMartialLaw();
             const banned = banOpposition([p.id]);
             fx.push(i18n('sim.coup.38', { name: p.name, president: effRoleLabel('president'), leader }), i18n('sim.coup.39'), i18n('sim.coup.40', { banned: banned.length }));
         } else {
             declareMartialLaw();
-            const keep = parties.filter(isGovParty).map(p => p.id);
-            if (president.partyId != null) keep.push(president.partyId);
+            const keep = simState.parties.filter(isGovParty).map(p => p.id);
+            if (simState.president.partyId != null) keep.push(simState.president.partyId);
             const banned = banOpposition(keep);
             fx.push(i18n('sim.coup.39'), i18n('sim.coup.40', { banned: banned.length }));
         }
@@ -231,9 +225,9 @@
             cutSupport(p.id, 0.5);
             fx.push(i18n('sim.coup.43', { name: p.name }));
         } else {
-            const pp = partyById(president.partyId);
-            const name = president.name;
-            Object.assign(president, { name: '', photo: '', partyId: null, linkedSeat: null });
+            const pp = partyById(simState.president.partyId);
+            const name = simState.president.name;
+            Object.assign(simState.president, { name: '', photo: '', partyId: null, linkedSeat: null });
             if (pp) { cutSupport(pp.id, 0.7); fx.push(i18n('sim.coup.44', { name: pp.name })); }
             fx.unshift(i18n('sim.coup.45', { president: effRoleLabel('president'), name: name || '' }).trim());
         }
@@ -249,14 +243,13 @@
     function endJunta(how) {
         if (!T.junta) return;
         {
-            emergencyPowers.martialLaw.active = false;
-            emergencyPowers.martialLaw.suspendParliament = false;
+            simState.emergencyPowers.martialLaw.active = false;
+            simState.emergencyPowers.martialLaw.suspendParliament = false;
             if (typeof renderEmergencyPowers === 'function') renderEmergencyPowers();
             if (typeof applyMartialLawEffects === 'function') applyMartialLawEffects();
             restoreBanned();
-            Object.assign(president, { name: '', photo: '', partyId: null, linkedSeat: null });
-            Object.assign(pm, { name: '', photo: '', partyId: null, linkedSeat: null });
-            coalitions.forEach(c => { delete c._wasRuling; });
+            HemiElection.regime.clearOffices(simState.president, simState.pm);
+            simState.coalitions.forEach(c => { delete c._wasRuling; });
             if (how !== 'revolution') T.log.unshift({ id: uid(), at: Date.now(), date: formatNationDate(), type: 'transfer', leader: T.junta.chairName, target: '', chance: null, success: true,
                 effects: [i18n('sim.coup.47'), i18n('sim.coup.48')] });
             T.junta = null;
@@ -297,7 +290,7 @@
     // 다수당 방식 총리 자동 반영을 끈다 — 군정에서는 의장이 총리를 겸하므로 다수당 대표 · 당적이 끼어들면 안 됨
     const origPmAuto = window.pmAutoSource;
     if (typeof origPmAuto === 'function') window.pmAutoSource = function () {
-        if (T.junta && !pm.linkedSeat) return null;
+        if (T.junta && !simState.pm.linkedSeat) return null;
         return origPmAuto.apply(this, arguments);
     };
     const origPmSection = window.renderPmSection;
@@ -354,7 +347,7 @@
         if (!box) return;
         syncCabinetLinks();
         const avg = T.military.length ? Math.round(T.military.reduce((a, m) => a + (Number(m.loyalty) || 0), 0) / T.military.length) : null;
-        const partyOpts = sel => `<option value="">${esc(i18n('sim.coup.60'))}</option>` + parties.filter(p => p.status !== 'dissolved')
+        const partyOpts = sel => `<option value="">${esc(i18n('sim.coup.60'))}</option>` + simState.parties.filter(p => p.status !== 'dissolved')
             .map(p => `<option value="${esc(p.id)}" ${String(p.id) === String(sel) ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
         const cabinetOpts = () => `<option value="">${esc(i18n('sim.coup.61'))}</option>` + cabinetList()
             .map(c => `<option value="${esc(c.id)}">${esc(cabinetLinkLabel(c))}</option>`).join('');
@@ -473,7 +466,7 @@
             const pick = officers.slice().sort((a, b) => (a.loyalty || 0) - (b.loyalty || 0))[0];
             ui.leaderId = pick ? pick.id : '';
         }
-        const activeParties = parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved' && !(p.ideologyId === 9999));
+        const activeParties = simState.parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved' && !(p.ideologyId === 9999));
         if (type === 'party' && !activeParties.some(p => String(p.id) === String(ui.partyId))) {
             const pick = activeParties.filter(p => !isGovParty(p)).sort((a, b) => support(b.id) - support(a.id))[0] || activeParties[0];
             ui.partyId = pick ? pick.id : '';
@@ -494,7 +487,7 @@
                 ${type === 'party' ? `
                     <label class="coup-dim">${esc(i18n('sim.coup.96'))}</label>
                     <select data-pick="party">${activeParties.map(p => `<option value="${esc(p.id)}" ${String(p.id) === String(ui.partyId) ? 'selected' : ''}>${esc(p.name)} ${esc(i18n('sim.coup.97'))} ${support(p.id)}%${isGovParty(p) ? esc((" " + i18n('sim.coup.98'))) : ''}</option>`).join('')}</select>` : ''}
-                ${type === 'self' ? `<div class="coup-dim">${esc(i18n('sim.coup.99'))} ${esc(effRoleLabel('president'))} ${esc(president.name || esc(i18n('sim.export.18')))}${partyById(president.partyId) ? ` · ${esc(partyById(president.partyId).name)}` : ''} ${esc(i18n('sim.coup.100'))}</div>` : ''}
+                ${type === 'self' ? `<div class="coup-dim">${esc(i18n('sim.coup.99'))} ${esc(effRoleLabel('president'))} ${esc(simState.president.name || esc(i18n('sim.export.18')))}${partyById(simState.president.partyId) ? ` · ${esc(partyById(simState.president.partyId).name)}` : ''} ${esc(i18n('sim.coup.100'))}</div>` : ''}
             </div>
             <div class="coup-chance">
                 <div class="coup-chance-head"><span>${esc(i18n('sim.coup.101'))}</span><b>${chance}%</b></div>

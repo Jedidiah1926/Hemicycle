@@ -23,7 +23,7 @@
     const chName = ch => { try { return chamberDisplayName(ch); } catch (e) { return ch; } };
     const chambers = () => { try { return chamberList(); } catch (e) { return ['house']; } };
     const nationName = () => (document.getElementById('nationNameInput')?.value || '').trim();
-    const isGovParty = p => !!p && (p.isRuling || coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id) || String(id).startsWith(p.id + '__'))));
+    const isGovParty = p => !!p && (p.isRuling || simState.coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id) || String(id).startsWith(p.id + '__'))));
     const seatsOf = (p, ch) => Number(p[seatKeyFor(ch)]) || 0;
 
     // ---- 상태 (세이브의 history 칸 — 1.6.5 미리보기 세이브는 teaser65 칸) ----
@@ -60,7 +60,7 @@
 
     // ================= 세력 변화 타임라인 =================
     function snapshot(ch, label, source, at) {
-        const ps = parties.filter(p => seatsOf(p, ch) > 0);
+        const ps = simState.parties.filter(p => seatsOf(p, ch) > 0);
         return {
             id: uid(), at: at || Date.now(), date: nowDate(), label: label || '', source, chamber: ch,
             total: ps.reduce((a, p) => a + seatsOf(p, ch), 0),
@@ -72,8 +72,8 @@
     // 그때의 연정 — 이 원에 의석이 있는 정당만. 파벌만 들어간 연정(정당__파벌)은 그 정당으로 본다. 무소속 의원(ind__)은 막대가 없어 뺀다
     function coalSnapshot(ps) {
         const pick = list => ps.filter(p => (list || []).some(id => String(id) === String(p.id) || String(id).startsWith(p.id + '__'))).map(p => p.id);
-        const gov = coalitions.find(c => c.isRuling), ext = gov ? pick(gov.externalSupporters).filter(id => !pick(gov.members).includes(id)) : [];
-        return coalitions.map(c => ({
+        const gov = simState.coalitions.find(c => c.isRuling), ext = gov ? pick(gov.externalSupporters).filter(id => !pick(gov.members).includes(id)) : [];
+        return simState.coalitions.map(c => ({
             name: c.name || '', color: c.color || '#888888', gov: !!c.isRuling, lead: c.leadPartyId == null ? null : c.leadPartyId,
             members: pick(c.members).filter(id => c.isRuling || !ext.includes(id)), // 각외협력 정당은 다른 연정에 있어도 각외협력으로 (반원 · 통계와 같게)
             ext: c.isRuling ? ext : [], extLabel: c.isRuling ? c.externalSupportLabel || '' : '',
@@ -97,7 +97,7 @@
         window.elecApplyToParliament = function () {
             const r = origApply.apply(this, arguments);
             setTimeout(() => {
-                const rec = (typeof elecRecords !== 'undefined' && elecRecords[0]) || null;
+                const rec = (typeof simState.elecRecords !== 'undefined' && simState.elecRecords[0]) || null;
                 const fresh = rec && Date.now() - new Date(rec.savedAt).getTime() < 60000;
                 record(fresh ? `${rec.title}${rec.year && rec.year !== '?' ? ` (${rec.year})` : ''}` : i18n('sim.history.1'), 'election', true);
                 renderTimeline();
@@ -107,7 +107,7 @@
     }
     // 선거 기록(총선)에서 가져오기 — 이미 가져온 기록은 건너뜀
     function importRecords() {
-        const recs = (typeof elecRecords !== 'undefined' ? elecRecords : []).filter(r => r && Array.isArray(r.parties) && r.chamberType);
+        const recs = (typeof simState.elecRecords !== 'undefined' ? simState.elecRecords : []).filter(r => r && Array.isArray(r.parties) && r.chamberType);
         let n = 0;
         recs.slice().reverse().forEach(r => {
             const key = 'rec:' + r.id;
@@ -145,16 +145,16 @@
     function knownParties() {
         const m = new Map();
         S.timeline.slice().sort((a, b) => a.at - b.at).forEach(sn => sn.parties.forEach(p => m.set(String(p.id), { id: p.id, name: p.name, color: p.color })));
-        parties.forEach(p => { if (p.ideologyId !== 9999) m.set(String(p.id), { id: p.id, name: partyOriginalName(p), color: p.color }); });
+        simState.parties.forEach(p => { if (p.ideologyId !== 9999) m.set(String(p.id), { id: p.id, name: partyOriginalName(p), color: p.color }); });
         return [...m.values()];
     }
     function rebrand(pid, name, color) {
-        const idx = parties.findIndex(p => sameId(p.id, pid));
+        const idx = simState.parties.findIndex(p => sameId(p.id, pid));
         if (idx < 0) return false;
-        const old = parties[idx].name;
+        const old = simState.parties[idx].name;
         if (!S.timeline.length) record('', 'manual', false); // 바꾸기 전 모습도 남겨 둠
         try { updateParty(idx, 'name', name); if (color) updateParty(idx, 'color', color); }
-        catch (e) { parties[idx].name = name; if (color) parties[idx].color = color; }
+        catch (e) { simState.parties[idx].name = name; if (color) simState.parties[idx].color = color; }
         record(`${old} → ${name}`, 'succession', false);
         return true;
     }
@@ -165,7 +165,7 @@
     // 당 변화: 정당마다 창당부터 소멸까지 세로줄, 당명이 바뀐 자리 · 승계(→) · 소멸(✕)을 표시하는 계보도
     function partyOrder(snaps) {
         const ids = [];
-        const idx = id => { const k = parties.findIndex(p => sameId(p.id, id)); return k < 0 ? 1e6 : k; };
+        const idx = id => { const k = simState.parties.findIndex(p => sameId(p.id, id)); return k < 0 ? 1e6 : k; };
         snaps.forEach(sn => sn.parties.forEach(p => { if (!ids.some(x => sameId(x, p.id))) ids.push(p.id); }));
         const first = id => snaps.findIndex(sn => sn.parties.some(p => sameId(p.id, id)));
         ids.sort((a, b) => (idx(a) - idx(b)) || (first(a) - first(b)));
@@ -329,7 +329,7 @@
     const foundedOf = p => (/^\d{1,4}-\d{2}-\d{2}$/.test(String(p && p.founded || '')) ? p.founded : null);
     const foundedLabel = f => { const [y, m, d] = f.split('-').map(Number); return HemiCalendar.named(y, m, d) || i18n('sim.history.24', { y, m, v: d }); };
     function addFoundingPoints(points) {
-        const list = (typeof parties !== 'undefined' ? parties : []).filter(foundedOf).slice().sort((a, b) => dateKey(foundedOf(a)) - dateKey(foundedOf(b)));
+        const list = (typeof simState.parties !== 'undefined' ? simState.parties : []).filter(foundedOf).slice().sort((a, b) => dateKey(foundedOf(a)) - dateKey(foundedOf(b)));
         list.forEach(p => {
             const id = String(p.id), key = dateKey(foundedOf(p));
             const firstK = points.findIndex(pt => pt.alive.has(id));
@@ -387,7 +387,7 @@
         const lanes = [];
         const free = (lane, a, b) => lanes[lane].every(([x, y]) => b < x || a > y);
         const laneOf = {};
-        const order = ids.slice().sort((a, b) => life[a].first - life[b].first || (parties.findIndex(p => sameId(p.id, a)) - parties.findIndex(p => sameId(p.id, b))));
+        const order = ids.slice().sort((a, b) => life[a].first - life[b].first || (simState.parties.findIndex(p => sameId(p.id, a)) - simState.parties.findIndex(p => sameId(p.id, b))));
         order.forEach(id => {
             const { first, last } = life[id];
             let lane = -1;
@@ -539,7 +539,7 @@
 
     function successionPanel() {
         const known = knownParties();
-        const cur = parties.filter(p => p.ideologyId !== 9999 && p.status !== 'dissolved');
+        const cur = simState.parties.filter(p => p.ideologyId !== 9999 && p.status !== 'dissolved');
         const nameOf = id => (known.find(k => sameId(k.id, id)) || { name: '?' }).name;
         const colorOf = id => (known.find(k => sameId(k.id, id)) || { color: '#888' }).color;
         if (ui.rbPid == null || !cur.some(p => sameId(p.id, ui.rbPid))) ui.rbPid = cur[0] ? cur[0].id : null;
@@ -566,7 +566,7 @@
         const chs = chambers();
         if (!chs.includes(ui.tlChamber)) ui.tlChamber = chs[0];
         const snaps = S.timeline.filter(x => x.chamber === ui.tlChamber).sort((a, b) => a.at - b.at);
-        const recCount = (typeof elecRecords !== 'undefined' ? elecRecords : []).filter(r => r && r.chamberType && !S.timeline.some(x => x.source === 'rec:' + r.id)).length;
+        const recCount = (typeof simState.elecRecords !== 'undefined' ? simState.elecRecords : []).filter(r => r && r.chamberType && !S.timeline.some(x => x.source === 'rec:' + r.id)).length;
         box.innerHTML = `<div class="hist-intro">${esc(i18n('sim.history.49'))}</div>
             ${chs.length > 1 ? `<div class="system-radio-group hist-tabs">${chs.map(c => `<button type="button" class="system-radio-btn ${ui.tlChamber === c ? 'active' : ''}" data-tlch="${c}">${esc(chName(c))}</button>`).join('')}</div>` : ''}
             <div class="hist-actions">
@@ -597,7 +597,7 @@
         if (rb) rb.onclick = () => {
             const name = box.querySelector('[data-rb="name"]').value.trim();
             const color = box.querySelector('[data-rb="color"]').value;
-            const p = parties.find(x => sameId(x.id, ui.rbPid));
+            const p = simState.parties.find(x => sameId(x.id, ui.rbPid));
             if (!p) { showCustomAlert(i18n('sim.history.65')); return; }
             if (!name) { showCustomAlert(i18n('sim.history.66')); return; }
             showCustomConfirm(i18n('sim.history.68', { name: p.name, name2: name, color: color && color !== p.color ? (" " + i18n('sim.history.67')) : '' }), () => {
@@ -620,7 +620,7 @@
 
     // ================= 위키식 의회 틀 =================
     function hemicycleImage(ch, size = 240) {
-        const dots = (typeof dotCache !== 'undefined' && dotCache[ch]) || [];
+        const dots = (typeof localState.dotCache !== 'undefined' && localState.dotCache[ch]) || [];
         const real = dots.filter(d => d.partyName !== 'Vacant' || true);
         if (!real.length) return '';
         const xs = real.map(d => d.x), ys = real.map(d => d.y), r = real[0].r;
@@ -641,14 +641,14 @@
     const wikiModeName = mode => (mode === 'both' ? i18n('sim.history.71', { senate: chName('senate'), house: chName('house') }) : chName(mode));
     function pmName() {
         try { const r = pmAutoSource(); if (r && r.name) return r.name; } catch (e) { /* main.js 없음 */ }
-        try { return (pm && pm.name) || ''; } catch (e) { return ''; }
+        try { return (simState.pm && simState.pm.name) || ''; } catch (e) { return ''; }
     }
     function wikiData(mode) {
         const chs = wikiChs(mode);
         const main = chs[chs.length - 1]; // 정렬 · 교섭단체 기준이 되는 원 (양원이면 하원)
         const seats = p => chs.map(ch => seatsOf(p, ch));
         const tot = p => seats(p).reduce((a, b) => a + b, 0);
-        const ps = parties.filter(p => tot(p) > 0 && p.status !== 'dissolved')
+        const ps = simState.parties.filter(p => tot(p) > 0 && p.status !== 'dissolved')
             .sort((a, b) => (seatsOf(b, main) - seatsOf(a, main)) || (tot(b) - tot(a)));
         const ind = ps.filter(p => p.ideologyId === IND_ID);
         const min = Math.max(0, Number(S.wiki.groupMin) || 0);
@@ -666,7 +666,7 @@
             period: start || end ? `(${start}${start ? ' ' : ''}~ ${end || i18n('sim.history.73')})` : '',
             gov: named.filter(isGovParty), opp: named.filter(p => !isGovParty(p)), minor, ind,
             totals: chs.map(ch => ps.reduce((a, p) => a + seatsOf(p, ch), 0)), quotas: chs.map(quotaOf),
-            emblem: (typeof chamberLogos !== 'undefined' && chamberLogos[main]) || (typeof nationFlag !== 'undefined' && nationFlag) || '',
+            emblem: (typeof simState.chamberLogos !== 'undefined' && simState.chamberLogos[main]) || (typeof simState.nationFlag !== 'undefined' && simState.nationFlag) || '',
         };
     }
     // 글자색: 바탕이 밝으면 검정, 어두우면 흰색
@@ -765,7 +765,7 @@
         return `<div class="nb-foot">${esc(i18n('sim.history.88'))}${b('in', esc(i18n('sim.history.89')))} · ${b('out', esc(i18n('sim.history.90')))})</div>`;
     }
     // 원외정당: 고른 원(양원이면 두 원 모두)에 의석이 없는 정당 (무소속 · 해산한 정당 제외)
-    const outParties = d => parties.filter(p => p.ideologyId !== IND_ID && p.status !== 'dissolved' && d.chs.every(ch => seatsOf(p, ch) === 0));
+    const outParties = d => simState.parties.filter(p => p.ideologyId !== IND_ID && p.status !== 'dissolved' && d.chs.every(ch => seatsOf(p, ch) === 0));
     const inkFor = c => (fgFor(c) === '#fff' ? c : '#3d3d3d'); // 흰 칸 위 글자색 — 밝은 당색은 진한 회색으로
     function namuOutBox(d) {
         const frame = S.wiki.frame || '#2b3a67', ink = inkFor(frame);
@@ -1049,7 +1049,7 @@
         return flagCache[key];
     };
     function flagSrc(r) {
-        if (r.self) return (typeof nationFlag !== 'undefined' && nationFlag) || '';
+        if (r.self) return (typeof simState.nationFlag !== 'undefined' && simState.nationFlag) || '';
         return r.flagImg || builtinFlag(r.flagKey || FLAG_BY_NAME[String(r.name || '').trim()]);
     }
     function flagHtml(r) {
@@ -1255,7 +1255,7 @@
         nationBtn.parentElement.insertBefore(eco, nationBtn.nextSibling);
         nationBtn.parentElement.insertBefore(el(`<button class="main-tab-btn" onclick="switchMainTab('world')" id="mainTabWorld">${esc(i18n('sim.history.201'))}</button>`), eco.nextSibling);
         nationContent.parentElement.insertBefore(el(`<div id="mainContentWorld" class="main-tab-content"><div class="sub-tab-container"></div></div>`), nationContent.nextSibling);
-        try { if (!currentSubTab.world) currentSubTab.world = 'ranking'; } catch (e) { /* main.js 없음 */ }
+        try { if (!viewState.currentSubTab.world) viewState.currentSubTab.world = 'ranking'; } catch (e) { /* main.js 없음 */ }
     })();
     const origSetLogoBg = window.setLogoBg;
     if (typeof origSetLogoBg === 'function') window.setLogoBg = function () { const r = origSetLogoBg.apply(this, arguments); try { renderWikiPreview(); } catch (e) { /* 아직 없음 */ } return r; };
@@ -1593,7 +1593,7 @@
             dl(url, `${base}.svg`); setTimeout(() => URL.revokeObjectURL(url), 2000);
             return;
         }
-        const scale = (typeof exportScale !== 'undefined' && [1, 2, 3].includes(exportScale)) ? exportScale : 2;
+        const scale = (typeof viewState.exportScale !== 'undefined' && [1, 2, 3].includes(viewState.exportScale)) ? viewState.exportScale : 2;
         const c = await rasterize(m.svg, scale, format === 'jpg');
         dl(c.toDataURL(format === 'jpg' ? 'image/jpeg' : 'image/png', 0.95), `${base}.${format}`);
     }
@@ -1607,7 +1607,7 @@
         if (!el) return;
         e.preventDefault(); e.stopPropagation();
         el.dataset.exportKind = kind;
-        try { canvasExportTarget = el; } catch (err) { return; }
+        try { viewState.canvasExportTarget = el; } catch (err) { return; }
         const menu = document.getElementById('canvasExportMenu');
         if (!menu) return;
         menu.style.display = 'block';
@@ -1618,7 +1618,7 @@
     if (typeof origOpenExport === 'function') {
         window.openExportDialog = function () {
             const r = origOpenExport.apply(this, arguments);
-            try { if (String(canvasExportTarget?.dataset?.exportKind || '').startsWith('hist')) { const sec = document.getElementById('exportHeaderStatsSection'); if (sec) sec.style.display = 'none'; } } catch (e) { /* 없음 */ }
+            try { if (String(viewState.canvasExportTarget?.dataset?.exportKind || '').startsWith('hist')) { const sec = document.getElementById('exportHeaderStatsSection'); if (sec) sec.style.display = 'none'; } } catch (e) { /* 없음 */ }
             return r;
         };
     }
