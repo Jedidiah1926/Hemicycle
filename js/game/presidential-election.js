@@ -14,10 +14,9 @@ function presElectionCandidates() {
 function presUnionProb(party, store) {
     const u = candidateUnionOf(party.id, 'pres');
     if(!u) return store[party.id]?.prob || 0;
-    const eligibleIds = new Set(presElectionEligible().map(p => String(p.id)));
-    const own = store[party.id]?.prob || 0;
-    const others = candidateUnionMembers(u).filter(p => eligibleIds.has(String(p.id)) && String(p.id) !== String(party.id)).reduce((sum, p) => sum + (store[p.id]?.prob || 0), 0);
-    return own + others * unionTransfer(u);
+    const eligible = new Set(presElectionEligible().map(p=>String(p.id)));
+    return HemiElection.unions.nomineeSupport(party.id,store,
+        candidateUnionMembers(u).filter(p=>eligible.has(String(p.id))),unionTransfer(u));
 }
 // 결과 표시용 — 단일화 후보면 "(A당 · B당 단일화)"처럼 참여 정당을 함께 보여 준다
 function presUnionPartyLabel(party) {

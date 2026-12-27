@@ -2,24 +2,10 @@
 // 보궐선거: 궐석 지역구만 대상으로 즉시 재선거 (애니메이션 없이 즉시 반영)
 async function elecRunByElection(chamber, vacantKeys, chamberName) {
     const allResults = elecSimulateDistricts(chamber); // 현재 활성 지역구 전체에 대한 결과
-    const seatKey = seatKeyFor(chamber);
-    const summary = [];
-    // 궐석 자리(중대선거구면 "키#2" 등)를 지역구별로 묶어, 그 지역구에서 많이 득표한 정당부터 빈자리 수만큼만 채운다
-    // (예전엔 중대선거구의 빈자리 하나에 그 지역구 의석 수만큼 정당 의석이 더해지고 당선자는 원래 키에 덮어썼다)
-    const byDistrict = {};
-    vacantKeys.forEach(k => { const base = districtBaseKey(chamber, k); (byDistrict[base] = byDistrict[base] || []).push(k); });
-    Object.entries(byDistrict).forEach(([base, keys]) => {
-        const ranked = districtSeatListFrom(elecBuildDistrictSeatBreakdown(allResults.filter(r => r.key === base))[base]);
-        if(!ranked.length) return;
-        keys.forEach((k, i) => {
-            const party = simState.parties.find(p=>String(p.id)===String(ranked[i % ranked.length]));
-            if(!party) return;
-            party[seatKey] = (party[seatKey]||0) + 1;
-            simState.districtMembers[chamber][k] = { name:'', partyId: party.id, factionId:null, vacant:false };
-            summary.push(`${districtMemberLabel(chamber, k)} : ${party.name}`);
-        });
-        districtSyncSeatResultFromMembers(chamber, base);
-    });
+    const vacancies = vacantKeys.map(key=>({key,base:districtBaseKey(chamber,key)}));
+    const filled = HemiElection.constituencies.fillVacancies(simState,chamber,vacancies,allResults);
+    const summary = filled.map(({key,party})=>`${districtMemberLabel(chamber,key)} : ${party.name}`);
+    for(const base of new Set(filled.map(x=>x.base))) districtSyncSeatResultFromMembers(chamber,base);
     simulate(); refreshUI();
     switchDispTab(chamber);
     showCustomAlert(i18n('sim.district.97', { chamberName, summary: summary.join('\n') }));

@@ -1316,9 +1316,199 @@ var HemiElection = (function(exports) {
     }
     return { simState, viewState, localState, commands, send };
   }
+  function splitAssign(members, units, weights, tendOf) {
+    if (!members.length) return {};
+    let w = weights.map((x) => Math.max(0, Number(x) || 0));
+    if (!w.some((x) => x > 0)) w = members.map((p) => units.reduce((a, k) => a + (tendOf(k, p.id) || 0), 0));
+    if (!w.some((x) => x > 0)) w = members.map(() => 1);
+    const quota = largestRemainderAlloc(w.map((value, id) => ({ id, w: value })), units.length);
+    const pairs = [];
+    units.forEach((k) => {
+      const vals = members.map((p) => tendOf(k, p.id) || 0);
+      const sum = vals.reduce((a, b) => a + b, 0);
+      members.forEach((p, i) => pairs.push([sum > 0 ? vals[i] / sum : 1 / members.length, k, i]));
+    });
+    pairs.sort((a, b) => b[0] - a[0]);
+    const map = /* @__PURE__ */ Object.create(null);
+    pairs.forEach(([, k, i]) => {
+      if (map[k] != null || quota[i] <= 0) return;
+      map[k] = members[i].id;
+      quota[i]--;
+    });
+    return map;
+  }
+  function transfer(u, method) {
+    return Math.min(100, (u.transfer ?? 100) + (method.kind === "primary" ? 5 : 0)) / 100;
+  }
+  function primaryScores(members, localShare, chamber, mix, unionNationalSupport, random = Math.random) {
+    const m = Math.max(0, Math.min(100, Number(mix ?? 50))) / 100;
+    const appeal = members.map((p) => Math.max(0.1, unionNationalSupport(p.id, chamber)) * (0.5 + random()));
+    const as = appeal.reduce((a, b) => a + b, 0) || 1;
+    const raw = members.map((p, i) => Math.max(0, ((1 - m) * localShare(p) + m * appeal[i] / as) * 100 + (random() * 6 - 3)));
+    const rs = raw.reduce((a, b) => a + b, 0) || 1;
+    return Object.fromEntries(members.map((p, i) => [p.id, Math.round(raw[i] / rs * 1e3) / 10]));
+  }
+  function leadFor(u, members, out, scope, ctx, M, assignment, support) {
+    const top = () => members.reduce((best, p) => (out[p.id] || 0) > (out[best.id] || 0) ? p : best, members[0]);
+    const byId = (id) => members.find((p) => String(p.id) === String(id)) || null;
+    if (M.kind === "top") return top();
+    if (scope === "pres") return byId(u.nominee) || top();
+    const ch = ctx?.chamber || "house";
+    if (M.kind === "split") return ctx?.key != null && byId(assignment()[ctx.key]) || top();
+    if (M.kind === "pick") return M.pick && M.pick(members, (p) => out[p.id] || 0, { ...ctx, chamber: ch }) || top();
+    const total = members.reduce((a, p) => a + (out[p.id] || 0), 0);
+    if (total <= 0) return top();
+    const sc = primaryScores(members, (p) => (out[p.id] || 0) / total, ch, u.mix, support);
+    return members.reduce((best, p) => sc[p.id] > sc[best.id] ? p : best, members[0]);
+  }
+  function nominate(u, members, ch, M, unionNationalSupport, date, random = Math.random) {
+    if (members.length < 2) return null;
+    const sup = members.map((p) => unionNationalSupport(p.id, ch));
+    const total = sup.reduce((a, b) => a + b, 0);
+    let scores = {}, winner;
+    if (M.kind === "split") {
+      let w = (M.weights ? M.weights(members, ch) : members.map(() => 1)).map((x) => Math.max(0, Number(x) || 0));
+      if (!w.some((x) => x > 0)) w = members.map(() => 1);
+      const ws = w.reduce((a, b) => a + b, 0);
+      scores = Object.fromEntries(members.map((p, i) => [p.id, Math.round(w[i] / ws * 1e3) / 10]));
+      let r = random() * ws;
+      winner = members.find((p, i) => (r -= w[i]) < 0) || members[members.length - 1];
+    } else if (M.kind === "pick") {
+      winner = M.pickPres && M.pickPres(members, ch) || members[Math.floor(random() * members.length)];
+    } else {
+      scores = primaryScores(members, (p) => total > 0 ? unionNationalSupport(p.id, ch) / total : 1 / members.length, ch, u.mix, unionNationalSupport, random);
+      winner = members.reduce((best, p) => scores[p.id] > scores[best.id] ? p : best, members[0]);
+    }
+    return { nominee: winner.id, primaryResult: { method: u.method, scores, date } };
+  }
+  function combine(scores, scope, ctx, groups, support) {
+    const out = { ...scores };
+    const withdrawn = /* @__PURE__ */ new Set();
+    groups.forEach(({ union: u, members: all, method, assignment }) => {
+      const members = all.filter((p) => Object.hasOwn(out, p.id));
+      if (members.length < 2) return;
+      const lead = leadFor(u, members, out, scope, ctx, method, assignment, support);
+      const others = members.reduce((sum, p) => sum + (p !== lead ? out[p.id] || 0 : 0), 0);
+      const t = transfer(u, method);
+      members.forEach((p) => {
+        if (p !== lead) {
+          out[p.id] = 0;
+          withdrawn.add(String(p.id));
+        }
+      });
+      out[lead.id] = (out[lead.id] || 0) + others * t;
+      if (t < 1 && scope === "district") {
+        const memberIds = new Set(members.map((p) => String(p.id)));
+        const rest = Object.keys(out).filter((id) => !memberIds.has(String(id)));
+        const rs = rest.reduce((a, id) => a + (out[id] || 0), 0);
+        if (rs > 0) rest.forEach((id) => {
+          out[id] += others * (1 - t) * (out[id] || 0) / rs;
+        });
+      }
+    });
+    return { scores: out, withdrawn };
+  }
+  function nomineeSupport(id, store, members, rate) {
+    const others = members.filter((p) => String(p.id) !== String(id)).reduce((sum, p) => sum + (store[p.id]?.prob || 0), 0);
+    return (store[id]?.prob || 0) + others * rate;
+  }
+  const unions = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    combine,
+    nominate,
+    nomineeSupport,
+    primaryScores,
+    splitAssign,
+    transfer
+  }, Symbol.toStringTag, { value: "Module" }));
+  function shares(fs, votes, prevTotal, prevF, grid) {
+    const newTotal = 1;
+    const all = Object.keys(votes);
+    const allVotes = all.reduce((sum, k) => sum + votes[k], 0);
+    const items = [];
+    let homeSum = 0;
+    fs.forEach((f) => {
+      const keys = (f.homeDistricts || []).filter((k) => Object.hasOwn(votes, k) && (!grid || grid[k]));
+      if (!keys.length || allVotes <= 0) return;
+      const share = keys.reduce((sum, k) => sum + votes[k], 0) / allVotes;
+      items.push({ id: f.id, exact: share * newTotal });
+      homeSum += share * newTotal;
+    });
+    if (homeSum > newTotal) {
+      items.forEach((it) => {
+        it.exact *= newTotal / homeSum;
+      });
+      homeSum = newTotal;
+    }
+    const rest = newTotal - homeSum;
+    const others = fs.map((f, i) => ({ id: f.id, w: prevF[i] || 0 })).filter((o) => !items.some((it) => it.id === o.id));
+    const coreW = Math.max(0, prevTotal - prevF.reduce((a, b) => a + (b || 0), 0));
+    const sumW = others.reduce((a, o) => a + o.w, 0) + coreW;
+    others.forEach((o) => items.push({ id: o.id, exact: sumW > 0 ? rest * o.w / sumW : 0 }));
+    items.push({ id: null, exact: sumW > 0 ? rest * coreW / sumW : rest });
+    return items;
+  }
+  function splitSeats(fs, newTotal, parts) {
+    const out = {};
+    fs.forEach((f) => {
+      out[f.id] = 0;
+    });
+    if (!fs.length || newTotal <= 0) return out;
+    const items = parts.map((it) => ({ id: it.id, exact: it.exact * newTotal, n: 0 }));
+    let given = 0;
+    items.forEach((it) => {
+      it.n = Math.floor(it.exact + 1e-9);
+      given += it.n;
+    });
+    items.slice().sort((a, b) => b.exact - b.n - (a.exact - a.n)).forEach((it) => {
+      if (given < newTotal) {
+        it.n++;
+        given++;
+      }
+    });
+    items.forEach((it) => {
+      if (it.id != null) out[it.id] = it.n;
+    });
+    return out;
+  }
+  function fillVacancies(state, ch, vacancies, results) {
+    const counts = districtBreakdown(results);
+    const seats = { house: "seatsHouse", senate: "seatsSenate", third: "seatsThird" }[ch];
+    const districts = state.districtMembers[ch];
+    const grouped = /* @__PURE__ */ new Map();
+    for (const { key, base } of vacancies) {
+      if (!districts[key]?.vacant) continue;
+      if (!grouped.has(base)) grouped.set(base, /* @__PURE__ */ new Set());
+      grouped.get(base).add(key);
+    }
+    const filled = [];
+    for (const [base, keys] of grouped) {
+      const wins = counts[base];
+      if (!wins) continue;
+      const ranked = Object.keys(wins).sort((a, b) => wins[b] - wins[a]).flatMap((id) => Array(wins[id]).fill(id));
+      let index = 0;
+      for (const key of keys) {
+        if (!districts[key]?.vacant) continue;
+        const id = ranked[index++ % ranked.length];
+        const party2 = state.parties.find((p) => String(p.id) === id);
+        if (!party2) continue;
+        party2[seats] = (party2[seats] || 0) + 1;
+        districts[key] = { name: "", partyId: party2.id, factionId: null, vacant: false };
+        filled.push({ base, key, party: party2 });
+      }
+    }
+    return filled;
+  }
+  const constituencies = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    fillVacancies,
+    shares,
+    splitSeats
+  }, Symbol.toStringTag, { value: "Module" }));
   exports.allocateLists = allocateLists;
   exports.applyChamberSeats = applyChamberSeats;
   exports.computeListSeats = computeListSeats;
+  exports.constituencies = constituencies;
   exports.createGame = createGame;
   exports.districtBreakdown = districtBreakdown;
   exports.districtWinners = districtWinners;
@@ -1332,6 +1522,7 @@ var HemiElection = (function(exports) {
   exports.partyRules = parties;
   exports.restoreBills = restoreBills;
   exports.roster = roster;
+  exports.unions = unions;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
   return exports;
 })({});

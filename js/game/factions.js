@@ -136,43 +136,13 @@ function factionDistrictVotes(key, ch, pid) {
 }
 // 나눠서 반영할 때 파벌들과 정당 본체(id null)가 가져가는 몫(0~1, 합 1) — [{ id, exact }]
 function factionSplitShares(p, ch, prevTotal, prevF) {
-    const fs = p.factions || [];
-    const newTotal = 1;
-    const all = Object.keys(simState.districtGrid[ch] || {});
-    const allVotes = all.reduce((sum, k) => sum + factionDistrictVotes(k, ch, p.id), 0);
-    // 1) 지역 기반 파벌: 그 지역구 득표 몫만큼
-    const items = []; // { id, exact }
-    let homeSum = 0;
-    fs.forEach(f => {
-        const keys = (f.homeDistricts || []).filter(k => simState.districtGrid[ch]?.[k]);
-        if(!keys.length || allVotes <= 0) return;
-        const share = keys.reduce((sum, k) => sum + factionDistrictVotes(k, ch, p.id), 0) / allVotes;
-        items.push({ id: f.id, exact: share * newTotal });
-        homeSum += share * newTotal;
-    });
-    if(homeSum > newTotal) { items.forEach(it => { it.exact *= newTotal / homeSum; }); homeSum = newTotal; }
-    // 2) 나머지: 정당 본체 + 다른 파벌을 선거 전 의석 비율대로
-    const rest = newTotal - homeSum;
-    const others = fs.map((f, i) => ({ id: f.id, w: prevF[i] || 0 })).filter(o => !items.some(it => it.id === o.id));
-    const coreW = Math.max(0, prevTotal - prevF.reduce((a, b) => a + (b || 0), 0));
-    const sumW = others.reduce((a, o) => a + o.w, 0) + coreW;
-    others.forEach(o => items.push({ id: o.id, exact: sumW > 0 ? rest * o.w / sumW : 0 }));
-    items.push({ id: null, exact: sumW > 0 ? rest * coreW / sumW : rest }); // 정당 본체
-    return items;
+    const grid = simState.districtGrid[ch] || {};
+    const votes = Object.fromEntries(Object.keys(grid).map(k=>[k,factionDistrictVotes(k,ch,p.id)]));
+    return HemiElection.constituencies.shares(p.factions || [],votes,prevTotal,prevF,grid);
 }
 // 나눠서 반영: 새 의석 newTotal을 파벌들과 정당 본체(파벌 밖)에 나눠 { 파벌 id: 의석 } 반환 (정당 본체 몫은 나머지)
 function factionSplitSeats(p, ch, newTotal, prevTotal, prevF) {
-    const fs = p.factions || [];
-    const out = {};
-    fs.forEach(f => { out[f.id] = 0; });
-    if(!fs.length || newTotal <= 0) return out;
-    const items = factionSplitShares(p, ch, prevTotal, prevF).map(it => ({ id: it.id, exact: it.exact * newTotal }));
-    // 3) 정수로 — 최대 잉여
-    let given = 0;
-    items.forEach(it => { it.n = Math.floor(it.exact + 1e-9); given += it.n; });
-    items.slice().sort((a, b) => (b.exact - b.n) - (a.exact - a.n)).forEach(it => { if(given < newTotal) { it.n++; given++; } });
-    items.forEach(it => { if(it.id != null) out[it.id] = it.n; });
-    return out;
+    return HemiElection.constituencies.splitSeats(p.factions || [],newTotal,factionSplitShares(p,ch,prevTotal,prevF));
 }
 // "파벌 나눠서" 정당의 지지율을 파벌별로 — 총선에서 의석을 나누는 규칙과 같다 (지금 의석이 "선거 전 몫")
 // [{ id, name, color, share }] (정당 본체는 id null), 나눠서가 아니거나 파벌이 없으면 null

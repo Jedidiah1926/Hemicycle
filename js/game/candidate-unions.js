@@ -32,23 +32,7 @@ const CAND_METHODS = [
 // 몫대로 나눠 맡기 — units: 단위 id 목록, weights: 정당마다 몫, tendOf(unit, partyId): 그 단위에서의 지지
 // 반환 { 단위 id: 정당 id } — 몫(최대 잔여)만큼, 참여 정당 안에서 상대적으로 강한 단위부터
 function candSplitAssign(members, units, weights, tendOf) {
-    let w = weights.map(x => Math.max(0, Number(x) || 0));
-    if(!w.some(x => x > 0)) w = members.map(p => units.reduce((a, k) => a + (tendOf(k, p.id) || 0), 0));
-    if(!w.some(x => x > 0)) w = members.map(() => 1);
-    const ws = w.reduce((a, b) => a + b, 0);
-    const quota = w.map(x => Math.floor(x / ws * units.length));
-    const rems = w.map((x, i) => [x / ws * units.length - quota[i], i]).sort((a, b) => b[0] - a[0]);
-    for(let left = units.length - quota.reduce((a, b) => a + b, 0), j = 0; left > 0; left--, j++) quota[rems[j % rems.length][1]]++;
-    const pairs = [];
-    units.forEach(k => {
-        const vals = members.map(p => tendOf(k, p.id) || 0);
-        const sum = vals.reduce((a, b) => a + b, 0);
-        members.forEach((p, i) => pairs.push([sum > 0 ? vals[i] / sum : 1 / members.length, k, i]));
-    });
-    pairs.sort((a, b) => b[0] - a[0]);
-    const map = {};
-    pairs.forEach(([, k, i]) => { if(map[k] != null || quota[i] <= 0) return; map[k] = members[i].id; quota[i]--; });
-    return map;
+    return HemiElection.unions.splitAssign(members,units,weights,tendOf);
 }
 const candMethod = id => CAND_METHODS.find(m => m.id === id) || null;
 window.HemiCandMethods = {
@@ -67,15 +51,10 @@ function cleanCandidateUnion(u) {
         method: candMethod(u.method) ? u.method : 'top', mix: num(u.mix, 50), transfer: num(u.transfer, 100),
         nominee: u.nominee ?? null, primaryResult: u.primaryResult && typeof u.primaryResult === 'object' ? u.primaryResult : null };
 }
-const unionTransfer = u => Math.min(100, (u.transfer ?? 100) + (window.HemiCandMethods.find(u.method).kind === 'primary' ? 5 : 0)) / 100;
+const unionTransfer = u => HemiElection.unions.transfer(u,window.HemiCandMethods.find(u.method));
 // 예비선거 득표율 { partyId: % } — localShare(p): 참여 정당 지지 안에서의 몫(0~1)
 function unionPrimaryScores(members, localShare, chamber, mix) {
-    const m = Math.max(0, Math.min(100, Number(mix ?? 50))) / 100;
-    const appeal = members.map(p => Math.max(0.1, unionNationalSupport(p.id, chamber)) * (0.5 + Math.random()));
-    const as = appeal.reduce((a, b) => a + b, 0) || 1;
-    const raw = members.map((p, i) => Math.max(0, ((1 - m) * localShare(p) + m * appeal[i] / as) * 100 + (Math.random() * 6 - 3)));
-    const rs = raw.reduce((a, b) => a + b, 0) || 1;
-    return Object.fromEntries(members.map((p, i) => [p.id, Math.round(raw[i] / rs * 1000) / 10]));
+    return HemiElection.unions.primaryScores(members,localShare,chamber,mix,unionNationalSupport);
 }
 // 나눠 맡기(split) — 지역구 키 → 후보를 내는 참여 정당 id
 localState.unionShareCache = null; // 한 번의 지역구 개표(elecSimulateDistricts) 동안만 — 지역구마다 다시 계산하지 않게
@@ -90,20 +69,6 @@ function unionShareMapFor(u, chamber) {
     if(localState.unionShareCache) localState.unionShareCache[ck] = map;
     return map;
 }
-function unionLeadFor(u, members, out, scope, ctx) {
-    const top = () => members.reduce((best, p) => (out[p.id] || 0) > (out[best.id] || 0) ? p : best, members[0]);
-    const byId = id => members.find(p => String(p.id) === String(id)) || null;
-    const M = window.HemiCandMethods.find(u.method);
-    if(M.kind === 'top') return top();
-    if(scope === 'pres') return byId(u.nominee) || top();
-    const ch = ctx?.chamber || 'house';
-    if(M.kind === 'split') return (ctx?.key != null && byId(unionShareMapFor(u, ch)[ctx.key])) || top();
-    if(M.kind === 'pick') return (M.pick && M.pick(members, p => out[p.id] || 0, { ...ctx, chamber: ch })) || top();
-    const total = members.reduce((a, p) => a + (out[p.id] || 0), 0);
-    if(total <= 0) return top();
-    const sc = unionPrimaryScores(members, p => (out[p.id] || 0) / total, ch, u.mix);
-    return members.reduce((best, p) => sc[p.id] > sc[best.id] ? p : best, members[0]);
-}
 // 대선 · 총리 선거의 단일후보를 정해 둔다 — 지지율 비례 추첨 또는 예비선거 (기준 원 지지율)
 function runCandidateUnionNominee(id) {
     const u = simState.candidateUnions.find(x => x.id === id);
@@ -111,28 +76,9 @@ function runCandidateUnionNominee(id) {
     const ch = simState.presElectionChamberBasis;
     const members = candidateUnionMembers(u).filter(p => p.status !== 'banned' && p.status !== 'dissolved');
     if(members.length < 2) return;
-    const sup = members.map(p => unionNationalSupport(p.id, ch));
-    const total = sup.reduce((a, b) => a + b, 0);
-    const M = window.HemiCandMethods.find(u.method);
-    let scores, winner;
-    if(M.kind === 'split') {
-        // 몫 비례 추첨
-        let w = (M.weights ? M.weights(members, ch) : members.map(() => 1)).map(x => Math.max(0, Number(x) || 0));
-        if(!w.some(x => x > 0)) w = members.map(() => 1);
-        const ws = w.reduce((a, b) => a + b, 0);
-        scores = Object.fromEntries(members.map((p, i) => [p.id, Math.round(w[i] / ws * 1000) / 10]));
-        let r = Math.random() * ws;
-        winner = members.find((p, i) => (r -= w[i]) < 0) || members[members.length - 1];
-    } else if(M.kind === 'pick') {
-        winner = (M.pickPres && M.pickPres(members, ch)) || members[Math.floor(Math.random() * members.length)];
-        scores = null;
-    } else {
-        scores = unionPrimaryScores(members, p => total > 0 ? unionNationalSupport(p.id, ch) / total : 1 / members.length, ch, u.mix);
-        winner = members.reduce((best, p) => scores[p.id] > scores[best.id] ? p : best, members[0]);
-    }
-    u.nominee = winner.id;
-    u.primaryResult = { method: u.method, scores, date: typeof formatNationDate === 'function' ? formatNationDate() : '' };
-    if(!scores) u.primaryResult.scores = {};
+    const result = HemiElection.unions.nominate(u,members,ch,window.HemiCandMethods.find(u.method),
+        unionNationalSupport,typeof formatNationDate === 'function' ? formatNationDate() : '');
+    Object.assign(u,result);
     renderCandidateUnions();
 }
 function candidateUnionMembers(u) {
@@ -151,25 +97,12 @@ function candidateUnionLabel(u) {
 // ctx: { chamber, key } — 총선 지역구의 지지율 비례 분배 · 예비선거가 어느 원 · 지역구인지 안다
 // 반환: { scores, withdrawn:Set(후보를 내지 않은 정당 id) }
 function applyCandidateUnions(scores, scope, ctx) {
-    const out = { ...scores };
-    const withdrawn = new Set();
-    activeCandidateUnions(scope).forEach(u => {
-        const members = candidateUnionMembers(u).filter(p => p.id in out);
-        if(members.length < 2) return;
-        const lead = unionLeadFor(u, members, out, scope, ctx);
-        const others = members.reduce((sum, p) => sum + (p !== lead ? (out[p.id] || 0) : 0), 0);
-        const t = unionTransfer(u);
-        members.forEach(p => { if(p !== lead) { out[p.id] = 0; withdrawn.add(String(p.id)); } });
-        out[lead.id] = (out[lead.id] || 0) + others * t;
-        // 결집하지 않은 표는 단일화 밖 정당에게 득표 비율대로 (지역구 — 대선 · 총리 선거는 그만큼 줄어든다)
-        if(t < 1 && scope === 'district') {
-            const memberIds = new Set(members.map(p => String(p.id)));
-            const rest = Object.keys(out).filter(id => !memberIds.has(String(id)));
-            const rs = rest.reduce((a, id) => a + (out[id] || 0), 0);
-            if(rs > 0) rest.forEach(id => { out[id] += others * (1 - t) * (out[id] || 0) / rs; });
-        }
-    });
-    return { scores: out, withdrawn };
+    const chamber = ctx?.chamber || simState.presElectionChamberBasis || 'house';
+    const groups = activeCandidateUnions(scope).map(union=>({
+        union, members:candidateUnionMembers(union), method:window.HemiCandMethods.find(union.method),
+        assignment:()=>unionShareMapFor(union,chamber)
+    }));
+    return HemiElection.unions.combine(scores,scope,{...ctx,chamber},groups,unionNationalSupport);
 }
 function addCandidateUnion() {
     simState.candidateUnions.push(cleanCandidateUnion({ id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: '', partyIds: [], pres: true, district: true }));
