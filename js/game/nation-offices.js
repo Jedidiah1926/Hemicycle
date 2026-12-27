@@ -222,7 +222,7 @@ function seatLinkFromSeat(ch, i) {
     const key = seatAssignments(ch).bySeat[i];
     if(!key) return null;
     if(key.startsWith('d:')) return { type:'district', chamber: ch, key: key.slice(2) };
-    if(key.startsWith('l:')) { const [, pid, mid] = key.split(':'); return { type:'list', chamber: ch, partyId: parseInt(pid), memberId: mid }; }
+    if(key.startsWith('l:')) { const [, pid, mid] = key.split(':'); return { type:'list', chamber: ch, partyId: simState.parties.find(p=>String(p.id)===pid)?.id ?? pid, memberId: mid }; }
     return { type:'independent', memberId: key.slice(2) };
 }
 // 지금 정부 형태에서 있는 내각 자리 — { id, label, post }
@@ -348,7 +348,7 @@ function parseMemberPickerValue(val) {
     if(!val) return null;
     const parts = val.split(':');
     if(parts[0] === 'district') return { type:'district', chamber:parts[1], key:parts.slice(2).join(':') };
-    if(parts[0] === 'list') return { type:'list', chamber:parts[1], partyId:parseInt(parts[2]), memberId:parts[3] };
+    if(parts[0] === 'list') return { type:'list', chamber:parts[1], partyId:simState.parties.find(p=>String(p.id)===parts[2])?.id ?? parts[2], memberId:parts[3] };
     if(parts[0] === 'independent') return { type:'independent', memberId:parts[1] };
     return null;
 }

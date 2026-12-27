@@ -452,29 +452,8 @@ function removeParty(i) {
     const dropKey = obj => { if(obj && typeof obj === 'object') Object.keys(obj).forEach(k => { if(same(k)) delete obj[k]; }); };
     // 여론 › 이민자 탭이 열려 있으면 시민 성향이 이민자 데이터와 바뀌어 있다 — 먼저 되돌린다
     try { window.HemiPeople?.swapOut?.(); } catch(e) { /* 사람 모듈 없음 */ }
-    simState.parties.splice(i, 1);
+    gameSession.send({type:'party.remove',id:pid});
     const CHS = ['house', 'senate', 'third'];
-    // 연정
-    simState.coalitions.forEach(c => {
-        c.members = (c.members || []).filter(x => !same(x));
-        if(same(c.leadPartyId)) c.leadPartyId = null;
-        if(Array.isArray(c.externalSupporters)) c.externalSupporters = c.externalSupporters.filter(x => !same(x));
-    });
-    // 의석 · 의원: 비례 명단은 지우고, 지역구 자리는 궐석으로 (보궐선거로 다시 채울 수 있게)
-    CHS.forEach(ch => {
-        dropKey(simState.listMembers[ch]);
-        Object.values(simState.districtMembers[ch] || {}).forEach(m => { if(m && same(m.partyId)) { m.partyId = null; m.factionId = null; m.vacant = true; } });
-        Object.values(simState.districtSeatResults[ch] || {}).forEach(dropKey);
-    });
-    // 지지율 · 성향 (시민) — 권역 득표 · 비례 득표율 · 지역구 성향까지
-    CHS.forEach(ch => {
-        dropKey(simState.elecStore[ch]);
-        if(simState.elecListVote[ch]) dropKey(simState.elecListVote[ch]);
-        Object.values(simState.regionVoteStore[ch] || {}).forEach(dropKey);
-        Object.values(simState.regionTendency[ch] || {}).forEach(dropKey);
-    });
-    dropKey(simState.tendencyData);
-    Object.values(simState.districtSvgTendency || {}).forEach(byCh => Object.values(byCh || {}).forEach(dropKey));
     // 이민자 성향 (js/people.js — 시민 성향과 같은 모양)
     const mig = window.HemiPeople?.opinion?.migrant;
     if(mig) {
@@ -484,23 +463,6 @@ function removeParty(i) {
     }
     // 인물 · 직책: 소속을 비운다 (사람은 남는다)
     (window.HemiPeople?.people || []).forEach(h => { if(same(h.partyId)) { h.partyId = null; h.factionId = null; } });
-    [simState.president, simState.pm, simState.collectiveChair, simState.pmNominee, ...simState.deputyPms, ...simState.cabinetMembers].forEach(o => {
-        if(!o) return;
-        if(same(o.partyId)) o.partyId = null;
-        if(o.linkedSeat && same(o.linkedSeat.partyId)) o.linkedSeat = null;
-    });
-    dropKey(simState.presElectionCandidateOverrides);
-    simState.candidateUnions.forEach(u => { u.partyIds = (u.partyIds || []).filter(x => !same(x)); });
-    simState.candidateUnions = simState.candidateUnions.filter(u => (u.partyIds || []).length >= 2);
-    // 반영하지 않은 개표 결과에서도 뺀다 — 반영할 때 지운 정당의 지역구 당선자가 다시 생기지 않게
-    const pruneResult = r => {
-        if(!r) return;
-        if(Array.isArray(r.seatMap)) r.seatMap = r.seatMap.filter(x => !same(x.id));
-        if(Array.isArray(r.weighted)) r.weighted = r.weighted.filter(x => !same(x.id));
-        if(Array.isArray(r.districtResults)) r.districtResults = r.districtResults.filter(x => !same(x.partyId));
-    };
-    Object.values(simState.elecLastResults || {}).forEach(pruneResult);
-    if(simState.elecLastResult && !simState.elecLastResult.applied) pruneResult(simState.elecLastResult);
     // 국민투표 입장 · 지방선거 당선자
     try { window.PopVote?.forgetParty?.(pid); } catch(e) { /* 지방선거 모듈 없음 */ }
     try { window.HemiMedia?.forgetParty(pid); } catch(e) { /* 언론사 모듈 없음 */ }

@@ -201,6 +201,486 @@ var HemiElection = (function(exports) {
       ...b
     }));
   }
+  const seatKeys = { house: "seatsHouse", senate: "seatsSenate", third: "seatsThird" };
+  function emptyRoster() {
+    return { listMembers: { house: {}, senate: {}, third: {} }, districtMembers: { house: {}, senate: {}, third: {} }, independents: [] };
+  }
+  const same = (a, b) => a != null && b != null && String(a) === String(b);
+  const independent = (p) => same(p.ideologyId, 9999);
+  function party(s, id) {
+    const p = s.parties.find((p2) => same(p2.id, id));
+    if (!p) throw Error("unknown-party");
+    return p;
+  }
+  function lookup(s, r) {
+    if (r.type !== "independent" && !chambers.includes(r.chamber)) throw Error("invalid-chamber");
+    let m;
+    if (r.type === "list") {
+      const lists = s.listMembers[r.chamber];
+      if (Object.hasOwn(lists, r.partyId)) m = lists[r.partyId].find((x) => same(x.id, r.memberId));
+    } else if (r.type === "district") {
+      const districts = s.districtMembers[r.chamber];
+      if (Object.hasOwn(districts, r.key)) m = districts[r.key];
+    } else if (r.type === "independent") m = s.independents.find((x) => same(x.id, r.memberId));
+    if (!m) throw Error("unknown-member");
+    if (m.vacant) throw Error("vacant");
+    return m;
+  }
+  function decideRoster(s, c) {
+    const m = lookup(s, c.ref);
+    if (c.type === "member.change") {
+      const { ref: ref2, field, value } = c;
+      const id = value === null || typeof value === "string" || Number.isSafeInteger(value);
+      const valid = (field === "name" || field === "photo") && typeof value === "string" || (ref2.type === "independent" ? field === "status" && (value === "active" || value === "banned") || field === "ideologyId" && id : field === "factionId" && id);
+      if (!valid) throw Error("invalid-member-field");
+      return { type: "member.changed", ref: ref2, field, value };
+    }
+    const ref = c.ref;
+    const source = ref.type === "list" ? ref.partyId : m.partyId;
+    if (source == null) throw Error("missing-affiliation");
+    const from = party(s, source);
+    const key = seatKeys[ref.chamber];
+    const n = Number(from[key] ?? 0);
+    if (!Number.isSafeInteger(n) || n < 1) throw Error("invalid-seats");
+    if (c.type === "member.vacate") return { type: "member.vacated", ref: c.ref, from: from.id };
+    const to = party(s, c.to);
+    if (same(from.id, to.id)) throw Error("same-party");
+    const flag = ref.chamber === "house" ? "inHouse" : ref.chamber === "senate" ? "inSenate" : "inThird";
+    if (to.status === "dissolved" || to[flag] === false) throw Error("inactive-party");
+    const next = Number(to[key] ?? 0) + 1;
+    if (!Number.isSafeInteger(next) || next < 1) throw Error("invalid-seats");
+    return { type: "member.transferred", ref, from: from.id, to: to.id };
+  }
+  function offices(s) {
+    return [s.president, s.pm, s.pmNominee, s.collectiveChair, ...s.deputyPms ?? [], ...s.cabinetMembers ?? []].filter((p) => !!p);
+  }
+  function applyRoster(s, e) {
+    const m = lookup(s, e.ref);
+    if (e.type === "member.changed") {
+      Object.assign(m, { [e.field]: e.value });
+      return;
+    }
+    const ref = e.ref, ch = ref.chamber, key = seatKeys[ch];
+    const from = party(s, e.from);
+    if (e.type === "member.vacated") {
+      from[key] = Number(from[key]) - 1;
+      m.vacant = true;
+      return;
+    }
+    const to = party(s, e.to);
+    if (ref.type === "list") {
+      const lists = s.listMembers[ch], source = lists[ref.partyId];
+      const listed = m;
+      source.splice(source.indexOf(listed), 1);
+      listed.factionId = null;
+      if (independent(to)) {
+        const seatIndex = s.independents.filter((x) => x.chamber === ch).length + 1;
+        s.independents.push({ ...listed, chamber: ch, seatIndex, ideologyId: null, districtKey: null });
+      } else {
+        if (!Object.hasOwn(lists, to.id)) Object.defineProperty(lists, to.id, { value: [], writable: true, enumerable: true, configurable: true });
+        lists[to.id].push(listed);
+      }
+      for (const post of offices(s)) {
+        const link = post.linkedSeat;
+        if (link?.type === "list" && link.chamber === ch && same(link.partyId, from.id) && same(link.memberId, ref.memberId)) {
+          post.linkedSeat = independent(to) ? { type: "independent", memberId: listed.id } : { ...ref, partyId: to.id };
+        }
+      }
+    } else {
+      const district = m;
+      district.partyId = to.id;
+      district.factionId = null;
+      const old = s.independents.find((x) => x.chamber === ch && x.districtKey === ref.key);
+      if (old) {
+        district.name = old.name;
+        district.photo = old.photo;
+        s.independents.splice(s.independents.indexOf(old), 1);
+      }
+      if (independent(to)) {
+        const id = "ind_district_" + ch + "_" + Array.from(ref.key, (c) => c.codePointAt(0).toString(16)).join("_");
+        s.independents.push({
+          id,
+          name: m.name,
+          photo: m.photo,
+          personId: m.personId,
+          chamber: ch,
+          seatIndex: 1e5,
+          ideologyId: null,
+          districtKey: ref.key
+        });
+      }
+    }
+    from[key] = Number(from[key]) - 1;
+    to[key] = Number(to[key] ?? 0) + 1;
+  }
+  function districtCount(s, ch, id) {
+    return Object.values(s.districtMembers[ch] ?? {}).filter((m) => !m.vacant && same(m.partyId, id)).length;
+  }
+  function syncLists(s, active, stamp) {
+    for (const ch of chambers) {
+      if (!active.includes(ch)) {
+        s.listMembers[ch] = {};
+        continue;
+      }
+      const lists = s.listMembers[ch] ??= {};
+      const counts = /* @__PURE__ */ new Map();
+      for (const m of Object.values(s.districtMembers[ch] ?? {})) {
+        if (m.vacant || m.partyId == null) continue;
+        const id = String(m.partyId);
+        counts.set(id, (counts.get(id) ?? 0) + 1);
+      }
+      for (const p of s.parties) {
+        if (independent(p)) continue;
+        const n = Math.max(0, Number(p[seatKeys[ch]] ?? 0) - (counts.get(String(p.id)) ?? 0));
+        if (!Number.isSafeInteger(n)) throw Error("invalid-seats");
+        const list = Object.hasOwn(lists, p.id) ? lists[p.id] : [];
+        if (list.length > n) list.length = n;
+        while (list.length < n) list.push({ id: "lm_" + ch + "_" + p.id + "_" + stamp + "_" + list.length, name: "", factionId: null, vacant: false, photo: "" });
+        if (!Object.hasOwn(lists, p.id)) Object.defineProperty(lists, p.id, { value: list, writable: true, enumerable: true, configurable: true });
+      }
+      for (const id of Object.keys(lists)) if (!s.parties.some((p) => same(p.id, id))) delete lists[id];
+    }
+  }
+  function newIndependent(chamber, seatIndex, stamp, districtKey) {
+    return { id: "ind_" + chamber + "_" + stamp + "_" + seatIndex, chamber, seatIndex, name: "", photo: "", ideologyId: null, districtKey };
+  }
+  function ensureIndependent(s, ch, key, stamp) {
+    const seats = s.independents.filter((x) => x.chamber === ch);
+    const linked = seats.find((x) => x.districtKey === key);
+    if (linked) return linked;
+    const spare = seats.find((x) => !x.districtKey);
+    if (spare) {
+      spare.districtKey = key;
+      return spare;
+    }
+    const index = seats.reduce((max, x) => Math.max(max, x.seatIndex || 0), 0) + 1;
+    const member = newIndependent(ch, index, stamp, key);
+    s.independents.push(member);
+    return member;
+  }
+  function linkIndependents(s, active, id, order, stamp) {
+    for (const ch of active) {
+      const districts = s.districtMembers[ch] ?? {};
+      const keys = new Set(Object.keys(districts).filter((k) => !districts[k].vacant && same(districts[k].partyId, id)));
+      for (const m of s.independents) {
+        if (m.chamber !== ch || !m.districtKey || keys.has(m.districtKey)) continue;
+        const seat = districts[m.districtKey];
+        if (seat && !seat.name && m.name) seat.name = m.name;
+        m.districtKey = null;
+      }
+      for (const key of keys) {
+        const m = ensureIndependent(s, ch, key, stamp);
+        if (!m.name && districts[key].name) m.name = districts[key].name;
+        if (!m.photo && districts[key].photo) m.photo = districts[key].photo;
+        m.seatIndex = 1e5 + Math.max(0, (order[ch] ?? []).indexOf(key));
+      }
+    }
+  }
+  function syncIndependents(s, active, stamp) {
+    const group = s.parties.find(independent);
+    if (!group) {
+      s.independents = [];
+      return;
+    }
+    for (const ch of active) {
+      const total = Number(group[seatKeys[ch]] ?? 0);
+      if (!Number.isSafeInteger(total) || total < 0) throw Error("invalid-seats");
+      const seats = s.independents.filter((x) => x.chamber === ch).sort((a, b) => a.seatIndex - b.seatIndex);
+      for (let i = seats.length + 1; i <= total; i++) s.independents.push(newIndependent(ch, i, stamp, null));
+      if (seats.length > total) {
+        seats.sort((a, b) => Number(!!a.districtKey) - Number(!!b.districtKey));
+        const removed = new Set(seats.slice(0, seats.length - total));
+        s.independents = s.independents.filter((x) => !removed.has(x));
+      }
+      s.independents.filter((x) => x.chamber === ch).sort((a, b) => a.seatIndex - b.seatIndex).forEach((x, i) => {
+        x.seatIndex = i + 1;
+      });
+    }
+    s.independents = s.independents.filter((x) => active.includes(x.chamber));
+  }
+  function removeParty(s, id) {
+    const target = party(s, id);
+    s.parties.splice(s.parties.indexOf(target), 1);
+    const keep = (x) => !same(x, id) && !String(x).startsWith(id + "__");
+    const drop = (obj) => {
+      if (obj) delete obj[id];
+    };
+    for (const c of s.coalitions ?? []) {
+      c.members = (c.members ?? []).filter(keep);
+      if (c.leadPartyId != null && !keep(c.leadPartyId)) c.leadPartyId = null;
+      if (c.externalSupporters) c.externalSupporters = c.externalSupporters.filter(keep);
+    }
+    for (const ch of chambers) {
+      drop(s.listMembers[ch]);
+      for (const m of Object.values(s.districtMembers[ch] ?? {})) {
+        if (same(m.partyId, id)) {
+          m.partyId = null;
+          m.factionId = null;
+          m.vacant = true;
+        }
+      }
+      drop(s.elecStore?.[ch]);
+      drop(s.elecListVote?.[ch]);
+      for (const table of [s.districtSeatResults, s.regionVoteStore, s.regionTendency])
+        Object.values(table?.[ch] ?? {}).forEach(drop);
+    }
+    drop(s.tendencyData);
+    for (const byCh of Object.values(s.districtSvgTendency ?? {})) Object.values(byCh ?? {}).forEach(drop);
+    for (const post of offices(s)) {
+      if (same(post.partyId, id)) post.partyId = null;
+      if (post.linkedSeat?.type === "list" && same(post.linkedSeat.partyId, id)) post.linkedSeat = null;
+    }
+    drop(s.presElectionCandidateOverrides);
+    if (s.candidateUnions) {
+      for (const u of s.candidateUnions) u.partyIds = (u.partyIds ?? []).filter(keep);
+      s.candidateUnions = s.candidateUnions.filter((u) => u.partyIds.length >= 2);
+    }
+    for (const r of [...Object.values(s.elecLastResults ?? {}), s.elecLastResult]) {
+      if (!r || r.applied) continue;
+      if (r.seatMap) r.seatMap = r.seatMap.filter((x) => keep(x.id));
+      if (r.weighted) r.weighted = r.weighted.filter((x) => keep(x.id));
+      if (r.districtResults) r.districtResults = r.districtResults.filter((x) => keep(x.partyId));
+    }
+  }
+  const roster = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    applyRoster,
+    decideRoster,
+    districtCount,
+    emptyRoster,
+    ensureIndependent,
+    linkIndependents,
+    offices,
+    removeParty,
+    syncIndependents,
+    syncLists
+  }, Symbol.toStringTag, { value: "Module" }));
+  const seatKeyFor = (ch) => ch === "house" ? "seatsHouse" : ch === "senate" ? "seatsSenate" : "seatsThird";
+  const inKeyFor = (ch) => ch === "house" ? "inHouse" : ch === "senate" ? "inSenate" : "inThird";
+  function freeId(factions, base, target) {
+    let id = base, i = 0;
+    while (factions.some((x) => String(x.id) === String(id))) id = base + "_" + target + "_" + ++i;
+    return id;
+  }
+  function mergePartiesInto(simState, target, sources, keepAsFaction, isNewParty, stamp) {
+    const srcIds = new Set(sources.map((p) => p.id));
+    const sourceKeys = new Set(sources.map((p) => String(p.id)));
+    const mapId = (id) => srcIds.has(id) ? target.id : id;
+    const dedupe = (arr) => arr.filter((v, i) => arr.indexOf(v) === i);
+    if (!target.factions) target.factions = [];
+    const homeCoalition = simState.coalitions.find((c) => !isNewParty && (c.members || []).includes(target.id)) || simState.coalitions.find((c) => (c.members || []).some((m) => srcIds.has(m)));
+    sources.forEach((src) => {
+      const factionRemap = /* @__PURE__ */ Object.create(null);
+      (src.factions || []).forEach((f) => {
+        let fid = f.id;
+        if (target.factions.some((x) => x.id === fid)) {
+          fid = freeId(target.factions, f.id, target.id);
+          factionRemap[f.id] = fid;
+        }
+        target.factions.push({ ...f, id: fid });
+      });
+      let asFactionId = null;
+      if (keepAsFaction) {
+        asFactionId = freeId(target.factions, `f${stamp}_${src.id}`, target.id);
+        const fac = {
+          id: asFactionId,
+          name: src.name,
+          color: src.color,
+          ideologyId: src.ideologyId,
+          seatsHouse: 0,
+          seatsSenate: 0,
+          seatsThird: 0,
+          leaderName: src.leaderName || "",
+          leaderPhoto: src.leaderPhoto || "",
+          logoPhoto: src.logoPhoto || "",
+          usePartyColor: false
+        };
+        chambers.forEach((ch) => {
+          const k = seatKeyFor(ch);
+          const inFactions = (src.factions || []).reduce((a, f) => a + (f[k] || 0), 0);
+          fac[k] = Math.max(0, (src[k] || 0) - inFactions);
+        });
+        target.factions.push(fac);
+      }
+      const remapFaction = (fid) => fid == null ? asFactionId : factionRemap[fid] || fid;
+      chambers.forEach((ch) => {
+        const lm = simState.listMembers[ch] || (simState.listMembers[ch] = {});
+        const moved = (lm[src.id] || []).map((m) => ({ ...m, factionId: remapFaction(m.factionId) }));
+        lm[target.id] = [...lm[target.id] || [], ...moved];
+        delete lm[src.id];
+        Object.values(simState.districtMembers[ch] || {}).forEach((m) => {
+          if (m && String(m.partyId) === String(src.id)) {
+            m.partyId = target.id;
+            m.factionId = remapFaction(m.factionId);
+          }
+        });
+      });
+    });
+    chambers.forEach((ch) => {
+      const k = seatKeyFor(ch), ik = inKeyFor(ch);
+      target[k] = (target[k] || 0) + sources.reduce((a, p) => a + (p[k] || 0), 0);
+      target[ik] = !!target[ik] || sources.some((p) => p[ik]);
+    });
+    target.isRuling = !!target.isRuling || sources.some((p) => p.isRuling);
+    simState.coalitions.forEach((c) => {
+      let members = dedupe((c.members || []).map(mapId));
+      if (c !== homeCoalition) members = members.filter((m) => m !== target.id);
+      c.members = members;
+      if (c.leadPartyId != null) {
+        c.leadPartyId = mapId(c.leadPartyId);
+        if (!members.includes(c.leadPartyId)) c.leadPartyId = null;
+      }
+      c.externalSupporters = dedupe((c.externalSupporters || []).map(mapId)).filter((x) => !members.includes(x));
+    });
+    chambers.forEach((ch) => {
+      const st = simState.elecStore[ch] || {};
+      let prob = st[target.id]?.prob || 0, err = st[target.id]?.err || 0, had = !!st[target.id];
+      sources.forEach((p) => {
+        if (st[p.id]) {
+          prob += st[p.id].prob || 0;
+          err = Math.max(err, st[p.id].err || 0);
+          had = true;
+          delete st[p.id];
+        }
+      });
+      if (had) st[target.id] = { ...st[target.id] || {}, prob, err };
+      Object.values(simState.regionVoteStore[ch] || {}).forEach((byParty) => {
+        let p2 = byParty[target.id]?.prob || 0, had2 = !!byParty[target.id];
+        sources.forEach((p) => {
+          if (byParty[p.id]) {
+            p2 += byParty[p.id].prob || 0;
+            had2 = true;
+            delete byParty[p.id];
+          }
+        });
+        if (had2) byParty[target.id] = { ...byParty[target.id] || {}, prob: p2 };
+      });
+    });
+    Object.values(simState.districtSvgTendency).forEach((byCh) => Object.values(byCh || {}).forEach((byParty) => {
+      let v = byParty[target.id] || 0, had = target.id in byParty;
+      sources.forEach((p) => {
+        if (p.id in byParty) {
+          v += Number(byParty[p.id]) || 0;
+          had = true;
+          delete byParty[p.id];
+        }
+      });
+      if (had) byParty[target.id] = Math.min(100, v);
+    }));
+    const mergedTendency = { ...simState.tendencyData[target.id] || {} };
+    let hadTendency = !!simState.tendencyData[target.id];
+    sources.forEach((p) => {
+      Object.entries(simState.tendencyData[p.id] || {}).forEach(([key, v]) => {
+        mergedTendency[key] = Math.min(100, (mergedTendency[key] || 0) + (Number(v) || 0));
+        hadTendency = true;
+      });
+      delete simState.tendencyData[p.id];
+    });
+    if (hadTendency) simState.tendencyData[target.id] = mergedTendency;
+    for (const o of offices(simState)) {
+      if (o.partyId != null && srcIds.has(o.partyId)) o.partyId = target.id;
+      const link = o.linkedSeat;
+      if (link?.type === "list" && sourceKeys.has(String(link.partyId))) o.linkedSeat = { ...link, partyId: target.id };
+    }
+    sources.forEach((p) => {
+      if (simState.presElectionCandidateOverrides[p.id] && !simState.presElectionCandidateOverrides[target.id]) simState.presElectionCandidateOverrides[target.id] = simState.presElectionCandidateOverrides[p.id];
+      delete simState.presElectionCandidateOverrides[p.id];
+    });
+    simState.candidateUnions.forEach((u) => {
+      if (!u.partyIds.some((id) => srcIds.has(id))) return;
+      u.partyIds = u.partyIds.filter((id) => !srcIds.has(id) && id !== target.id);
+      u.partyIds.push(target.id);
+    });
+    const firstIdx = simState.parties.findIndex((p) => srcIds.has(p.id));
+    for (let i = simState.parties.length - 1; i >= 0; i--) if (srcIds.has(simState.parties[i].id)) simState.parties.splice(i, 1);
+    if (isNewParty) simState.parties.splice(firstIdx < 0 ? simState.parties.length : Math.min(firstIdx, simState.parties.length), 0, target);
+  }
+  function moveFactionsToParty(simState, src, factions, target) {
+    if (!target.factions) target.factions = [];
+    const ids = new Set(factions.map((f) => f.id));
+    const remap = /* @__PURE__ */ Object.create(null);
+    factions.forEach((f) => {
+      let fid = f.id;
+      if (target.factions.some((x) => x.id === fid)) {
+        fid = freeId(target.factions, f.id, target.id);
+      }
+      remap[f.id] = fid;
+      target.factions.push({ ...f, id: fid, ideologyId: f.ideologyId || src.ideologyId });
+    });
+    chambers.forEach((ch) => {
+      const k = seatKeyFor(ch), ik = inKeyFor(ch);
+      const moved = factions.reduce((a, f) => a + (f[k] || 0), 0);
+      src[k] = Math.max(0, (src[k] || 0) - moved);
+      target[k] = (target[k] || 0) + moved;
+      if (moved > 0) target[ik] = true;
+      const lm = simState.listMembers[ch] || (simState.listMembers[ch] = {});
+      const stay = [], go = [];
+      (lm[src.id] || []).forEach((m) => (m.factionId != null && ids.has(m.factionId) ? go : stay).push(m));
+      if (lm[src.id]) lm[src.id] = stay;
+      if (go.length) lm[target.id] = [...lm[target.id] || [], ...go.map((m) => ({ ...m, factionId: remap[m.factionId] }))];
+      Object.values(simState.districtMembers[ch] || {}).forEach((m) => {
+        if (m && String(m.partyId) === String(src.id) && m.factionId != null && ids.has(m.factionId)) {
+          m.partyId = target.id;
+          m.factionId = remap[m.factionId];
+        }
+      });
+    });
+    for (const post of offices(simState)) {
+      const link = post.linkedSeat;
+      if (link?.type !== "list" || String(link.partyId) !== String(src.id)) continue;
+      const moved = simState.listMembers[link.chamber]?.[target.id]?.some((m) => String(m.id) === String(link.memberId));
+      if (moved) post.linkedSeat = { ...link, partyId: target.id };
+    }
+    src.factions = (src.factions || []).filter((f) => !ids.has(f.id));
+  }
+  function duplicateParty(src, id, suffix) {
+    const clone = structuredClone(src);
+    clone.id = id;
+    clone.name = src.name + " " + suffix;
+    clone.seatsHouse = clone.seatsSenate = clone.seatsThird = 0;
+    clone.isRuling = false;
+    clone.factions?.forEach((f, i) => {
+      f.id = "f" + id + "_" + i;
+      f.seatsHouse = f.seatsSenate = f.seatsThird = 0;
+    });
+    return clone;
+  }
+  function dropPartyFromGovernment(p, coalitions) {
+    const keep = (x) => String(x) !== String(p.id) && !String(x).startsWith(p.id + "__");
+    p.isRuling = false;
+    for (const c of coalitions) {
+      c.members = (c.members || []).filter(keep);
+      if (c.externalSupporters) c.externalSupporters = c.externalSupporters.filter(keep);
+      if (c.leadPartyId != null && !keep(c.leadPartyId)) c.leadPartyId = null;
+    }
+  }
+  function changeStatus(p, coalitions, status2, label) {
+    if (p.status === "dissolved") {
+      p.name = p._nameBeforeDissolution ?? p.name;
+      p.abbr = p._abbrBeforeDissolution ?? p.abbr;
+      delete p._nameBeforeDissolution;
+      delete p._abbrBeforeDissolution;
+      delete p._collapsed;
+    }
+    if (status2 === "dissolved") {
+      p._nameBeforeDissolution = p.name;
+      p._abbrBeforeDissolution = p.abbr;
+      p.name = p.abbr = label;
+      for (const group of [p, ...p.factions ?? []])
+        group.seatsHouse = group.seatsSenate = group.seatsThird = 0;
+      delete p._collapsed;
+      dropPartyFromGovernment(p, coalitions);
+    }
+    p.status = status2;
+  }
+  const parties = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    changeStatus,
+    dropPartyFromGovernment,
+    duplicateParty,
+    mergePartiesInto,
+    moveFactionsToParty
+  }, Symbol.toStringTag, { value: "Module" }));
   function createStream(state, decide2, apply2, beforeCommit = () => {
   }) {
     let revision = 0;
@@ -286,6 +766,16 @@ var HemiElection = (function(exports) {
     return bill;
   }
   function decide(s, c) {
+    if (c.type === "member.change" || c.type === "member.transfer" || c.type === "member.vacate") return decideRoster(s, c);
+    if (c.type === "party.status") {
+      if (!s.parties.some((p) => p.id === c.id)) throw Error("unknown-party");
+      if (!["active", "banned", "dissolved"].includes(c.status)) throw Error("invalid-status");
+      return { type: "party.statusChanged", id: c.id, status: c.status, label: c.label };
+    }
+    if (c.type === "party.remove") {
+      if (!s.parties.some((p) => p.id === c.id)) throw Error("unknown-party");
+      return { type: "party.removed", id: c.id };
+    }
     if (c.type === "party.add") {
       unique(s.parties, c.party.id);
       if (!c.party.name?.trim()) throw Error("invalid-party");
@@ -387,20 +877,32 @@ var HemiElection = (function(exports) {
   }
   function apply(s, e) {
     switch (e.type) {
+      case "member.changed":
+      case "member.transferred":
+      case "member.vacated":
+        return applyRoster(s, e);
+      case "party.statusChanged": {
+        const p = s.parties.find((p2) => p2.id === e.id);
+        if (!p) throw Error("resync-required");
+        changeStatus(p, s.coalitions, e.status, e.label);
+        break;
+      }
+      case "party.removed":
+        return removeParty(s, e.id);
       case "party.added":
         s.parties.push(e.party);
         break;
       case "party.changed": {
-        const party = s.parties.find((p) => p.id === e.id);
-        if (!party || !partyFields.includes(e.field)) throw Error("resync-required");
-        Object.assign(party, { [e.field]: e.value });
+        const party2 = s.parties.find((p) => p.id === e.id);
+        if (!party2 || !partyFields.includes(e.field)) throw Error("resync-required");
+        Object.assign(party2, { [e.field]: e.value });
         break;
       }
       case "party.moved": {
         const { index, target } = e;
-        const party = s.parties[index];
+        const party2 = s.parties[index];
         s.parties[index] = s.parties[target];
-        s.parties[target] = party;
+        s.parties[target] = party2;
         s.manualSort = true;
         break;
       }
@@ -440,6 +942,8 @@ var HemiElection = (function(exports) {
   }
   function createGame(beforeCommit) {
     const simState = {
+      ...emptyRoster(),
+      coalitions: [],
       parties: [],
       bills: [],
       manualSort: false,
@@ -461,7 +965,9 @@ var HemiElection = (function(exports) {
   exports.createGame = createGame;
   exports.largestRemainderAlloc = largestRemainderAlloc;
   exports.legislation = legislation;
+  exports.partyRules = parties;
   exports.restoreBills = restoreBills;
+  exports.roster = roster;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
   return exports;
 })({});

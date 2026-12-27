@@ -22,7 +22,7 @@ function rerenderIndependentOwner(ind) {
 function updateIndependent(id, key, val) {
     const ind = simState.independents.find(x=>x.id===id);
     if(!ind) return;
-    ind[key] = val;
+    gameSession.send({type:'member.change',ref:{type:'independent',memberId:id},field:key,value:val});
     if(key === 'name' || key === 'status' || key === 'ideologyId') rerenderIndependentOwner(ind); // 이념을 바꾸면 서브 이념 칸 목록도 다시
     simulate();
 }
@@ -32,14 +32,14 @@ function uploadIndependentPhoto(input, id) {
     const reader = new FileReader();
     reader.onload = e => {
         const ind = simState.independents.find(x=>x.id===id);
-        if(ind){ ind.photo = e.target.result; rerenderIndependentOwner(ind); renderCabinetDisplay(); }
+        if(ind){ gameSession.send({type:'member.change',ref:{type:'independent',memberId:id},field:'photo',value:e.target.result}); rerenderIndependentOwner(ind); renderCabinetDisplay(); }
     };
     reader.readAsDataURL(file);
 }
 
 function removeIndependentPhoto(id) {
     const ind = simState.independents.find(x=>x.id===id);
-    if(ind){ ind.photo=''; rerenderIndependentOwner(ind); renderCabinetDisplay(); }
+    if(ind){ gameSession.send({type:'member.change',ref:{type:'independent',memberId:id},field:'photo',value:''}); rerenderIndependentOwner(ind); renderCabinetDisplay(); }
 }
 
 // ===== 의원/비례 탭 공용: 검색창 + 필터(팝업) UI, 무소속 카드 =====
@@ -283,7 +283,7 @@ function renderMembersList() {
         div.className = 'card-item';
 
         if(party?.ideologyId === IND_IDEOLOGY_ID) {
-            const ind = ensureDistrictIndependent(ch, key);
+            const ind = member.vacant ? { ...member, id:'vacant', districtKey:key } : ensureDistrictIndependent(ch, key);
             div.style.cssText = `display:flex;gap:10px;align-items:stretch;border-left-color:${member.vacant?'#663333':'#999'};margin-bottom:8px;`;
             const vacantHtml = `
                         <div style="display:flex;gap:6px;margin-top:2px;">
@@ -312,9 +312,9 @@ function renderMembersList() {
                             <input type="text" value="${member.name||''}" placeholder="${escapeHtmlText(i18n('sim.indep.8'))}" ${member.vacant?'disabled':''}
                                 style="width:100%;box-sizing:border-box;background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:5px 8px;"
                                 onchange="updateDistrictMember('${ch}','${key}','name',this.value)">
-                            <select ${member.vacant?'disabled':''} onchange="updateDistrictMemberParty('${ch}','${key}',parseInt(this.value))"
+                            <select ${member.vacant?'disabled':''} onchange="updateDistrictMemberParty('${ch}','${key}',this.value)"
                                 style="width:100%;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;">
-                                ${livingParties([member.partyId]).filter(p=>p[inKeyFor(ch)]).map(p=>`<option value="${p.id}" ${member.partyId===p.id?'selected':''}>${p.name}</option>`).join('')}
+                                ${livingParties([member.partyId]).filter(p=>p[inKeyFor(ch)]).map(p=>`<option value="${p.id}" ${String(member.partyId)===String(p.id)?'selected':''}>${p.name}</option>`).join('')}
                             </select>
                             ${(party?.factions||[]).length>0?`
                             <select ${member.vacant?'disabled':''} onchange="updateDistrictMember('${ch}','${key}','factionId',this.value||null)"
@@ -341,7 +341,7 @@ function renderMembersList() {
 function updateDistrictMember(ch, key, field, value) {
     const m = simState.districtMembers[ch][key];
     if(!m) return;
-    m[field] = value;
+    gameSession.send({type:'member.change',ref:{type:'district',chamber:ch,key},field,value});
     if(field !== 'name') simulate();
     // 이름은 입력칸에 이미 보이므로 목록 전체를 다시 그리지 않는다 (의원이 많으면 글자 하나 고칠 때마다 멈칫했음)
     if(field === 'name') renderCabinetDisplay();
@@ -351,13 +351,8 @@ function updateDistrictMember(ch, key, field, value) {
 function updateDistrictMemberParty(ch, key, newPartyId) {
     const m = simState.districtMembers[ch][key];
     if(!m || m.partyId === newPartyId) return;
-    const seatKey = seatKeyFor(ch);
-    const oldParty = simState.parties.find(p=>p.id===m.partyId);
-    const newParty = simState.parties.find(p=>p.id===newPartyId);
-    if(oldParty) oldParty[seatKey] = Math.max(0, (oldParty[seatKey]||0) - 1);
-    if(newParty) newParty[seatKey] = (newParty[seatKey]||0) + 1;
-    m.partyId = newPartyId;
-    m.factionId = null; // 이적 시 파벌 소속은 초기화
+    if(m.vacant || String(m.partyId) === String(newPartyId)) return;
+    gameSession.send({type:'member.transfer',ref:{type:'district',chamber:ch,key},to:newPartyId});
     simulate(); refreshUI();
 }
 
@@ -366,13 +361,13 @@ function uploadDistrictMemberPhoto(input, ch, key) {
     const reader = new FileReader();
     reader.onload = e => {
         const m = simState.districtMembers[ch]?.[key];
-        if(m) { m.photo = e.target.result; renderMembersList(); renderCabinetDisplay(); }
+        if(m) { gameSession.send({type:'member.change',ref:{type:'district',chamber:ch,key},field:'photo',value:e.target.result}); renderMembersList(); renderCabinetDisplay(); }
     };
     reader.readAsDataURL(file);
 }
 function removeDistrictMemberPhoto(ch, key) {
     const m = simState.districtMembers[ch]?.[key];
-    if(m) { m.photo = ''; renderMembersList(); renderCabinetDisplay(); }
+    if(m) { gameSession.send({type:'member.change',ref:{type:'district',chamber:ch,key},field:'photo',value:''}); renderMembersList(); renderCabinetDisplay(); }
 }
 
 // 궐석 처리: 의원이 사퇴/사망 등으로 빠짐 — 소속 정당 의석에서 -1 (보궐선거 전까지 공석)
@@ -380,10 +375,8 @@ function vacateSeat(ch, key) {
     const m = simState.districtMembers[ch][key];
     if(!m || m.vacant) return;
     showCustomConfirm(i18n('sim.member.8'), () => {
-        const seatKey = seatKeyFor(ch);
-        const party = simState.parties.find(p=>p.id===m.partyId);
-        if(party) party[seatKey] = Math.max(0, (party[seatKey]||0) - 1);
-        m.vacant = true;
+        if(simState.districtMembers[ch]?.[key] !== m || m.vacant) return;
+        gameSession.send({type:'member.vacate',ref:{type:'district',chamber:ch,key}});
         simulate(); refreshUI();
     });
 }

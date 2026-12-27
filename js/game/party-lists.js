@@ -14,44 +14,18 @@ function updateListMember(ch, partyId, memberId, field, value) {
     const arr = simState.listMembers[ch]?.[partyId];
     const m = arr?.find(x=>String(x.id)===String(memberId));
     if(!m) return;
-    m[field] = value;
+    gameSession.send({type:'member.change',ref:{type:'list',chamber:ch,partyId,memberId},field,value});
     if(field === 'name') renderCabinetDisplay(); // 목록은 다시 그리지 않음 (updateDistrictMember와 같은 이유)
     else simulate();
 }
 
-// 비례 의원 당적 변경 — 기존 정당 의석 -1, 새 정당 의석 +1 (이름은 새 소속의 빈 슬롯으로 이어받음)
+// 의원 ID를 유지하고 내각의 연결 정보도 같은 사건에서 옮긴다.
 function updateListMemberParty(ch, oldPartyId, memberId, newPartyId) {
-    const arr = simState.listMembers[ch]?.[oldPartyId];
-    const idx = arr?.findIndex(x=>String(x.id)===String(memberId));
-    if(idx === undefined || idx === -1) return;
-    const movedName = arr[idx].name;
-    const movedPhoto = arr[idx].photo;
-    const oldParty = simState.parties.find(p=>String(p.id)===String(oldPartyId));
-    const newParty = simState.parties.find(p=>String(p.id)===String(newPartyId));
-    if(!newParty || String(newParty.id)===String(oldPartyId)) return;
-    // 이 의원이 맡은 내각 자리 — 옮긴 뒤 새 자리로 다시 잇는다 (정당이 바뀌면 연결 정보가 달라져 끊어졌다)
-    const heldPosts = cabinetPostList().map(x => x.post).filter(o => sameSeatLink(o.linkedSeat, { type:'list', chamber: ch, partyId: oldPartyId, memberId }));
-    heldPosts.forEach(o => { o.linkedSeat = null; });
-    arr.splice(idx, 1);
-    const seatKey = seatKeyFor(ch);
-    if(oldParty) oldParty[seatKey] = Math.max(0, (oldParty[seatKey]||0) - 1);
-    newParty[seatKey] = (newParty[seatKey]||0) + 1;
-    simulate();
-    refreshUI();
-    if(movedName || movedPhoto || heldPosts.length) {
-        let newLink = null;
-        if(newParty.ideologyId === IND_IDEOLOGY_ID) {
-            const freeInd = simState.independents.find(x=>x.chamber===ch && !x.districtKey && !x.name && !x.photo);
-            if(freeInd) { if(movedName) freeInd.name = movedName; if(movedPhoto) freeInd.photo = movedPhoto; newLink = { type:'independent', memberId: freeInd.id }; }
-        } else {
-            const newArr = simState.listMembers[ch]?.[newParty.id] || [];
-            const target = [...newArr].reverse().find(x => !x.name && !x.photo);
-            if(target) { if(movedName) target.name = movedName; if(movedPhoto) target.photo = movedPhoto; newLink = { type:'list', chamber: ch, partyId: newParty.id, memberId: target.id }; }
-        }
-        if(newLink) heldPosts.forEach(o => { o.linkedSeat = { ...newLink }; });
-        renderListMemberList();
-        if(heldPosts.length) rerenderCabinetEditors();
-    }
+    if(String(oldPartyId) === String(newPartyId)) return;
+    const ref = {type:'list',chamber:ch,partyId:oldPartyId,memberId};
+    gameSession.send({type:'member.transfer',ref,to:newPartyId});
+    simulate(); refreshUI();
+    renderListMemberList(); rerenderCabinetEditors();
 }
 
 function uploadListMemberPhoto(input, ch, partyId, memberId) {
@@ -60,14 +34,14 @@ function uploadListMemberPhoto(input, ch, partyId, memberId) {
     reader.onload = e => {
         const arr = simState.listMembers[ch]?.[partyId];
         const m = arr?.find(x=>String(x.id)===String(memberId));
-        if(m) { m.photo = e.target.result; renderListMemberList(); renderCabinetDisplay(); }
+        if(m) { gameSession.send({type:'member.change',ref:{type:'list',chamber:ch,partyId,memberId},field:'photo',value:e.target.result}); renderListMemberList(); renderCabinetDisplay(); }
     };
     reader.readAsDataURL(file);
 }
 function removeListMemberPhoto(ch, partyId, memberId) {
     const arr = simState.listMembers[ch]?.[partyId];
     const m = arr?.find(x=>String(x.id)===String(memberId));
-    if(m) { m.photo = ''; renderListMemberList(); renderCabinetDisplay(); }
+    if(m) { gameSession.send({type:'member.change',ref:{type:'list',chamber:ch,partyId,memberId},field:'photo',value:''}); renderListMemberList(); renderCabinetDisplay(); }
 }
 
 // 의원 목록은 수백 장이 될 수 있어서, 탭이 안 보일 때(refreshUI 등)는 건너뛰고 탭을 열 때 그린다
@@ -126,7 +100,7 @@ function renderListMemberList() {
     }
 
     // 비례 의원이 수백 명이어도 버벅이지 않게 앞쪽 카드만 그리고, 목록 끝에 가까워지면 이어서 그린다 (renderMemberCardsPaged)
-    const chamberPartyOptions = simState.parties.filter(p=>p[inKeyFor(ch)]);
+    const chamberPartyOptions = livingParties().filter(p=>p[inKeyFor(ch)]);
     const buildCard = e => {
         const party = simState.parties.find(p=>p.id===e.partyId);
         const div = document.createElement('div');
@@ -156,7 +130,7 @@ function renderListMemberList() {
                             <input type="text" value="${m.name||''}" placeholder="${escapeHtmlText(i18n('sim.indep.8'))}"
                                 style="width:100%;box-sizing:border-box;background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:5px 8px;"
                                 onchange="updateListMember('${ch}','${e.partyId}','${m.id}','name',this.value)">
-                            <select onchange="updateListMemberParty('${ch}','${e.partyId}','${m.id}',parseInt(this.value))"
+                            <select onchange="updateListMemberParty('${ch}','${e.partyId}','${m.id}',this.value)"
                                 style="width:100%;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;">
                                 ${chamberPartyOptions.map(p=>`<option value="${p.id}" ${String(e.partyId)===String(p.id)?'selected':''}>${p.name}</option>`).join('')}
                             </select>

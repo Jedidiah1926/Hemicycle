@@ -61,13 +61,7 @@ function livingParties(keepIds) {
 function partyOriginalName(p) { return (p.status === 'dissolved' && p._nameBeforeDissolution) || p.name; }
 // 해산된 정당은 연정 · 각외협력 · 집권에서 빠진다 (파벌 단위로 들어가 있던 것도)
 function dropPartyFromGovernment(p) {
-    const mine = x => String(x) === String(p.id) || String(x).startsWith(p.id + '__');
-    p.isRuling = false;
-    simState.coalitions.forEach(c => {
-        c.members = (c.members || []).filter(x => !mine(x));
-        if(Array.isArray(c.externalSupporters)) c.externalSupporters = c.externalSupporters.filter(x => !mine(x));
-        if(c.leadPartyId != null && mine(c.leadPartyId)) c.leadPartyId = null;
-    });
+    HemiElection.partyRules.dropPartyFromGovernment(p,simState.coalitions);
 }
 
 // 정당 상태 전환 — 해산되면 이름·약칭을 저장해두고 "*해산됨*"으로 고정, 의석을 모두 비움.
@@ -78,29 +72,12 @@ function updatePartyStatus(i, newStatus) {
     const oldStatus = p.status || 'active';
     if(oldStatus === newStatus) return;
 
-    if(oldStatus === 'dissolved') {
-        p.name = p._nameBeforeDissolution ?? p.name;
-        p.abbr = p._abbrBeforeDissolution ?? p.abbr;
-        delete p._nameBeforeDissolution;
-        delete p._abbrBeforeDissolution;
-        delete p._collapsed;
-    }
-    if(newStatus === 'dissolved') {
-        p._nameBeforeDissolution = p.name;
-        p._abbrBeforeDissolution = p.abbr;
-        p.name = i18n('sim.extraParl.2');
-        p.abbr = i18n('sim.extraParl.2');
-        p.seatsHouse = 0; p.seatsSenate = 0; p.seatsThird = 0;
-        (p.factions||[]).forEach(f => { f.seatsHouse = 0; f.seatsSenate = 0; f.seatsThird = 0; });
-        delete p._collapsed;
-        dropPartyFromGovernment(p);
-    }
-    p.status = newStatus;
+    gameSession.send({type:'party.status',id:p.id,status:newStatus,label:i18n('sim.extraParl.2')});
     simulate(); refreshUI(); elecUpdateAllBars();
 }
 function togglePartyParticipation(i,f,v) { simState.parties[i][f]=v; simulate(); refreshUI(); }
-function updatePartyColorText(e,i) { if(isValidHex(e.value)){ simState.parties[i].color=e.value.toUpperCase(); e.nextElementSibling.value=simState.parties[i].color; simulate(); refreshUI(); }}
-function updatePartyColorPicker(e,i) { simState.parties[i].color=e.value.toUpperCase(); e.previousElementSibling.value=simState.parties[i].color; simulate(); }
+function updatePartyColorText(e,i) { if(isValidHex(e.value)){ gameSession.send({type:'party.change',id:simState.parties[i].id,field:'color',value:e.value.toUpperCase()}); e.nextElementSibling.value=simState.parties[i].color; simulate(); refreshUI(); }}
+function updatePartyColorPicker(e,i) { gameSession.send({type:'party.change',id:simState.parties[i].id,field:'color',value:e.value.toUpperCase()}); e.previousElementSibling.value=simState.parties[i].color; simulate(); }
 
 function addCoalition() { simState.coalitions.push({id:'c'+Date.now(), name:i18n('sim.extraParl.3'), color:"#ffffff", members:[], isRuling:false, leadPartyId: null, externalSupporters: [], externalSupportLabel: i18n('sim.auto.23') }); refreshUI(); }
 function removeCoalition(id) { simState.coalitions=simState.coalitions.filter(c=>c.id!==id); simulate(); refreshUI(); }

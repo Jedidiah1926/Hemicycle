@@ -1,3 +1,5 @@
+import {changeStatus,type Party} from './parties'
+import {removeParty,decideRoster,applyRoster,emptyRoster,type Roster,type RosterCommand,type RosterEvent} from './roster'
 import {createStream} from './commands'
 import {committee, requiredSeats, resolve, type Bill, type Chamber, type Count} from './legislation'
 
@@ -5,17 +7,18 @@ type Id = number | string
 const partyFields = ['name','abbr','description','founded','ideologyId','color',
   'seatsHouse','seatsSenate','seatsThird'] as const
 type PartyField = typeof partyFields[number]
-type Party = {id:Id,name:string} & Partial<Record<PartyField, string | number>>
 type PartyChange = {id:Id,field:PartyField,value:string | number}
 type Proposal = Bill & {id:Id,title:string,voteHistory?:unknown[],voteDateAuto?:boolean,
   committeeVote?:Count & {stances:Record<string,string>, seats:string[]}, committeeSeatVotes?:unknown}
 const emptyVotes = () => ({house:{}, senate:{}, third:{}})
-type Model = {
-  parties:Party[], bills:Proposal[], manualSort:boolean,
+type Model = Omit<Roster,'parties'> & {
+  coalitions:Parameters<typeof changeStatus>[1], parties:Party[], bills:Proposal[], manualSort:boolean,
   voteState:ReturnType<typeof emptyVotes>, cabinetCouncilVote:Record<string,string>,
   activeBillId:Id|null, activeCouncilBillId:Id|null
 }
-type Command =
+type Command = RosterCommand
+  | {type:'party.status',id:Id,status:'active'|'banned'|'dissolved',label:string}
+  | {type:'party.remove',id:Id}
   | {type:'party.add', party:Party}
   | ({type:'party.change'} & PartyChange)
   | {type:'party.move', index:number, delta:number}
@@ -29,7 +32,9 @@ type Command =
   | {type:'bill.decide', id:Id, decision:'signed'|'vetoed'}
   | {type:'vote.finish', id:Id, chamber:Chamber, active:Chamber[],
       counts:Omit<Count,'required'>, date:string, at:string}
-type Event =
+type Event = RosterEvent
+  | {type:'party.statusChanged',id:Id,status:string,label:string}
+  | {type:'party.removed',id:Id}
   | {type:'party.added', party:Party}
   | ({type:'party.changed'} & PartyChange)
   | {type:'party.moved', index:number, target:number}
@@ -49,6 +54,16 @@ function find(s:Model,id:Id) {
   return bill
 }
 function decide(s:Model,c:Command):Event {
+  if (c.type==='member.change'||c.type==='member.transfer'||c.type==='member.vacate') return decideRoster(s,c)
+  if (c.type==='party.status') {
+    if (!s.parties.some(p=>p.id===c.id)) throw Error('unknown-party')
+    if (!['active','banned','dissolved'].includes(c.status)) throw Error('invalid-status')
+    return {type:'party.statusChanged',id:c.id,status:c.status,label:c.label}
+  }
+  if (c.type==='party.remove') {
+    if (!s.parties.some(p=>p.id===c.id)) throw Error('unknown-party')
+    return {type:'party.removed',id:c.id}
+  }
   if (c.type==='party.add') {
     unique(s.parties,c.party.id)
     if (!c.party.name?.trim()) throw Error('invalid-party')
@@ -120,6 +135,14 @@ function decide(s:Model,c:Command):Event {
 
 function apply(s:Model,e:Event) {
   switch (e.type) {
+    case 'member.changed': case 'member.transferred': case 'member.vacated': return applyRoster(s,e)
+    case 'party.statusChanged': {
+      const p=s.parties.find(p=>p.id===e.id)
+      if (!p) throw Error('resync-required')
+      changeStatus(p,s.coalitions,e.status,e.label)
+      break
+    }
+    case 'party.removed': return removeParty(s,e.id)
     case 'party.added': s.parties.push(e.party); break
     case 'party.changed': {
       const party=s.parties.find(p=>p.id===e.id)
@@ -166,7 +189,7 @@ function apply(s:Model,e:Event) {
 }
 
 export function createGame(beforeCommit?:()=>void) {
-  const simState:Model={parties:[],bills:[],manualSort:false,voteState:emptyVotes(),
+  const simState:Model={...emptyRoster(),coalitions:[],parties:[],bills:[],manualSort:false,voteState:emptyVotes(),
     activeBillId:null,activeCouncilBillId:null,cabinetCouncilVote:{}}
   const viewState=Object.create(null)
   const localState=Object.create(null)

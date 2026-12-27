@@ -22,48 +22,18 @@ function getIndependentParty() {
 // 무소속 정당의 의석 수 변화에 맞춰 independents 배열 자동 동기화
 // (지역구로 당선된 무소속은 districtKey로 연결되어 있으며, 총 의석 감소로 정리할 때 비례(미연결) 인원부터 제거)
 function syncIndependents() {
-    const indParty = getIndependentParty();
-    const valid = chamberList();
-    if(!indParty) { simState.independents = []; return; }
-    valid.forEach(ch => {
-        const seatKey = seatKeyFor(ch);
-        const total = indParty[seatKey] || 0;
-        let list = simState.independents.filter(x=>x.chamber===ch).sort((a,b)=>a.seatIndex-b.seatIndex);
-        if(list.length < total) {
-            for(let i=list.length+1; i<=total; i++) {
-                simState.independents.push({ id:'ind_'+ch+'_'+Date.now()+'_'+i, chamber:ch, seatIndex:i, name:'', photo:'', ideologyId:null, districtKey:null });
-            }
-        } else if(list.length > total) {
-            const excess = list.length - total;
-            const unlinkedFirst = [...list].sort((a,b) => (a.districtKey?1:0) - (b.districtKey?1:0));
-            const removeIds = unlinkedFirst.slice(0, excess).map(x=>x.id);
-            simState.independents = simState.independents.filter(x=>!removeIds.includes(x.id));
-        }
-        // 의석 번호 재정렬
-        simState.independents.filter(x=>x.chamber===ch).sort((a,b)=>a.seatIndex-b.seatIndex).forEach((x,i)=>{ x.seatIndex = i+1; });
-    });
-    // 현재 존재하지 않는 의원실(단원제 전환 등)의 잔여 데이터 제거
-    simState.independents = simState.independents.filter(x => valid.includes(x.chamber));
+    getIndependentParty();
+    HemiElection.roster.syncIndependents(simState,chamberList(),Date.now());
 }
 
 // 특정 의원실에서 특정 정당(비무소속)의 지역구 당선 인원 수
 function districtCountForParty(ch, partyId) {
-    const dm = simState.districtMembers[ch] || {};
-    return Object.values(dm).filter(m => String(m.partyId) === String(partyId)).length;
+    return HemiElection.roster.districtCount(simState,ch,partyId);
 }
 
 // 의원실 지역구 지도에서 특정 칸(key)에 연결된 무소속 개별 정보를 찾거나 새로 만들어 연결
 function ensureDistrictIndependent(ch, key) {
-    let ind = simState.independents.find(x => x.chamber===ch && x.districtKey===key);
-    if(ind) return ind;
-    // 아직 연결되지 않은(비례) 무소속 인원이 있으면 그 인원을 이 지역구에 연결
-    ind = simState.independents.find(x => x.chamber===ch && !x.districtKey);
-    if(ind) { ind.districtKey = key; return ind; }
-    // 여분이 없으면 새로 생성 (다음 syncIndependents 때 총원과 맞춰짐)
-    const maxIdx = simState.independents.filter(x=>x.chamber===ch).reduce((m,x)=>Math.max(m,x.seatIndex||0), 0);
-    ind = { id:'ind_'+ch+'_'+Date.now()+'_'+(maxIdx+1), chamber:ch, seatIndex:maxIdx+1, name:'', photo:'', ideologyId:null, districtKey:key };
-    simState.independents.push(ind);
-    return ind;
+    return HemiElection.roster.ensureIndependent(simState,ch,key,Date.now());
 }
 
 // 지역구 key에 연결된 무소속 개별 정보의 연결을 해제 (당적이 무소속이 아니게 될 때)
@@ -75,65 +45,14 @@ function unlinkDistrictIndependent(ch, key) {
 // districtMembers의 무소속 당선자와 independents[] 개별 정보 간 연결을 항상 최신 상태로 맞춤
 // (당적 변경/선거 반영/보궐선거 등 지역구 데이터가 바뀌는 모든 경로 이후 refreshUI에서 공통 호출)
 function syncDistrictIndependentLinks() {
-    const indParty = getIndependentParty();
-    if(!indParty) return;
-    chamberList().forEach(ch => {
-        const dm = simState.districtMembers[ch] || {};
-        const districtIndKeys = new Set(
-            Object.entries(dm).filter(([,m]) => String(m.partyId) === String(indParty.id)).map(([key]) => key)
-        );
-        // 더 이상 무소속이 아니게 된 지역구는 연결 해제 (이름은 개별 정보 쪽에 보존되어 있으므로 지역구 카드용으로 되돌려줌)
-        simState.independents.filter(x => x.chamber===ch && x.districtKey && !districtIndKeys.has(x.districtKey))
-            .forEach(x => {
-                const m = dm[x.districtKey];
-                if(m && !m.name && x.name) m.name = x.name;
-                x.districtKey = null;
-            });
-        // 무소속으로 지정된 지역구 중 아직 연결 안 된 것은 개별 정보를 연결/생성 (이름은 지역구 쪽 값을 이어받음)
-        // seatIndex는 지역구 표시 순서를 반영하는 큰 오프셋으로 맞춰, 비례(미연결) 무소속과 정렬 공간이 겹치지 않게 함
-        const order = simState.districtOrder[ch] || [];
-        districtIndKeys.forEach(key => {
-            let ind = simState.independents.find(x=>x.chamber===ch && x.districtKey===key);
-            if(!ind) {
-                ind = ensureDistrictIndependent(ch, key);
-                const m = dm[key];
-                if(m && m.name && !ind.name) ind.name = m.name;
-            }
-            const orderIdx = order.indexOf(key);
-            ind.seatIndex = 100000 + (orderIdx===-1 ? 0 : orderIdx);
-        });
-    });
+    HemiElection.roster.linkIndependents(simState,chamberList(),getIndependentParty().id,
+        simState.districtOrder,Date.now());
 }
 
 // 비무소속 정당의 비례(지역구 외) 의석 개별 명단 자동 동기화
 simState.listMembers = { house: {}, senate: {}, third: {} }; // listMembers[ch][partyId] = [{id,name,factionId,vacant}]
 function syncListMembers() {
-    const valid = chamberList();
-    valid.forEach(ch => {
-        if(!simState.listMembers[ch]) simState.listMembers[ch] = {};
-        const seatKey = seatKeyFor(ch);
-        simState.parties.forEach(p => {
-            if(p.ideologyId === IND_IDEOLOGY_ID) return; // 무소속은 independents[]로 관리
-            const total = p[seatKey] || 0;
-            const distCount = districtCountForParty(ch, p.id);
-            const listCount = Math.max(0, total - distCount);
-            let arr = simState.listMembers[ch][p.id] || [];
-            if(arr.length < listCount) {
-                arr = [...arr];
-                for(let i=arr.length; i<listCount; i++) {
-                    arr.push({ id:'lm_'+ch+'_'+p.id+'_'+Date.now()+'_'+i, name:'', factionId:null, vacant:false, photo:'' });
-                }
-            } else if(arr.length > listCount) {
-                arr = arr.slice(0, listCount);
-            }
-            simState.listMembers[ch][p.id] = arr;
-        });
-        // 삭제된 정당의 잔여 데이터 제거
-        Object.keys(simState.listMembers[ch]).forEach(pid => {
-            if(!simState.parties.find(p=>String(p.id)===String(pid))) delete simState.listMembers[ch][pid];
-        });
-    });
-    Object.keys(simState.listMembers).forEach(ch => { if(!valid.includes(ch)) simState.listMembers[ch] = {}; });
+    HemiElection.roster.syncLists(simState, chamberList(), Date.now());
 }
 
 // ── 의회 구성 헬퍼 (단원제/양원제/삼원제) ──────────
