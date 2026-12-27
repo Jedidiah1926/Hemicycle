@@ -20,35 +20,27 @@
     }
     const join = (t, pid) => { if (!t.members.some(m => same(m.pid, pid))) t.members.push({ pid: String(pid), neg: (pt(pid) || {}).leaderName || '', ask: 50, sat: 50 }); };
     // 만족도 — 의석 몫보다 많은 직책, 자기 의제 채택, 싫은 의제가 빠진 만큼
-    function satOf(t, m) {
-        const all = seats(t.members.map(x => x.pid)) || 1, fair = seats([m.pid]) / all, mine = t.posts.length ? sum(t.posts.filter(p => same(p.pid, m.pid)).map(p => (p.id === 'pm' ? 3 : 1))) / sum(t.posts.map(p => (p.id === 'pm' ? 3 : 1))) : fair;
-        let v = 50 + clamp((mine - fair) * 120, -35, 35) - (m.ask - 50) * .4;
-        t.items.forEach(i => { const w = i.status === 'agreed' ? 1 : i.status === 'dropped' ? -1 : 0, own = same(i.by, m.pid), pos = i.pos[m.pid] || (own ? 'yes' : 'maybe'); if (own || pos === 'yes') v += w * (own ? 12 : 5); if (pos === 'no') v -= w * 12; });
-        return clamp(v);
-    }
+    const rules = HemiElection.negotiations;
+    const seatCount = id => seats([id]);
+    const satOf = (t,m) => rules.satisfaction(t,m,seatCount);
     function round(t) {
-        t.round++; const said = [];
-        t.items.filter(i => i.status === 'open').forEach(i => {
-            let y = 0, n = 0; t.members.forEach(m => { const pos = same(i.by, m.pid) ? 'yes' : i.pos[m.pid] || 'maybe', w = Math.sqrt(seats([m.pid]) || 1); if (pos === 'yes') y += w; if (pos === 'no') n += w; });
-            const go = (y + .5) / (y + n + 1), roll = Math.random(); if (roll < go * .7) { i.status = 'agreed'; said.push(L('hAgree', { x: i.text })); } else if (n > y && roll > .85) { i.status = 'dropped'; said.push(L('hDrop', { x: i.text })); }
-        });
-        t.members.forEach(m => { m.ask = clamp(m.ask + (satOf(t, m) < 40 ? -4 : -2) + (Math.random() - .5) * 4, 10, 90); m.sat = r1(satOf(t, m)); });
-        const mad = t.members.filter(m => m.sat < 22 && !same(m.pid, t.lead)); if (mad.length && t.round > 2 && Math.random() < .35) { const m = mad[0]; t.members = t.members.filter(x => x !== m); t.posts.forEach(p => { if (same(p.pid, m.pid)) p.pid = ''; }); said.push(L('hLeave', { p: pn(m.pid) })); }
+        const said = rules.negotiate(t,seatCount).map(e=>e.kind==='hLeave'
+            ? L(e.kind,{p:pn(e.pid)}) : L(e.kind,{x:e.text}));
         t.hist.unshift({ n: t.round, key: P.nowKey(), text: said.join(' · ') || L('hNone') }); if (t.members.length < 2) close(t, 'broken');
     }
     const blockers = t => [t.members.length < 2 ? L('bTwo') : '', t.items.some(i => i.status === 'open') ? L('bOpen', { n: t.items.filter(i => i.status === 'open').length }) : '', ...t.members.filter(m => satOf(t, m) < 40).map(m => L('bSat', { p: pn(m.pid) }))].filter(Boolean);
     function close(t, how) { t.status = how; t.end = P.nowKey(); M.log('talk', L('l_' + how, { title: t.title }), t.members.map(m => pn(m.pid)).join(' · '), { tid: t.id, how }); }
 
     // 직책을 의석 비율대로 (총리는 이끄는 정당)
-    function share(t) { const w = Object.fromEntries(t.members.map(m => [m.pid, seats([m.pid]) || .1])), rest = t.posts.filter(p => p.id !== 'pm'), n = P.allot(w, rest.length); const q = []; Object.entries(n).forEach(([k, v]) => { for (let i = 0; i < v; i++) q.push([k, (i + .5) / v]); }); q.sort((a, b) => a[1] - b[1]); rest.forEach((p, i) => { p.pid = q[i] ? q[i][0] : ''; }); t.posts.filter(p => p.id === 'pm').forEach(p => { p.pid = t.lead; }); }
+    function share(t) { rules.distribute(t,seatCount); }
     function settle(t) {
         const ids = t.members.map(m => m.pid), lead = t.lead; let coal = null;
         if (t.type !== 'bills') {
-            coal = coalitions.find(c => c.members.some(x => own(x, lead)) && c.members.every(x => ids.some(i => own(x, i)))) || null;
-            if (!coal) { coal = { id: 'c' + Date.now(), name: t.title, color: (pt(lead) || {}).color || '#888888', members: [], isRuling: false, leadPartyId: null, externalSupporters: [], externalSupportLabel: L('t_confidence') }; coalitions.push(coal); }
-            coal.leadPartyId = pt(lead) ? pt(lead).id : null; if (!coal.externalSupporters) coal.externalSupporters = [];
-            ids.forEach(i => { const p = pt(i); if (!p) return; if (t.type === 'coalition' || same(i, lead)) { const was = [...new Set(coalitions.flatMap(c => c.members.filter(x => own(x, p.id))))]; coalitions.forEach(c => { c.members = c.members.filter(x => !own(x, p.id)); c.externalSupporters = arr(c.externalSupporters).filter(x => !same(x, p.id)); }); coal.members.push(...(was.length ? was : [p.id])); } else if (!coal.externalSupporters.some(x => same(x, p.id))) coal.externalSupporters.push(p.id); });
-            if (t.rule) setRuling('coalition', coal.id);
+            const action = {kind:'settle',ids,lead,confidence:t.type==='confidence',rule:t.rule,
+                id:'c'+Date.now(),name:t.title,label:L('t_confidence')};
+            action.id = HemiElection.coalitionRules.settlementTarget(simState,action);
+            changeCoalition(action);
+            coal = coalitions.find(c=>same(c.id,action.id));
             if (t.cabinet) t.posts.forEach(x => { const p = pt(x.pid); if (!p) return; if (x.id === 'pm') { if (!same(pm.partyId, p.id) || (x.name && pm.name !== x.name)) { pm.linkedSeat = null; pm.partyId = p.id; pm.name = x.name || (same(pm.partyId, p.id) && p.leaderName) || ''; } return; } let m = cabinetMembers.find(c => (c.position || '').trim() === x.title.trim()); if (!m) { m = { id: 'cm_' + newId('pv'), name: '', position: x.title, photo: '', partyId: null, linkedSeat: null }; cabinetMembers.push(m); } if (!same(m.partyId, p.id) || (x.name && m.name !== x.name)) { m.linkedSeat = null; m.photo = ''; m.partyId = p.id; m.name = x.name || ''; } });
         }
         const x = { id: newId('p'), title: t.title, type: t.type, lead, members: ids, start: P.nowKey(), end: null, status: 'live', coal: coal ? coal.id : '', trust: Object.fromEntries(t.members.filter(m => !same(m.pid, lead)).map(m => [m.pid, Math.round(45 + satOf(t, m) * .4)])), items: t.items.filter(i => i.status === 'agreed').map(i => ({ id: i.id, text: i.text, kind: i.kind, billId: i.billId || '', by: i.by, note: i.note || '', due: i.due || null, status: 'todo' })), posts: P.copy(t.posts), text: t.text || '' };
@@ -56,7 +48,7 @@
     }
 
     // ---- 이행 ----
-    function mark(x, i, how) { if (i.status === how) return; i.status = how; i.key = P.nowKey(); const d = how === 'kept' ? 8 : how === 'broken' ? -15 : 0; Object.keys(x.trust).forEach(k => { x.trust[k] = clamp(x.trust[k] + d * (same(i.by, k) ? 1.5 : .8)); }); if (how !== 'todo') M.log('promise', L(how === 'kept' ? 'lKept' : 'lBroken', { x: i.text }), x.title, { pid: x.id, how, by: i.by }); }
+    function mark(x, i, how) { if (i.status === how) return; i.status = how; i.key = P.nowKey(); rules.promise(x.trust,i.by,how); if (how !== 'todo') M.log('promise', L(how === 'kept' ? 'lKept' : 'lBroken', { x: i.text }), x.title, { pid: x.id, how, by: i.by }); }
     function leave(x, pid, why) {
         const p = pt(pid), c = coalitions.find(y => y.id === x.coal); delete x.trust[pid]; x.members = x.members.filter(m => !same(m, pid));
         if (c && p) { c.members.filter(m => own(m, p.id)).forEach(m => toggleCoalitionMember(c.id, m, false)); if (arr(c.externalSupporters).some(m => same(m, p.id))) toggleCoalitionExternalSupport(c.id, p.id, false); }
@@ -68,7 +60,7 @@
     function day(c) {
         live().forEach(x => {
             x.items.forEach(i => { if (i.status === 'todo' && i.due && i.due < c.now) mark(x, i, 'broken'); });
-            if (!c.months) return; Object.keys(x.trust).forEach(k => { const tall = P.appr() < 30 ? -1.2 : P.appr() > 55 ? .4 : -.2; x.trust[k] = clamp(x.trust[k] + (tall + (Math.random() - .5) * 2) * c.months); if (x.status === 'live' && x.trust[k] < 20 && Math.random() < 1 - Math.pow(.75, c.months)) leave(x, k, L('whyTrust')); });
+            if (!c.months) return; Object.keys(x.trust).forEach(k => { x.trust[k] = rules.monthlyTrust(x.trust[k],P.appr(),c.months); if (x.status === 'live' && x.trust[k] < 20 && Math.random() < 1 - Math.pow(.75, c.months)) leave(x, k, L('whyTrust')); });
         });
     }
     // 법안이 정해지면 그 법안을 약속한 합의를 채운다 — 표결 화면에서 직접 고른 법안도 함께

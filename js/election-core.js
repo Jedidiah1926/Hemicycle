@@ -339,6 +339,168 @@ var HemiElection = (function(exports) {
       ...b
     }));
   }
+  const same$2 = (a, b) => a != null && b != null && String(a) === String(b);
+  function coalition(s, id) {
+    const c = s.coalitions.find((c2) => same$2(c2.id, id));
+    if (!c) throw Error("unknown-coalition");
+    return c;
+  }
+  const party$1 = (s, id) => s.parties.find((p) => same$2(p.id, id));
+  function decideCoalition(s, a) {
+    switch (a.kind) {
+      case "settle":
+        if (!a.ids.some((id) => same$2(id, a.lead)) || a.ids.some((id) => !party$1(s, id)) || new Set(a.ids.map(String)).size !== a.ids.length || a.ids.length < 2) throw Error("invalid-agreement");
+        break;
+      case "add":
+        if (s.coalitions.some((c) => same$2(c.id, a.id))) throw Error("duplicate-coalition");
+        break;
+      case "move": {
+        const target = s.coalitions.indexOf(coalition(s, a.id)) + a.delta;
+        if (Math.abs(a.delta) !== 1 || !s.coalitions[target]) throw Error("invalid-move");
+        break;
+      }
+      case "lead": {
+        const c = coalition(s, a.id);
+        if (a.party != null && (!party$1(s, a.party) || !c.members.some((id) => same$2(id, a.party)))) throw Error("not-member");
+        break;
+      }
+      case "edit":
+        if (!["name", "color", "externalSupportLabel"].includes(a.field) || typeof a.value !== "string") throw Error("invalid-field");
+        coalition(s, a.id);
+        break;
+      case "assign":
+      case "detach":
+        if (a.role !== "member" && a.role !== "external") throw Error("invalid-role");
+        if (a.id != null) coalition(s, a.id);
+        break;
+      case "remove":
+        coalition(s, a.id);
+        break;
+      case "rule":
+        if (a.target === "coalition") coalition(s, a.id);
+        else if (a.target !== "party" || !party$1(s, a.id)) throw Error("unknown-party");
+        break;
+      case "clear":
+        break;
+      default:
+        throw Error("unknown-coalition-action");
+    }
+    return { type: "coalition.changed", action: a };
+  }
+  function detach(c, id, role) {
+    if (role !== "external") {
+      c.members = c.members.filter((x) => !same$2(x, id));
+      if (same$2(c.leadPartyId, id)) c.leadPartyId = null;
+    }
+    if (role !== "member" && c.externalSupporters) c.externalSupporters = c.externalSupporters.filter((x) => !same$2(x, id));
+  }
+  function applyCoalition(s, a) {
+    switch (a.kind) {
+      case "settle":
+        settle(s, a);
+        break;
+      case "add":
+        s.coalitions.push({
+          id: a.id,
+          name: a.name,
+          color: "#ffffff",
+          members: [],
+          isRuling: false,
+          leadPartyId: null,
+          externalSupporters: [],
+          externalSupportLabel: a.label
+        });
+        break;
+      case "remove": {
+        const c = coalition(s, a.id);
+        if (c.isRuling) for (const id of c.members) {
+          const p = party$1(s, id);
+          if (p) p.isRuling = false;
+        }
+        s.coalitions.splice(s.coalitions.indexOf(c), 1);
+        break;
+      }
+      case "move": {
+        const c = coalition(s, a.id), i = s.coalitions.indexOf(c);
+        s.coalitions.splice(i, 1);
+        s.coalitions.splice(i + a.delta, 0, c);
+        break;
+      }
+      case "edit":
+        coalition(s, a.id)[a.field] = a.value;
+        break;
+      case "lead":
+        coalition(s, a.id).leadPartyId = a.party == null ? null : party$1(s, a.party).id;
+        break;
+      case "detach": {
+        const c = coalition(s, a.id), p = party$1(s, a.member);
+        if (c.isRuling && a.role === "member" && p && c.members.some((x) => same$2(x, p.id))) p.isRuling = false;
+        detach(c, a.member, a.role);
+        break;
+      }
+      case "assign": {
+        const p = party$1(s, a.member), id = p?.id ?? a.member;
+        const c = a.id == null ? null : coalition(s, a.id);
+        const lead = same$2(c?.leadPartyId, id);
+        if (p) p.isRuling = false;
+        for (const group of s.coalitions) detach(group, id);
+        if (c) {
+          if (a.role === "external") (c.externalSupporters ??= []).push(id);
+          else {
+            c.members.push(id);
+            if (lead) c.leadPartyId = id;
+          }
+        }
+        break;
+      }
+      case "rule":
+      case "clear":
+        for (const c of s.coalitions) c.isRuling = a.kind === "rule" && a.target === "coalition" && same$2(c.id, a.id);
+        for (const p of s.parties) p.isRuling = a.kind === "rule" && a.target === "party" && same$2(p.id, a.id);
+        if (a.kind === "rule" && a.target === "party") for (const c of s.coalitions) detach(c, a.id);
+        break;
+    }
+  }
+  const owns = (key, pid) => same$2(key, pid) || String(key).startsWith(String(pid) + "__");
+  function settlementTarget(s, a) {
+    return s.coalitions.find((c) => c.members.some((x) => owns(x, a.lead)) && c.members.every((x) => a.ids.some((id) => owns(x, id))))?.id ?? a.id;
+  }
+  function settle(s, a) {
+    let c = s.coalitions.find((x) => same$2(x.id, a.id));
+    const lead = party$1(s, a.lead);
+    if (!c) {
+      c = {
+        id: a.id,
+        name: a.name,
+        color: lead.color || "#888888",
+        members: [],
+        isRuling: false,
+        externalSupporters: [],
+        externalSupportLabel: a.label
+      };
+      s.coalitions.push(c);
+    }
+    for (const id of a.ids) {
+      const p = party$1(s, id);
+      if (a.confidence && !same$2(id, a.lead)) {
+        applyCoalition(s, { kind: "assign", id: c.id, member: p.id, role: "external" });
+        continue;
+      }
+      const keys = new Set(s.coalitions.flatMap((group) => group.members.filter((x) => owns(x, id))));
+      if (!keys.size) keys.add(p.id);
+      for (const group of s.coalitions) detach(group, p.id);
+      p.isRuling = false;
+      for (const member of keys) applyCoalition(s, { kind: "assign", id: c.id, member, role: "member" });
+    }
+    c.leadPartyId = lead.id;
+    if (a.rule) applyCoalition(s, { kind: "rule", target: "coalition", id: c.id });
+  }
+  const coalitions = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    applyCoalition,
+    decideCoalition,
+    settlementTarget
+  }, Symbol.toStringTag, { value: "Module" }));
   function decideElection(s, c) {
     if (c.office !== "president" && c.office !== "pm") throw Error("invalid-office");
     if (c.type === "election.finish") {
@@ -377,10 +539,10 @@ var HemiElection = (function(exports) {
   function emptyRoster() {
     return { listMembers: { house: {}, senate: {}, third: {} }, districtMembers: { house: {}, senate: {}, third: {} }, independents: [] };
   }
-  const same = (a, b) => a != null && b != null && String(a) === String(b);
-  const independent = (p) => same(p.ideologyId, 9999);
+  const same$1 = (a, b) => a != null && b != null && String(a) === String(b);
+  const independent = (p) => same$1(p.ideologyId, 9999);
   function party(s, id) {
-    const p = s.parties.find((p2) => same(p2.id, id));
+    const p = s.parties.find((p2) => same$1(p2.id, id));
     if (!p) throw Error("unknown-party");
     return p;
   }
@@ -389,11 +551,11 @@ var HemiElection = (function(exports) {
     let m;
     if (r.type === "list") {
       const lists = s.listMembers[r.chamber];
-      if (Object.hasOwn(lists, r.partyId)) m = lists[r.partyId].find((x) => same(x.id, r.memberId));
+      if (Object.hasOwn(lists, r.partyId)) m = lists[r.partyId].find((x) => same$1(x.id, r.memberId));
     } else if (r.type === "district") {
       const districts = s.districtMembers[r.chamber];
       if (Object.hasOwn(districts, r.key)) m = districts[r.key];
-    } else if (r.type === "independent") m = s.independents.find((x) => same(x.id, r.memberId));
+    } else if (r.type === "independent") m = s.independents.find((x) => same$1(x.id, r.memberId));
     if (!m) throw Error("unknown-member");
     if (m.vacant) throw Error("vacant");
     return m;
@@ -416,7 +578,7 @@ var HemiElection = (function(exports) {
     if (!Number.isSafeInteger(n) || n < 1) throw Error("invalid-seats");
     if (c.type === "member.vacate") return { type: "member.vacated", ref: c.ref, from: from.id };
     const to = party(s, c.to);
-    if (same(from.id, to.id)) throw Error("same-party");
+    if (same$1(from.id, to.id)) throw Error("same-party");
     const flag = ref.chamber === "house" ? "inHouse" : ref.chamber === "senate" ? "inSenate" : "inThird";
     if (to.status === "dissolved" || to[flag] === false) throw Error("inactive-party");
     const next = Number(to[key] ?? 0) + 1;
@@ -454,7 +616,7 @@ var HemiElection = (function(exports) {
       }
       for (const post of offices(s)) {
         const link = post.linkedSeat;
-        if (link?.type === "list" && link.chamber === ch && same(link.partyId, from.id) && same(link.memberId, ref.memberId)) {
+        if (link?.type === "list" && link.chamber === ch && same$1(link.partyId, from.id) && same$1(link.memberId, ref.memberId)) {
           post.linkedSeat = independent(to) ? { type: "independent", memberId: listed.id } : { ...ref, partyId: to.id };
         }
       }
@@ -486,7 +648,7 @@ var HemiElection = (function(exports) {
     to[key] = Number(to[key] ?? 0) + 1;
   }
   function districtCount(s, ch, id) {
-    return Object.values(s.districtMembers[ch] ?? {}).filter((m) => !m.vacant && same(m.partyId, id)).length;
+    return Object.values(s.districtMembers[ch] ?? {}).filter((m) => !m.vacant && same$1(m.partyId, id)).length;
   }
   function syncLists(s, active, stamp) {
     for (const ch of chambers) {
@@ -510,7 +672,7 @@ var HemiElection = (function(exports) {
         while (list2.length < n) list2.push({ id: "lm_" + ch + "_" + p.id + "_" + stamp + "_" + list2.length, name: "", factionId: null, vacant: false, photo: "" });
         if (!Object.hasOwn(lists, p.id)) Object.defineProperty(lists, p.id, { value: list2, writable: true, enumerable: true, configurable: true });
       }
-      for (const id of Object.keys(lists)) if (!s.parties.some((p) => same(p.id, id))) delete lists[id];
+      for (const id of Object.keys(lists)) if (!s.parties.some((p) => same$1(p.id, id))) delete lists[id];
     }
   }
   function newIndependent(chamber, seatIndex, stamp, districtKey) {
@@ -533,7 +695,7 @@ var HemiElection = (function(exports) {
   function linkIndependents(s, active, id, order, stamp) {
     for (const ch of active) {
       const districts = s.districtMembers[ch] ?? {};
-      const keys = new Set(Object.keys(districts).filter((k) => !districts[k].vacant && same(districts[k].partyId, id)));
+      const keys = new Set(Object.keys(districts).filter((k) => !districts[k].vacant && same$1(districts[k].partyId, id)));
       for (const m of s.independents) {
         if (m.chamber !== ch || !m.districtKey || keys.has(m.districtKey)) continue;
         const seat = districts[m.districtKey];
@@ -573,7 +735,7 @@ var HemiElection = (function(exports) {
   function removeParty(s, id) {
     const target = party(s, id);
     s.parties.splice(s.parties.indexOf(target), 1);
-    const keep = (x) => !same(x, id) && !String(x).startsWith(id + "__");
+    const keep = (x) => !same$1(x, id) && !String(x).startsWith(id + "__");
     const drop = (obj) => {
       if (obj) delete obj[id];
     };
@@ -585,7 +747,7 @@ var HemiElection = (function(exports) {
     for (const ch of chambers) {
       drop(s.listMembers[ch]);
       for (const m of Object.values(s.districtMembers[ch] ?? {})) {
-        if (same(m.partyId, id)) {
+        if (same$1(m.partyId, id)) {
           m.partyId = null;
           m.factionId = null;
           m.vacant = true;
@@ -599,8 +761,8 @@ var HemiElection = (function(exports) {
     drop(s.tendencyData);
     for (const byCh of Object.values(s.districtSvgTendency ?? {})) Object.values(byCh ?? {}).forEach(drop);
     for (const post of offices(s)) {
-      if (same(post.partyId, id)) post.partyId = null;
-      if (post.linkedSeat?.type === "list" && same(post.linkedSeat.partyId, id)) post.linkedSeat = null;
+      if (same$1(post.partyId, id)) post.partyId = null;
+      if (post.linkedSeat?.type === "list" && same$1(post.linkedSeat.partyId, id)) post.linkedSeat = null;
     }
     drop(s.presElectionCandidateOverrides);
     if (s.candidateUnions) {
@@ -996,16 +1158,16 @@ var HemiElection = (function(exports) {
     });
     return clone;
   }
-  function dropPartyFromGovernment(p, coalitions) {
+  function dropPartyFromGovernment(p, coalitions2) {
     const keep = (x) => String(x) !== String(p.id) && !String(x).startsWith(p.id + "__");
     p.isRuling = false;
-    for (const c of coalitions) {
+    for (const c of coalitions2) {
       c.members = (c.members || []).filter(keep);
       if (c.externalSupporters) c.externalSupporters = c.externalSupporters.filter(keep);
       if (c.leadPartyId != null && !keep(c.leadPartyId)) c.leadPartyId = null;
     }
   }
-  function changeStatus(p, coalitions, status2, label) {
+  function changeStatus(p, coalitions2, status2, label) {
     if (p.status === "dissolved") {
       p.name = p._nameBeforeDissolution ?? p.name;
       p.abbr = p._abbrBeforeDissolution ?? p.abbr;
@@ -1020,7 +1182,7 @@ var HemiElection = (function(exports) {
       for (const group of [p, ...p.factions ?? []])
         group.seatsHouse = group.seatsSenate = group.seatsThird = 0;
       delete p._collapsed;
-      dropPartyFromGovernment(p, coalitions);
+      dropPartyFromGovernment(p, coalitions2);
     }
     p.status = status2;
   }
@@ -1117,6 +1279,7 @@ var HemiElection = (function(exports) {
     return bill;
   }
   function decide(s, c) {
+    if (c.type === "coalition.change") return decideCoalition(s, c.action);
     if (c.type === "election.finish" || c.type === "election.apply") return decideElection(s, c);
     if (c.type === "government.change") return decideGovernment(s, c.action);
     if (c.type === "member.change" || c.type === "member.transfer" || c.type === "member.vacate") return decideRoster(s, c);
@@ -1229,6 +1392,7 @@ var HemiElection = (function(exports) {
     }
   }
   function apply(s, e) {
+    if (e.type === "coalition.changed") return applyCoalition(s, e.action);
     if (e.type === "election.finished" || e.type === "election.applied") return applyElection(s, e);
     if (e.type === "government.changed") return applyGovernment(s, e.action);
     switch (e.type) {
@@ -1421,7 +1585,7 @@ var HemiElection = (function(exports) {
     splitAssign,
     transfer
   }, Symbol.toStringTag, { value: "Module" }));
-  function shares(fs, votes, prevTotal, prevF, grid) {
+  function shares$1(fs, votes, prevTotal, prevF, grid) {
     const newTotal = 1;
     const all = Object.keys(votes);
     const allVotes = all.reduce((sum, k) => sum + votes[k], 0);
@@ -1502,11 +1666,210 @@ var HemiElection = (function(exports) {
   const constituencies = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     fillVacancies,
-    shares,
+    shares: shares$1,
     splitSeats
+  }, Symbol.toStringTag, { value: "Module" }));
+  const bodies = ["m", "d", "c"];
+  const clamp$1 = (x, min = 0, max = 100) => Math.max(min, Math.min(max, x));
+  const r1 = (x) => Math.round(x * 10) / 10;
+  function normalize(values) {
+    const sum = values.reduce((a, b) => a + b, 0);
+    return values.map((x) => sum > 0 ? x / sum * 100 : 100 / values.length);
+  }
+  function round100(values) {
+    const out = normalize(values).map(r1);
+    const i = out.indexOf(Math.max(...out));
+    if (i >= 0) out[i] = r1(out[i] + 100 - out.reduce((a, b) => a + b, 0));
+    return out;
+  }
+  function gaussian(random) {
+    let u = 0;
+    while (!u) u = random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
+  }
+  function percent(value, fallback) {
+    return value == null || value === "" || !Number.isFinite(Number(value)) ? fallback : clamp$1(Number(value));
+  }
+  function shares(blocs, configured) {
+    const total = blocs.reduce((s, b) => s + b.seats, 0);
+    const base = (b) => total ? b.seats / total * 100 : 100 / blocs.length;
+    if (!configured) return Object.fromEntries(blocs.map((b) => [b.id, base(b)]));
+    const out = {};
+    let sum = 0;
+    for (const b of blocs) if (b.id) {
+      out[b.id] = configured[b.id] == null ? base(b) : percent(configured[b.id], 0);
+      sum += out[b.id];
+    }
+    if (sum > 100) for (const id of Object.keys(out)) out[id] = out[id] / sum * 100;
+    out[""] = Math.max(0, 100 - sum);
+    return out;
+  }
+  function autoSupport(blocs, candidates, sharesOf, tension) {
+    for (const body of bodies) {
+      const sh = sharesOf(body), values = candidates.map(() => 0);
+      for (const b of blocs) {
+        const mine = candidates.map((c) => Number(!!b.id && String(c.fid) === b.id));
+        const count = mine.reduce((a, x) => a + x, 0);
+        const near = normalize(candidates.map((c) => 105 - tension(b.id, c.fid)));
+        candidates.forEach((_, i) => {
+          values[i] += sh[b.id] / 100 * (count ? mine[i] / count * 80 + near[i] * 0.2 : near[i]);
+        });
+      }
+      round100(values).forEach((x, i) => {
+        candidates[i][body] = x;
+      });
+    }
+  }
+  function contest(ct, weights, turnout, tension, random = Math.random) {
+    const sum = bodies.reduce((s, b) => s + weights[b], 0) || 1;
+    function round(candidates) {
+      const rows = candidates.map(({ id }) => ({ id, total: 0, m: 0, d: 0, c: 0 }));
+      for (const body of bodies) {
+        const sd = !ct.noise ? 0 : body === "m" ? 1.5 + (100 - turnout) / 25 : body === "d" ? 2.5 : 1.5;
+        const values = round100(candidates.map((c) => Math.max(0, c[body] + (c[body] > 0 ? gaussian(random) * sd : 0))));
+        rows.forEach((row, i) => {
+          row[body] = values[i];
+          row.total += values[i] * weights[body] / sum;
+        });
+      }
+      round100(rows.map((r) => r.total)).forEach((x, i) => {
+        rows[i].total = x;
+      });
+      rows.sort((a, b) => b.total - a.total);
+      return { turnout, rows };
+    }
+    if (!ct.cands.length) return null;
+    const base = Object.fromEntries(ct.cands.map((c) => [c.id, c]));
+    const first = round(ct.cands), rounds = [first];
+    if (ct.runoff && first.rows.length > 2 && first.rows[0].total <= 50) {
+      const [a, b] = first.rows.slice(0, 2).map((row) => ({ ...base[row.id], ...row }));
+      for (const body of bodies) for (const other of first.rows.slice(2)) {
+        const fid = base[other.id].fid;
+        const [ta, tb] = normalize([105 - tension(fid, a.fid), 105 - tension(fid, b.fid)]);
+        a[body] += other[body] * ta / 100;
+        b[body] += other[body] * tb / 100;
+      }
+      rounds.push(round([a, b]));
+    }
+    const [winner, second] = rounds[rounds.length - 1].rows;
+    const gap = second ? r1(winner.total - second.total) : 100;
+    const rival = second ? base[second.id].fid : "";
+    return {
+      rounds,
+      winner: winner.id,
+      gap,
+      rival,
+      cohesion: second ? -r1(clamp$1((25 - gap) / 3, -3, 8)) : 2,
+      tension: second && String(base[winner.id].fid) !== String(rival) ? Math.round(clamp$1((40 - gap) / 4, 0, 10)) : 0
+    };
+  }
+  function motionYes(blocs, weights, sharesOf, positions) {
+    const sum = bodies.reduce((s, b) => s + weights[b], 0) || 1;
+    return bodies.reduce((s, body) => {
+      const sh = sharesOf(body);
+      return s + weights[body] / sum * blocs.reduce((n, b) => n + sh[b.id] / 100 * percent(positions[b.id], 50), 0);
+    }, 0);
+  }
+  function decideMotion(appointed, support, random = Math.random) {
+    const yes = appointed ? 100 : r1(clamp$1(support + gaussian(random) * 2));
+    return { yes, passed: yes > 50, cohesion: appointed || Math.abs(yes - 50) < 5 ? -2 : yes > 70 ? 1.5 : 0 };
+  }
+  function dissentChance(position, cohesion, binding) {
+    return (1 - percent(position, 80) / 100) * (1 - cohesion / 100 * (binding ? 0.85 : 0.45));
+  }
+  function splitPlan(picks, s, shares2, total) {
+    const auto = r1(s.fids.length ? s.fids.reduce((n, id) => n + (shares2[id] || 0), 0) * s.follow / 100 : picks.length / (total || 1) * 50);
+    return { picks, share: s.share ?? auto, mshare: s.mshare ?? auto, fshare: s.fshare ?? 0, auto };
+  }
+  const partyPolitics = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    autoSupport,
+    contest,
+    decideMotion,
+    dissentChance,
+    motionYes,
+    shares,
+    splitPlan
+  }, Symbol.toStringTag, { value: "Module" }));
+  const clamp = (n, min = 0, max = 100) => Math.max(min, Math.min(max, n));
+  const same = (a, b) => String(a) === String(b);
+  const weight = (p) => p.id === "pm" ? 3 : 1;
+  function satisfaction(t, m, seats) {
+    const total = t.members.reduce((s, x) => s + seats(x.pid), 0) || 1;
+    const fair = seats(m.pid) / total;
+    const mine = t.posts.length ? t.posts.reduce((s, p) => s + (same(p.pid, m.pid) ? weight(p) : 0), 0) / t.posts.reduce((s, p) => s + weight(p), 0) : fair;
+    let score = 50 + clamp((mine - fair) * 120, -35, 35) - (m.ask - 50) * 0.4;
+    for (const i of t.items) {
+      const sign = i.status === "agreed" ? 1 : i.status === "dropped" ? -1 : 0;
+      const own = same(i.by, m.pid);
+      if (own || i.pos[m.pid] === "yes") score += sign * (own ? 12 : 5);
+      if (i.pos[m.pid] === "no") score -= sign * 12;
+    }
+    return clamp(score);
+  }
+  function negotiate(t, seats, random = Math.random) {
+    const events = [];
+    t.round++;
+    for (const i of t.items) {
+      if (i.status !== "open") continue;
+      let yes = 0, no = 0;
+      for (const m of t.members) {
+        const pos = same(i.by, m.pid) ? "yes" : i.pos[m.pid];
+        const w = Math.sqrt(seats(m.pid) || 1);
+        if (pos === "yes") yes += w;
+        if (pos === "no") no += w;
+      }
+      const roll = random();
+      if (roll < (yes + 0.5) / (yes + no + 1) * 0.7) {
+        i.status = "agreed";
+        events.push({ kind: "hAgree", text: i.text });
+      } else if (no > yes && roll > 0.85) {
+        i.status = "dropped";
+        events.push({ kind: "hDrop", text: i.text });
+      }
+    }
+    for (const m of t.members) {
+      m.ask = clamp(m.ask + (satisfaction(t, m, seats) < 40 ? -4 : -2) + (random() - 0.5) * 4, 10, 90);
+      m.sat = Math.round(satisfaction(t, m, seats) * 10) / 10;
+    }
+    const unhappy = t.members.find((m) => m.sat < 22 && !same(m.pid, t.lead));
+    if (unhappy && t.round > 2 && random() < 0.35) {
+      t.members = t.members.filter((m) => m !== unhappy);
+      for (const post of t.posts) if (same(post.pid, unhappy.pid)) post.pid = "";
+      events.push({ kind: "hLeave", pid: unhappy.pid });
+    }
+    return events;
+  }
+  function distribute(t, seats) {
+    const weights = Object.fromEntries(t.members.map((m) => [m.pid, seats(m.pid) || 0.1]));
+    const rest = t.posts.filter((p) => p.id !== "pm");
+    const counts = largestRemainderAlloc(Object.entries(weights).map(([id, w]) => ({ id, w })), rest.length);
+    const order = Object.entries(counts).flatMap(([pid, n]) => Array.from({ length: n }, (_, i) => ({ pid, at: (i + 0.5) / n })));
+    order.sort((a, b) => a.at - b.at);
+    rest.forEach((p, i) => {
+      p.pid = order[i]?.pid ?? "";
+    });
+    for (const post of t.posts) if (post.id === "pm") post.pid = t.lead;
+  }
+  function promise(trust, author, status2) {
+    const delta = status2 === "kept" ? 8 : status2 === "broken" ? -15 : 0;
+    for (const id of Object.keys(trust)) trust[id] = clamp(trust[id] + delta * (same(author, id) ? 1.5 : 0.8));
+  }
+  function monthlyTrust(value, approval, months, random = Math.random) {
+    const trend = approval < 30 ? -1.2 : approval > 55 ? 0.4 : -0.2;
+    return clamp(value + (trend + (random() - 0.5) * 2) * months);
+  }
+  const negotiations = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    distribute,
+    monthlyTrust,
+    negotiate,
+    promise,
+    satisfaction
   }, Symbol.toStringTag, { value: "Module" }));
   exports.allocateLists = allocateLists;
   exports.applyChamberSeats = applyChamberSeats;
+  exports.coalitionRules = coalitions;
   exports.computeListSeats = computeListSeats;
   exports.constituencies = constituencies;
   exports.createGame = createGame;
@@ -1519,6 +1882,8 @@ var HemiElection = (function(exports) {
   exports.largestRemainderAlloc = largestRemainderAlloc;
   exports.legislation = legislation;
   exports.listWeights = listWeights;
+  exports.negotiations = negotiations;
+  exports.partyPolitics = partyPolitics;
   exports.partyRules = parties;
   exports.restoreBills = restoreBills;
   exports.roster = roster;

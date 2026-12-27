@@ -79,50 +79,49 @@ function togglePartyParticipation(i,f,v) { simState.parties[i][f]=v; simulate();
 function updatePartyColorText(e,i) { if(isValidHex(e.value)){ gameSession.send({type:'party.change',id:simState.parties[i].id,field:'color',value:e.value.toUpperCase()}); e.nextElementSibling.value=simState.parties[i].color; simulate(); refreshUI(); }}
 function updatePartyColorPicker(e,i) { gameSession.send({type:'party.change',id:simState.parties[i].id,field:'color',value:e.value.toUpperCase()}); e.previousElementSibling.value=simState.parties[i].color; simulate(); }
 
-function addCoalition() { simState.coalitions.push({id:'c'+Date.now(), name:i18n('sim.extraParl.3'), color:"#ffffff", members:[], isRuling:false, leadPartyId: null, externalSupporters: [], externalSupportLabel: i18n('sim.auto.23') }); refreshUI(); }
-function removeCoalition(id) { simState.coalitions=simState.coalitions.filter(c=>c.id!==id); simulate(); refreshUI(); }
-function updateCoalition(id,k,v) { const c=simState.coalitions.find(x=>x.id===id); if(c){c[k]=v; simulate();} }
-function updateCoalitionColorText(e,id) { if(isValidHex(e.value)) { const c=simState.coalitions.find(x=>x.id===id); if(c){ c.color=e.value.toUpperCase(); e.nextElementSibling.value=c.color; simulate(); }}}
-function updateCoalitionColorPicker(e,id) { const c=simState.coalitions.find(x=>x.id===id); if(c){ c.color=e.value.toUpperCase(); e.previousElementSibling.value=c.color; simulate(); }}
-// 프리셋처럼 정당 자체에도 집권 표시(isRuling)가 붙어 있으면, 집권 연정에서 빼거나 각외협력으로 바꿔도 계속 여당으로 보였다
-function clearPartyRuling(pid) { const p = simState.parties.find(x=>String(x.id)===String(pid)); if(p) p.isRuling = false; }
-function toggleCoalitionMember(cid,pid,chk) {
-    if(chk) { simState.coalitions.forEach(c=>c.members=c.members.filter(x=>x!==pid)); simState.coalitions.find(c=>c.id===cid).members.push(pid); }
-    else { const c=simState.coalitions.find(x=>x.id===cid); c.members=c.members.filter(x=>x!==pid); if(c.isRuling) clearPartyRuling(pid); }
+function changeCoalition(action) {
+    gameSession.send({type:'coalition.change',action});
+}
+function addCoalition() {
+    changeCoalition({kind:'add',id:'c'+Date.now(),name:i18n('sim.extraParl.3'),label:i18n('sim.auto.23')});
+    refreshUI();
+}
+function removeCoalition(id) {
+    changeCoalition({kind:'remove',id});
     simulate(); refreshUI();
 }
-// 각외협력(신임과 보완) — 연정에 정식 참여하지 않으면서 신임/예산 등에서만 정부를 지지하는 정당
-function toggleCoalitionExternalSupport(cid,pid,chk) {
-    const c = simState.coalitions.find(x=>x.id===cid); if(!c) return;
-    if(!c.externalSupporters) c.externalSupporters = [];
-    if(chk) { if(!c.externalSupporters.includes(pid)) c.externalSupporters.push(pid); clearPartyRuling(pid); }
-    else c.externalSupporters = c.externalSupporters.filter(x=>x!==pid);
+function updateCoalition(id,field,value) {
+    if(field==='leadPartyId') changeCoalition({kind:'lead',id,party:value});
+    else changeCoalition({kind:'edit',id,field,value});
+    simulate();
+}
+function updateCoalitionColorText(e,id) {
+    if(!isValidHex(e.value)) return;
+    updateCoalition(id,'color',e.value.toUpperCase());
+    e.nextElementSibling.value=e.value.toUpperCase();
+}
+function updateCoalitionColorPicker(e,id) {
+    updateCoalition(id,'color',e.value.toUpperCase());
+    e.previousElementSibling.value=e.value.toUpperCase();
+}
+function toggleCoalitionMember(id,member,checked) {
+    changeCoalition({kind:checked?'assign':'detach',id,member,role:'member'});
     simulate(); refreshUI();
 }
-// 정당 파일의 연정 칸 — '' 없음 · 'solo' 단독 집권 · 'm:연정 id' 참여 · 'e:연정 id' 각외협력. 한 정당은 한 곳에만 (파벌 단위 참여는 그대로)
-function setPartyCoalition(pid, value) {
-    const p = simState.parties.find(x => String(x.id) === String(pid)); if(!p) return;
-    const [kind, cid] = [String(value).slice(0, 1), String(value).slice(2)];
-    const c = value ? simState.coalitions.find(x => String(x.id) === cid) : null;
-    p.isRuling = false;
-    simState.coalitions.forEach(x => {
-        x.members = x.members.filter(m => m !== p.id);
-        x.externalSupporters = (x.externalSupporters || []).filter(m => m !== p.id);
-        if(x.leadPartyId === p.id && !(c === x && kind === 'm')) x.leadPartyId = null;
-    });
-    if(c) (kind === 'e' ? c.externalSupporters : c.members).push(p.id);
-    if(value === 'solo') { setRuling('party', p.id); return; }
+function toggleCoalitionExternalSupport(id,member,checked) {
+    changeCoalition({kind:checked?'assign':'detach',id,member,role:'external'});
     simulate(); refreshUI();
 }
-function setRuling(t,id) {
-    simState.parties.forEach(p=>p.isRuling=false); simState.coalitions.forEach(c=>c.isRuling=false);
-    if(t==='party') simState.parties.find(p=>p.id===id).isRuling=true;
-    else simState.coalitions.find(c=>c.id===id).isRuling=true;
+function setPartyCoalition(member,value) {
+    if(value==='solo') return setRuling('party',member);
+    changeCoalition({kind:'assign',id:value?value.slice(2):null,member,role:value?.[0]==='e'?'external':'member'});
     simulate(); refreshUI();
 }
-
+function setRuling(target,id) {
+    changeCoalition({kind:'rule',target,id});
+    simulate(); refreshUI();
+}
 function setNoRuling() {
-    simState.parties.forEach(p=>p.isRuling=false);
-    simState.coalitions.forEach(c=>c.isRuling=false);
+    changeCoalition({kind:'clear'});
     simulate(); refreshUI();
 }

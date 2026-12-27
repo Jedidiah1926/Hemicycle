@@ -196,21 +196,7 @@ function buildIndependentCardBody(ind, opts = {}) {
 }
 
 function updateIndCoalitionMembership(indId, value) {
-    const indKey = 'ind__' + indId;
-    // 모든 연정에서 우선 제거
-    simState.coalitions.forEach(coal => {
-        coal.members = coal.members.filter(m => m !== indKey);
-        if(coal.externalSupporters) coal.externalSupporters = coal.externalSupporters.filter(m => m !== indKey);
-    });
-    if(value) {
-        const [type, coalId] = [value.slice(0,1), value.slice(2)];
-        const coal = simState.coalitions.find(c => c.id === coalId);
-        if(coal) {
-            if(type === 'm') coal.members.push(indKey);
-            else { if(!coal.externalSupporters) coal.externalSupporters = []; coal.externalSupporters.push(indKey); }
-        }
-    }
-    simulate(); refreshUI();
+    setPartyCoalition('ind__'+indId,value);
 }
 
 // ===== 의회 > 의원 탭: 지역구 당선 의원 개별 관리 =====

@@ -1,3 +1,4 @@
+import {decideCoalition,applyCoalition,type CoalitionCommand,type CoalitionEvent} from './coalitions'
 import {decideElection,applyElection,type Elections,type ElectionCommand,type ElectionEvent} from './election-office'
 import {decideGovernment,applyGovernment,type Government,type GovernmentCommand,type GovernmentEvent} from './government'
 import {changeStatus,type Party} from './parties'
@@ -18,7 +19,7 @@ type Model = Elections & Omit<Government,'parties'> & {
   voteState:ReturnType<typeof emptyVotes>, cabinetCouncilVote:Record<string,string>,
   activeBillId:Id|null, activeCouncilBillId:Id|null
 }
-type Command = ElectionCommand | GovernmentCommand | RosterCommand
+type Command = CoalitionCommand | ElectionCommand | GovernmentCommand | RosterCommand
   | {type:'party.status',id:Id,status:'active'|'banned'|'dissolved',label:string}
   | {type:'party.remove',id:Id}
   | {type:'party.add', party:Party}
@@ -34,7 +35,7 @@ type Command = ElectionCommand | GovernmentCommand | RosterCommand
   | {type:'bill.decide', id:Id, decision:'signed'|'vetoed'}
   | {type:'vote.finish', id:Id, chamber:Chamber, active:Chamber[],
       counts:Omit<Count,'required'>, date:string, at:string}
-type Event = ElectionEvent | GovernmentEvent | RosterEvent
+type Event = CoalitionEvent | ElectionEvent | GovernmentEvent | RosterEvent
   | {type:'party.statusChanged',id:Id,status:string,label:string}
   | {type:'party.removed',id:Id}
   | {type:'party.added', party:Party}
@@ -56,6 +57,7 @@ function find(s:Model,id:Id) {
   return bill
 }
 function decide(s:Model,c:Command):Event {
+  if(c.type==='coalition.change') return decideCoalition(s,c.action)
   if(c.type==='election.finish'||c.type==='election.apply') return decideElection(s,c)
   if(c.type==='government.change') return decideGovernment(s,c.action)
   if (c.type==='member.change'||c.type==='member.transfer'||c.type==='member.vacate') return decideRoster(s,c)
@@ -138,6 +140,7 @@ function decide(s:Model,c:Command):Event {
 }
 
 function apply(s:Model,e:Event) {
+  if(e.type==='coalition.changed') return applyCoalition(s,e.action)
   if(e.type==='election.finished'||e.type==='election.applied') return applyElection(s,e)
   if(e.type==='government.changed') return applyGovernment(s,e.action)
   switch (e.type) {

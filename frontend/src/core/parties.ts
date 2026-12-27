@@ -1,3 +1,4 @@
+import type {Coalition} from './coalitions'
 import {chambers, type Chamber} from './legislation'
 import {offices,type Roster} from './roster'
 
@@ -10,7 +11,6 @@ export type Party=Faction & Partial<Record<Participation,boolean>> & {
   factions?:Faction[],abbr?:string,status?:string,_collapsed?:boolean,
   _nameBeforeDissolution?:string,_abbrBeforeDissolution?:string
 }
-type Coalition={members:Id[],leadPartyId?:Id|null,externalSupporters?:Id[]}
 type Support=Record<Id,{prob:number,err?:number}>
 type State=Omit<Roster,'parties'> & {
   parties:Party[], coalitions:Coalition[],elecStore:Record<Chamber,Support>,

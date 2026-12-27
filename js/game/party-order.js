@@ -289,12 +289,12 @@ function startPartyListDragReorder(handleEl, containerId, cardSelector, type) {
 function moveCoalition(idx, dir) {
     const target = idx + dir;
     if(target < 0 || target >= simState.coalitions.length) return;
-    [simState.coalitions[idx], simState.coalitions[target]] = [simState.coalitions[target], simState.coalitions[idx]];
+    changeCoalition({kind:'move',id:simState.coalitions[idx].id,delta:dir});
     renderCoalitions();
 }
 
 function toggleCoalitionSection(cid, section) {
-    const coal = simState.coalitions.find(c=>c.id===cid);
+    const coal = simState.coalitions.find(c=>String(c.id)===String(cid));
     if(!coal) return;
     if(section === 'members') coal._membersCollapsed = !(coal._membersCollapsed ?? false);
     else coal._extCollapsed = !(coal._extCollapsed ?? true);
@@ -319,7 +319,7 @@ function renderCoalitions() {
                     <div style="display:flex;align-items:center;border-bottom:1px solid #222;padding:3px 0;">
                         <span style="width:9px;height:9px;background:${p.color};border-radius:50%;display:inline-block;margin-right:6px;flex-shrink:0;"></span>
                         <label style="flex:1;margin:0;cursor:pointer;font-size:0.9rem;" for="c${cIdx}_p${p.id}">${p.name}</label>
-                        <input type="checkbox" id="c${cIdx}_p${p.id}" ${coal.members.includes(p.id)?'checked':''} onchange="toggleCoalitionMember('${coal.id}',${p.id},this.checked)">
+                        <input type="checkbox" id="c${cIdx}_p${p.id}" value="${p.id}" ${coal.members.includes(p.id)?'checked':''} onchange="toggleCoalitionMember('${coal.id}',this.value,this.checked)">
                     </div>`;
             const factionChecks = hasFactions ? (p.factions||[]).map(f=>{
                 const fKey = `${p.id}__${f.id}`;
@@ -339,7 +339,7 @@ function renderCoalitions() {
                     <div style="display:flex;align-items:center;border-bottom:1px solid #222;padding:3px 0;">
                         <span style="width:9px;height:9px;background:${p.color};border-radius:50%;display:inline-block;margin-right:6px;flex-shrink:0;"></span>
                         <label style="flex:1;margin:0;cursor:pointer;font-size:0.9rem;color:#aaa;" for="c${cIdx}_ext${p.id}">${p.name}</label>
-                        <input type="checkbox" id="c${cIdx}_ext${p.id}" ${coal.externalSupporters.includes(p.id)?'checked':''} onchange="toggleCoalitionExternalSupport('${coal.id}',${p.id},this.checked)">
+                        <input type="checkbox" id="c${cIdx}_ext${p.id}" value="${p.id}" ${coal.externalSupporters.includes(p.id)?'checked':''} onchange="toggleCoalitionExternalSupport('${coal.id}',this.value,this.checked)">
                     </div>`).join('');
 
         // 무소속 탭에서 개별 배정된 의원(indKey) — 정당 체크박스로는 안 잡히므로 이름/좌석번호로 별도 표시
@@ -400,7 +400,7 @@ function renderCoalitions() {
                     </div>
                     <!-- 대표당 + 집권 -->
                     <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
-                        ${memberParties.length>0?`<select onchange="updateCoalition('${coal.id}','leadPartyId',parseInt(this.value)||null)"
+                        ${memberParties.length>0?`<select onchange="updateCoalition('${coal.id}','leadPartyId',this.value||null)"
                             style="flex:1;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:3px;min-width:0;">
                             <option value="">${escapeHtmlText(i18n('sim.party.19'))}</option>
                             ${memberParties.map(p=>`<option value="${p.id}" ${coal.leadPartyId===p.id?'selected':''}>${p.name}</option>`).join('')}

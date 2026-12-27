@@ -11,6 +11,7 @@
    showCustomAlert, showCustomConfirm, showKbdToast, switchMainTab, i18n */
 (function () {
     'use strict';
+    const rules = HemiElection.partyPolitics;
     const NW = window.HemiNews;
     if (!NW || !NW.util) return;
     const { esc, r1, clamp, today, keyOf, strOf, labelOf, realParties, partyById, probOf, chambers, chName } = NW.util;
@@ -127,14 +128,7 @@
     const blocName = (p, fid) => (blocs(p).find(b => b.id === String(fid || '')) || { name: L('noFaction') }).name;
     // 파벌 몫(%) — 의원은 의석에서, 당원 · 대의원은 정하지 않았으면 의석 비율과 같다고 본다
     function sharesOf(p, body) {
-        const bs = blocs(p), x = rec(p), total = bs.reduce((s, b) => s + b.seats, 0), out = {};
-        const base = b => (total ? b.seats / total * 100 : 100 / bs.length);
-        if (body === 'c') { bs.forEach(b => { out[b.id] = base(b); }); return out; }
-        let sum = 0;
-        bs.forEach(b => { if (b.id) { const v = x.shares[body][b.id]; out[b.id] = v == null ? base(b) : num(v, 0, 0, 100); sum += out[b.id]; } });
-        if (sum > 100) { bs.forEach(b => { if (b.id) out[b.id] = out[b.id] / sum * 100; }); sum = 100; }
-        out[''] = 100 - sum;
-        return out;
+        return rules.shares(blocs(p),body==='c'?undefined:rec(p).shares[body]);
     }
     const tKey = (a, b) => [String(a), String(b)].sort().join('|');
     const tensionOf = (p, a, b) => (same(a || '', b || '') ? 0 : num(rec(p).tension[tKey(a || '', b || '')], a && b ? 30 : 15, 0, 100));
@@ -208,53 +202,17 @@
     // ---------------------------------------------------------------
     // 경선
     // ---------------------------------------------------------------
-    const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
-    const norm100 = v => { const s = v.reduce((a, b) => a + b, 0); return s > 0 ? v.map(x => x / s * 100) : v.map(() => 100 / (v.length || 1)); };
-    // 합이 정확히 100이 되게 반올림
-    function round100(v) { const o = norm100(v).map(r1), i = o.indexOf(Math.max(...o)); if (i >= 0) o[i] = r1(o[i] + 100 - o.reduce((a, b) => a + b, 0)); return o; }
     // 파벌 구도로 본 후보 지지율 — 자기 파벌은 자기 후보에게 뭉치고, 나머지는 갈등이 적은 파벌의 후보에게
     function autoSupport(p, ct) {
-        BODIES.forEach(body => {
-            const sh = sharesOf(p, body), v = ct.cands.map(() => 0);
-            blocs(p).forEach(b => {
-                const mine = ct.cands.map(c => (b.id && same(c.fid, b.id) ? 1 : 0)), n = mine.reduce((a, x) => a + x, 0);
-                const near = norm100(ct.cands.map(c => 5 + 100 - tensionOf(p, b.id, c.fid)));
-                ct.cands.forEach((c, i) => { v[i] += sh[b.id] / 100 * (n ? mine[i] / n * 80 + near[i] * .2 : near[i]); });
-            });
-            round100(v).forEach((x, i) => { ct.cands[i][body] = x; });
-        });
+        rules.autoSupport(blocs(p),ct.cands,b=>sharesOf(p,b),(a,b)=>tensionOf(p,a,b));
         ct.res = null;
     }
     const newContest = (p, post) => {
         const x = own(p), rule = postRule(x, post), n = x.history.filter(h => h.kind === 'elect' && h.post === 'leader').length + 1;
         return { post, title: post === 'leader' ? L('conventionN', { n }) : L('caucusFor', { post: postLabel(post) }), date: '', method: rule.method === 'appoint' ? 'c' : rule.method, w: { ...rule.w }, term: rule.term, terms: {}, runoff: true, noise: true, cands: [], res: null };
     };
-    function runRound(p, ct, ids, base) {
-        const w = weightsOf(ct), ws = BODIES.reduce((s, b) => s + w[b], 0) || 1, x = rec(p), t = turnoutOf(x), rows = ids.map(id => ({ id, total: 0 }));
-        BODIES.forEach(body => {
-            const sd = !ct.noise ? 0 : body === 'm' ? 1.5 + (100 - t) / 25 : body === 'd' ? 2.5 : 1.5;
-            const v = round100(ids.map(id => { const b = base[id][body]; return Math.max(0, b + (b > 0 ? gauss() * sd : 0)); }));
-            rows.forEach((r, i) => { r[body] = v[i]; r.total += v[i] * w[body] / ws; });
-        });
-        round100(rows.map(r => r.total)).forEach((v, i) => { rows[i].total = v; });
-        rows.sort((a, b) => b.total - a.total);
-        return { turnout: t, rows };
-    }
     function runContest(p, ct) {
-        const base = Object.fromEntries(ct.cands.map(c => [c.id, c])), first = runRound(p, ct, ct.cands.map(c => c.id), base), rounds = [first];
-        if (ct.runoff && first.rows.length > 2 && first.rows[0].total <= 50) {
-            const [a, b] = first.rows.slice(0, 2), ca = base[a.id], cb = base[b.id], nb = { [a.id]: {}, [b.id]: {} };
-            BODIES.forEach(body => {
-                nb[a.id][body] = a[body]; nb[b.id][body] = b[body];
-                first.rows.slice(2).forEach(o => { // 떨어진 후보의 표는 갈등이 적은 쪽으로
-                    const c = base[o.id], [ta, tb] = norm100([5 + 100 - tensionOf(p, c.fid, ca.fid), 5 + 100 - tensionOf(p, c.fid, cb.fid)]);
-                    nb[a.id][body] += o[body] * ta / 100; nb[b.id][body] += o[body] * tb / 100;
-                });
-            });
-            rounds.push(runRound(p, ct, [a.id, b.id], nb));
-        }
-        const last = rounds[rounds.length - 1].rows, gap = last[1] ? r1(last[0].total - last[1].total) : 100, w = base[last[0].id], l = last[1] && base[last[1].id];
-        ct.res = { rounds, winner: last[0].id, gap, cohesion: l ? r1(clamp((25 - gap) / 3, -3, 8)) * -1 : 2, tension: l && !same(w.fid, l.fid) ? Math.round(clamp((40 - gap) / 4, 0, 10)) : 0, rival: l ? l.fid : '' };
+        ct.res = rules.contest(ct,weightsOf(ct),turnoutOf(rec(p)),(a,b)=>tensionOf(p,a,b));
     }
     function applyContest(p, ct) {
         const x = own(p), w = ct.cands.find(c => c.id === ct.res.winner); if (!w) return;
@@ -325,14 +283,14 @@
     const newMotion = p => ({ id: newId('mo'), kind: 'bill', billId: openBills()[0]?.id || '', stance: 'yea', binding: true, title: '', method: 'c', w: { m: 50, d: 30, c: 20 }, pos: autoPositions(p), status: 'open', yes: null, key: null });
     const motionTitle = m => (m.kind === 'bill' ? L('motionBill', { bill: billOf(m.billId)?.title || m.billTitle || '?', stance: L(m.stance) }) : m.title || L('untitled'));
     function motionYes(p, m) {
-        const w = weightsOf(m), ws = BODIES.reduce((s, b) => s + w[b], 0) || 1;
-        return BODIES.reduce((s, body) => { const sh = sharesOf(p, body); return s + w[body] / ws * blocs(p).reduce((a, b) => a + sh[b.id] / 100 * num(m.pos[b.id], 50, 0, 100), 0); }, 0);
+        return rules.motionYes(blocs(p),weightsOf(m),b=>sharesOf(p,b),m.pos);
     }
     function decideMotion(p, m) {
-        const x = own(p), y = m.method === 'appoint' ? 100 : r1(clamp(motionYes(p, m) + gauss() * 2)), ok = y > 50;
+        const x = own(p), appointed = m.method === 'appoint';
+        const {yes:y,passed:ok,cohesion} = rules.decideMotion(appointed,appointed?100:motionYes(p,m));
         m.status = ok ? 'passed' : 'failed'; m.yes = y; m.key = nowKey();
         if (m.kind === 'bill') m.billTitle = billOf(m.billId)?.title || '';
-        addCohesion(p, m.method === 'appoint' ? -2 : Math.abs(y - 50) < 5 ? -2 : y > 70 ? 1.5 : 0); // 토론 없이 정하거나 아슬아슬하면 상처가 남는다
+        addCohesion(p, cohesion);
         if (ok && m.kind === 'bill' && m.billId) x.whip[m.billId] = { stance: m.stance, binding: !!m.binding, mid: m.id };
         logTo(p, { kind: 'motion', title: motionTitle(m), pct: y, ok, method: m.method });
         try { renderBulkPartyList(); } catch (e) { /* 표결 화면 전 */ }
@@ -341,8 +299,8 @@
     const seatFaction = (ch, i) => String((seatMaps[ch] || [])[i]?.factionId ?? '');
     // 이 의석이 당론을 어길 확률 — 파벌이 반대할수록, 결속이 약할수록, 권고 당론일수록 높다
     function dissentChance(p, w, fid) {
-        const m = rec(p).motions.find(x => x.id === w.mid), agree = num(m?.pos?.[fid], 80, 0, 100) / 100;
-        return (1 - agree) * (1 - rec(p).cohesion / 100 * (w.binding ? .85 : .45));
+        const x = rec(p), m = x.motions.find(item=>item.id===w.mid);
+        return rules.dissentChance(m?.pos?.[fid],x.cohesion,w.binding);
     }
     function applyWhip(p, bill) {
         const w = rec(p).whip[bill.id]; if (!w || anyVoteAnimRunning() || isParliamentSuspended()) return;
@@ -459,10 +417,7 @@
         return all.filter(m => on.has(m.key)).map(m => ({ ...m, eff: fill[m.key] }));
     }
     function splitPlan(p, s) {
-        const picks = splitPicks(p, s), sm = sharesOf(p, 'm'), total = seatTotal(p) || 1;
-        // 기본값: 파벌의 당원 몫 × 따라나가는 비율 (파벌 없이 의원만 나가면 의석 비율)
-        const auto = r1(s.fids.length ? s.fids.reduce((a, f) => a + (sm[f] || 0), 0) * s.follow / 100 : picks.length / total * 100 * .5);
-        return { picks, share: s.share ?? auto, mshare: s.mshare ?? auto, fshare: s.fshare ?? 0, auto };
+        return rules.splitPlan(splitPicks(p,s),s,sharesOf(p,'m'),seatTotal(p));
     }
     function splitError(p, s, plan) {
         if (!plan.picks.length && !s.fids.length) return L('errPick');
