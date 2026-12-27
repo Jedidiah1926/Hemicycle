@@ -521,7 +521,7 @@
     window.computeElectionRounds = function (mode, chamberBasis, candidates) {
         if (mode === 'electoral') {
             const r = ecResult(candidates, chamberBasis);
-            if (r) { lastEC = r; return { round1: r.round1, round2: null, winnerPartyId: r.winnerPartyId }; }
+            if (r) { lastEC = r; return { round1: r.round1, round2: null, winnerPartyId: r.winnerPartyId, contingent:r.contingent }; }
         }
         return origRounds.apply(this, arguments);
     };

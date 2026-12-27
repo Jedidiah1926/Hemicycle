@@ -1,3 +1,4 @@
+import type {Office} from './roster'
 import type {Party} from './parties'
 
 type Id=string|number
@@ -5,10 +6,12 @@ export type Coalition={
   id?:Id,name?:string,color?:string,members:Id[],externalSupporters?:Id[],
   externalSupportLabel?:string,leadPartyId?:Id|null,isRuling?:boolean
 }
-type State={parties:Party[],coalitions:Coalition[]}
+type Post=Office & {personId?:Id}
+type State={parties:Party[],coalitions:Coalition[],pm?:Post,cabinetMembers?:Post[]}
 type Role='member'|'external'
 type Action=
   | ({kind:'settle'} & Agreement)
+  | {kind:'vacateMinisters',party:Id}
   | {kind:'add',id:Id,name:string,label:string}
   | {kind:'remove',id:Id}
   | {kind:'move',id:Id,delta:number}
@@ -31,7 +34,11 @@ const party=(s:State,id:Id)=>s.parties.find(p=>same(p.id,id))
 
 export function decideCoalition(s:State,a:Action):CoalitionEvent {
   switch(a.kind) {
+    case 'vacateMinisters':
+      if(!party(s,a.party)) throw Error('unknown-party')
+      break
     case 'settle':
+      if(a.posts?.some(post=>!a.ids.some(id=>same(id,post.pid)))) throw Error('unknown-partner')
       if(!a.ids.some(id=>same(id,a.lead)) || a.ids.some(id=>!party(s,id)) ||
         new Set(a.ids.map(String)).size!==a.ids.length || a.ids.length<2) throw Error('invalid-agreement')
       break
@@ -77,6 +84,12 @@ function detach(c:Coalition,id:Id,role?:Role) {
 
 export function applyCoalition(s:State,a:Action) {
   switch(a.kind) {
+    case 'vacateMinisters':
+      for(const post of s.cabinetMembers??[]) if(same(post.partyId,a.party)) {
+        Object.assign(post,{partyId:null,name:'',photo:'',linkedSeat:null})
+        delete post.personId
+      }
+      break
     case 'settle': settle(s,a); break
     case 'add':
       s.coalitions.push({id:a.id,name:a.name,color:'#ffffff',members:[],isRuling:false,
@@ -128,7 +141,8 @@ export function applyCoalition(s:State,a:Action) {
   }
 }
 
-type Agreement={ids:Id[],lead:Id,confidence:boolean,rule:boolean,id:Id,name:string,label:string}
+type Appointment={pid:Id,id:string,title:string,name:string}
+type Agreement={ids:Id[],posts?:Appointment[],lead:Id,confidence:boolean,rule:boolean,id:Id,name:string,label:string}
 const owns=(key:Id,pid:Id)=>same(key,pid)||String(key).startsWith(String(pid)+'__')
 export function settlementTarget(s:State,a:Agreement) {
   return s.coalitions.find(c=>c.members.some(x=>owns(x,a.lead)) &&
@@ -155,6 +169,23 @@ function settle(s:State,a:Agreement) {
     for(const group of s.coalitions) detach(group,p.id)
     p.isRuling=false
     for(const member of keys) applyCoalition(s,{kind:'assign',id:c.id!,member,role:'member'})
+  }
+  for(const appointment of a.posts??[]) {
+    const p=party(s,appointment.pid)!
+    const pm=appointment.id==='pm'
+    const ministers=s.cabinetMembers??=[]
+    let post=pm?(s.pm??={}):ministers.find(m=>(m.position||'').trim()===appointment.title.trim())
+    if(!post) {
+      post={id:appointment.id,position:appointment.title}
+      ministers.push(post)
+    }
+    if(!same(post.partyId,p.id) || (appointment.name && post.name!==appointment.name)) {
+      post.linkedSeat=null
+      delete post.personId
+      post.partyId=p.id
+      post.name=appointment.name||(pm?p.leaderName:'')||''
+      if(!pm) post.photo=''
+    }
   }
   c.leadPartyId=lead.id
   if(a.rule) applyCoalition(s,{kind:'rule',target:'coalition',id:c.id!})

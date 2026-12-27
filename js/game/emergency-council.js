@@ -8,13 +8,10 @@ const EMERGENCY_POWERS = {
     dissolutionSenate: { label: i18n('sim.core.47'), color: '#ff8800' },
     dissolutionHouse:  { label: i18n('sim.core.48'), color: '#ff8800' },
 };
-simState.emergencyPowers = {
-    stateOfEmergency: { holder: 'none', active: false },
-    dissolution:      { holder: 'none', active: false },
-    martialLaw:       { holder: 'none', active: false, suspendParliament: false },
-    dissolutionSenate: { holder: 'none', active: false },
-    dissolutionHouse:  { holder: 'none', active: false },
-};
+const emergencyRules = HemiElection.emergency;
+function changeEmergency(action) {
+    gameSession.send({type:'emergency.change',action});
+}
 
 // 상원/하원 분할 해산권은 원 이름이 설정에 따라 바뀌므로, EMERGENCY_POWERS의 고정 label 대신
 // 항상 현재 이름(chamberDisplayName)으로 다시 계산해서 반환한다
@@ -37,7 +34,7 @@ simState.councilVoteDenom = null;
 
 function setEmergencyHolder(key, holder) {
     if(!EMERGENCY_POWERS[key] || !['none','president','pm','cabinet'].includes(holder)) return;
-    simState.emergencyPowers[key].holder = holder;
+    if(simState.emergencyPowers[key].holder !== holder) changeEmergency({kind:'holder',key,holder});
     const suf = key.charAt(0).toUpperCase() + key.slice(1);
     document.getElementById('emergencyHolderNone'+suf)?.classList.toggle('active', holder==='none');
     document.getElementById('emergencyHolderPresident'+suf)?.classList.toggle('active', holder==='president');
@@ -57,14 +54,7 @@ function showCustomConfirm(message, onConfirm, onCancel) {
 
 // 지정된 한 원의 의석을 비운다 — 지역구는 궐석 처리(기록 보존), 비례 명단은 초기화, 정당별 의석 수는 0으로
 function clearChamberSeatsForDissolution(chamber) {
-    const seatKey = seatKeyFor(chamber);
-    Object.keys(simState.districtMembers[chamber] || {}).forEach(key => {
-        const m = simState.districtMembers[chamber][key];
-        if(m) m.vacant = true;
-    });
-    simState.listMembers[chamber] = {};
-    simState.independents = simState.independents.filter(x => !(x.chamber === chamber && !x.districtKey));
-    simState.parties.forEach(p => { p[seatKey] = 0; });
+    emergencyRules.clearChamber(simState,chamber);
 }
 
 // 의회 해산 선포 시 현재 존재하는 모든 원(하원/상원/삼원)의 의석을 전부 비운다
@@ -79,12 +69,11 @@ const DISSOLUTION_KEYS = ['dissolution', 'dissolutionSenate', 'dissolutionHouse'
 // 의회 해산 대상 — 'all'(의회 전체) 또는 한 원('house'/'senate'/'third')만. 원이 둘 이상일 때만 고를 수 있고,
 // 지금 없는 원을 가리키고 있으면(원 구성 변경 등) 의회 전체로 본다
 function dissolutionScope() {
-    const sc = simState.emergencyPowers.dissolution.scope;
-    return (sc && sc !== 'all' && chamberList().length > 1 && chamberList().includes(sc)) ? sc : 'all';
+    return emergencyRules.scope(simState.emergencyPowers,chamberList());
 }
 function setDissolutionScope(scope) {
     if(simState.emergencyPowers.dissolution.active) { showCustomAlert(i18n('sim.core.52')); return; }
-    simState.emergencyPowers.dissolution.scope = scope;
+    changeEmergency({kind:'scope',scope});
     renderEmergencyPowers();
 }
 
@@ -98,37 +87,28 @@ function toggleEmergencyActive(key) {
     }
     if(!simState.emergencyPowers[key].active) {
         showCustomConfirm(i18n('sim.core.55', { key: emergencyPowerLabel(key) }), () => {
-            simState.emergencyPowers[key].active = true;
-            if(key === 'dissolution') {
-                const scope = dissolutionScope();
-                if(scope === 'all') clearAllSeatsForDissolution();
-                else { clearChamberSeatsForDissolution(scope); simulate(); refreshUI(); }
-            }
-            if(key === 'dissolutionSenate') { clearChamberSeatsForDissolution('senate'); simulate(); refreshUI(); }
-            if(key === 'dissolutionHouse') { clearChamberSeatsForDissolution('house'); simulate(); refreshUI(); }
+            changeEmergency({kind:'activate',key,active:true,chambers:chamberList()});
+            if(DISSOLUTION_KEYS.includes(key)) { simulate(); refreshUI(); }
             if(key === 'martialLaw' && !simState.emergencyPowers.martialLaw.suspendParliament) submitMartialLawLiftBill();
             renderEmergencyPowers();
             applyMartialLawEffects();
         });
         return;
     }
-    simState.emergencyPowers[key].active = false;
+    changeEmergency({kind:'activate',key,active:false,chambers:chamberList()});
     renderEmergencyPowers();
     applyMartialLawEffects();
 }
 
 // 이원집정부제 + 양원제 전용: 의회 해산권을 상원(대통령)/하원(총리)으로 분할할지 여부
 function setSplitDissolutionHolders(checked) {
-    simState.splitDissolutionHolders = !!checked;
-    if(simState.splitDissolutionHolders) {
-        if(simState.emergencyPowers.dissolution.active) { showCustomAlert(i18n('sim.core.56')); simState.splitDissolutionHolders = false; updateSplitDissolutionUI(); return; }
-        simState.emergencyPowers.dissolution.holder = 'none';
-        setEmergencyHolder('dissolutionSenate', 'president');
-        setEmergencyHolder('dissolutionHouse', 'pm');
+    if(emergencyRules.splitBlocked(simState.emergencyPowers,checked)) {
+        showCustomAlert(checked ? i18n('sim.core.56') : i18n('sim.core.57'));
     } else {
-        if(simState.emergencyPowers.dissolutionSenate.active || simState.emergencyPowers.dissolutionHouse.active) { showCustomAlert(i18n('sim.core.57')); simState.splitDissolutionHolders = true; updateSplitDissolutionUI(); return; }
-        setEmergencyHolder('dissolutionSenate', 'none');
-        setEmergencyHolder('dissolutionHouse', 'none');
+        changeEmergency({kind:'split',enabled:!!checked});
+        for(const key of ['dissolution','dissolutionSenate','dissolutionHouse']) {
+            setEmergencyHolder(key,simState.emergencyPowers[key].holder);
+        }
     }
     updateSplitDissolutionUI();
 }
@@ -137,11 +117,7 @@ function setSplitDissolutionHolders(checked) {
 function updateSplitDissolutionUI() {
     const eligible = simState.govType === 'semi' && getSystemType() === 'bicameral';
     if(!eligible && simState.splitDissolutionHolders) {
-        simState.emergencyPowers.dissolutionSenate.holder = 'none';
-        simState.emergencyPowers.dissolutionSenate.active = false;
-        simState.emergencyPowers.dissolutionHouse.holder = 'none';
-        simState.emergencyPowers.dissolutionHouse.active = false;
-        simState.splitDissolutionHolders = false;
+        emergencyRules.resetSplit(simState);
     }
     const wrap = document.getElementById('splitDissolutionWrap');
     if(wrap) wrap.style.display = eligible ? '' : 'none';
@@ -154,7 +130,7 @@ function updateSplitDissolutionUI() {
 // 계엄령 선포 시 "의회 정지" 여부 — 체크 후 선포하면 의회가 shade 처리되고 표결이 정지되며,
 // 체크하지 않으면 의회는 정상 기능하되 계엄 해제 결의안이 자동으로 상정됨
 function setMartialLawSuspendParliament(checked) {
-    simState.emergencyPowers.martialLaw.suspendParliament = checked;
+    changeEmergency({kind:'suspend',enabled:!!checked});
 }
 
 // 계엄령을 의회 정지 없이 선포했을 때 자동으로 상정되는 계엄 해제 결의안 — 가결되면 계엄령이 해제됨
@@ -175,8 +151,7 @@ function checkMartialLawLiftBills() {
     simState.bills.forEach(b => {
         if(!b.isMartialLawLift || b.martialLawLiftApplied) return;
         if(getBillOverallStatus(b) !== 'passed') return;
-        b.martialLawLiftApplied = true;
-        simState.emergencyPowers.martialLaw.active = false;
+        emergencyRules.lift(simState.emergencyPowers,b);
         renderEmergencyPowers();
         applyMartialLawEffects();
     });
@@ -185,7 +160,7 @@ function checkMartialLawLiftBills() {
 // 계엄령 선포 중에는 하원/상원/삼원 화면을 어둡게 가리고 "의회 활동 정지" 배너를 표시,
 // 표결(좌석 클릭/일괄 투표)도 막는다 — 해제되면 원상 복구
 function applyMartialLawEffects() {
-    const suspended = simState.emergencyPowers.martialLaw.active && simState.emergencyPowers.martialLaw.suspendParliament;
+    const suspended = emergencyRules.suspended(simState.emergencyPowers);
     ['House','Senate','Third'].forEach(suf => {
         const panel = document.getElementById('dispPanel'+suf);
         if(!panel) return;
@@ -325,7 +300,7 @@ function renderCouncilVoteResult() {
 // 찬성/반대/기권 표를 집계해, 국무회의 의결 정족수 기준으로 통과 여부를 확정
 // (의회가 정지된 경우에만 필요 — 정지되지 않았다면 의회에서 정상적으로 표결하면 됨)
 function resolveCabinetCouncilVote() {
-    if(!(simState.emergencyPowers.martialLaw.active && simState.emergencyPowers.martialLaw.suspendParliament)) { showCustomAlert(i18n('sim.core.69')); return; }
+    if(!(emergencyRules.suspended(simState.emergencyPowers))) { showCustomAlert(i18n('sim.core.69')); return; }
     if(!simState.activeCouncilBillId) { showCustomAlert(i18n('sim.core.70')); return; }
     const bill = simState.bills.find(b => b.id === simState.activeCouncilBillId);
     if(!bill) return;
@@ -347,7 +322,7 @@ function resolveCabinetCouncilVote() {
 }
 
 function isParliamentSuspended() {
-    if(simState.emergencyPowers.martialLaw.active && simState.emergencyPowers.martialLaw.suspendParliament) { showCustomAlert(i18n('sim.core.77')); return true; }
+    if(emergencyRules.suspended(simState.emergencyPowers)) { showCustomAlert(i18n('sim.core.77')); return true; }
     return false;
 }
 

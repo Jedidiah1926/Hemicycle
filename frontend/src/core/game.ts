@@ -1,3 +1,5 @@
+import {decideAction,applyAction,type PartyRecords,type PartyActionCommand,type PartyActionEvent} from './party-actions'
+import {initialPowers,decideEmergency,applyEmergency,type Emergency,type EmergencyCommand,type EmergencyEvent} from './emergency'
 import {decideCoalition,applyCoalition,type CoalitionCommand,type CoalitionEvent} from './coalitions'
 import {decideElection,applyElection,type Elections,type ElectionCommand,type ElectionEvent} from './election-office'
 import {decideGovernment,applyGovernment,type Government,type GovernmentCommand,type GovernmentEvent} from './government'
@@ -14,12 +16,12 @@ type PartyChange = {id:Id,field:PartyField,value:string | number}
 type Proposal = Bill & {id:Id,title:string,voteHistory?:unknown[],voteDateAuto?:boolean,
   committeeVote?:Count & {stances:Record<string,string>, seats:string[]}, committeeSeatVotes?:unknown}
 const emptyVotes = () => ({house:{}, senate:{}, third:{}})
-type Model = Elections & Omit<Government,'parties'> & {
+type Model = PartyRecords & Emergency & Elections & Omit<Government,'parties'> & {
   coalitions:Parameters<typeof changeStatus>[1], parties:Party[], bills:Proposal[], manualSort:boolean,
   voteState:ReturnType<typeof emptyVotes>, cabinetCouncilVote:Record<string,string>,
   activeBillId:Id|null, activeCouncilBillId:Id|null
 }
-type Command = CoalitionCommand | ElectionCommand | GovernmentCommand | RosterCommand
+type Command = PartyActionCommand | EmergencyCommand | CoalitionCommand | ElectionCommand | GovernmentCommand | RosterCommand
   | {type:'party.status',id:Id,status:'active'|'banned'|'dissolved',label:string}
   | {type:'party.remove',id:Id}
   | {type:'party.add', party:Party}
@@ -35,7 +37,7 @@ type Command = CoalitionCommand | ElectionCommand | GovernmentCommand | RosterCo
   | {type:'bill.decide', id:Id, decision:'signed'|'vetoed'}
   | {type:'vote.finish', id:Id, chamber:Chamber, active:Chamber[],
       counts:Omit<Count,'required'>, date:string, at:string}
-type Event = CoalitionEvent | ElectionEvent | GovernmentEvent | RosterEvent
+type Event = PartyActionEvent | EmergencyEvent | CoalitionEvent | ElectionEvent | GovernmentEvent | RosterEvent
   | {type:'party.statusChanged',id:Id,status:string,label:string}
   | {type:'party.removed',id:Id}
   | {type:'party.added', party:Party}
@@ -57,6 +59,8 @@ function find(s:Model,id:Id) {
   return bill
 }
 function decide(s:Model,c:Command):Event {
+  if(c.type==='politics.change') return decideAction(s,c)
+  if(c.type==='emergency.change') return decideEmergency(s,c.action)
   if(c.type==='coalition.change') return decideCoalition(s,c.action)
   if(c.type==='election.finish'||c.type==='election.apply') return decideElection(s,c)
   if(c.type==='government.change') return decideGovernment(s,c.action)
@@ -140,6 +144,8 @@ function decide(s:Model,c:Command):Event {
 }
 
 function apply(s:Model,e:Event) {
+  if(e.type==='politics.changed') return applyAction(s,e)
+  if(e.type==='emergency.changed') return applyEmergency(s,e.action)
   if(e.type==='coalition.changed') return applyCoalition(s,e.action)
   if(e.type==='election.finished'||e.type==='election.applied') return applyElection(s,e)
   if(e.type==='government.changed') return applyGovernment(s,e.action)
@@ -198,7 +204,7 @@ function apply(s:Model,e:Event) {
 }
 
 export function createGame(beforeCommit?:()=>void) {
-  const simState:Model={...emptyRoster(),coalitions:[],parties:[],bills:[],manualSort:false,voteState:emptyVotes(),
+  const simState:Model={emergencyPowers:initialPowers(),...emptyRoster(),coalitions:[],parties:[],bills:[],manualSort:false,voteState:emptyVotes(),
     activeBillId:null,activeCouncilBillId:null,cabinetCouncilVote:{}}
   const viewState=Object.create(null)
   const localState=Object.create(null)

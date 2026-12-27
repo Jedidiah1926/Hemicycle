@@ -16,7 +16,7 @@
     const MAX_RECORDS = 30;
     const DEFAULT_POP = 100000;      // 인구를 안 적은 지역구
     const NATION_VOTERS = 10000000;  // 지역구가 하나도 없을 때(국민투표 전국 단위)
-    const STANCE_YES = { yes: 0.85, neutral: 0.5, no: 0.15 };
+    const opinion = HemiElection.opinion;
 
     const S = {
         // holders: 현직 단체장 { '<단위>:<원>:<권역 id | 지역구 키>': { partyId, name, photo, office, since } }
@@ -450,21 +450,15 @@
         if (!q) { showCustomAlert(i18n('sim.popvote.40')); return; }
         const ch = chamberOk(R.chamber);
         const keys = districtKeys(ch);
-        const stanceW = pid => STANCE_YES[R.stances[pid] || 'neutral'];
         const parts = [];
         let missingPop = 0;
-        const partyYes = shares => Object.entries(shares).reduce((a, [pid, s]) => a + s * stanceW(pid), 0);
         if (keys.length) {
             keys.forEach(k => {
                 let pop = popOf(ch, k);
                 if (pop == null) { pop = DEFAULT_POP; missingPop++; }
                 pop = voterPop(ch, k, 'referendum', pop);
                 const shares = voterShares(ch, k, 'referendum', partySharesFor(ch, k, 5));
-                const yesShare = clamp((Object.keys(shares).length ? partyYes(shares) : 0.5) + rand(0.06), 0.01, 0.99);
-                const turnout = clamp(R.turnout + rand(6), 5, 100) / 100;
-                const cast = Math.round(pop * turnout);
-                const yes = Math.round(cast * yesShare);
-                parts.push({ key: k, name: nameOf(ch, k), electorate: pop, voters: cast, yes, no: cast - yes });
+                parts.push(opinion.referendumArea(R,{key:k,name:nameOf(ch,k),electorate:pop},shares));
             });
         } else {
             // 지역구가 없으면 전국 하나로 — 지지율 탭의 전국 지지율 사용
@@ -473,23 +467,13 @@
             const tot = list.reduce((a, p) => a + (store[p.id]?.prob || 0), 0);
             const shares = {};
             if (tot > 0) list.forEach(p => { if ((store[p.id]?.prob || 0) > 0) shares[p.id] = store[p.id].prob / tot; });
-            const yesShare = clamp((Object.keys(shares).length ? partyYes(shares) : 0.5) + rand(0.04), 0.01, 0.99);
-            const turnout = clamp(R.turnout + rand(4), 5, 100) / 100;
-            const cast = Math.round(NATION_VOTERS * turnout);
-            const yes = Math.round(cast * yesShare);
-            parts.push({ key: null, name: i18n('sim.popvote.41'), electorate: NATION_VOTERS, voters: cast, yes, no: cast - yes });
+            parts.push(opinion.referendumArea(R,{key:null,name:i18n('sim.popvote.41'),electorate:NATION_VOTERS},shares));
         }
-        const electorate = parts.reduce((a, x) => a + x.electorate, 0);
-        const voters = parts.reduce((a, x) => a + x.voters, 0);
-        const yes = parts.reduce((a, x) => a + x.yes, 0);
-        const no = voters - yes;
-        const turnoutPct = pct(voters, electorate);
-        const quorumFail = R.quorumOn && turnoutPct < R.quorum;
-        const passed = !quorumFail && yes > no;
+        const result = opinion.referendumResult(R,parts);
         const rec = {
             id: 'ref' + Date.now().toString(36),
             question: q, year: R.year || autoYear(), gameDate: gameDate(), chamber: ch, quorumOn: R.quorumOn, quorum: R.quorum,
-            stances: { ...R.stances }, parts, electorate, voters, yes, no, passed, quorumFail, missingPop, at: Date.now(),
+            stances: { ...R.stances }, parts, ...result, missingPop, at: Date.now(),
         };
         R.last = rec;
         R.records.unshift(rec);

@@ -32,7 +32,12 @@
     const BODIES = ['m', 'd', 'c'];
     const METHODS = { m: { m: 100, d: 0, c: 0 }, d: { m: 0, d: 100, c: 0 }, c: { m: 0, d: 0, c: 100 }, mixed: null, appoint: null };
     const weightsOf = x => (x.method === 'mixed' ? x.w : METHODS[x.method] || METHODS.c);
-    let D = fresh(), ui = freshUi();
+    const actions = HemiElection.partyActions;
+    let D = simState.partyPolitics = fresh(), ui = freshUi();
+    function change(p,action) {
+        own(p);
+        gameSession.send({type:'politics.change',party:p.id,action});
+    }
     function fresh() { return { parties: {}, genealogy: [], seq: 0 }; }
     function freshUi() { return { pid: null, view: 'overview', split: null, q: '', allTree: false }; }
     const newId = p => `${p}_${Date.now().toString(36)}_${++D.seq}`;
@@ -70,7 +75,7 @@
     window.setAppState = function (state) {
         const r = origSet.apply(this, arguments);
         const src = obj(JSON.parse(JSON.stringify((state && state.partyPolitics) || {})));
-        D = { parties: {}, genealogy: arr(src.genealogy), seq: Number(src.seq) || 0 };
+        D = simState.partyPolitics = { parties: {}, genealogy: arr(src.genealogy), seq: Number(src.seq) || 0 };
         Object.entries(obj(src.parties)).forEach(([id, x]) => { D.parties[id] = cleanRec(x, partyById(id)); });
         const keep = ui; // 실행 취소로 돌아와도 보던 화면은 그대로
         ui = freshUi();
@@ -100,7 +105,7 @@
             [['leader', x.leader.terms.leader], ...CHS.map(ch => ['floor:' + ch, x.floor.terms[ch]])].forEach(([post, tm]) => {
                 if (tm && tm.until && tm.until <= t && !tm.noted) { tm.noted = true; toast(L('termOver', { party: p.name, post: postLabel(post) })); }
             });
-            x.dissents.forEach(d => { if (d.status === 'suspend' && d.until && d.until <= t) d.status = 'ended'; });
+            actions.expire(x.dissents,t);
             const day = x.contest && keyOf(x.contest.date);
             if (day && day > before && day <= t) { // 예정한 선출 날짜
                 if (x.auto.elect && x.contest.cands.length) { if (!x.contest.res) runContest(p, x.contest); applyContest(p, x.contest); } else toast(L('contestDay', { party: p.name, title: x.contest.title }));
@@ -182,20 +187,17 @@
     const holder = (p, post) => (post === 'leader' ? p.leaderName || '' : floorLeaderOf(p, post.slice(6)).name);
     const postRule = (x, post) => (post === 'leader' ? x.leader : x.floor);
     const termOf = (x, post) => (post === 'leader' ? x.leader.terms.leader : x.floor.terms[post.slice(6)]) || null;
-    function setTerm(x, post, since) {
-        const rule = postRule(x, post), t = { since: since || null, until: since && rule.term ? addMonths(since, rule.term) : null };
-        if (post === 'leader') x.leader.terms.leader = t; else x.floor.terms[post.slice(6)] = t;
-        return t;
+    function setTerm(p,post,since) {
+        const rule=postRule(own(p),post);
+        const term={since:since||null,until:since&&rule.term?addMonths(since,rule.term):null};
+        change(p,{kind:'term',post,term});
+        return term;
     }
     function setHolder(p, post, who) {
         const seat = post === 'leader' ? `pl:${p.id}` : post === 'floor:house' || chambers().length <= 1 ? `pf:${p.id}` : `pf:${p.id}:${post.slice(6)}`;
         const P = window.HemiPeople;
         if (who.personId && P && P.people.some(h => h.id === who.personId)) { P.assign(who.personId, seat); return; }
-        if (post === 'leader') { p.leaderName = who.name || ''; p.leaderPhoto = who.photo || ''; p.leaderPersonId = null; } else {
-            const ch = post.slice(6);
-            setFloorLeader(p.id, ch, 'name', who.name || ''); setFloorLeader(p.id, ch, 'photo', who.photo || '');
-            if (ch === 'house') p.floorLeaderPersonId = null; else if (p.floorLeaders?.[ch]) p.floorLeaders[ch].personId = null;
-        }
+        change(p,{kind:'appoint',post,name:who.name||'',photo:who.photo||''});
     }
     function logTo(p, e) { const h = own(p).history; h.push({ id: newId('h'), key: nowKey(), ...e }); if (h.length > 300) h.splice(0, h.length - 300); }
 
@@ -218,7 +220,7 @@
         const x = own(p), w = ct.cands.find(c => c.id === ct.res.winner); if (!w) return;
         const prev = holder(p, ct.post), last = ct.res.rounds[ct.res.rounds.length - 1], date = keyOf(ct.date) || nowKey();
         setHolder(p, ct.post, w);
-        const t = setTerm(x, ct.post, date);
+        const t = setTerm(p, ct.post, date);
         addCohesion(p, ct.res.cohesion); addTension(p, w.fid, ct.res.rival, ct.res.tension);
         const post = ct.post === 'leader' ? L('leader') : postLabel(ct.post), row = x.posts.find(q => q.title === post);
         if (row) { row.name = w.name; row.fid = w.fid; } else x.posts.unshift({ id: newId('ps'), title: post, name: w.name, fid: w.fid });
@@ -242,7 +244,7 @@
     function autoElect(p, x, t) {
         postsOf(p).forEach(post => {
             const who = holder(p, post), tm = termOf(x, post);
-            if (!tm || !tm.since) { if (who && postRule(x, post).term) setTerm(x, post, t); return; }
+            if (!tm || !tm.since) { if (who && postRule(x, post).term) setTerm(p, post, t); return; }
             if (!tm.until || tm.until > t || x.contest) return; // 직접 준비하던 선출이 있으면 건드리지 않는다
             const names = [...new Set([who, ...factionsOf(p).filter(f => seatTotal(f)).map(f => f.leaderName)].filter(n => n && !suspended(p, n) && (post === 'leader' || n !== p.leaderName)))].slice(0, 8);
             if (!names.length) return;
@@ -364,21 +366,17 @@
         if (m.kind === 'district') updateDistrictMemberParty(m.ch, m.id, ind.id); else updateListMemberParty(m.ch, p.id, m.id, ind.id);
         const h = (window.HemiPeople?.people || []).find(x => x.id === m.o.personId); if (h) { h.partyId = null; h.factionId = null; }
     }
-    // 제명한 의원의 복당 — 무소속으로 남아 있을 때만 (지역구는 그 자리, 비례는 이름으로 찾는다)
     function readmit(p, d) {
-        const ind = parties.find(x => x.ideologyId === indId()), key = String(d.mkey || '').split('/d:')[1], k = seatKeyFor(d.ch), f = factionsOf(p).find(x => same(x.id, d.fid)), P = window.HemiPeople?.people || [];
-        const dm = key && districtMembers[d.ch]?.[key], im = !key && d.name ? independents.find(x => x.chamber === d.ch && !x.districtKey && x.name === d.name) : null;
-        let o = null;
-        if (ind && dm && !dm.vacant && same(dm.partyId, ind.id) && (dm.name || '') === d.name) { updateDistrictMemberParty(d.ch, key, p.id); o = districtMembers[d.ch][key]; } else if (ind && im) {
-            const posts = cabinetPostList().map(x => x.post).filter(x => x && x.linkedSeat?.type === 'independent' && same(x.linkedSeat.memberId, im.id));
-            independents.splice(independents.indexOf(im), 1); ind[k] = Math.max(0, (ind[k] || 0) - 1); p[k] = (p[k] || 0) + 1; p[inKeyFor(d.ch)] = true;
-            simulate(); refreshUI();
-            o = arr(listMembers[d.ch]?.[p.id]).slice().reverse().find(x => !x.name && !x.photo);
-            if (o) { o.name = im.name; o.photo = im.photo || ''; posts.forEach(x => { x.linkedSeat = { type: 'list', chamber: d.ch, partyId: p.id, memberId: o.id }; }); }
-        } else { showCustomAlert(L('memberGone')); return; }
-        if (o && f) { o.factionId = f.id; f[k] = (f[k] || 0) + 1; }
-        const h = P.find(x => (o && o.personId && x.id === o.personId) || (!x.partyId && x.name && x.name === d.name)); if (h) { h.partyId = p.id; h.factionId = f ? f.id : null; }
-        d.status = 'back'; addCohesion(p, -.5);
+        const target = actions.readmission(simState,p,d);
+        if(!target) { showCustomAlert(L('memberGone')); return; }
+        change(p,{kind:'discipline',id:d.id,what:'back'});
+        const people = window.HemiPeople?.people || [];
+        const matches = people.filter(h=>target.member.personId!=null
+            ? same(h.id,target.member.personId) : h.partyId==null && h.name && h.name===d.name);
+        if(matches.length===1) {
+            matches[0].partyId=p.id;
+            matches[0].factionId=factionsOf(p).find(f=>same(f.id,d.fid))?.id ?? null;
+        }
         logTo(p, { kind: 'back', name: d.name || d.place }); simulate(); refreshUI(); done();
     }
     function discipline(p, d, what) {
@@ -388,14 +386,13 @@
             if (!m) { showCustomAlert(L('memberGone')); return; }
             showCustomConfirm(L('expelAsk', { name: d.name || d.place, party: p.name }), () => {
                 toIndependent(p, m);
-                d.status = 'expel'; addCohesion(p, 1); if (d.fid) addTension(p, d.fid, '', 8);
+                change(p,{kind:'discipline',id:d.id,what,memberId:m.id});
                 logTo(p, { kind: 'expel', name: d.name || d.place, title: d.bill }); done();
             });
             return;
         }
-        d.status = what;
-        if (what === 'suspend') { const t = nowKey(); d.until = t ? addMonths(t, 6) : null; addCohesion(p, .5); if (d.fid) addTension(p, d.fid, '', 3); }
-        if (what === 'warn') addCohesion(p, .2);
+        const date=nowKey();
+        change(p,{kind:'discipline',id:d.id,what,until:what==='suspend'&&date?addMonths(date,6):null});
         if (what !== 'none') logTo(p, { kind: what, name: d.name || d.place, title: d.bill, until: d.until });
         done();
     }
@@ -427,55 +424,26 @@
     }
     const refOf = p => ({ id: p.id, name: p.name, color: p.color });
     // 지지율 · 성향에서 from의 x(0~1)만큼 to로
-    function moveSupport(from, to, x) {
-        const shift = (o, wrap) => {
-            if (!o || typeof o !== 'object' || !(from.id in o)) return;
-            const get = k => Number(wrap ? o[k]?.prob : o[k]) || 0, v = get(from.id) * x, set = (k, n) => { if (wrap) o[k] = { ...(o[k] || {}), prob: r1(n) }; else o[k] = r1(Math.min(100, n)); };
-            if (wrap && !o[to.id]) o[to.id] = { ...o[from.id], prob: 0 };
-            set(to.id, get(to.id) + v); set(from.id, get(from.id) - v);
-        };
-        CHS.forEach(ch => { shift(elecStore[ch], true); Object.values(regionVoteStore[ch] || {}).forEach(o => shift(o, true)); Object.values(regionTendency[ch] || {}).forEach(o => shift(o)); });
-        const byDistrict = m => Object.values(m || {}).forEach(byCh => Object.values(byCh || {}).forEach(o => shift(o)));
-        const hex = td => { const a = td && td[from.id]; if (!a) return; const b = td[to.id] = { ...(td[to.id] || {}) }; Object.keys(a).forEach(k => { const v = Number(a[k]) || 0; b[k] = r1(Math.min(100, (Number(b[k]) || 0) + v * x)); a[k] = r1(v - v * x); }); };
-        byDistrict(districtSvgTendency); hex(tendencyData);
-        const mig = window.HemiPeople?.opinion?.migrant;
-        if (mig) {
-            CHS.forEach(ch => { const o = mig.prob?.[ch], any = o && Object.values(o)[0]; shift(o, !!any && typeof any === 'object'); Object.values(mig.regionTendency?.[ch] || {}).forEach(q => shift(q)); });
-            byDistrict(mig.svgTendency); hex(mig.tendencyData);
-        }
+    function moveSupport(from,to,x) {
+        actions.moveSupport({prob:elecStore,regionVoteStore,regionTendency,svgTendency:districtSvgTendency,tendencyData},from.id,to.id,x);
+        const migrant=window.HemiPeople?.opinion?.migrant;
+        if(migrant) actions.moveSupport(migrant,from.id,to.id,x);
     }
-    function moveMembers(p, to, picks, keepFaction) {
-        const map = {}, people = window.HemiPeople?.people || [];
-        const facFor = fid => {
-            if (!keepFaction || !fid) return null;
-            if (map[fid]) return map[fid];
-            const f = factionsOf(p).find(x => same(x.id, fid)); if (!f) return null;
-            to.factions = arr(to.factions);
-            const c = { ...f, id: to.factions.some(x => same(x.id, f.id)) ? newId('f') : f.id, ideologyId: f.ideologyId || p.ideologyId, seatsHouse: 0, seatsSenate: 0, seatsThird: 0 };
-            to.factions.push(c);
-            return (map[fid] = c);
-        };
-        picks.forEach(m => {
-            const k = seatKeyFor(m.ch), f = factionsOf(p).find(x => same(x.id, m.eff)), nf = facFor(m.eff);
-            p[k] = Math.max(0, (p[k] || 0) - 1); to[k] = (to[k] || 0) + 1; to[inKeyFor(m.ch)] = true;
-            if (f) f[k] = Math.max(0, (f[k] || 0) - 1);
-            if (nf) nf[k]++;
-            const link = m.kind === 'list' ? { type: 'list', chamber: m.ch, partyId: p.id, memberId: m.id } : { type: 'district', chamber: m.ch, key: m.id };
-            cabinetPostList().forEach(({ post: o }) => { if (o && sameSeatLink(o.linkedSeat, link)) { o.partyId = to.id; if (o.linkedSeat.partyId != null) o.linkedSeat = { ...o.linkedSeat, partyId: to.id }; } });
-            if (m.kind === 'district') { m.o.partyId = to.id; m.o.factionId = nf ? nf.id : null; } else {
-                listMembers[m.ch][p.id] = listMembers[m.ch][p.id].filter(x => x !== m.o);
-                (listMembers[m.ch][to.id] = arr(listMembers[m.ch][to.id])).push({ ...m.o, factionId: nf ? nf.id : null });
-            }
-            const h = m.o.personId && people.find(x => x.id === m.o.personId); if (h) { h.partyId = to.id; h.factionId = nf ? nf.id : null; }
+    function transferSplit(p,to,s,plan) {
+        const keep=s.keep && (s.mode==='join' || s.fids.length>1);
+        const factionIds={};
+        const picks=plan.picks.map(({ch,kind,id,eff})=>{
+            if(keep && eff && !factionIds[eff] && factionsOf(to).some(f=>same(f.id,eff))) factionIds[eff]=newId('f');
+            return {ch,kind,id,eff};
         });
-        return map;
-    }
-    function dropFactions(p, fids) {
-        const gone = factionsOf(p).filter(f => fids.includes(String(f.id)) && !seatTotal(f, CHS)).map(f => String(f.id));
-        p.factions = factionsOf(p).filter(f => !gone.includes(String(f.id)));
-        coalitions.forEach(c => ['members', 'externalSupporters'].forEach(k => { if (Array.isArray(c[k])) c[k] = c[k].filter(x => !gone.some(g => same(x, `${p.id}__${g}`))); }));
-        const x = own(p); x.posts = x.posts.filter(q => !gone.includes(q.fid));
-        gone.forEach(g => { delete x.shares.m[g]; delete x.shares.d[g]; Object.keys(x.tension).forEach(k => { if (k.split('|').includes(g)) delete x.tension[k]; }); });
+        change(p,{kind:'split',to:to.id,found:s.mode==='new'?to:undefined,destination:rec(to),
+            mshare:plan.mshare,fshare:plan.fshare,joinCoalition:s.coalition,picks,keep,factionIds});
+        const people=window.HemiPeople?.people || [];
+        for(const {o} of plan.picks) {
+            const h=o.personId && people.find(x=>x.id===o.personId);
+            if(h) { h.partyId=to.id; h.factionId=o.factionId; }
+        }
+        moveSupport(p,to,plan.share/100);
     }
     function executeSplit(p, s, quiet) { // quiet: 자동 진행 — 보던 화면을 바꾸지 않는다
         const plan = splitPlan(p, s), err = splitError(p, s, plan);
@@ -485,8 +453,8 @@
         if (s.mode === 'ind') {
             // 하나를 옮기면 비례 명단이 다시 맞춰지므로 매번 새로 찾는다
             plan.picks.forEach(m => { const cur = findMember(p, m.key); if (cur) toIndependent(p, { ...cur, fid: m.eff }); });
-            x.members = Math.round(x.members * (1 - plan.mshare / 100));
-            dropFactions(p, s.fids); addCohesion(p, 3);
+            change(p,{kind:'depart',share:plan.mshare});
+            change(p,{kind:'cleanup',fids:s.fids});
             logTo(p, { kind: 'left', title: names.join(', '), seats });
             D.genealogy.push({ id: newId('g'), kind: 'leave', key, from: [before], to: [refOf(p), { id: null, name: L('independents'), color: '#999' }], seats, note: names.join(', ') });
         } else {
@@ -495,15 +463,12 @@
             if (!to) {
                 to = { id: Date.now(), name: s.name.trim(), abbr: s.abbr.trim(), color: s.color, ideologyId: (ideologies.find(i => same(i.id, s.ideologyId)) || { id: isNaN(s.ideologyId) ? s.ideologyId : Number(s.ideologyId) }).id, seatsHouse: 0, seatsSenate: 0, seatsThird: 0, inHouse: !!p.inHouse, inSenate: !!p.inSenate, inThird: !!p.inThird,
                     isRuling: false, leaderName: s.leader.trim(), leaderPhoto: f0 && f0.leaderName === s.leader.trim() ? f0.leaderPhoto || '' : '', logoPhoto: f0 ? f0.logoPhoto || '' : '', showLogoInStats: false, hideStatsPhoto: false, description: '', factions: [] };
-                parties.splice(parties.indexOf(p) + 1, 0, to);
             }
-            const y = own(to), mm = Math.round(x.members * plan.mshare / 100), ff = x.funds > 0 ? Math.round(x.funds * plan.fshare / 100) : 0;
-            if (s.mode === 'new') { Object.assign(y, { members: 0, funds: 0, cohesion: 80, org: Math.round(x.org * .6), dues: x.dues, payRate: x.payRate }); if (to.leaderName) setTerm(y, 'leader', key); }
-            x.members -= mm; y.members += mm; x.funds -= ff; y.funds += ff;
-            moveMembers(p, to, plan.picks, s.keep && (s.mode === 'join' || s.fids.length > 1));
-            moveSupport(p, to, plan.share / 100);
-            if (s.mode === 'new' && s.coalition) coalitions.forEach(c => { if (arr(c.members).some(id => same(id, p.id))) c.members.push(to.id); });
-            dropFactions(p, s.fids); addCohesion(p, 3);
+            const mm=Math.round(x.members*plan.mshare/100);
+            transferSplit(p,to,s,plan);
+            to=partyById(to.id);
+            if(s.mode==='new' && to.leaderName) setTerm(to,'leader',key);
+            change(p,{kind:'cleanup',fids:s.fids});
             const e = { title: names.join(', '), seats, members: mm };
             logTo(p, { ...e, kind: 'splitOut', name: to.name }); logTo(to, { ...e, kind: s.mode === 'new' ? 'founded' : 'joined', name: p.name });
             D.genealogy.push({ id: newId('g'), kind: s.mode === 'new' ? 'split' : 'join', key, from: s.mode === 'new' ? [before] : [before, refOf(to)], to: [refOf(p), refOf(to)], seats, note: names.join(', ') });
@@ -698,8 +663,8 @@
     }
     const A = {
         contest(p, v) { const x = own(p); ui.view = 'contest'; if (!x.contest) x.contest = newContest(p, v); done(); },
-        term(p, v) { if (blocked()) return; if (!nowKey()) { showCustomAlert(L('needDate')); return; } setTerm(own(p), v, nowKey()); done(); },
-        resign(p, v) { const who = holder(p, v); showCustomConfirm(L('resignAsk', { name: who, post: postLabel(v) }), () => { const x = own(p); setHolder(p, v, {}); if (v === 'leader') delete x.leader.terms.leader; else delete x.floor.terms[v.slice(6)]; x.posts = x.posts.filter(q => q.name !== who || q.title !== postLabel(v)); logTo(p, { kind: 'resign', post: v, name: who }); refreshUI(); done(); }); },
+        term(p, v) { if (blocked()) return; if (!nowKey()) { showCustomAlert(L('needDate')); return; } setTerm(p, v, nowKey()); done(); },
+        resign(p, v) { const who = holder(p, v); showCustomConfirm(L('resignAsk', { name: who, post: postLabel(v) }), () => { const x = own(p); setHolder(p, v, {}); change(p,{kind:'term',post:v,term:null}); x.posts = x.posts.filter(q => q.name !== who || q.title !== postLabel(v)); logTo(p, { kind: 'resign', post: v, name: who }); refreshUI(); done(); }); },
         addFaction(p) { if (blocked()) return; window.addFaction(p.id); refreshUI(); done(); },
         splitFrom(p, v) { ui.split = newSplit(p, v); ui.view = 'split'; render(); },
         addPost(p) { if (blocked()) return; own(p).posts.push({ id: newId('ps'), title: '', name: '', fid: '' }); done(); },

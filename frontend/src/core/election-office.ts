@@ -4,7 +4,9 @@ import type {Roster} from './roster'
 
 type Office='president'|'pm'
 type Details={mode:Parameters<typeof electionRounds>[0],chamber:Chamber,title:string,year:string|number,gameDate:string}
-type Result=Details & ReturnType<typeof electionRounds>
+type Result=Details & ReturnType<typeof electionRounds> & {
+  contingent?:{how:'plurality'}|{how:'parliament',top3:{partyId:string|number,seats:number}[]}
+}
 type RecordEntry=Details & {office:Office,id:string,date:string,winnerPartyId:string|number,winnerName:string}
 export type Elections={
   presElectionLastResult?:Result|null, pmElectionLastResult?:Result|null, presElectionRecords?:RecordEntry[]
@@ -21,7 +23,16 @@ export function decideElection(s:State,c:ElectionCommand):ElectionEvent {
   if(c.office!=='president' && c.office!=='pm') throw Error('invalid-office')
   if(c.type==='election.finish') {
     const r=c.result
-    if(r.winnerPartyId==null || (r.round2??r.round1)[0]?.partyId!==r.winnerPartyId) throw Error('invalid-winner')
+    let expected=(r.round2??r.round1)[0]?.partyId
+    if(r.contingent?.how==='parliament') {
+      const picks=r.contingent.top3
+      const total=r.round1.reduce((n,row)=>n+(row.electors??0),0)
+      if(r.mode!=='electoral'||r.round2||!picks.length||picks.length!==Math.min(3,r.round1.length)||
+        (r.round1[0]?.electors??0)>total/2||picks.some((p,i)=>p.partyId!==r.round1[i].partyId||
+          !Number.isSafeInteger(p.seats)||p.seats<0)) throw Error('invalid-contingent')
+      expected=picks.reduce((a,b)=>b.seats>a.seats?b:a).partyId
+    }
+    if(r.winnerPartyId==null||expected!==r.winnerPartyId) throw Error('invalid-winner')
     return {type:'election.finished',office:c.office,result:r}
   }
   const result=c.office==='pm'?s.pmElectionLastResult:s.presElectionLastResult

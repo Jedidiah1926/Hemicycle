@@ -39,9 +39,11 @@
             const action = {kind:'settle',ids,lead,confidence:t.type==='confidence',rule:t.rule,
                 id:'c'+Date.now(),name:t.title,label:L('t_confidence')};
             action.id = HemiElection.coalitionRules.settlementTarget(simState,action);
+            if(t.cabinet) action.posts=t.posts.filter(x=>pt(x.pid) && ids.some(id=>same(id,x.pid))).map(x=>({
+                pid:x.pid,id:x.id==='pm'?'pm':'cm_'+newId('pv'),title:x.title||'',name:x.name||''
+            }));
             changeCoalition(action);
             coal = coalitions.find(c=>same(c.id,action.id));
-            if (t.cabinet) t.posts.forEach(x => { const p = pt(x.pid); if (!p) return; if (x.id === 'pm') { if (!same(pm.partyId, p.id) || (x.name && pm.name !== x.name)) { pm.linkedSeat = null; pm.partyId = p.id; pm.name = x.name || (same(pm.partyId, p.id) && p.leaderName) || ''; } return; } let m = cabinetMembers.find(c => (c.position || '').trim() === x.title.trim()); if (!m) { m = { id: 'cm_' + newId('pv'), name: '', position: x.title, photo: '', partyId: null, linkedSeat: null }; cabinetMembers.push(m); } if (!same(m.partyId, p.id) || (x.name && m.name !== x.name)) { m.linkedSeat = null; m.photo = ''; m.partyId = p.id; m.name = x.name || ''; } });
         }
         const x = { id: newId('p'), title: t.title, type: t.type, lead, members: ids, start: P.nowKey(), end: null, status: 'live', coal: coal ? coal.id : '', trust: Object.fromEntries(t.members.filter(m => !same(m.pid, lead)).map(m => [m.pid, Math.round(45 + satOf(t, m) * .4)])), items: t.items.filter(i => i.status === 'agreed').map(i => ({ id: i.id, text: i.text, kind: i.kind, billId: i.billId || '', by: i.by, note: i.note || '', due: i.due || null, status: 'todo' })), posts: P.copy(t.posts), text: t.text || '' };
         D().pacts.unshift(x); close(t, 'done'); D().talks = D().talks.filter(y => y !== t); renderCabinetMembersList(); renderPmSection(); renderCabinetDisplay(); M.done(); simulate(); refreshUI(); return x;
@@ -52,7 +54,7 @@
     function leave(x, pid, why) {
         const p = pt(pid), c = coalitions.find(y => y.id === x.coal); delete x.trust[pid]; x.members = x.members.filter(m => !same(m, pid));
         if (c && p) { c.members.filter(m => own(m, p.id)).forEach(m => toggleCoalitionMember(c.id, m, false)); if (arr(c.externalSupporters).some(m => same(m, p.id))) toggleCoalitionExternalSupport(c.id, p.id, false); }
-        if (c) cabinetMembers.forEach(m => { if (p && same(m.partyId, p.id) && x.type === 'coalition') { m.partyId = null; m.name = ''; m.linkedSeat = null; m.photo = ''; } });
+        if(c && p && x.type==='coalition') changeCoalition({kind:'vacateMinisters',party:p.id});
         M.log('leave', L('lLeave', { p: p ? p.name : '?', title: x.title }), why || '', { pid: x.id, party: pid }); P.addAppr(-1.5, 'affair'); if (x.members.length < 2) end(x, 'collapsed');
         renderCabinetMembersList(); renderCabinetDisplay();
     }

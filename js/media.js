@@ -23,7 +23,7 @@
     const METHODS = [['phone', i18n('sim.media.mPhone')], ['ars', i18n('sim.media.mArs')], ['online', i18n('sim.media.mOnline')], ['face', i18n('sim.media.mFace')], ['mixed', i18n('sim.media.mMixed')]];
     const METHOD = Object.fromEntries(METHODS);
     // 조사 방식마다 다른 점 — dk: 모름 · 무응답이 나오는 정도, err: 표본 오차에 곱함
-    const METHOD_FX = { phone: { dk: 1, err: 1 }, ars: { dk: .5, err: 1.15 }, online: { dk: .7, err: 1.25 }, face: { dk: 1.2, err: 1 }, mixed: { dk: .85, err: 1.05 } };
+    const opinion = HemiElection.opinion;
     const KINDS = [['party', i18n('sim.media.kParty')], ['approval', i18n('sim.media.kApproval')], ['candidate', i18n('sim.media.kCandidate')]];
     const KIND = Object.fromEntries(KINDS);
 
@@ -134,22 +134,18 @@
 
     // ---- 기사 효과: 언론사의 힘 × 보도 성향 × 언론 자유 · 검열 ----
     // 영향력 50 · 신뢰도 50 · 도달률 30%가 기준(×1)
-    const power = o => clamp(o.influence / 50 * (.5 + o.trust / 100) * (.6 + o.reach / 75), .1, 4);
+    const power = opinion.power;
     const isGovEffect = ef => ef.target === 'approval' || isGov(partyById(ef.partyId));
     function factor(o, ef) {
-        const s = (ef.target === 'approval' ? govPref(o) : prefOf(o, ef.partyId)) / 100, d = Number(ef.delta) || 0;
-        let k = power(o) * (d > 0 ? 1 + .5 * s : 1 - .5 * s);
-        // 언론 자유도가 낮으면 정부에 유리한 기사는 덜 믿는다 (70 이상이면 그대로)
-        if (d > 0 && isGovEffect(ef)) k *= Math.min(1, .5 + M.press.freedom / 140);
-        return k;
+        const pref = ef.target === 'approval' ? govPref(o) : prefOf(o, ef.partyId);
+        return opinion.factor(o,pref,Number(ef.delta)||0,isGovEffect(ef),M.press.freedom);
     }
     function censorHit(a) {
-        const c = M.press.censor;
-        if (!c.on) return '';
-        if (c.types.includes(a.type)) return i18n('sim.media.hitType', { type: TYPE_LABEL[a.type] });
-        if (c.gov && (a.effects || []).some(ef => Number(ef.delta) < 0 && isGovEffect(ef))) return i18n('sim.media.hitGov');
-        const p = c.parties.map(partyById).filter(Boolean).find(x => (a.links?.parties || []).some(id => String(id) === String(x.id)) || (a.effects || []).some(ef => ef.target === 'party' && String(ef.partyId) === String(x.id)));
-        return p ? i18n('sim.media.hitParty', { party: p.name }) : '';
+        const hit = opinion.censorship(a,M.press.censor,isGovEffect,partyById);
+        if(!hit) return '';
+        if(hit.kind==='type') return i18n('sim.media.hitType',{type:TYPE_LABEL[a.type]});
+        if(hit.kind==='government') return i18n('sim.media.hitGov');
+        return i18n('sim.media.hitParty',{party:partyById(hit.id).name});
     }
     function adjust(a) {
         const list = a.effects || [];
@@ -234,7 +230,7 @@
     // 여론조사
     // ---------------------------------------------------------------
     const DK = 'dk';
-    const autoMoe = n => r1(98 / Math.sqrt(Math.max(1, n))); // 95% 신뢰수준 (1.96 × √(0.25/n))
+    const autoMoe = opinion.margin;
     const moeOf = p => (p.moe != null ? p.moe : autoMoe(p.n));
     const dkRow = v => ({ key: DK, name: i18n('sim.media.dk'), color: '#8a8f98', actual: r1(Math.max(0, v)), value: 0 });
     // 실제 값 — 합이 100을 넘으면 100에 맞추고, 모자라면 나머지가 모름 · 무응답
@@ -269,23 +265,9 @@
         }
         return withRest(realParties().map(x => row(x.id, x.name, x.color, probOf(x, p.ch))).filter(r => r.actual > 0));
     }
-    const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
-    // 표본 뽑기 — 실제 값 + 표본 오차(표본 크기 · 조사 방식) + 기관 편향, 합은 100
+    const fit = opinion.fit;
     function sample(p) {
-        const fx = METHOD_FX[p.method], ag = agencyById(p.agencyId);
-        const v = p.rows.map(r => {
-            let t = r.actual == null ? r.value : r.actual;
-            if (r.key === DK) t *= fx.dk;
-            const sd = Math.sqrt(clamp(t) * (100 - clamp(t)) / p.n) * fx.err;
-            return Math.max(0, t + gauss() * sd + (ag && r.key !== DK ? num(ag.bias[p.kind === 'approval' ? 'gov' : r.key], 0, -20, 20) * (r.key === 'no' ? -1 : 1) : 0));
-        });
-        fit(p.rows, v);
-    }
-    function fit(rows, v) {
-        const sum = v.reduce((s, x) => s + x, 0) || 1, out = v.map(x => r1(x / sum * 100));
-        const big = out.indexOf(Math.max(...out));
-        if (big >= 0) out[big] = r1(out[big] + 100 - out.reduce((s, x) => s + x, 0));
-        rows.forEach((r, i) => { r.value = out[i] || 0; });
+        opinion.sample(p,agencyById(p.agencyId)?.bias);
     }
     const pollTitle = p => p.title || (p.kind === 'party' ? i18n('sim.media.ptParty', { chamber: chambers().length > 1 ? ` (${chName(p.ch)})` : '' }) : p.kind === 'approval' ? i18n('sim.media.ptApproval', { who: (targets().find(t => t.key === p.target) || { label: '' }).label }) : i18n('sim.media.ptCandidate', { race: raceLabel(p.race) }));
     const ranked = p => p.rows.filter(r => r.key !== DK).sort((a, b) => b.value - a.value);

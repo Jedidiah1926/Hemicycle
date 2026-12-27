@@ -124,9 +124,9 @@ function runPresidentialElection() {
         showCustomAlert(i18n('sim.union.34'));
         return;
     }
-    const { round1, round2, winnerPartyId } = computeElectionRounds(simState.presElectionMode, simState.presElectionChamberBasis, candidates);
+    const { round1, round2, winnerPartyId, contingent } = computeElectionRounds(simState.presElectionMode, simState.presElectionChamberBasis, candidates);
     gameSession.send({type:'election.finish',office:'president',result:{
-        mode: simState.presElectionMode, chamber: simState.presElectionChamberBasis, round1, round2, winnerPartyId,
+        mode: simState.presElectionMode, chamber: simState.presElectionChamberBasis, round1, round2, winnerPartyId, ...(contingent ? {contingent} : {}),
         title: document.getElementById('presElecTitle')?.value || '',
         year: document.getElementById('presElecYear')?.value || nationYearAuto(),
         gameDate: formatNationDate(),
@@ -140,9 +140,9 @@ function runPmElection() {
         showCustomAlert(i18n('sim.union.34'));
         return;
     }
-    const { round1, round2, winnerPartyId } = computeElectionRounds(simState.presElectionMode, simState.presElectionChamberBasis, candidates);
+    const { round1, round2, winnerPartyId, contingent } = computeElectionRounds(simState.presElectionMode, simState.presElectionChamberBasis, candidates);
     gameSession.send({type:'election.finish',office:'pm',result:{
-        mode: simState.presElectionMode, chamber: simState.presElectionChamberBasis, round1, round2, winnerPartyId,
+        mode: simState.presElectionMode, chamber: simState.presElectionChamberBasis, round1, round2, winnerPartyId, ...(contingent ? {contingent} : {}),
         title: document.getElementById('pmElecTitle')?.value || '',
         year: document.getElementById('pmElecYear')?.value || nationYearAuto(),
         gameDate: formatNationDate(),

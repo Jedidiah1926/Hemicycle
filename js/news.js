@@ -84,10 +84,9 @@
     const setCit = (k, v) => { N.approval[k] = r1(clamp(Number(v) || 0)); if (!split()) N.approvalMig[k] = N.approval[k]; };
     const setMig = (k, v) => { if (!split()) { setCit(k, v); return; } N.approvalMig[k] = r1(clamp(Number(v) || 0)); };
     // 기사 · 사건 · 허니문처럼 나라 전체에 미치는 변화 — 시민과 이민자에 똑같이. 실제로 움직인 폭을 돌려준다
+    const opinion = HemiElection.opinion;
     function shift(k, dc, dm = dc) {
-        const c = cit(k), m = mig(k), two = split();
-        setCit(k, c + dc); if (two) setMig(k, m + dm);
-        return { d: cit(k) - c, m: mig(k) - m };
+        return opinion.shift(N,k,dc,dm,split());
     }
 
     // ---------------------------------------------------------------
@@ -178,29 +177,12 @@
         const p = partyById(ef.partyId);
         if (!p) return;
         const keys = scopeKeys(scope);
-        if (!keys) {
-            chambers().forEach(ch => {
-                const st = elecStore?.[ch]; if (!st) return;
-                const cur = st[p.id] || (st[p.id] = { prob: 0, err: 0 });
-                const before = Number(cur.prob) || 0;
-                cur.prob = r1(clamp(before + delta));
-                log.push({ k: 'prob', ch, pid: p.id, d: cur.prob - before });
-            });
-            return;
-        }
-        const ch = scope.ch || 'house';
-        keys.forEach(key => {
-            const t = districtSvgTendency[key] || (districtSvgTendency[key] = { house: {}, senate: {}, third: {} });
-            const row = t[ch] || (t[ch] = {});
-            const before = Number(row[p.id]) || 0;
-            row[p.id] = r1(clamp(before + delta));
-            log.push({ k: 'tend', key, ch, pid: p.id, d: row[p.id] - before });
-        });
+        const changes = opinion.partyEffect(elecStore,districtSvgTendency,p.id,delta,chambers(),scope?.ch || 'house',keys);
+        for(const change of changes) log.push(change);
     }
     function revert(l) {
-        if (l.k === 'appr') { shift(l.w, -l.d, -(l.m ?? l.d)); return; }
-        if (l.k === 'prob') { const cur = elecStore?.[l.ch]?.[l.pid]; if (cur) cur.prob = r1(clamp((Number(cur.prob) || 0) - l.d)); return; }
-        if (l.k === 'tend') { const row = districtSvgTendency?.[l.key]?.[l.ch]; if (row && l.pid in row) row[l.pid] = r1(clamp((Number(row[l.pid]) || 0) - l.d)); }
+        if(l.k==='appr') shift(l.w,-l.d,-(l.m??l.d));
+        else opinion.revert(elecStore,districtSvgTendency,l);
     }
     const media = () => window.HemiMedia || null;
     // force: 이미 발행됐던 기사를 고쳐 다시 넣을 때 · 검열 예외 — 언론사 상태 · 검열을 보지 않는다
@@ -242,14 +224,7 @@
     function autoMonth() {
         const A = N.auto;
         const e = econ();
-        let de = 0;
-        if (e && A.econ && HemiPlay.on('econ')) {
-            const g = Number(e.growth), u = Number(e.unemp), i = Number(e.infl);
-            if (Number.isFinite(g)) de += (g - 2) * 0.3;
-            if (Number.isFinite(u)) de -= (u - 5) * 0.2;
-            if (Number.isFinite(i)) de -= Math.max(0, i - 3) * 0.25;
-            de *= Number(A.econ) || 0;
-        }
+        const de = e && A.econ && HemiPlay.on('econ') ? opinion.economicEffect(e,A.econ) : 0;
         const before = Number(N.approval.cabinet) || 0;
         targets().forEach(t => {
             const to = v => de + ((Number(A.base) || 0) - v) * (Number(A.decay) || 0) / 100;

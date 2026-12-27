@@ -55,13 +55,8 @@ function elecApplyToParliament() {
     // 해산권이 원별로 분할돼 있으면, 이번에 반영된 원(pending)의 해산만 해제된다
     // 한 원만 해산한 경우엔 그 원의 선거가 반영될 때만 해제
     const dissolvedLabel = emergencyPowerLabel('dissolution');
-    const scopeNow = dissolutionScope();
-    const wasDissolved = simState.emergencyPowers.dissolution.active && (scopeNow === 'all' || pending.includes(scopeNow));
-    if(wasDissolved) simState.emergencyPowers.dissolution.active = false;
-    const releasedSenate = simState.emergencyPowers.dissolutionSenate.active && pending.includes('senate');
-    if(releasedSenate) simState.emergencyPowers.dissolutionSenate.active = false;
-    const releasedHouse = simState.emergencyPowers.dissolutionHouse.active && pending.includes('house');
-    if(releasedHouse) simState.emergencyPowers.dissolutionHouse.active = false;
+    const {wasDissolved,releasedSenate,releasedHouse} =
+        HemiElection.emergency.release(simState.emergencyPowers,chamberList(),pending);
     if(wasDissolved || releasedSenate || releasedHouse) renderEmergencyPowers();
     simulate(); refreshUI();
     if(lastCh) switchDispTab(lastCh);
