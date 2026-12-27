@@ -49,6 +49,144 @@ var HemiElection = (function(exports) {
     }
     return result;
   }
+  function districtWinners(running, seats, noise, random = Math.random) {
+    if (!Number.isSafeInteger(seats) || seats <= 0 || !running.length) return [];
+    const supported = running.filter((p) => p.w > 0);
+    const pool = supported.length ? supported : running;
+    const scored = pool.map(({ id, w }) => ({ id, w: Math.max(0, w + noise()) }));
+    if (!scored.some((p) => p.w > 0)) return Array(seats).fill(pool[Math.floor(random() * pool.length)].id);
+    const counts = largestRemainderAlloc(scored, seats);
+    return scored.flatMap(({ id }) => Array(counts[id]).fill(id));
+  }
+  function countWins(results) {
+    const wins = /* @__PURE__ */ Object.create(null);
+    for (const { partyId } of results) wins[partyId] = (wins[partyId] ?? 0) + 1;
+    return wins;
+  }
+  function districtBreakdown(results) {
+    const map = /* @__PURE__ */ Object.create(null);
+    for (const { key, partyId } of results) {
+      const counts = map[key] ??= /* @__PURE__ */ Object.create(null);
+      counts[partyId] = (counts[partyId] ?? 0) + 1;
+    }
+    return map;
+  }
+  function excludedParties(sys, weights, results) {
+    const threshold = parseFloat(String(sys.threshold)) || 0;
+    const exemption = parseInt(String(sys.thresholdSeats)) || 0;
+    const total = weights.reduce((n, p) => n + Math.max(0, p.w), 0);
+    const wins = countWins(results);
+    return new Set(weights.filter((p) => p.w > 0 && p.w / total * 100 < threshold && !(exemption > 0 && wins[p.id] >= exemption)).map((p) => p.id));
+  }
+  function allocateLists(sys, weights, results, pool, total, regions) {
+    const excluded = new Set([...excludedParties(sys, weights, results)].map(String));
+    const allowed = (votes) => votes.map((p) => excluded.has(String(p.id)) ? { ...p, w: 0 } : p);
+    if (!regions.length) return computeListSeats(allowed(weights), countWins(results), pool, total, sys.compensationPct);
+    const pools = largestRemainderAlloc(regions.map((r) => ({ id: r.id, w: r.keys.length })), pool);
+    const seats = empty(weights);
+    for (const region of regions) {
+      const keys = new Set(region.keys);
+      const wins = countWins(results.filter((d) => keys.has(d.key)));
+      const size = pools[region.id];
+      const local = computeListSeats(allowed(region.weights), wins, size, region.keys.length + size, sys.compensationPct);
+      for (const [id, n] of Object.entries(local)) seats[id] = (seats[id] ?? 0) + n;
+    }
+    return seats;
+  }
+  function percentages(weights, even) {
+    const sum = weights.reduce((n, p) => n + p.w, 0);
+    return weights.map(({ id, w }) => ({ partyId: id, pct: sum ? w / sum * 100 : even ? 100 / weights.length : 0 })).sort((a, b) => b.pct - a.pct);
+  }
+  function electionRounds(mode, candidates, electors, random = Math.random) {
+    let round1, round2 = null;
+    if (mode === "electoral") {
+      const counts = new Map(candidates.map((p) => [p.id, 0]));
+      let total = 0;
+      for (const id of electors) if (counts.has(id)) {
+        counts.set(id, counts.get(id) + 1);
+        total++;
+      }
+      round1 = Array.from(counts, ([partyId, n]) => ({ partyId, electors: n, pct: total ? n / total * 100 : 0 })).sort((a, b) => b.electors - a.electors);
+    } else {
+      round1 = percentages(candidates.map(({ id, w, err }) => ({ id, w: Math.max(0, w + (random() * 2 - 1) * err) })), true);
+      if (mode === "runoff" && round1.length > 1 && round1[0].pct < 50) {
+        const finalists = new Map(round1.slice(0, 2).map((v) => [v.partyId, v.pct]));
+        round2 = percentages(candidates.filter((c) => finalists.has(c.id)).map(({ id }) => ({ id, w: Math.max(0, finalists.get(id) + (random() * 20 - 10)) })), false);
+      }
+    }
+    return { round1, round2, winnerPartyId: (round2 ?? round1)[0]?.partyId ?? null };
+  }
+  function listWeights(parties2, polls, effective, separate, random = Math.random) {
+    const sample = (prob, err = 0) => Math.max(0, prob + (random() * 2 - 1) * err);
+    const weights = parties2.map(({ id, runs }) => {
+      const poll = effective[id] ?? { prob: 0 };
+      const origProb = separate ? (Number(separate[id]) || 0) + (poll.prob - (polls[id]?.prob || 0)) : poll.prob;
+      return { id, w: runs ? sample(origProb, poll.err) : 0, origProb };
+    });
+    const swing = polls.__swing__ ?? { prob: 0 };
+    const votes = sample(swing.prob, swing.err);
+    const ratio = random();
+    const accepts = parties2.map((p) => p.runs && (!p.independent || swing.includeInd));
+    const uniform = accepts.map((ok) => ok ? random() : 0);
+    const affinity = weights.map((p, i) => {
+      const factor = 0.5 + random();
+      return accepts[i] ? p.w * factor : 0;
+    });
+    const sumA = uniform.reduce((a, b) => a + b, 0);
+    const sumB = affinity.reduce((a, b) => a + b, 0);
+    return weights.map((p, i) => {
+      const a = sumA > 0 ? votes * ratio * (uniform[i] / sumA) : 0;
+      const b = sumB > 0 ? votes * (1 - ratio) * (affinity[i] / sumB) : 0;
+      return { ...p, w: p.w + (a + b) };
+    });
+  }
+  function finalizeSeats(weights, districts, lists, budget, random = Math.random) {
+    const wins = countWins(districts);
+    const listSeatMap = { ...lists };
+    const seatMap = weights.map(({ id, origProb }) => ({ id, origProb, n: (wins[id] || 0) + (lists[id] || 0) }));
+    const dropped = /* @__PURE__ */ new Set();
+    if (budget != null && seatMap.reduce((n, p) => n + p.n, 0) > budget) {
+      const capped = largestRemainderAlloc(seatMap.map((p) => ({ id: p.id, w: p.n })), Math.max(0, budget));
+      for (const p of seatMap) {
+        p.n = capped[p.id];
+        const count = wins[p.id] || 0;
+        listSeatMap[p.id] = Math.max(0, p.n - count);
+        if (count <= p.n) continue;
+        const mine = districts.flatMap((d, i) => d.partyId === p.id ? [i] : []);
+        for (let i = mine.length - 1; i > 0; i--) {
+          const j = Math.floor(random() * (i + 1));
+          [mine[i], mine[j]] = [mine[j], mine[i]];
+        }
+        for (const i of mine.slice(0, count - p.n)) dropped.add(i);
+      }
+    }
+    return {
+      seatMap,
+      listSeatMap,
+      districtResults: districts.filter((_, i) => !dropped.has(i)),
+      droppedDistrictKeys: Array.from(dropped, (i) => districts[i].key)
+    };
+  }
+  function applyChamberSeats(parties2, ch, results, reserved, split) {
+    const key = { house: "seatsHouse", senate: "seatsSenate", third: "seatsThird" }[ch];
+    const totals = new Map(results.map((p) => [p.id, p.n]));
+    let hadSplit = false, hadFactions = false;
+    for (const p of parties2) {
+      const previous = p[key] || 0;
+      const factions = p.factions ?? [];
+      p[key] = (totals.get(p.id) || 0) + (reserved[p.id] || 0);
+      if (!factions.length) continue;
+      if (p.factionElection === "split") {
+        const seats = split(p, ch, p[key], previous, factions.map((f) => f[key] || 0));
+        for (const f of factions) f[key] = seats[f.id] || 0;
+        hadSplit = true;
+      } else {
+        for (const f of factions) f[key] = 0;
+        hadFactions = true;
+      }
+    }
+    return { hadSplit, hadFactions };
+  }
   const chambers = ["house", "senate", "third"];
   function thresholdFor(bill, ch) {
     const c = bill?.chamberThresholds?.[ch];
@@ -200,6 +338,40 @@ var HemiElection = (function(exports) {
       tabledTo: "parliament",
       ...b
     }));
+  }
+  function decideElection(s, c) {
+    if (c.office !== "president" && c.office !== "pm") throw Error("invalid-office");
+    if (c.type === "election.finish") {
+      const r = c.result;
+      if (r.winnerPartyId == null || (r.round2 ?? r.round1)[0]?.partyId !== r.winnerPartyId) throw Error("invalid-winner");
+      return { type: "election.finished", office: c.office, result: r };
+    }
+    const result = c.office === "pm" ? s.pmElectionLastResult : s.presElectionLastResult;
+    if (!result || result.winnerPartyId == null || !s.parties.some((p) => p.id === result.winnerPartyId)) throw Error("unknown-winner");
+    if (s.presElectionRecords?.some((r) => r.id === c.id)) throw Error("duplicate-record");
+    const { mode, chamber, title, year, gameDate, winnerPartyId } = result;
+    return { type: "election.applied", photo: c.photo, record: {
+      office: c.office,
+      id: c.id,
+      date: c.date,
+      mode,
+      chamber,
+      title,
+      year,
+      gameDate: gameDate || "",
+      winnerPartyId,
+      winnerName: c.name
+    } };
+  }
+  function applyElection(s, e) {
+    if (e.type === "election.finished") {
+      if (e.office === "pm") s.pmElectionLastResult = e.result;
+      else s.presElectionLastResult = e.result;
+      return;
+    }
+    const r = e.record;
+    Object.assign(s[r.office] ??= {}, { linkedSeat: null, partyId: r.winnerPartyId, name: r.winnerName, photo: e.photo });
+    (s.presElectionRecords ??= []).push(r);
   }
   const seatKeys = { house: "seatsHouse", senate: "seatsSenate", third: "seatsThird" };
   function emptyRoster() {
@@ -945,6 +1117,7 @@ var HemiElection = (function(exports) {
     return bill;
   }
   function decide(s, c) {
+    if (c.type === "election.finish" || c.type === "election.apply") return decideElection(s, c);
     if (c.type === "government.change") return decideGovernment(s, c.action);
     if (c.type === "member.change" || c.type === "member.transfer" || c.type === "member.vacate") return decideRoster(s, c);
     if (c.type === "party.status") {
@@ -1056,6 +1229,7 @@ var HemiElection = (function(exports) {
     }
   }
   function apply(s, e) {
+    if (e.type === "election.finished" || e.type === "election.applied") return applyElection(s, e);
     if (e.type === "government.changed") return applyGovernment(s, e.action);
     switch (e.type) {
       case "member.changed":
@@ -1142,11 +1316,19 @@ var HemiElection = (function(exports) {
     }
     return { simState, viewState, localState, commands, send };
   }
+  exports.allocateLists = allocateLists;
+  exports.applyChamberSeats = applyChamberSeats;
   exports.computeListSeats = computeListSeats;
   exports.createGame = createGame;
+  exports.districtBreakdown = districtBreakdown;
+  exports.districtWinners = districtWinners;
+  exports.electionRounds = electionRounds;
+  exports.excludedParties = excludedParties;
+  exports.finalizeSeats = finalizeSeats;
   exports.government = government;
   exports.largestRemainderAlloc = largestRemainderAlloc;
   exports.legislation = legislation;
+  exports.listWeights = listWeights;
   exports.partyRules = parties;
   exports.restoreBills = restoreBills;
   exports.roster = roster;

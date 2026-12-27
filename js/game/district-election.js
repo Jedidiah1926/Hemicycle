@@ -11,90 +11,29 @@ function elecSimulateDistricts(chamber) {
     try { return elecSimulateDistrictsRun(chamber); } finally { localState.unionShareCache = null; }
 }
 function elecSimulateDistrictsRun(chamber) {
-    if(simState.districtMapMode === 'svg') return elecSimulateDistrictsSvg(chamber);
-    // 각 지역구마다 1위 결정 (성향 + 노이즈)
-    // 반환: [{ key, partyId }] — 셔플 가능한 형태
-    const results = [];
-    const districtKeys = Object.keys(simState.districtGrid[chamber] || {});
-    districtKeys.forEach(key => {
-        let bestParty = null, bestScore = -1;
-        const { scores: unionSupport, withdrawn } = applyCandidateUnions(
-            Object.fromEntries(simState.parties.map(p => [p.id, simState.tendencyData[p.id]?.[key] || 0])), 'district', { chamber, key });
-        // 이 지역구에 성향을 정한 정당이 있으면, 성향이 0인 정당(예: 무소속)은 노이즈만으로 당선되지 않는다
-        const anySupport = simState.parties.some(p => !withdrawn.has(String(p.id)) && partyRunsInChamber(p, chamber) && (unionSupport[p.id] || 0) > 0);
-        simState.parties.forEach(p => {
-            if(withdrawn.has(String(p.id)) || !partyRunsInChamber(p, chamber)) return;
-            const support = unionSupport[p.id] || 0;
-            if(anySupport && support <= 0) return;
-            // 노이즈: ±15% 정도 랜덤
-            const noise = districtNoiseRoll(); // 성향 + 변동(±districtNoise)
-            const score = support + noise;
-            if(score > bestScore) { bestScore = score; bestParty = p; }
-        });
-        if(bestParty && bestScore > 0) {
-            results.push({ key, partyId: bestParty.id });
-        } else {
-            // 지지도 없으면 그 원에 나온 정당 중 랜덤
-            const pool = simState.parties.filter(x => partyRunsInChamber(x, chamber));
-            const p = pool[Math.floor(Math.random()*pool.length)] || simState.parties[0];
-            results.push({ key, partyId: p.id });
-        }
-    });
-    return results;
+    return simulateDistrictMap(chamber, simState.districtMapMode === 'svg');
 }
-
-// 뉴 지역구(SVG): 지역구별로 배정된 원별 성향(%) + 노이즈를 "표"로 삼아, 그 지역구의 의석 수만큼
-// 최대 잔여분 방식(비례 의석 배분과 동일한 방식)으로 정당들에 나눠 배분 — 의석이 여러 개인
-// 지역구는 한 정당이 전부 가져가지 않고, 실제 개표처럼 지역구 안에서도 여러 정당이 나눠 가질 수 있음
 function elecSimulateDistrictsSvg(chamber) {
+    return simulateDistrictMap(chamber, true);
+}
+function simulateDistrictMap(chamber, svg) {
     const results = [];
-    Object.keys(simState.districtGrid[chamber] || {}).forEach(key => {
-        const seatCount = simState.districtSeatCounts[key]?.[chamber] || 0;
-        if(seatCount <= 0) return;
-        // 후보 단일화: 이 지역구에서 성향이 가장 높은 참여 정당이 후보를 내고, 참여 정당의 성향을 합쳐 받는다
-        const { scores: unionScores, withdrawn } = applyCandidateUnions(
-            Object.fromEntries(simState.parties.map(p => [p.id, districtTendencyValue(key, chamber, p.id)])), 'district', { chamber, key });
-        // 무당층 — 이번 개표에서 후보를 낸 정당들에 나눠 더한다
-        const support = districtSpreadUndecided(unionScores,
-            simState.parties.filter(p => !withdrawn.has(String(p.id)) && partyRunsInChamber(p, chamber)).map(p => p.id), districtUndecidedFor(key, chamber));
-        // 이 지역구에 성향을 정한 정당이 있으면, 성향이 0인 정당은 노이즈(±15)만으로 표를 얻지 않는다 —
-        // 예전엔 성향 0인 무소속도 노이즈로 표가 생겨, 의석이 여럿인 지역구에서 매번 무소속이 당선됐다
-        const anySupport = simState.parties.some(p => !withdrawn.has(String(p.id)) && partyRunsInChamber(p, chamber) && (support[p.id] || 0) > 0);
-        const scored = simState.parties.map(p => {
-            if(withdrawn.has(String(p.id)) || !partyRunsInChamber(p, chamber)) return { id: p.id, score: 0 };
-            const base = support[p.id] || 0;
-            if(anySupport && base <= 0) return { id: p.id, score: 0 };
-            const noise = districtNoiseRoll(); // 성향 + 변동(±districtNoise)
-            return { id: p.id, score: Math.max(0, base + noise) };
-        });
-        const total = scored.reduce((s,p) => s + p.score, 0);
-        if(total <= 0) {
-            // 지지도 데이터가 전혀 없으면 무작위 한 정당이 그 지역구 의석을 모두 차지 (단일화로 후보를 내지 않은 정당 제외)
-            // 성향을 정한 정당이 있는데 노이즈로 모두 0이 됐으면 그 정당들 중에서만 고른다
-            const running = simState.parties.filter(x => !withdrawn.has(String(x.id)) && partyRunsInChamber(x, chamber) && (!anySupport || (support[x.id] || 0) > 0));
-            const p = running[Math.floor(Math.random()*running.length)] || simState.parties[0];
-            for(let i=0; i<seatCount; i++) results.push({ key, partyId: p.id });
-            return;
-        }
-        const alloc = scored.map(p => ({ id: p.id, n: Math.floor((p.score/total)*seatCount) }));
-        let allocated = alloc.reduce((s,p) => s + p.n, 0);
-        if(allocated < seatCount) {
-            const rems = scored.map((p,i) => ({ i, rem: (p.score/total)*seatCount - alloc[i].n })).sort((a,b) => b.rem - a.rem);
-            for(let ri=0; allocated<seatCount; ri++, allocated++) alloc[rems[ri%rems.length].i].n++;
-        }
-        alloc.forEach(a => { for(let i=0; i<a.n; i++) results.push({ key, partyId: a.id }); });
-    });
+    for(const key of Object.keys(simState.districtGrid[chamber] || {})) {
+        const seats = svg ? Number(simState.districtSeatCounts[key]?.[chamber] || 0) : 1;
+        if(seats <= 0) continue;
+        const base = Object.fromEntries(simState.parties.map(p=>[p.id,
+            svg ? districtTendencyValue(key,chamber,p.id) : simState.tendencyData[p.id]?.[key] || 0]));
+        const {scores,withdrawn} = applyCandidateUnions(base, 'district', {chamber,key});
+        const ids = simState.parties.filter(p=>!withdrawn.has(String(p.id)) && partyRunsInChamber(p,chamber)).map(p=>p.id);
+        const support = svg ? districtSpreadUndecided(scores,ids,districtUndecidedFor(key,chamber)) : scores;
+        const running = ids.map(id=>({id,w:Number(support[id]) || 0}));
+        for(const partyId of HemiElection.districtWinners(running,seats,districtNoiseRoll)) results.push({key,partyId});
+    }
     return results;
 }
 
-// districtResults([{key,partyId}, ...]) → { key: { partyId: 그 지역구에서 얻은 의석 수 } }
 function elecBuildDistrictSeatBreakdown(results) {
-    const map = {};
-    (results || []).forEach(({key, partyId}) => {
-        if(!map[key]) map[key] = {};
-        map[key][partyId] = (map[key][partyId] || 0) + 1;
-    });
-    return map;
+    return HemiElection.districtBreakdown(results || []);
 }
 
 // 지역구(SVG) 개표 결과 지도 채우기 계산 — 그 지역구에서 1위 정당의 의석 점유율(%)에 따라

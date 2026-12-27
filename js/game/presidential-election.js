@@ -106,67 +106,17 @@ function resetElectionCandidateToLeader(partyId) {
     renderElectionCandidatesConfig();
 }
 
-// 단순 다수/결선투표: 기준 원의 지지율(elecStore) + 노이즈로 득표율 산출
-function presElectionPopularVote(candidates, chamberBasis) {
-    const store = simState.elecStore[chamberBasis] || {};
-    const weighted = candidates.map(p => {
-        const st = store[p.id] || { prob:0, err:0 };
-        const w = Math.max(0, presUnionProb(p, store) + (Math.random()*2-1)*(st.err||0));
-        return { partyId: p.id, w };
-    });
-    const total = weighted.reduce((s,c) => s+c.w, 0);
-    if(total <= 0) {
-        const even = 100 / (weighted.length || 1);
-        return weighted.map(c => ({ partyId: c.partyId, pct: even }));
-    }
-    return weighted.map(c => ({ partyId: c.partyId, pct: (c.w/total)*100 }));
-}
-
-// 선거인단제: 기준 원의 지역구 결과(elecSimulateDistricts)를 선거인단으로 집계
-function presElectionElectoralVote(candidates, chamberBasis) {
-    const candidateIds = new Set(candidates.map(p=>p.id));
-    const results = elecSimulateDistricts(chamberBasis); // [{key, partyId}]
-    const electorCounts = {};
-    let totalElectors = 0;
-    // 단일화에 든 정당이 가져간 선거인단은 그 단일화의 후보에게
-    const unionCandidate = pid => {
-        const u = candidateUnionOf(pid, 'pres');
-        return u ? (candidates.find(c => u.partyIds.some(id => String(id) === String(c.id)))?.id ?? pid) : pid;
-    };
-    results.forEach(r => {
-        const pid = unionCandidate(r.partyId);
-        if(!candidateIds.has(pid)) return; // 후보 자격 없는 정당(무소속/활동금지)이 가져간 지역구는 집계 제외
-        electorCounts[pid] = (electorCounts[pid]||0) + 1;
-        totalElectors++;
-    });
-    return candidates.map(p => ({ partyId: p.id, electors: electorCounts[p.id]||0, pct: totalElectors>0 ? (electorCounts[p.id]||0)/totalElectors*100 : 0 }));
-}
-
-// 대선/총리선거 공용 — mode/chamberBasis/candidates를 받아 라운드별 결과와 당선자를 계산
 function computeElectionRounds(mode, chamberBasis, candidates) {
-    let round1, round2 = null, winnerPartyId;
-    if(mode === 'electoral') {
-        round1 = presElectionElectoralVote(candidates, chamberBasis);
-        round1.sort((a,b) => b.electors - a.electors);
-        winnerPartyId = round1[0]?.partyId ?? null;
-    } else {
-        round1 = presElectionPopularVote(candidates, chamberBasis);
-        round1.sort((a,b) => b.pct - a.pct);
-        winnerPartyId = round1[0]?.partyId ?? null;
-        if(mode === 'runoff' && round1[0] && round1[0].pct < 50 && round1.length > 1) {
-            const top2Ids = [round1[0].partyId, round1[1].partyId];
-            const top2Candidates = candidates.filter(p => top2Ids.includes(p.id));
-            // 2차 투표: 1차 득표를 기준 삼아 노이즈를 더해 재정규화 (단순화된 결선 모델)
-            const weighted = top2Candidates.map(p => {
-                const base = round1.find(r => r.partyId === p.id)?.pct || 0;
-                return { partyId: p.id, w: Math.max(0, base + (Math.random()*20-10)) };
-            });
-            const total = weighted.reduce((s,c)=>s+c.w,0) || 1;
-            round2 = weighted.map(c => ({ partyId: c.partyId, pct: (c.w/total)*100 })).sort((a,b)=>b.pct-a.pct);
-            winnerPartyId = round2[0]?.partyId ?? winnerPartyId;
-        }
-    }
-    return { round1, round2, winnerPartyId };
+    const store = simState.elecStore[chamberBasis] || {};
+    const electoral = mode === 'electoral';
+    const ballot = candidates.map(p=>({
+        id:p.id, w:electoral ? 0 : Number(presUnionProb(p,store)), err:store[p.id]?.err || 0
+    }));
+    const electors = electoral ? elecSimulateDistricts(chamberBasis).map(({partyId})=>{
+        const union = candidateUnionOf(partyId,'pres');
+        return union ? candidates.find(c=>union.partyIds.some(id=>String(id)===String(c.id)))?.id ?? partyId : partyId;
+    }) : [];
+    return HemiElection.electionRounds(mode,ballot,electors);
 }
 
 function runPresidentialElection() {
@@ -176,12 +126,12 @@ function runPresidentialElection() {
         return;
     }
     const { round1, round2, winnerPartyId } = computeElectionRounds(simState.presElectionMode, simState.presElectionChamberBasis, candidates);
-    simState.presElectionLastResult = {
+    gameSession.send({type:'election.finish',office:'president',result:{
         mode: simState.presElectionMode, chamber: simState.presElectionChamberBasis, round1, round2, winnerPartyId,
         title: document.getElementById('presElecTitle')?.value || '',
         year: document.getElementById('presElecYear')?.value || nationYearAuto(),
         gameDate: formatNationDate(),
-    };
+    }});
     renderPresElecResultPanel();
 }
 
@@ -192,12 +142,12 @@ function runPmElection() {
         return;
     }
     const { round1, round2, winnerPartyId } = computeElectionRounds(simState.presElectionMode, simState.presElectionChamberBasis, candidates);
-    simState.pmElectionLastResult = {
+    gameSession.send({type:'election.finish',office:'pm',result:{
         mode: simState.presElectionMode, chamber: simState.presElectionChamberBasis, round1, round2, winnerPartyId,
         title: document.getElementById('pmElecTitle')?.value || '',
         year: document.getElementById('pmElecYear')?.value || nationYearAuto(),
         gameDate: formatNationDate(),
-    };
+    }});
     renderPmElecResultPanel();
 }
 
@@ -241,44 +191,28 @@ function renderPmElecResultPanel() { renderElectionResultPanel(simState.pmElecti
 
 function applyPresidentialWinner() {
     const r = simState.presElectionLastResult;
-    if(!r || !r.winnerPartyId) return;
+    if(!r || r.winnerPartyId == null) return;
     const party = simState.parties.find(p => p.id === r.winnerPartyId);
     if(!party) return;
     const candidate = resolveElectionCandidate(party);
-    simState.president.linkedSeat = null;
-    simState.president.partyId = party.id;
-    simState.president.name = candidate.name || '';
-    simState.president.photo = candidate.photo || '';
+    gameSession.send({type:'election.apply',office:'president',id:'pe_'+Date.now(),
+        date:new Date().toISOString(),name:candidate.name || '',photo:candidate.photo || ''});
     renderPresidentSection();
     renderCabinetDisplay();
-    simState.presElectionRecords.push({
-        id: 'pe_'+Date.now(), office: 'president',
-        title: r.title, year: r.year, gameDate: r.gameDate || '', mode: r.mode, chamber: r.chamber,
-        winnerPartyId: r.winnerPartyId, winnerName: simState.president.name,
-        date: new Date().toISOString(),
-    });
     elecRenderRecords();
     showCustomAlert(i18n('sim.union.44', { name: simState.president.name || party.name, president: effRoleLabel('president') }));
 }
 
 function applyPmElectionWinner() {
     const r = simState.pmElectionLastResult;
-    if(!r || !r.winnerPartyId) return;
+    if(!r || r.winnerPartyId == null) return;
     const party = simState.parties.find(p => p.id === r.winnerPartyId);
     if(!party) return;
     const candidate = resolveElectionCandidate(party);
-    simState.pm.linkedSeat = null;
-    simState.pm.partyId = party.id;
-    simState.pm.name = candidate.name || '';
-    simState.pm.photo = candidate.photo || '';
+    gameSession.send({type:'election.apply',office:'pm',id:'pe_'+Date.now(),
+        date:new Date().toISOString(),name:candidate.name || '',photo:candidate.photo || ''});
     renderPmSection();
     renderCabinetDisplay();
-    simState.presElectionRecords.push({
-        id: 'pe_'+Date.now(), office: 'pm',
-        title: r.title, year: r.year, gameDate: r.gameDate || '', mode: r.mode, chamber: r.chamber,
-        winnerPartyId: r.winnerPartyId, winnerName: simState.pm.name,
-        date: new Date().toISOString(),
-    });
     elecRenderRecords();
     showCustomAlert(i18n('sim.union.45', { name: simState.pm.name || party.name, pm: effRoleLabel('pm') }));
 }

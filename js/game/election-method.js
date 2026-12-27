@@ -149,56 +149,21 @@ function getRegionVoteWeights(chamber, regionId, districtKeys) {
 // 단, sys.thresholdSeats(기본 의석 조항, 예: 독일 지역구 3석)를 넘게 지역구에서 이기면 면제. 지역구 당선 의석은 그대로 유지.
 // 돌려주는 값: 봉쇄조항에 걸린 정당 id 집합
 function listThresholdOut(chamber, weighted, districtResults) {
-    const sys = getElectionSystem(chamber);
-    const th = Math.max(0, parseFloat(sys.threshold) || 0);
-    const out = new Set();
-    if(th <= 0) return out;
-    const total = weighted.reduce((a, p) => a + Math.max(0, p.w), 0);
-    if(total <= 0) return out;
-    const exemptSeats = Math.max(0, parseInt(sys.thresholdSeats) || 0);
-    const wins = {};
-    districtResults.forEach(({partyId}) => { wins[partyId] = (wins[partyId]||0) + 1; });
-    weighted.forEach(p => {
-        if(p.w <= 0) return;
-        if(p.w / total * 100 >= th) return;
-        if(exemptSeats > 0 && (wins[p.id] || 0) >= exemptSeats) return;
-        out.add(p.id);
-    });
-    return out;
+    return HemiElection.excludedParties(getElectionSystem(chamber), weighted, districtResults);
 }
 
 function allocateListSeats(chamber, weighted, districtResults, propSeats, totalSeats) {
     const sys = getElectionSystem(chamber);
-    const districtWins = {};
-    districtResults.forEach(({partyId}) => { districtWins[partyId] = (districtWins[partyId]||0) + 1; });
-    const thOut = listThresholdOut(chamber, weighted, districtResults);
-    if(thOut.size > 0) weighted = weighted.map(p => thOut.has(p.id) ? { ...p, w: 0 } : p);
-
-    if(sys.listScope !== 'regional') {
-        return computeListSeats(weighted, districtWins, propSeats, totalSeats, sys.compensationPct);
+    const groups = [];
+    if(sys.listScope === 'regional') {
+        for(const {id} of simState.regions[chamber] || []) {
+            const keys = regionDistrictKeysOf(chamber, id);
+            groups.push({id, keys, weights:getRegionVoteWeights(chamber, id, keys)});
+        }
+        const keys = regionUnassignedDistrictKeys(chamber);
+        if(keys.length) groups.push({id:'__unassigned__', keys, weights:regionAutoVoteWeights(chamber, keys)});
     }
-
-    const groups = (simState.regions[chamber]||[]).map(r => ({ id:r.id, keys: regionDistrictKeysOf(chamber, r.id) }));
-    const unassignedKeys = regionUnassignedDistrictKeys(chamber);
-    if(unassignedKeys.length > 0) groups.push({ id:'__unassigned__', keys: unassignedKeys });
-    if(groups.length === 0) return computeListSeats(weighted, districtWins, propSeats, totalSeats, sys.compensationPct);
-
-    // 권역별 비례 의석 수(propSeats)는 그 권역의 지역구 수 비중으로 배분 — 지역구가 없는 신설 권역은 0석
-    const groupWeights = groups.map(g => ({ id:g.id, w: g.keys.length }));
-    const groupSeatMap = largestRemainderAlloc(groupWeights, propSeats);
-
-    const result = {};
-    weighted.forEach(w => { result[w.id] = 0; });
-    groups.forEach(g => {
-        const gPropSeats = groupSeatMap[g.id] || 0;
-        const gDistrictWins = {};
-        districtResults.filter(d => g.keys.includes(d.key)).forEach(({partyId}) => { gDistrictWins[partyId] = (gDistrictWins[partyId]||0)+1; });
-        const gWeights = (g.id === '__unassigned__' ? regionAutoVoteWeights(chamber, g.keys) : getRegionVoteWeights(chamber, g.id, g.keys))
-            .map(x => thOut.has(x.id) || thOut.has(Number(x.id)) ? { ...x, w: 0 } : x);
-        const gList = computeListSeats(gWeights, gDistrictWins, gPropSeats, g.keys.length + gPropSeats, sys.compensationPct);
-        Object.keys(gList).forEach(id => { result[id] = (result[id]||0) + gList[id]; });
-    });
-    return result;
+    return HemiElection.allocateLists(sys, weighted, districtResults, propSeats, totalSeats, groups);
 }
 
 // 권역형일 때, 국가 단위 지지율(elecStore) 대신 권역별 득표 데이터가 하나라도 있는지 검사 —

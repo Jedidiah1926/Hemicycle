@@ -44,26 +44,10 @@ function elecApplyToParliament() {
         const result = simState.elecLastResults[ch] || simState.elecLastResult;
         if(!result) return;
         const { seatMap, districtResults } = result;
-        const seatKey = seatKeyFor(ch);
-        const regionTotals = regionSeatTotalsByParty(ch); // 직접 지정한 권역 선거구 의석은 선거와 별개로 유지
-        simState.parties.forEach(p => {
-            const s = seatMap.find(x=>x.id===p.id);
-            const prevTotal = p[seatKey] || 0;
-            const prevF = (p.factions || []).map(f => f[seatKey] || 0);
-            p[seatKey] = (s?.n||0) + (regionTotals[p.id] || 0);
-            if((p.factions||[]).length > 0) {
-                if(p.factionElection === 'split') {
-                    // 나눠서: 새 의석을 파벌 몫대로 (지역 기반 파벌은 그 지역구 득표 몫)
-                    const split = factionSplitSeats(p, ch, p[seatKey], prevTotal, prevF);
-                    p.factions.forEach(f => { f[seatKey] = split[f.id] || 0; });
-                    hadSplit = true;
-                } else {
-                    // 합쳐서: 파벌 의석은 선거 이전 분포이므로 무효화 (재분배 필요)
-                    hadFactions = true;
-                    p.factions.forEach(f => { f[seatKey] = 0; });
-                }
-            }
-        });
+        const flags = HemiElection.applyChamberSeats(simState.parties, ch, seatMap,
+            regionSeatTotalsByParty(ch), factionSplitSeats);
+        hadSplit ||= flags.hadSplit;
+        hadFactions ||= flags.hadFactions;
         // 지역구 당선자 개별 정보 생성 (이름은 비워둠 — 의회>의원 탭에서 입력)
         // 중대선거구는 의석마다 한 명씩 (원래 키 + "키#2" …) — 예전엔 같은 키에 덮어써서 지역구마다 한 명만 남았다
         if(Array.isArray(districtResults) && districtResults.length > 0) {

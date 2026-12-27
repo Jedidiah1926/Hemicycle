@@ -131,95 +131,24 @@ async function elecRun(isRerun) {
 
     let droppedDistrictKeys = []; // 전체 의석 상한으로 당선을 무효로 한 지역구 (반영할 때 당선자를 비운다)
     const computeOutcome = () => {
-        // ── 오차 적용 후 각 당 지지율 계산 (활동 금지된 정당은 저장된 지지율과 무관하게 가중치 0) ──
-        const partyWeighted = simState.parties.map(p => {
-            const st = effChamberStore[p.id]||{prob:0,err:0};
-            // 비례 득표율을 따로 정했으면 그 값에 부정선거 득표 부풀리기만 더한다
-            const prob = listVote ? (Number(listVote[p.id])||0) + ((st.prob||0) - (chamberStore[p.id]?.prob||0)) : st.prob;
-            const w  = !runsHere(p) ? 0 : Math.max(0, prob + (Math.random()*2-1)*(st.err||0));
-            return { id:p.id, w, origProb: prob };
-        });
-
-        // ── 무당파 계산 ───────────────────────
-        const swingSt   = chamberStore['__swing__']||{prob:0,err:0};
-        const swingRaw  = Math.max(0, swingSt.prob + (Math.random()*2-1)*(swingSt.err||0));
-
-        // ── 무당파 분배 알고리즘 ──────────────
-        // A/B 비율 랜덤 결정 (매 선거마다 다름)
-        const ratioA = Math.random(); // 0~1 사이 랜덤 (그룹A 비율)
-        const ratioB = 1 - ratioA;
-        const swingA = swingRaw * ratioA; // 완전 랜덤 그룹
-        const swingB = swingRaw * ratioB; // 지지율×친화도 그룹
-
-        // 무소속은 "무소속 포함하기"를 켰을 때만 무당파 표를 받는다 (끄면 지지율 0인 무소속이 무작위 몫으로 당선되던 문제 방지)
-        const swingTakes = p => runsHere(p) && (p.ideologyId !== IND_IDEOLOGY_ID || !!swingSt.includeInd);
-        // 그룹A: 각 당에 균등 랜덤 분배 (난수 비중) — 활동 금지된 정당은 무당파 배분도 받지 않음
-        const randWeights = simState.parties.map(p => swingTakes(p) ? Math.random() : 0);
-        const randTotal   = randWeights.reduce((a,b)=>a+b,0);
-
-        // 그룹B: 각 당의 (지지율 × 친화도 계수) 비중으로 분배
-        // 친화도 계수: 0.5~1.5 사이 랜덤 (매 선거 당마다 다름)
-        const affinities = simState.parties.map(() => 0.5 + Math.random());
-        const bWeights   = partyWeighted.map((p,i) => swingTakes(simState.parties[i]) ? Math.max(0, p.w) * affinities[i] : 0);
-        const bTotal     = bWeights.reduce((a,b)=>a+b,0);
-
-        // 각 당에 무당파 배분량 합산
-        const swingBonus = simState.parties.map((p,i) => {
-            const fromA = randTotal  > 0 ? swingA * (randWeights[i] / randTotal) : 0;
-            const fromB = bTotal     > 0 ? swingB * (bWeights[i]    / bTotal)    : 0;
-            return fromA + fromB;
-        });
-
-        // ── 최종 가중치 (정당 지지율 + 무당파 배분) ──
-        const weighted = partyWeighted.map((p,i) => ({
-            id: p.id,
-            w:  p.w + swingBonus[i],
-            origProb: p.origProb,
+        const entrants = simState.parties.map(p=>({
+            id:p.id, runs:runsHere(p), independent:p.ideologyId===IND_IDEOLOGY_ID
         }));
+        const weighted = HemiElection.listWeights(entrants,chamberStore,effChamberStore,listVote);
         const wTotal = weighted.reduce((s,p)=>s+p.w,0);
 
         // ── 지역구 선거 결과 먼저 계산 (연동형/권역형 비례 배분에 지역구 당선 결과가 필요) ──
-        const districtResults = districtSeats > 0 ? elecSimulateDistricts(chamber) : [];
-        // 발각되지 않은 부정선거 시도의 지역구 개표 조작 반영 — 실제 결과와 무관하게 지정된 정당으로 덮어씀
-        if(Object.keys(fraudRiggedByKey).length > 0) {
-            districtResults.forEach(d => { if(fraudRiggedByKey[d.key]) d.partyId = fraudRiggedByKey[d.key]; });
+        const districts = districtSeats > 0 ? elecSimulateDistricts(chamber) : [];
+        for(const d of districts) {
+            if(Object.hasOwn(fraudRiggedByKey,d.key)) d.partyId = fraudRiggedByKey[d.key];
         }
-
-        // ── 비례 의석 배분 (전국형/권역형 × 병립~연동 절충, 원별 설정) ────
-        const listSeatMap = allocateListSeats(chamber, weighted, districtResults, propSeats, totalSeats);
-        const districtWinCounts = {};
-        districtResults.forEach(({partyId}) => { districtWinCounts[partyId] = (districtWinCounts[partyId]||0) + 1; });
-        const seatMap = weighted.map(p => ({
-            id: p.id,
-            n: (districtWinCounts[p.id]||0) + (listSeatMap[p.id]||0),
-            origProb: p.origProb,
-        }));
-        // 전체 의석 상한 (원별 설정 capTotal) — 지역구가 전체 의석보다 많거나 권역 선거구 의석까지 더해 넘치면,
-        // 각 정당 의석을 지금 결과의 비율대로 줄여 (전체 의석 − 권역 선거구 지정 의석)에 맞춘다.
-        // 줄어든 정당은 비례 의석부터 빼고, 그래도 넘치면 그 정당의 지역구 당선 몇 곳을 무작위로 무효(당선자 없음)로 한다
-        droppedDistrictKeys = [];
-        if(getElectionSystem(chamber).capTotal) {
-            const regionFixed = Object.values(regionSeatTotalsByParty(chamber)).reduce((a, n) => a + (n || 0), 0);
-            const budget = Math.max(0, totalSeats - regionFixed);
-            const cur = seatMap.reduce((a, x) => a + x.n, 0);
-            if(cur > budget) {
-                const capped = largestRemainderAlloc(seatMap.map(x => ({ id: x.id, w: x.n })), budget);
-                seatMap.forEach(x => {
-                    const n = capped[x.id] || 0;
-                    const d = districtWinCounts[x.id] || 0;
-                    const keepD = Math.min(d, n);
-                    if(keepD < d) {
-                        const mine = districtResults.map((r, i) => r && r.partyId === x.id ? i : -1).filter(i => i >= 0);
-                        for(let i = mine.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mine[i], mine[j]] = [mine[j], mine[i]]; }
-                        mine.slice(0, d - keepD).forEach(i => { droppedDistrictKeys.push(districtResults[i].key); districtResults[i] = null; });
-                        districtWinCounts[x.id] = keepD;
-                    }
-                    listSeatMap[x.id] = n - keepD;
-                    x.n = n;
-                });
-                for(let i = districtResults.length - 1; i >= 0; i--) if(!districtResults[i]) districtResults.splice(i, 1);
-            }
-        }
+        const lists = allocateListSeats(chamber, weighted, districts, propSeats, totalSeats);
+        const budget = getElectionSystem(chamber).capTotal
+            ? totalSeats - Object.values(regionSeatTotalsByParty(chamber)).reduce((n,x)=>n+(x||0),0)
+            : null;
+        const final = HemiElection.finalizeSeats(weighted,districts,lists,budget);
+        const {seatMap,listSeatMap,districtResults} = final;
+        droppedDistrictKeys = final.droppedDistrictKeys;
 
         // 지역구 개표 순서 셔플 (연출용)
         for(let i=districtResults.length-1; i>0; i--) {
