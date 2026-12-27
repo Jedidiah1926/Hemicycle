@@ -1,3 +1,4 @@
+import { Lab } from './research/Lab'
 import { SaveInspector } from './SaveInspector'
 import { createRoot } from 'react-dom/client'
 import { create } from 'zustand'
@@ -20,6 +21,7 @@ function Preview() {
       </label>)}
     <output>A당 {wins+list.a}석 (비례 {list.a}) · B당 {70-wins+list.b}석 (비례 {list.b})</output>
     <SaveInspector/>
+    <Lab/>
   </>
 }
 createRoot(document.getElementById('root')!).render(<Preview/>)

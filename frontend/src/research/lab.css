@@ -1,0 +1,59 @@
+.lab {
+  border-top: 1px solid #548578;
+  margin: 2rem 0;
+  padding: 1rem 0;
+  overflow-wrap: anywhere;
+}
+.lab a,
+.lab strong {
+  color: #73eac0;
+}
+.lab label {
+  margin: 1rem 0;
+  display: block;
+}
+.lab :is(input, select, textarea, button) {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  background: #152824;
+  color: inherit;
+  border: 1px solid #548578;
+  border-radius: 0.4rem;
+  padding: 0.65rem;
+  font: inherit;
+  margin-top: 0.35rem;
+}
+.lab textarea {
+  font: 14px/1.5 monospace;
+  height: 6rem;
+  resize: vertical;
+}
+.lab .sample {
+  background: #19302a;
+  padding: 0.1rem 1rem;
+  border-radius: 0.6rem;
+  margin: 1rem 0;
+}
+.lab [role='alert'] {
+  color: #ffb7a5;
+}
+.lab button {
+  cursor: pointer;
+  width: auto;
+  margin-bottom: 0.5rem;
+}
+.lab output b {
+  font-size: 1.25rem;
+}
+.lab details {
+  margin-top: 1.4rem;
+  border: 1px solid #548578;
+  border-radius: 0.6rem;
+  padding: 1rem;
+}
+.lab summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #73eac0;
+}

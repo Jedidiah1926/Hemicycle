@@ -18,3 +18,7 @@ Node 22.12 이상에서 이 폴더로 이동해 `npm ci`로 설치한다.
 - src/core/parliament.ts의 readParliament는 읽기 전용 분석 모델을 만든다. snapshot()은 확장 필드를 포함한 입력 데이터의 독립 사본을 반환한다. 분석 모델의 변경을 저장 파일에 쓰지 않는다.
 
 `src/core/parliament.ts`는 한 세이브 안에서 국가·정당·의원·법안 ID를 종류별로 구분한다. 숫자 1과 문자열 "1"이 같은 종류에 동시에 있으면 명부 연결이 모호하므로 읽기를 중단한다. 기존 parliament 및 구형 data 형식을 지원한다. 저장 형식 변환과 본편 쓰기 경로는 아직 기존 엔진에서 관리한다.
+
+## 1.8 국가별 정치 효과 검증
+
+`npm run build:lab`으로 독립 HTML을 만든다. [연구 근거와 CSV 입력 방법](../docs/EVIDENCE-1.8.md)을 참고한다.

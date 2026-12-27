@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
+    "build:lab": "node build-lab.mjs",
     "dev": "vite"
   },
   "devDependencies": {
