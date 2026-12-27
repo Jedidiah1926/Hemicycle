@@ -150,7 +150,6 @@
     }
     const pidOf = s => s.obj[s.pidKey || 'personId'];
     // 의석의 원 — 한 사람은 한 원에 의석 하나만 (지역구에 당선되면 같은 원의 비례 자리는 비운다)
-    const SEAT_KINDS = ['district', 'list', 'independent'];
     function seatChamber(s) {
         if (s.kind === 'district' || s.kind === 'list') return s.key.split(':')[1];
         if (s.kind === 'independent') return s.obj.chamber;
@@ -158,7 +157,8 @@
     }
     function seatPerson(s, person) {
         const ch = seatChamber(s);
-        if (ch) seats().forEach(o => { if (o.key !== s.key && SEAT_KINDS.includes(o.kind) && seatChamber(o) === ch && pidOf(o) === person.id) write(o, null); });
+        if (ch) HemiElection.careers.conflicts(seats(), s.key, ch, person.id, seatChamber, pidOf)
+            .forEach(o => write(o, null));
         write(s, person);
     }
     function write(s, person) {

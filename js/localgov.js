@@ -21,19 +21,17 @@
 
     // ---- 만들기 · 선거 ----
     function make(a) {
-        const n = clamp(Math.round(Math.cbrt(P.areaPop(a)) / 2.2), 15, 201), size = n % 2 ? n : n + 1;
+        const size = HemiElection.localGovernment.councilSize(P.areaPop(a));
         const u = D().units[a.id] = { name: '', seats: size, comp: {}, head: { name: '', pid: '', fav: 50 }, deputy: { name: '', pid: '' }, chair: { name: '', pid: '' }, posts: POST.map(k => ({ id: newId('lp'), title: L('post_' + k), name: '', pid: '' })), ords: [], status: 'normal', extra: 0, title: '', parl: '', charter: '', until: null,
             budget: { tax: 4, transfer: 3, debt: 18, spend: { admin: 1.2, edu: 2.2, welfare: 1.8, transport: 1, safety: .8 } } };
         elect(a, u); return u;
     }
     function elect(a, u) {
-        const base = P.supportIn(a.keys), noise = num(D().vote.noise, 5), votes = {};
-        Object.entries(base).forEach(([pid, v]) => { const home = same(u.head.pid, pid) ? (u.head.fav - 50) * .12 : 0; votes[pid] = v > 0 ? Math.max(0, v + home + (Math.random() - .5) * 2 * noise * Math.min(1, v / 10)) : 0; });
-        const all = sum(Object.values(votes)) || 1; Object.keys(votes).forEach(k => { votes[k] = votes[k] / all * 100; });
-        const pass = Object.fromEntries(Object.entries(votes).filter(([, v]) => v >= num(D().vote.threshold, 5))), use = Object.keys(pass).length ? pass : votes;
-        u.comp = P.allot(use, u.seats);
-        const best = Object.entries(D().vote.headBy === 'people' ? votes : u.comp).sort((x, y) => y[1] - x[1])[0], old = u.head.pid;
-        if (best && !same(old, best[0])) u.head = { name: '', pid: best[0], fav: 52 };
+        const cfg = D().vote, old = u.head.pid;
+        const { votes, comp: seats, winner } = HemiElection.localGovernment.elect(P.supportIn(a.keys), u.head, u.seats,
+            num(cfg.noise, 5), num(cfg.threshold, 5), cfg.headBy === 'people', P.allot, Math.random);
+        u.comp = seats;
+        if (winner != null && !same(old, winner)) u.head = { name: '', pid: winner, fav: 52 };
         const second = comp(u).find(x => !same(x.p.id, u.head.pid)), chair = comp(u)[0]; u.chair = { name: same(u.chair.pid, chair && chair.p.id) ? u.chair.name : '', pid: chair ? String(chair.p.id) : '' };
         if (!u.deputy.pid || !same(old, u.head.pid)) u.deputy = { name: '', pid: String(u.head.pid || (second && second.p.id) || '') };
         u.posts.forEach(x => { if (!same(old, u.head.pid)) { x.pid = String(u.head.pid); x.name = ''; } });
@@ -53,12 +51,15 @@
     // ---- 조례 ----
     const sides = (u, o) => { const own = P.partyById(o.by); return comp(u).map(x => { const friend = same(x.p.id, o.by) || (own && P.isGov(own) === P.isGov(x.p)); return { ...x, v: o.votes[x.p.id] || (friend ? 'yes' : 'no') }; }); };
     function voteOrd(id, o) {
-        const u = U(id), s = sides(u, o), y = sum(s.filter(x => x.v === 'yes').map(x => x.n)), n = sum(s.filter(x => x.v === 'no').map(x => x.n)); o.y = y; o.n = n; o.key = P.nowKey();
-        const ok = y > n; if (o.repeal) { const t = u.ords.find(x => same(x.id, o.repeal)); if (ok && t) t.status = 'repealed'; } else if (o.amends && ok) { const t = u.ords.find(x => same(x.id, o.amends)); if (t) t.status = 'amended'; }
+        const u = U(id), { y, n, ok } = HemiElection.localGovernment.tally(sides(u, o)); o.y = y; o.n = n; o.key = P.nowKey();
+        if (o.repeal) { const t = u.ords.find(x => same(x.id, o.repeal)); if (ok && t) t.status = 'repealed'; } else if (o.amends && ok) { const t = u.ords.find(x => same(x.id, o.amends)); if (t) t.status = 'amended'; }
         o.status = ok ? (o.repeal ? 'done' : 'law') : 'failed'; if (ok && !o.repeal) effect(u, o, 1); if (ok && o.repeal) { const t = u.ords.find(x => same(x.id, o.repeal)); if (t) effect(u, t, -1); }
         M.log('ordinance', L(ok ? 'lOrdOk' : 'lOrdNo', { area: nameOf(id), title: o.title }), `${L('yes')} ${y} · ${L('no')} ${n}`, { area: id });
     }
-    function effect(u, o, s) { const sp = u.budget.spend; if (o.kind === 'welfare') { sp.welfare = r1(clamp(sp.welfare + .3 * s, 0, 20)); u.head.fav = clamp(u.head.fav + 2 * s); } if (o.kind === 'business') { u.budget.tax = r1(clamp(u.budget.tax - .2 * s, 0, 30)); P.addEcon('growth', .02 * s, 'local'); } if (o.kind === 'environment') { sp.admin = r1(clamp(sp.admin + .1 * s, 0, 20)); u.head.fav = clamp(u.head.fav + s); } if (o.kind === 'order') { sp.safety = r1(clamp(sp.safety + .2 * s, 0, 20)); } if (o.kind === 'tax') { u.budget.tax = r1(clamp(u.budget.tax + .5 * s, 0, 30)); u.head.fav = clamp(u.head.fav - 2 * s); } }
+    function effect(u, o, s) {
+        const growth = HemiElection.localGovernment.effect(u, o, s);
+        if (growth) P.addEcon('growth', growth, 'local');
+    }
 
     // ---- 예산 ----
     const outlay = u => sum(SPEND.map(k => u.budget.spend[k])), balance = u => u.budget.tax + u.budget.transfer - outlay(u);
@@ -67,8 +68,8 @@
     function month(m) {
         let extra = 0;
         list().forEach(({ a, u }) => {
-            const b = u.budget; b.debt = Math.max(0, Math.round((b.debt - balance(u) / HemiCalendar.months() * m + b.debt * .02 / HemiCalendar.months() * m) * 100) / 100); extra += (b.transfer - 3) * P.areaPop(a) / P.nationPop();
-            const want = 50 + (b.spend.welfare - 1.8) * 5 + (b.spend.edu - 2.2) * 3 - (b.tax - 4) * 4 - Math.max(0, b.debt - 40) * .3; u.head.fav = r1(clamp(u.head.fav + (want - u.head.fav) * Math.min(1, .06 * m) + (Math.random() - .5) * 2));
+            const b = u.budget; HemiElection.localGovernment.month(u, balance(u), HemiCalendar.months(), m, Math.random);
+            extra += (b.transfer - 3) * P.areaPop(a) / P.nationPop();
             if (b.debt > 80 && !u.warned) { u.warned = true; M.log('budget', L('lDebt', { area: nameOf(a.id), n: Math.round(b.debt) }), '', { area: a.id, how: 'debt' }); } if (b.debt < 60) u.warned = false;
         });
         if (Math.abs(extra) > .001) P.addEcon('debt', extra / HemiCalendar.months() * m, 'local');

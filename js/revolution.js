@@ -102,39 +102,12 @@
         return all ? led / all : null;
     }
     function revChance(kind, partyId, partners) {
-        partners = partners || [];
-        const f = [];
-        const add = (label, v) => f.push({ label, v: Math.round(v) });
-        const coupApi = HemiCoup();
-        const junta = coupApi && coupApi.junta;
-        const martial = emergencyPowers?.martialLaw?.active;
-        add(i18n('sim.revolution.3'), 10);
-        if (junta) add(i18n('sim.revolution.4'), 20);
-        else if (S.partyState && kind === 'democratic') add(isCouncil() ? i18n('sim.revolution.5') : i18n('sim.revolution.6'), 15);
-        else {
-            const gov = Math.min(100, parties.filter(isGovParty).reduce((a, p) => a + support(p.id), 0));
-            add(i18n('sim.revolution.7', { gov: Math.round(gov) }), (100 - gov) * 0.3);
-        }
-        if (martial && !junta) add(i18n('sim.core.46'), 10);
-        const bannedN = parties.filter(p => p.status === 'banned').length;
-        if (bannedN) add(i18n('sim.revolution.8', { bannedN }), Math.min(20, bannedN * 4));
-        const p = partyById(partyId);
-        if (p) add(i18n('sim.revolution.9', { pname: pname(p), support: support(p.id) }), support(p.id) * 0.4);
-        else if (kind === 'communist') add(i18n('sim.revolution.10'), -30);
-        // 혁명 연합 — 함께 일으키는 정당의 지지율은 주도 정당보다 조금 덜 친다
-        if (partners.length) {
-            const s = partners.reduce((a, x) => a + support(x.id), 0);
-            add(i18n('sim.revolution.11', { partners: namesOf(partners), s: Math.round(s * 10) / 10 }), s * 0.3);
-        }
-        const bloc = [p, ...partners].filter(Boolean);
-        const share = popShareLed(bloc.length ? bloc.map(x => x.id) : null);
-        const who = bloc.length > 1 ? i18n('sim.revolution.12') : p ? pname(p) + i18n('sim.revolution.13') : bloc.length ? pname(bloc[0]) + i18n('sim.revolution.13') : i18n('sim.revolution.14');
-        if (share != null) add(i18n('sim.revolution.15', { who, share: Math.round(share * 100) }), share * 20);
-        if (coupApi && coupApi.military && coupApi.military.length) {
-            const loyal = coupApi.military.reduce((a, m) => a + (Number(m.loyalty) || 0), 0) / coupApi.military.length;
-            add(i18n('sim.revolution.16', { loyal: Math.round(loyal) }), -(loyal - 50) * 0.4);
-        }
-        return { factors: f, chance: clamp(Math.round(f.reduce((a, x) => a + x.v, 0)), 5, 90) };
+        const coup = HemiCoup();
+        return HemiElection.unrest.revChance(kind, partyId, partners || [], {
+            parties, partyState: !!S.partyState, junta: !!coup?.junta, military: coup?.military,
+            isCouncil, pname, namesOf, popShareLed, martial: emergencyPowers?.martialLaw?.active,
+            i18n, partyById, isGovParty, support
+        });
     }
 
     function liftMartialLaw() {

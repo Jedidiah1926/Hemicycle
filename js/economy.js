@@ -346,53 +346,17 @@
     }
 
     // ================= 계산 =================
-    const labor = d => d.pop * (d.age?.[1] ?? 0.66);
+    const { labor } = HemiElection.fiscal;
     // 한 번 훑으며 모두 더한다 (예전엔 합마다 배열을 새로 만들어 10번 훑었다 — 더하는 순서는 같아 값도 같다)
-    function nationalFromDist(S2, keys) {
-        let L = 0, P = 0, gdp = 0, un = 0, mood = 0, old = 0, manuf = 0, agri = 0, income = 0;
-        for (const k of keys) {
-            const d = S2.dist[k]; if (!d) continue;
-            const lab = labor(d);
-            L += lab; P += d.pop; gdp += d.gdp; un += d.unemp * lab; mood += d.mood * d.pop;
-            old += (d.age?.[2] ?? 0.17) * d.pop; manuf += d.ind[1] * d.gdp; agri += d.ind[0] * d.gdp; income += d.income * d.pop;
-        }
-        L = L || 1; P = P || 1;
-        return { gdp, unemp: un / L, mood: mood / P, old: old / P, manuf: manuf / (gdp || 1), agri: agri / (gdp || 1), income: income / P };
-    }
-    // 세율 효과(래퍼 곡선): 세수 = 기반 × 세율 × (1 − (세율/L)²)
-    const taxRevenue = (t, rate) => Math.max(0, t.base * rate * (1 - Math.pow(rate / t.L, 2)));
-    function effTaxes(S2) {
-        const out = { ...S2.taxes };
-        (S2.temps || []).forEach(tp => {
-            if (tp.type === 'taxcut') { out.income = (out.income || 0) - 3; out.vat = (out.vat || 0) - 2; }
-            if (tp.type === 'taxhike') { out.income = (out.income || 0) + 3; out.vat = (out.vat || 0) + 2; }
-        });
-        Object.keys(out).forEach(k => { out[k] = Math.max(0, out[k]); });
-        return out;
-    }
-    function effSpend(S2) {
-        const out = {};
-        itemDefs().forEach(d => { out[d.id] = Math.max(0, S2.spend[d.id] ?? d.s0); });
-        return out;
-    }
+    const { nationalFromDist, taxRevenue, effTaxes } = HemiElection.fiscal;
+    const effSpend = state => HemiElection.fiscal.effSpend(state, itemDefs());
     // 세계 › 경제권의 정책 · 투자 · 물류 (js/econ-zones.js) — 쓰지 않으면 null이고 계산은 그대로다
     const zoneFx = () => { const Z = window.HemiEconZones; return Z && Z.active() ? Z.effects() : null; };
     // 이번 턴의 세입 · 세출(연간, GDP 대비 %) — 화면 표시와 계산이 같은 식을 쓴다
     function budgetOf(S2, nat, keys) {
-        const taxes = effTaxes(S2), spend = effSpend(S2), defs = taxDefs();
-        const rev = {}, tide = 1 + 0.012 * clamp(S2.nat.gap || 0, -10, 10); // 경기가 나쁘면 세금이 덜 걷힌다
-        defs.forEach(t => { rev[t.id] = taxRevenue(t, taxes[t.id] ?? t.rate0) * tide; });
-        rev._other = 1.0;
-        if (window.HemiVassals && (window.HemiVassals.vassals || []).length) {
-            const vp = sum(Object.keys(window.HemiVassals.vassalOf || {}).map(k => popOf(k) || 0));
-            const hp = sum(keys.map(k => S2.dist[k]?.pop || 0)) || 1;
-            rev._tribute = Math.min(5, (S2.tribute || 0) / 100 * (vp / hp) * 30);
-        }
-        const N = nationalFromDist(S2, keys);
-        const aging = S2.ageFrom == null || !Number(S2.settings.cycle ?? 1) ? 0 : clamp((S2.clock || 0) - S2.ageFrom, 0, 40) * 0.02; // 고령화 — 연금은 해마다 조금씩 무거워진다
-        const mand = { interest: S2.nat.debt * S2.nat.yield / 100, pension: N.old * 25 * (1 + aging), unemp: nat.unemp * 0.15 };
-        const zf = zoneFx(); if (zf && zf.cost) mand.zones = zf.cost; // 경제권 정책 · 투자 · 물류
-        return { rev, spend, mand, totalRev: sum(Object.values(rev)), totalSpend: sum(Object.values(spend)) + sum(Object.values(mand)) };
+        const v = window.HemiVassals;
+        const vp = v && (v.vassals || []).length ? sum(Object.keys(v.vassalOf || {}).map(k => popOf(k) || 0)) : null;
+        return HemiElection.fiscal.budgetOf(S2, nat, keys, taxDefs(), itemDefs(), vp, zoneFx()?.cost);
     }
     function recomputeBudget(S2) {
         const keys = distList();

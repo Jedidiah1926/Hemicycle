@@ -29,7 +29,7 @@
     const sizeOf = p => (p.status === 'active' ? sum(crowd(p).map(x => x.n)) : p.size);
     const total = () => sum(active().map(sizeOf));
     // 혁명 · 정변 위험 — 규모(인구 1%면 50) + 낮은 지지율 + 강경 진압이 쌓인 긴장
-    const risk = () => clamp(total() / P.nationPop() * 5000 + (50 - P.appr()) * .5 + D().tension * .5 + (P.regime() ? 10 : 0));
+    const risk = () => HemiElection.unrest.risk(total(), P.nationPop(), P.appr(), D().tension, !!P.regime());
 
     function start(o) {
         const p = { id: newId('pr'), name: '', kind: 'rally', goal: 'policy', orgId: '', billId: '', lean: '', areas: [], mood: 50, join: 50, force: .6, stance: 'watch', status: 'active', start: P.nowKey(), end: null, size: 0, peak: 0, hurt: 0, arrest: 0, fixed: {}, hist: [], why: '', ...o };
@@ -44,12 +44,9 @@
 
     // ---- 하루 ----
     function step(p, key) {
-        const rough = { watch: 0, talk: -.02, restrict: .01, disperse: .05 }[p.stance], a = anger(p);
-        p.force = clamp(p.force * (1 + (a - 1) * .035 + rough * .6 - .012 + (Math.random() - .5) * .08), 0, 3);
-        p.mood = clamp(p.mood + { watch: -.25, talk: -.9, restrict: .35, disperse: .8 }[p.stance] + (Math.random() - .5) * 2, 0, 100);
-        const n = sizeOf(p); p.size = n; p.peak = Math.max(p.peak, n); p.hist.push([key, n]); if (p.hist.length > 240) p.hist = p.hist.filter((_, i) => i % 2 === 0 || i > p.hist.length - 60);
-        const chance = { watch: .02, talk: .008, restrict: .09, disperse: .4 }[p.stance] * (.5 + a / 2) * (p.kind === 'march' || p.kind === 'sitin' ? 1.4 : 1);
-        if (n > 50 && Math.random() < chance) clash(p, key, p.stance === 'disperse' ? 1 : p.stance === 'restrict' ? .4 : .15);
+        const severity = HemiElection.unrest.step(p, key, anger(p), () => sizeOf(p), Math.random);
+        const n = p.size;
+        if (severity) clash(p, key, severity);
         const scale = clamp(n / P.nationPop() * 1000, 0, 12); // 인구 0.1%가 1
         if (D().link && HemiPlay.on('street')) {
             acc.appr -= scale * .03; if (p.lean) P.addProb(p.lean, scale * .01);

@@ -6,11 +6,11 @@ var HemiElection = (function(exports) {
   function largestRemainderAlloc(weights, total) {
     const result = empty(weights);
     const eligible = weights.filter((p) => p.w > 0);
-    const sum = eligible.reduce((n, p) => n + p.w, 0);
-    if (!sum || total <= 0) return result;
+    const sum2 = eligible.reduce((n, p) => n + p.w, 0);
+    if (!sum2 || total <= 0) return result;
     let left = total;
     const order = eligible.map(({ id, w }) => {
-      const quota = w / sum * total;
+      const quota = w / sum2 * total;
       result[id] = Math.floor(quota);
       left -= result[id];
       return { id, remainder: quota - result[id] };
@@ -28,23 +28,23 @@ var HemiElection = (function(exports) {
     if (!eligible.length || !Number.isSafeInteger(pool) || pool <= 0) return result;
     const parallel = largestRemainderAlloc(eligible, pool);
     const target = largestRemainderAlloc(eligible, total);
-    const rate = Math.max(0, Math.min(100, compensationPct ?? 100)) / 100;
+    const rate2 = Math.max(0, Math.min(100, compensationPct ?? 100)) / 100;
     let left = pool;
     const order = eligible.map(({ id }) => {
       const shortfall = Math.max(0, target[id] - (districtWins[id] ?? 0));
-      const quota = parallel[id] + (shortfall - parallel[id]) * rate;
+      const quota = parallel[id] + (shortfall - parallel[id]) * rate2;
       result[id] = Math.floor(quota);
       left -= result[id];
       return { id, remainder: quota - result[id] };
     });
-    const step = left < 0 ? -1 : 1;
-    order.sort((a, b) => step * (b.remainder - a.remainder));
+    const step2 = left < 0 ? -1 : 1;
+    order.sort((a, b) => step2 * (b.remainder - a.remainder));
     while (left !== 0) {
       for (const { id } of order) {
         if (!left) break;
-        if (step < 0 && result[id] === 0) continue;
-        result[id] += step;
-        left -= step;
+        if (step2 < 0 && result[id] === 0) continue;
+        result[id] += step2;
+        left -= step2;
       }
     }
     return result;
@@ -94,8 +94,8 @@ var HemiElection = (function(exports) {
     return seats2;
   }
   function percentages(weights, even) {
-    const sum = weights.reduce((n, p) => n + p.w, 0);
-    return weights.map(({ id, w }) => ({ partyId: id, pct: sum ? w / sum * 100 : even ? 100 / weights.length : 0 })).sort((a, b) => b.pct - a.pct);
+    const sum2 = weights.reduce((n, p) => n + p.w, 0);
+    return weights.map(({ id, w }) => ({ partyId: id, pct: sum2 ? w / sum2 * 100 : even ? 100 / weights.length : 0 })).sort((a, b) => b.pct - a.pct);
   }
   function electionRounds(mode, candidates, electors, random = Math.random) {
     let round1, round2 = null;
@@ -218,7 +218,7 @@ var HemiElection = (function(exports) {
   function vacant(d) {
     return d.partyId == null && d.partyName === "Vacant";
   }
-  function tally$1(rows, eligible, vote) {
+  function tally$2(rows, eligible, vote) {
     const counts = { yea: 0, nay: 0, abs: 0, total: 0 };
     rows.forEach((d, i) => {
       if (!eligible(d)) return;
@@ -229,14 +229,14 @@ var HemiElection = (function(exports) {
     return counts;
   }
   function chamberCount(seats2, votes, cast) {
-    return tally$1(
+    return tally$2(
       seats2,
       (d) => !vacant(d) && d.partyStatus !== "banned",
       (_, i) => !cast || cast.has(i) ? votes[i] : void 0
     );
   }
   function council(rows, votes, threshold) {
-    const counts = tally$1(rows, (d) => !d.vacant, (d) => votes[d.voteKey]);
+    const counts = tally$2(rows, (d) => !d.vacant, (d) => votes[d.voteKey]);
     const required2 = requiredSeats(counts.total, threshold);
     return { ...counts, required: required2, result: counts.yea >= required2 ? "pass" : "fail" };
   }
@@ -261,7 +261,7 @@ var HemiElection = (function(exports) {
     ] };
   }
   function committeeTally(seats2) {
-    return tally$1(seats2, () => true, (seat) => seat.v);
+    return tally$2(seats2, () => true, (seat) => seat.v);
   }
   function committee(seats2, composition) {
     const { yea, nay, abs } = committeeTally(seats2);
@@ -270,7 +270,7 @@ var HemiElection = (function(exports) {
       const options = ["yea", "nay", "abs"];
       return [p.id, options.reduce((a, k) => t[k] > t[a] ? k : a)];
     }));
-    const total = composition.reduce((sum, p) => sum + p.n, 0);
+    const total = composition.reduce((sum2, p) => sum2 + p.n, 0);
     const required2 = requiredSeats(total, 0.5);
     return { yea, nay, abs, total, required: required2, stances, result: yea >= required2 ? "pass" : "fail" };
   }
@@ -316,7 +316,7 @@ var HemiElection = (function(exports) {
     reviewBlock,
     status,
     suggest,
-    tally: tally$1,
+    tally: tally$2,
     thresholdFor,
     vacant
   }, Symbol.toStringTag, { value: "Module" }));
@@ -598,7 +598,7 @@ var HemiElection = (function(exports) {
   const active = { house: "inHouse", senate: "inSenate", third: "inThird" };
   const same$3 = (a, b) => String(a) === String(b);
   const valid = (v) => Number.isFinite(v) && v >= 0 && v <= 100;
-  const r1$2 = (n) => Math.round(n * 10) / 10;
+  const r1$3 = (n) => Math.round(n * 10) / 10;
   function get(s, id) {
     const party2 = s.parties.find((p) => same$3(p.id, id)), record = s.partyPolitics?.parties[id];
     if (!party2 || !record) throw Error("unknown-party-record");
@@ -653,7 +653,7 @@ var HemiElection = (function(exports) {
     d.status = a.what;
     if (a.what === "suspend") d.until = a.until ?? null;
     const delta = { warn: 0.2, none: 0, suspend: 0.5, expel: 1, back: -0.5 }[a.what];
-    x.cohesion = r1$2(Math.min(100, Math.max(0, x.cohesion + delta)));
+    x.cohesion = r1$3(Math.min(100, Math.max(0, x.cohesion + delta)));
     if (d.fid && (a.what === "suspend" || a.what === "expel")) {
       const key = "|" + d.fid;
       x.tension[key] = Math.round(Math.min(100, (x.tension[key] ?? 15) + (a.what === "expel" ? 8 : 3)));
@@ -745,7 +745,7 @@ var HemiElection = (function(exports) {
           delete x.shares.d[id];
         }
         for (const k of Object.keys(x.tension)) if (k.split("|").some((id) => gone.has(id))) delete x.tension[k];
-        x.cohesion = r1$2(Math.min(100, x.cohesion + 3));
+        x.cohesion = r1$3(Math.min(100, x.cohesion + 3));
         break;
       }
     }
@@ -757,11 +757,11 @@ var HemiElection = (function(exports) {
       const v = Number(typeof source === "object" ? source.prob : source) || 0;
       const base = Number(typeof dest === "object" ? dest.prob : dest) || 0;
       if (typeof source === "object") {
-        row[to] = { ...typeof dest === "object" ? dest : source, prob: r1$2(base + v * ratio) };
-        row[from] = { ...source, prob: r1$2(v - v * ratio) };
+        row[to] = { ...typeof dest === "object" ? dest : source, prob: r1$3(base + v * ratio) };
+        row[from] = { ...source, prob: r1$3(v - v * ratio) };
       } else {
-        row[to] = r1$2(Math.min(100, base + v * ratio));
-        row[from] = r1$2(Math.min(100, v - v * ratio));
+        row[to] = r1$3(Math.min(100, base + v * ratio));
+        row[from] = r1$3(Math.min(100, v - v * ratio));
       }
     }
     for (const ch of chambers) {
@@ -775,8 +775,8 @@ var HemiElection = (function(exports) {
     const target = td[to] ??= {};
     for (const [key, value] of Object.entries(td[from])) {
       const v = Number(value) || 0;
-      target[key] = r1$2(Math.min(100, (Number(target[key]) || 0) + v * ratio));
-      td[from][key] = r1$2(v - v * ratio);
+      target[key] = r1$3(Math.min(100, (Number(target[key]) || 0) + v * ratio));
+      td[from][key] = r1$3(v - v * ratio);
     }
   }
   function readmission(s, p, d) {
@@ -1877,8 +1877,8 @@ var HemiElection = (function(exports) {
     const pairs = [];
     units.forEach((k) => {
       const vals = members.map((p) => tendOf(k, p.id) || 0);
-      const sum = vals.reduce((a, b) => a + b, 0);
-      members.forEach((p, i) => pairs.push([sum > 0 ? vals[i] / sum : 1 / members.length, k, i]));
+      const sum2 = vals.reduce((a, b) => a + b, 0);
+      members.forEach((p, i) => pairs.push([sum2 > 0 ? vals[i] / sum2 : 1 / members.length, k, i]));
     });
     pairs.sort((a, b) => b[0] - a[0]);
     const map = /* @__PURE__ */ Object.create(null);
@@ -1940,7 +1940,7 @@ var HemiElection = (function(exports) {
       const members = all.filter((p) => Object.hasOwn(out, p.id));
       if (members.length < 2) return;
       const lead = leadFor(u, members, out, scope2, ctx, method, assignment, support2);
-      const others = members.reduce((sum, p) => sum + (p !== lead ? out[p.id] || 0 : 0), 0);
+      const others = members.reduce((sum2, p) => sum2 + (p !== lead ? out[p.id] || 0 : 0), 0);
       const t = transfer(u, method);
       members.forEach((p) => {
         if (p !== lead) {
@@ -1960,9 +1960,9 @@ var HemiElection = (function(exports) {
     });
     return { scores: out, withdrawn };
   }
-  function nomineeSupport(id, store, members, rate) {
-    const others = members.filter((p) => String(p.id) !== String(id)).reduce((sum, p) => sum + (store[p.id]?.prob || 0), 0);
-    return (store[id]?.prob || 0) + others * rate;
+  function nomineeSupport(id, store, members, rate2) {
+    const others = members.filter((p) => String(p.id) !== String(id)).reduce((sum2, p) => sum2 + (store[p.id]?.prob || 0), 0);
+    return (store[id]?.prob || 0) + others * rate2;
   }
   const unions = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
@@ -1976,13 +1976,13 @@ var HemiElection = (function(exports) {
   function shares$1(fs, votes, prevTotal, prevF, grid) {
     const newTotal = 1;
     const all = Object.keys(votes);
-    const allVotes = all.reduce((sum, k) => sum + votes[k], 0);
+    const allVotes = all.reduce((sum2, k) => sum2 + votes[k], 0);
     const items = [];
     let homeSum = 0;
     fs.forEach((f) => {
       const keys = (f.homeDistricts || []).filter((k) => Object.hasOwn(votes, k) && (!grid || grid[k]));
       if (!keys.length || allVotes <= 0) return;
-      const share = keys.reduce((sum, k) => sum + votes[k], 0) / allVotes;
+      const share = keys.reduce((sum2, k) => sum2 + votes[k], 0) / allVotes;
       items.push({ id: f.id, exact: share * newTotal });
       homeSum += share * newTotal;
     });
@@ -2058,16 +2058,16 @@ var HemiElection = (function(exports) {
     splitSeats
   }, Symbol.toStringTag, { value: "Module" }));
   const bodies = ["m", "d", "c"];
-  const clamp$2 = (x, min = 0, max = 100) => Math.max(min, Math.min(max, x));
-  const r1$1 = (x) => Math.round(x * 10) / 10;
+  const clamp$3 = (x, min = 0, max = 100) => Math.max(min, Math.min(max, x));
+  const r1$2 = (x) => Math.round(x * 10) / 10;
   function normalize(values) {
-    const sum = values.reduce((a, b) => a + b, 0);
-    return values.map((x) => sum > 0 ? x / sum * 100 : 100 / values.length);
+    const sum2 = values.reduce((a, b) => a + b, 0);
+    return values.map((x) => sum2 > 0 ? x / sum2 * 100 : 100 / values.length);
   }
   function round100(values) {
-    const out = normalize(values).map(r1$1);
+    const out = normalize(values).map(r1$2);
     const i = out.indexOf(Math.max(...out));
-    if (i >= 0) out[i] = r1$1(out[i] + 100 - out.reduce((a, b) => a + b, 0));
+    if (i >= 0) out[i] = r1$2(out[i] + 100 - out.reduce((a, b) => a + b, 0));
     return out;
   }
   function gaussian(random) {
@@ -2076,20 +2076,20 @@ var HemiElection = (function(exports) {
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
   }
   function percent(value, fallback) {
-    return value == null || value === "" || !Number.isFinite(Number(value)) ? fallback : clamp$2(Number(value));
+    return value == null || value === "" || !Number.isFinite(Number(value)) ? fallback : clamp$3(Number(value));
   }
   function shares(blocs, configured) {
     const total = blocs.reduce((s, b) => s + b.seats, 0);
     const base = (b) => total ? b.seats / total * 100 : 100 / blocs.length;
     if (!configured) return Object.fromEntries(blocs.map((b) => [b.id, base(b)]));
     const out = {};
-    let sum = 0;
+    let sum2 = 0;
     for (const b of blocs) if (b.id) {
       out[b.id] = configured[b.id] == null ? base(b) : percent(configured[b.id], 0);
-      sum += out[b.id];
+      sum2 += out[b.id];
     }
-    if (sum > 100) for (const id of Object.keys(out)) out[id] = out[id] / sum * 100;
-    out[""] = Math.max(0, 100 - sum);
+    if (sum2 > 100) for (const id of Object.keys(out)) out[id] = out[id] / sum2 * 100;
+    out[""] = Math.max(0, 100 - sum2);
     return out;
   }
   function autoSupport(blocs, candidates, sharesOf, tension) {
@@ -2109,7 +2109,7 @@ var HemiElection = (function(exports) {
     }
   }
   function contest(ct, weights, turnout, tension, random = Math.random) {
-    const sum = bodies.reduce((s, b) => s + weights[b], 0) || 1;
+    const sum2 = bodies.reduce((s, b) => s + weights[b], 0) || 1;
     function round(candidates) {
       const rows = candidates.map(({ id }) => ({ id, total: 0, m: 0, d: 0, c: 0 }));
       for (const body of bodies) {
@@ -2117,7 +2117,7 @@ var HemiElection = (function(exports) {
         const values = round100(candidates.map((c) => Math.max(0, c[body] + (c[body] > 0 ? gaussian(random) * sd : 0))));
         rows.forEach((row, i) => {
           row[body] = values[i];
-          row.total += values[i] * weights[body] / sum;
+          row.total += values[i] * weights[body] / sum2;
         });
       }
       round100(rows.map((r) => r.total)).forEach((x, i) => {
@@ -2140,33 +2140,33 @@ var HemiElection = (function(exports) {
       rounds.push(round([a, b]));
     }
     const [winner, second] = rounds[rounds.length - 1].rows;
-    const gap = second ? r1$1(winner.total - second.total) : 100;
+    const gap = second ? r1$2(winner.total - second.total) : 100;
     const rival = second ? base[second.id].fid : "";
     return {
       rounds,
       winner: winner.id,
       gap,
       rival,
-      cohesion: second ? -r1$1(clamp$2((25 - gap) / 3, -3, 8)) : 2,
-      tension: second && String(base[winner.id].fid) !== String(rival) ? Math.round(clamp$2((40 - gap) / 4, 0, 10)) : 0
+      cohesion: second ? -r1$2(clamp$3((25 - gap) / 3, -3, 8)) : 2,
+      tension: second && String(base[winner.id].fid) !== String(rival) ? Math.round(clamp$3((40 - gap) / 4, 0, 10)) : 0
     };
   }
   function motionYes(blocs, weights, sharesOf, positions) {
-    const sum = bodies.reduce((s, b) => s + weights[b], 0) || 1;
+    const sum2 = bodies.reduce((s, b) => s + weights[b], 0) || 1;
     return bodies.reduce((s, body) => {
       const sh = sharesOf(body);
-      return s + weights[body] / sum * blocs.reduce((n, b) => n + sh[b.id] / 100 * percent(positions[b.id], 50), 0);
+      return s + weights[body] / sum2 * blocs.reduce((n, b) => n + sh[b.id] / 100 * percent(positions[b.id], 50), 0);
     }, 0);
   }
   function decideMotion(appointed, support2, random = Math.random) {
-    const yes = appointed ? 100 : r1$1(clamp$2(support2 + gaussian(random) * 2));
+    const yes = appointed ? 100 : r1$2(clamp$3(support2 + gaussian(random) * 2));
     return { yes, passed: yes > 50, cohesion: appointed || Math.abs(yes - 50) < 5 ? -2 : yes > 70 ? 1.5 : 0 };
   }
   function dissentChance(position, cohesion, binding) {
     return (1 - percent(position, 80) / 100) * (1 - cohesion / 100 * (binding ? 0.85 : 0.45));
   }
   function splitPlan(picks, s, shares2, total) {
-    const auto = r1$1(s.fids.length ? s.fids.reduce((n, id) => n + (shares2[id] || 0), 0) * s.follow / 100 : picks.length / (total || 1) * 50);
+    const auto = r1$2(s.fids.length ? s.fids.reduce((n, id) => n + (shares2[id] || 0), 0) * s.follow / 100 : picks.length / (total || 1) * 50);
     return { picks, share: s.share ?? auto, mshare: s.mshare ?? auto, fshare: s.fshare ?? 0, auto };
   }
   const partyPolitics = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
@@ -2179,21 +2179,21 @@ var HemiElection = (function(exports) {
     shares,
     splitPlan
   }, Symbol.toStringTag, { value: "Module" }));
-  const clamp$1 = (n, min = 0, max = 100) => Math.max(min, Math.min(max, n));
+  const clamp$2 = (n, min = 0, max = 100) => Math.max(min, Math.min(max, n));
   const same$1 = (a, b) => String(a) === String(b);
   const weight = (p) => p.id === "pm" ? 3 : 1;
   function satisfaction(t, m, seats2) {
     const total = t.members.reduce((s, x) => s + seats2(x.pid), 0) || 1;
     const fair = seats2(m.pid) / total;
     const mine = t.posts.length ? t.posts.reduce((s, p) => s + (same$1(p.pid, m.pid) ? weight(p) : 0), 0) / t.posts.reduce((s, p) => s + weight(p), 0) : fair;
-    let score = 50 + clamp$1((mine - fair) * 120, -35, 35) - (m.ask - 50) * 0.4;
+    let score = 50 + clamp$2((mine - fair) * 120, -35, 35) - (m.ask - 50) * 0.4;
     for (const i of t.items) {
       const sign = i.status === "agreed" ? 1 : i.status === "dropped" ? -1 : 0;
       const own = same$1(i.by, m.pid);
       if (own || i.pos[m.pid] === "yes") score += sign * (own ? 12 : 5);
       if (i.pos[m.pid] === "no") score -= sign * 12;
     }
-    return clamp$1(score);
+    return clamp$2(score);
   }
   function negotiate(t, seats2, random = Math.random) {
     const events = [];
@@ -2217,7 +2217,7 @@ var HemiElection = (function(exports) {
       }
     }
     for (const m of t.members) {
-      m.ask = clamp$1(m.ask + (satisfaction(t, m, seats2) < 40 ? -4 : -2) + (random() - 0.5) * 4, 10, 90);
+      m.ask = clamp$2(m.ask + (satisfaction(t, m, seats2) < 40 ? -4 : -2) + (random() - 0.5) * 4, 10, 90);
       m.sat = Math.round(satisfaction(t, m, seats2) * 10) / 10;
     }
     const unhappy = t.members.find((m) => m.sat < 22 && !same$1(m.pid, t.lead));
@@ -2241,11 +2241,11 @@ var HemiElection = (function(exports) {
   }
   function promise(trust, author, status2) {
     const delta = status2 === "kept" ? 8 : status2 === "broken" ? -15 : 0;
-    for (const id of Object.keys(trust)) trust[id] = clamp$1(trust[id] + delta * (same$1(author, id) ? 1.5 : 0.8));
+    for (const id of Object.keys(trust)) trust[id] = clamp$2(trust[id] + delta * (same$1(author, id) ? 1.5 : 0.8));
   }
   function monthlyTrust(value, approval, months, random = Math.random) {
     const trend = approval < 30 ? -1.2 : approval > 55 ? 0.4 : -0.2;
-    return clamp$1(value + (trend + (random() - 0.5) * 2) * months);
+    return clamp$2(value + (trend + (random() - 0.5) * 2) * months);
   }
   const negotiations = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
@@ -2283,7 +2283,7 @@ var HemiElection = (function(exports) {
     }
     return votes;
   }
-  function tally(court, votes) {
+  function tally$1(court, votes) {
     const k = count(bench(court).map((j) => ({ n: 1, v: votes[j.id]?.v })));
     return { ...k, pass: passes(k, court.need) };
   }
@@ -2301,7 +2301,7 @@ var HemiElection = (function(exports) {
     return true;
   }
   function review(court, c, struck, now) {
-    const t = tally(court, c.votes);
+    const t = tally$1(court, c.votes);
     c.status = "done";
     c.done = now;
     c.y = t.y;
@@ -2356,18 +2356,18 @@ var HemiElection = (function(exports) {
     required,
     retire,
     review,
-    tally,
+    tally: tally$1,
     verdict
   }, Symbol.toStringTag, { value: "Module" }));
-  const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
-  const r1 = (v) => Math.round(v * 10) / 10;
+  const clamp$1 = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+  const r1$1 = (v) => Math.round(v * 10) / 10;
   const support = { yes: 0.85, neutral: 0.5, no: 0.15 };
   function referendumArea(r, area, shares2, random = Math.random) {
     const entries = Object.entries(shares2);
     const base = entries.length ? entries.reduce((n, [id, w]) => n + w * (support[r.stances[id]] ?? 0.5), 0) : 0.5;
     const local = area.key !== null;
-    const yesShare = clamp(base + (random() * 2 - 1) * (local ? 0.06 : 0.04), 0.01, 0.99);
-    const voters = Math.round(area.electorate * (clamp(r.turnout + (random() * 2 - 1) * (local ? 6 : 4), 5, 100) / 100));
+    const yesShare = clamp$1(base + (random() * 2 - 1) * (local ? 0.06 : 0.04), 0.01, 0.99);
+    const voters = Math.round(area.electorate * (clamp$1(r.turnout + (random() * 2 - 1) * (local ? 6 : 4), 5, 100) / 100));
     const yes = Math.round(voters * yesShare);
     return { ...area, voters, yes, no: voters - yes };
   }
@@ -2385,12 +2385,12 @@ var HemiElection = (function(exports) {
     face: { dk: 1.2, err: 1 },
     mixed: { dk: 0.85, err: 1.05 }
   };
-  const margin = (n) => r1(98 / Math.sqrt(Math.max(1, n)));
+  const margin = (n) => r1$1(98 / Math.sqrt(Math.max(1, n)));
   function fit(rows, values) {
-    const sum = values.reduce((a, b) => a + b, 0) || 1;
-    const out = values.map((x) => r1(x / sum * 100));
+    const sum2 = values.reduce((a, b) => a + b, 0) || 1;
+    const out = values.map((x) => r1$1(x / sum2 * 100));
     const big = out.indexOf(Math.max(...out));
-    if (big >= 0) out[big] = r1(out[big] + 100 - out.reduce((a, b) => a + b, 0));
+    if (big >= 0) out[big] = r1$1(out[big] + 100 - out.reduce((a, b) => a + b, 0));
     rows.forEach((row, i) => {
       row.value = out[i] || 0;
     });
@@ -2399,9 +2399,9 @@ var HemiElection = (function(exports) {
     const fx = methods[p.method];
     const values = p.rows.map((row) => {
       const t = (row.actual ?? row.value) * (row.key === "dk" ? fx.dk : 1);
-      const sd = Math.sqrt(clamp(t) * (100 - clamp(t)) / p.n) * fx.err;
+      const sd = Math.sqrt(clamp$1(t) * (100 - clamp$1(t)) / p.n) * fx.err;
       const b = Number(bias[p.kind === "approval" ? "gov" : row.key]);
-      const shift2 = row.key === "dk" || !Number.isFinite(b) ? 0 : clamp(b, -20, 20) * (row.key === "no" ? -1 : 1);
+      const shift2 = row.key === "dk" || !Number.isFinite(b) ? 0 : clamp$1(b, -20, 20) * (row.key === "no" ? -1 : 1);
       let u = 0;
       while (!u) u = random();
       const z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
@@ -2409,7 +2409,7 @@ var HemiElection = (function(exports) {
     });
     fit(p.rows, values);
   }
-  const power = (o) => clamp(o.influence / 50 * (0.5 + o.trust / 100) * (0.6 + o.reach / 75), 0.1, 4);
+  const power = (o) => clamp$1(o.influence / 50 * (0.5 + o.trust / 100) * (0.6 + o.reach / 75), 0.1, 4);
   function factor(o, preference, delta, government2, freedom) {
     const s = preference / 100;
     const k = power(o) * (delta > 0 ? 1 + 0.5 * s : 1 - 0.5 * s);
@@ -2426,8 +2426,8 @@ var HemiElection = (function(exports) {
   }
   function shift(state, key, dc, dm, two) {
     const c = Number(state.approval[key]) || 0, m = two ? Number(state.approvalMig[key]) || 0 : c;
-    state.approval[key] = r1(clamp(c + dc));
-    state.approvalMig[key] = two ? r1(clamp(m + dm)) : state.approval[key];
+    state.approval[key] = r1$1(clamp$1(c + dc));
+    state.approvalMig[key] = two ? r1$1(clamp$1(m + dm)) : state.approval[key];
     return { d: state.approval[key] - c, m: state.approvalMig[key] - m };
   }
   function partyEffect(store, districts, pid, delta, active2, ch, keys) {
@@ -2438,14 +2438,14 @@ var HemiElection = (function(exports) {
         if (!st) continue;
         const cur = st[pid] ??= { prob: 0, err: 0 };
         const before = Number(cur.prob) || 0;
-        cur.prob = r1(clamp(before + delta));
+        cur.prob = r1$1(clamp$1(before + delta));
         log.push({ k: "prob", ch: chamber, pid, d: cur.prob - before });
       }
     } else for (const key of keys) {
       const t = districts[key] ??= { house: {}, senate: {}, third: {} };
       const row = t[ch] ??= {};
       const before = Number(row[pid]) || 0;
-      row[pid] = r1(clamp(before + delta));
+      row[pid] = r1$1(clamp$1(before + delta));
       log.push({ k: "tend", key, ch, pid, d: row[pid] - before });
     }
     return log;
@@ -2453,10 +2453,10 @@ var HemiElection = (function(exports) {
   function revert(store, districts, l) {
     if (l.k === "prob") {
       const cur = store[l.ch]?.[l.pid];
-      if (cur) cur.prob = r1(clamp((Number(cur.prob) || 0) - l.d));
+      if (cur) cur.prob = r1$1(clamp$1((Number(cur.prob) || 0) - l.d));
     } else if (l.k === "tend") {
       const row = districts[l.key]?.[l.ch];
-      if (row && Object.hasOwn(row, l.pid)) row[l.pid] = r1(clamp((Number(row[l.pid]) || 0) - l.d));
+      if (row && Object.hasOwn(row, l.pid)) row[l.pid] = r1$1(clamp$1((Number(row[l.pid]) || 0) - l.d));
     }
   }
   function economicEffect(e, scale) {
@@ -2482,8 +2482,446 @@ var HemiElection = (function(exports) {
     sample,
     shift
   }, Symbol.toStringTag, { value: "Module" }));
+  const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const sum = (values) => values.reduce((a, b) => a + b, 0);
+  const labor = (d) => d.pop * (d.age?.[1] ?? 0.66);
+  function nationalFromDist(S2, keys) {
+    let L = 0, P = 0, gdp = 0, un = 0, mood = 0, old = 0, manuf = 0, agri = 0, income = 0;
+    for (const k of keys) {
+      const d = S2.dist[k];
+      if (!d) continue;
+      const lab = labor(d);
+      L += lab;
+      P += d.pop;
+      gdp += d.gdp;
+      un += d.unemp * lab;
+      mood += d.mood * d.pop;
+      old += (d.age?.[2] ?? 0.17) * d.pop;
+      manuf += d.ind[1] * d.gdp;
+      agri += d.ind[0] * d.gdp;
+      income += d.income * d.pop;
+    }
+    L = L || 1;
+    P = P || 1;
+    return {
+      gdp,
+      unemp: un / L,
+      mood: mood / P,
+      old: old / P,
+      manuf: manuf / (gdp || 1),
+      agri: agri / (gdp || 1),
+      income: income / P
+    };
+  }
+  const taxRevenue = (t, rate2) => Math.max(0, t.base * rate2 * (1 - Math.pow(rate2 / t.L, 2)));
+  function effTaxes(S2) {
+    const out = { ...S2.taxes };
+    (S2.temps || []).forEach((tp) => {
+      if (tp.type === "taxcut") {
+        out.income = (out.income || 0) - 3;
+        out.vat = (out.vat || 0) - 2;
+      }
+      if (tp.type === "taxhike") {
+        out.income = (out.income || 0) + 3;
+        out.vat = (out.vat || 0) + 2;
+      }
+    });
+    Object.keys(out).forEach((k) => {
+      out[k] = Math.max(0, out[k]);
+    });
+    return out;
+  }
+  function effSpend(S2, items) {
+    const out = {};
+    items.forEach((d) => {
+      out[d.id] = Math.max(0, S2.spend[d.id] ?? d.s0);
+    });
+    return out;
+  }
+  function budgetOf(S2, nat, keys, defs, items, vp, zoneCost) {
+    const taxes = effTaxes(S2), spend = effSpend(S2, items);
+    const rev = {}, tide = 1 + 0.012 * clamp(S2.nat.gap || 0, -10, 10);
+    defs.forEach((t) => {
+      rev[t.id] = taxRevenue(t, taxes[t.id] ?? t.rate0) * tide;
+    });
+    rev._other = 1;
+    if (vp != null) {
+      const hp = sum(keys.map((k) => S2.dist[k]?.pop || 0)) || 1;
+      rev._tribute = Math.min(5, (S2.tribute || 0) / 100 * (vp / hp) * 30);
+    }
+    const N = nationalFromDist(S2, keys);
+    const aging = S2.ageFrom == null || !Number(S2.settings.cycle ?? 1) ? 0 : clamp((S2.clock || 0) - S2.ageFrom, 0, 40) * 0.02;
+    const mand = {
+      interest: S2.nat.debt * S2.nat.yield / 100,
+      pension: N.old * 25 * (1 + aging),
+      unemp: nat.unemp * 0.15
+    };
+    if (zoneCost) mand.zones = zoneCost;
+    return {
+      rev,
+      spend,
+      mand,
+      totalRev: sum(Object.values(rev)),
+      totalSpend: sum(Object.values(spend)) + sum(Object.values(mand))
+    };
+  }
+  const fiscal = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    budgetOf,
+    effSpend,
+    effTaxes,
+    labor,
+    nationalFromDist,
+    taxRevenue
+  }, Symbol.toStringTag, { value: "Module" }));
+  function councilSize(pop) {
+    const n = clamp(Math.round(Math.cbrt(pop) / 2.2), 15, 201);
+    return n % 2 ? n : n + 1;
+  }
+  function elect(base, head, seats2, noise, threshold, direct, allot, random) {
+    const votes = {};
+    Object.entries(base).forEach(([pid, v]) => {
+      const home = String(head.pid) === pid ? (head.fav - 50) * 0.12 : 0;
+      votes[pid] = v > 0 ? Math.max(
+        0,
+        v + home + (random() - 0.5) * 2 * noise * Math.min(1, v / 10)
+      ) : 0;
+    });
+    const all = sum(Object.values(votes)) || 1;
+    Object.keys(votes).forEach((k) => {
+      votes[k] = votes[k] / all * 100;
+    });
+    const pass = Object.fromEntries(
+      Object.entries(votes).filter(([, v]) => v >= threshold)
+    ), use = Object.keys(pass).length ? pass : votes;
+    const comp = allot(use, seats2);
+    const best = Object.entries(direct ? votes : comp).sort(
+      (x, y) => y[1] - x[1]
+    )[0];
+    return { votes, comp, winner: best?.[0] };
+  }
+  function tally(sides) {
+    const count2 = (vote) => sum(sides.filter((x) => x.v === vote).map((x) => x.n));
+    const y = count2("yes"), n = count2("no");
+    return { y, n, ok: y > n };
+  }
+  function effect(u, o, s) {
+    let growth = 0;
+    const sp = u.budget.spend;
+    if (o.kind === "welfare") {
+      sp.welfare = r1(clamp(sp.welfare + 0.3 * s, 0, 20));
+      u.head.fav = clamp(u.head.fav + 2 * s);
+    }
+    if (o.kind === "business") {
+      u.budget.tax = r1(clamp(u.budget.tax - 0.2 * s, 0, 30));
+      growth = 0.02 * s;
+    }
+    if (o.kind === "environment") {
+      sp.admin = r1(clamp(sp.admin + 0.1 * s, 0, 20));
+      u.head.fav = clamp(u.head.fav + s);
+    }
+    if (o.kind === "order") {
+      sp.safety = r1(clamp(sp.safety + 0.2 * s, 0, 20));
+    }
+    if (o.kind === "tax") {
+      u.budget.tax = r1(clamp(u.budget.tax + 0.5 * s, 0, 30));
+      u.head.fav = clamp(u.head.fav - 2 * s);
+    }
+    return growth;
+  }
+  function month(u, balance, months, m, random) {
+    const b = u.budget;
+    b.debt = Math.max(
+      0,
+      Math.round(
+        (b.debt - balance / months * m + b.debt * 0.02 / months * m) * 100
+      ) / 100
+    );
+    const want = 50 + (b.spend.welfare - 1.8) * 5 + (b.spend.edu - 2.2) * 3 - (b.tax - 4) * 4 - Math.max(0, b.debt - 40) * 0.3;
+    u.head.fav = r1(
+      clamp(
+        u.head.fav + (want - u.head.fav) * Math.min(1, 0.06 * m) + (random() - 0.5) * 2
+      )
+    );
+  }
+  const localGovernment = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    councilSize,
+    effect,
+    elect,
+    month,
+    tally
+  }, Symbol.toStringTag, { value: "Module" }));
+  function conflicts(posts, key, chamber, id, chamberOf, holder) {
+    return posts.filter(
+      (o) => o.key !== key && ["district", "list", "independent"].includes(o.kind) && chamberOf(o) === chamber && holder(o) === id
+    );
+  }
+  function lineage(events, id, all = false) {
+    if (all) return events.slice().reverse();
+    const linked = /* @__PURE__ */ new Set([String(id)]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const g of events) {
+        const ids = [...g.from, ...g.to].map((r) => r.id).filter((i) => i != null).map(String);
+        if (ids.some((i) => linked.has(i))) {
+          for (const i of ids)
+            if (!linked.has(i)) {
+              linked.add(i);
+              grew = true;
+            }
+        }
+      }
+    }
+    return events.filter((g) => [...g.from, ...g.to].some((r) => linked.has(String(r.id)))).reverse();
+  }
+  function damage(e, sev, k) {
+    e.trust = clamp(e.trust - sev * 3 * k);
+    e.favor = clamp(e.favor - sev * 2 * k);
+    e.fame = clamp(e.fame + sev);
+    return -r1(sev * 0.15 * k * (0.5 + e.fame / 100));
+  }
+  function advanceCase(status2, sev, random) {
+    if (status2 === "rumour" && random() < 0.3)
+      return random() < 0.55 ? "probe" : "cleared";
+    if (status2 === "probe" && random() < 0.25)
+      return random() < 0.4 + sev * 0.08 ? "trial" : "cleared";
+    return status2;
+  }
+  function rate(e, key, k, base, random) {
+    e.fame = Math.round(
+      clamp(
+        (key.includes("c:president") ? 92 : key.includes("c:pm") ? 86 : [70, 62, 68, 58, 45, 28, 22, 24, 40, 15][k] ?? 15) + (random() - 0.5) * 14
+      )
+    );
+    e.favor = Math.round(clamp(30 + base * 0.35 + (random() - 0.5) * 26));
+    e.trust = Math.round(clamp(28 + base * 0.35 + (random() - 0.5) * 26));
+  }
+  function updateTerms(profile, previous, posts, partyId, now, first, nextId, onCabinet) {
+    const current = Object.fromEntries(posts.map((s) => [s.key, s.label]));
+    for (const k of Object.keys(previous)) {
+      if (k in current) continue;
+      const term = profile.career.find((x) => x.k === k && !x.to);
+      if (term) term.to = now || 1;
+    }
+    for (const k of Object.keys(current)) {
+      if (k in previous) continue;
+      const post = posts.find((s) => s.key === k);
+      profile.career.unshift({
+        id: nextId(),
+        k,
+        title: current[k],
+        from: first ? null : now,
+        to: null,
+        kind: post.kind,
+        pid: String(post.partyId ?? partyId ?? "")
+      });
+      profile.career = profile.career.slice(0, 80);
+      if (!first && post.kind === "cabinet") {
+        profile.fame = clamp(profile.fame + 6);
+        onCabinet(current[k]);
+      }
+    }
+    return current;
+  }
+  const careers = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    advanceCase,
+    conflicts,
+    damage,
+    lineage,
+    rate,
+    updateTerms
+  }, Symbol.toStringTag, { value: "Module" }));
+  function risk(total, pop, approval, tension, regime) {
+    return clamp(
+      total / pop * 5e3 + (50 - approval) * 0.5 + tension * 0.5 + (regime ? 10 : 0)
+    );
+  }
+  function step(p, key, a, size, random) {
+    const rough = { watch: 0, talk: -0.02, restrict: 0.01, disperse: 0.05 }[p.stance];
+    p.force = clamp(
+      p.force * (1 + (a - 1) * 0.035 + rough * 0.6 - 0.012 + (random() - 0.5) * 0.08),
+      0,
+      3
+    );
+    p.mood = clamp(
+      p.mood + { watch: -0.25, talk: -0.9, restrict: 0.35, disperse: 0.8 }[p.stance] + (random() - 0.5) * 2,
+      0,
+      100
+    );
+    const n = size();
+    p.size = n;
+    p.peak = Math.max(p.peak, n);
+    p.hist.push([key, n]);
+    if (p.hist.length > 240)
+      p.hist = p.hist.filter((_, i) => i % 2 === 0 || i > p.hist.length - 60);
+    const chance = { watch: 0.02, talk: 8e-3, restrict: 0.09, disperse: 0.4 }[p.stance] * (0.5 + a / 2) * (p.kind === "march" || p.kind === "sitin" ? 1.4 : 1);
+    if (n > 50 && random() < chance)
+      return p.stance === "disperse" ? 1 : p.stance === "restrict" ? 0.4 : 0.15;
+    return 0;
+  }
+  const disloyal = (m) => (100 - clamp(Number(m.loyalty) || 0, 0, 100)) / 100;
+  function disloyalty(military, exceptId) {
+    const list2 = military.filter((m) => m.id !== exceptId);
+    if (!list2.length) return 0.4;
+    return list2.reduce((a, m) => a + disloyal(m), 0) / list2.length;
+  }
+  const isTopRole = (m) => /장관|의장|총장|사령관/.test(m.role || "");
+  function coupChance(type, opts, ctx) {
+    const {
+      military,
+      president,
+      seatShare,
+      martial,
+      i18n,
+      partyById,
+      isGovParty,
+      support: support2
+    } = ctx;
+    const militaryDisloyalty = (id) => disloyalty(military, id);
+    const f = [];
+    const add = (label, v) => {
+      f.push({ label, v: Math.round(v) });
+    };
+    if (type === "military" || type === "counter") {
+      const leader = military.find((m) => m.id === opts.leaderId);
+      add(i18n("sim.coup.10"), type === "counter" ? 20 : 15);
+      if (leader) {
+        add(
+          i18n("sim.coup.11", {
+            role: leader.name || leader.role,
+            loyalty: leader.loyalty
+          }),
+          25 * disloyal(leader)
+        );
+        if (isTopRole(leader)) add(i18n("sim.coup.12", { role: leader.role }), 10);
+      }
+      add(i18n("sim.coup.13"), 40 * militaryDisloyalty(leader && leader.id));
+      if (type === "military") {
+        add(i18n("sim.coup.14"), -25 * seatShare(isGovParty));
+        if (martial) add(i18n("sim.coup.15"), -10);
+      }
+    } else if (type === "party") {
+      const p = partyById(opts.partyId);
+      add(i18n("sim.coup.10"), 5);
+      if (p) {
+        add(
+          i18n("sim.coup.16", { name: p.name, support: support2(p.id) }),
+          0.5 * support2(p.id)
+        );
+        add(i18n("sim.coup.17", { name: p.name }), 20 * seatShare((x) => x === p));
+        const aligned = military.filter((m) => String(m.partyId) === String(p.id));
+        if (aligned.length)
+          add(
+            i18n("sim.coup.18", { aligned: aligned.length }),
+            Math.min(25, 8 * aligned.length)
+          );
+        if (isGovParty(p)) add(i18n("sim.coup.19"), 10);
+      }
+      add(i18n("sim.coup.20"), 20 * militaryDisloyalty());
+      add(
+        i18n("sim.coup.14"),
+        -20 * seatShare((x) => isGovParty(x) && (!p || x !== p))
+      );
+    } else if (type === "self") {
+      const pp = partyById(president.partyId);
+      add(i18n("sim.coup.10"), 20);
+      add(i18n("sim.coup.14"), 35 * seatShare(isGovParty));
+      if (pp)
+        add(
+          i18n("sim.coup.21", { name: pp.name, pp: support2(pp.id) }),
+          0.3 * support2(pp.id)
+        );
+      add(i18n("sim.coup.22"), 30 * (1 - militaryDisloyalty()));
+      if (martial) add(i18n("sim.coup.23"), 10);
+    }
+    const total = clamp(Math.round(f.reduce((a, x) => a + x.v, 0)), 5, 95);
+    return { factors: f, chance: total };
+  }
+  function revChance(kind, partyId, partners, ctx) {
+    const {
+      parties: parties2,
+      partyState,
+      junta,
+      military,
+      isCouncil,
+      pname,
+      namesOf,
+      popShareLed,
+      martial,
+      i18n,
+      partyById,
+      isGovParty,
+      support: support2
+    } = ctx;
+    const f = [];
+    const add = (label, v) => f.push({ label, v: Math.round(v) });
+    add(i18n("sim.revolution.3"), 10);
+    if (junta) add(i18n("sim.revolution.4"), 20);
+    else if (partyState && kind === "democratic")
+      add(isCouncil() ? i18n("sim.revolution.5") : i18n("sim.revolution.6"), 15);
+    else {
+      const gov = Math.min(
+        100,
+        parties2.filter(isGovParty).reduce((a, p2) => a + support2(p2.id), 0)
+      );
+      add(i18n("sim.revolution.7", { gov: Math.round(gov) }), (100 - gov) * 0.3);
+    }
+    if (martial && !junta) add(i18n("sim.core.46"), 10);
+    const bannedN = parties2.filter((p2) => p2.status === "banned").length;
+    if (bannedN)
+      add(i18n("sim.revolution.8", { bannedN }), Math.min(20, bannedN * 4));
+    const p = partyById(partyId);
+    if (p)
+      add(
+        i18n("sim.revolution.9", { pname: pname(p), support: support2(p.id) }),
+        support2(p.id) * 0.4
+      );
+    else if (kind === "communist") add(i18n("sim.revolution.10"), -30);
+    if (partners.length) {
+      const s = partners.reduce((a, x) => a + support2(x.id), 0);
+      add(
+        i18n("sim.revolution.11", {
+          partners: namesOf(partners),
+          s: Math.round(s * 10) / 10
+        }),
+        s * 0.3
+      );
+    }
+    const bloc = p ? [p, ...partners] : partners;
+    const share = popShareLed(bloc.length ? bloc.map((x) => x.id) : null);
+    const who = bloc.length > 1 ? i18n("sim.revolution.12") : p ? pname(p) + i18n("sim.revolution.13") : bloc.length ? pname(bloc[0]) + i18n("sim.revolution.13") : i18n("sim.revolution.14");
+    if (share != null)
+      add(
+        i18n("sim.revolution.15", { who, share: Math.round(share * 100) }),
+        share * 20
+      );
+    if (military && military.length) {
+      const loyal = military.reduce((a, m) => a + (Number(m.loyalty) || 0), 0) / military.length;
+      add(
+        i18n("sim.revolution.16", { loyal: Math.round(loyal) }),
+        -(loyal - 50) * 0.4
+      );
+    }
+    return {
+      factors: f,
+      chance: clamp(Math.round(f.reduce((a, x) => a + x.v, 0)), 5, 90)
+    };
+  }
+  const unrest = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    coupChance,
+    disloyalty,
+    revChance,
+    risk,
+    step
+  }, Symbol.toStringTag, { value: "Module" }));
   exports.allocateLists = allocateLists;
   exports.applyChamberSeats = applyChamberSeats;
+  exports.careers = careers;
   exports.coalitionRules = coalitions;
   exports.computeListSeats = computeListSeats;
   exports.constituencies = constituencies;
@@ -2494,11 +2932,13 @@ var HemiElection = (function(exports) {
   exports.emergency = emergency;
   exports.excludedParties = excludedParties;
   exports.finalizeSeats = finalizeSeats;
+  exports.fiscal = fiscal;
   exports.government = government;
   exports.judiciary = judiciary;
   exports.largestRemainderAlloc = largestRemainderAlloc;
   exports.legislation = legislation;
   exports.listWeights = listWeights;
+  exports.localGovernment = localGovernment;
   exports.negotiations = negotiations;
   exports.opinion = opinion;
   exports.partyActions = partyActions;
@@ -2507,6 +2947,7 @@ var HemiElection = (function(exports) {
   exports.restoreBills = restoreBills;
   exports.roster = roster;
   exports.unions = unions;
+  exports.unrest = unrest;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
   return exports;
 })({});

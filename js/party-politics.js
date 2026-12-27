@@ -612,9 +612,7 @@
         history(p, x) {
             const h = x.history.slice().sort((a, b) => (b.key || 0) - (a.key || 0) || 0);
             // 이 정당과 이어진 정당들
-            const linked = new Set([String(p.id)]); let grew = true;
-            while (grew) { grew = false; D.genealogy.forEach(g => { const ids = [...g.from, ...g.to].map(r => r.id).filter(id => id != null).map(String); if (ids.some(i => linked.has(i))) ids.forEach(i => { if (!linked.has(i)) { linked.add(i); grew = true; } }); }); }
-            const tree = D.genealogy.filter(g => ui.allTree || [...g.from, ...g.to].some(r => linked.has(String(r.id)))).slice().reverse();
+            const tree = HemiElection.careers.lineage(D.genealogy, p.id, ui.allTree);
             const chip = r => `<span class="pp-chip">${dot(r.color)}${esc(partyById(r.id)?.name && partyById(r.id).name !== r.name ? `${r.name} (${L('nowNamed', { name: partyById(r.id).name })})` : r.name)}</span>`;
             return sec(L('secHistory'), `<div class="nw-row"><input class="nw-in" type="text" id="ppNoteDate" placeholder="${esc(strOf(nowKey()) || 'YYYY-MM-DD')}" aria-label="${E('date')}"><input class="nw-in nw-grow" type="text" id="ppNoteTitle" placeholder="${E('notePh')}" aria-label="${E('notePh')}">${btn('addNote', L('addNote'))}</div>
                     ${h.length ? h.map(e => `<div class="pp-hist"><small class="nw-dim">${esc(dateLabel(e.key))}</small><div>${esc(histLine(p, e))}${e.kind === 'elect' ? `<div class="nw-dim">${esc([L('by_' + e.method), arr(e.rows).map(r => `${r.name} ${r.pct}%`).join(' · '), e.rounds > 1 ? L('afterRunoff', { pct: e.pct }) : ''].filter(Boolean).join(' · '))}</div>` : ''}${NEWS.includes(e.kind) ? `<div>${btn('article', L('toArticle'), '', e.id)}</div>` : ''}</div><button data-ic type="button" class="nw-x" data-a="delHist" data-v="${esc(e.id)}" aria-label="${E('remove')}">✕</button></div>`).join('') : `<div class="nw-empty">${E('noHistory')}</div>`}`)

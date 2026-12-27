@@ -20,13 +20,19 @@
     function sync(first) {
         if (!D().on) return; const m = posts(), sig = Object.entries(m).map(([id, l]) => id + l.map(s => s.key).join()).join('|'); if (!first && sig === lastSync) return; lastSync = sig; const now = P.nowKey();
         const ids = new Set([...Object.keys(m), ...Object.keys(D().snap)]);
-        ids.forEach(id => { if (!person(id)) { delete D().snap[id]; return; } const was = obj(D().snap[id]), is = Object.fromEntries((m[id] || []).map(s => [s.key, s.label])), e = Object.keys(is).length || Object.keys(was).length ? ex(id) : null; if (!e) return;
-            Object.keys(was).forEach(k => { if (!(k in is)) { const c = e.career.find(x => x.k === k && !x.to); if (c) c.to = now || 1; } });
-            Object.keys(is).forEach(k => { if (!(k in was)) { const s = m[id].find(x => x.key === k); e.career.unshift({ id: newId('c'), k, title: is[k], from: first ? null : now, to: null, kind: s.kind, pid: String(s.partyId ?? (person(id).partyId ?? '')) }); e.career = e.career.slice(0, 80); if (!first && s.kind === 'cabinet') { e.fame = clamp(e.fame + 6); M.log('post', L('lPost', { p: nm(id), t: is[k] }), '', { id }); } } });
-            if (Object.keys(is).length) D().snap[id] = is; else delete D().snap[id]; });
+        ids.forEach(id => {
+            const who = person(id);
+            if (!who) { delete D().snap[id]; return; }
+            const was = obj(D().snap[id]), current = m[id] || [];
+            if (!current.length && !Object.keys(was).length) return;
+            const labels = HemiElection.careers.updateTerms(ex(id), was, current, who.partyId, now, first,
+                () => newId('c'), t => M.log('post', L('lPost', { p: nm(id), t }), '', { id }));
+            if (Object.keys(labels).length) D().snap[id] = labels;
+            else delete D().snap[id];
+        });
         M.touched = true;
     }
-    function rateAll() { const m = posts(); HP.people.forEach(p => { const l = m[p.id] || [], k = l.length ? RANK[top(l)[0].kind] ?? 9 : 9, party = P.partyById(p.partyId), e = ex(p.id), key = l.map(s => s.key); e.fame = Math.round(clamp((key.includes('c:president') ? 92 : key.includes('c:pm') ? 86 : [70, 62, 68, 58, 45, 28, 22, 24, 40, 15][k] ?? 15) + (Math.random() - .5) * 14)); const base = party && P.isGov(party) ? P.appr() : 50; e.favor = Math.round(clamp(30 + base * .35 + (Math.random() - .5) * 26)); e.trust = Math.round(clamp(28 + base * .35 + (Math.random() - .5) * 26)); }); }
+    function rateAll() { const m = posts(); HP.people.forEach(p => { const l = m[p.id] || [], k = l.length ? RANK[top(l)[0].kind] ?? 9 : 9, party = P.partyById(p.partyId), e = ex(p.id), key = l.map(s => s.key); HemiElection.careers.rate(e, key, k, party && P.isGov(party) ? P.appr() : 50, Math.random); }); }
     const score = id => { const e = see(id); return r1(e.fame * .4 + e.favor * .35 + e.trust * .25); };
 
     // ---- 신상 변화 ----
@@ -39,14 +45,14 @@
 
     // ---- 사건 ----
     function newCase(id, o) { const e = ex(id), c = { id: newId('sc'), title: L('caseT'), sev: 2, status: 'rumour', key: P.nowKey(), ...o }; e.cases.unshift(c); hurt(id, c, 1); M.log('case', L('lCase', { p: nm(id), t: c.title }), '', { id, how: 'rumour', sev: c.sev }); return c; }
-    function hurt(id, c, k) { const e = ex(id), pp = P.partyById((person(id) || {}).partyId); e.trust = clamp(e.trust - c.sev * 3 * k); e.favor = clamp(e.favor - c.sev * 2 * k); e.fame = clamp(e.fame + c.sev); if (pp) P.addProb(pp.id, -r1(c.sev * .15 * k * (.5 + e.fame / 100)), 'affair'); }
+    function hurt(id, c, k) { const e = ex(id), pp = P.partyById((person(id) || {}).partyId); const delta = HemiElection.careers.damage(e, c.sev, k); if (pp) P.addProb(pp.id, delta, 'affair'); }
     function move(id, c, st) {
         if (c.status === st) return; c.status = st; c.at = P.nowKey(); if (st === 'probe' || st === 'trial') hurt(id, c, .6); if (st === 'guilty') hurt(id, c, 1.5); if (st === 'cleared') { const e = ex(id); e.trust = clamp(e.trust + c.sev * 4); e.favor = clamp(e.favor + c.sev * 2); }
         if (st === 'trial' && P.mods.court) P.mods.court.api.trial(id, c); M.log('case', L('lMove', { p: nm(id), t: c.title, s: L('sc_' + st) }), '', { id, how: st, sev: c.sev });
     }
     function day(c) {
         if (!D().on) return; sync(); if (!c.months) return;
-        Object.entries(D().ex).forEach(([id, e]) => { e.cases.forEach(k => { if (k.status === 'rumour' && Math.random() < .3) move(id, k, Math.random() < .55 ? 'probe' : 'cleared'); else if (k.status === 'probe' && Math.random() < .25) move(id, k, Math.random() < .4 + k.sev * .08 ? 'trial' : 'cleared'); }); if (e.status === 'active') { e.favor = clamp(e.favor + (50 - e.favor) * .01 * c.months); e.trust = clamp(e.trust + (50 - e.trust) * .01 * c.months); } });
+        Object.entries(D().ex).forEach(([id, e]) => { e.cases.forEach(k => { const next = HemiElection.careers.advanceCase(k.status, k.sev, Math.random); if (next !== k.status) move(id, k, next); }); if (e.status === 'active') { e.favor = clamp(e.favor + (50 - e.favor) * .01 * c.months); e.trust = clamp(e.trust + (50 - e.trust) * .01 * c.months); } });
     }
 
     // ---- 화면 ----

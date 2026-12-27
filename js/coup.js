@@ -110,54 +110,13 @@
         return parties.filter(filter).reduce((a, p) => a + (p[key] || 0), 0) / total;
     }
     const support = pid => Math.max(0, Number(elecStore?.house?.[pid]?.prob) || 0); // 하원 지지율(%)
-    const disloyal = m => (100 - clamp(Number(m.loyalty) || 0, 0, 100)) / 100;
-    function militaryDisloyalty(exceptId) {
-        const list = T.military.filter(m => m.id !== exceptId);
-        if (!list.length) return 0.4; // 군 지휘부를 정하지 않았으면 중간쯤
-        return list.reduce((a, m) => a + disloyal(m), 0) / list.length;
-    }
-    const isTopRole = m => /장관|의장|총장|사령관/.test(m.role || '');
-
-    // 성공 확률 — 요인마다 몇 %p인지 함께 돌려준다 (화면에 그대로 보여 줌)
+    const militaryDisloyalty = exceptId => HemiElection.unrest.disloyalty(T.military, exceptId);
     function coupChance(type, opts) {
         syncCabinetLinks();
-        const f = [];
-        const add = (label, v) => { f.push({ label, v: Math.round(v) }); };
-        const martial = emergencyPowers?.martialLaw?.active;
-        if (type === 'military' || type === 'counter') {
-            const leader = T.military.find(m => m.id === opts.leaderId);
-            add(i18n('sim.coup.10'), type === 'counter' ? 20 : 15);
-            if (leader) {
-                add(i18n('sim.coup.11', { role: leader.name || leader.role, loyalty: leader.loyalty }), 25 * disloyal(leader));
-                if (isTopRole(leader)) add(i18n('sim.coup.12', { role: leader.role }), 10);
-            }
-            add(i18n('sim.coup.13'), 40 * militaryDisloyalty(leader && leader.id));
-            if (type === 'military') {
-                add(i18n('sim.coup.14'), -25 * seatShare(isGovParty));
-                if (martial) add(i18n('sim.coup.15'), -10);
-            }
-        } else if (type === 'party') {
-            const p = partyById(opts.partyId);
-            add(i18n('sim.coup.10'), 5);
-            if (p) {
-                add(i18n('sim.coup.16', { name: p.name, support: support(p.id) }), 0.5 * support(p.id));
-                add(i18n('sim.coup.17', { name: p.name }), 20 * seatShare(x => x === p));
-                const aligned = T.military.filter(m => String(m.partyId) === String(p.id));
-                if (aligned.length) add(i18n('sim.coup.18', { aligned: aligned.length }), Math.min(25, 8 * aligned.length));
-                if (isGovParty(p)) add(i18n('sim.coup.19'), 10);
-            }
-            add(i18n('sim.coup.20'), 20 * militaryDisloyalty());
-            add(i18n('sim.coup.14'), -20 * seatShare(x => isGovParty(x) && (!p || x !== p)));
-        } else if (type === 'self') {
-            const pp = partyById(president.partyId);
-            add(i18n('sim.coup.10'), 20);
-            add(i18n('sim.coup.14'), 35 * seatShare(isGovParty));
-            if (pp) add(i18n('sim.coup.21', { name: pp.name, pp: support(pp.id) }), 0.3 * support(pp.id));
-            add(i18n('sim.coup.22'), 30 * (1 - militaryDisloyalty()));
-            if (martial) add(i18n('sim.coup.23'), 10);
-        }
-        const total = clamp(Math.round(f.reduce((a, x) => a + x.v, 0)), 5, 95);
-        return { factors: f, chance: total };
+        return HemiElection.unrest.coupChance(type, opts, {
+            military: T.military, president, seatShare, martial: emergencyPowers?.martialLaw?.active,
+            i18n, partyById, isGovParty, support
+        });
     }
 
     // ---- 쿠데타 일으키기 ----
