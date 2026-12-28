@@ -96,7 +96,7 @@ function renderSaveCurrentCard() {
     if(!card) return;
     const available = localState.localStorageAvailable;
     const slot = available && localState.activeSlotId ? loadSaveMetas().find(s => s.id === localState.activeSlotId && !s.isAutosave) : undefined;
-    HemiSaveUI.card(card, {
+    HemiGameUI.card(card, {
         t: i18n, available, slot, current: localState.activeSlotId,
         full: localState.storageFull, dirty: localState.saveDirty, auto: localState.autosaveEnabled,
         usage: slot ? saveStorageUsageText() : '', rename: renameNamedSlot,
@@ -134,7 +134,7 @@ function renderSaveSlotList() {
     const container = document.getElementById('saveSlotList');
     if(!container) return;
     const available = localState.localStorageAvailable;
-    HemiSaveUI.list(container, {
+    HemiGameUI.list(container, {
         t: i18n, available, slots: available ? loadSaveMetas().filter(s => !s.isAutosave) : [],
         current: localState.activeSlotId, favorites: available ? loadSaveFavorites() : new Set(),
         query: document.getElementById('saveSlotSearchInput')?.value || '',
@@ -204,7 +204,7 @@ function renderSaveTabBar() {
     // 다시 그려도 스크롤한 자리는 그대로, 보고 있는 세이브가 바뀌었을 때만 그 탭이 보이게 옮긴다
     const list = bar.querySelector('.save-tab-list');
     const byId = new Map(all.map(slot => [slot.id, slot]));
-    HemiSaveUI.tabs(list, {
+    HemiGameUI.tabs(list, {
         t: i18n, slots: openIds.map(id => byId.get(id)).filter(Boolean),
         current: cur, dirty: localState.saveDirty, select: switchToSaveTab,
         rename: renameNamedSlot, close: closeSaveTab

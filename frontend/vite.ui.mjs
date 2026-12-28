@@ -5,10 +5,10 @@ export default {
     emptyOutDir: false,
     copyPublicDir: false,
     lib: {
-      entry: 'src/save-ui.tsx',
-      name: 'HemiSaveUI',
+      entry: 'src/game-ui.ts',
+      name: 'HemiGameUI',
       formats: ['iife'],
-      fileName: () => 'save-ui.js',
+      fileName: () => 'game-ui.js',
     },
   },
 }

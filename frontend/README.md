@@ -4,7 +4,7 @@ Node 22.12 이상에서 이 폴더로 이동해 `npm ci`로 설치한다.
 
 - `npm run dev`로 React 검증 화면을 연다. 슬라이더 상태는 Zustand에만 보관하며 게임 저장 파일에 접근하지 않는다.
 - `npm test`로 배분 규칙을 검사한다. 유효 가중치가 전부 0이면 비례 의석을 배분하지 않는다. 동률은 입력 순서로 처리한다.
-- `npm run build`로 타입 검사 후 브라우저와 Electron이 공통으로 읽는 `../js/election-core.js`와 `../js/save-ui.js`를 생성한다. 원본과 생성물을 함께 커밋한다.
+- `npm run build`로 타입 검사 후 브라우저와 Electron이 공통으로 읽는 `../js/election-core.js`와 `../js/game-ui.js`를 생성한다. 원본과 생성물을 함께 커밋한다.
 - 루트에서 `node --test tests/*.test.cjs`로 기존 테스트를 실행한다.
 
 게임은 수정된 js/game/election-method.js에서 선거 설정과 권역별 데이터를 읽어 HemiElection에 전달한다. src/election.ts는 DOM이나 저장소에 접근하지 않는다.
@@ -28,3 +28,9 @@ Node 22.12 이상에서 이 폴더로 이동해 `npm ci`로 설치한다.
 `src/save-ui.tsx`는 현재 저장 카드, 슬롯 목록, 열린 탭 목록을 렌더링한다. 각 React 루트는 Zustand로 화면 데이터를 받고 이름 편집 중인 값은 해당 컴포넌트에서 유지한다. `js/game/save-dialog.js`가 번역과 슬롯 작업을 전달한다. 저장 파일과 게임 상태의 소유권은 기존 세션에 있다. `vite.ui.mjs`에서 React를 함께 번들링하므로 정식판은 외부 CDN 없이 실행된다.
 
 저장소 루트에서 HTTP 서버와 Chromium을 준비한 뒤 `STUDIO_TEST_URL=http://127.0.0.1:8000 CHROMIUM_PATH=/usr/bin/chromium node tests/react-save.browser.cjs`로 확인한다. Playwright가 필요하다.
+
+## 의회 설정과 의원 필터
+
+`src/game-ui.ts`는 저장 화면과 `src/chamber-ui.tsx`를 같은 번들로 내보낸다. 각 화면은 `src/panel.tsx`를 통해 기존 컨테이너에 한 번 마운트된다. 정당·계파 의석은 입력이 확정될 때 게임 편집 함수를 거친 후 실제 값으로 동기화한다. 의원 필터 선택은 기존 `viewState.memberFilterState`에 유지한다.
+
+`tests/react-chamber.browser.cjs`는 대한민국 프리셋의 의석 상한과 지역구·비례대표 필터를 검사한다. 직접 편집 제한은 `tests/play-locks.browser.cjs`에서 검증한다.

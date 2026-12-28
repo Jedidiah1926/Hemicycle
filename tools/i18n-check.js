@@ -30,9 +30,10 @@ function loadPacks() {
 function listSources() {
     const files = [];
     for (const f of fs.readdirSync(ROOT)) if (/\.html$/.test(f) && !/^old/.test(f)) files.push(f);
-    for (const f of fs.readdirSync(path.join(ROOT, 'js'))) if (/\.js$/.test(f) && f !== 'lang.js') files.push('js/' + f); // lang.js(엔진)는 주석에 예시 키가 있어 뺀다
+    for (const f of fs.readdirSync(path.join(ROOT, 'js'))) if (/\.js$/.test(f) && f !== 'lang.js' && f !== 'game-ui.js') files.push('js/' + f); // lang.js(엔진)는 주석에 예시 키가 있어 뺀다
     for (const f of fs.readdirSync(path.join(ROOT, 'js', 'game'))) if (f.endsWith('.js')) files.push('js/game/' + f);
     for (const f of fs.readdirSync(path.join(ROOT, 'js', 'features'))) if (/\.js$/.test(f)) files.push('js/features/' + f); // 미리보기 (teaserNN)
+    files.push('frontend/src/chamber-ui.tsx', 'frontend/src/save-ui.tsx');
     return files.sort();
 }
 
@@ -61,6 +62,9 @@ function main() {
     for (const file of listSources()) {
         const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
         const add = (key, idx) => { if (!used.has(key)) used.set(key, []); used.get(key).push(`${file}:${lineOf(text, idx)}`); };
+        if (file.endsWith('.tsx')) {
+            for (const m of text.matchAll(/\bt\(\s*['"]([^'"]+)['"]/g)) add(m[1], m.index);
+        }
         for (const m of text.matchAll(ATTR)) add(m[1], m.index);
         for (const m of text.matchAll(CALL)) { if (m[2].endsWith('.')) prefixes.add(m[2]); else add(m[2], m.index); } // i18n('a.' + kind)는 prefix
         for (const m of text.matchAll(DYN)) if (m[1]) prefixes.add(m[1]);

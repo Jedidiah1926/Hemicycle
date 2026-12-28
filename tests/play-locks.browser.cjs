@@ -50,9 +50,8 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         // 의석
         await p.evaluate(() => switchSubTab('setup', 'settings')); await settle();
         // 의석이 있는 정당의 칸 — 의석은 남은 자리까지만 늘릴 수 있어 줄여 보는 것으로 확인
-        const seatIdxAll = await p.evaluate(() => [...document.querySelectorAll('#partyListHouse input[onchange^="setPartySeats("]')].map(el => Number(el.getAttribute('onchange').match(/setPartySeats\((\d+)/)[1])).find(i => parties[i].seatsHouse > 3));
-        const seat = p.locator(`#partyListHouse input[onchange^="setPartySeats(${seatIdxAll},"]`);
-        const seatIdx = Number((await seat.getAttribute('onchange')).match(/setPartySeats\((\d+)/)[1]);
+        const seatIdx = await p.evaluate(() => [...document.querySelectorAll('#partyListHouse input[data-party-index]')].map(el => Number(el.dataset.partyIndex)).find(i => parties[i].seatsHouse > 3));
+        const seat = p.locator(`#partyListHouse input[data-party-index="${seatIdx}"]`);
         const seatsOf = () => p.evaluate(i => parties[i].seatsHouse, seatIdx);
         const seat0 = await seatsOf();
         await seat.fill(String(seat0 - 2)); await seat.press('Tab'); await settle();

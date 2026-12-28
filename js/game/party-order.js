@@ -80,7 +80,7 @@ function renderPartyList(type) {
     const containerId = type==='house' ? 'partyListHouse' : type==='senate' ? 'partyListSenate' : 'partyListThird';
     const container = document.getElementById(containerId);
     if(!container) return;
-    container.innerHTML = '';
+
 
     const hName = document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5');
     const sName = document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6');
@@ -92,75 +92,30 @@ function renderPartyList(type) {
     const visibleParties = simState.parties.map((p,idx)=>({...p,originalIdx:idx}))
         .filter(p => p[inKey] && (p.status !== 'dissolved' || p[seatKeyFor(type)] > 0));
 
-    if(visibleParties.length === 0) {
-        container.innerHTML = `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.party.7'))}</div>`;
-        return;
-    }
-    const sumLine = document.createElement('div');
-    sumLine.dataset.seatSum = type;
-    container.appendChild(sumLine);
-    fillSeatSumLine(sumLine, type);
-    visibleParties.forEach(p => {
-        const idx = p.originalIdx;
-        const seatKey = seatKeyFor(type);
-        const photo = p.logoPhoto || '';
-        const ideoLabel = ideologyName(p.ideologyId) || '';
-        const div = document.createElement('div');
-        div.className = `card-item drag-card-partylist-${type} ${p.isRuling?'is-ruling':''}`;
-        div.dataset.pid = p.id;
-        div.style.borderLeftColor = p.color;
-        div.innerHTML = `
-                    <div style="display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto auto;column-gap:8px;row-gap:3px;align-items:center;">
-                        <span class="drag-handle" style="grid-row:1/3;">⋮⋮</span>
-                        <!-- 당 로고 (정사각형, 2행에 걸쳐 표시) — 올리기는 의회 › 정당 › 로고 -->
-                        <div class="leader-photo-box" title="${escapeHtmlText(i18n('sim.party.8'))}" onclick="openPartyLogoTab(${p.id})" style="grid-row:1/3;width:45px;height:45px;flex-shrink:0;">
-                            ${photo
-                        ? `<img src="${photo}" alt="${escapeHtmlText(i18n('sim.contentParty.3'))}" style="${logoImgStyle(p)}">`
-                        : `<div style="width:100%;height:100%;background:${p.color}22;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:${p.color}88;">⚑</div>`}
-                        </div>
-                        <!-- 1행: 정당명 + 상태 뱃지 -->
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;">
-                            <span style="display:flex;align-items:center;gap:6px;min-width:0;">
-                                <span style="width:9px;height:9px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
-                                <span style="font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.name}</span>
-                            </span>
-                            ${partyStatusBadge(p)}
-                        </div>
-                        <!-- 2행: 이념 + 의석 수 입력 -->
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;">
-                            <span style="color:#666;font-size:0.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;">${ideoLabel}</span>
-                            <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-                                <label style="color:#555;font-size:0.75rem;white-space:nowrap;">${thisChamberName} ${escapeHtmlText(i18n('sim.party.9'))}</label>
-                                <input type="number" value="${p[seatKey]}" min="0" max="${Math.max(p[seatKey]||0, chamberTotalSeats(type) - chamberSeatSum(type, p.id))}"
-                                    onchange="setPartySeats(${idx},'${type}',this.value)"
-                                    ${p.status==='dissolved'?'disabled':''}
-                                    style="width:65px;${p.status==='dissolved'?'opacity:0.5;cursor:not-allowed;':''}">
-                            </div>
-                        </div>
-                    </div>
-                    ${(p.factions||[]).length>0?`
-                    <div style="margin-top:6px;border-top:1px solid #1a1d22;padding-top:5px;">
-                        ${(p.factions||[]).map((f,fi)=>{
-                    const fSeatKey = seatKeyFor(type);
-                    return `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid #111;">
-                                <span style="width:6px;height:6px;background:${f.usePartyColor?p.color:f.color};border-radius:50%;flex-shrink:0;"></span>
-                                <span style="flex:1;font-size:0.8rem;color:#888;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.name}</span>
-                                <input type="number" value="${f[fSeatKey]||0}" min="0" style="width:55px;font-size:0.8rem;${p.status==='dissolved'?'opacity:0.5;cursor:not-allowed;':''}"
-                                    onchange="updateFactionById(${p.id},'${f.id}','${fSeatKey}',parseInt(this.value)||0)"
-                                    ${p.status==='dissolved'?'disabled':''}>
-                            </div>`;
-                }).join('')}
-                        ${(()=>{
-                    const fSeatKey = seatKeyFor(type);
-                    const sum = (p.factions||[]).reduce((s,f)=>s+(f[fSeatKey]||0),0);
-                    const ok = sum===p[seatKey];
-                    return `<div data-faction-sum data-party-id="${p.id}" data-seat-key="${fSeatKey}"
-                                style="text-align:right;font-size:0.75rem;margin-top:3px;color:${ok?'#00cc66':'#cc3333'};">${escapeHtmlText(i18n('sim.party.10'))} ${sum}/${p[seatKey]}${escapeHtmlText(i18n('sim.party.11'))} ${ok?'✓':'✗'}</div>`;
-                })()}
-                    </div>`:''}
-                    `;
-        container.appendChild(div);
-        startPartyListDragReorder(div.querySelector('.drag-handle'), containerId, `.drag-card-partylist-${type}`, type);
+    const seatKey = seatKeyFor(type);
+    HemiGameUI.chamber(container, {
+        type, seatKey, t: i18n, label: thisChamberName + ' ' + i18n('sim.party.9'),
+        parties: visibleParties.map(p => ({
+            id: p.id, index: p.originalIdx, name: p.name, color: p.color, status: p.status,
+            seats: p[seatKey] || 0, ruling: !!p.isRuling, ideology: ideologyName(p.ideologyId) || '',
+            photo: p.logoPhoto || '', background: p.logoPhoto ? logoBgColor(p) : '',
+            max: Math.max(p[seatKey] || 0, chamberTotalSeats(type) - chamberSeatSum(type, p.id)),
+            factions: (p.factions || []).map(f => ({
+                id: f.id, name: f.name, color: f.usePartyColor ? p.color : f.color, seats: f[seatKey] || 0
+            }))
+        })),
+        fill: node => fillSeatSumLine(node, type),
+        drag: node => startPartyListDragReorder(node, containerId, '.drag-card-partylist-' + type, type),
+        logo: id => openPartyLogoTab(id),
+        commit(id, value, faction) {
+            const index = simState.parties.findIndex(p => p.id === id);
+            if(index < 0) return 0;
+            if(faction === undefined) setPartySeats(index, type, value);
+            else updateFactionById(id, faction, seatKey, value);
+            const party = simState.parties.find(p => p.id === id);
+            const target = faction === undefined ? party : party?.factions?.find(f => f.id === faction);
+            return target?.[seatKey] || 0;
+        }
     });
 }
 

@@ -99,34 +99,19 @@ function updateMemberFilterPopup(ns, ch) {
     const st = viewState.memberFilterState[ns];
     const chamberParties = livingParties([...st.partyIds]).filter(p=>p[inKeyFor(ch)]);
     const usedIdeologyIds = [...new Set(chamberParties.flatMap(p => [p.ideologyId, ...(p.factions||[]).map(f=>f.ideologyId)]).filter(Boolean))];
-    popup.innerHTML = `
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                    <span style="color:#888;font-size:0.78rem;letter-spacing:1px;">${escapeHtmlText(i18n('sim.mainContentSetup.2'))}</span>
-                    <span onclick="clearMemberFilters('${ns}')" style="color:#666;font-size:0.72rem;cursor:pointer;text-decoration:underline;">${escapeHtmlText(i18n('sim.contentTable.2'))}</span>
-                </div>
-                <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;scrollbar-gutter:stable;margin-bottom:10px;">
-                    ${chamberParties.map(p => `
-                        <label style="display:flex;align-items:center;gap:6px;font-size:0.83rem;color:#ccc;cursor:pointer;">
-                            <input type="checkbox" ${st.partyIds.has(String(p.id))?'checked':''} onchange="toggleMemberFilterParty('${ns}','${p.id}',this.checked)">
-                            <span style="width:8px;height:8px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
-                            ${p.name}
-                        </label>
-                    `).join('') || `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.indep.2'))}</div>`}
-                </div>
-                <div style="color:#888;font-size:0.78rem;letter-spacing:1px;margin-bottom:6px;">${escapeHtmlText(i18n('sim.main.26'))}</div>
-                <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;scrollbar-gutter:stable;">
-                    ${simState.ideologies.filter(i=>i.id!==IND_IDEOLOGY_ID).flatMap(i => {
-                const subs = (i.subs || []).filter(sb => usedIdeologyIds.includes(sb.id));
-                if(!usedIdeologyIds.includes(i.id) && !subs.length) return [];
-                return [{ i, sub:false }, ...subs.map(sb => ({ i: sb, sub:true }))];
-            }).map(({ i, sub }) => `
-                        <label style="display:flex;align-items:center;gap:6px;font-size:0.83rem;color:#ccc;cursor:pointer;${sub?'padding-left:16px;':''}">
-                            <input type="checkbox" ${st.ideologyIds.has(String(i.id))?'checked':''} onchange="toggleMemberFilterIdeology('${ns}','${i.id}',this.checked)">
-                            ${sub?'└ ':''}${i.name}
-                        </label>
-                    `).join('') || `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.indep.3'))}</div>`}
-                </div>
-            `;
+    const ideologies = simState.ideologies.filter(i => i.id !== IND_IDEOLOGY_ID).flatMap(i => {
+        const subs = (i.subs || []).filter(sb => usedIdeologyIds.includes(sb.id));
+        if(!usedIdeologyIds.includes(i.id) && !subs.length) return [];
+        return [i, ...subs].map(item => ({ id: item.id, name: item.name, sub: item !== i,
+            checked: st.ideologyIds.has(String(item.id)) }));
+    });
+    HemiGameUI.memberFilters(popup, {
+        t: i18n, ideologies,
+        parties: chamberParties.map(p => ({ id: p.id, name: p.name, color: p.color,
+            checked: st.partyIds.has(String(p.id)) })),
+        clear: () => clearMemberFilters(ns),
+        toggle: (kind, id, checked) => (kind === 'parties' ? toggleMemberFilterParty : toggleMemberFilterIdeology)(ns, id, checked)
+    });
     updateMemberFilterBtn(ns);
 }
 // 검색(이름 / #좌석번호) + 정당/이념 필터를 함께 적용
