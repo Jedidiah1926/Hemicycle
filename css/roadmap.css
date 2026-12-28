@@ -1,8 +1,8 @@
 :root {
-  --tno-bg: #0b1018;
-  --tno-panel: #121b26;
+  --tno-bg: #101218;
+  --tno-panel: #1a1d26;
   --tno-text: #e9f0f8;
-  --tno-neon: #68ead7;
+  --tno-neon: #00ffff;
   --paper: var(--tno-bg);
   --sheet: var(--tno-panel);
   --ink: var(--tno-text);
@@ -32,9 +32,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font:
-    16px/1.55 'Pretendard Variable',
-    sans-serif;
+  font: 16px/1.5 'NeoDunggeunmo', 'VT323', monospace;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -107,7 +105,7 @@ a {
     auto;
   color: #f5fafc;
   padding: clamp(24px, 3vw, 38px);
-  border-radius: 16px;
+  border-radius: 0;
   overflow: hidden;
   border: 1px solid #345365;
 }
@@ -127,10 +125,7 @@ a {
 .eyebrow,
 .mark,
 time {
-  font:
-    600 12px/1.5 ui-monospace,
-    Consolas,
-    monospace;
+  font-size: 14px;
   color: var(--accent);
   letter-spacing: 0.06em;
 }
@@ -193,7 +188,7 @@ time {
   width: 100%;
   padding: 19px 22px;
   text-align: left;
-  border-radius: 11px;
+  border-radius: 0;
   border: 1px solid var(--line) !important;
   background: var(--sheet) !important;
   box-shadow: none !important;
@@ -209,24 +204,8 @@ time {
 }
 .mark {
   flex: 0 0 90px;
-  font:
-    650 14px/1.4 'Pretendard Variable',
-    sans-serif;
+  font-size: 16px;
   letter-spacing: 0;
-}
-.path .mark {
-  flex: 0 0 42px;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  color: var(--quiet);
-  font: 600 15px monospace;
-}
-.path .current .mark {
-  background: var(--accent);
-  color: var(--paper);
 }
 .copy {
   display: grid;
@@ -255,7 +234,7 @@ time {
   content: '';
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: 0;
   background: currentColor;
   opacity: 0.6;
 }
@@ -268,7 +247,7 @@ time {
   box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 14%, transparent);
 }
 .arrow {
-  font: 22px sans-serif;
+  font-size: 20px;
   color: var(--quiet);
 }
 .filters {
@@ -283,7 +262,7 @@ time {
   gap: 10px;
   border: 1px solid var(--line);
   background: var(--sheet);
-  border-radius: 9px;
+  border-radius: 0;
   padding: 11px 15px;
   min-width: 0;
   font-size: 15px;
@@ -324,7 +303,7 @@ body:has(dialog[open]) {
   overflow: auto;
   scrollbar-gutter: stable;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 0;
   background: var(--sheet);
   color: var(--ink);
   box-shadow: 0 30px 90px #0005;
@@ -347,7 +326,7 @@ body:has(dialog[open]) {
 }
 #rdDetailLayer header button {
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: 0;
   width: 36px;
   height: 36px;
   line-height: 1;
@@ -404,13 +383,6 @@ body:has(dialog[open]) {
     grid-row: 2;
     grid-column: 1/-1;
   }
-  .path .mark {
-    display: block;
-    border: 0;
-    background: transparent !important;
-    color: var(--accent) !important;
-    aspect-ratio: auto;
-  }
   .arrow {
     grid-column: 3;
     grid-row: 1;
@@ -447,7 +419,7 @@ body:has(dialog[open]) {
   color: var(--ink) !important;
 }
 #releaseHub .filters select {
-  border-radius: 9px !important;
+  border-radius: 0 !important;
 }
 .era h3 {
   margin: 14px 0;
@@ -479,7 +451,7 @@ body:has(dialog[open]) {
   width: auto;
   aspect-ratio: auto;
   flex-basis: 76px;
-  border-radius: 8px;
+  border-radius: 0;
   padding: 7px 5px;
 }
 @media (max-width: 680px) {
@@ -489,4 +461,105 @@ body:has(dialog[open]) {
   .milestone details {
     margin-left: 8px;
   }
+}
+
+/* Original roadmap rail and status markers */
+html:not([data-theme-family='modern']) body {
+  font-synthesis: none;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--accent) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 4%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.path {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 5px;
+  padding: 32px 5px 16px;
+  background: linear-gradient(var(--line), var(--line)) left 13px / 100% 2px no-repeat;
+}
+#releaseHub .path .rd-card {
+  --card-color: var(--accent);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  gap: 10px;
+  flex: 1 0 min(190px, 88%);
+  min-width: 0;
+  padding: 14px;
+  scroll-snap-align: start;
+  border-top: 2px solid var(--card-color) !important;
+}
+#releaseHub .path .current {
+  --card-color: var(--tno-gold, #ffd700);
+  background: var(--sheet) !important;
+  border-color: var(--line) !important;
+  border-top-color: var(--card-color) !important;
+}
+html[data-theme-family='modern'] #releaseHub .path .current {
+  --card-color: var(--accent);
+}
+.path .rd-card::before {
+  content: '';
+  position: absolute;
+  top: -26px;
+  left: 16px;
+  width: 8px;
+  height: 8px;
+  background: var(--paper);
+  border: 2px solid var(--card-color);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--card-color) 45%, transparent);
+}
+#releaseHub .path .rd-card:is(:hover, :focus-visible) {
+  border-color: var(--card-color) !important;
+  background: var(--wash) !important;
+}
+.path .mark {
+  grid-column: 1/-1;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 18px;
+  letter-spacing: 1px;
+  text-shadow: 0 0 5px color-mix(in srgb, currentColor 48%, transparent);
+}
+.path .copy {
+  grid-column: 1/-1;
+  gap: 8px;
+}
+.path .copy strong {
+  font-weight: normal;
+  letter-spacing: normal;
+}
+.path .copy > span { font-size: 15px; }
+.path .stage, .path .arrow, .path .mark {
+  color: var(--card-color);
+}
+.path .stage, .path .arrow {
+  grid-row: 3;
+  align-self: center;
+}
+.path .arrow { grid-column: 2; }
+.path .stage::before { display: none; }
+@media (max-width: 520px) {
+  .sectionHead { display: grid; gap: 4px; }
+  .sectionHead small { text-align: left; font-size: 14px; }
+  .settings-embed .assembly { display: none; }
+  .path .rd-card { scroll-snap-stop: always; }
+  #releaseHub .path .rd-card { flex-basis: min(240px, 88%); }
+}
+
+.milestone .mark { white-space: nowrap; }
+@media (max-width: 680px) {
+  #releaseHub .milestone .entry { grid-template-columns: minmax(0, 1fr) auto; }
+  .milestone .arrow { grid-column: 2; }
+  .milestone time {
+    grid-column: 1/-1;
+    grid-row: 2;
+    letter-spacing: normal;
+    font-size: 13px;
+  }
+  .milestone .copy { grid-row: 3; }
 }

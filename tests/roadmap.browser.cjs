@@ -11,8 +11,33 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     p.on('pageerror', (e) => errors.push(e.message))
     p.setDefaultTimeout(9000)
     await p.goto(base + '/index.html')
+    await p.evaluate(() => localStorage.setItem('hemiThemeMode', 'tno'))
+    await p.setViewportSize({ width: 375, height: 812 })
+    await p.reload()
     await p.click('#homeUpdates')
     const frame = p.frameLocator('#roadmapLayer iframe')
+    await frame.locator('a[href="#plan"]').click()
+    const cards = frame.locator('.path .rd-card')
+    await cards.first().waitFor()
+    if (process.env.SHOT) await p.screenshot({ path: '/tmp/neon.png' })
+    assert.equal(await cards.first().evaluate(el => getComputedStyle(el).borderRadius), '0px')
+    assert.match(await cards.first().locator('.mark').evaluate(el => getComputedStyle(el).fontFamily), /NeoDunggeunmo/)
+    assert.ok(await cards.evaluateAll(items => items[4].offsetLeft > items[0].offsetLeft))
+    await cards.last().click()
+    await frame.locator('dialog[open]').waitFor()
+    await p.keyboard.press('Escape')
+    await frame.locator('a[href="#updates"]').click()
+    for (const version of ['0.31.0', '0.30.0']) {
+      const mark = frame.getByText(version, { exact: true })
+      await mark.evaluate(el => el.scrollIntoView({ block: 'center' }))
+      assert.ok(await mark.evaluate(el => {
+        const date = el.parentElement.querySelector('time')
+        return el.scrollWidth <= el.clientWidth &&
+          el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1 &&
+          date.getBoundingClientRect().top >= el.getBoundingClientRect().bottom
+      }))
+    }
+    if (process.env.SHOT) await p.screenshot({ path: '/tmp/log-neon.png' })
     await frame.locator('.filters input').fill('혼합(계획)')
     assert.equal(await frame.locator('.entry').count(), 1)
     await frame.locator('.entry').click()
@@ -20,6 +45,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     assert.match(await frame.locator('dialog').innerText(), /혼합\(계획\)/)
     await p.keyboard.press('Escape')
     await frame.locator('dialog').waitFor({ state: 'detached' })
+    await p.setViewportSize({ width: 1150, height: 800 })
     await p.goto(base + '/roadmap.html')
     await p.locator('.launch').waitFor()
     if (process.env.SHOT) await p.screenshot({ path: '/tmp/hub.png' })
@@ -83,6 +109,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     })
     await p.goto(base + '/index.html')
     assert.equal(await p.locator('#homeVersion').innerText(), 'v1.0')
+    await p.setViewportSize({ width: 1150, height: 800 })
     await p.goto(base + '/roadmap.html')
     await p.getByRole('heading', { name: 'Release 1.0' }).waitFor()
     assert.equal(
