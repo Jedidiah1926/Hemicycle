@@ -38,3 +38,11 @@ Node 22.12 이상에서 이 폴더로 이동해 `npm ci`로 설치한다.
 ## 정당 파일과 의원 카드
 
 `src/editors.tsx`는 정당 파일의 기본 정보와 소속·무소속 의원을 편집한다. 의원 목록은 기존 페이저가 한 번에 40명씩 공급하고 React는 페이지마다 하나의 루트에서 포털로 각 카드를 채운다. 목록을 비우기 전에 루트를 해제한다. 내각 임명과 드래그는 기존 게임 코드가 관리한다. `tests/member-transfer.browser.cjs`에서 이적·실행 취소·무소속 이름 편집·목록 위치 복원을 함께 검증한다.
+
+## 정당 목록과 편집 화면
+
+`src/party.tsx`의 `partyCards`, `partyList`, `partyFile`이 각각 카드 보기, 한 줄 목록, 정당 파일을 그린다. `js/party-file.js`는 현재 화면을 바꾸기 전에 이전 React 루트를 해제한다. 화면을 다시 그릴 때 정당 파일은 열린 묶음만, 카드 보기는 펼친 카드의 편집기만 생성한다.
+
+두 보기에서 당수·원내대표·로고·파벌 입력과 기본 정보 편집기를 공유한다. 게임 상태 변경은 기존 편집 함수를 통하고, 의원 선택 목록은 포커스를 받을 때 채운다. 튜토리얼은 `data-party-field`, `data-party-card`, `data-add-faction`, `data-sort-parties`로 대상을 찾는다.
+
+`tests/party-file.browser.cjs`와 `tests/party-cards.browser.cjs`에서 화면 전환과 편집을 검증한다. 저장 복원, 튜토리얼, 입력 잠금은 각각 `save-path`, `tutorial`, `play-locks` 브라우저 테스트에서 확인한다.

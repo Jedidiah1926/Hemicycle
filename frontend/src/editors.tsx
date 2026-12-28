@@ -3,12 +3,12 @@ import { createRoot } from 'react-dom/client'
 import { createPortal, flushSync } from 'react-dom'
 
 type Id = string | number
-type Option = { id: Id; name: string }
+export type Option = { id: Id; name: string }
 type T = (key: string) => string
 // Keep a single commit per edit, including Tab navigation and IME input.
-function commit<E extends HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
-  save: (el: E) => void,
-) {
+export function commit<
+  E extends HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
+>(save: (el: E) => void) {
   return (node: E | null) => {
     if (!node) return
     const change = () => save(node)
@@ -16,12 +16,12 @@ function commit<E extends HTMLInputElement | HTMLTextAreaElement | HTMLSelectEle
     return () => node.removeEventListener('change', change)
   }
 }
-function mount(host: HTMLElement, content: ReactNode) {
+export function mount(host: HTMLElement, content: ReactNode) {
   const root = createRoot(host)
   flushSync(() => root.render(content))
   return () => root.unmount()
 }
-type Base = {
+export type Base = {
   t: T
   label: T
   index: number
@@ -43,11 +43,12 @@ type Base = {
   hex: (el: HTMLInputElement) => void
   statusChange: (status: string) => void
   participate: (key: string, on: boolean) => void
+  all?: (value: boolean) => void
   photo: (mode: string) => void
   duplicate: () => void
   remove: () => void
 }
-function Field({
+export function Field({
   title,
   children,
   top,
@@ -70,7 +71,7 @@ function options(items: Option[]) {
     </option>
   ))
 }
-function PartyBase(p: Base) {
+export function PartyBase(p: Base) {
   const { t, label, update } = p,
     disabled = p.status === 'dissolved'
   const ideology = (e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -163,6 +164,17 @@ function PartyBase(p: Base) {
       {p.chambers.length > 1 && (
         <Field title={label('chambers')} top>
           <div className="pf-checks">
+            {p.all && (
+              <label>
+                <input
+                  type="checkbox"
+                  id={'partyChamberAll_' + p.index}
+                  defaultChecked={p.chambers.every((c) => c.active)}
+                  onChange={(e) => p.all?.(e.target.checked)}
+                />{' '}
+                {t('sim.contentVote.21')}
+              </label>
+            )}
             {p.chambers.map((c) => (
               <label key={c.key}>
                 <input
@@ -213,9 +225,6 @@ function PartyBase(p: Base) {
       </div>
     </>
   )
-}
-export function partyBase(node: HTMLElement, model: Base) {
-  return mount(node, <PartyBase {...model} />)
 }
 
 type Member = {
@@ -513,34 +522,56 @@ type PartyChamber = {
   supportDisabled: boolean
 }
 
-export function partySeats(host: HTMLElement, props: {
+export function PartySeats(props: {
   seatsLabel: string
   supportLabel: string
   rows: PartyChamber[]
   setSeats: (key: string, value: string) => void
   setSupport: (key: string, value: number) => void
 }) {
-  return mount(host, (
+  return (
     <div className="pf-table">
-      <span /><span>{props.seatsLabel}</span><span>{props.supportLabel}</span>
-      {props.rows.map(row => [
+      <span />
+      <span>{props.seatsLabel}</span>
+      <span>{props.supportLabel}</span>
+      {props.rows.map((row) => [
         <span key={row.key + '-name'} className="pf-label">
-          {row.name}<small>{row.availability}</small>
+          {row.name}
+          <small>{row.availability}</small>
         </span>,
-        <input key={row.key + '-seats'} data-party-field="seats"
-          type="number" min={0} max={row.maximum} defaultValue={row.seats}
-          aria-label={row.name + ' ' + props.seatsLabel} disabled={row.disabled}
-          ref={commit<HTMLInputElement>(el => props.setSeats(row.key, el.value))} />,
-        <input key={row.key + '-support'} data-party-field="support"
-          type="number" min={0} max={100} step={0.1} defaultValue={row.support}
-          aria-label={row.name + ' ' + props.supportLabel} disabled={row.supportDisabled}
-          ref={commit<HTMLInputElement>(el => props.setSupport(row.key, parseFloat(el.value) || 0))} />,
+        <input
+          key={row.key + '-seats'}
+          data-party-field="seats"
+          type="number"
+          min={0}
+          max={row.maximum}
+          defaultValue={row.seats}
+          aria-label={row.name + ' ' + props.seatsLabel}
+          disabled={row.disabled}
+          ref={commit<HTMLInputElement>((el) =>
+            props.setSeats(row.key, el.value),
+          )}
+        />,
+        <input
+          key={row.key + '-support'}
+          data-party-field="support"
+          type="number"
+          min={0}
+          max={100}
+          step={0.1}
+          defaultValue={row.support}
+          aria-label={row.name + ' ' + props.supportLabel}
+          disabled={row.supportDisabled}
+          ref={commit<HTMLInputElement>((el) =>
+            props.setSupport(row.key, parseFloat(el.value) || 0),
+          )}
+        />,
       ])}
     </div>
-  ))
+  )
 }
 
-export function partyCoalition(host: HTMLElement, props: {
+export function PartyCoalition(props: {
   label: string
   openLabel: string
   value: string
@@ -549,13 +580,26 @@ export function partyCoalition(host: HTMLElement, props: {
   change: (value: string) => void
   open: () => void
 }) {
-  return mount(host, <>
-    <select data-party-coalition="" aria-label={props.label} disabled={props.disabled}
-      defaultValue={props.value} ref={commit<HTMLSelectElement>(el => props.change(el.value))}>
-      {props.options.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
-    </select>
-    <div className="pf-acts">
-      <button type="button" className="pf-btn" onClick={props.open}>{props.openLabel}</button>
-    </div>
-  </>)
+  return (
+    <>
+      <select
+        data-party-coalition=""
+        aria-label={props.label}
+        disabled={props.disabled}
+        defaultValue={props.value}
+        ref={commit<HTMLSelectElement>((el) => props.change(el.value))}
+      >
+        {props.options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+      <div className="pf-acts">
+        <button type="button" className="pf-btn" onClick={props.open}>
+          {props.openLabel}
+        </button>
+      </div>
+    </>
+  )
 }

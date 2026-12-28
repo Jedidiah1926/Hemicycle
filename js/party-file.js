@@ -11,13 +11,8 @@
 (function () {
     'use strict';
     const SORTS = ['seats', 'support', 'name', 'order'], STORE = 'hemiPartyList';
-    const T = (k, o) => i18n('sim.partyFile.' + k, o), E = (k, o) => escapeHtmlText(T(k, o));
-    // 속성 값에 넣는 글자 — 이름에 따옴표가 있어도 칸이 깨지지 않게
-    const attr = v => escapeHtmlText(String(v ?? '')).replace(/"/g, '&quot;');
-    const arg = v => attr(JSON.stringify(v)); // onclick="f(…)" 안의 값
+    const T = (k, o) => i18n('sim.partyFile.' + k, o);
     const same = (a, b) => a != null && b != null && String(a) === String(b);
-    const CHEV = '<svg data-px="chevron-up" class="pf-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { saved = {}; }
     const ui = {
@@ -40,10 +35,14 @@
     const backerOf = p => simState.coalitions.find(c => c.isRuling && (c.externalSupporters || []).includes(p.id)) || null;
     const extLabel = c => c.externalSupportLabel ?? i18n('sim.auto.23');
 
-    function badges(p) {
-        const c = coalitionOf(p), b = backerOf(p);
-        const rule = p.isRuling || (c && c.isRuling) ? `<span class="pf-badge gov">${E('gov')}</span>` : b ? `<span class="pf-badge">${escapeHtmlText(extLabel(b))}</span>` : c ? `<span class="pf-badge" title="${attr(c.name)}">${E('coal')}</span>` : '';
-        return rule + (p.status === 'banned' ? partyStatusBadge(p) : '');
+    function identity(p) {
+        const c = coalitionOf(p), b = backerOf(p), government = !!(p.isRuling || c?.isRuling);
+        return {
+            id: p.id, name: partyOriginalName(p), color: p.color, government,
+            badge: government ? T('gov') : b ? extLabel(b) : c ? T('coal') : '',
+            tooltip: !government && !b ? c?.name : undefined, status: p.status,
+            statusLabel: gone(p) ? i18n('sim.export.3') : p.status === 'banned' ? i18n('sim.vote.32') : ''
+        };
     }
     function sorted(list) {
         const name = (a, b) => partyOriginalName(a).localeCompare(partyOriginalName(b)), main = chamberList()[0];
@@ -60,28 +59,29 @@
     // ---------------------------------------------------------------
     // 목록
     // ---------------------------------------------------------------
-    function rowHtml(p, drag) {
-        const nm = partyOriginalName(p);
-        return `<div class="pf-row ${gone(p) ? 'pf-gone' : 'drag-card-party'}" data-pf-open="${attr(p.id)}" role="button" tabindex="0">
-            ${drag ? `<span class="drag-handle" title="${escapeHtmlText(i18n('sim.party.1'))}">⋮⋮</span>` : ''}
-            <i class="pf-dot" style="background:${attr(p.color)}"></i><span class="pf-name" title="${attr(nm)}">${escapeHtmlText(nm)}</span>${badges(p)}
-            ${gone(p) ? '' : chamberList().map(ch => `<span class="pf-num">${p[inKeyFor(ch)] ? seats(p, ch) : '–'}</span>`).join('') + `<span class="pf-num">${pct(support(p))}</span>`}
-            <span class="pf-go" aria-hidden="true">›</span></div>`;
-    }
-    function groupHtml(key, list, open) {
-        if (!list.length) return '';
-        return `<button type="button" class="pf-group ${open ? 'open' : ''}" data-pf-group="${key}" aria-expanded="${open}" ${key === 'gone' ? `title="${escapeHtmlText(i18n('sim.extraParl.dissolvedHint'))}"` : ''}>${CHEV}<span>${key === 'gone'
-            ? escapeHtmlText(i18n('sim.extraParl.dissolved', { n: list.length })) : E('extra', { n: list.length })}</span></button>${open ? list.map(p => rowHtml(p)).join('') : ''}`;
-    }
     function renderList(box) {
         const g = groups(), q = ui.q.trim().toLowerCase(), chs = chamberList(), drag = ui.sort === 'order' && !q;
         const hit = l => (q ? l.filter(p => `${partyOriginalName(p)} ${(gone(p) && p._abbrBeforeDissolution) || p.abbr || ''}`.toLowerCase().includes(q)) : l);
         const main = hit(g.main), extra = hit(g.extra), old = hit(g.gone);
         box.className = 'pf-list';
-        box.innerHTML = (ui.sort === 'order' ? `<div class="pf-order"><span>${escapeHtmlText(i18n(simState.manualSort ? 'sim.fraud.28' : 'sim.fraud.29'))}</span><button type="button" class="pf-btn" onclick="autoSortParties()">${escapeHtmlText(i18n('sim.fraud.30'))}</button><small>${E('orderHint')}</small></div>` : '')
-            + (main.length || extra.length || old.length ? '' : `<div class="pf-empty">${E(q ? 'none' : 'empty')}</div>`)
-            + (main.length ? `<div class="pf-row pf-head" aria-hidden="true"><span class="pf-name">${E('party')}</span>${chs.map(ch => { const n = chs.length > 1 ? chamberDisplayName(ch) : T('seats'); return `<span class="pf-num" title="${attr(n)}">${escapeHtmlText(n)}</span>`; }).join('')}<span class="pf-num">${E('support')}</span><span class="pf-go"></span></div>` : '')
-            + main.map(p => rowHtml(p, drag)).join('') + groupHtml('extra', extra, ui.extra || !!q) + groupHtml('gone', old, ui.gone || !!q);
+        const row = p => ({
+            ...identity(p),
+            values: gone(p) ? [] : [...chs.map(ch => p[inKeyFor(ch)] ? seats(p, ch) : '–'), pct(support(p))]
+        });
+        editors.push(HemiGameUI.partyList(box, {
+            t: i18n, label: T, drag, ordered: ui.sort === 'order', manual: simState.manualSort, sort: () => autoSortParties(),
+            header: [...chs.map(ch => chs.length > 1 ? chamberDisplayName(ch) : T('seats')), T('support')],
+            empty: main.length || extra.length || old.length ? '' : T(q ? 'none' : 'empty'),
+            rows: main.map(row),
+            groups: [['extra', extra], ['gone', old]].filter(([, list]) => list.length).map(([key, list]) => {
+                const open = ui[key] || !!q;
+                return {
+                    key, open, rows: open ? list.map(row) : [],
+                    title: key === 'gone' ? i18n('sim.extraParl.dissolved', { n: list.length }) : T('extra', { n: list.length }),
+                    hint: key === 'gone' ? i18n('sim.extraParl.dissolvedHint') : undefined
+                };
+            })
+        }));
         if (!drag) return;
         // 끌어서 옮길 때는 화면에 보이는 정당끼리만 자리를 바꾸고, 무소속 · 해산된 정당은 제자리에 둔다
         const order = g.main.slice();
@@ -96,52 +96,19 @@
     // ---------------------------------------------------------------
     // 정당 파일
     // ---------------------------------------------------------------
-    const field = (label, body, cls) => `<div class="pf-field ${cls || ''}"><span class="pf-label">${label}</span><div class="pf-ctl">${body}</div></div>`;
-    const colorPair = (color, text, pick) => `<div class="color-input-group"><input type="text" class="hex-input" value="${attr(color)}" onchange="${text}"><input type="color" value="${attr(color)}" oninput="${pick}"></div>`;
-    const photo = (src, onchange, alt, cls) => `<div class="leader-photo-box ${cls || ''}" title="${escapeHtmlText(i18n('sim.contentPresident.1'))}">${src ? `<img src="${attr(src)}" alt="${attr(alt)}">` : '<div class="photo-ph">👤</div>'}<input type="file" accept="image/*" aria-label="${attr(alt)}" onchange="${onchange}"></div>`;
-    const small = (label, onclick, cls) => `<button type="button" class="pf-btn ${cls || ''}" onclick="${onclick}">${label}</button>`;
-    // 로고 칸 — 바탕: 당색(기본) · 흰색(바탕이 흰 로고용) · 투명. #fefefe는 테마가 인라인 #fff를 바꾸지 않게
-    function logoRow(src, color, bg, onchange, title, setBg, remove) {
-        const mode = bg === 'white' || bg === 'none' ? bg : 'party';
-        const box = `<div class="leader-photo-box pf-logo" title="${escapeHtmlText(title)}">${src ? `<img src="${attr(src)}" alt="${escapeHtmlText(i18n('sim.contentParty.3'))}" style="object-fit:contain;background:${mode === 'white' ? '#fefefe' : mode === 'none' ? 'transparent' : attr(color)};padding:4px;box-sizing:border-box;">`
-            : `<div class="pf-logo-ph" style="color:${attr(color)}">⚑</div>`}<input type="file" accept="image/*" aria-label="${escapeHtmlText(title)}" onchange="${onchange}"></div>`;
-        return `<div class="pf-person">${box}<div class="pf-person-body">${src
-            ? `<div class="system-radio-group logo-bg-toggle" title="${escapeHtmlText(i18n('sim.party.26'))}">${[['party', 28], ['white', 29], ['none', 30]].map(([k, n]) => `<button type="button" class="system-radio-btn ${mode === k ? 'active' : ''}" onclick="${setBg(k)}">${escapeHtmlText(i18n('sim.party.' + n))}</button>`).join('')}</div>${small(escapeHtmlText(i18n('sim.contentAssembly.7')), remove)}`
-            : `<span class="pf-dim">${escapeHtmlText(i18n('sim.party.33'))}</span>`}</div></div>`;
-    }
     const SECTIONS = {
         base: {
             title: () => T('base'), sum: () => '',
-            body: () => '',
         },
         people: {
             title: () => T('people'), sum: p => p.leaderName || T('noLeader'),
-            body(p, idx) {
-                const multi = chamberList().length > 1;
-                const seatPick = (id, pick, paste) => `<div class="pf-pair"><select id="${id}" ${pick}>${seatPickFirst()}</select>${small(escapeHtmlText(i18n('sim.leader.3')), paste)}</div>`;
-                const floors = floorLeaderChambers(p).map(ch => {
-                    const fl = floorLeaderOf(p, ch), label = multi ? T('floorCh', { ch: chamberDisplayName(ch) }) : T('floor'), id = `floorLeaderSeatSelect_${p.id}_${ch}`;
-                    return `<div class="pf-sub">${escapeHtmlText(label)}</div><div class="pf-person">${photo(fl.photo, `uploadFloorLeaderPhoto(this,${arg(p.id)},'${ch}')`, label, 'dyn-photo')}<div class="pf-person-body dyn-ref">
-                        <input type="text" value="${attr(fl.name)}" placeholder="${E('nameOf', { v: label })}" onchange="setFloorLeader(${arg(p.id)},'${ch}','name',this.value);simulate();refreshUI();">
-                        ${seatPick(id, seatPickAttr(p.id, multi ? ch : ''), `pasteFloorLeaderToSeat(${arg(p.id)},document.getElementById('${id}').value,'${ch}')`)}
-                        ${fl.photo ? small(escapeHtmlText(i18n('sim.contentPresident.6')), `removeFloorLeaderPhoto(${arg(p.id)},'${ch}')`) : ''}</div></div>`;
-                }).join('');
-                return `<div class="pf-sub first">${escapeHtmlText(i18n('sim.contentParty.2'))}</div><div class="pf-person">${photo(p.leaderPhoto, `uploadLeaderPhoto(this,${arg(p.id)})`, i18n('sim.contentParty.2'), 'dyn-photo')}<div class="pf-person-body dyn-ref">
-                    <input type="text" value="${attr(p.leaderName)}" placeholder="${escapeHtmlText(i18n('sim.leader.2'))}" onchange="updateLeaderField(${arg(p.id)},'leaderName',this.value)">
-                    ${seatPick(`leaderSeatSelect_${p.id}`, seatPickAttr(p.id), `pasteLeaderToSeat(${arg(p.id)},document.getElementById('leaderSeatSelect_${p.id}').value)`)}
-                    ${p.leaderPhoto ? small(escapeHtmlText(i18n('sim.contentPresident.6')), `removeLeaderPhoto(${arg(p.id)})`) : ''}</div></div>${floors}
-                    <div class="pf-dim">${E('pasteHint')}</div>
-                    <div class="pf-sub">${escapeHtmlText(i18n('sim.contentParty.3'))}</div>${logoRow(p.logoPhoto, p.color, p.logoBg, `uploadLogoPhoto(this,${arg(p.id)})`, i18n('sim.party.32'), k => `setLogoBg(${arg(p.id)},null,'${k}')`, `removeLogoPhoto(${arg(p.id)})`)}`;
-            },
         },
         seats: {
             title: () => T('seatsSup'), sum: p => `${chamberList().map(ch => T('nSeats', { n: seats(p, ch) })).join(' · ')} · ${pct(support(p))}`,
-            body: () => '',
         },
         coal: {
             title: () => T('coal'),
             sum(p) { const c = coalitionOf(p), b = backerOf(p); return c ? c.name : b ? `${b.name} · ${extLabel(b)}` : p.isRuling ? T('coalSolo') : T('coalNone'); },
-            body: () => '',
         },
         factions: {
             title: () => T('factions'),
@@ -150,75 +117,117 @@
                 const n = f => chamberList().reduce((a, ch) => a + (f[seatKeyFor(ch)] || 0), 0), top = l.reduce((a, b) => (n(b) > n(a) ? b : a));
                 return n(top) ? T('facTop', { n: l.length, name: top.name, seats: n(top) }) : T('facN', { n: l.length });
             },
-            body(p, idx) {
-                const l = p.factions = p.factions || [], id = arg(p.id), chs = chamberList().filter(ch => p[inKeyFor(ch)]), off = gone(p) ? 'disabled' : '';
-                const two = (label, hint, cls, a, b) => field(label, `<div class="${cls}"><div class="system-radio-group">${[a, b].map(([on, l2, fn]) => `<button type="button" class="system-radio-btn ${on ? 'active' : ''}" onclick="${fn}">${escapeHtmlText(l2)}</button>`).join('')}</div><div class="pf-dim">${escapeHtmlText(hint)}</div></div>`, 'top');
-                const split = p.factionElection === 'split', by = showsFactions(p);
-                return (l.length ? two(escapeHtmlText(i18n('sim.faction.20')), i18n(by ? 'sim.faction.23' : 'sim.faction.24'), 'faction-view-mode', [by, i18n('sim.faction.21'), `setPartyFactionView(${id},'faction')`], [!by, i18n('sim.faction.22'), `setPartyFactionView(${id},'party')`])
-                    + two(escapeHtmlText(i18n('sim.faction.15')), i18n(split ? 'sim.faction.18' : 'sim.faction.19'), 'faction-elec-mode', [split, i18n('sim.faction.16'), `setPartyFactionElection(${id},'split')`], [!split, i18n('sim.faction.17'), `setPartyFactionElection(${id},'merge')`]) : '')
-                    + `<div id="factionList_${String(p.id).replace(/[^\w-]/g, '_')}" class="pf-facs">${l.map(f => factionHtml(p, f, idx, chs, off)).join('')}</div>`
-                    + (l.length ? chs.map(ch => { const k = seatKeyFor(ch), sum = l.reduce((a, f) => a + (f[k] || 0), 0), ok = sum === (p[k] || 0);
-                        return `<div class="pf-sum">${chs.length > 1 ? `<span>${escapeHtmlText(chamberDisplayName(ch))}</span>` : ''}<span data-faction-sum data-party-id="${attr(p.id)}" data-seat-key="${k}" style="color:${ok ? '#00cc66' : '#cc3333'}">${escapeHtmlText(i18n('sim.faction.2', { sum, key: p[k] || 0, ok: ok ? '✓' : '✗' }))}</span></div>`; }).join('') : '')
-                    + `<div class="pf-acts">${small(escapeHtmlText(i18n('sim.faction.14')), `addFaction(${id})`)}</div>`;
-            },
         },
         politics: {
             title: () => T('politics'),
             sum(p) { const P = window.HemiPartyPolitics; return P && !gone(p) ? T('members', { n: Math.round(Number(P.rec(p).members) || 0).toLocaleString() }) : ''; },
-            body: p => `<div class="pf-dim">${E('polHint')}</div><div class="pf-acts">${small(E('polOpen'), `HemiPartyPolitics.show(${arg(p.id)})`)}</div>`,
             when: p => !!window.HemiPartyPolitics && !gone(p) && p.ideologyId !== IND_IDEOLOGY_ID,
         },
     };
-    // 파벌 — 한 줄로 접혀 있다가 누르면 그 파벌만 펼친다 (당수 · 로고 · 의석까지 한곳에서)
-    function factionHtml(p, f, idx, chs, off) {
-        const open = ui.faction === f.id, id = arg(p.id), fid = attr(f.id), color = f.usePartyColor ? p.color : f.color;
-        const set = (k, v) => `updateFaction(${id},'${fid}','${k}',${v})`;
-        return `<div class="pf-fac drag-card-faction ${open ? 'open' : ''}">
-            <div class="pf-fac-head"><span class="drag-handle faction-drag-handle" title="${escapeHtmlText(i18n('sim.party.1'))}">⋮⋮</span><button type="button" data-pf-faction="${fid}" aria-expanded="${open}"><i class="pf-dot" style="background:${attr(color)}"></i><span class="pf-name">${escapeHtmlText(f.name)}</span>${chs.map(ch => `<span class="pf-num" title="${attr(chamberDisplayName(ch))}">${f[seatKeyFor(ch)] || 0}</span>`).join('')}${CHEV}</button></div>
-            ${open ? `<div class="pf-fac-body">
-                ${field(E('name'), `<input type="text" value="${attr(f.name)}" placeholder="${escapeHtmlText(i18n('sim.faction.10'))}" onchange="${set('name', 'this.value')}">`)}
-                ${field(E('abbr'), `<input type="text" value="${attr(f.abbr)}" title="${escapeHtmlText(i18n('sim.faction.8'))}" onchange="${set('abbr', 'this.value.trim()')}">${f.usePartyColor ? '' : colorPair(f.color, `updateFactionColorText(this,${id},'${fid}')`, `updateFactionColorPicker(this,${id},'${fid}')`)}`)}
-                ${field('', `<label class="pf-check"><input type="checkbox" ${f.usePartyColor ? 'checked' : ''} onchange="${set('usePartyColor', 'this.checked')}"> ${escapeHtmlText(i18n('sim.faction.11'))}</label>`)}
-                ${field(E('ideology'), ideologyPairHtml(f.ideologyId, v => set('ideologyId', v), { excludeInd: false }))}
-                ${chs.map(ch => field(chs.length > 1 ? escapeHtmlText(chamberDisplayName(ch)) : E('seats'), `<input type="number" min="0" value="${f[seatKeyFor(ch)] || 0}" aria-label="${escapeHtmlText(chamberDisplayName(ch))} ${E('seats')}" onchange="updateFactionById(${id},'${fid}','${seatKeyFor(ch)}',parseInt(this.value)||0);HemiPartyFile.render()" ${off}>`)).join('')}
-                ${factionHomeHtml(p, f)}
-                <div class="pf-sub">${escapeHtmlText(i18n('sim.contentParty.2'))}</div><div class="pf-person">${photo(f.leaderPhoto, `uploadFactionPhoto(this,${idx},'${fid}','leaderPhoto')`, i18n('sim.contentParty.2'), 'dyn-photo')}<div class="pf-person-body dyn-ref"><input type="text" value="${attr(f.leaderName)}" placeholder="${escapeHtmlText(i18n('sim.leader.1'))}" onchange="${set('leaderName', 'this.value')}">${f.leaderPhoto ? small(escapeHtmlText(i18n('sim.contentPresident.6')), set('leaderPhoto', "''")) : ''}</div></div>
-                <div class="pf-sub">${escapeHtmlText(i18n('sim.contentParty.3'))}</div>${logoRow(f.logoPhoto, color, f.logoBg, `uploadFactionPhoto(this,${idx},'${fid}','logoPhoto')`, i18n('sim.party.31'), k => `setLogoBg(${id},'${fid}','${k}')`, `removeFactionLogo(${idx},'${fid}')`)}
-                <div class="pf-acts">${small(escapeHtmlText(i18n('sim.faction.9')), `duplicateFaction(${id},'${fid}')`)}${small(escapeHtmlText(i18n('sim.faction.12')), `splitFaction(${id},'${fid}')`)}${small(E('facDel'), `removeFaction(${id},'${fid}')`, 'danger')}</div></div>` : ''}</div>`;
+    function peopleModel(p) {
+        const id = p.id, multi = chamberList().length > 1;
+        return {
+            t: i18n, hint: T('pasteHint'),
+            leaders: [{
+                label: i18n('sim.contentParty.2'), placeholder: i18n('sim.leader.2'),
+                name: p.leaderName || '', photo: p.leaderPhoto,
+                change: value => updateLeaderField(id, 'leaderName', value),
+                upload: input => uploadLeaderPhoto(input, id), remove: () => removeLeaderPhoto(id),
+                seat: { id: 'leaderSeatSelect_' + id, pick: id + '|', paste: value => pasteLeaderToSeat(id, value) }
+            }, ...floorLeaderChambers(p).map(ch => {
+                const fl = floorLeaderOf(p, ch);
+                const label = multi ? T('floorCh', { ch: chamberDisplayName(ch) }) : T('floor');
+                return {
+                    label, placeholder: T('nameOf', { v: label }), name: fl.name || '', photo: fl.photo,
+                    change(value) { setFloorLeader(id, ch, 'name', value); simulate(); refreshUI(); },
+                    upload: input => uploadFloorLeaderPhoto(input, id, ch), remove: () => removeFloorLeaderPhoto(id, ch),
+                    seat: { id: 'floorLeaderSeatSelect_' + id + '_' + ch, pick: id + '|' + (multi ? ch : ''), paste: value => pasteFloorLeaderToSeat(id, value, ch) }
+                };
+            })],
+            logo: {
+                color: p.color, photo: p.logoPhoto, bg: p.logoBg,
+                upload: input => uploadLogoPhoto(input, id), remove: () => removeLogoPhoto(id),
+                set: mode => setLogoBg(id, null, mode)
+            }
+        };
+    }
+
+    function factionModel(p, idx, card = false) {
+        const id = p.id, list = p.factions || [], split = p.factionElection === 'split';
+        const chambers = chamberList().filter(ch => p[inKeyFor(ch)]).map(ch => {
+            const key = seatKeyFor(ch), sum = list.reduce((a, f) => a + (f[key] || 0), 0);
+            const total = p[key] || 0, ok = sum === total;
+            return { key, name: chamberDisplayName(ch), ok, summary: i18n('sim.faction.2', { sum, key: total, ok: ok ? '✓' : '✗' }) };
+        });
+        return {
+            t: i18n, label: T, id, listId: 'factionList_' + String(id).replace(/[^\w-]/g, '_'),
+            disabled: gone(p), parents: simState.ideologies, chambers,
+            districts: split && list.length ? districtSortedKeys('house').map(key => ({ id: key, name: simState.districtNames.house[key] || key })) : [],
+            modes: [
+                { key: 'faction-view-mode', index: 20, active: showsFactions(p), change: on => setPartyFactionView(id, on ? 'faction' : 'party') },
+                { key: 'faction-elec-mode', index: 15, active: split, change: on => setPartyFactionElection(id, on ? 'split' : 'merge') }
+            ],
+            add: () => addFaction(id),
+            rows: list.map(f => {
+                const fid = f.id, parent = ideologyParentOf(f.ideologyId), color = f.usePartyColor ? p.color : f.color;
+                const update = (key, value) => updateFaction(id, fid, key, value);
+                return {
+                    id: fid, name: f.name, abbr: f.abbr || '', shared: !!f.usePartyColor, color, open: !card && same(ui.faction, fid),
+                    parent, ideology: f.ideologyId, subs: simState.ideologies.find(i => i.id === parent)?.subs || [],
+                    seats: chambers.map(ch => f[ch.key] || 0), home: f.homeDistricts || [], update,
+                    seat(key, value) { updateFactionById(id, fid, key, value); render(); },
+                    district: (key, on) => toggleFactionHome(id, fid, key, on),
+                    hex: el => updateFactionColorText(el, id, fid), pick: el => updateFactionColorPicker(el, id, fid),
+                    leader: {
+                        label: i18n('sim.contentParty.2'), placeholder: i18n('sim.leader.1'), name: f.leaderName || '', photo: f.leaderPhoto,
+                        change: value => update('leaderName', value), remove: () => update('leaderPhoto', ''),
+                        upload: el => uploadFactionPhoto(el, idx, fid, 'leaderPhoto')
+                    },
+                    logo: {
+                        color, photo: f.logoPhoto, bg: f.logoBg, set: mode => setLogoBg(id, fid, mode),
+                        upload: el => uploadFactionPhoto(el, idx, fid, 'logoPhoto'), remove: () => removeFactionLogo(idx, fid)
+                    },
+                    duplicate: () => duplicateFaction(id, fid), split: () => splitFaction(id, fid), remove: () => removeFaction(id, fid)
+                };
+            })
+        };
+    }
+    function baseModel(p, idx, card = false) {
+        const parent = ideologyParentOf(p.ideologyId);
+        return {
+            t: i18n, label: T, index: idx, name: partyOriginalName(p), color: p.color,
+            abbr: (gone(p) && p._abbrBeforeDissolution) || p.abbr || '',
+            status: p.status || 'active', description: p.description || '', founded: p.founded || '',
+            custom: HemiCalendar.custom, mode: p.hideStatsPhoto ? 'none' : p.showLogoInStats ? 'logo' : 'leader',
+            parent, ideology: p.ideologyId,
+            parents: simState.ideologies.filter(i => i.id !== IND_IDEOLOGY_ID || i.id === parent),
+            subs: simState.ideologies.find(i => i.id === parent)?.subs || [],
+            chambers: chamberList().map(ch => ({key: inKeyFor(ch), name: chamberDisplayName(ch), active: !!p[inKeyFor(ch)]})),
+            update: (key, value) => updateParty(idx, key, value),
+            hex: el => updatePartyColorText(el, idx), pick: el => updatePartyColorPicker(el, idx),
+            statusChange: value => updatePartyStatus(idx, value),
+            participate: (key, checked) => { togglePartyParticipation(idx, key, checked); if (card) syncPartyChamberAll(idx); },
+            all: card ? value => setAllPartyChambers(idx, value) : undefined,
+            photo: mode => setPartyStatsPhotoMode(idx, mode),
+            duplicate: () => duplicateParty(idx), remove: () => removeParty(idx)
+        };
     }
     const neighbors = p => { const g = groups(); return gone(p) ? g.gone : [...g.main, ...g.extra]; };
     const editors = [];
     function renderFile(box, p) {
-        const idx = simState.parties.indexOf(p), near = neighbors(p), at = near.indexOf(p), nm = partyOriginalName(p);
+        const idx = simState.parties.indexOf(p), near = neighbors(p), at = near.indexOf(p);
         box.className = 'pf-file'; box.dataset.partyId = p.id;
-        box.innerHTML = `<div class="pf-file-head"><button type="button" class="pf-back" data-pf-home>‹ ${E('back')}</button><i class="pf-dot big" style="background:${attr(p.color)}"></i><b class="pf-title" title="${attr(nm)}">${escapeHtmlText(nm)}</b>${badges(p)}${gone(p) ? partyStatusBadge(p) : ''}
-            <span class="pf-nav"><button type="button" data-pf-step="-1" aria-label="${E('prev')}" title="${E('prev')}" ${at > 0 ? '' : 'disabled'}>‹</button><span>${at + 1} / ${near.length}</span><button type="button" data-pf-step="1" aria-label="${E('next')}" title="${E('next')}" ${at < near.length - 1 ? '' : 'disabled'}>›</button></span></div>`
-            + Object.entries(SECTIONS).filter(([, s]) => !s.when || s.when(p)).map(([k, s]) => {
-                const open = ui.secs.has(k);
-                return `<section class="pf-sec ${open ? 'open' : ''}" data-pf-sec="${k}"><button type="button" class="pf-sec-head" aria-expanded="${open}">${CHEV}<span>${escapeHtmlText(s.title())}</span><em>${escapeHtmlText(s.sum(p))}</em></button>${open ? `<div class="pf-sec-body">${s.body(p, idx)}</div>` : ''}</section>`;
-            }).join('');
-        const base = box.querySelector('[data-pf-sec="base"] .pf-sec-body');
-        if (base) {
-            const parent = ideologyParentOf(p.ideologyId);
-            editors.push(HemiGameUI.partyBase(base, {
-                t: i18n, label: T, index: idx, name: nm, color: p.color,
-                abbr: (gone(p) && p._abbrBeforeDissolution) || p.abbr || '',
-                status: p.status || 'active', description: p.description || '', founded: p.founded || '',
-                custom: HemiCalendar.custom, mode: p.hideStatsPhoto ? 'none' : p.showLogoInStats ? 'logo' : 'leader',
-                parent, ideology: p.ideologyId,
-                parents: simState.ideologies.filter(i => i.id !== IND_IDEOLOGY_ID || i.id === parent),
-                subs: simState.ideologies.find(i => i.id === parent)?.subs || [],
-                chambers: chamberList().map(ch => ({key: inKeyFor(ch), name: chamberDisplayName(ch), active: !!p[inKeyFor(ch)]})),
-                update: (key, value) => updateParty(idx, key, value),
-                hex: el => updatePartyColorText(el, idx), pick: el => updatePartyColorPicker(el, idx),
-                statusChange: value => updatePartyStatus(idx, value),
-                participate: (key, checked) => togglePartyParticipation(idx, key, checked),
-                photo: mode => setPartyStatsPhotoMode(idx, mode),
-                duplicate: () => duplicateParty(idx), remove: () => removeParty(idx)
-            }));
-        }
-        const table = box.querySelector('[data-pf-sec="seats"] .pf-sec-body');
-        if (table) editors.push(HemiGameUI.partySeats(table, {
+        const model = {
+            p: identity(p), label: T, at, count: near.length,
+            sections: Object.entries(SECTIONS).filter(([, s]) => !s.when || s.when(p)).map(([key, s]) => ({
+                key, title: s.title(), summary: s.sum(p), open: ui.secs.has(key)
+            })),
+            politics: () => HemiPartyPolitics.show(p.id)
+        };
+        if (ui.secs.has('base')) model.base = baseModel(p, idx);
+        if (ui.secs.has('people')) model.people = peopleModel(p);
+        if (ui.secs.has('factions')) model.factions = factionModel(p, idx);
+        if (ui.secs.has('seats')) model.seats = {
             seatsLabel: T('seats'), supportLabel: T('support'),
             rows: chamberList().map(ch => {
                 const active = !!p[inKeyFor(ch)], disabled = !active || gone(p);
@@ -236,11 +245,10 @@
                 elecSetProb(ch, String(p.id), value);
                 HemiPartyFile.supportChanged();
             }
-        }));
-        const coal = box.querySelector('[data-pf-sec="coal"] .pf-sec-body');
-        if (coal) {
+        };
+        if (ui.secs.has('coal')) {
             const c = coalitionOf(p), b = backerOf(p);
-            editors.push(HemiGameUI.partyCoalition(coal, {
+            model.coal = {
                 label: T('coal'), openLabel: T('coalOpen'), disabled: gone(p),
                 value: c ? 'm:' + c.id : b ? 'e:' + b.id : p.isRuling ? 'solo' : '',
                 options: [
@@ -250,8 +258,9 @@
                 ],
                 change: value => setPartyCoalition(p.id, value),
                 open: () => switchSubTab('setup', 'coalition')
-            }));
+            };
         }
+        editors.push(HemiGameUI.partyFile(box, model));
         // 파벌 순서도 정당처럼 끌어서
         box.querySelectorAll('.faction-drag-handle').forEach(h => startDragReorder(h, h.closest('.pf-facs').id, '.drag-card-faction', p.factions, render));
         fitDynPhotos(box);
@@ -282,7 +291,7 @@
         if (!lazyListShown('contentParty')) { viewState.lazyListDirty.add('partyInfoList'); return; } // 안 보이는 동안은 적어만 두고 열 때 그린다
         for (const dispose of editors.splice(0)) dispose();
         delete box.dataset.partyId;
-        if (cards()) { HemiPartyCards.draw(box, view); box.dataset.partyId = 'cards-' + view; return; }
+        if (cards()) { editors.push(HemiPartyCards.draw(box, view, { baseModel, peopleModel, factionModel })); box.dataset.partyId = 'cards-' + view; return; }
         if (p) renderFile(box, p); else renderList(box);
     }
     function scroller() { let e = host(); while (e && e !== document.body && !/(auto|scroll)/.test(getComputedStyle(e).overflowY)) e = e.parentElement; return e || document.scrollingElement; }

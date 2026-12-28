@@ -43,8 +43,7 @@
     const nameInput = () => {
         const idx = tutPartyIdx();
         if (idx < 0) return null;
-        return [...document.querySelectorAll('#partyInfoList input[type="text"]')]
-            .find(el => (el.getAttribute('onchange') || '').startsWith(`updateParty(${idx},'name'`)) || null;
+        return document.querySelector(`#partyInfoList [data-party-field="name"][data-party-index="${idx}"]`);
     };
     const seatInput = () => {
         const card = T.newPartyId != null && document.querySelector(`#partyListHouse [data-pid="${T.newPartyId}"]`);
@@ -66,7 +65,7 @@
     };
     const leaderInput = () => {
         const p = majorityParty();
-        return p ? document.querySelector(`#partyInfoList input[onchange^="updateLeaderField(${p.id},'leaderName'"]`) : null;
+        return p ? document.querySelector(`#partyInfoList [data-party-card="${CSS.escape(String(p.id))}"] [data-party-field="leaderName"]`) : null;
     };
     const houseTotal = () => { const t = document.getElementById('houseTotal'); return t ? (parseInt(t.value, 10) || 0) : 0; };
     const freeHouseSeats = () => houseTotal() - partyList().reduce((sum, p) => sum + (p.inHouse ? (p.seatsHouse || 0) : 0), 0);
@@ -459,7 +458,7 @@
                 },
                 {
                     before: [go('setup', 'party'), partyHome],
-                    target: () => document.querySelector('#partyInfoList button[onclick="autoSortParties()"]') || '#partyInfoList',
+                    target: () => document.querySelector('#partyInfoList button[data-sort-parties]') || '#partyInfoList',
                     title: i18n('tut.ideology.7'),
                     text: i18n('tut.ideology.8'),
                 },
@@ -478,7 +477,7 @@
                 },
                 {
                     before: [go('setup', 'party'), partyFile(topParty, 'factions')],
-                    target: () => { const b = document.querySelector('#partyInfoList button[onclick^="addFaction"]'); return b ? (b.closest('.card-item') || b) : '#partyInfoList'; },
+                    target: () => { const b = document.querySelector('#partyInfoList button[data-add-faction]'); return b ? (b.closest('.card-item') || b) : '#partyInfoList'; },
                     title: i18n('tut.partyAdv.5'),
                     text: i18n('tut.partyAdv.6'),
                 },

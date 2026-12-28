@@ -25,16 +25,16 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         assert.equal(await p.locator('#contentParty .sub-tab-container-3').count(), 0);
         const side = v => p.locator(`[data-side-view="subTabParty/${v}"]`), head = p.locator('#sideNav .mn-sub-head', { hasText: /^정당$/ });
         if (!await side('leader').isVisible()) await head.locator('.mn-fold').click();
-        await side('leader').click(); assert.equal(await p.locator('#partyInfoList input[onchange^="updateLeaderField"]').count(), 5); assert.equal(await p.locator('#partyAddCard').isVisible(), false);
-        await side('logo').click(); assert.equal(await p.locator('#partyInfoList input[onchange^="uploadLogoPhoto"]').count(), 5);
+        await side('leader').click(); assert.equal(await p.locator('#partyInfoList input[data-party-field="leaderName"]').count(), 5); assert.equal(await p.locator('#partyAddCard').isVisible(), false);
+        await side('logo').click(); assert.equal(await p.locator('#partyInfoList input[data-party-field="logo"]').count(), 5);
         await side('info').click(); assert.equal(await p.locator('#partyInfoList textarea').count(), 4);
         // 원 구성 카드의 로고를 누르면 로고 화면
         await p.evaluate(() => { switchSubTab('setup', 'settings'); openPartyLogoTab(parties[1].id); }); assert.ok(await side('logo').evaluate(b => b.classList.contains('active')));
         await side('info').click();
 
         // 카드에서 고치기 — 파벌 · 접기 · 해산
-        await p.locator('#partyInfoList button[onclick^="addFaction"]').first().click(); assert.equal(await p.locator('#partyInfoList .faction-card').count(), 1);
-        await p.locator('#partyInfoList [onclick^="togglePartyCollapse"]').first().click(); assert.equal(await p.locator('#partyInfoList textarea:visible').count(), 3);
+        await p.locator('#partyInfoList button[data-add-faction]').first().click(); assert.equal(await p.locator('#partyInfoList .faction-card').count(), 1);
+        await p.locator('#partyInfoList [data-party-toggle]').first().click(); assert.equal(await p.locator('#partyInfoList textarea:visible').count(), 3);
         await p.click('#partyAddCard'); assert.equal(await cards(), 5);
         const id = await p.evaluate(() => { const x = parties[parties.length - 1].name === i18n('sim.party.41') ? parties[parties.length - 1] : parties.find(y => y.name === i18n('sim.party.41')); updateParty(parties.indexOf(x), 'name', '사라진 "당"'); updatePartyStatus(parties.indexOf(x), 'dissolved'); return x.id; });
         assert.equal(await p.locator('#dissolvedPartyList .card-item').count(), 0); await p.click('#dissolvedPartyToggle');

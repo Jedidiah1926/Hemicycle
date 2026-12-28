@@ -47,7 +47,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         await openWith([]); assert.match(await p.locator('#tutHero').innerText(), /처음이라면[\s\S]*새로 나온 과정[\s\S]*시작[\s\S]*#1 화면 둘러보기/);
         const fits = async (w, h) => { await p.setViewportSize({ width: w, height: h }); return p.evaluate(() => { const b = document.getElementById('tutBasicList'); return b.scrollHeight - b.clientHeight; }); };
         assert.ok(await fits(1280, 720) <= 1, '기본 8개가 1280×720에서도 한눈에'); assert.ok(await fits(1440, 1000) <= 1);
-        await openWith(['tour', 'parties', 'partypol']); assert.match(await go.innerText(), /이어서 하기[\s\S]*#3 입법/); assert.match(await p.locator('#tutHero').innerText(), /3 \/ 40 완료/); assert.equal(await p.locator('#tutBasicList .tut-card-next').getAttribute('data-lesson'), 'law'); await shot('hero');
+        await openWith(['tour', 'parties', 'partypol']); assert.match(await go.innerText(), /이어서 하기[\s\S]*#3 입법/); assert.match(await p.locator('#tutHero').innerText(), new RegExp(`3 / ${cat.length} 완료`)); assert.equal(await p.locator('#tutBasicList .tut-card-next').getAttribute('data-lesson'), 'law'); await shot('hero');
         // 좁은 창: 심화가 기본 목록 아래로 이어지고 겹치지 않는다
         await p.setViewportSize({ width: 420, height: 900 }); assert.ok(await p.evaluate(() => document.getElementById('tutDetailHead').getBoundingClientRect().top >= document.getElementById('tutBasicList').lastElementChild.getBoundingClientRect().bottom)); await shot('narrow'); await p.setViewportSize({ width: 1440, height: 1000 });
         await openWith([...basicIds, 'party-adv']); assert.match(await p.locator('#tutBasicHead').innerText(), /다음으로 추천/); // 기본을 마치면 추천 4개, 이미 한 것은 빼고

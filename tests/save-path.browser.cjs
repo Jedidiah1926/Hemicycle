@@ -170,7 +170,7 @@ const KEY = 'hemiParliamentSaveSlots';
             await p.evaluate(() => document.getElementById('subTabParty').click()); await frame(p);
             assert.ok((await html('partyInfoList')).includes('바뀐당')); assert.ok(await fresh('partyInfoList'));
             await p.evaluate(() => { HemiPartyFile.open(parties[3].id, 'people'); }); await frame(p);
-            assert.ok((await html('partyInfoList')).includes('updateLeaderField')); assert.ok(await fresh('partyInfoList'));
+            assert.ok((await html('partyInfoList')).includes('data-party-field="leaderName"')); assert.ok(await fresh('partyInfoList'));
             await p.evaluate(() => switchSubTab('setup', 'ideology')); await frame(p);
             assert.ok((await html('ideologyList')).includes('바뀐이념')); assert.ok(await fresh('ideologyList'));
             await p.evaluate(() => switchSubTab('setup', 'settings')); await frame(p);

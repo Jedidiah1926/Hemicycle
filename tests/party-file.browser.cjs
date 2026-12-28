@@ -58,6 +58,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         // 당수
         await p.click('[data-pf-sec="people"] .pf-sec-head'); await p.locator('[data-pf-sec="people"] input[type="text"]').first().fill('김민수'); await p.keyboard.press('Enter');
         assert.equal(await p.locator('[data-pf-sec="people"] em').innerText(), '김민수');
+        await p.locator('[data-party-field="floorName"]').first().fill('원내대표 시험'); await p.keyboard.press('Enter');
+        assert.equal((await party(7001)).floorLeaderName, '원내대표 시험');
+        assert.equal((await party(7001)).leaderName, '김민수');
         // 연정 — 한 곳에만
         await p.click('[data-pf-sec="coal"] .pf-sec-head'); assert.equal(await p.locator('[data-pf-sec="coal"] em').innerText(), '시험 연정');
         const coal = v => p.evaluate(v => { const s = document.querySelector('[data-party-coalition]'); s.value = v; s.dispatchEvent(new Event('change')); const c = coalitions[0], x = parties.find(q => q.id === 7001); return [c.members.includes(7001), c.externalSupporters.includes(7001), !!x.isRuling, document.querySelector('[data-party-coalition]').value]; }, v);
@@ -68,7 +71,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         await p.click('[data-pf-faction="f1_1"]'); assert.equal(await p.locator('.pf-fac-body').count(), 1);
         await p.locator('.pf-fac-body input[type="number"]').first().fill('9'); await p.keyboard.press('Enter');
         assert.equal((await party(7001)).factions[1].seatsHouse, 9); assert.match(await p.locator('[data-pf-sec="factions"] em').innerText(), /3개.*파벌1 9석/);
-        await p.locator('button[onclick^="addFaction"]').click(); assert.equal(await p.locator('.pf-fac').count(), 4); assert.equal(await p.locator('.pf-fac.open').count(), 1, '새 파벌은 바로 펼친다');
+        await p.locator('[data-party-field="factionLeader"]').fill('파벌 대표'); await p.keyboard.press('Enter');
+        assert.equal((await party(7001)).factions[1].leaderName, '파벌 대표');
+        await p.locator('button[data-add-faction]').click(); assert.equal(await p.locator('.pf-fac').count(), 4); assert.equal(await p.locator('.pf-fac.open').count(), 1, '새 파벌은 바로 펼친다');
         // 다른 정당을 열어도 펼친 묶음은 그대로, 목록으로 돌아가면 그 줄에 커서
         await p.click('[data-pf-step="1"]'); assert.equal(await p.locator('.pf-sec.open').count(), 5); const seen = await p.evaluate(() => String(HemiPartyFile.now.id)); assert.notEqual(seen, '7001');
         await p.click('[data-pf-home]'); assert.equal(await p.evaluate(() => document.activeElement.dataset.pfOpen), seen);
