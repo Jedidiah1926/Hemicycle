@@ -243,6 +243,7 @@ window.HemiLangPacks.en = {
   "saveSelect.tut.basicNote": "New here? Go in order from #1",
   "saveSelect.tut.detail": "Advanced lessons",
   "saveSelect.tut.detailNote": "Open a folder and pick what you need",
+  "saveSelect.tut.pending": "Incomplete",
   "saveSelect.tut.doneTip": "Completed lesson",
   "saveSelect.tut.again": "Review the basics",
   "saveSelect.tut.first": "New here? Start with this one",

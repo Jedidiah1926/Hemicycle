@@ -17,7 +17,7 @@ const base = process.env.HEMI_BASE || 'http://127.0.0.1:8000';
         await boot('builtin:germany');
         // 메뉴 차례 · 오른쪽 화면에 탭 줄이 없다 (크게 볼 때만)
         assert.deepEqual(await st(() => [...document.querySelectorAll('#mainContentEconomy > .sub-tab-container .sub-tab-btn')].slice(0, 5).map(b => b.textContent)), ['개요', '재정', '통화', '지역', '분석']);
-        assert.equal(await p.locator('#econToolbar [data-view]').count(), 0); await st(() => HemiEconomy.toggleFull(true)); await p.waitForTimeout(200); assert.equal(await p.locator('#econToolbar [data-view]').count(), 3); await st(() => HemiEconomy.toggleFull(false)); await p.waitForTimeout(150);
+        assert.equal(await p.locator('#econToolbar [data-view]').count(), 0); await p.click('#econToolbar [data-act=full]'); await p.waitForTimeout(200); assert.equal(await p.locator('#econToolbar [data-view]').count(), 3); await p.click('#econToolbar [data-act=full]'); await p.waitForTimeout(150); assert.equal(await p.locator('#econToolbar [data-view]').count(), 0);
         // 진단 — 날짜를 넘기기 전에는 까닭이 없고, 넘기면 있다
         assert.match(await p.locator(ov + '.econ-verdict').innerText(), /경제가 안정적입니다|조심해야 할 곳이 있습니다/); assert.equal(await p.locator(ov + '.econ-ind').count(), 5);
         await p.click(ov + '[data-why="growth"]'); assert.match(await p.locator(ov + '.econ-ind-b').innerText(), /날짜를 한 번 넘기면/);

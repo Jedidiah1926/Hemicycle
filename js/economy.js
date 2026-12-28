@@ -1882,21 +1882,19 @@
         const tb = document.getElementById('econToolbar'); if (!tb) return;
         // 경제권은 세계 › 경제권(지도상의 경제 지역, js/world-map.js) — 여기서는 그 화면으로 가는 버튼
         // 화면은 사이드바(개요 · 지역 · 분석)에서 고른다 — 크게 볼 때는 사이드바가 없으니 여기에
-        tb.innerHTML = `${!E.ui.full ? '' : `<span class="econ-seg">${[['overview', esc(i18n('econ.ui.6'))], ['analysis', esc(i18n('econ.ui.7'))], ['region', esc(i18n('econ.ui.10'))]].map(([k, l]) => `<button type="button" data-view="${k}" class="${E.ui.view === k ? 'on' : ''}">${l}</button>`).join('')}<button type="button" class="econ-link" data-econ-zones title="${esc(i18n('econ.disp.9'))}">${esc(i18n('econ.disp.10'))}</button></span>`}
-            ${E.ui.view === 'analysis' ? `<span class="econ-dim">${esc(E.ui.preset === 'custom' ? esc(i18n('econ.disp.11')) : PRESET_MODS[E.ui.preset]?.name || '')}</span>` : ''}
-            <span class="econ-seg">${RANGES.map(([k, l]) => `<button type="button" data-range="${k}" class="${String(E.ui.range) === k && !E.ui.zoom ? 'on' : ''}">${l}</button>`).join('')}</span>
-            ${E.ui.zoom ? `<button type="button" class="econ-btn econ-sm" data-act="unzoom">${esc(i18n('econ.disp.12'))}</button>` : ''}
-            <span class="econ-grow"></span>
-            <button type="button" class="econ-btn econ-sm" data-act="photo" title="${esc(i18n('econ.disp.13'))}">${esc(i18n('econ.disp.16'))}</button>
-            <button type="button" class="econ-btn econ-sm" data-act="csv" title="${esc(i18n('econ.disp.14'))}">CSV</button>
-            <button type="button" class="econ-btn econ-sm" data-act="full" title="${esc(i18n('econ.disp.15'))}">${E.ui.full ? esc(i18n('econ.disp.17')) : esc(i18n('econ.disp.18'))}</button>`;
-        tb.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { E.ui.view = b.dataset.view; renderDisp(); }; });
-        const zonesBtn = tb.querySelector('[data-econ-zones]'); if (zonesBtn) zonesBtn.onclick = () => { try { switchSubTab('world', 'econblocs'); } catch (e) { /* 세계 탭 없음 */ } };
-        tb.querySelectorAll('[data-range]').forEach(b => { b.onclick = () => { E.ui.range = b.dataset.range; E.ui.zoom = null; renderDisp(); if (curSub() === 'analysis') renderTab('analysis'); }; });
-        tb.querySelector('[data-act="unzoom"]')?.addEventListener('click', () => { E.ui.zoom = null; renderDisp(); });
-        tb.querySelector('[data-act="csv"]').onclick = () => C.csv(viewed(tableSpec));
-        tb.querySelector('[data-act="photo"]').onclick = () => exportDispPhoto();
-        tb.querySelector('[data-act="full"]').onclick = () => toggleFull();
+        HemiGameUI.economyToolbar(tb, {
+            t: i18n, view: E.ui.view, full: !!E.ui.full, ranges: RANGES,
+            range: String(E.ui.range), zoom: !!E.ui.zoom,
+            preset: E.ui.preset === 'custom' ? i18n('econ.disp.11') : PRESET_MODS[E.ui.preset]?.name || '',
+            selectView(key) { E.ui.view = key; renderDisp(); },
+            selectRange(key) {
+                E.ui.range = key; E.ui.zoom = null; renderDisp();
+                if (curSub() === 'analysis') renderTab('analysis');
+            },
+            zones() { if (typeof switchSubTab === 'function') switchSubTab('world', 'econblocs'); },
+            unzoom() { E.ui.zoom = null; renderDisp(); },
+            csv: () => C.csv(viewed(tableSpec)), photo: exportDispPhoto, toggleFull: () => toggleFull()
+        });
     }
     function renderDisp() {
         if (!dispActive()) return;

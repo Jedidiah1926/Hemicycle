@@ -198,175 +198,31 @@ function elecIsColorDark(hex) {
 
 // 통합 바 업데이트 — 존재하는 모든 원의 바 인스턴스를 전부 갱신한다
 // (지지율 탭의 설정용 바 + 선거 탭의 읽기전용 바가 동시에 DOM에 있을 수 있음)
+function pollBarModel(chamber, title) {
+    const store = simState.elecStore[chamber] || {}, votes = simState.elecListVote[chamber];
+    const rows = livingParties().filter(p => p[inKeyFor(chamber)]).map(p => ({
+        id: String(p.id), name: p.name, color: p.color, dark: elecIsColorDark(p.color),
+        independent: p.ideologyId === IND_IDEOLOGY_ID, banned: p.status === 'banned',
+        prob: p.status === 'banned' ? 0 : Math.max(0, store[p.id]?.prob || 0),
+        err: Math.max(0, store[p.id]?.err || 0), list: votes?.[p.id] ?? 0,
+        factions: factionSupportShares(p, chamber)
+    }));
+    rows.push({ id: '__swing__', color: '#888888', name: i18n('sim.district.66'), independent: 2, dark: true,
+        prob: Math.max(0, store.__swing__?.prob || 0), err: Math.max(0, store.__swing__?.err || 0) });
+    return { chamber, title, rows };
+}
 function elecUpdateAllBars() {
-    chamberList().forEach(c => updateProbBar(c));
-    elecRenderFactionSplits(viewState.elecProbChamber);
-}
-
-// 특정 원(chamber)의 지지율 바 세그먼트/오차/레이블을 갱신한다.
-// 같은 chamber를 가리키는 바 인스턴스가 여러 개 동시에 존재할 수 있어(설정용+읽기전용),
-// document 전역이 아니라 [data-chamber] 컨테이너 단위로 찾아 전부 갱신한다.
-function updateProbBar(chamber) {
-    const store = simState.elecStore[chamber] || {};
-    const inKey = inKeyFor(chamber);
-    // 활동 금지된 정당은 저장된 수치와 무관하게 실제 반영(막대·계산)에서는 0으로 취급
-    const allEntries = [
-        ...livingParties().filter(p => p[inKey]).map(p => ({ id: p.id, prob: p.status==='banned' ? 0 : Math.max(0, store[p.id]?.prob||0), color: p.color })),
-        { id: '__swing__', prob: Math.max(0, store['__swing__']?.prob||0), color: null }
-    ];
-    const total = allEntries.reduce((s,e)=>s+e.prob,0) || 1;
-
-    // 각 세그먼트 위치/너비 계산 — 정당이 많으면 작은 정당의 칸이 구분선에 가려 사라지므로, 지지율이 있으면 막대의 1%는 차지하게 한다
-    const MIN_SEG = 1;
-    const isTiny = e => e.prob > 0 && e.prob / total * 100 < MIN_SEG;
-    const tiny = allEntries.filter(isTiny);
-    const rest = total - tiny.reduce((s,e)=>s+e.prob,0), room = 100 - tiny.length * MIN_SEG;
-    let cursor = 0;
-    const segs = allEntries.map(e => {
-        const pct = isTiny(e) ? MIN_SEG : e.prob > 0 ? e.prob / rest * room : 0;
-        const pos = cursor;
-        cursor += pct;
-        return { ...e, pct, pos };
-    });
-
-    document.querySelectorAll(`.elec-prob-bar[data-chamber="${chamber}"]`).forEach(barEl => {
-        // 막대 안에 숫자가 들어가지 않는 정당도 지지율을 볼 수 있게 범례에 모두 적는다
-        barEl.querySelectorAll('.elec-legend-pct').forEach(lg => {
-            const seg = segs.find(x => String(x.id) === lg.dataset.id);
-            lg.textContent = seg && seg.prob > 0 ? +seg.prob.toFixed(seg.prob < 0.1 ? 2 : 1) + '%' : '';
-        });
-        barEl.querySelectorAll('.elec-legend-split').forEach(lg => {
-            const seg = segs.find(x => String(x.id) === lg.dataset.id);
-            const fs = seg && factionSupportShares(simState.parties.find(p => p.id === seg.id), chamber);
-            lg.textContent = fs ? '(' + fs.map(f => `${f.name} ${(seg.prob * f.share).toFixed(1)}%`).join(' · ') + ')' : '';
-        });
-        segs.forEach(seg => {
-            const errRaw = Math.max(0, store[seg.id]?.err||0);
-            const errPct = errRaw / total * 100;
-
-            // 세그먼트 바
-            const el = barEl.querySelector(`.elec-seg[data-id="${seg.id}"]`);
-            if(el) {
-                el.style.left = seg.pos + '%'; el.style.width = seg.pct + '%';
-                el.style.borderRightWidth = seg.pct > 0 ? '1px' : '0'; // 0%인 정당의 구분선이 겹쳐 보이지 않게
-                // 파벌 나눠서: 정당 칸 안을 파벌 몫대로 나눠 칠한다
-                const fs = seg.id !== '__swing__' ? factionSupportShares(simState.parties.find(p => p.id === seg.id), chamber) : null;
-                el.style.display = fs ? 'flex' : '';
-                el.innerHTML = fs ? fs.map((f, i) => `<span title="${escapeHtmlText(f.name)} ${(seg.prob * f.share).toFixed(1)}%" style="height:100%;width:${f.share * 100}%;background:${f.color};${i ? 'border-left:1px dashed rgba(0,0,0,0.55);' : ''}box-sizing:border-box;"></span>`).join('') : '';
-            }
-
-            // 레이블 색상: 어두운 색이면 흰색, 밝으면 검정
-            const lbl = barEl.querySelector(`.elec-seg-lbl[data-id="${seg.id}"]`);
-            if(lbl) {
-                const isDark = seg.color ? elecIsColorDark(seg.color) : true;
-                lbl.style.color = isDark ? '#fff' : '#000';
-                lbl.style.textShadow = isDark ? '0 0 3px rgba(0,0,0,0.8)' : 'none';
-                if(seg.pct > 4) {
-                    lbl.style.left = seg.pos + '%';
-                    lbl.style.width = seg.pct + '%';
-                    lbl.textContent = seg.prob.toFixed(1) + '%';
-                    lbl.style.opacity = '1';
-                } else {
-                    lbl.style.opacity = '0';
-                }
-            }
-
-            // 오차범위: 절반씩 양옆, 한쪽 공간 부족하면 반대편으로 넘김
-            const half       = errPct / 2;
-            const leftSpace  = seg.pos;                    // 왼쪽 가용 공간
-            const rightSpace = 100 - (seg.pos + seg.pct);  // 오른쪽 가용 공간
-
-            let errLeft  = Math.min(half, leftSpace);
-            let errRight = Math.min(half, rightSpace);
-            // 부족분 반대편으로
-            errLeft  = Math.min(errLeft  + Math.max(0, half - errRight), leftSpace);
-            errRight = Math.min(errRight + Math.max(0, half - Math.min(half, leftSpace)), rightSpace);
-
-            const elL = barEl.querySelector(`.elec-seg-err-l[data-id="${seg.id}"]`);
-            const elR = barEl.querySelector(`.elec-seg-err-r[data-id="${seg.id}"]`);
-
-            if(elL) {
-                const lo = seg.pos - errLeft;
-                elL.style.left  = lo + '%';
-                elL.style.width = errLeft + '%';
-                elL.style.display = '';
-            }
-            if(elR) {
-                elR.style.left  = (seg.pos + seg.pct) + '%';
-                elR.style.width = errRight + '%';
-                elR.style.display = '';
-            }
-        });
+    elecRenderProbBars();
+    const container = document.getElementById('elecInputList'), ch = viewState.elecProbChamber;
+    if (!container || !ch || !container.dataset.revision) return;
+    HemiGameUI.pollEditor(container, {
+        t: i18n, revision: Number(container.dataset.revision), bar: pollBarModel(ch, i18n('sim.district.87')),
+        listOn: !!simState.elecListVote[ch], includeInd: !!simState.elecStore[ch]?.__swing__?.includeInd,
+        hasInd: simState.parties.some(p => p.ideologyId === IND_IDEOLOGY_ID && p[inKeyFor(ch)]),
+        include: on => elecSetSwingIncludeInd(ch, on), toggle: on => elecToggleListVote(ch, on),
+        set: (field, id, n) => ({ prob: elecSetProb, err: elecSetErr, list: elecSetListVote })[field](ch, id, n)
     });
 }
-
-// 지지율 입력 목록의 "파벌 나눠서" 정당 아래 줄 — 파벌별 지지율
-function elecRenderFactionSplits(ch) {
-    document.querySelectorAll('.elec-faction-split').forEach(el => {
-        const p = simState.parties.find(x => String(x.id) === el.dataset.id);
-        const fs = factionSupportShares(p, ch);
-        if(!fs) { el.innerHTML = ''; return; }
-        const prob = p.status === 'banned' ? 0 : Math.max(0, simState.elecStore[ch]?.[p.id]?.prob || 0);
-        el.innerHTML = `<span>${escapeHtmlText(i18n('sim.district.65'))}</span>` + fs.map(f => `<span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:7px;height:7px;border-radius:50%;background:${f.color};"></span>${escapeHtmlText(f.name)} <b style="color:#aaa;">${(prob * f.share).toFixed(1)}%</b></span>`).join('');
-    });
-}
-
-// 특정 원의 "지지율 분포" 바 HTML — 지지율 탭의 설정용 바와 선거 탭의 읽기전용 바가 함께 사용
-function buildProbBarHtml(chamber, opts = {}) {
-    const inKey = inKeyFor(chamber);
-    const chamberParties = livingParties().filter(p => p[inKey]);
-
-    let lblHtml = '';
-    chamberParties.forEach(p => {
-        lblHtml += `<div class="elec-seg-lbl" data-id="${p.id}"
-                    style="position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;
-                    font-size:0.7rem;font-weight:bold;overflow:hidden;white-space:nowrap;pointer-events:none;opacity:0;z-index:3;"></div>`;
-    });
-    lblHtml += `<div class="elec-seg-lbl" data-id="__swing__"
-                style="position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;
-                font-size:0.7rem;font-weight:bold;overflow:hidden;white-space:nowrap;pointer-events:none;opacity:0;z-index:3;"></div>`;
-
-    let errHtml = '', segHtml = '';
-    chamberParties.forEach(p => {
-        const hatch = `repeating-linear-gradient(45deg,${p.color}99,${p.color}99 2.5px,transparent 2.5px,transparent 5px)`;
-        errHtml += `
-                    <div class="elec-seg-err-l" data-id="${p.id}" style="position:absolute;top:0;bottom:0;background:${hatch};pointer-events:none;z-index:2;"></div>
-                    <div class="elec-seg-err-r" data-id="${p.id}" style="position:absolute;top:0;bottom:0;background:${hatch};pointer-events:none;z-index:2;"></div>`;
-        segHtml += `<div class="elec-seg" data-id="${p.id}" style="position:absolute;top:0;bottom:0;background:${p.color};border-right:1px solid #101218;box-sizing:border-box;z-index:1;"></div>`;
-    });
-    // 무당파 (오차는 왼쪽으로만 — err-r은 숨김)
-    const swHatch = `repeating-linear-gradient(45deg,#88888899,#88888899 2.5px,transparent 2.5px,transparent 5px)`;
-    errHtml += `
-                <div class="elec-seg-err-l" data-id="__swing__" style="position:absolute;top:0;bottom:0;background:${swHatch};pointer-events:none;z-index:2;"></div>
-                <div class="elec-seg-err-r" data-id="__swing__" style="position:absolute;top:0;bottom:0;background:${swHatch};pointer-events:none;z-index:2;"></div>`;
-    segHtml += `<div class="elec-seg" data-id="__swing__" style="position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#333,#333 3px,#444 3px,#444 6px);border-right:1px solid #101218;z-index:1;"></div>`;
-
-    const store = simState.elecStore[chamber] || {};
-    const elecFactionSplitText = (fs, prob) => fs.map(f => `${escapeHtmlText(f.name)} ${(prob * f.share).toFixed(1)}%`).join(' · ');
-    const legend = chamberParties.map(p=>{
-            const fs = factionSupportShares(p, chamber);
-            const prob = p.status === 'banned' ? 0 : Math.max(0, store[p.id]?.prob || 0);
-            return `<span style="display:inline-flex;align-items:center;gap:3px;font-size:0.75rem;color:#aaa;">
-                        <span style="width:8px;height:8px;background:${p.color};display:inline-block;flex-shrink:0;"></span>${escapeHtmlText(p.name)} <b class="elec-legend-pct" data-id="${p.id}" style="font-weight:600;"></b>${fs ? ` <span class="elec-legend-split" data-id="${p.id}" style="color:#777;">(${elecFactionSplitText(fs, prob)})</span>` : ''}</span>`;
-        }).join('')
-        + `<span style="display:inline-flex;align-items:center;gap:3px;font-size:0.75rem;color:#aaa;">
-                        <span style="width:8px;height:8px;background:repeating-linear-gradient(45deg,#333,#333 2px,#444 2px,#444 4px);display:inline-block;flex-shrink:0;"></span>${escapeHtmlText(i18n('sim.district.66'))} <b class="elec-legend-pct" data-id="__swing__" style="font-weight:600;"></b></span>`;
-
-    const titleHtml = opts.title ? `<div style="font-size:0.75rem;color:#555;margin-bottom:4px;letter-spacing:1px;">▌ ${opts.title}</div>` : '';
-
-    return `
-                <div class="elec-prob-bar" data-chamber="${chamber}" style="${opts.wrapStyle || 'margin-bottom:14px;'}">
-                    ${titleHtml}
-                    <div style="position:relative;height:22px;background:#111;border:1px solid #333;overflow:visible;">
-                        ${errHtml}${segHtml}${lblHtml}
-                    </div>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;">
-                        ${legend}
-                    </div>
-                </div>`;
-}
-
-// 선거 > 선거 탭에 표시되는 읽기전용 지지율 바 묶음 — 존재하는 원만, 하원→상원→삼원 순으로 표시
 function elecRenderProbBars() {
     const container = document.getElementById('elecProbBars');
     if(!container) return;
@@ -375,10 +231,8 @@ function elecRenderProbBars() {
         senate: document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6'),
         third:  document.getElementById('thirdNameInput')?.value  || i18n('sim.contentSettings.7')
     };
-    container.innerHTML = chamberList()
-        .map(c => buildProbBarHtml(c, { title: i18n('sim.district.67', { chamberNames: chamberNames[c] }) }))
-        .join('');
-    chamberList().forEach(c => updateProbBar(c)); // 칸의 자리와 숫자는 여기서 채운다 (원 이름만 바꿔도 다시 그린다)
+    HemiGameUI.pollBars(container, { bars: chamberList().map(c =>
+        pollBarModel(c, i18n('sim.district.67', { chamberNames: chamberNames[c] }))) });
 }
 
 // "전체에 반영" (지지율 탭) — 켜져 있으면 한 원에서 값을 바꿀 때 그 정당이 속한 다른 원에도 그대로 반영
@@ -470,42 +324,10 @@ function renderElecSystemSettings() {
     const chName = document.getElementById(ch==='senate'?'senateNameInput':ch==='third'?'thirdNameInput':'houseNameInput')?.value
         || ({house:i18n('sim.contentSettings.5'),senate:i18n('sim.contentSettings.6'),third:i18n('sim.contentSettings.7')}[ch]);
     const pctLabel = sys.compensationPct <= 0 ? i18n('sim.district.68') : sys.compensationPct >= 100 ? i18n('sim.district.69') : i18n('sim.district.70', { compensationPct: sys.compensationPct });
-    container.innerHTML = `
-                <div style="margin-bottom:10px;padding:8px;background:#0a0c10;border:1px solid #2a2a2a;">
-                    <div style="color:#666;font-size:0.8rem;margin-bottom:6px;">${escapeHtmlText(i18n('sim.district.71'))}${chName}) — <span style="color:var(--tno-neon);">${pctLabel}</span></div>
-                    <div style="display:flex;gap:6px;margin-bottom:8px;">
-                        <button class="sub-tab-btn-3 ${sys.listScope==='national'?'active':''}" onclick="setElectionSystemField('${ch}','listScope','national')" style="flex:1;">${escapeHtmlText(i18n('sim.district.72'))}</button>
-                        <button class="sub-tab-btn-3 ${sys.listScope==='regional'?'active':''}" onclick="setElectionSystemField('${ch}','listScope','regional')" style="flex:1;">${escapeHtmlText(i18n('sim.district.73'))}</button>
-                    </div>
-                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                        <span style="color:#888;font-size:0.85rem;">${escapeHtmlText(i18n('sim.district.74'))}</span>
-                        <input type="number" min="0" max="100" value="${sys.compensationPct}"
-                            style="width:70px;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:4px;text-align:center;"
-                            onchange="setElectionSystemField('${ch}','compensationPct', Math.max(0,Math.min(100,parseFloat(this.value)||0)))">
-                        <button style="background:transparent;border:1px solid #333;color:#888;padding:4px 8px;font-family:inherit;font-size:0.75rem;cursor:pointer;" onclick="setElectionSystemField('${ch}','compensationPct',0)">${escapeHtmlText(i18n('sim.district.75'))}</button>
-                        <button style="background:transparent;border:1px solid #333;color:#888;padding:4px 8px;font-family:inherit;font-size:0.75rem;cursor:pointer;" onclick="setElectionSystemField('${ch}','compensationPct',100)">${escapeHtmlText(i18n('sim.district.76'))}</button>
-                    </div>
-                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
-                        <span style="color:#888;font-size:0.85rem;">${escapeHtmlText(i18n('sim.district.77'))}</span>
-                        <input type="number" min="0" max="50" step="0.1" value="${parseFloat(sys.threshold) || 0}"
-                            style="width:70px;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:4px;text-align:center;"
-                            onchange="setElectionSystemField('${ch}','threshold', Math.max(0,Math.min(50,parseFloat(this.value)||0)))">
-                        <span style="color:#888;font-size:0.85rem;">${escapeHtmlText(i18n('sim.district.78'))}</span>
-                        <input type="number" min="0" max="99" value="${parseInt(sys.thresholdSeats) || 0}" title="${escapeHtmlText(i18n('sim.district.79'))}"
-                            style="width:56px;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:4px;text-align:center;"
-                            onchange="setElectionSystemField('${ch}','thresholdSeats', Math.max(0,parseInt(this.value)||0))">
-                        <span style="color:#888;font-size:0.85rem;">${escapeHtmlText(i18n('sim.district.80'))}</span>
-                        <button style="background:transparent;border:1px solid #333;color:#888;padding:4px 8px;font-family:inherit;font-size:0.75rem;cursor:pointer;" onclick="setElectionSystemField('${ch}','threshold',5)">5%</button>
-                        <button style="background:transparent;border:1px solid #333;color:#888;padding:4px 8px;font-family:inherit;font-size:0.75rem;cursor:pointer;" onclick="setElectionSystemField('${ch}','threshold',0)">${escapeHtmlText(i18n('sim.contentVote.16'))}</button>
-                    </div>
-                    <label style="display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;color:#888;font-size:0.85rem;" title="${escapeHtmlText(i18n('sim.district.capTotalTip'))}">
-                        <input type="checkbox" ${sys.capTotal ? 'checked' : ''} onchange="setElectionSystemField('${ch}','capTotal', this.checked)">
-                        <span>${escapeHtmlText(i18n('sim.district.capTotal'))}</span>
-                    </label>
-                    <div style="font-size:0.72rem;color:#555;margin-top:6px;">${escapeHtmlText(i18n('sim.district.81'))}${parseFloat(sys.threshold) > 0 ? ` ${escapeHtmlText(i18n('sim.district.82'))} <b style="color:var(--tno-neon);">${parseFloat(sys.threshold)}%</b>${parseInt(sys.thresholdSeats) > 0 ? escapeHtmlText(i18n('sim.district.83', { thresholdSeats: parseInt(sys.thresholdSeats) })) : ''}` : ''}</div>
-                    <div style="font-size:0.72rem;color:#555;margin-top:6px;">${escapeHtmlText(i18n('sim.district.mixHint'))}${sys.listScope==='regional' ? ` ${escapeHtmlText(i18n('sim.district.84'))} <b style="color:var(--tno-neon);">${escapeHtmlText(i18n('sim.district.85'))}</b> ${escapeHtmlText(i18n('sim.district.86'))}` : ''}</div>
-                </div>
-            `;
+    HemiGameUI.electionSettings(container, {
+        t: i18n, sys, name: chName, rate: pctLabel,
+        change: (key, value) => setElectionSystemField(ch, key, value)
+    });
 }
 
 function elecRenderList() {
@@ -529,131 +351,12 @@ function elecRenderList() {
     const container = document.getElementById('elecInputList');
     if(!container) return;
     const store = simState.elecStore[viewState.elecProbChamber] || (simState.elecStore[viewState.elecProbChamber] = {});
-    const inKey = inKeyFor(viewState.elecProbChamber);
-
     // (DOM → store 동기화는 oninput으로 매 입력마다 즉시 반영되고, 탭 전환 시에는
     //  elecSyncCurrentProbDom()이 전환 "직전"에 처리하므로 여기서는 다시 읽지 않는다 —
     //  전환 직후 이 시점의 DOM은 아직 재빌드 전, 이전 탭의 값을 그대로 담고 있어 여기서 읽으면 잘못 덮어써진다.)
     if(!store['__swing__']) store['__swing__']={prob:0,err:0};
 
-    container.innerHTML = '';
-
-    // ── 통합 바 (설정 탭용 + 선거 탭 읽기전용 바 공통 렌더러) ──
-    container.insertAdjacentHTML('beforeend', buildProbBarHtml(viewState.elecProbChamber, { title: i18n('sim.district.87') }));
-    elecRenderProbBars(); // 선거 탭의 읽기전용 바 묶음도 함께 최신화
-
-    // ── 비례 득표율 따로 정하기 (위성정당 등) ──
-    const listOn = !!simState.elecListVote[viewState.elecProbChamber];
-    const listBox = document.createElement('div');
-    listBox.style.cssText = 'margin:2px 0 8px;font-size:0.78rem;color:#888;';
-    listBox.innerHTML = `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${listOn ? 'checked' : ''} onchange="elecToggleListVote('${viewState.elecProbChamber}', this.checked)"> ${escapeHtmlText(i18n('sim.district.88'))}</label>
-                ${listOn ? `<div style="color:#666;font-size:0.72rem;margin-top:3px;line-height:1.5;">${escapeHtmlText(i18n('sim.district.89'))}</div>` : ''}`;
-    container.appendChild(listBox);
-    const COLS = listOn ? '1fr 60px 60px 50px' : '1fr 75px 60px';
-    const listCell = id => `<input type="number" class="elec-list" data-id="${id}" value="${simState.elecListVote[viewState.elecProbChamber][id] ?? 0}" min="0" max="100" placeholder="0" title="${escapeHtmlText(i18n('sim.district.90'))}"
-                style="background:#000;border:1px solid #6a5acd;color:#b9a8ff;font-family:inherit;font-size:0.9rem;padding:4px;text-align:center;width:100%;box-sizing:border-box;"
-                oninput="elecSetListVote('${viewState.elecProbChamber}','${id}', parseFloat(this.value)||0)">`;
-
-    // ── 헤더 (정당명/지지율/오차) — 지지율 분포 바로 아래, 입력 행 바로 위 ──
-    const headerRow = document.createElement('div');
-    headerRow.style.cssText = `display:grid;grid-template-columns:${COLS};gap:6px;padding:0 2px;margin-bottom:4px;color:#555;font-size:0.8rem;`;
-    headerRow.innerHTML = `<span>${escapeHtmlText(i18n('sim.fraud.33'))}</span><span style="text-align:center;">${escapeHtmlText(i18n('sim.district.46'))}</span>${listOn ? `<span style="text-align:center;">${escapeHtmlText(i18n('sim.district.91'))}</span>` : ''}<span style="text-align:center;">${escapeHtmlText(i18n('sim.district.92'))}</span>`;
-    container.appendChild(headerRow);
-
-    // ── 정당 행 (무소속 제외, 현재 탭 의원실에 참여하는 정당만) ──────────────
-    const regularParties = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
-    const indPartiesForElec = livingParties().filter(p => p.ideologyId === IND_IDEOLOGY_ID && p[inKey]); // 이념이 무소속인 정당은 여럿일 수 있다
-    const ch = viewState.elecProbChamber;
-    regularParties.forEach(p => {
-        const st = store[p.id]||{prob:0,err:0};
-        const banned = p.status === 'banned';
-        const dim = banned ? 'opacity:0.45;' : '';
-        const row = document.createElement('div');
-        row.style.cssText = `display:grid;grid-template-columns:${COLS};gap:6px;margin-bottom:7px;align-items:center;`;
-        row.innerHTML = `
-                    <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-                        <span style="width:10px;height:10px;background:${p.color};border-radius:50%;flex-shrink:0;border:1px solid #444;${dim}"></span>
-                        <span style="font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${dim}" title="${p.name}">${p.name}</span>
-                        ${banned ? `<span class="party-status-badge status-banned" style="flex-shrink:0;">${escapeHtmlText(i18n('sim.vote.32'))}</span>` : ''}
-                    </div>
-                    <input type="number" class="elec-prob" data-id="${p.id}" value="${st.prob}"
-                        min="0" max="100" placeholder="0" ${banned?`disabled title="${escapeHtmlText(i18n('sim.district.93'))}"`:''}
-                        style="background:#000;border:1px solid var(--tno-border);color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:4px;text-align:center;width:100%;box-sizing:border-box;${dim}"
-                        oninput="elecSetProb('${ch}','${p.id}', parseFloat(this.value)||0)">
-                    ${listOn ? listCell(p.id) : ''}
-                    <input type="number" class="elec-err" data-id="${p.id}" value="${st.err}"
-                        min="0" max="50" placeholder="0" ${banned?'disabled':''}
-                        style="background:#000;border:1px solid #444;color:#888;font-family:inherit;font-size:0.9rem;padding:4px;text-align:center;width:100%;box-sizing:border-box;${dim}"
-                        oninput="elecSetErr('${ch}','${p.id}', parseFloat(this.value)||0)">
-                `;
-        container.appendChild(row);
-        // 파벌 나눠서: 정당 지지율이 파벌별로 어떻게 나뉘는지 (정당 지지율을 바꾸면 함께 바뀜)
-        if(factionSupportShares(p, ch)) {
-            const sub = document.createElement('div');
-            sub.className = 'elec-faction-split';
-            sub.dataset.id = p.id;
-            sub.style.cssText = `margin:-3px 0 8px 16px;font-size:0.74rem;color:#777;display:flex;flex-wrap:wrap;gap:2px 10px;${dim}`;
-            container.appendChild(sub);
-        }
-    });
-    elecRenderFactionSplits(ch);
-
-    // ── 구분선 (무소속 위) + 무소속 행  ──
-    indPartiesForElec.forEach((p, i) => {
-        const st = store[p.id]||{prob:0,err:0};
-        const row = document.createElement('div');
-        row.style.cssText = `display:grid;grid-template-columns:${COLS};gap:6px;margin-bottom:7px;align-items:center;${i ? '' : 'border-top:1px dashed #333;padding-top:8px;margin-top:4px;'}`;
-        row.innerHTML = `
-                    <div style="display:flex;align-items:center;gap:6px;">
-                        <span style="width:10px;height:10px;background:${p.color || '#888'};border-radius:50%;flex-shrink:0;border:1px solid #444;"></span>
-                        <span style="font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${p.name}">${p.name}</span>
-                    </div>
-                    <input type="number" class="elec-prob" data-id="${p.id}" value="${st.prob}"
-                        min="0" max="100" placeholder="0"
-                        style="background:#000;border:1px solid var(--tno-border);color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:4px;text-align:center;width:100%;box-sizing:border-box;"
-                        oninput="elecSetProb('${ch}','${p.id}', parseFloat(this.value)||0)">
-                    ${listOn ? listCell(p.id) : ''}
-                    <input type="number" class="elec-err" data-id="${p.id}" value="${st.err}"
-                        min="0" max="50" placeholder="0"
-                        style="background:#000;border:1px solid #444;color:#888;font-family:inherit;font-size:0.9rem;padding:4px;text-align:center;width:100%;box-sizing:border-box;"
-                        oninput="elecSetErr('${ch}','${p.id}', parseFloat(this.value)||0)">
-                `;
-        container.appendChild(row);
-    });
-
-    // ── 무당파 행 (구분선 없이 무소속 바로 아래) ──
-    const sw = store['__swing__'];
-    const swRow = document.createElement('div');
-    swRow.style.cssText = `display:grid;grid-template-columns:${COLS};gap:6px;margin-bottom:7px;align-items:center;`;
-    swRow.innerHTML = `
-                <div style="display:flex;align-items:center;gap:6px;">
-                    <span style="width:10px;height:10px;background:repeating-linear-gradient(45deg,#555,#555 2px,#333 2px,#333 4px);border-radius:50%;flex-shrink:0;border:1px solid #666;"></span>
-                    <span style="font-size:0.85rem;color:#aaa;">${escapeHtmlText(i18n('sim.district.66'))}</span>
-                </div>
-                <input type="number" class="elec-prob" data-id="__swing__" value="${sw.prob}"
-                    min="0" max="100" placeholder="0"
-                    style="background:#000;border:1px solid #555;color:#aaa;font-family:inherit;font-size:0.9rem;padding:4px;text-align:center;width:100%;box-sizing:border-box;"
-                    oninput="elecSetProb('${ch}','__swing__', parseFloat(this.value)||0)">
-                ${listOn ? '<span></span>' : ''}
-                <input type="number" class="elec-err" data-id="__swing__" value="${sw.err}"
-                    min="0" max="50" placeholder="0"
-                    style="background:#000;border:1px solid #444;color:#555;font-family:inherit;font-size:0.9rem;padding:4px;text-align:center;width:100%;box-sizing:border-box;"
-                    oninput="elecSetErr('${ch}','__swing__', parseFloat(this.value)||0)">
-            `;
-    container.appendChild(swRow);
-
-    // ── 무소속 포함하기 (무당파 칸 바로 아래) — 끄면 무당파 표가 무소속에게는 가지 않는다 ──
-    // (켜져 있으면 무소속 지지율이 0이어도 무당파 표 중 무작위 몫을 받아 무소속이 당선될 수 있음)
-    const indParty = simState.parties.find(p => p.ideologyId === IND_IDEOLOGY_ID && p[inKeyFor(ch)]);
-    if(indParty) {
-        const incRow = document.createElement('label');
-        incRow.className = 'elec-swing-ind';
-        incRow.style.cssText = 'display:flex;align-items:center;gap:6px;margin:-2px 0 9px 16px;font-size:0.78rem;color:#888;cursor:pointer;';
-        incRow.title = i18n('sim.district.94');
-        incRow.innerHTML = `<input type="checkbox" ${sw.includeInd ? 'checked' : ''} onchange="elecSetSwingIncludeInd('${ch}', this.checked)"> ${escapeHtmlText(i18n('sim.district.95'))}`;
-        container.appendChild(incRow);
-    }
-
+    container.dataset.revision = String(Number(container.dataset.revision || 0) + 1);
     elecUpdateAllBars();
 }
 function elecSetSwingIncludeInd(chamber, on) {

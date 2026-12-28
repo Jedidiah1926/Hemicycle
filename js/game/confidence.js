@@ -35,7 +35,7 @@ function renderPmNomineeSection() {
     const photoInput = document.querySelector('#pmNomineePhotoBox input[type=file]');
     if(photoInput) photoInput.disabled = false;
     const partySelect = document.getElementById('pmNomineePartySelect');
-    if(partySelect) { partySelect.innerHTML = partySelectOptionsHtml(effPartyId); partySelect.disabled = !!resolved; }
+    if(partySelect) { renderPartyOptions(partySelect, effPartyId); partySelect.disabled = !!resolved; }
     const dot = document.getElementById('pmNomineePartyDot');
     if(dot) dot.style.background = partyDotColor(effPartyId);
     const picker = document.getElementById('pmNomineeMemberPicker');

@@ -75,17 +75,7 @@ function legisRenderArticleEditor(id, articles) {
     const arts = (articles && articles.length ? articles : [{ title: '', text: '' }]).map(a => ({ title: a.title || '', text: a.text || '' }));
     viewState.artEditorState[id] = arts;
     box.classList.add('art-editor');
-    box.innerHTML = arts.map((a, i) => `
-        <div class="art-row" data-idx="${i}">
-            <div class="art-row-head">
-                <span class="art-no">${legisEsc(i18n('sim.legis.4', { v: i + 1 }))}</span>
-                <input type="text" class="art-title" placeholder="${legisEsc(i18n('sim.legis.6'))}" value="${legisEsc(a.title)}" maxlength="60">
-                <button data-ic type="button" class="order-btn" title="${legisEsc(i18n('sim.legis.7'))}" onclick="legisArticleAction('${id}',${i},'up')" ${i === 0 ? 'disabled style="opacity:0.2"' : ''}>▲</button>
-                <button data-ic type="button" class="order-btn" title="${legisEsc(i18n('sim.legis.8'))}" onclick="legisArticleAction('${id}',${i},'down')" ${i === arts.length - 1 ? 'disabled style="opacity:0.2"' : ''}>▼</button>
-                <button data-ic type="button" class="remove-btn" title="${legisEsc(i18n('sim.legis.9'))}" onclick="legisArticleAction('${id}',${i},'remove')">✕</button>
-            </div>
-            <textarea class="art-text" rows="2" placeholder="${legisEsc(i18n('sim.legis.10'))}">${legisEsc(a.text)}</textarea>
-        </div>`).join('') + `<button type="button" class="art-add" onclick="legisArticleAction('${id}',-1,'add')">${legisEsc(i18n('sim.legis.11'))}</button>`;
+    HemiGameUI.articleEditor(box, { t: i18n, articles: arts, action: (idx, op) => legisArticleAction(id, idx, op) });
 }
 function legisReadArticleRows(id) {
     const box = document.getElementById(id);
@@ -749,7 +739,7 @@ function renderArchiveBodyFilter() {
 function renderArchiveBodyList(container, sc, query, activeTag) {
     const events = legisVoteEvents().filter(e => e.key === viewState.archiveBody);
     const statusEl = document.getElementById('archiveStatusFilter');
-    if (statusEl) statusEl.innerHTML = '';
+    if (statusEl) HemiGameUI.billFilters(statusEl, { options: [], active: null, toggle() {} });
     const evBills = [...new Set(events.map(e => e.bill))];
     renderTagFilter(sc.tags, getAllTags(evBills), activeTag, t => { sc.set('tag', sc.get().tag === t ? null : t); renderArchiveList('law'); });
     const isCm = viewState.archiveBody.startsWith('cm');

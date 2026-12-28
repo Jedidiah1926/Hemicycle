@@ -137,7 +137,7 @@ function renderPresidentSection() {
     const photoInput = document.querySelector('#presidentPhotoBox input[type=file]');
     if(photoInput) photoInput.disabled = false;
     const partySelect = document.getElementById('presidentPartySelect');
-    if(partySelect) { partySelect.innerHTML = partySelectOptionsHtml(effPartyId); partySelect.disabled = !!resolved; }
+    if(partySelect) { renderPartyOptions(partySelect, effPartyId); partySelect.disabled = !!resolved; }
     const dot = document.getElementById('presidentPartyDot');
     if(dot) dot.style.background = partyDotColor(effPartyId);
     const picker = document.getElementById('presidentMemberPicker');
@@ -203,7 +203,7 @@ function renderChairSection() {
     const photoInput = document.querySelector('#chairPhotoBox input[type=file]');
     if(photoInput) photoInput.disabled = false;
     const partySelect = document.getElementById('chairPartySelect');
-    if(partySelect) { partySelect.innerHTML = partySelectOptionsHtml(effPartyId); partySelect.disabled = !!resolved; }
+    if(partySelect) { renderPartyOptions(partySelect, effPartyId); partySelect.disabled = !!resolved; }
     const dot = document.getElementById('chairPartyDot');
     if(dot) dot.style.background = partyDotColor(effPartyId);
     const picker = document.getElementById('chairMemberPicker');
@@ -300,7 +300,7 @@ function renderPmSection() {
     const photoInput = document.querySelector('#pmPhotoBox input[type=file]');
     if(photoInput) photoInput.disabled = !!resolved && !simState.pm.linkedSeat;
     const partySelect = document.getElementById('pmPartySelect');
-    if(partySelect) { partySelect.innerHTML = partySelectOptionsHtml(effPartyId); partySelect.disabled = !!resolved; }
+    if(partySelect) { renderPartyOptions(partySelect, effPartyId); partySelect.disabled = !!resolved; }
     const dot = document.getElementById('pmPartyDot');
     if(dot) dot.style.background = partyDotColor(effPartyId);
     const picker = document.getElementById('pmMemberPicker');
@@ -403,52 +403,11 @@ function removePmPhoto() {
 function renderDeputyPmsList() {
     const container = document.getElementById('deputyPmsList');
     if(!container) return;
-    container.innerHTML = simState.deputyPms.map(d => {
-        if(d.linkedSeat && !resolveLinkedSeat(d.linkedSeat)) d.linkedSeat = null;
-        const resolved = d.linkedSeat ? resolveLinkedSeat(d.linkedSeat) : null;
-        const effName = resolved ? resolved.name : d.name;
-        const effPhoto = resolved ? resolved.photo : d.photo;
-        const effPartyId = resolved ? resolved.partyId : d.partyId;
-        return `
-                <div class="card-item drag-card-deputypm" data-dpm-id="${d.id}" style="border-left-color:#888;margin-bottom:8px;">
-                    <div class="dyn-row" style="display:flex;gap:10px;align-items:stretch;">
-                        <span class="drag-handle" style="align-self:center;">⋮⋮</span>
-                        <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:52px;height:65px;flex-shrink:0;">
-                            ${effPhoto?`<img src="${effPhoto}" alt="">`:'<div class="photo-ph">👤</div>'}
-                            <input type="file" accept="image/*" onchange="uploadDeputyPmPhoto(this,'${d.id}')">
-                        </div>
-                        <div class="dyn-ref" style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;">
-                            <input type="text" value="${effName||''}" placeholder="${escapeHtmlText(i18n('sim.contentDate.11'))}"
-                                style="background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.95rem;padding:5px 8px;width:100%;box-sizing:border-box;"
-                                onchange="updateDeputyPm('${d.id}','name',this.value)">
-                            <input type="text" value="${d.position||''}" placeholder="${escapeHtmlText(i18n('sim.core.19'))}"
-                                style="background:#000;border:1px solid #2a2a2a;color:#aaa;font-family:inherit;font-size:0.85rem;padding:5px 8px;width:100%;box-sizing:border-box;"
-                                onchange="updateDeputyPm('${d.id}','position',this.value)">
-                            <div style="display:flex;align-items:center;gap:6px;">
-                                <span style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${partyDotColor(effPartyId)};"></span>
-                                <select ${resolved?'disabled':''} onchange="updateDeputyPm('${d.id}','partyId',this.value || null)"
-                                    style="flex:1;min-width:0;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;">
-                                    ${partySelectOptionsHtml(effPartyId)}
-                                </select>
-                            </div>
-                            ${resolved ? `
-                            <div style="display:flex;align-items:center;gap:6px;color:#6cf;font-size:0.72rem;">
-                                ${escapeHtmlText(i18n('sim.contentPresident.5'))}
-                                <button onclick="unlinkDeputyPm('${d.id}')" style="background:transparent;border:1px solid #333;color:#888;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;">${escapeHtmlText(i18n('sim.contentPresident.4'))}</button>
-                            </div>` : `
-                            <select ${memberPickerLazyAttr()} onchange="linkDeputyPmToSeat('${d.id}',this.value)"
-                                style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:#888;font-family:inherit;font-size:0.75rem;padding:4px;">
-                                ${memberPickerLazyHtml()}
-                            </select>`}
-                            <div style="display:flex;justify-content:space-between;align-items:center;">
-                                ${effPhoto?`<button onclick="removeDeputyPmPhoto('${d.id}')" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:'<span></span>'}
-                                <button onclick="removeDeputyPm('${d.id}')" style="background:transparent;border:1px solid #333;color:#a55;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;">${escapeHtmlText(i18n('common.delete'))}</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-    }).join('');
+    HemiGameUI.offices(container, {
+        t: i18n, deputy: true, items: simState.deputyPms.map(officeEditorModel),
+        update: updateDeputyPm, upload: uploadDeputyPmPhoto, link: linkDeputyPmToSeat,
+        unlink: unlinkDeputyPm, removePhoto: removeDeputyPmPhoto, remove: removeDeputyPm
+    });
     fitDynPhotos(container);
     container.querySelectorAll('.drag-card-deputypm').forEach(card => {
         startDeputyPmDragReorder(card.querySelector('.drag-handle'), 'deputyPmsList', '.drag-card-deputypm');

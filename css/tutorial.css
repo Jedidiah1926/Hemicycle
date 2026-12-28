@@ -254,3 +254,10 @@ html[data-theme-family="modern"] .tut-tab { border: none; border-radius: var(--m
 html[data-theme-family="modern"] .tut-tab:hover { color: var(--m-text); }
 html[data-theme-family="modern"] .tut-tab.active { background: var(--m-surface); color: var(--m-text); box-shadow: var(--m-shadow-sm); }
 html[data-theme-family="modern"] .tut-tab-sub { display: flex; justify-content: space-between; color: var(--m-text-3); font-size: 12px; }
+
+/* 미완료는 빨간 표식, 새 과정은 별도의 NEW 라벨 */
+.tut-pending { display:inline-block; width:8px; height:8px; flex:none; margin-inline-start:auto; background:#ed414b; }
+.tut-new, html[data-theme-family="modern"] .tut-new { background:transparent; color:var(--tno-gold, #e7ad21); }
+.tut-new::after { content:"NEW"; position:absolute; right:0; top:0; font: bold 9px/1 monospace; }
+html[data-theme-family="modern"] .tut-new { color:var(--m-text); }
+.tut-new-note::before, html[data-theme-family="modern"] .tut-new-note::before { content:"NEW"; width:auto; height:auto; font: bold 10px/1 monospace; background:none; }

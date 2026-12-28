@@ -53,8 +53,7 @@
     /* global cabinetMembers, elecRunning */
     const cabinetList = () => (typeof cabinetMembers !== 'undefined' && Array.isArray(cabinetMembers)) ? cabinetMembers : [];
     const visible = sel => { const el = document.querySelector(sel); return !!el && el.offsetParent !== null && getComputedStyle(el).display !== 'none'; };
-    const probInputs = () => [...document.querySelectorAll('#elecInputList input[type="number"]')]
-        .filter(el => /^elecSetProb\(/.test(el.getAttribute('oninput') || el.getAttribute('onchange') || ''));
+    const probInputs = () => [...document.querySelectorAll('#elecInputList .elec-prob')];
     const electionStarted = () => (typeof elecRunning !== 'undefined' && elecRunning === true)
         || ['dispTabElecResultHouse', 'dispTabElecResultSenate', 'dispTabElecResultThird'].some(id => { const el = document.getElementById(id); return !!el && el.style.display !== 'none'; });
     // 의원내각제 자동 총리: 다수당 대표 (main.js의 pmAutoSource()가 정한 정당)
@@ -133,7 +132,7 @@
     const fraudBlock = () => { const on = document.querySelector('#fraudPartyList input[onchange^="toggleFraudAttempt"]:checked'); return on ? on.closest('div[style*="border:1px solid"]') || on.closest('label') : null; };
 
     // 기본/심화 · 폴더 · 순서는 아래 BASIC · FOLDERS가 정한다 (여기 적힌 순서와 상관없음). since: 과정이 처음 나온 버전 — 새 과정 표시
-    // id: 마친 과정 기록용 고유 이름 (순서가 바뀌거나 과정이 늘어도 ✓ 표시가 어긋나지 않게)
+    // id: 마친 과정 기록용 고유 이름 (순서가 바뀌거나 과정이 늘어도 완료 기록이 어긋나지 않게)
     const LESSONS = [
         // ===================== 기본 튜토리얼 =====================
         {
@@ -2375,7 +2374,7 @@
                 <button type="button" class="tut-lesson-btn${done.has(i) ? ' done' : ''}${i === firstTodo ? ' next' : ''}" data-lesson="${i}">
                     ${newBadge(LESSONS[i], done.has(i))}<span class="tut-lesson-no">#${noOf(i)}</span>
                     <span class="tut-lesson-main"><span class="tut-lesson-title"></span><span class="tut-lesson-sum"></span></span>
-                    <span class="tut-lesson-mark">${done.has(i) ? '✓' : '›'}</span>
+                    ${done.has(i) ? '' : `<span class="tut-pending" role="img" aria-label="${esc(i18n('saveSelect.tut.pending'))}"></span>`}
                 </button>` : `
                 <button type="button" class="tut-lesson-btn tut-lesson-locked" data-lesson="${i}" aria-disabled="true" title="${esc(i18n('tut.ui.32', { locked: LESSONS[i].locked }))}">
                     <span class="tut-lesson-no">🔒</span>

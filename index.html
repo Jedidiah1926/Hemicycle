@@ -41,6 +41,7 @@
     <link rel="stylesheet" href="css/tutorial.css">
     <script src="js/modern-style-index.js"></script>
     <script src="js/presets.js"></script>
+    <script src="js/game-ui.js"></script>
     <script src="js/tutorial.js"></script>
     <script src="js/credits.js"></script>
 
@@ -139,57 +140,19 @@
             try { if (localStorage.getItem('hemiHomeNews') === 'closed') toggleHomeNews(true); } catch (e) {}
         </script>
 
-        <nav class="home-menu" data-i18n-aria-label="home.menu" aria-label="메인 메뉴">
-            <a href="#" class="home-menu-item home-menu-primary" onclick="openSaveSelectModal(); return false;">
-                <span class="home-menu-icon" aria-hidden="true"><svg data-px="play" viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
-                <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.start">시작하기</span><span class="home-menu-desc" data-i18n="home.menu.startDesc">새 게임 · 이어하기 · 시나리오</span></span>
-                <span class="home-menu-chev" aria-hidden="true">›</span>
-            </a>
-            <!-- 큰 버튼은 플레이(시작하기 · 튜토리얼 · 설정 · 종료), 옆의 작은 버튼은 부가 기능(만들기 · 언어 · 로드맵) -->
-            <div class="home-menu-row">
-                <button type="button" class="home-menu-item" id="homeTutorialBtn" onclick="openTutorialModal()">
-                    <span class="home-menu-icon" aria-hidden="true"><svg data-px="cap" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9 12 4.500 21.500 9 12 13.500z"/><path d="M6.500 11v5c1.500 1.500 3.400 2.200 5.500 2.200s4-.7 5.500-2.200v-5M21.500 9v5.500"/></svg></span>
-                    <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.tutorial">튜토리얼</span><span class="home-menu-desc" data-i18n="home.menu.tutorialDesc">처음이라면 여기부터</span></span>
-                    <span class="home-menu-chev" aria-hidden="true">›</span>
-                </button>
-                <a href="maker.html" class="home-lang-btn home-side-btn" id="homeMakerHub" data-i18n-title="home.menu.makerDesc" title="맵 · 시나리오 · 챌린지 제작물 만들기와 관리">
-                    <svg data-px="grid" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
-                    <span class="home-lang-code" data-i18n="home.menu.maker">만들기</span>
-                </a>
-            </div>
-            <div class="home-menu-row">
-                <button type="button" class="home-menu-item" id="homeSettingsBtn" onclick="openSettingsPanel()">
-                    <span class="home-menu-icon" aria-hidden="true"><svg data-px="gear" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
-                    <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.settings">설정</span><span class="home-menu-desc" data-i18n="home.menu.settingsDesc">화면 · 테마</span></span>
-                    <span class="home-menu-chev" aria-hidden="true">›</span>
-                </button>
-                <!-- 언어 바로 바꾸기 (설정 > 언어와 같은 기능) -->
-                <button type="button" class="home-lang-btn" id="homeLangBtn" onclick="toggleHomeLangMenu(event)" data-i18n-title="home.lang" title="언어" aria-haspopup="true" aria-expanded="false">
-                    <svg data-px="globe" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>
-                    <span class="home-lang-code" id="homeLangCode"></span>
-                </button>
-                <div class="home-lang-menu" id="homeLangMenu" style="display:none;" role="menu"></div>
-                <input type="file" id="langPackFileInput" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="importLangPack(this)">
-            </div>
-            <!-- 종료는 앱에만 (웹은 창을 닫을 수 없다) — 웹에서는 로드맵이 이 줄을 다 쓴다 -->
-            <div class="home-menu-row" id="homeLastRow">
-                <button type="button" class="home-menu-item" id="homeQuitBtn" onclick="window.hemicycleDesktop.quitApp()" hidden>
-                    <span class="home-menu-icon" aria-hidden="true"><svg data-px="power" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.500v8"/><path d="M7.200 6.300a7.500 7.500 0 1 0 9.600 0"/></svg></span>
-                    <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.quit">종료</span><span class="home-menu-desc" data-i18n="home.menu.quitDesc">게임 끝내기</span></span>
-                    <span class="home-menu-chev" aria-hidden="true">›</span>
-                </button>
-                <button type="button" class="home-lang-btn home-side-btn" id="homeRoadmapSide" onclick="openRoadmap()" data-i18n-title="home.menu.roadmapDesc" title="앞으로의 계획과 바뀐 점" hidden>
-                    <svg data-px="flag" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4.500h13l-2.500 4 2.500 4H5"/></svg>
-                    <span class="home-lang-code" data-i18n="home.menu.roadmap">로드맵</span>
-                </button>
-                <button type="button" class="home-menu-item" id="homeRoadmapBtn" onclick="openRoadmap()">
-                    <span class="home-menu-icon" aria-hidden="true"><svg data-px="flag" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4.500h13l-2.500 4 2.500 4H5"/></svg></span>
-                    <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.roadmap">로드맵</span><span class="home-menu-desc" data-i18n="home.menu.roadmapDesc">앞으로의 계획과 바뀐 점</span></span>
-                    <span class="home-menu-chev" aria-hidden="true">›</span>
-                </button>
-            </div>
-            <script>if (window.hemicycleDesktop && window.hemicycleDesktop.quitApp) { homeQuitBtn.hidden = homeRoadmapSide.hidden = false; homeRoadmapBtn.hidden = true; }</script>
-        </nav>
+        <nav class="home-menu" data-i18n-aria-label="home.menu" aria-label="메인 메뉴"></nav>
+        <script>
+            HemiGameUI.homeMenu(document.querySelector('.home-menu'), {
+                desktop: !!window.hemicycleDesktop?.quitApp,
+                start: () => openSaveSelectModal(),
+                tutorial: () => openTutorialModal(),
+                settings: () => openSettingsPanel(),
+                quit: () => window.hemicycleDesktop.quitApp(),
+                roadmap: () => openRoadmap(),
+                language: event => toggleHomeLangMenu(event),
+                importPack: input => importLangPack(input)
+            });
+        </script>
 
         <div class="home-meta">
             <button type="button" id="homeUpdates" class="home-credits-btn" onclick="openRoadmap('updates')" data-i18n="home.updates">업데이트 로그</button>
@@ -338,19 +301,7 @@
                 <span id="tutorialModalTitle" data-i18n="home.menu.tutorial">튜토리얼</span>
                 <button data-ic class="save-select-close" onclick="closeTutorialModal()">✕</button>
             </div>
-            <div class="save-select-panel">
-                <div class="tut-hero" id="tutHero"></div>
-                <div class="save-select-columns">
-                    <section class="save-select-col">
-                        <div class="tut-col-head" id="tutBasicHead"></div>
-                        <div class="save-select-list" id="tutBasicList"></div>
-                    </section>
-                    <section class="save-select-col">
-                        <div class="tut-col-head" id="tutDetailHead"></div>
-                        <div class="save-select-list" id="tutDetailList"></div>
-                    </section>
-                </div>
-            </div>
+            <div class="save-select-panel" id="tutorialPanel"></div>
         </div>
     </div>
 
@@ -607,44 +558,12 @@
         // 위: 진행률 · 이어서 하기 / 왼쪽: 기본 과정(다 마치면 추천 과정) / 오른쪽: 심화 폴더
         let tutOpenFolder = null, tutBasicOpen = false;
         function renderTutorialSelectList() {
-            const $ = id => document.getElementById(id), T = window.HemiTutorial, esc = escapeSaveName;
-            const lessons = T && T.catalog ? T.catalog() : [];
-            $('tutHero').hidden = !lessons.length;
-            if(!lessons.length) { $('tutBasicHead').innerHTML = $('tutDetailHead').innerHTML = $('tutDetailList').innerHTML = ''; $('tutBasicList').innerHTML = `<div class="save-select-empty">${i18n('saveSelect.tut.loadFailed')}</div>`; return; }
-            const byId = id => lessons.find(l => l.id === id), count = list => (list.some(l => l.avail) ? `${list.filter(l => l.done && l.avail).length}/${list.filter(l => l.avail).length}` : '🔒');
-            const basic = lessons.filter(l => l.group === 'basic'), detail = lessons.filter(l => l.group === 'detail'), avail = lessons.filter(l => l.avail);
-            const next = byId(T.nextId()), doneN = avail.filter(l => l.done).length;
-            const item = l => `
-                <button class="save-select-item preset-card tut-card${l.done ? ' tut-card-done' : ''}${next && l.id === next.id ? ' tut-card-next' : ''}" data-lesson="${l.id}" ${l.avail ? `onclick="startTutorialLesson('${l.id}')"` : 'disabled'}>
-                    ${l.isNew ? T.newMark : ''}
-                    <span class="preset-card-top">
-                        <span class="tut-card-no">${l.avail ? '#' + l.no : '🔒'}</span>
-                        <span class="save-select-item-name">${esc(l.title)}</span>
-                        ${l.done ? `<span class="tut-card-check" title="${esc(i18n('saveSelect.tut.doneTip'))}">✓</span>` : ''}
-                    </span>
-                    ${l.summary ? `<span class="preset-card-desc">${esc(l.avail ? l.summary : i18n('tut.ui.32', { locked: l.locked }))}</span>` : ''}
-                </button>`;
-            const folder = (id, title, list, open, act) => `<div class="tut-folder${open ? ' open' : ''}">
-                    <button type="button" class="tut-folder-head" data-folder="${id}" aria-expanded="${open}" onclick="${act}">
-                        ${list.some(l => l.isNew) ? T.newMark : ''}${T.folderIcon}
-                        <span class="tut-lesson-main"><span class="tut-lesson-title">${esc(title)}</span></span>
-                        <span class="tut-folder-count">${count(list)}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
-                    </button>${open ? `<div class="tut-folder-body">${list.map(item).join('')}</div>` : ''}</div>`;
-            const colHead = (title, n, note) => `<span class="save-select-col-title">${esc(title)}</span>${n ? `<span class="tut-col-count">${n}</span>` : ''}<span class="settings-label">${esc(note)}</span>`;
-
-            $('tutHero').innerHTML = `
-                <div class="tut-hero-main">
-                    <div class="tut-hero-text"><b>${esc(!next ? i18n('tut.ui.22') : doneN ? i18n('tut.ui.21', { size: doneN, avail: avail.length }) : i18n('saveSelect.tut.first'))}</b>${lessons.some(l => l.isNew) ? `<span class="tut-new-note">${esc(i18n('tut.ui.35'))}</span>` : ''}</div>
-                    <div class="tut-menu-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${avail.length}" aria-valuenow="${doneN}" aria-label="${esc(i18n('tut.ui.21', { size: doneN, avail: avail.length }))}"><span style="width:${Math.round(doneN / Math.max(1, avail.length) * 100)}%"></span></div>
-                </div>
-                ${next ? `<button type="button" class="tut-hero-go" onclick="startTutorialLesson('${next.id}')"><span class="tut-hero-go-label">${esc(i18n(doneN ? 'tut.ui.31' : 'saveSelect.tut.start'))}</span><span class="tut-hero-go-title">#${next.no} ${esc(next.title)}</span><span aria-hidden="true">›</span></button>` : ''}`;
-            // 기본을 다 마쳤으면 왼쪽에는 추천 과정을 두고, 기본은 폴더로 접는다
-            const rec = basic.every(l => l.done || !l.avail) ? T.recommended(4).map(byId) : [];
-            $('tutBasicHead').innerHTML = rec.length ? colHead(i18n('saveSelect.tut.rec'), '', i18n('saveSelect.tut.recNote')) : colHead(i18n('saveSelect.tut.basic'), count(basic), i18n('saveSelect.tut.basicNote'));
-            $('tutBasicList').innerHTML = rec.length ? rec.map(item).join('') + folder('basic', i18n('saveSelect.tut.again'), basic, tutBasicOpen, 'toggleTutorialBasic()') : basic.map(item).join('');
-            // 심화는 폴더로 — 누르면 펼치고, 한 번에 하나만 펼친다
-            $('tutDetailHead').innerHTML = colHead(i18n('saveSelect.tut.detail'), count(detail), i18n('saveSelect.tut.detailNote'));
-            $('tutDetailList').innerHTML = T.folders().map(f => folder(f.id, f.title, lessons.filter(l => l.folder === f.id), tutOpenFolder === f.id, `toggleTutorialFolder('${f.id}')`)).join('');
+            const T = window.HemiTutorial;
+            HemiGameUI.tutorialMenu(document.getElementById('tutorialPanel'), {
+                lessons: T?.catalog() || [], folders: T?.folders() || [], recommended: T?.recommended(4) || [],
+                next: T?.nextId(), basicOpen: tutBasicOpen, open: tutOpenFolder, t: i18n,
+                start: startTutorialLesson, toggle: id => id === 'basic' ? toggleTutorialBasic() : toggleTutorialFolder(id)
+            });
         }
         function focusTutorialFolder(id) {
             HemiTutorial.foldSmooth(() => document.getElementById(id === 'basic' ? 'tutBasicList' : 'tutDetailList'), () => {

@@ -122,11 +122,18 @@ function renderCabinetRoleLabelInputs() {
 
 // 대통령/총리/국무위원의 당적 선택 <select> 옵션 — 무소속 가상 정당은 목록에서 제외하고
 // 빈 값("")을 기본 "무소속"으로 취급한다 (의석에 영향 없는 표시 전용 소속이므로)
-function partySelectOptionsHtml(selectedId) {
-    const real = livingParties([selectedId]).filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
-    return `<option value="">${escapeHtmlText(i18n('sim.core.4'))}</option>` + real.map(p =>
-        `<option value="${p.id}" ${String(p.id) === String(selectedId) ? 'selected' : ''}>${p.name}</option>`
-    ).join('');
+function officeEditorModel(office) {
+    const link = office.linkedSeat && resolveLinkedSeat(office.linkedSeat);
+    if (office.linkedSeat && !link) office.linkedSeat = null;
+    const { name, photo, partyId } = link || office;
+    return { id: office.id, position: office.position, name, photo, partyId, linked: !!link,
+        parties: livingParties([partyId]).filter(p => p.ideologyId !== IND_IDEOLOGY_ID),
+        color: partyDotColor(partyId) };
+}
+function renderPartyOptions(node, selected) {
+    const items = livingParties([selected]).filter(p => p.ideologyId !== IND_IDEOLOGY_ID)
+        .map(p => ({ id: p.id, label: p.name }));
+    HemiGameUI.selectOptions(node, { items, selected, empty: i18n('sim.core.4') });
 }
 function partyDotColor(partyId) {
     if(partyId === null || partyId === undefined || partyId === '') return '#666';

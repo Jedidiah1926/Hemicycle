@@ -75,7 +75,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         const appr = p.locator('#elecSubApproval [data-appr] [data-num]').first();
         assert.ok(await appr.count(), 'appr exists'); { assert.equal(await appr.isDisabled(), true); assert.equal(await p.locator('#elecSubApproval [data-auto]').isDisabled(), true); assert.equal(await p.locator('#elecSubApproval [data-trend]').isDisabled(), false); }
         await p.evaluate(() => elecSwitchSub('prob')); await settle(200);
-        const prob = p.locator('#elecSubProb input[oninput^="elecSetProb"]').first();
+        const prob = p.locator('#elecSubProb input.elec-prob').first();
         assert.ok(await prob.count(), 'prob exists'); { const sv = await p.evaluate(() => JSON.stringify(elecStore)); await prob.fill('77'); await settle(); assert.equal(await p.evaluate(() => JSON.stringify(elecStore)), sv); }
         // 경제 편집 화면 — 입력 칸이 꺼져 있다 (정책 화면은 그대로)
         await p.evaluate(() => { try { switchSubTab('economy', 'scenario'); } catch (e) { /* 경제 탭 없음 */ } }); await settle(200);

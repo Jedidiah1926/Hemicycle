@@ -32,12 +32,12 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             renderCoalitions(); look('연정', document.getElementById('coalitionList').innerHTML);
             ['house', 'senate'].forEach(ch => renderPartyList(ch)); look('의석', document.getElementById('partyListHouse').innerHTML + document.getElementById('partyListSenate').innerHTML);
             renderFraudTab(); look('부정선거', document.getElementById('fraudPartyList').innerHTML);
-            look('원외정당', renderExtraPartiesSection('house')); look('지지율 막대', buildProbBarHtml('house'));
-            look('합당', mergeablePartyList().map(x => x.name)); look('당적', partySelectOptionsHtml(null)); look('정당 목록', document.getElementById('partyInfoList').innerHTML);
+            look('원외정당', renderExtraPartiesSection('house')); elecRenderProbBars(); look('지지율 막대', document.getElementById('elecProbBars').innerHTML);
+            look('합당', mergeablePartyList().map(x => x.name)); const select = document.createElement('select'); renderPartyOptions(select, null); look('당적', select.innerHTML); look('정당 목록', document.getElementById('partyInfoList').innerHTML);
             return Object.keys(has).filter(k => has[k]);
         });
         assert.deepEqual(gone, []);
-        assert.ok(await p.evaluate(id => partySelectOptionsHtml(id).includes('selected'), ids[0]), '이미 고른 값은 남는다');
+        assert.ok(await p.evaluate(id => { const select = document.createElement('select'); renderPartyOptions(select, id); return select.value === String(id); }, ids[0]), '이미 고른 값은 남는다');
         // 권역 득표 · 지지율 계산에서도 빠진다
         assert.equal(await p.evaluate(id => { regionVoteStore.house = { r: { [id]: { prob: 50 } } }; return regionManualVoteWeights('house', 'r').find(x => x.id === id).w; }, ids[0]), 0);
 

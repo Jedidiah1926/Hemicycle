@@ -93,14 +93,16 @@ document.querySelectorAll('.mn-group-head').forEach(h => h.addEventListener('cli
 // ===== 테마 =====
 const THEME_CARDS = [['light', 'themeModeBtnLight', 'settings.theme.light'], ['dark', 'themeModeBtnDark', 'settings.theme.dark'], ['tno', 'themeModeBtnTno', 'settings.theme.neon']];
 // 테마 카드 안의 작은 화면 — 사이드바 · 반원 · 글줄만 그린다 (색은 css/settings.css의 data-look)
-const THEME_MINI = `<span class="theme-mini" aria-hidden="true"><i class="tm-side"><b></b><b></b><b></b></i><i class="tm-main"><svg viewBox="0 0 60 32"><path class="tm-a" d="M4 30a26 26 0 0 1 17-24.4l4 11A14.5 14.5 0 0 0 15.5 30z"/><path class="tm-b" d="M23 4.9a26 26 0 0 1 33 25.1H44.500A14.5 14.5 0 0 0 27 15.800z"/></svg><b></b><b></b></i></span>`;
 function renderThemeModeButtons() {
-    const mod = window.getThemeMod ? getThemeMod() : '', cur = mod ? '' : getThemeMode(); // 모드 테마를 쓰는 중이면 기본 테마 카드는 선택 해제
-    const card = (id, look, on, label, note, attr) => `<button type="button" class="theme-card${on ? ' active' : ''}"${id ? ` id="${id}"` : ''} data-look="${look}" role="radio" aria-checked="${on}" ${attr}>${THEME_MINI}<span class="theme-card-name">${setEsc(label)}</span>${note ? `<span class="theme-card-note">${setEsc(note)}</span>` : ''}</button>`;
-    $id('themeCards').innerHTML = THEME_CARDS.map(([mode, id, key]) => card(id, mode, cur === mode, i18n(key), '', `data-mode="${mode}"`)).join('');
+    const mod = window.getThemeMod ? getThemeMod() : '', cur = mod ? '' : getThemeMode();
+    HemiGameUI.themeCards($id('themeCards'), { items: THEME_CARDS.map(([mode, id, key]) =>
+        ({ id, mode, look: mode, active: cur === mode, label: i18n(key) })) });
     const mods = window.listModThemes ? listModThemes() : [];
     $id('themeModGroup').hidden = !mods.length;
-    $id('themeModList').innerHTML = mods.map(t => card('', t.base, t.id === mod, t.name, i18n(t.source === 'workshop' ? 'common.source.workshop' : 'common.source.mods') + (t.author ? ' · ' + t.author : ''), `data-mod="${setEsc(t.id)}"`)).join('');
+    HemiGameUI.themeCards($id('themeModList'), { items: mods.map(t => ({
+        mod: t.id, look: t.base, active: t.id === mod, label: t.name,
+        note: i18n(t.source === 'workshop' ? 'common.source.workshop' : 'common.source.mods') + (t.author ? ' · ' + t.author : '')
+    })) });
 }
 document.addEventListener('click', e => {
     const c = e.target.closest('.theme-card');
@@ -179,8 +181,10 @@ function renderFonts() {
     const list = [base, ...builtins.filter(f => f !== base), ...HemiFont.list()]; // 기본 폰트가 맨 앞
     if (!list.some(f => f.id === now.id)) list.push(now); // PC 폰트는 고른 것만 목록에
     fontPreviewStyle.textContent = list.map(f => HemiFont.css(f)).join('\n');
-    const row = (id, title, note, css, on, del) => `<div class="font-row${on ? ' active' : ''}"><button type="button" class="font-pick" role="radio" aria-checked="${on}" data-font="${setEsc(id)}"><span class="font-dot"></span><span class="font-name" style="font-family:${setEsc(css)} !important">${setEsc(title)}</span><span class="font-note">${setEsc(note)}</span></button>${del ? `<button data-ic type="button" class="font-del" data-del="${setEsc(id)}" title="${setEsc(i18n('common.delete'))}" aria-label="${setEsc(i18n('common.delete'))}">🗑</button>` : ''}</div>`;
-    $id('fontList').innerHTML = list.map(f => row(f.id, fontTitle(f), f === base ? i18n('settings.font.default') : fontSource(f) + (f.author ? ' · ' + f.author : ''), HemiFont.previewFamily(f), f.id === now.id, f.source === 'local')).join('');
+    HemiGameUI.fontList($id('fontList'), { t: i18n, selected: now.id, items: list.map(f => ({
+        id: f.id, title: fontTitle(f), css: HemiFont.previewFamily(f), del: f.source === 'local',
+        note: f === base ? i18n('settings.font.default') : fontSource(f) + (f.author ? ' · ' + f.author : '')
+    })) });
     $id('fontPreview').style.setProperty('--fp', HemiFont.previewFamily(now) + ', ' + HemiFont.previewFamily(base));
     $id('fontPreview').style.setProperty('--fs', (cur ? cur.adjust : 100) / 100);
     $id('fontPreview').dataset.look = fontFamily === 'neon' ? 'tno' : (getThemeMode() === 'light' ? 'light' : 'dark');
@@ -250,7 +254,8 @@ async function showSystemFonts() {
 function renderSystemFonts() {
     const q = $id('fontSystemSearch').value.trim().toLowerCase();
     const hit = systemFonts.filter(f => f.title.toLowerCase().includes(q)), cur = HemiFont.get(fontFamily);
-    $id('fontSystemList').innerHTML = hit.map(f => `<button type="button" class="font-pick" data-sys="${setEsc(f.id)}"${cur && cur.id === f.id ? ' aria-current="true"' : ''}><span class="font-name" style="font-family:'${setEsc(f.title.replace(/['\\]/g, ''))}' !important">${setEsc(f.title)}</span><span class="font-note" style="font-family:'${setEsc(f.title.replace(/['\\]/g, ''))}' !important">가나다 ABC 123</span></button>`).join('') || `<div class="mn-search-empty">${setEsc(i18n('settings.searchEmpty'))}</div>`;
+    HemiGameUI.fontList($id('fontSystemList'), { t: i18n, selected: cur?.id, system: true,
+        items: hit.map(f => ({ id: f.id, title: f.title, css: "'" + f.title.replace(/['\\]/g, '') + "'", note: '가나다 ABC 123' })) });
 }
 $id('fontSystemList').addEventListener('click', e => { const b = e.target.closest('[data-sys]'); if (b) { chooseFont(systemFonts.find(f => f.id === b.dataset.sys)); renderSystemFonts(); } });
 if (!desktopApi || !desktopApi.importFonts) { $id('fontImportBtn').disabled = true; setKey($id('fontFileMsg'), 'settings.display.desktopOnly'); }

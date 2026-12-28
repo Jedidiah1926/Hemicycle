@@ -23,12 +23,14 @@ function voteStyleNew() { return HemiPlay.get('vote') !== 'classic'; }
 // 표결 화면 글자를 지금 방식에 맞춤
 function applyVoteStyleLabels() {
     const isNew = voteStyleNew();
-    const set = (sel, txt) => { const el = document.querySelector(sel); if(el) el.innerHTML = txt; };
-    set('#voteModePanel .vote-panel-title', `<span class="tno-prompt">&gt; </span>${isNew ? i18n('sim.contentVote.6') : i18n('sim.vote.1')}`);
-    set('#voteModeHint', isNew
-        ? i18n('sim.contentVote.15')
-        : i18n('sim.vote.2'));
-    set('#partyBulkPanel .vote-panel-title', `<span class="tno-prompt">&gt; </span>${isNew ? i18n('sim.contentVote.19') : i18n('sim.vote.3')}`);
+    const heading = (selector, key) => {
+        const node = document.querySelector(selector);
+        if (node) HemiGameUI.voteHeading(node, { text: i18n(key) });
+    };
+    heading('#voteModePanel .vote-panel-title', isNew ? 'sim.contentVote.6' : 'sim.vote.1');
+    heading('#partyBulkPanel .vote-panel-title', isNew ? 'sim.contentVote.19' : 'sim.vote.3');
+    const hint = document.getElementById('voteModeHint');
+    if (hint) hint.textContent = i18n(isNew ? 'sim.contentVote.15' : 'sim.vote.2');
     const bh = document.getElementById('partyBulkHint');
     if(bh) bh.style.display = isNew ? '' : 'none';
     try { setVoteMode(viewState.currentVoteMode); updateConfirmButtons(); updateVoteResults(); } catch(e) { /* 화면 준비 전 */ }
@@ -369,59 +371,18 @@ function renderBulkPartyList() {
         }
     });
 
-    if(partyOrder.length === 0) {
-        container.innerHTML = `<div style="color:#444;font-size:0.85rem;text-align:center;padding:8px;">${escapeHtmlText(i18n('sim.vote.30'))}</div>`;
-        return;
+    const rows = [];
+    for (const seat of partyOrder) {
+        const party = simState.parties.find(p => seatOfParty(seat, p));
+        if (!party) continue;
+        const pid = String(party.id), banned = party.status === 'banned';
+        rows.push({ pid, banned, name: party.name, color: party.color, dominant: getPartyDominantVote(party.id),
+            hasChildren: !!party.factions?.length });
+        for (const f of party.factions || []) rows.push({ pid, banned, fid: String(f.id), name: f.name,
+            color: f.usePartyColor ? party.color : f.color, dominant: getFactionDominantVote(party, f, refCh) });
     }
-
-    container.innerHTML = '';
-    partyOrder.forEach(d => {
-        const party = simState.parties.find(p => seatOfParty(d, p));
-        if(!party) return;
-        const hasFactions = party?.factions?.length > 0;
-        const dominant = getPartyDominantVote(party.id);
-        const isBanned = party?.status === 'banned';
-        const voteButtonsHtml = isBanned
-            ? `<div class="bulk-vote-banned" title="${escapeHtmlText(i18n('sim.vote.31'))}">${escapeHtmlText(i18n('sim.vote.32'))}</div>`
-            : `<button class="bulk-vote-btn yea ${dominant==='yea'?'active-yea':''}" onclick="applyPartyVote(this.closest('[data-pid]').dataset.pid,'yea')">${escapeHtmlText(i18n('sim.vote.33'))}</button>
-                    <button class="bulk-vote-btn nay ${dominant==='nay'?'active-nay':''}" onclick="applyPartyVote(this.closest('[data-pid]').dataset.pid,'nay')">${escapeHtmlText(i18n('sim.vote.34'))}</button>
-                    <button class="bulk-vote-btn abs ${dominant==='abs'?'active-abs':''}" onclick="applyPartyVote(this.closest('[data-pid]').dataset.pid,'abs')">${escapeHtmlText(i18n('sim.vote.35'))}</button>`;
-
-        // 당 행
-        const row = document.createElement('div');
-        row.dataset.pid = party.id;
-        row.className = 'bulk-party-row';
-        row.style.cssText = hasFactions ? 'border-bottom:none;padding-bottom:2px;' : '';
-        row.innerHTML = `
-                    <div class="bulk-party-dot" style="background:${d.color};"></div>
-                    <span class="bulk-party-name">${escapeHtmlText(party.name)}</span>
-                    ${voteButtonsHtml}
-                    <button data-ic class="bulk-vote-btn clr" onclick="applyPartyVote(this.closest('[data-pid]').dataset.pid,'none')">✕</button>
-                `;
-        container.appendChild(row);
-
-        // 파벌 서브행
-        if(hasFactions) {
-            party.factions.forEach(f => {
-                const fDominant = getFactionDominantVote(party, f, refCh);
-                const fVoteButtonsHtml = isBanned
-                    ? `<div class="bulk-vote-banned" title="${escapeHtmlText(i18n('sim.vote.31'))}">${escapeHtmlText(i18n('sim.vote.32'))}</div>`
-                    : `<button class="bulk-vote-btn yea ${fDominant==='yea'?'active-yea':''}" onclick="applyFactionVote(this.closest('[data-pid]').dataset.pid,this.closest('[data-pid]').dataset.fid,'yea')">${escapeHtmlText(i18n('sim.vote.33'))}</button>
-                            <button class="bulk-vote-btn nay ${fDominant==='nay'?'active-nay':''}" onclick="applyFactionVote(this.closest('[data-pid]').dataset.pid,this.closest('[data-pid]').dataset.fid,'nay')">${escapeHtmlText(i18n('sim.vote.34'))}</button>
-                            <button class="bulk-vote-btn abs ${fDominant==='abs'?'active-abs':''}" onclick="applyFactionVote(this.closest('[data-pid]').dataset.pid,this.closest('[data-pid]').dataset.fid,'abs')">${escapeHtmlText(i18n('sim.vote.35'))}</button>`;
-                const fRow = document.createElement('div');
-                fRow.dataset.pid = party.id; fRow.dataset.fid = f.id;
-                fRow.className = 'bulk-party-row';
-                fRow.style.cssText = 'padding-left:18px;background:#080a0e;border-top:none;';
-                fRow.innerHTML = `
-                            <div class="bulk-party-dot" style="background:${f.color};width:7px;height:7px;"></div>
-                            <span class="bulk-party-name" style="color:#888;font-size:0.82rem;" >${escapeHtmlText(f.name)}</span>
-                            ${fVoteButtonsHtml}
-                            <button data-ic class="bulk-vote-btn clr" onclick="applyFactionVote(this.closest('[data-pid]').dataset.pid,this.closest('[data-pid]').dataset.fid,'none')">✕</button>
-                        `;
-                container.appendChild(fRow);
-            });
-        }
+    HemiGameUI.voteGroups(container, { rows, t: i18n,
+        apply: ({ pid, fid }, vote) => fid == null ? applyPartyVote(pid, vote) : applyFactionVote(pid, fid, vote)
     });
 }
 

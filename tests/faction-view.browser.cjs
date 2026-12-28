@@ -34,7 +34,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
 
         // 정당 탭에서 "정당별"을 누르면 한 색 · 파벌 목록 없음, 의석과 소속 의원은 그대로
         await p.evaluate(id => { switchSubTab('setup', 'party'); HemiPartyFile.open(id, 'factions'); }, pid);
-        const btn = m => p.locator(`.faction-view-mode button[onclick*="setPartyFactionView(${pid},'${m}')"]`);
+        const btn = m => p.locator(`[data-party-id="${pid}"] .faction-view-mode button, [data-party-card="${pid}"] .faction-view-mode button`).nth(m === 'party' ? 1 : 0);
         await btn('party').evaluate(e => e.click());
         const c = await look(); await shot('party');
         assert.deepEqual(c.colors, [c.own], '정당별 표시: 좌석은 정당 색 하나');

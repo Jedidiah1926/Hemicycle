@@ -163,7 +163,11 @@ const KEY = 'hemiParliamentSaveSlots';
             const { ctx, p } = await open();
             const html = id => p.evaluate(i => document.getElementById(i).innerHTML, id);
             const draw = { ideologyList: 'renderIdeologyList()', partyListHouse: "renderPartyList('house')", partyListSenate: "renderPartyList('senate')", coalitionList: 'renderCoalitions()', partyInfoList: 'renderPartyInfoList()' };
-            const fresh = async id => { const before = await html(id); await p.evaluate(code => (0, eval)(code), draw[id]); await frame(p); return before === await html(id); };
+            const fresh = async id => { const before = await p.evaluateHandle(i => document.getElementById(i).cloneNode(true), id);
+                await p.evaluate(code => (0, eval)(code), draw[id]); await frame(p);
+                // Tooltip registration can reorder attributes without changing the tree.
+                const equal = await p.evaluate(node => node.isEqualNode(document.getElementById(node.id)), before);
+                await before.dispose(); return equal; };
             await p.evaluate(() => { switchSubTab('nation', 'symbol'); parties[3].name = '바뀐당'; ideologies[0].name = '바뀐이념'; refreshUI(); });
             await frame(p);
             assert.equal((await html('partyInfoList')).includes('바뀐당'), false); // 안 보이는 동안은 그리지 않는다

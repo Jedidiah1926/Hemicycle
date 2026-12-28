@@ -64,18 +64,14 @@ function renderCustomThresholdEditor(prefix, init) {
     const chambers = thrActiveChambers();
     const same = init ? !init.chamberThresholds : true;
     const sameId = thrIds(prefix, 'house').same;
-    wrap.innerHTML = (chambers.length > 1 ? `<label class="thr-same"><input type="checkbox" id="${sameId}" ${same ? 'checked' : ''}> ${escapeHtmlText(i18n('sim.bill.5'))}</label>` : '')
-        + chambers.map(ch => {
-            const ids = thrIds(prefix, ch);
-            const src = init ? (init.chamberThresholds?.[ch] || { numer: init.numer, denom: init.denom }) : null;
-            return `<div class="thr-row" data-ch="${ch}">
-                        <span class="thr-ch">${escapeHtmlText(chamberDisplayName(ch))}</span>
-                        <input type="number" id="${ids.numer}" min="1" placeholder="${escapeHtmlText(i18n('sim.contentCouncil.4'))}" value="${src?.numer ?? ''}">
-                        <span class="thr-slash">/</span>
-                        <input type="number" id="${ids.denom}" min="1" placeholder="${escapeHtmlText(i18n('sim.contentCouncil.5'))}" value="${src?.denom ?? ''}">
-                        <span class="thr-preview" id="${ids.preview}"></span>
-                    </div>`;
-        }).join('');
+    HemiGameUI.thresholdEditor(wrap, {
+        t: i18n, same, sameId,
+        rows: chambers.map(ch => {
+            const source = init?.chamberThresholds?.[ch] || init;
+            return { key: ch, name: chamberDisplayName(ch), ids: thrIds(prefix, ch),
+                numer: source?.numer, denom: source?.denom };
+        })
+    });
     const update = () => updateCustomThresholdPreview(prefix);
     wrap.querySelectorAll('input').forEach(inp => { inp.oninput = update; inp.onchange = update; });
     update();
@@ -286,20 +282,16 @@ function updateVoteDate(val) {
     if(bill) { bill.voteDate = val.trim(); bill.voteDateAuto = !bill.voteDate; renderBillList(); renderArchiveList(); }
 }
 
+function showSelectedBill(prefix, id) {
+    const el = document.getElementById(prefix + 'ActiveBillDisplay');
+    const sel = document.getElementById(prefix + 'SelectBill');
+    if (!el || !sel) return;
+    const bill = id && simState.bills.find(b => b.id === id);
+    HemiGameUI.activeBill(el, { t: i18n, title: bill ? bill.title : undefined, articles: bill ? billArticles(bill) : [] });
+    sel.value = bill ? id : '';
+}
 function renderActiveBillDisplay() {
-    const el = document.getElementById('voteActiveBillDisplay');
-    const sel = document.getElementById('voteSelectBill');
-    if(!simState.activeBillId || !simState.bills.find(b=>b.id===simState.activeBillId)) {
-        el.innerHTML = `<span style="color:#444; font-size:0.9rem;">${escapeHtmlText(i18n('sim.contentVote.2'))}</span>`;
-        sel.value = '';
-        return;
-    }
-    const bill = simState.bills.find(b=>b.id===simState.activeBillId);
-    el.innerHTML = `
-                <div style="color:var(--tno-gold); font-size:1rem; margin-bottom:3px;">${bill.title}</div>
-                ${billBodyHtml(bill, 2)}
-            `;
-    sel.value = simState.activeBillId;
+    showSelectedBill('vote', simState.activeBillId);
 }
 
 // 국무회의 탭 — 국무회의로 상정된 법안 심의 선택 (표결 탭의 selectBillForVote와 대응, cabinetCouncilVote 초기화)
@@ -324,71 +316,38 @@ function updateCouncilVoteDate(val) {
 }
 
 function renderCouncilActiveBillDisplay() {
-    const el = document.getElementById('councilActiveBillDisplay');
-    const sel = document.getElementById('councilSelectBill');
-    if(!el || !sel) return;
-    if(!simState.activeCouncilBillId || !simState.bills.find(b=>b.id===simState.activeCouncilBillId)) {
-        el.innerHTML = `<span style="color:#444; font-size:0.9rem;">${escapeHtmlText(i18n('sim.contentVote.2'))}</span>`;
-        sel.value = '';
-        return;
-    }
-    const bill = simState.bills.find(b=>b.id===simState.activeCouncilBillId);
-    el.innerHTML = `
-                <div style="color:var(--tno-gold); font-size:1rem; margin-bottom:3px;">${bill.title}</div>
-                ${billBodyHtml(bill, 2)}
-            `;
-    sel.value = simState.activeCouncilBillId;
+    showSelectedBill('council', simState.activeCouncilBillId);
 }
 
-// 방금 결론 난 법안은 화면을 떠날 때까지 결과를 보여 준다 — 그동안 고르기 칸이 비어 보이지 않게 그 법안을 목록에 더해 둔다
-function keepDecidedOption(sel, id) {
-    const bill = id && simState.bills.find(b => b.id === id);
-    if(bill && ![...sel.options].some(o => o.value === String(id))) sel.appendChild(new Option(bill.title + getBillStatusSuffix(bill), id));
-    sel.value = bill ? id : '';
+function renderBillOptions(node, target, selected) {
+    const edit = target === 'edit';
+    const items = simState.bills.filter(b => getBillOverallStatus(b) === 'pending'
+        && (edit || billTabledTo(b) === target)).map(b => {
+        const disabled = target === 'parliament' && !!legisPlenaryBlock(b);
+        return { id: b.id, disabled, label: b.title + getBillStatusSuffix(b)
+            + (disabled ? ' ' + i18n('sim.bill.16') : '') };
+    });
+    // 표결 직후 결과를 보는 동안에는 결론 난 법안도 선택 상태로 유지한다.
+    if (!edit && selected && !items.some(item => item.id === selected)) {
+        const bill = simState.bills.find(b => b.id === selected);
+        if (bill) items.push({ id: bill.id, label: bill.title + getBillStatusSuffix(bill) });
+    }
+    HemiGameUI.selectOptions(node, { selected, items, empty: i18n(edit ? 'sim.contentBill.15' : 'sim.contentVote.3') });
 }
 function syncBillSelect() {
     const sel = document.getElementById('voteSelectBill');
-    if(sel) {
-        sel.innerHTML = `<option value="">${escapeHtmlText(i18n('sim.contentVote.3'))}</option>`;
-        simState.bills.filter(b => getBillOverallStatus(b) === 'pending' && billTabledTo(b) === 'parliament').forEach(b => {
-            const opt = document.createElement('option');
-            opt.value = b.id;
-            const block = legisPlenaryBlock(b);
-            opt.textContent = b.title + getBillStatusSuffix(b) + (block ? (" " + i18n('sim.bill.16')) : '');
-            if(block) opt.disabled = true;
-            sel.appendChild(opt);
-        });
-        keepDecidedOption(sel, simState.activeBillId);
+    if (sel) {
+        renderBillOptions(sel, 'parliament', simState.activeBillId);
         renderActiveBillDisplay();
     }
-    // 제출 탭의 "기존 법안 수정" 드롭다운도 함께 동기화 (대기 중인 법안만 수정 가능, 상정 대상 무관)
-    const editSel = document.getElementById('editBillSelect');
-    if(editSel) {
-        const prevEdit = editSel.value;
-        editSel.innerHTML = `<option value="">${escapeHtmlText(i18n('sim.contentBill.15'))}</option>`;
-        simState.bills.filter(b => getBillOverallStatus(b) === 'pending').forEach(b => {
-            const opt = document.createElement('option');
-            opt.value = b.id;
-            opt.textContent = b.title + getBillStatusSuffix(b);
-            editSel.appendChild(opt);
-        });
-        if(simState.bills.find(b=>b.id===prevEdit)) editSel.value = prevEdit;
-    }
+    const edit = document.getElementById('editBillSelect');
+    if (edit) renderBillOptions(edit, 'edit', edit.value);
     syncCouncilBillSelect();
 }
-
-// 국무회의 탭 — 국무회의로 상정된 대기 중인 법안만 드롭다운에 표시
 function syncCouncilBillSelect() {
     const sel = document.getElementById('councilSelectBill');
-    if(!sel) return;
-    sel.innerHTML = `<option value="">${escapeHtmlText(i18n('sim.contentVote.3'))}</option>`;
-    simState.bills.filter(b => getBillOverallStatus(b) === 'pending' && billTabledTo(b) === 'council').forEach(b => {
-        const opt = document.createElement('option');
-        opt.value = b.id;
-        opt.textContent = b.title + getBillStatusSuffix(b);
-        sel.appendChild(opt);
-    });
-    keepDecidedOption(sel, simState.activeCouncilBillId);
+    if (!sel) return;
+    renderBillOptions(sel, 'council', simState.activeCouncilBillId);
     renderCouncilActiveBillDisplay();
 }
 

@@ -233,6 +233,7 @@ window.HemiLangPacks.kr = {
   "saveSelect.tut.basicNote": "처음이라면 #1부터 순서대로",
   "saveSelect.tut.detail": "심화 과정",
   "saveSelect.tut.detailNote": "폴더를 열어 필요한 기능만 골라서",
+  "saveSelect.tut.pending": "미완료",
   "saveSelect.tut.doneTip": "마친 과정",
   "saveSelect.tut.again": "기본 과정 다시 보기",
   "saveSelect.tut.first": "처음이라면 여기부터 시작하세요",

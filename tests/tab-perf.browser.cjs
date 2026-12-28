@@ -84,10 +84,10 @@ async function styles(p) {
         const picker = p.locator('#cabinetMembersList select[data-member-picker]').first();
         assert.equal(await picker.locator('option').count(), 1, '열기 전에는 빈 줄만');
         await picker.focus();
-        const n = await p.locator('#cabinetMembersList select[onchange^="linkCabinetMemberToSeat"]').first().locator('option').count();
+        const n = await p.locator('#cabinetMembersList select[data-office-link]').first().locator('option').count();
         assert.ok(n > 10, `포커스하면 의원 목록이 채워진다 (${n})`);
-        const val = await p.locator('#cabinetMembersList select[onchange^="linkCabinetMemberToSeat"]').first().locator('option').nth(1).getAttribute('value');
-        await p.locator('#cabinetMembersList select[onchange^="linkCabinetMemberToSeat"]').first().selectOption(val);
+        const val = await p.locator('#cabinetMembersList select[data-office-link]').first().locator('option').nth(1).getAttribute('value');
+        await p.locator('#cabinetMembersList select[data-office-link]').first().selectOption(val);
         await p.waitForTimeout(100);
         assert.ok(await p.evaluate(() => !!cabinetMembers[0].linkedSeat), '고른 의원과 연결된다');
         // 대통령 · 총리 칸도 같은 방식

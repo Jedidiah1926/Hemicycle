@@ -178,10 +178,10 @@ function getAllTags(billSet) {
 function renderTagFilter(containerId, tags, activeTag, onToggle) {
     const el = document.getElementById(containerId);
     if(!el) return;
-    if(tags.length === 0) { el.innerHTML = ''; return; }
-    el.innerHTML = tags.map(t =>
-        `<span class="tag-badge ${activeTag===t?'active':''}" onclick="(${onToggle})('${t}')"># ${t}</span>`
-    ).join('');
+    HemiGameUI.billFilters(el, {
+        options: tags.map(key => ({ key, label: '# ' + key })),
+        active: activeTag, toggle: onToggle
+    });
 }
 
 function billMatchesFilter(bill, query, tagFilter) {
@@ -217,10 +217,9 @@ function renderArchiveStatusFilter(done, scope = 'law') {
         { key: 'rejected', label: i18n('sim.bill.53') },
         { key: 'awaiting_veto', label: i18n('sim.bill.54') },
     ].filter(o => done.some(b => billMatchesStatusFilter(b, o.key)));
-    if(options.length === 0) { el.innerHTML = ''; return; }
-    el.innerHTML = options.map(o =>
-        `<span class="tag-badge ${activeStatus===o.key?'active':''}" onclick="toggleArchiveStatusFilter('${o.key}','${scope}')">${o.label}</span>`
-    ).join('');
+    HemiGameUI.billFilters(el, {
+        options, active: activeStatus, toggle: key => toggleArchiveStatusFilter(key, scope)
+    });
 }
 
 function buildTagHtml(bill) {

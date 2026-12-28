@@ -2,52 +2,11 @@
 function renderCabinetMembersList() {
     const container = document.getElementById('cabinetMembersList');
     if(!container) return;
-    container.innerHTML = simState.cabinetMembers.map(m => {
-        if(m.linkedSeat && !resolveLinkedSeat(m.linkedSeat)) m.linkedSeat = null;
-        const resolved = m.linkedSeat ? resolveLinkedSeat(m.linkedSeat) : null;
-        const effName = resolved ? resolved.name : m.name;
-        const effPhoto = resolved ? resolved.photo : m.photo;
-        const effPartyId = resolved ? resolved.partyId : m.partyId;
-        return `
-                <div class="card-item drag-card-cabinetmember" data-cm-id="${m.id}" style="border-left-color:#888;margin-bottom:8px;">
-                    <div class="dyn-row" style="display:flex;gap:10px;align-items:stretch;">
-                        <span class="drag-handle" style="align-self:center;">⋮⋮</span>
-                        <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:52px;height:65px;flex-shrink:0;">
-                            ${effPhoto?`<img src="${effPhoto}" alt="">`:'<div class="photo-ph">👤</div>'}
-                            <input type="file" accept="image/*" onchange="uploadCabinetMemberPhoto(this,'${m.id}')">
-                        </div>
-                        <div class="dyn-ref" style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;">
-                            <input type="text" value="${effName||''}" placeholder="${escapeHtmlText(i18n('sim.contentDate.11'))}"
-                                style="background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.95rem;padding:5px 8px;width:100%;box-sizing:border-box;"
-                                onchange="updateCabinetMember('${m.id}','name',this.value)">
-                            <input type="text" value="${m.position||''}" placeholder="${escapeHtmlText(i18n('sim.core.40'))}"
-                                style="background:#000;border:1px solid #2a2a2a;color:#aaa;font-family:inherit;font-size:0.85rem;padding:5px 8px;width:100%;box-sizing:border-box;"
-                                onchange="updateCabinetMember('${m.id}','position',this.value)">
-                            <div style="display:flex;align-items:center;gap:6px;">
-                                <span style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${partyDotColor(effPartyId)};"></span>
-                                <select ${resolved?'disabled':''} onchange="updateCabinetMember('${m.id}','partyId',this.value || null)"
-                                    style="flex:1;min-width:0;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;">
-                                    ${partySelectOptionsHtml(effPartyId)}
-                                </select>
-                            </div>
-                            ${resolved ? `
-                            <div style="display:flex;align-items:center;gap:6px;color:#6cf;font-size:0.72rem;">
-                                ${escapeHtmlText(i18n('sim.contentPresident.5'))}
-                                <button onclick="unlinkCabinetMember('${m.id}')" style="background:transparent;border:1px solid #333;color:#888;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;">${escapeHtmlText(i18n('sim.contentPresident.4'))}</button>
-                            </div>` : `
-                            <select ${memberPickerLazyAttr()} onchange="linkCabinetMemberToSeat('${m.id}',this.value)"
-                                style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:#888;font-family:inherit;font-size:0.75rem;padding:4px;">
-                                ${memberPickerLazyHtml()}
-                            </select>`}
-                            <div style="display:flex;justify-content:space-between;align-items:center;">
-                                ${effPhoto?`<button onclick="removeCabinetMemberPhoto('${m.id}')" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:'<span></span>'}
-                                <button onclick="removeCabinetMember('${m.id}')" style="background:transparent;border:1px solid #333;color:#a55;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;">${escapeHtmlText(i18n('common.delete'))}</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-    }).join('');
+    HemiGameUI.offices(container, {
+        t: i18n, deputy: false, items: simState.cabinetMembers.map(officeEditorModel),
+        update: updateCabinetMember, upload: uploadCabinetMemberPhoto, link: linkCabinetMemberToSeat,
+        unlink: unlinkCabinetMember, removePhoto: removeCabinetMemberPhoto, remove: removeCabinetMember
+    });
     fitDynPhotos(container);
     container.querySelectorAll('.drag-card-cabinetmember').forEach(card => {
         startCabinetMemberDragReorder(card.querySelector('.drag-handle'), 'cabinetMembersList', '.drag-card-cabinetmember');
@@ -233,36 +192,15 @@ function renderCabinetDisplay() {
     const councilResult = document.getElementById('councilVoteResult');
     if(councilResult) councilResult.style.display = councilMode ? '' : 'none';
     if(councilMode) renderCouncilVoteResult();
-    const cardHtml = ({ voteKey, label, photo, name, partyId, vacant }) => {
-        const councilVacant = councilMode && vacant;
-        const party = simState.parties.find(p => p.id === partyId);
-        const partyName = councilVacant ? i18n('sim.core.41') : (party ? party.name : '무소속');
-        const partyColor = councilVacant ? '#555' : (party ? party.color : '#666');
-        const vote = councilVacant ? null : simState.cabinetCouncilVote[voteKey];
-        const voteColor = getVoteColor(vote);
-        const photoBoxVoteStyle = voteColor ? `box-shadow:0 0 10px ${voteColor}, 0 0 18px ${voteColor};border:2px solid ${voteColor};` : (councilVacant ? 'opacity:0.4;' : '');
-        const voteBtn = (v, txt, c) => `<button onclick="setCabinetCouncilVote('${voteKey}','${v}')" style="flex:1;background:${vote===v?c:'transparent'};color:${vote===v?'#000':c};border:1px solid ${c};font-size:0.65rem;padding:2px 0;cursor:pointer;font-family:inherit;">${txt}</button>`;
-        const voteButtonsHtml = !councilMode ? '' : councilVacant
-            ? `<div style="margin-top:4px;color:#555;font-size:0.68rem;">${escapeHtmlText(i18n('sim.core.42'))}</div>`
-            : `<div style="display:flex;gap:2px;margin-top:4px;justify-content:center;">
-                        ${voteBtn('yea',i18n('sim.contentVote.23'),'#00ff88')}
-                        ${voteBtn('nay',i18n('sim.contentVote.24'),'#ff2244')}
-                        ${voteBtn('abs',i18n('sim.contentVote.25'),'#888888')}
-                    </div>`;
-        return `
-                    <div style="text-align:center;width:130px;">
-                        <div style="color:#e0e0e0;font-size:0.85rem;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${label}">${label}</div>
-                        <div class="leader-photo-box" style="width:70px;height:88px;margin:0 auto;pointer-events:none;${photoBoxVoteStyle}">
-                            ${photo ? `<img src="${photo}" alt="">` : '<div class="photo-ph">👤</div>'}
-                        </div>
-                        <div style="color:#ccc;font-size:0.82rem;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${name||''}">${councilVacant ? i18n('sim.core.41') : (name || i18n('sim.core.43'))}</div>
-                        <div style="display:inline-block;margin-top:4px;padding:1px 8px;border:1px solid ${partyColor};color:${partyColor};font-size:0.7rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;${councilVacant?'':`box-shadow:0 0 6px ${partyColor};text-shadow:0 0 4px ${partyColor};`}">${partyName}</div>
-                        ${voteButtonsHtml}
-                    </div>
-                `;
-    };
-    const rowHtml = row => `<div style="display:flex;flex-wrap:wrap;gap:22px;">${row.map(cardHtml).join('')}</div>`;
-    container.innerHTML = getCabinetDisplayRows().map(rowHtml).join('<div style="height:20px;"></div>');
+    const rows = getCabinetDisplayRows().map(row => row.map(seat => {
+        const vacant = !!(councilMode && seat.vacant);
+        const party = simState.parties.find(p => p.id === seat.partyId);
+        const vote = vacant ? null : simState.cabinetCouncilVote[seat.voteKey];
+        return { ...seat, vacant, vote, voteColor: getVoteColor(vote),
+            partyName: vacant ? i18n('sim.core.41') : party?.name ?? i18n('sim.core.4'),
+            partyColor: vacant ? '#555' : party?.color ?? '#666' };
+    }));
+    HemiGameUI.cabinetGrid(container, { rows, councilMode, t: i18n, cast: setCabinetCouncilVote });
     // <svg>는 div처럼 내용에 맞춰 자동으로 높이가 늘어나지 않으므로, 우클릭 내보내기가
     // 실제 화면과 동일한 벡터를 담도록 렌더 후 실측한 높이를 svg에 직접 반영한다
     requestAnimationFrame(fitCabinetDisplay);
