@@ -179,12 +179,6 @@ function renderArchiveStatusFilter(done, scope = 'law') {
     });
 }
 
-function buildTagHtml(bill) {
-    if(!bill.tags || bill.tags.length === 0) return '';
-    return bill.tags.map(t => `<span class="tag-badge" style="cursor:default;"># ${t}</span>`).join('');
-}
-
-// 법안 제출 탭 — 대기 중인 법안만 + 검색/태그 필터
 function renderBillList() {
     renderLawPipeline();
     const container = document.getElementById('billList');

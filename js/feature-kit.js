@@ -228,10 +228,13 @@
                     // 쓰던 글 — 아직 확정(change)하지 않은 글자와 커서 자리를 다시 그린 뒤에 되돌린다
                     const pen = fk && (f.tagName === 'TEXTAREA' || (f.tagName === 'INPUT' && /^(text|number)$/.test(f.type))) ? { v: f.value, typed: f.value !== f.defaultValue, s: f.selectionStart, e: f.selectionEnd } : null;
                     if (!def.views.includes(M.ui.view)) M.ui.view = def.views[0];
+                    // 문자열 조각 사이의 React 요소는 현재 렌더에서만 보관한다.
+                    const parts = [];
+                    const part = element => '<hemi-part index="' + (parts.push(element) - 1) + '"></hemi-part>';
                     HemiGameUI.featureView(b, {
                         name: key, revision: ++revision, act, edit,
                         intro: M.ui.view === def.views[0] ? L('intro') : '',
-                        heading: def.head ? def.head(M) : '', content: def.view[M.ui.view](M)
+                        heading: def.head ? def.head(M) : '', parts, content: def.view[M.ui.view](M, part)
                     });
                     b.querySelectorAll('details[data-k]').forEach(d => { if (open.has(d.dataset.k)) d.open = true; else if (shut.has(d.dataset.k)) d.open = false; });
                     if (fk) { const n = b.querySelector(fk); if (n) { n.focus({ preventScroll: true }); if (pen) { if (pen.typed) { n.value = pen.v; n.dataset.typed = '1'; } try { n.setSelectionRange(pen.s, pen.e); } catch (e) { /* 숫자 칸은 커서 자리가 없다 */ } } } }

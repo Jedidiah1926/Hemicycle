@@ -216,7 +216,9 @@ function renderAmendmentBanner() {
     if(!banner || !text) return;
     const orig = viewState.amendmentSourceId ? simState.bills.find(b => b.id === viewState.amendmentSourceId) : null;
     if(!orig) { banner.classList.remove('show'); return; }
-    text.innerHTML = `${escapeHtmlText(i18n('sim.bill.12'))}<br>${orig.title} ${escapeHtmlText(i18n('sim.bill.13', { v: orig.version || 1 }))}`;
+    HemiGameUI.amendmentNotice(text, {
+        label: i18n('sim.bill.12'), title: orig.title, version: i18n('sim.bill.13', { v: orig.version || 1 })
+    });
     banner.classList.add('show');
 }
 

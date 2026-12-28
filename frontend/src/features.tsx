@@ -1,5 +1,6 @@
 import { Fragment, useRef, useLayoutEffect } from 'react'
-import parse from 'html-react-parser'
+import type { ReactElement } from 'react'
+import parse, { Element as ParsedElement } from 'html-react-parser'
 import { panel } from './panel'
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -7,6 +8,7 @@ type Feature = {
   name: string
   intro?: string
   heading: string
+  parts: ReactElement[]
   content: string
   revision: number
   act: (action: string, value: string | undefined, button: HTMLElement) => void
@@ -18,6 +20,7 @@ function FeatureView({
   name,
   intro,
   heading,
+  parts,
   content,
   revision,
   act,
@@ -73,7 +76,15 @@ function FeatureView({
       }}
     >
       {intro && <div className="nw-intro">{intro}</div>}
-      <Fragment key={revision}>{parse(heading + content)}</Fragment>
+      <Fragment key={revision}>
+        {parse(heading + content, {
+          replace(node) {
+            if (node instanceof ParsedElement && node.name === 'hemi-part') {
+              return parts[Number(node.attribs.index)] ?? <></>
+            }
+          },
+        })}
+      </Fragment>
     </div>
   )
 }
