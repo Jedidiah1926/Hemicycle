@@ -175,6 +175,8 @@
         draw();
     }
     function start() {
+        // 설정·로드맵 뒤의 반원과 눈은 정지한다. 탭 복귀와 눈 설정 변경에도 적용한다.
+        if (document.querySelector('.settings-frame-overlay[data-open]')) return;
         if (still()) { staticFrame(); if (!overlay) { running = false; return; } }
         if (running) return;
         running = true; last = 0; lag = 0; slow = false;

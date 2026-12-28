@@ -76,7 +76,8 @@
     function updateControls(){
         const list=rows();
         if(!countryOf(country))country=String((list.find(r=>r.self)||list[0])?.id||'');
-        $('wmCountry').innerHTML=list.map(r=>`<option value="${esc(r.id)}">${esc(name(r))}</option>`).join('');$('wmCountry').value=country;
+        HemiGameUI.choices($('wmCountry'), { items: list.map(r => ({ value: r.id, label: name(r) })) });
+        $('wmCountry').value=country;
         $('wmColor').value=colorOf(country);$('wmColor').disabled=!country;$('wmColorReset').disabled=!C[country];
         for(const id of ['wmZoomOut','wmZoomIn','wmFit'])$(id).disabled=!S;
         $('wmExport').disabled=!S;$('wmClear').disabled=!S;$('wmUndo').disabled=!past.length;$('wmRedo').disabled=!future.length;
@@ -85,9 +86,12 @@
         if(S)Object.keys(S.owners).forEach(key=>{const id=ownerOf(key);if(countryOf(id)){counts.set(id,(counts.get(id)||0)+1);assigned++;}});
         const lw=lockWhy('worldMap');
         // 색 네모는 누르면 그 나라의 색을 고르는 칸, 이름은 칠할 나라를 고르는 단추
-        $('wmLegend').innerHTML=list.map(r=>`<div class="wm-nation ${String(r.id)===country?'on':''}"><span class="wm-swatch"><i style="background:${colorOf(r.id)}"></i><input type="color" data-wm-tint="${esc(r.id)}" value="${colorOf(r.id)}" aria-label="${esc(i18n('sim.worldMap.71',{name:name(r)}))}" title="${esc(i18n('sim.worldMap.71',{name:name(r)}))}"${lw?' disabled':''}></span><button type="button" class="wm-country" data-wm-country="${esc(r.id)}" aria-pressed="${String(r.id)===country}"><span>${esc(name(r))}</span><b>${counts.get(String(r.id))||0}</b></button></div>`).join('');
-        $('wmLegend').querySelectorAll('[data-wm-country]').forEach(b=>b.onclick=()=>{country=b.dataset.wmCountry;tool='paint';updateControls();});
-        $('wmLegend').querySelectorAll('[data-wm-tint]').forEach(i=>{i.oninput=()=>tint(i.dataset.wmTint,i.value);i.onchange=save;});
+        HemiGameUI.countries($('wmLegend'), {
+            items: list.map(r => ({ id: String(r.id), name: name(r), color: colorOf(r.id),
+                count: counts.get(String(r.id)) || 0, title: i18n('sim.worldMap.71', {name:name(r)}) })),
+            active: country, locked: !!lw, tint, save,
+            pick(id) { country=id; tool='paint'; updateControls(); }
+        });
         if(S){const n=S.preset.district.svgMap.shapes.length;status(i18n('sim.worldMap.42', { name: S.preset.meta?.name||i18n('sim.worldMap.6'), v: n, assigned, assigned2: n-assigned }));}else status(i18n('sim.worldMap.9'));
         if(selected&&S){const id=ownerOf(selected),r=countryOf(id);$('wmRegion').textContent=`${regionName(selected)} · ${r?name(r):i18n('sim.worldMap.43')}`;}
         else $('wmRegion').textContent=i18n('sim.worldMap.17');
@@ -104,8 +108,12 @@
         if(!zoneById(zone))zone=E.zones[0]?.id||'';
         const {counts,assigned}=zoneCounts(),n=S?S.preset.district.svgMap.shapes.length:0;
         $('weStatus').textContent=S?i18n('sim.worldMap.44', { name: S.preset.meta?.name||i18n('sim.worldMap.6'), zones: E.zones.length, v: n, assigned, assigned2: n-assigned }):i18n('sim.worldMap.45');
-        $('weLegend').innerHTML=E.zones.length?E.zones.map(z=>`<button type="button" class="wm-country ${z.id===zone?'on':''}" data-we-zone="${esc(z.id)}"><i style="background:${zoneColor(z)}"></i><span>${esc(zoneLabel(z))}${z.abbr&&z.name?` <small>${esc(z.abbr)}</small>`:''}</span><b>${counts.get(z.id)||0}</b></button>`).join(''):`<p class="wm-dim">${esc(i18n('sim.worldMap.46'))}</p>`;
-        $('weLegend').querySelectorAll('[data-we-zone]').forEach(b=>b.onclick=()=>{zone=b.dataset.weZone;tool='paint';renderZoneEdit();updateControls();});
+        HemiGameUI.zones($('weLegend'), {
+            items: E.zones.map(z => ({ id: z.id, name: zoneLabel(z), color: zoneColor(z),
+                abbr: z.name ? z.abbr : '', count: counts.get(z.id) || 0 })),
+            active: zone, empty: i18n('sim.worldMap.46'),
+            pick(id) { zone=id; tool='paint'; renderZoneEdit(); updateControls(); }
+        });
         eco.querySelectorAll('[data-we-tool]').forEach(b=>b.setAttribute('aria-pressed',String(tool===b.dataset.weTool)));
         $('weUndo').disabled=!zPast.length;$('weRedo').disabled=!zFuture.length;$('weClear').disabled=!S||!Object.keys(E.regions).length;$('weAdd').disabled=false;
         const zw=lockWhy('economicRegions');$('weLock').hidden=!zw;$('weLock').textContent=zw?'🔒 '+zw:'';

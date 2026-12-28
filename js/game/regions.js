@@ -87,57 +87,29 @@ function renderRegionList() {
     const container = document.getElementById('regionList');
     if(!container) return;
     const list = simState.regions[ch] || [];
-    if(list.length === 0) {
-        container.innerHTML = `<div style="color:#444;font-size:0.8rem;padding:10px;text-align:center;border:1px solid #222;background:#0a0c10;">${escapeHtmlText(i18n('sim.district.124'))}</div>`;
-        return;
-    }
-    container.innerHTML = list.map(r => {
-        const count = Object.values(simState.districtRegionMap[ch]||{}).filter(v => v === r.id).length;
-        const active = r.id === viewState.regionActiveId;
-        return `
-                <div class="card-item${active ? ' region-active' : ''}" style="--region-color:${r.color};border-left-color:${r.color};display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:6px 8px;cursor:pointer;" onclick="regionSetActiveId('${r.id}')" title="${active ? escapeHtmlText(i18n('sim.district.125')) : escapeHtmlText(i18n('sim.district.126'))}">
-                    <input type="color" value="${r.color}" onclick="event.stopPropagation()" onchange="regionUpdateField('${ch}','${r.id}','color',this.value)" style="width:28px;height:28px;padding:0;border:1px solid #333;background:none;cursor:pointer;flex-shrink:0;">
-                    <input type="text" value="${r.name}" onclick="event.stopPropagation()" onchange="regionUpdateField('${ch}','${r.id}','name',this.value)"
-                        style="flex:1;min-width:0;background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:5px 8px;box-sizing:border-box;">
-                    ${active ? `<span class="region-active-badge" style="flex-shrink:0;">${escapeHtmlText(i18n('sim.district.127'))}</span>` : ''}
-                    <span style="color:#666;font-size:0.75rem;flex-shrink:0;">${escapeHtmlText(i18n('sim.district.128', { count }))}</span>
-                    <button onclick="event.stopPropagation();regionRemoveRegion('${ch}','${r.id}')" style="background:transparent;border:1px solid #333;color:#a55;font-family:inherit;font-size:0.75rem;padding:3px 8px;cursor:pointer;flex-shrink:0;">${escapeHtmlText(i18n('common.delete'))}</button>
-                </div>`;
-    }).join('');
+    const counts = new Map();
+    for (const id of Object.values(simState.districtRegionMap[ch] || {})) counts.set(id, (counts.get(id) || 0) + 1);
+    HemiGameUI.regionList(container, {
+        items: list.map(r => ({ id:r.id, color:r.color, name:r.name, count:counts.get(r.id) || 0 })),
+        active: viewState.regionActiveId, t:i18n, select:regionSetActiveId,
+        update: (id, field, value) => regionUpdateField(ch, id, field, value),
+        remove: id => regionRemoveRegion(ch, id)
+    });
 }
 
 function renderRegionManualVotePanel() {
     const ch = viewState.regionPaintChamber;
     const panel = document.getElementById('regionVoteManualPanel');
     if(!panel) return;
-    if(simState.regionVoteMode[ch] !== 'manual') { panel.innerHTML = ''; return; }
-    const list = simState.regions[ch] || [];
-    if(list.length === 0) { panel.innerHTML = `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.union.46'))}</div>`; return; }
-    if(!simState.regionVoteStore[ch]) simState.regionVoteStore[ch] = {};
-    const inKey = inKeyFor(ch);
-    const votingParties = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
-    panel.innerHTML = list.map(r => {
-        if(!simState.regionVoteStore[ch][r.id]) simState.regionVoteStore[ch][r.id] = {};
-        const store = simState.regionVoteStore[ch][r.id];
-        return `
-                <div style="margin-bottom:10px;padding:8px;background:#0a0c10;border:1px solid #222;">
-                    <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-                        <span style="width:9px;height:9px;background:${r.color};border-radius:50%;flex-shrink:0;"></span>
-                        <span style="color:#aaa;font-size:0.85rem;">${r.name}</span>
-                    </div>
-                    ${votingParties.map(p => `
-                        <div style="display:grid;grid-template-columns:1fr 75px;gap:6px;margin-bottom:5px;align-items:center;">
-                            <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-                                <span style="width:8px;height:8px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
-                                <span style="font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${p.name}">${p.name}</span>
-                            </div>
-                            <input type="number" min="0" max="100" value="${store[p.id]?.prob||0}"
-                                style="width:100%;box-sizing:border-box;background:#000;border:1px solid var(--tno-border);color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:4px;text-align:center;"
-                                onchange="regionSetManualVote('${ch}','${r.id}','${p.id}', parseFloat(this.value)||0)">
-                        </div>
-                    `).join('')}
-                </div>`;
-    }).join('');
+    const hidden = simState.regionVoteMode[ch] !== 'manual';
+    const list = hidden ? [] : simState.regions[ch] || [];
+    const parties = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKeyFor(ch)]);
+    HemiGameUI.regionValues(panel, { hidden, t:i18n,
+        rows: list.map(r => ({ id:r.id, color:r.color, name:r.name,
+            parties: parties.map(p => ({ id:p.id, color:p.color, name:p.name,
+                value:simState.regionVoteStore[ch]?.[r.id]?.[p.id]?.prob || 0 })) })),
+        change: (id, party, v) => regionSetManualVote(ch, id, party, parseFloat(v) || 0)
+    });
 }
 
 function regionSetManualVote(ch, regionId, partyId, val) {

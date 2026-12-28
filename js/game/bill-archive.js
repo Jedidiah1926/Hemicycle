@@ -47,71 +47,38 @@ function buildBillBadges(bill) {
     };
     const [oc, ol] = overallCfg[overall];
 
-    // 각 줄(전체 상태 / 의원실별 상태)을 별도 행으로 쌓아 줄바꿈이 항상 깔끔하게 되도록 구성
-    const rows = [];
-
-    let overallRow = `<span class="bill-status-badge ${oc}">${ol}</span>`;
-    if(bill.kind === 'constitution') overallRow += `<span class="bill-version-badge bill-kind-cons">${escapeHtmlText(i18n('sim.contentBill.3'))}</span>`;
-    if(bill.voteDate) overallRow += `<span style="color:#666;font-size:0.75rem;">📅 ${bill.voteDate}</span>`;
-    rows.push(overallRow);
-    // 상임위원회 심사 상태
-    const billCommittee = billTabledTo(bill) === 'parliament' && bill.committeeId ? committeeById(bill.committeeId) : null;
-    if(billCommittee) {
-        const cv = bill.committeeVote;
-        const cls = bill.committeeStatus === 'pass' ? 'house-pass' : bill.committeeStatus === 'fail' ? 'house-fail' : 'pending';
-        const lbl = bill.committeeStatus === 'pass' ? i18n('sim.bill.30') : bill.committeeStatus === 'fail' ? i18n('sim.bill.31') : i18n('sim.bill.32');
-        rows.push(`<span class="bill-status-badge ${cls}">${escapeHtmlText(billCommittee.name)} ${lbl}</span>${cv ? `<span style="color:#555; font-size:0.75rem;">${escapeHtmlText(i18n('sim.bill.33'))}${cv.yea}${escapeHtmlText(i18n('sim.bill.34'))}${cv.nay}${escapeHtmlText(i18n('sim.bill.35'))}${cv.abs})</span>` : ''}`);
-    }
-
-    if(billTabledTo(bill) === 'council' && bill.houseStatus !== 'pending') {
-        // 국무회의로 상정된 법안은 국회/상원 대신 [국무회의 ✔가결/✘부결]로 표시
-        const councilVote = [...(bill.voteHistory||[])].reverse().find(h => h.chamber === 'cabinetCouncil');
-        let row = `<span class="bill-status-badge ${bill.houseStatus==='pass'?'house-pass':'house-fail'}">${escapeHtmlText(i18n('sim.mainContentCabinet.6'))} ${bill.houseStatus==='pass'?escapeHtmlText(i18n('sim.bill.36')):escapeHtmlText(i18n('sim.bill.31'))}</span>`;
-        if(councilVote) row += `<span style="color:#555; font-size:0.75rem;">${escapeHtmlText(i18n('sim.bill.33'))}${councilVote.yea}${escapeHtmlText(i18n('sim.bill.34'))}${councilVote.nay}${escapeHtmlText(i18n('sim.bill.35'))}${councilVote.abs})</span>`;
+    const badge = (kind, label, title) => ({kind, label, title});
+    const rows = [[badge('bill-status-badge ' + oc, ol)]];
+    if (bill.kind === 'constitution') rows[0].push(badge('bill-version-badge bill-kind-cons', i18n('sim.contentBill.3')));
+    if (bill.voteDate) rows[0].push(badge('', '📅 ' + bill.voteDate));
+    function result(chamber, status, vote, committee) {
+        const pass = status === 'pass', pending = committee && !pass && status !== 'fail';
+        const kind = pending ? 'pending' : (committee || chamber === 'cabinetCouncil' ? 'house' : chamber) + (pass ? '-pass' : '-fail');
+        const label = pending ? 32 : pass ? (committee ? 30 : 36) : status === 'skip' ? 37 : 31;
+        const row = [badge('bill-status-badge ' + kind, (committee ? committee.name : voteChamberLabel(chamber)) + ' ' + i18n('sim.bill.' + label))];
+        if (vote && status !== 'skip') row.push(badge('', i18n('sim.bill.33') + vote.yea + i18n('sim.bill.34') + vote.nay + i18n('sim.bill.35') + vote.abs + ')'));
         rows.push(row);
+    }
+    const route = billTabledTo(bill);
+    const committee = route === 'parliament' && bill.committeeId && committeeById(bill.committeeId);
+    if (committee) result('committee', bill.committeeStatus, bill.committeeVote, committee);
+    if (route === 'council' && bill.houseStatus !== 'pending') {
+        result('cabinetCouncil', bill.houseStatus, [...(bill.voteHistory || [])].reverse().find(h => h.chamber === 'cabinetCouncil'));
     } else {
-        if(bill.houseStatus !== 'pending') {
-            const hName = document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5');
-            let row = `<span class="bill-status-badge ${bill.houseStatus==='pass'?'house-pass':'house-fail'}">${hName} ${bill.houseStatus==='pass'?i18n('sim.bill.36'):i18n('sim.bill.31')}</span>`;
-            if(bill.houseVote) row += `<span style="color:#555; font-size:0.75rem;">${escapeHtmlText(i18n('sim.bill.33'))}${bill.houseVote.yea}${escapeHtmlText(i18n('sim.bill.34'))}${bill.houseVote.nay}${escapeHtmlText(i18n('sim.bill.35'))}${bill.houseVote.abs})</span>`;
-            rows.push(row);
-        }
-        if(isBi && bill.senateStatus !== 'pending' && bill.senateStatus !== 'skip') {
-            const sName = document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6');
-            let row = `<span class="bill-status-badge ${bill.senateStatus==='pass'?'senate-pass':'senate-fail'}">${sName} ${bill.senateStatus==='pass'?i18n('sim.bill.36'):i18n('sim.bill.31')}</span>`;
-            if(bill.senateVote) row += `<span style="color:#555; font-size:0.75rem;">${escapeHtmlText(i18n('sim.bill.33'))}${bill.senateVote.yea}${escapeHtmlText(i18n('sim.bill.34'))}${bill.senateVote.nay}${escapeHtmlText(i18n('sim.bill.35'))}${bill.senateVote.abs})</span>`;
-            rows.push(row);
-        }
-        if(isBi && bill.senateStatus === 'skip') {
-            const sName = document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6');
-            rows.push(`<span class="bill-status-badge senate-fail">${sName} ${escapeHtmlText(i18n('sim.bill.37'))}</span>`);
-        }
-        if(isTri && bill.thirdStatus !== 'pending' && bill.thirdStatus !== 'skip') {
-            const tName = document.getElementById('thirdNameInput')?.value || i18n('sim.contentSettings.7');
-            let row = `<span class="bill-status-badge ${bill.thirdStatus==='pass'?'third-pass':'third-fail'}">${tName} ${bill.thirdStatus==='pass'?i18n('sim.bill.36'):i18n('sim.bill.31')}</span>`;
-            if(bill.thirdVote) row += `<span style="color:#555; font-size:0.75rem;">${escapeHtmlText(i18n('sim.bill.33'))}${bill.thirdVote.yea}${escapeHtmlText(i18n('sim.bill.34'))}${bill.thirdVote.nay}${escapeHtmlText(i18n('sim.bill.35'))}${bill.thirdVote.abs})</span>`;
-            rows.push(row);
-        }
-        if(isTri && bill.thirdStatus === 'skip') {
-            const tName = document.getElementById('thirdNameInput')?.value || i18n('sim.contentSettings.7');
-            rows.push(`<span class="bill-status-badge third-fail">${tName} ${escapeHtmlText(i18n('sim.bill.37'))}</span>`);
+        for (const ch of ['house', ...(isBi ? ['senate'] : []), ...(isTri ? ['third'] : [])]) {
+            if (bill[ch+'Status'] !== 'pending') result(ch, bill[ch+'Status'], bill[ch+'Vote']);
         }
     }
-    if((bill.version || 1) > 1 || bill.isAmendment) {
-        let row = '';
-        if((bill.version || 1) > 1) row += `<span class="bill-version-badge">${escapeHtmlText(i18n('sim.bill.38', { v: bill.version }))}</span>`;
-        if(bill.isAmendment) {
-            const orig = simState.bills.find(b => b.id === bill.parentBillId);
-            row += `<span class="bill-version-badge" title="${escapeHtmlText(i18n('sim.bill.40'))}">${escapeHtmlText(i18n('sim.bill.41'))} ${orig ? orig.title : escapeHtmlText(i18n('sim.bill.42'))}</span>`;
-        }
-        rows.push(row);
+    const versions = [];
+    if (bill.version > 1) versions.push(badge('bill-version-badge', i18n('sim.bill.38', {v:bill.version})));
+    if (bill.isAmendment) {
+        const orig = simState.bills.find(b => b.id === bill.parentBillId);
+        versions.push(badge('bill-version-badge', i18n('sim.bill.41') + ' ' + (orig ? orig.title : i18n('sim.bill.42')), i18n('sim.bill.40')));
     }
-
-    return rows.map(r => `<div style="display:flex; align-items:center; gap:6px; width:100%;">${r}</div>`).join('');
+    if (versions.length) rows.push(versions);
+    return rows;
 }
 
-// 법안 세부 표결 기록(타임라인) + 개정안 목록 HTML — 실제 표결 결과 패널과 동일한 막대그래프로 표시
-// 표결 한 번의 결과 (법안 세부 기록 · 입법 › 표결 기록의 원 · 위원회별 보기)
 function voteChamberLabel(ch, h) {
     return ch === 'committee' ? (h?.committeeName || i18n('sim.bill.43'))
         : ch === 'cabinetCouncil' ? i18n('sim.mainContentCabinet.6')
@@ -119,53 +86,43 @@ function voteChamberLabel(ch, h) {
         : ch === 'third' ? (document.getElementById('thirdNameInput')?.value || i18n('sim.contentSettings.7'))
         : (document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5'));
 }
-function voteHistoryRowHtml(h) {
-    if(h.result === 'skip') return `<div class="vote-verdict verdict-pending" style="margin:6px 0;">⊘ ${voteChamberLabel(h.chamber, h)} ${escapeHtmlText(i18n('sim.bill.37'))}</div>`;
-    const total = h.total || 1;
-    const none = Math.max(0, total - h.yea - h.nay - h.abs);
-    const threshold = h.threshold ?? 0.5;
-    const threshPct = Math.min(threshold * 100, 100).toFixed(1);
-    const threshLabel = getThresholdLabel(threshold, h.numer, h.denom);
-    const dateStr = h.date ? ` · ${h.date}` : '';
-    return `
-                <div class="vote-result-wrap" style="margin-top:8px; padding:8px;">
-                    <div class="vote-result-title">[ ${voteChamberLabel(h.chamber, h)} ${h.chamber === 'committee' ? escapeHtmlText(i18n('sim.bill.44')) : escapeHtmlText(i18n('sim.mainContentLaw.4'))} ${escapeHtmlText(i18n('sim.bill.45'))}${dateStr}</div>
-                    <div class="vote-bar-outer">
-                        <div class="vote-bar-yea" style="width:${(h.yea/total*100).toFixed(1)}%"></div>
-                        <div class="vote-bar-nay" style="width:${(h.nay/total*100).toFixed(1)}%"></div>
-                        <div class="vote-bar-abs" style="width:${(h.abs/total*100).toFixed(1)}%"></div>
-                        <div class="vote-bar-none" style="width:${(none/total*100).toFixed(1)}%"></div>
-                        <div style="position:absolute; left:${threshPct}%; top:0; bottom:0; width:2px; background:var(--tno-gold); box-shadow:0 0 5px var(--tno-gold); z-index:2;"></div>
-                        <div style="position:absolute; left:${threshPct}%; top:-18px; transform:translateX(-50%); font-size:0.72rem; color:var(--tno-gold); white-space:nowrap; font-family:'NeoDunggeunmo','VT323',monospace;">${threshLabel} (${h.required}${escapeHtmlText(i18n('sim.bill.46'))}</div>
-                    </div>
-                    <div class="vote-counts">
-                        <span class="vc-yea">${escapeHtmlText(i18n('sim.contentVote.23'))} <b>${h.yea}</b></span>
-                        <span class="vc-nay">${escapeHtmlText(i18n('sim.contentVote.24'))} <b>${h.nay}</b></span>
-                        <span class="vc-abs">${escapeHtmlText(i18n('sim.contentVote.25'))} <b>${h.abs}</b></span>
-                        <span class="vc-none">${escapeHtmlText(i18n('sim.contentVote.26'))} <b>${none}</b></span>
-                    </div>
-                    <div class="vote-verdict ${h.result==='pass'?'verdict-pass':'verdict-fail'}">${h.result==='pass'?escapeHtmlText(i18n('sim.bill.47')):escapeHtmlText(i18n('sim.bill.48'))}</div>
-                </div>`;
+function voteData(h) {
+    return { ...h, label: voteChamberLabel(h.chamber, h),
+        limit: h.result === 'skip' ? '' : getThresholdLabel(h.threshold ?? 0.5, h.numer, h.denom) };
 }
-function buildBillHistoryHtml(bill) {
-    const history = bill.voteHistory || [];
-    const historyRows = history.length === 0
-        ? `<div style="color:#444;">${escapeHtmlText(i18n('sim.bill.49'))}</div>`
-        : history.map(voteHistoryRowHtml).join('');
-
-    const amendments = getAmendmentsOf(bill.id);
-    const amendmentRows = amendments.length === 0 ? '' : `
-                <div style="margin-top:6px; padding-top:6px; border-top:1px dotted #1a1a1a;">
-                    <div style="color:#666; margin-bottom:2px;">${escapeHtmlText(i18n('sim.bill.50'))}${amendments.length}${escapeHtmlText(i18n('sim.bill.51'))}</div>
-                    ${amendments.map(a => `<div class="bill-history-entry">${escapeHtmlText(i18n('sim.bill.52', { v: a.version }))} ${a.title} [${buildBillBadges(a).replace(/<[^>]+>/g,' ').trim() || escapeHtmlText(i18n('sim.bill.29'))}]</div>`).join('')}
-                </div>`;
-
-    return `<div class="bill-history" id="billHistory-${bill.id}">${historyRows}${amendmentRows}</div>`;
+function billCardModel(bill, mode, event) {
+    const id = bill.id, route = billTabledTo(bill), overall = getBillOverallStatus(bill);
+    const active = mode === 'pending' && id === (route === 'council' ? simState.activeCouncilBillId : simState.activeBillId);
+    const history = event ? [] : (bill.voteHistory || []).map(voteData);
+    const amendments = event || (mode === 'pending' && !history.length) ? [] : getAmendmentsOf(id).map(a => {
+        const badges = buildBillBadges(a).flat().map(b => b.label).join(' ');
+        return i18n('sim.bill.52', {v:a.version}) + ' ' + a.title + ' [' + badges + ']';
+    });
+    return {
+        bill: { id, title: bill.title, tags: bill.tags, kind: bill.kind, version: bill.version,
+            articles: event ? [] : billArticles(bill), committeeId: bill.committeeId },
+        badges: buildBillBadges(bill), history, amendments, active, route, overall,
+        threshold: billThresholdLabel(bill), event: event && voteData(event),
+        block: mode === 'pending' ? legisPlenaryBlock(bill) : '',
+        locked: ['pass','fail'].includes(bill.committeeStatus),
+        review: bill.committeeStatus === 'pending' && !!committeeById(bill.committeeId),
+        choose: dest => setBillTabledTo(id, dest), assign: cm => setBillCommittee(id, cm),
+        select() {
+            if (route === 'council') { selectBillForCouncilVote(id); switchSubTab('cabinet','council'); }
+            else { selectBillForVote(id); switchTab('vote'); }
+        },
+        amend() {
+            if (overall === 'awaiting_veto') switchSubTab('cabinet','sign');
+            else if (bill.kind === 'constitution') switchSubTab('law','constitution');
+            else startAmendment(id);
+        },
+        remove: () => removeBill(id), sign: () => signBill(id), veto: () => vetoBill(id)
+    };
 }
-
-function toggleBillHistory(id) {
-    const el = document.getElementById('billHistory-' + id);
-    if(el) el.classList.toggle('open');
+function showBillCards(node, mode, list, empty, extra = {}) {
+    HemiGameUI.billList(node, { t:i18n, mode, empty, ...extra, committees:simState.committees,
+        suspended: isCouncilVotingMode(), review: () => switchSubTab('law','committee'),
+        cards: list.map(x => mode === 'event' ? billCardModel(x.bill, mode, x.h) : billCardModel(x, mode)) });
 }
 
 // ===== 태그 헬퍼 =====
@@ -244,72 +201,7 @@ function renderBillList() {
 
     const filtered = pending.filter(b => billMatchesFilter(b, query, viewState.activeBillTagFilter));
 
-    if(pending.length === 0) {
-        container.innerHTML = `<div style="color:#333; text-align:center; padding:20px; border:1px dashed #222;">${escapeHtmlText(i18n('sim.bill.55'))}</div>`;
-        return;
-    }
-    if(filtered.length === 0) {
-        container.innerHTML = `<div style="color:#444; text-align:center; padding:16px; border:1px dashed #222;">${escapeHtmlText(i18n('sim.bill.56'))}</div>`;
-        return;
-    }
-
-    container.innerHTML = '';
-    filtered.forEach(bill => {
-        const dest = billTabledTo(bill);
-        const isActive = dest === 'council' ? bill.id === simState.activeCouncilBillId : bill.id === simState.activeBillId;
-        const thLabel = billThresholdLabel(bill);
-        const suspended = isCouncilVotingMode();
-        // 선택된 상정 대상은 색이 채워진 강조 스타일로, 선택되지 않은 쪽은 흐린 회색으로 — 한눈에 구분되도록
-        const routeBtn = (d, txt, color) => {
-            const disabled = d === 'parliament' && suspended;
-            const selected = dest === d;
-            const style = selected
-                ? `border-color:${color};color:${color};background:color-mix(in srgb, ${color} 15%, transparent);box-shadow:0 0 6px color-mix(in srgb, ${color} 50%, transparent);text-shadow:0 0 4px ${color};font-weight:bold;`
-                : `border-color:#333;color:#555;background:transparent;`;
-            return `<button type="button" class="bill-route-btn${selected ? ' on' : ''}" style="${style}${disabled?'opacity:0.4;cursor:not-allowed;':''}" ${disabled?`disabled title="${escapeHtmlText(i18n('sim.bill.57'))}"`:''} onclick="setBillTabledTo('${bill.id}','${d}')">${selected?'✔ ':''}${txt}</button>`;
-        };
-        const selectAction = dest === 'council'
-            ? `selectBillForCouncilVote('${bill.id}'); switchSubTab('cabinet','council');`
-            : `selectBillForVote('${bill.id}'); switchTab('vote');`;
-        // 소관 상임위원회 — 본회의(국회)로 올릴 법안만. 심사가 끝나기 전에는 본회의 심의를 고를 수 없다
-        const block = legisPlenaryBlock(bill);
-        const cmLocked = bill.committeeStatus === 'pass' || bill.committeeStatus === 'fail';
-        const committeeRow = dest === 'parliament' && simState.committees.length ? `
-                    <span class="bill-route-label">${escapeHtmlText(i18n('sim.bill.58'))}</span>
-                    <div class="bill-route-val">
-                        <select class="bill-committee-select" ${cmLocked ? 'disabled' : ''} onclick="event.stopPropagation()" onchange="setBillCommittee('${bill.id}', this.value)">
-                            <option value="">${escapeHtmlText(i18n('sim.bill.59'))}</option>
-                            ${simState.committees.map(c => `<option value="${c.id}" ${bill.committeeId === c.id ? 'selected' : ''}>${escapeHtmlText(c.name)}</option>`).join('')}
-                        </select>
-                        ${bill.committeeStatus === 'pending' && committeeById(bill.committeeId) ? `<button class="bill-select-btn" style="margin-left:0;" onclick="event.stopPropagation(); switchSubTab('law','committee');">${escapeHtmlText(i18n('sim.bill.60'))}</button>` : ''}
-                    </div>` : '';
-        const div = document.createElement('div');
-        div.className = 'bill-card' + (isActive ? ' selected' : '');
-        div.innerHTML = `
-                    <div class="bill-card-title">
-                        ${isActive ? `<span style="color:var(--tno-neon); font-size:0.8rem;">${escapeHtmlText(i18n('sim.bill.61'))}</span>` : ''}
-                        ${bill.title}
-                    </div>
-                    ${billBodyHtml(bill, 3)}
-                    <div style="margin-top:4px;">${buildTagHtml(bill)}</div>
-                    <div class="bill-route-grid">
-                        <span class="bill-route-label">${escapeHtmlText(i18n('sim.bill.62'))}</span>
-                        <div class="bill-route-val"><span class="bill-route-seg">${routeBtn('parliament', escapeHtmlText(i18n('sim.contentDate.12')), 'var(--tno-gold)')}${routeBtn('council', escapeHtmlText(i18n('sim.mainContentCabinet.6')), 'var(--tno-alert)')}</span></div>
-                        ${committeeRow}
-                    </div>
-                    <div class="bill-card-footer">
-                        ${buildBillBadges(bill)}
-                        <span style="color:#555; font-size:0.75rem; margin-left:4px;">[${thLabel}]</span>
-                        ${(bill.voteHistory||[]).length > 0 ? `<span class="bill-history-toggle" onclick="event.stopPropagation(); toggleBillHistory('${bill.id}')">${escapeHtmlText(i18n('sim.bill.63'))}</span>` : ''}
-                        <div style="margin-left:auto; display:flex; gap:5px;">
-                            ${!isActive ? (block ? `<button class="bill-select-btn" disabled style="opacity:0.4;cursor:not-allowed;" title="${escapeHtmlText(block)}">${escapeHtmlText(i18n('sim.bill.64'))}</button>` : `<button class="bill-select-btn" onclick="${selectAction}">${escapeHtmlText(i18n('sim.bill.65'))}</button>`) : ''}
-                            <button class="bill-remove-btn" onclick="removeBill('${bill.id}')">${escapeHtmlText(i18n('common.delete'))}</button>
-                        </div>
-                    </div>
-                    ${(bill.voteHistory||[]).length > 0 ? buildBillHistoryHtml(bill) : ''}
-                `;
-        container.appendChild(div);
-    });
+    showBillCards(container, 'pending', filtered, i18n(pending.length ? 'sim.bill.56' : 'sim.bill.55'));
 }
 
 // 기록 탭 — 가결/부결 완료 법안만 + 검색/태그 필터
@@ -339,40 +231,5 @@ function renderArchiveList(scope) {
 
     const filtered = done.filter(b => billMatchesStatusFilter(b, activeStatus) && billMatchesFilter(b, query, activeTag));
 
-    if(done.length === 0) {
-        container.innerHTML = `<div style="color:#333; text-align:center; padding:20px; border:1px dashed #222;">${scope === 'council' ? i18n('sim.bill.66') : i18n('sim.bill.67')}</div>`;
-        return;
-    }
-    if(filtered.length === 0) {
-        container.innerHTML = `<div style="color:#444; text-align:center; padding:16px; border:1px dashed #222;">${escapeHtmlText(i18n('sim.bill.56'))}</div>`;
-        return;
-    }
-
-    container.innerHTML = '';
-    filtered.forEach(bill => {
-        const overall = getBillOverallStatus(bill);
-        const thLabel = billThresholdLabel(bill);
-        const div = document.createElement('div');
-        div.className = 'bill-card';
-        div.style.borderLeftColor = (overall === 'passed') ? 'var(--vote-yea)' : (overall === 'awaiting_veto') ? 'var(--tno-gold)' : 'var(--vote-nay)';
-        div.innerHTML = `
-                    <div class="bill-card-title">${bill.title}</div>
-                    ${billBodyHtml(bill, 3)}
-                    <div style="margin-top:4px;">${buildTagHtml(bill)}</div>
-                    <div class="bill-card-footer">
-                        ${buildBillBadges(bill)}
-                        <span style="color:#555; font-size:0.75rem; margin-left:4px;">[${thLabel}]</span>
-                        <span class="bill-history-toggle" onclick="event.stopPropagation(); toggleBillHistory('${bill.id}')">${escapeHtmlText(i18n('sim.bill.63'))}</span>
-                        <div style="display:flex; gap:5px;">
-                            ${overall === 'awaiting_veto' ? `<button class="bill-amend-btn" onclick="switchSubTab('cabinet','sign')" title="${escapeHtmlText(i18n('sim.bill.68'))}">${escapeHtmlText(i18n('sim.bill.69'))}</button>` : ''}
-                            ${overall === 'passed' ? (bill.kind === 'constitution'
-                        ? `<button class="bill-amend-btn" onclick="switchSubTab('law','constitution')">${escapeHtmlText(i18n('sim.bill.70'))}</button>`
-                        : `<button class="bill-amend-btn" onclick="startAmendment('${bill.id}')">${escapeHtmlText(i18n('sim.bill.71'))}</button>`) : ''}
-                            <button class="bill-remove-btn" onclick="removeBill('${bill.id}')">${escapeHtmlText(i18n('common.delete'))}</button>
-                        </div>
-                    </div>
-                    ${buildBillHistoryHtml(bill)}
-                `;
-        container.appendChild(div);
-    });
+    showBillCards(container, 'archive', filtered, i18n(done.length ? 'sim.bill.56' : scope === 'council' ? 'sim.bill.66' : 'sim.bill.67'));
 }

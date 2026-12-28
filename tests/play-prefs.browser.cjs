@@ -10,7 +10,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
     // 새로 시작 → 게임 설정 → 시작 → 게임 안에서 바꾸기 → 저장 → 다른 세이브
     const perGame = start => async () => {
         const { ctx, p } = await open(); await p.goto(base + '/index.html'); await p.evaluate(() => openSaveSelectModal('new')); await p.locator('#ssPlayBtn').click(); const f = frame(p);
-        await f.locator('#voteStyleClassic').click(); assert.equal(await f.locator('#settingsNav').isVisible(), false); assert.equal(await f.locator('[data-base-only]').first().isVisible(), false); assert.equal(await f.locator('#link_action, #link_flow').count(), 0);
+        await f.locator('#voteStyleClassic').click(); assert.equal(await f.locator('#settingsNav').isVisible(), false); assert.equal(await f.locator('[data-base-only]').first().isVisible(), false); assert.equal(await f.locator('#link_action, #link_flow').count(), 2);
         await f.locator('#link_econ').click(); await f.locator('#seatFillRandom').click(); await f.locator('[data-own="count"] .set-reset').click(); assert.equal(await f.locator('#seatFillSeq').getAttribute('aria-pressed'), 'true'); assert.match(await p.locator('#ssPlayState').textContent(), /2/);
         await p.evaluate(() => closeSettingsPanel());
         if (start === 'blank') { await p.locator('#newSaveNameInput').fill('시험'); await p.locator('.save-select-start-btn').click(); } else await p.locator('#presetSelectList button').first().click();

@@ -9,6 +9,7 @@ import {
 } from './release-notes'
 
 type Props = {
+  banner: { title: string; description: string }
   target: string
   shipping: boolean
   english: boolean
@@ -22,49 +23,6 @@ function view(): View {
   return views.find((v) => location.hash === '#' + v) || 'plan'
 }
 
-function Assembly() {
-  return (
-    <svg
-      className="assembly"
-      aria-hidden="true"
-      viewBox="0 0 430 212"
-      fill="none"
-    >
-      <g stroke="currentColor" opacity=".21">
-        <path d="M2 184h426M215 0v212" strokeDasharray="3 5" />
-        {[61, 177, 191].map((r) => (
-          <circle key={r} cx="215" cy="184" r={r} />
-        ))}
-      </g>
-      {Array.from({ length: 7 }, (_, j) =>
-        Array.from({ length: 7 }, (_, sector) =>
-          Array.from({ length: j + 4 }, (_, i) => {
-            const a = -87 + sector * 25 + (i * 21) / (j + 3)
-            return (
-              <rect
-                key={i}
-                x="211.8"
-                y={110 - j * 15}
-                width="6.4"
-                height="9.5"
-                rx="1.6"
-                transform={'rotate(' + a + ' 215 184)'}
-                fill={
-                  sector === 3 ? '#f3c681' : sector < 3 ? '#58e1cc' : '#8eb1fb'
-                }
-                opacity={0.5 + (0.48 * ((i + j + sector) % 5)) / 4}
-              />
-            )
-          }),
-        ),
-      )}
-      <g fill="currentColor">
-        <rect x="188" y="153" width="54" height="6" rx="2" />
-        <rect x="194" y="163" width="42" height="15" rx="2" opacity=".45" />
-      </g>
-    </svg>
-  )
-}
 function text(line: string) {
   const match = line.match(
     /^(.*?)<a [^>]*href="(https:\/\/jedidiah1926\.github\.io\/hemicycleweb\/old2?\.html)"[^>]*>(.*?)<\/a>(.*)$/,
@@ -245,23 +203,15 @@ export function roadmap(node: HTMLElement, props: Props) {
         {plan ? (
           <section className="launch">
             <div>
-              <span className="eyebrow">HEMICYCLE　 /　 ROADMAP</span>
+              <span className="eyebrow" translate="no">
+                &gt; HEMICYCLE / ROADMAP
+              </span>
               <h1>
-                {l('정식 출시', 'Release')} <em>{target}</em>
+                {props.banner.title} <em>{target}</em>
               </h1>
-              <p>
-                {shipping
-                  ? l(
-                      '정식판의 주요 기능과 앞으로의 계획입니다.',
-                      'Release features and upcoming plans.',
-                    )
-                  : l(
-                      '의회 운영부터 국가 간 협력까지, 출시를 앞두고 준비하는 기능을 확인하세요.',
-                      'Follow the path from managing parliament to playing together on Steam.',
-                    )}
-              </p>
+              <p>{props.banner.description}</p>
             </div>
-            <Assembly />
+            <span className="assembly" aria-hidden="true" />
           </section>
         ) : (
           <header className="intro">

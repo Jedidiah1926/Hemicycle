@@ -216,12 +216,17 @@
     // 그려 둔 커서 — 지금 테마 것만 그리고, 나머지는 설정 창을 열 때(prepare) 그린다. light가 dark보다 앞이어야 dark가 이긴다
     const made = { light: '', dark: '', neon: '' };
     let neonKey = '';
+    // 같은 출처의 설정 창은 부모에서 그린 커서 규칙만 복사한다. 테마 상태는 공유하지 않는다.
+    function cachedRule(mode, key) {
+        try { return window.parent !== window && window.parent.HemiCursor?.rule(mode, key); }
+        catch (e) { return ''; }
+    }
     function draw(mode, color) {
-        if (mode !== 'neon') { if (made[mode]) return false; made[mode] = modernRule(mode); return true; }
+        if (mode !== 'neon') { if (made[mode]) return false; made[mode] = cachedRule(mode) || modernRule(mode); return true; }
         const accent = toRgb(color), key = accent.join(',');
         if (key === neonKey) return false;
         neonKey = key;
-        made.neon = `:where(html${NEON}) { ${Object.keys(SHAPES).map(k => `--hemi-cursor-${k}: ${cursorValue(k, accent)};`).join(' ')} }`;
+        made.neon = cachedRule(mode, key) || `:where(html${NEON}) { ${Object.keys(SHAPES).map(k => `--hemi-cursor-${k}: ${cursorValue(k, accent)};`).join(' ')} }`;
         return true;
     }
     function write() {
@@ -271,5 +276,7 @@
         el.textContent = `@keyframes ${name} { ${frames.join(' ')} }\nhtml[data-theme-family="modern"]${mode === 'dark' ? '[data-theme-mode="dark"]' : ':not([data-theme-mode="dark"])'} ${SPIN_ON[kind]} { animation: ${name} .9s step-end infinite; }`;
         (document.head || document.documentElement).appendChild(el);
     }
-    window.HemiCursor = { prepare, spin };
+    window.HemiCursor = { prepare, spin, rule(mode, key) {
+        return mode === 'neon' && key !== neonKey ? '' : made[mode];
+    } };
 })();

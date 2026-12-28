@@ -100,3 +100,57 @@ export const economyToolbar = panel((m: Toolbar) => {
     </>
   )
 })
+type Advice = {
+  title: string
+  aim: string
+  action: string
+  apply: () => void
+  effects: { good: boolean; label: string; result: string }[]
+}
+export const economicAdvice = panel(
+  ({
+    items,
+    empty,
+    note,
+    noEffect,
+  }: {
+    items: Advice[]
+    empty: string
+    note?: string
+    noEffect?: string
+  }) => (
+    <>
+      {!items.length && <div className="econ-dim">{empty}</div>}
+      {items.map((x, i) => (
+        <div className="econ-do" key={i}>
+          <div className="econ-do-m">
+            <b>{x.title}</b>
+            <small>{x.aim}</small>
+            <div className="econ-fxs">
+              {!x.effects.length && (
+                <span className="econ-dim">{noEffect}</span>
+              )}
+              {x.effects.map((e, j) => (
+                <span
+                  key={j}
+                  className={'econ-fx ' + (e.good ? 'good' : 'bad')}
+                >
+                  {e.label} → <b>{e.result}</b>
+                </span>
+              ))}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="econ-btn econ-sm"
+            data-do={i}
+            onClick={x.apply}
+          >
+            {x.action}
+          </button>
+        </div>
+      ))}
+      {note && <div className="econ-dim econ-small">{note}</div>}
+    </>
+  ),
+)

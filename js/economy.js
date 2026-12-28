@@ -1072,16 +1072,25 @@
         const paint = () => {
             if (!host.isConnected) return;
             let list = []; try { list = adviceList(); } catch (e) { console.error(e); }
-            host.innerHTML = list.length ? list.map((x, i) => `<div class="econ-do"><div class="econ-do-m"><b>${esc(actionTitle(x.ch))}</b><small>${DE('aim.' + x.aim)}</small><div class="econ-fxs">${fxChips(x.effects)}</div></div><button type="button" class="econ-btn econ-sm" data-do="${i}">${x.group === 'rate' || !billsOn() ? DE('apply') : DE('toDraft')}</button></div>`).join('')
-                : `<div class="econ-dim">${AD.on() && !AD.tier(AD.skill(E)) ? calmHtml() : budgetPending() ? DE('todoPending') : DE('todoNone')}</div>`;
-            if (list.length && AD.on() && AD.tier(AD.skill(E)) < 3) host.insertAdjacentHTML('beforeend', `<div class="econ-dim econ-small">${esc(i18n('econ.aide.note.' + AD.tier(AD.skill(E))))}</div>`);
-            host.querySelectorAll('[data-do]').forEach(b => { b.onclick = () => doAction(list[Number(b.dataset.do)]); });
+            const tier = AD.on() ? AD.tier(AD.skill(E)) : null;
+            HemiGameUI.economicAdvice(host, {
+                items: list.map(x => ({
+                    title: actionTitle(x.ch), aim: D('aim.' + x.aim),
+                    action: D(x.group === 'rate' || !billsOn() ? 'apply' : 'toDraft'),
+                    apply: () => doAction(x),
+                    effects: x.effects.slice(0, 4).map(e => ({ good: e.good,
+                        label: D('k.' + e.k) + ' ' + flat1(e.from), result: flat1(e.to) + DESK_UNIT[e.k] }))
+                })),
+                empty: list.length ? '' : tier === 0 ? calmText() : D(budgetPending() ? 'todoPending' : 'todoNone'),
+                noEffect: D('noEffect'),
+                note: list.length && tier != null && tier < 3 ? i18n('econ.aide.note.' + tier) : ''
+            });
         };
-        viewed(() => { if (adviceMemo.key === adviceKey()) paint(); else { host.innerHTML = `<div class="econ-dim">${DE('thinking')}</div>`; setTimeout(() => viewed(paint, true), 30); } }, true);
+        viewed(() => { if (adviceMemo.key === adviceKey()) paint(); else { HemiGameUI.economicAdvice(host, { items: [], empty: D('thinking') }); setTimeout(() => viewed(paint, true), 30); } }, true);
     }
     // 보고하는 장관 한 줄 — 누르면 사람과 능력을 바꾼다
     const aideText = v => `${i18n('econ.aide.t.' + AD.tier(v))} ${v}`, aideName = () => AD.of(E).name || i18n('econ.aide.nobody');
-    const calmHtml = () => esc(i18n('econ.aide.calmBy', { t: i18n('econ.aide.calm.' + Math.floor(AD.chance(`${aideName()}|${E.turn}|calm`) * 4)), name: aideName() }));
+    const calmText = () => i18n('econ.aide.calmBy', { t: i18n('econ.aide.calm.' + Math.floor(AD.chance(`${aideName()}|${E.turn}|calm`) * 4)), name: aideName() });
     function aideHtml() {
         if (!AD.on()) return '';
         const w = AD.of(E), v = AD.skill(E), open = !!E.ui.aide;

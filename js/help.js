@@ -552,48 +552,19 @@
         const host = document.querySelector(`.help-page[data-help="${key}"]`);
         const page = PAGES[key];
         if (!host || !page) return;
-        host.innerHTML = '';
-        const intro = document.createElement('p');
-        intro.className = 'help-intro';
-        intro.textContent = page.intro;
-        host.appendChild(intro);
-        page.tabs.forEach(tab => {
+        const cards = page.tabs.map(tab => {
             const src = tab.btn ? document.getElementById(tab.btn) : null;
-            const hidden = !!tab.btn && isHidden(src);
-            const card = document.createElement('div');
-            card.className = 'help-card' + (hidden && !tab.openWhenHidden ? ' is-hidden' : '');
-            card.innerHTML = `
-                <div class="help-card-head">
-                    <span class="help-card-path"></span>
-                    <span class="help-card-title"></span>
-                    <button type="button" class="help-open">${escapeHtmlText(i18n('sim.help.198'))}</button>
-                </div>
-                <p class="help-desc"></p>`;
-            card.querySelector('.help-card-path').textContent = (tab.path || page.path || groupLabel(key).replace(/^\S+\s+/, '')) + ' ›';
-            const srcLabel = src ? (src.querySelector('.disp-tab-label') || src).textContent.trim() : '';
-            // suffix는 이름이 기호뿐일 때만 (⚠ → "⚠ (부정선거)", 잠금을 풀어 "부정선거"가 되면 붙이지 않음)
-            card.querySelector('.help-card-title').textContent = (tab.title || srcLabel || tab.btn) + (tab.suffix && !/[\p{L}]/u.test(srcLabel || '') ? tab.suffix : '');
-            card.querySelector('.help-desc').textContent = tab.desc + (hidden && !tab.openWhenHidden ? ` (${tab.hiddenNote || i18n('sim.help.199')})` : '');
-            const openBtn = card.querySelector('.help-open');
-            if (!tab.open) openBtn.style.display = 'none';
-            openBtn.disabled = hidden && !tab.openWhenHidden;
-            openBtn.addEventListener('click', () => {
-                if (!tab.open) return;
-                tab.open();
-                window.scrollTo({ top: 0 });
-            });
-            if (tab.inner && tab.inner.length) {
-                const dl = document.createElement('dl');
-                dl.className = 'help-inner';
-                tab.inner.forEach(([name, text]) => {
-                    const dt = document.createElement('dt'); dt.textContent = name;
-                    const dd = document.createElement('dd'); dd.textContent = text; dd.style.whiteSpace = 'pre-line'; // 수식처럼 줄을 나눈 설명
-                    dl.append(dt, dd);
-                });
-                card.appendChild(dl);
-            }
-            host.appendChild(card);
+            const disabled = !!tab.btn && isHidden(src) && !tab.openWhenHidden;
+            const label = src ? (src.querySelector('.disp-tab-label') || src).textContent.trim() : '';
+            return {
+                path: tab.path || page.path || groupLabel(key).replace(/^\S+\s+/, ''),
+                title: (tab.title || label || tab.btn) + (tab.suffix && !/\p{L}/u.test(label) ? tab.suffix : ''),
+                description: tab.desc + (disabled ? ' (' + (tab.hiddenNote || i18n('sim.help.199')) + ')' : ''),
+                disabled, inner: tab.inner,
+                open: tab.open && (() => { tab.open(); window.scrollTo({ top: 0 }); })
+            };
         });
+        HemiGameUI.helpPage(host, { intro: page.intro, cards, label: i18n('sim.help.198') });
     }
 
     function renderActive() {

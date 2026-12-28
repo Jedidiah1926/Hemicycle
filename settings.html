@@ -28,12 +28,13 @@
         (function () {
             if (!/[?&]embed=1\b/.test(location.search) || window.parent === window) return;
             document.documentElement.classList.add('settings-embed');
+            // 같은 출처의 부모가 이미 읽은 언어 팩을 재사용한다. 독립 실행은 lang.js가 처리한다.
+            try { window.HemiLangPacks = { ...window.parent.HemiLangPacks }; } catch (e) {}
             try { if (!window.hemicycleDesktop && window.parent.hemicycleDesktop) window.hemicycleDesktop = window.parent.hemicycleDesktop; } catch (e) { /* 다른 출처 */ }
             document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) { try { window.parent.closeSettingsPanel(); } catch (err) { /* 게임 화면 아님 */ } } });
         })();
     </script>
     <script src="js/segmented.js"></script>
-    <script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
     <script src="js/lang.js"></script>
     <script src="js/uimode.js"></script>
     <script src="js/snow.js"></script>

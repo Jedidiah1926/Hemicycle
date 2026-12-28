@@ -114,11 +114,6 @@
 .tut-folder-body { display: flex; flex-direction: column; gap: 6px; }
 .save-select-col { min-width: 0; } .tut-folder { min-width: 0; }
 .tut-lesson-btn, .tut-card { position: relative; }
-/* 새로 나온 과정 — 오른쪽 위 빨간 네모(라이트 · 다크는 동그라미), 뜻은 목록 위의 설명(.tut-new-note)에 */
-.tut-new { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; background: #e5484d; pointer-events: none; }
-.tut-folder-head > .tut-new { top: 4px; right: 4px; width: 7px; height: 7px; } /* 낮은 폴더 줄에서 화살표에 닿지 않게 */
-.tut-new-note { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: .74rem; font-weight: 400; color: #888; white-space: nowrap; }
-.tut-new-note::before { content: ''; width: 8px; height: 8px; background: #e5484d; }
 /* 메인 화면의 튜토리얼 창 — 위 줄(진행률 · 이어서 하기), 낮은 카드 */
 .tut-hero { display: flex; align-items: center; gap: 20px; flex: 0 0 auto; padding: 12px 22px; border-bottom: 1px solid var(--tno-border); }
 .tut-hero[hidden] { display: none; }
@@ -212,8 +207,7 @@ html[data-theme-family="modern"] .tut-folder-head:hover, html[data-theme-family=
 html[data-theme-family="modern"] .tut-folder-icon { color: var(--m-accent); }
 html[data-theme-family="modern"] .tut-folder-count, html[data-theme-family="modern"] .tut-folder-mark { color: var(--m-text-3); }
 html[data-theme-family="modern"] .tut-folder > .tut-lesson-list, html[data-theme-family="modern"] .tut-folder-body { border-left-color: var(--m-border); }
-html[data-theme-family="modern"] .tut-new, html[data-theme-family="modern"] .tut-new-note::before { border-radius: 50%; background: var(--m-danger, #e5484d); }
-html[data-theme-family="modern"] .tut-new-note, html[data-theme-family="modern"] .tut-col-count { color: var(--m-text-3); font-size: 12px; }
+html[data-theme-family="modern"] .tut-col-count { color: var(--m-text-3); font-size: 12px; }
 html[data-theme-family="modern"] .tut-hero { border-bottom-color: var(--m-border); }
 html[data-theme-family="modern"] .tut-hero-text { color: var(--m-text); font-size: 14px; }
 html[data-theme-family="modern"] .tut-hero-go { border: none; border-radius: var(--m-radius, 10px); background: var(--m-accent); color: var(--m-on-accent); font-size: 14px; }
@@ -255,9 +249,5 @@ html[data-theme-family="modern"] .tut-tab:hover { color: var(--m-text); }
 html[data-theme-family="modern"] .tut-tab.active { background: var(--m-surface); color: var(--m-text); box-shadow: var(--m-shadow-sm); }
 html[data-theme-family="modern"] .tut-tab-sub { display: flex; justify-content: space-between; color: var(--m-text-3); font-size: 12px; }
 
-/* 미완료는 빨간 표식, 새 과정은 별도의 NEW 라벨 */
+/* 미완료 과정 표시 */
 .tut-pending { display:inline-block; width:8px; height:8px; flex:none; margin-inline-start:auto; background:#ed414b; }
-.tut-new, html[data-theme-family="modern"] .tut-new { background:transparent; color:var(--tno-gold, #e7ad21); }
-.tut-new::after { content:"NEW"; position:absolute; right:0; top:0; font: bold 9px/1 monospace; }
-html[data-theme-family="modern"] .tut-new { color:var(--m-text); }
-.tut-new-note::before, html[data-theme-family="modern"] .tut-new-note::before { content:"NEW"; width:auto; height:auto; font: bold 10px/1 monospace; background:none; }

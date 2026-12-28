@@ -91,48 +91,12 @@ a {
 #releaseHub nav a[aria-current] {
   border-color: currentColor;
 }
-.launch {
-  position: relative;
-  isolation: isolate;
-  background:
-    linear-gradient(105deg, #102334, #102334e8 40%, #15344290),
-    linear-gradient(#ffffff0c 1px, transparent 1px),
-    linear-gradient(90deg, #ffffff0c 1px, transparent 1px), #0b1728;
-  background-size:
-    auto,
-    24px 24px,
-    24px 24px,
-    auto;
-  color: #f5fafc;
-  padding: clamp(24px, 3vw, 38px);
-  border-radius: 0;
-  overflow: hidden;
-  border: 1px solid #345365;
-}
-.launch > div {
-  width: 54%;
-  max-width: 470px;
-}
-.assembly {
-  position: absolute;
-  right: 2%;
-  bottom: 0;
-  width: 44%;
-  max-height: 96%;
-  color: #91e7df;
-  z-index: -1;
-}
 .eyebrow,
 .mark,
 time {
   font-size: 14px;
   color: var(--accent);
   letter-spacing: 0.06em;
-}
-.launch .eyebrow,
-.launch em {
-  color: #70e8d3;
-  font-style: normal;
 }
 h1,
 h2,
@@ -145,11 +109,6 @@ h1 {
   line-height: 1.18;
   letter-spacing: -0.045em;
   margin: 9px 0 12px;
-}
-.launch p {
-  color: #bbcedd;
-  line-height: 1.65;
-  font-size: 15px;
 }
 .intro h1 {
   font-size: 34px;
@@ -363,16 +322,6 @@ body:has(dialog[open]) {
     font-size: 13px;
     padding: 14px 0 10px;
   }
-  .launch > div {
-    width: auto;
-  }
-  .assembly {
-    position: relative;
-    display: block;
-    margin: 15px auto -24px;
-    width: 84%;
-    max-height: 140px;
-  }
   #releaseHub .entry {
     display: grid;
     gap: 7px 12px;
@@ -407,9 +356,6 @@ body:has(dialog[open]) {
   #releaseHub nav {
     row-gap: 0;
   }
-}
-#releaseHub .launch h1 {
-  color: #f5fafc !important;
 }
 #releaseHub .filters input[type='search'] {
   border: 0 !important;
@@ -546,7 +492,7 @@ html[data-theme-family='modern'] #releaseHub .path .current {
 @media (max-width: 520px) {
   .sectionHead { display: grid; gap: 4px; }
   .sectionHead small { text-align: left; font-size: 14px; }
-  .settings-embed .assembly { display: none; }
+
   .path .rd-card { scroll-snap-stop: always; }
   #releaseHub .path .rd-card { flex-basis: min(240px, 88%); }
 }
@@ -580,3 +526,84 @@ html[data-theme-family='modern'] #releaseHub .path .current {
 .path .mystery .copy { gap: 14px; }
 .path .mystery .mark { text-shadow: none; }
 .path .mystery svg { color: var(--quiet); }
+
+/* The template is 2560 × 576. Keep the copy live for language packs and custom fonts. */
+.launch {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  background: #05070a;
+  color: white;
+}
+.launch::after {
+  content: '';
+  position: absolute;
+  inset: 0 37% 0 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(transparent 0 1px, #0002 1px 2px);
+  mix-blend-mode: multiply;
+}
+.launch > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 63%;
+  min-height: 22.5cqi;
+  padding: 2cqi 0 2cqi 4.3cqi;
+}
+.launch .assembly {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: -1;
+  width: 100%;
+  aspect-ratio: 2560 / 576;
+  background: url('../icons/roadmap-launch.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+#releaseHub .launch .eyebrow, #releaseHub .launch em {
+  color: #00fafa !important;
+  font-style: normal;
+  text-shadow: 0 0 .45em #00ffff99;
+}
+.launch .eyebrow {
+  font-size: max(12px, 1.55cqi);
+  line-height: 1.1;
+  letter-spacing: .06em;
+}
+#releaseHub .launch h1 {
+  color: white !important;
+  margin: 1.35cqi 0 1.55cqi;
+  font-size: max(26px, 5.1cqi);
+  line-height: 1.1;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-shadow: 0 0 .2em #fff5;
+}
+#releaseHub .launch em {
+  white-space: nowrap;
+  font-weight: bold;
+  text-shadow: .025em 0 #ff0055, 0 0 .27em #00ffff99;
+}
+#releaseHub .launch p {
+  font-size: max(14px, 1.54cqi);
+  line-height: 1.4;
+  color: #a4b4c3 !important;
+  text-wrap: balance;
+}
+@container (max-width: 560px) {
+  .launch > div { width: 100%; padding: 6cqi; }
+  .launch::after { inset: 0 0 37cqi; }
+  .launch .assembly {
+    position: relative;
+    display: block;
+    width: 65%;
+    margin: -2cqi auto 0;
+    transform: none;
+    aspect-ratio: 1000 / 576;
+    background-size: auto 100%;
+    background-position: right center;
+  }
+  #releaseHub .launch h1 { font-size: 8cqi; margin: 3cqi 0; }
+}

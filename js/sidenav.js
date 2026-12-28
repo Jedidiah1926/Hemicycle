@@ -610,7 +610,7 @@
         const input = nav.querySelector('#mnSearchInput');
         const box = nav.querySelector('#mnSearchResults');
         let index = null, results = [], sel = 0;
-        const close = () => { box.hidden = true; box.innerHTML = ''; results = []; };
+        const close = () => { results = []; render(); box.hidden = true; };
         const pick = r => {
             if (!r) return;
             const q = norm(input.value);
@@ -624,19 +624,12 @@
             }, 150);
         };
         const render = () => {
-            if (!results.length) { box.innerHTML = input.value.trim() ? `<div class="mn-search-empty">${escapeHtmlText(i18n('sim.sidenav.16'))}</div>` : ''; box.hidden = !input.value.trim(); return; }
-            box.hidden = false;
-            box.innerHTML = '';
-            results.forEach((r, i) => {
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'mn-search-item' + (i === sel ? ' sel' : '') + (r.locked ? ' locked' : '');
-                b.setAttribute('role', 'option');
-                const p = document.createElement('span'); p.className = 'mn-search-path'; p.textContent = r.path;
-                b.appendChild(p);
-                if (norm(r.text) !== norm(r.path.split(' › ').pop())) { const m = document.createElement('span'); m.className = 'mn-search-match'; m.textContent = r.text; b.appendChild(m); }
-                b.addEventListener('mousedown', e => { e.preventDefault(); pick(r); });
-                box.appendChild(b);
+            box.hidden = !results.length && !input.value.trim();
+            HemiGameUI.searchResults(box, {
+                items: results.map(r => ({ path: r.path, locked: r.locked,
+                    note: norm(r.text) !== norm(r.path.split(' › ').pop()) ? r.text : '' })),
+                selected: sel, empty: input.value.trim() ? i18n('sim.sidenav.16') : '',
+                pick: i => pick(results[i])
             });
         };
         input.addEventListener('focus', () => { index = buildIndex(groups); if (input.value.trim()) { results = searchIndex(index, input.value); sel = 0; render(); } });

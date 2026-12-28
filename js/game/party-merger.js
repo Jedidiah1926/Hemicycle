@@ -21,13 +21,15 @@ function openPartyMergeDialog() {
     viewState.partyMergeFactionSel = {};
     const survivorSel = document.getElementById('mergeSurvivorSelect');
     const largest = list.reduce((a, b) => ((b.seatsHouse || 0) > (a.seatsHouse || 0) ? b : a), list[0]);
-    survivorSel.innerHTML = list.map(p => `<option value="${p.id}">${escapeHtmlText(p.name)}</option>`).join('');
+    HemiGameUI.choices(survivorSel, { items: list.map(p => ({ value: p.id, label: p.name })) });
     survivorSel.value = String(largest.id);
     document.getElementById('mergeNewName').value = '';
     document.getElementById('mergeNewAbbr').value = '';
     document.getElementById('mergeNewColor').value = '#6a5acd';
     const ideoSel = document.getElementById('mergeNewIdeology');
-    ideoSel.innerHTML = ideologyOptionsHtml(null);
+    HemiGameUI.choices(ideoSel, { items: simState.ideologies.filter(i => i.id !== IND_IDEOLOGY_ID).flatMap(i => [
+        { value: i.id, label: i.name }, ...(i.subs || []).map(s => ({ value: s.id, label: '\u00a0\u00a0└ ' + s.name }))
+    ]) });
     ideoSel.value = String(largest.ideologyId);
     viewState.partyMergeIdeologyTouched = false;
     document.getElementById('mergeKeepAsFaction').checked = true;
@@ -61,27 +63,19 @@ function renderPartyMergeDialog() {
     if(!isNew) { viewState.partyMergeChecked.delete(survivorId); delete viewState.partyMergeFactionSel[survivorId]; }
     // 파벌이 있는 정당은 그 아래에 파벌 체크박스를 둔다 — 정당을 체크하면 파벌 전체 선택(=정당 통째로 합당),
     // 파벌 일부만 체크하면 그 파벌들만 원래 정당에서 떨어져 나와 합쳐진다
-    document.getElementById('mergeSourceList').innerHTML = list.map(p => {
-        const facs = p.factions || [];
+    const items = list.flatMap(p => {
         const whole = viewState.partyMergeChecked.has(p.id);
         const sel = viewState.partyMergeFactionSel[p.id];
-        const partial = !whole && sel && sel.size > 0;
-        const facHtml = facs.map(f => `
-                    <label style="display:flex;align-items:center;gap:8px;padding:4px 8px 4px 30px;border:1px solid #1a1a1a;border-top:none;margin:-4px 0 4px;cursor:pointer;">
-                        <input type="checkbox" ${(whole || sel?.has(f.id)) ? 'checked' : ''} onchange="togglePartyMergeFaction(${p.id}, '${f.id}', this.checked)">
-                        <span style="width:8px;height:8px;display:inline-block;flex-shrink:0;background:${f.usePartyColor ? p.color : f.color};"></span>
-                        <span style="flex:1;min-width:0;color:#999;font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtmlText(f.name)}</span>
-                        <span style="color:#555;font-size:0.72rem;white-space:nowrap;">${partySeatSummaryText(f)}</span>
-                    </label>`).join('');
-        return `
-                <label style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #222;margin-bottom:4px;cursor:pointer;">
-                    <input type="checkbox" ${whole ? 'checked' : ''} ${partial ? 'data-partial="1"' : ''} onchange="togglePartyMergeSource(${p.id}, this.checked)">
-                    <span style="width:10px;height:10px;display:inline-block;flex-shrink:0;background:${p.color};"></span>
-                    <span style="flex:1;min-width:0;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtmlText(p.name)}</span>
-                    <span style="color:#666;font-size:0.75rem;white-space:nowrap;">${partySeatSummaryText(p)}</span>
-                </label>${facHtml}`;
-    }).join('');
-    document.querySelectorAll('#mergeSourceList input[data-partial]').forEach(el => { el.indeterminate = true; });
+        return [{ key: String(p.id), name: p.name, color: p.color, seats: partySeatSummaryText(p),
+            checked: whole, partial: !whole && !!sel?.size, faction: false,
+            change: on => togglePartyMergeSource(p.id, on) },
+        ...(p.factions || []).map(f => ({
+            key: p.id + ':' + f.id, name: f.name, color: f.usePartyColor ? p.color : f.color,
+            seats: partySeatSummaryText(f), checked: whole || !!sel?.has(f.id), faction: true,
+            change: on => togglePartyMergeFaction(p.id, f.id, on)
+        }))];
+    });
+    HemiGameUI.mergeMembers(document.getElementById('mergeSourceList'), { items });
     renderPartyMergePreview();
 }
 
@@ -144,12 +138,10 @@ function renderPartyMergePreview() {
     }
     const seatObjs = [...(plan.survivor ? [plan.survivor] : []), ...units.map(u => u.seats)];
     const totals = chamberList().map(ch => i18n('sim.merge.12', { ch: chamberDisplayName(ch), ch2: seatObjs.reduce((a, p) => a + (p[seatKeyFor(ch)] || 0), 0) })).join(' · ');
-    const names = [...(plan.survivor ? [plan.survivor] : []), ...(plan.sources || [])].map(p => escapeHtmlText(p.name))
-        .concat(picks.map(x => `${escapeHtmlText(x.party.name)} › ${x.factions.map(f => escapeHtmlText(f.name)).join(', ')}`))
+    const names = [...(plan.survivor ? [plan.survivor] : []), ...(plan.sources || [])].map(p => p.name)
+        .concat(picks.map(x => `${x.party.name} › ${x.factions.map(f => f.name).join(', ')}`))
         .join(' + ');
-    el.innerHTML = plan.error
-        ? `<span style="color:#888;">${escapeHtmlText(plan.error)}</span>`
-        : `<div style="color:#aaa;">${names}</div><div style="color:var(--tno-neon);margin-top:4px;">→ ${escapeHtmlText(plan.targetName)} : ${totals}</div>`;
+    HemiGameUI.mergePreview(el, { error: plan.error, names, target: plan.targetName, totals });
     document.getElementById('mergeConfirmBtn').disabled = !!plan.error;
 }
 
@@ -236,7 +228,8 @@ function fillSeatSumLine(el, ch) {
     const total = chamberTotalSeats(ch), sum = chamberSeatSum(ch);
     const state = sum === total ? 'ok' : sum < total ? 'under' : 'over';
     el.className = `seat-sum-line ${state}`;
-    el.innerHTML = `<span>${escapeHtmlText(i18n('sim.merge.16'))} <b>${sum}</b> / ${total}${escapeHtmlText(i18n('sim.party.11'))}</span><span>${state === 'ok' ? '✓' : state === 'under' ? escapeHtmlText(i18n('sim.merge.17', { sum: total - sum })) : escapeHtmlText(i18n('sim.merge.18', { total: sum - total }))}</span>`;
+    HemiGameUI.seatTotal(el, { label: i18n('sim.merge.16'), sum, total, unit: i18n('sim.party.11'),
+        message: state === 'ok' ? '✓' : state === 'under' ? i18n('sim.merge.17', { sum: total - sum }) : i18n('sim.merge.18', { total: sum - total }) });
 }
 function updateSeatSumLines() {
     document.querySelectorAll('[data-seat-sum]').forEach(el => fillSeatSumLine(el, el.dataset.seatSum));

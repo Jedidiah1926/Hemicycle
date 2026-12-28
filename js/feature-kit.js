@@ -201,7 +201,20 @@
         const isVote = def.main === 'election', btnId = isVote ? 'elecSubTab' + cap(def.sub) : 'subTab' + cap(def.sub), boxId = isVote ? 'elecSub' + cap(def.sub) : 'content' + cap(def.sub);
         const box = () => document.getElementById(boxId);
         M.log = (kind, title, text, extra) => { const e = { id: newId('l'), key: nowKey(), kind, title, text: text || '', ...(extra || {}) }; M.D.log = arr(M.D.log); M.D.log.push(e); gameSession.timeline.touch({source: M.key, entry: e}); if (M.D.log.length > 1200) M.D.log.splice(0, M.D.log.length - 1200); return e; };
-        let drawing = false;
+        let drawing = false, revision = 0;
+        function act(action, value, button) {
+            const fn = def.on[action];
+            if (fn && fn(value, button) !== false) M.done();
+        }
+        function edit(t) {
+            if (drawing) return; if (t.dataset) delete t.dataset.typed; if (!t.dataset || t.dataset.set == null) return;
+            let v = t.type === 'checkbox' ? t.checked : t.value;
+            if (t.dataset.kind === 'date') { v = keyOf(v); if (v == null && t.value.trim()) { showCustomAlert(C('badDate')); M.render(); return; } }
+            if (t.type === 'number' || t.type === 'range') { if (t.value === '' || !Number.isFinite(+t.value)) { M.render(); return; } v = clamp(+t.value, +t.min, +t.max); }
+            leaving = t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|number)$/.test(t.type));
+            try { M.set(t.dataset.set, v, t); } finally { leaving = false; }
+        }
+
         M.render = function () {
             const b = box(); if (drawing || !b) return;
             if (leaving || pressing) { late.add(M); if (!pressing) setTimeout(flush, 0); return; }
@@ -215,8 +228,11 @@
                     // 쓰던 글 — 아직 확정(change)하지 않은 글자와 커서 자리를 다시 그린 뒤에 되돌린다
                     const pen = fk && (f.tagName === 'TEXTAREA' || (f.tagName === 'INPUT' && /^(text|number)$/.test(f.type))) ? { v: f.value, typed: f.value !== f.defaultValue, s: f.selectionStart, e: f.selectionEnd } : null;
                     if (!def.views.includes(M.ui.view)) M.ui.view = def.views[0];
-                    b.innerHTML = `<div class="nw-wrap pp-wrap pvk" data-pv="${key}">${M.ui.view === def.views[0] ? `<div class="nw-intro">${E('intro')}</div>` : ''}${def.head ? def.head(M) : ''}
-                        ${def.view[M.ui.view](M)}</div>`;
+                    HemiGameUI.featureView(b, {
+                        name: key, revision: ++revision, act, edit,
+                        intro: M.ui.view === def.views[0] ? L('intro') : '',
+                        heading: def.head ? def.head(M) : '', content: def.view[M.ui.view](M)
+                    });
                     b.querySelectorAll('details[data-k]').forEach(d => { if (open.has(d.dataset.k)) d.open = true; else if (shut.has(d.dataset.k)) d.open = false; });
                     if (fk) { const n = b.querySelector(fk); if (n) { n.focus({ preventScroll: true }); if (pen) { if (pen.typed) { n.value = pen.v; n.dataset.typed = '1'; } try { n.setSelectionRange(pen.s, pen.e); } catch (e) { /* 숫자 칸은 커서 자리가 없다 */ } } } }
                     if (def.drawn) def.drawn(b, M);
@@ -247,22 +263,6 @@
             bar.insertBefore(b, after && after.parentElement === bar ? after.nextSibling : null);
             const c = el(`<div id="${boxId}" class="sub-tab-content"></div>`); main.appendChild(c);
             if (!bar.querySelector('.active')) { b.classList.add('active'); c.classList.add('active'); }
-            c.addEventListener('click', e => {
-                const a = e.target.closest('[data-a]'); if (!a || a.disabled) return;
-                const f = def.on[a.dataset.a]; if (f && f(a.dataset.v, a) !== false) M.done();
-            });
-            c.addEventListener('input', e => { if (e.target.type === 'range') { const o = e.target.parentElement.querySelector('output'); if (o) o.textContent = e.target.value + (o.dataset.unit || ''); } });
-            c.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.enter) { e.preventDefault(); e.stopPropagation(); e.target.closest('.nw-row,.pp-card,.pvk-sec').querySelector(`[data-a="${e.target.dataset.enter}"]`)?.click(); } });
-            // 되돌려 놓은 글은 브라우저가 바뀐 것으로 치지 않는다 — 칸을 벗어날 때 직접 알린다
-            c.addEventListener('focusout', e => { const t = e.target; if (!drawing && t.dataset && t.dataset.typed) t.dispatchEvent(new Event('change', { bubbles: true })); });
-            c.addEventListener('change', e => {
-                if (drawing) return; const t = e.target; if (t.dataset) delete t.dataset.typed; if (!t.dataset || t.dataset.set == null) return;
-                let v = t.type === 'checkbox' ? t.checked : t.value;
-                if (t.dataset.kind === 'date') { v = keyOf(v); if (v == null && t.value.trim()) { showCustomAlert(C('badDate')); M.render(); return; } }
-                if (t.type === 'number' || t.type === 'range') { if (t.value === '' || !Number.isFinite(+t.value)) { M.render(); return; } v = clamp(+t.value, +t.min, +t.max); }
-                leaving = t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|number)$/.test(t.type));
-                try { M.set(t.dataset.set, v, t); } finally { leaving = false; }
-            });
         })();
         // 오른쪽 시각 화면
         const D = def.disp ? 'pv' + cap(key) : null;

@@ -114,7 +114,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
       localStorage.setItem('hemiThemeMode', 'light')
     })
     await p.reload()
-    await p.getByRole('heading', { name: 'Release 1.0' }).waitFor()
+    await p.getByRole('heading', { name: 'Full Release 1.0', exact: true }).waitFor()
     if (process.env.SHOT) await p.screenshot({ path: '/tmp/hub-mobile.png' })
     await p.addInitScript(() => {
       window.hemicycleDesktop = { packagedVersion: '1.0.0' }
@@ -123,7 +123,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     assert.equal(await p.locator('#homeVersion').innerText(), 'v1.0')
     await p.setViewportSize({ width: 1150, height: 800 })
     await p.goto(base + '/roadmap.html')
-    await p.getByRole('heading', { name: 'Release 1.0' }).waitFor()
+    await p.getByRole('heading', { name: 'Full Release 1.0', exact: true }).waitFor()
     assert.equal(
       await p.locator('.entry.current .stage').innerText(),
       'Released',

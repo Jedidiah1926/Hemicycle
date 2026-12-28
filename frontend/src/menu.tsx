@@ -10,7 +10,6 @@ type Lesson = {
   avail: boolean
   locked: string
   done: boolean
-  isNew: boolean
 }
 type Catalog = {
   lessons: Lesson[]
@@ -49,9 +48,6 @@ function Tutorial({
       ? active.filter((l) => l.done).length + '/' + active.length
       : '🔒'
   }
-  const mark = (
-    <span className="tut-new" role="img" aria-label={t('tut.ui.35')} />
-  )
   const lesson = (l: Lesson) => (
     <button
       type="button"
@@ -65,7 +61,6 @@ function Tutorial({
         (l.id === next ? ' tut-card-next' : '')
       }
     >
-      {l.isNew && mark}
       <span className="preset-card-top">
         <span className="tut-card-no">{l.avail ? '#' + l.no : '🔒'}</span>
         <span className="save-select-item-name">{l.title}</span>
@@ -99,7 +94,6 @@ function Tutorial({
           aria-expanded={expanded}
           onClick={() => toggle(id)}
         >
-          {list.some((l) => l.isNew) && mark}
           <svg
             data-px="folder"
             className="tut-folder-icon"
@@ -156,9 +150,6 @@ function Tutorial({
                   ? progress
                   : t('saveSelect.tut.first')}
             </b>
-            {lessons.some((l) => l.isNew) && (
-              <span className="tut-new-note">{t('tut.ui.35')}</span>
-            )}
           </div>
           <div
             className="tut-menu-bar"

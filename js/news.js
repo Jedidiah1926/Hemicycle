@@ -667,10 +667,12 @@
     function renderDisp() {
         const bar = document.getElementById('nwDispBar'), box = document.getElementById('nwDisp');
         if (!bar || !box) return;
-        bar.innerHTML = `<div class="nw-seg"><button type="button" data-view="paper" class="${ui.view === 'paper' ? 'on' : ''}">${esc(i18n('sim.news.92'))}</button><button type="button" data-view="trend" class="${ui.view === 'trend' ? 'on' : ''}">${esc(i18n('sim.news.93'))}</button>${media() ? `<button type="button" data-view="polls" class="${ui.view === 'polls' ? 'on' : ''}">${esc(i18n('sim.media.polls'))}</button>` : ''}</div>
-            <span class="nw-grow"></span><button type="button" class="nw-btn" data-png>📷 <span>${esc(i18n('sim.news.95'))}</span></button>`;
-        bar.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { ui.view = b.dataset.view; renderDisp(); }; });
-        bar.querySelector('[data-png]').onclick = () => (ui.view === 'trend' ? exportTrend() : ui.view === 'polls' ? media().exportPoll() : exportPaper());
+        const items = [['paper', i18n('sim.news.92')], ['trend', i18n('sim.news.93')]];
+        if (media()) items.push(['polls', i18n('sim.media.polls')]);
+        HemiGameUI.newsToolbar(bar, { view: ui.view, items, label: i18n('sim.news.95'),
+            choose(view) { ui.view = view; renderDisp(); },
+            download: () => ui.view === 'trend' ? exportTrend() : ui.view === 'polls' ? media().exportPoll() : exportPaper()
+        });
         if (ui.view === 'trend') { box.innerHTML = trendHtml(); bindTrend(box); }
         else if (ui.view === 'polls' && media()) media().renderDisp(box);
         else box.innerHTML = paperHtml();

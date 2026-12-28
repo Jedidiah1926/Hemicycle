@@ -71,35 +71,18 @@ function renderRegionSeatPanel() {
     if(!panel) return;
     const ch = viewState.regionPaintChamber;
     const list = simState.regions[ch] || [];
-    if(list.length === 0) { panel.innerHTML = `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.union.46'))}</div>`; return; }
-    panel.innerHTML = list.map(r => {
+    const rows = list.map(r => {
         const seats = Math.max(0, parseInt(r.seats) || 0);
         const res = r.seatResults || {};
         const used = Object.values(res).reduce((a, b) => a + (b || 0), 0);
-        const shown = simState.parties.filter(p => res[p.id] || (seats > 0 && p.status !== 'dissolved'));
-        return `
-                <div class="region-seat-block" style="margin-bottom:10px;padding:8px;background:#0a0c10;border:1px solid #222;">
-                    <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-                        <span style="width:9px;height:9px;background:${r.color};border-radius:50%;flex-shrink:0;"></span>
-                        <span style="color:#aaa;font-size:0.85rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtmlText(r.name)}</span>
-                        <span style="color:#666;font-size:0.75rem;">${escapeHtmlText(i18n('sim.party.9'))}</span>
-                        <input type="number" min="0" value="${seats}" onchange="regionSetSeats('${ch}','${r.id}',this.value)"
-                            style="width:60px;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:4px;text-align:center;">
-                    </div>
-                    ${seats > 0 || used > 0 ? `
-                        <div class="region-seat-used" style="font-size:0.72rem;margin-bottom:5px;color:${used > seats ? '#ff5566' : used === seats ? 'var(--vote-yea, #00ff88)' : '#888'};">${escapeHtmlText(i18n('sim.union.47'))} ${used} / ${seats}${escapeHtmlText(i18n('sim.party.11'))}${used > seats ? escapeHtmlText((" " + i18n('sim.union.48'))) : ''}</div>
-                        ${shown.map(p => `
-                            <div style="display:grid;grid-template-columns:1fr 60px;gap:6px;margin-bottom:4px;align-items:center;">
-                                <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-                                    <span style="width:8px;height:8px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
-                                    <span style="font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtmlText(p.name)}">${escapeHtmlText(p.name)}</span>
-                                </div>
-                                <input type="number" min="0" value="${res[p.id] || 0}" onchange="regionSetSeatResult('${ch}','${r.id}','${p.id}',this.value)"
-                                    style="width:100%;box-sizing:border-box;background:#000;border:1px solid var(--tno-border);color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:4px;text-align:center;">
-                            </div>`).join('')}
-                    ` : ''}
-                </div>`;
-    }).join('');
+        const parties = simState.parties.filter(p => res[p.id] || (seats > 0 && p.status !== 'dissolved'))
+            .map(p => ({ id:p.id, color:p.color, name:p.name, value:res[p.id] || 0 }));
+        return { id:r.id, name:r.name, color:r.color, seats, used, parties };
+    });
+    HemiGameUI.regionValues(panel, { t:i18n, rows,
+        setSeats: (id,v) => regionSetSeats(ch,id,v),
+        change: (id,party,v) => regionSetSeatResult(ch,id,party,v)
+    });
 }
 
 function districtOrderSync(ch) {

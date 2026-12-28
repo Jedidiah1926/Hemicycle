@@ -2244,7 +2244,7 @@
         const prog = q('.tut-progress');
         if (mode === 'step') {
             prog.style.display = '';
-            prog.innerHTML = lesson.steps.map((_, i) => `<span class="${i < stepIdx ? 'past' : i === stepIdx ? 'now' : ''}"></span>`).join('');
+            HemiGameUI.lessonProgress(prog, { count: lesson.steps.length, index: stepIdx });
         } else {
             prog.style.display = 'none';
         }
@@ -2335,8 +2335,6 @@
     }
 
     // 목차: 전체 진행 막대 · "이어서 하기" · 기본/심화 탭 · 과정 카드 (심화는 폴더로 묶고, 한 번에 하나만 펼친다)
-    const NEW_MARK = `<span class="tut-new" role="img" aria-label="${esc(i18n('tut.ui.35'))}"></span>`;
-    const newBadge = (l, done) => (isNewLesson(l) && !done ? NEW_MARK : '');
     const FOLDER_ICON = '<svg data-px="folder" class="tut-folder-icon" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M1.5 3A1.5 1.5 0 0 1 3 1.5h4.2l1.8 2h8A1.5 1.5 0 0 1 18.500 5v8A1.500 1.500 0 0 1 17 14.500H3A1.500 1.500 0 0 1 1.500 13Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
     let menuFolder; // 펼친 폴더 id (null이면 모두 접음, 처음에는 이어서 할 과정이 든 폴더)
     let menuTab = null; // 'basic' | 'detail' — 목차를 다시 열어도 보던 탭 유지
@@ -2372,7 +2370,7 @@
         if (menuFolder === undefined) menuFolder = firstTodo >= 0 ? LESSONS[firstTodo].folder : null;
         const card = i => (isAvail(i) ? `
                 <button type="button" class="tut-lesson-btn${done.has(i) ? ' done' : ''}${i === firstTodo ? ' next' : ''}" data-lesson="${i}">
-                    ${newBadge(LESSONS[i], done.has(i))}<span class="tut-lesson-no">#${noOf(i)}</span>
+                    <span class="tut-lesson-no">#${noOf(i)}</span>
                     <span class="tut-lesson-main"><span class="tut-lesson-title"></span><span class="tut-lesson-sum"></span></span>
                     ${done.has(i) ? '' : `<span class="tut-pending" role="img" aria-label="${esc(i18n('saveSelect.tut.pending'))}"></span>`}
                 </button>` : `
@@ -2390,12 +2388,12 @@
                     ${TAB_INFO[g][0]} <span class="tut-tab-count">${doneIn(g)}/${countIn(g)}</span>
                 </button>`).join('')}
             </div>
-            <div class="tut-tab-sub">${TAB_INFO[menuTab][1]}${tabs[menuTab].some(i => isNewLesson(LESSONS[i]) && !done.has(i)) ? `<span class="tut-new-note">${esc(i18n('tut.ui.35'))}</span>` : ''}</div>
+            <div class="tut-tab-sub">${TAB_INFO[menuTab][1]}</div>
             ${menuTab === 'basic' ? `<div class="tut-lesson-list tut-list-basic">${tabs.basic.map(card).join('')}</div>` : `<div class="tut-folders">${FOLDERS.map(f => {
                 const list = tabs.detail.filter(i => LESSONS[i].folder === f.id), open = menuFolder === f.id;
                 return `<div class="tut-folder${open ? ' open' : ''}">
                     <button type="button" class="tut-folder-head" data-folder="${f.id}" aria-expanded="${open}">
-                        ${newBadge({ since: list.some(i => isNewLesson(LESSONS[i]) && !done.has(i)) ? NEW_FROM : '' })}${FOLDER_ICON}<span class="tut-lesson-main"><span class="tut-lesson-title">${esc(f.title)}</span></span>
+                        ${FOLDER_ICON}<span class="tut-lesson-main"><span class="tut-lesson-title">${esc(f.title)}</span></span>
                         <span class="tut-folder-count">${list.some(isAvail) ? `${list.filter(i => done.has(i)).length}/${list.filter(isAvail).length}` : '🔒'}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
                     </button>${open ? `<div class="tut-lesson-list tut-list-detail">${list.map(card).join('')}</div>` : ''}</div>`; }).join('')}</div>`}`;
         menuEl.querySelectorAll('.tut-lesson-btn').forEach(btn => {
@@ -2508,7 +2506,7 @@
         goto: (li, si = 0) => { if (!active || !LESSONS[li]) return; lessonIdx = li; showStep(Math.max(0, Math.min(si, LESSONS[li].steps.length - 1))); },
         // 메인 화면(index.html) 튜토리얼 창용 목록 — 번호 · 제목 · 요약 · 마침 여부 · 열 수 있는지
         catalog: () => { const done = doneIds(); return LESSONS.map((l, i) => ({ id: l.id, group: l.group, folder: l.folder, isNew: isNewLesson(l) && !done.has(l.id), no: noOf(i), title: typeof l.title === 'function' ? l.title() : l.title, summary: typeof l.summary === 'function' ? l.summary() : (l.summary || ''), locked: l.locked || '', avail: isAvail(i), done: done.has(l.id) })); },
-        folders: () => FOLDERS.map(f => ({ id: f.id, title: f.title })), folderIcon: FOLDER_ICON, newMark: NEW_MARK,
+        folders: () => FOLDERS.map(f => ({ id: f.id, title: f.title })), folderIcon: FOLDER_ICON,
         nextId: () => { const i = nextTodo(); return i < 0 ? null : LESSONS[i].id; }, recommended: n => recommended().slice(0, n).map(i => LESSONS[i].id),
         lessonGroups: () => LESSONS.map(l => ({ id: l.id, group: l.group, title: l.title, steps: l.steps.length, targets: l.steps.map(st => !!st.target) })),
         isActive: () => active,

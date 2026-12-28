@@ -29,6 +29,8 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         await view('now'); await p.locator(box + '[data-a="new"]').click(); const n0 = await p.evaluate(() => HemiKit.mods.civil.api.total()); assert.ok(n0 > 0, '참가자 ' + n0);
         const appr0 = await p.evaluate(() => HemiKit.appr()); await p.evaluate(() => { const c = HemiKit.mods.civil; c.D.protests[0].mood = 100; c.D.protests[0].kind = 'general'; advanceNationDate(20); });
         const s1 = await p.evaluate(() => { const q = HemiKit.mods.civil.D.protests[0]; return { days: q.hist.length, appr: HemiKit.appr() }; }); assert.ok(s1.days >= 20); assert.ok(s1.appr < appr0, `지지율 ${appr0} → ${s1.appr}`);
+        // 날짜 진행 중 발생한 사건은 플레이어와 같은 선택 버튼으로 처리한다.
+        for (let i=0; i<10 && await p.locator(".sm-overlay .sm-ev-opt").count(); i++) { await p.locator(".sm-overlay .sm-ev-opt").first().click(); await p.waitForTimeout(80); }
         await p.locator(box + '[data-a="stance"][data-v$="|disperse"]').first().click(); const s2 = await p.evaluate(() => { const c = HemiKit.mods.civil.D; return [c.protests[0].stance, c.protests[0].hurt > 0, c.tension > 0, c.log.some(l => l.kind === 'clash')]; }); assert.deepEqual(s2, ['disperse', true, true, true]); await shot('now');
         await p.locator(box + '[data-a="disp"]').click(); await p.waitForFunction(() => document.getElementById('dispPanelPvCivil').classList.contains('active') && document.querySelectorAll('#pvDispCivil .pp-table tr').length > 1); await shot('map');
         // 저장 왕복 · 실행 취소

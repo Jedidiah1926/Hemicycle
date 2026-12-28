@@ -1,6 +1,6 @@
 // ===== 설정 화면 (settings.html) — 왼쪽 분류 목록 · 오른쪽 설정. 메인 메뉴와 게임 화면이 창으로 띄운다 (js/settings-window.js) =====
 const $id = id => document.getElementById(id);
-const setEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 const desktopApi = window.hemicycleDesktop || null;
 // 키 번역(js/lang.js) — data-i18n이 달린 요소의 글자를 바꿀 때는 키도 함께 바꾼다 (안 그러면 페이지를 다 읽을 때 원래 키 글자로 돌아감)
 function setKey(el, key, vars, attr) {
@@ -37,7 +37,9 @@ function showSettingsSection(key) {
     document.querySelectorAll('.mn-group').forEach(g => g.classList.toggle('active', g.contains(item)));
     const group = item.closest('.mn-group');
     group.classList.remove('closed');
-    $id('setCrumbs').innerHTML = `<span class="mn-crumb">${setEsc(i18n(group.querySelector('.mn-label').dataset.i18n))}</span><span class="mn-crumb-sep">›</span><h2 class="mn-crumb-current">${setEsc(i18n(item.querySelector('.mn-text').dataset.i18n))}</h2>`;
+    HemiGameUI.crumbs($id('setCrumbs'), {
+        group: i18n(group.querySelector('.mn-label').dataset.i18n), title: i18n(item.querySelector('.mn-text').dataset.i18n)
+    });
     toneCrumbs();
     if (location.hash !== '#' + key) history.replaceState(null, '', '#' + key);
     $id('setPanel').scrollTo(0, 0);
@@ -69,7 +71,7 @@ document.querySelectorAll('.mn-group-head').forEach(h => h.addEventListener('cli
         });
         found = found.slice(0, 8);
         sel = 0;
-        box.innerHTML = found.length ? found.map((f, i) => `<button type="button" class="mn-search-item${i ? '' : ' sel'}" data-i="${i}"><span class="mn-search-path">${setEsc(f.path)}</span>${f.note ? `<span class="mn-search-match">${setEsc(f.note)}</span>` : ''}</button>`).join('') : `<div class="mn-search-empty">${setEsc(i18n('settings.searchEmpty'))}</div>`;
+        HemiGameUI.searchResults(box, { items: found, selected: 0, empty: i18n('settings.searchEmpty') });
     }
     function go(f) {
         if (!f) return;
@@ -125,6 +127,7 @@ async function switchTheme(mode, mod) {
     await Promise.race([Promise.all([window, outer].filter(w => w && w.HemiFont).map(w => w.HemiFont.ready(family))), new Promise(r => setTimeout(r, 400))]);
     if (turn !== themeTurn) return; // 기다리는 사이 다른 테마를 골랐다
     const change = () => {
+        if (turn !== themeTurn) return; // 늦게 도착한 이전 전환이 마지막 선택을 덮지 않는다.
         if (mod) setThemeMod(mod); else setThemeMode(mode);
         if (outer) outer.syncTheme();
         renderThemeColorInputs();
@@ -287,18 +290,20 @@ function pickPlay(id, v) { PLAY[playScope].set(id, v); renderPlayPrefs(); }
 const sideNav = gamePlay && fromOuter('HemiSideNav');
 function pickMenuMode(m) { playOuter.changeSaveView({ menuMode: m }); renderPlayPrefs(); }
 function setPlayScope(s) { playScope = s; renderPlayPrefs(); }
-// 미리보기의 연동은 개발자 모드에서만, 게임 안에서는 그 미리보기 화면일 때만 보인다
 function renderPlayPrefs() {
-    const now = PLAY[playScope], get = now.get, own = id => (now.own(id) ? `<span class="set-badge">${setEsc(i18n(playScope === 'new' ? 'settings.scope.ownNew' : 'settings.scope.own'))}</span><button type="button" class="set-reset" onclick="pickPlay('${id}', null)">${setEsc(i18n('settings.scope.reset'))}</button>` : '');
+    const now = PLAY[playScope], get = now.get;
+    const badge = id => ({ own: now.own(id), reset: () => pickPlay(id, null),
+        badge: i18n(playScope === 'new' ? 'settings.scope.ownNew' : 'settings.scope.own'),
+        resetLabel: i18n('settings.scope.reset') });
     pickSeg({ timeModeTurnBtn: get('time') !== 'realtime', timeModeRealtimeBtn: get('time') === 'realtime', voteStyleNew: get('vote') !== 'classic', voteStyleClassic: get('vote') === 'classic', seatFillSeq: get('count') !== 'random', seatFillRandom: get('count') === 'random', playScopeGame: playScope === 'game', playScopeBase: playScope === 'base' });
     $id('playScopeBlock').hidden = !gamePlay && !newSave; $id('playScope').hidden = !gamePlay; $id('playScopeHint').textContent = i18n('settings.scope.hint.' + playScope);
     $id('menuModeBlock').hidden = !sideNav || playScope !== 'game'; if (sideNav) pickSeg({ menuModeSimple: sideNav.mode() === 'simple', menuModeFull: sideNav.mode() !== 'simple' });
     document.querySelectorAll('[data-base-only]').forEach(r => { r.hidden = playScope !== 'base'; });
-    document.querySelectorAll('[data-own]').forEach(e => { e.innerHTML = own(e.dataset.own); });
-    const f = document.activeElement && document.activeElement.id;
-    $id('linkPrefList').innerHTML = HemiPlay.LINKS.map(l => { const name = setEsc(i18n('settings.link.' + l.id)); return `<div class="set-row"><div class="set-text"><div class="set-name">${name}${own(l.id)}</div><div class="set-desc">${setEsc(i18n(`settings.link.${l.id}Hint`))}</div></div>
-        <div class="set-ctl"><button type="button" class="set-switch" id="link_${l.id}" role="switch" aria-label="${name}" aria-checked="${get(l.id)}" onclick="pickPlay('${l.id}', ${!get(l.id)})"><i></i></button></div></div>`; }).join('');
-    if (f && /^link_/.test(f) && $id(f)) $id(f).focus({ preventScroll: true });
+    document.querySelectorAll('[data-own]').forEach(e => HemiGameUI.overrideBadge(e, badge(e.dataset.own)));
+    HemiGameUI.playLinks($id('linkPrefList'), { items: HemiPlay.LINKS.map(({id}) => ({
+        ...badge(id), id, name: i18n('settings.link.' + id), hint: i18n('settings.link.' + id + 'Hint'),
+        enabled: get(id), toggle: () => pickPlay(id, !get(id))
+    })) });
 }
 HemiPlay.listen(renderPlayPrefs);
 if (newSave) document.documentElement.classList.add('settings-new-game');
@@ -311,7 +316,11 @@ function renderAutosave() {
     setSwitch('autosaveSwitch', on);
     $id('autosaveIntervalRow').classList.toggle('is-off', !on);
     $id('autosaveInterval').disabled = !on;
-    $id('autosaveInterval').innerHTML = [15, 30, 60, 180, 300, 600].map(n => `<option value="${n}"${n === sec ? ' selected' : ''}>${setEsc(n >= 60 ? i18n('sim.tabs.2', { autosaveIntervalSec: n / 60 }) : i18n('sim.tabs.3', { autosaveIntervalSec: n }))}</option>`).join('');
+    const interval = $id('autosaveInterval');
+    HemiGameUI.choices(interval, { items: [15, 30, 60, 180, 300, 600].map(n => ({
+        value: n, label: i18n(n >= 60 ? 'sim.tabs.2' : 'sim.tabs.3', { autosaveIntervalSec: n >= 60 ? n / 60 : n })
+    })) });
+    interval.value = String(sec);
 }
 function toggleAutosaveSetting() { lsSet(AUTOSAVE_KEY, String(lsGet(AUTOSAVE_KEY) === 'false')); renderAutosave(); }
 function selectAutosaveInterval(v) { lsSet(AUTOSAVE_EVERY, String(Number(v) || 15)); renderAutosave(); }
@@ -351,7 +360,9 @@ if (saveApi) saveApi.info().then(info => renderSaveDir(info));
 // ===== 언어 — 고르면 뒤의 화면을 다시 불러와 적용한다 (게임 화면은 저장한 뒤 — js/main.js HemiSettingsHooks) =====
 function renderLanguages() {
     const cur = getLang();
-    $id('langList').innerHTML = HemiLang.list().map(l => `<button type="button" class="set-choice${l.code === cur ? ' active' : ''}" role="radio" aria-checked="${l.code === cur}" data-lang="${setEsc(l.code)}"><span class="font-dot"></span><span class="set-name" translate="no">${setEsc(l.name)}</span>${l.external ? `<span class="font-note">${setEsc(i18n(l.external === 'workshop' ? 'common.source.workshop' : 'common.source.mods'))}</span>` : ''}</button>`).join('');
+    HemiGameUI.languages($id('langList'), { cur, items: HemiLang.list().map(l => ({
+        ...l, note: l.external ? i18n(l.external === 'workshop' ? 'common.source.workshop' : 'common.source.mods') : ''
+    })) });
 }
 function changeLanguage(code) {
     const outer = document.documentElement.classList.contains('settings-embed') ? window.parent : null;
@@ -447,7 +458,7 @@ async function selectDisplayMode(mode) {
 async function renderResolution(info) {
     const sel = $id('resolutionSelect'), hint = $id('resolutionHint');
     if (!desktopApi || !desktopApi.getResolution) {
-        sel.innerHTML = `<option>${i18n('settings.display.resDesktopOnly')}</option>`;
+        HemiGameUI.choices(sel, { items: [{ value: '', label: i18n('settings.display.resDesktopOnly') }] });
         sel.disabled = true;
         hint.textContent = i18n('settings.display.resBrowser');
         return;
@@ -457,8 +468,18 @@ async function renderResolution(info) {
     const cur = info.current, ch = info.chosen, isCur = o => cur && o.width === cur.width && o.height === cur.height;
     const picked = info.mode === 'windowed' ? (info.options.find(isCur) || null) : (ch ? info.options.find(o => o.width === ch.width && o.height === ch.height) : null);
     sel.disabled = false;
-    sel.innerHTML = (picked ? '' : `<option value="" selected>${info.mode === 'windowed' ? i18n(info.maximized ? 'settings.display.resCurrentMax' : 'settings.display.resCurrent', { w: cur.width, h: cur.height }) : i18n('settings.display.resPick')}</option>`)
-        + info.options.map(o => `<option value="${o.width}x${o.height}" ${picked === o ? 'selected' : ''} ${o.fits ? '' : 'disabled'}>${o.width} × ${o.height}${o.width === info.monitor.width && o.height === info.monitor.height ? ` (${i18n('settings.display.resMonitor')})` : ''}${o.fits ? '' : ` — ${i18n('settings.display.resTooBig')}`}</option>`).join('');
+    const dimensions = o => o.width + 'x' + o.height;
+    const items = info.options.map(o => ({
+        value: dimensions(o), disabled: !o.fits,
+        label: o.width + ' × ' + o.height
+            + (dimensions(o) === dimensions(info.monitor) ? ' (' + i18n('settings.display.resMonitor') + ')' : '')
+            + (o.fits ? '' : ' — ' + i18n('settings.display.resTooBig'))
+    }));
+    if (!picked) items.unshift({ value: '', label: info.mode === 'windowed'
+        ? i18n(info.maximized ? 'settings.display.resCurrentMax' : 'settings.display.resCurrent', { w: cur.width, h: cur.height })
+        : i18n('settings.display.resPick') });
+    HemiGameUI.choices(sel, { items });
+    sel.value = picked ? dimensions(picked) : '';
     hint.textContent = info.mode === 'windowed'
         ? i18n('settings.display.resWindowedHint', { w: info.monitor.width, h: info.monitor.height, scale: info.scale !== 1 ? ' · ' + i18n('settings.display.resScale', { pct: Math.round(info.scale * 100) }) : '' })
         : i18n('settings.display.resFullHint', { w: info.monitor.width, h: info.monitor.height });
@@ -492,6 +513,3 @@ renderResolution();
 
 showSettingsSection((location.hash || '').slice(1));
 window.addEventListener('hashchange', () => showSettingsSection((location.hash || '').slice(1)));
-
-// 다른 테마의 글꼴 · 규칙을 미리 (js/theme-show.js)
-if (window.HemiThemeShow) HemiThemeShow.prepare();

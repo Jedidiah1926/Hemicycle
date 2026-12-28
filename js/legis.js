@@ -732,9 +732,7 @@ function renderArchiveBodyFilter() {
     if (!el) return;
     const bodies = archiveBodies(legisVoteEvents());
     if (viewState.archiveBody && !bodies.some(b => b.key === viewState.archiveBody)) viewState.archiveBody = null;
-    const chip = b => `<span class="tag-badge${viewState.archiveBody === b.key ? ' active' : ''}${b.committee ? ' ab-cm' : ''}" data-body="${legisEsc(b.key)}">${b.committee ? '⚖ ' : ''}${legisEsc(b.label)}<span style="opacity:.7;margin-left:5px;">${b.n}</span></span>`;
-    el.innerHTML = bodies.map(chip).join('');
-    el.querySelectorAll('[data-body]').forEach(x => { x.onclick = () => toggleArchiveBody(x.dataset.body); });
+    HemiGameUI.bodyFilter(el, { bodies, active: viewState.archiveBody, toggle: toggleArchiveBody });
 }
 function renderArchiveBodyList(container, sc, query, activeTag) {
     const events = legisVoteEvents().filter(e => e.key === viewState.archiveBody);
@@ -743,23 +741,8 @@ function renderArchiveBodyList(container, sc, query, activeTag) {
     const evBills = [...new Set(events.map(e => e.bill))];
     renderTagFilter(sc.tags, getAllTags(evBills), activeTag, t => { sc.set('tag', sc.get().tag === t ? null : t); renderArchiveList('law'); });
     const isCm = viewState.archiveBody.startsWith('cm');
-    if (!events.length) {
-        container.innerHTML = `<div style="color:#333; text-align:center; padding:20px; border:1px dashed #222;">${isCm ? i18n('sim.legis.86') : i18n('sim.legis.87')}</div>`;
-        return;
-    }
     const shown = events.filter(e => billMatchesFilter(e.bill, query, activeTag));
-    if (!shown.length) {
-        container.innerHTML = `<div style="color:#444; text-align:center; padding:16px; border:1px dashed #222;">${legisEsc(i18n('sim.bill.56'))}</div>`;
-        return;
-    }
-    const pass = shown.filter(e => e.h.result === 'pass').length;
-    container.innerHTML = `<div class="ab-summary">${isCm ? legisEsc(i18n('sim.bill.44')) : legisEsc(i18n('sim.mainContentLaw.4'))} ${shown.length}${legisEsc(i18n('sim.legis.88'))} <span class="y">${legisEsc(i18n('sim.core.73'))} ${pass}</span> · <span class="n">${legisEsc(i18n('sim.core.74'))} ${shown.length - pass}</span></div>` + shown.map(e => `
-        <div class="bill-card" style="border-left-color:${e.h.result === 'pass' ? 'var(--vote-yea)' : 'var(--vote-nay)'};">
-            <div class="bill-card-title">${legisEsc(e.bill.title)}${(e.bill.version || 1) > 1 ? ` <span class="bill-version-badge">${legisEsc(i18n('sim.bill.38', { v: e.bill.version }))}</span>` : ''}</div>
-            <div style="margin-top:4px;">${buildTagHtml(e.bill)}</div>
-            ${voteHistoryRowHtml(e.h)}
-            <div class="bill-card-footer">${buildBillBadges(e.bill)}</div>
-        </div>`).join('');
+    showBillCards(container, 'event', shown, i18n(events.length ? 'sim.bill.56' : isCm ? 'sim.legis.86' : 'sim.legis.87'), {committee:isCm});
 }
 
 // ── 내각 › 서명 — 의회를 통과해 거부권 주체(내각 › 정부 형태 · 권한)의 서명을 기다리는 법안: 서명하면 가결, 거부권을 행사하면 최종 부결 ──
@@ -769,30 +752,8 @@ function renderSignList() {
     const holder = vetoHolderLabel();
     const waiting = simState.bills.filter(b => getBillOverallStatus(b) === 'awaiting_veto');
     const done = simState.bills.filter(b => b.vetoStatus === 'signed' || b.vetoStatus === 'vetoed').filter(b => ['passed', 'vetoed'].includes(getBillOverallStatus(b))).slice(-5).reverse();
-    const head = holder
-        ? `<div class="cm-note">${legisEsc(i18n('sim.legis.89'))} <b>${legisEsc(holder)}</b>${legisEsc(i18n('sim.legis.90'))}</div>`
-        : `<div class="cm-note">${legisEsc(i18n('sim.legis.91'))}</div>`;
-    const card = b => `
-        <div class="bill-card" style="border-left-color:var(--tno-gold);">
-            <div class="bill-card-title">${legisEsc(b.title)}${(b.version || 1) > 1 ? ` <span class="bill-version-badge">${legisEsc(i18n('sim.bill.38', { v: b.version }))}</span>` : ''}</div>
-            ${billBodyHtml(b, 3)}
-            <div style="margin-top:4px;">${buildTagHtml(b)}</div>
-            <div class="bill-card-footer">
-                ${buildBillBadges(b)}
-                <span class="bill-history-toggle" onclick="event.stopPropagation(); toggleBillHistory('${b.id}')">${legisEsc(i18n('sim.bill.63'))}</span>
-                <div style="margin-left:auto; display:flex; gap:5px;">
-                    <button class="bill-amend-btn" onclick="signBill('${b.id}')">✍ ${legisEsc(holder)} ${legisEsc(i18n('sim.mainContentCabinet.5'))}</button>
-                    <button class="bill-remove-btn" onclick="vetoBill('${b.id}')">${legisEsc(i18n('sim.legis.92'))}</button>
-                </div>
-            </div>
-            ${buildBillHistoryHtml(b)}
-        </div>`;
-    const recent = done.length ? `<div class="lb-section-title">${legisEsc(i18n('sim.legis.93'))}</div>` + done.map(b => `
-        <div class="sign-done ${b.vetoStatus === 'vetoed' ? 'n' : 'y'}">${b.vetoStatus === 'vetoed' ? i18n('sim.legis.94') : i18n('sim.legis.95')} · ${legisEsc(b.title)}</div>`).join('') : '';
-    box.innerHTML = `${head}
-        <div class="lb-section-title">${legisEsc(i18n('sim.legis.96'))} <span class="lb-count">${waiting.length}</span></div>
-        ${waiting.length ? waiting.map(card).join('') : `<div style="color:#444; text-align:center; padding:16px; border:1px dashed #222;">${legisEsc(i18n('sim.legis.97'))}</div>`}
-        ${recent}`;
+    showBillCards(box, 'sign', waiting, i18n('sim.legis.97'), { holder,
+        recent: done.map(b => ({ title:b.title, vetoed:b.vetoStatus === 'vetoed' })) });
 }
 
 // ── 입법 단계 막대 (입법 메뉴 맨 위) — 제출 → 위원회 → 본회의 → 서명 → 법령, 단계마다 법안 수 · 누르면 그 탭으로 ──
@@ -814,7 +775,7 @@ function renderLawPipeline() {
         ['archive', i18n('sim.legis.99'), null],
         ['lawbook', i18n('sim.mainContentLaw.6'), laws],
     ];
-    box.innerHTML = steps.map(([tab, label, n, main], i) => `${i ? '<span class="lp-arrow">›</span>' : ''}<button type="button" class="lp-step${cur === tab ? ' active' : ''}" onclick="switchSubTab('${main || 'law'}','${tab}')"${main ? ` title="${main === 'cabinet' ? i18n('sim.legis.100') : ''}"` : ''}>${label}${n != null ? ` <b>${n}</b>` : ''}</button>`).join('');
+    HemiGameUI.lawSteps(box, { steps, cur, title: i18n('sim.legis.100'), go: switchSubTab });
 }
 
 // ── 저장 · 불러오기 (main.js의 getAppState/setAppState가 부름) ──

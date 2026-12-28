@@ -32,59 +32,35 @@ function elecAllRecords() {
     if(window.PopVote?.records) PopVote.records().forEach(x => list.push({ ...x }));
     return list.sort((a, b) => (b.at || 0) - (a.at || 0));
 }
-const recBadge = kind => { const d = ELEC_RECORD_KINDS.find(x => x.key === kind); return `<span class="elec-record-kind" style="--k:${d?.color || '#888'}">${escapeHtmlText(elecRecordKindLabel(kind))}</span>`; };
-const recChip = (color, name, n, unit) => `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:6px;font-size:0.8rem;color:#aaa;"><span style="width:8px;height:8px;background:${color};border-radius:50%;display:inline-block;"></span>${escapeHtmlText(name)} ${n}${unit}</span>`;
-const recBtn = (onclick, label, main) => `<button onclick="${onclick}" style="${main ? 'flex:1;' : ''}background:transparent;border:1px solid ${main === 'neon' ? 'var(--tno-neon)' : main ? '#888' : '#333'};color:${main === 'neon' ? 'var(--tno-neon)' : main ? '#aaa' : '#555'};padding:5px ${main ? '' : '10px'};font-family:inherit;font-size:0.85rem;cursor:pointer;">${label}</button>`;
-function elecRecordCardHtml(x) {
-    const d = ELEC_RECORD_KINDS.find(k => k.key === x.kind);
-    // 제목이 종류 이름과 같으면(제목 없이 치른 선거) 종류 표시만
-    const head = (title, meta) => `
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-                    <span style="color:var(--tno-gold);font-size:1rem;min-width:0;">${recBadge(x.kind)}${title && title !== elecRecordKindLabel(x.kind) ? escapeHtmlText(title) : ''}</span>
-                    <span style="color:#555;font-size:0.85rem;white-space:nowrap;">${escapeHtmlText(meta)}</span>
-                </div>`;
-    const wrap = inner => `<div class="elec-record-card" style="--k:${d?.color || 'var(--tno-neon)'};">${inner}</div>`;
-    if(x.kind === 'general') {
-        const r = x.r;
-        const partySummary = r.parties.filter(p=>p.seats>0).sort((a,b)=>b.seats-a.seats).map(p => recChip(p.color, p.name, p.seats, i18n('sim.party.11'))).join('');
-        const detailRows = r.parties.filter(p=>p.seats>0 || p.prob>0)
-            .sort((a,b)=>b.seats-a.seats)
-            .map(p=>`<div class="bill-history-entry">${escapeHtmlText(p.name)} ${escapeHtmlText(i18n('sim.district.109'))} ${p.seats}${escapeHtmlText(i18n('sim.district.110'))} ${(p.prob*100).toFixed(1)}%</div>`)
-            .join('') || `<div style="color:#444;">${escapeHtmlText(i18n('sim.district.111'))}</div>`;
-        return wrap(`${head(r.title, `${r.gameDate || r.year} · ${r.chamber}`)}
-                    <div style="margin-bottom:4px;">${partySummary}</div>
-                    <div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-                        <span class="elec-record-toggle" onclick="toggleElecRecordDetail('${r.id}')">${escapeHtmlText(i18n('sim.district.112'))} ${r.totalSeats}${escapeHtmlText(i18n('sim.bill.46'))}</span>
-                    </div>
-                    <div class="elec-record-detail" id="elecRecordDetail-${r.id}">${detailRows}</div>
-                    <div style="display:flex;gap:6px;">
-                        ${recBtn(`elecLoadRecord('${r.id}')`, escapeHtmlText(i18n('sim.district.113')), 'neon')}
-                        ${recBtn(`elecViewRecord('${r.id}')`, escapeHtmlText(i18n('sim.district.114')), true)}
-                        ${recBtn(`elecDeleteRecord('${r.id}')`, escapeHtmlText(i18n('common.delete')), false)}
-                    </div>`);
+function electionRecordModel(x) {
+    const { kind, id, r } = x;
+    const card = { kind, id, label: elecRecordKindLabel(kind),
+        color: ELEC_RECORD_KINDS.find(k => k.key === kind)?.color || '#888',
+        title: r?.title || x.title, meta: [x.year, x.chamber].filter(Boolean).join(' · ') };
+    if (kind === 'general') {
+        const parties = [...r.parties].sort((a,b) => b.seats - a.seats);
+        return { ...card, meta: [r.gameDate || r.year, r.chamber].join(' · '),
+            lines: [{ chips: parties.filter(p => p.seats > 0).map(p => ({
+                name: p.name, color: p.color, n: p.seats + i18n('sim.party.11')
+            })) }],
+            detail: parties.filter(p => p.seats > 0 || p.prob > 0).map(p =>
+                p.name + ' ' + i18n('sim.district.109') + ' ' + p.seats + i18n('sim.district.110') + ' ' + (p.prob * 100).toFixed(1) + '%'),
+            total: i18n('sim.district.112') + ' ' + r.totalSeats + i18n('sim.bill.46'),
+            toggle: () => toggleElecRecordDetail(id), load: () => elecLoadRecord(id),
+            show: () => elecViewRecord(id), remove: () => elecDeleteRecord(id) };
     }
-    if(x.kind === 'president' || x.kind === 'pm') {
-        const r = x.r, p = x.party;
-        const modeLabel = { plurality:i18n('sim.contentElecPresidential.4'), runoff:i18n('sim.contentElecSettings.9'), electoral:i18n('sim.contentElecSettings.10') }[r.mode] || '';
-        return wrap(`${head(r.title, [r.gameDate || r.year, modeLabel].filter(Boolean).join(' · '))}
-                    <div style="margin-bottom:8px;font-size:0.85rem;color:#aaa;"><span style="margin-right:4px;">${escapeHtmlText(i18n('sim.district.115'))}</span>${p ? recChip(p.color, p.name, '', '') : ''}${escapeHtmlText(r.winnerName || '')}</div>
-                    <div style="display:flex;gap:6px;justify-content:flex-end;">${recBtn(`elecDeletePresRecord('${r.id}')`, escapeHtmlText(i18n('common.delete')), false)}</div>`);
+    if (kind === 'president' || kind === 'pm') {
+        const mode = { plurality:i18n('sim.contentElecPresidential.4'), runoff:i18n('sim.contentElecSettings.9'), electoral:i18n('sim.contentElecSettings.10') }[r.mode];
+        return { ...card, meta: [r.gameDate || r.year, mode].filter(Boolean).join(' · '),
+            winner: r.winnerName, lines: [{ chips: x.party ? [x.party] : [] }], remove: () => elecDeletePresRecord(id) };
     }
-    if(x.kind === 'local') {
-        const lines = x.lines.map(l => `<div style="margin-bottom:4px;font-size:0.8rem;"><span style="color:#777;margin-right:6px;">${escapeHtmlText(l.office)}<span style="margin-left:4px;">${escapeHtmlText(i18n('sim.district.116', { count: l.count }))}</span></span>${l.chips.map(c => recChip(c.color, c.name, c.n, '')).join('')}</div>`).join('');
-        return wrap(`${head(x.title, [x.year, x.chamber].filter(Boolean).join(' · '))}${lines}
-                    <div style="display:flex;gap:6px;margin-top:6px;">
-                        ${recBtn(`PopVote.show('local','${x.id}')`, i18n('sim.district.114'), true)}
-                        ${recBtn(`PopVote.remove('local','${x.id}')`, i18n('common.delete'), false)}
-                    </div>`);
-    }
-    return wrap(`${head(x.title, [x.year, x.chamber].filter(Boolean).join(' · '))}
-                <div style="margin-bottom:8px;font-size:0.85rem;"><b style="color:${x.passed ? 'var(--pv-yes, #3fbf7f)' : 'var(--pv-no, #e05555)'};">${escapeHtmlText(x.verdict)}</b>
-                    <span style="color:#888;margin-left:6px;">${escapeHtmlText(i18n('sim.contentVote.23'))} ${x.yesPct.toFixed(1)}${escapeHtmlText(i18n('sim.district.117'))} ${x.turnoutPct.toFixed(1)}%</span></div>
-                <div style="display:flex;gap:6px;">
-                    ${recBtn(`PopVote.show('ref','${x.id}')`, escapeHtmlText(i18n('sim.district.114')), true)}
-                    ${recBtn(`PopVote.remove('ref','${x.id}')`, escapeHtmlText(i18n('common.delete')), false)}
-                </div>`);
+    card.show = () => PopVote.show(kind, id);
+    card.remove = () => PopVote.remove(kind, id);
+    if (kind === 'local') return { ...card, lines: x.lines.map(l => ({
+        ...l, count: i18n('sim.district.116', { count: l.count })
+    })) };
+    return { ...card, passed: x.passed, verdict: x.verdict,
+        summary: i18n('sim.contentVote.23') + ' ' + x.yesPct.toFixed(1) + i18n('sim.district.117') + ' ' + x.turnoutPct.toFixed(1) + '%' };
 }
 function elecRenderRecords() {
     const container = document.getElementById('elecRecordList');
@@ -95,20 +71,14 @@ function elecRenderRecords() {
     if(kindEl) {
         const kinds = ELEC_RECORD_KINDS.filter(k => k.key !== 'pm' || simState.pmDirectElectionEnabled || all.some(x => x.kind === 'pm'));
         if(viewState.elecRecordKindFilter && !kinds.some(k => k.key === viewState.elecRecordKindFilter)) viewState.elecRecordKindFilter = null;
-        kindEl.innerHTML = kinds.map(k => {
-            const n = all.filter(x => x.kind === k.key).length;
-            return `<span class="tag-badge ${viewState.elecRecordKindFilter === k.key ? 'active' : ''}" onclick="toggleElecRecordKind('${k.key}')">${escapeHtmlText(elecRecordKindLabel(k.key))}<span style="opacity:.7;margin-left:5px;">${n}</span></span>`;
-        }).join('');
+        HemiGameUI.recordKinds(kindEl, { active: viewState.elecRecordKindFilter, toggle: toggleElecRecordKind,
+            items: kinds.map(({key}) => ({ key, label: elecRecordKindLabel(key), count: all.filter(x => x.kind === key).length })) });
     }
     const q = (document.getElementById('elecRecordSearchInput')?.value || '').trim().toLowerCase();
     const shown = all.filter(x => (!viewState.elecRecordKindFilter || x.kind === viewState.elecRecordKindFilter)
         && (!q || [elecRecordKindLabel(x.kind), x.search].join(' ').toLowerCase().includes(q)));
-    if(shown.length === 0) {
-        const msg = all.length === 0 ? i18n('sim.district.118') : i18n('sim.district.119');
-        container.innerHTML = `<div style="color:#333;text-align:center;padding:16px;border:1px dashed #222;font-size:0.85rem;">${msg}</div>`;
-        return;
-    }
-    container.innerHTML = shown.map(elecRecordCardHtml).join('');
+    HemiGameUI.electionRecords(container, { cards: shown.map(electionRecordModel), t: i18n,
+        empty: all.length ? i18n('sim.district.119') : i18n('sim.district.118') });
 }
 
 function elecViewRecord(id) {
