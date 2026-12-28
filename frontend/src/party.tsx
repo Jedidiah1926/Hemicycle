@@ -548,10 +548,7 @@ export function partyCards(host: HTMLElement, m: Cards) {
           )}
         </div>
         {info ? (
-          <div
-            id={'partyBody_' + c.id}
-            className="pf-sec-body"
-          >
+          <div id={'partyBody_' + c.id} className="pf-sec-body">
             {!c.collapsed && <PartyBase {...b} />}
             {!c.collapsed && <FactionList m={c.factions} card />}
           </div>
@@ -663,7 +660,7 @@ function Chevron() {
     </svg>
   )
 }
-type Row = PartyIdentity & { values: (string | number)[] }
+type Row = PartyIdentity & { share: number; values: (string | number)[] }
 type ListModel = {
   t: Translate
   label: Translate
@@ -689,6 +686,7 @@ export function partyList(host: HTMLElement, m: ListModel) {
       className={
         'pf-row ' + (p.status === 'dissolved' ? 'pf-gone' : 'drag-card-party')
       }
+      style={{ borderInlineStart: '4px solid ' + p.color }}
       data-pf-open={p.id}
       role="button"
       tabIndex={0}
@@ -698,7 +696,7 @@ export function partyList(host: HTMLElement, m: ListModel) {
           ⋮⋮
         </span>
       )}
-      <i className="pf-dot" style={{ background: p.color }} />
+
       <span className="pf-name" title={p.name}>
         {p.name}
       </span>
@@ -706,6 +704,9 @@ export function partyList(host: HTMLElement, m: ListModel) {
       {p.values.map((n, i) => (
         <span key={i} className="pf-num">
           {n}
+          {i === p.values.length - 1 && (
+            <Meter share={p.share} color={p.color} />
+          )}
         </span>
       ))}
       <span className="pf-go" aria-hidden="true">
@@ -756,7 +757,25 @@ export function partyList(host: HTMLElement, m: ListModel) {
     </>,
   )
 }
+function Meter({ share, color }: { share: number; color: string }) {
+  return (
+    <span className="pf-meter" aria-hidden="true">
+      <i
+        style={{
+          width: Math.max(0, Math.min(100, share)) + '%',
+          backgroundColor: color,
+        }}
+      />
+    </span>
+  )
+}
 type FileModel = {
+  logo?: string
+  background?: string
+  ideology: string
+  leader: string
+  leaderLabel: string
+  metrics: { label: string; value: string; share: number }[]
   p: PartyIdentity
   label: Translate
   at: number
@@ -795,11 +814,6 @@ export function partyFile(host: HTMLElement, m: FileModel) {
         <button type="button" className="pf-back" data-pf-home="">
           ‹ {label('back')}
         </button>
-        <i className="pf-dot big" style={{ background: p.color }} />
-        <b className="pf-title" title={p.name}>
-          {p.name}
-        </b>
-        <Badges p={p} />
         <span className="pf-nav">
           <button
             type="button"
@@ -823,6 +837,61 @@ export function partyFile(host: HTMLElement, m: FileModel) {
             ›
           </button>
         </span>
+      </div>
+      <div className="pf-profile" style={{ borderInlineStartColor: p.color }}>
+        <div className="pf-profile-line">
+          {m.logo && (
+            <button
+              type="button"
+              data-pf-jump="people"
+              className="pf-emblem"
+              aria-label={label('people')}
+              style={{
+                backgroundColor:
+                  m.background === 'white'
+                    ? '#fefefe'
+                    : m.background === 'none'
+                      ? 'transparent'
+                      : p.color,
+              }}
+            >
+              <img src={m.logo} alt="" />
+            </button>
+          )}
+          <button
+            type="button"
+            className="pf-identity"
+            data-pf-jump="base"
+            title={label('base')}
+          >
+            <b className="pf-title" title={p.name}>
+              {p.name}
+            </b>
+            {m.ideology && <small>{m.ideology}</small>}
+          </button>
+          <Badges p={p} />
+        </div>
+        <button type="button" className="pf-chief" data-pf-jump="people">
+          <small>{m.leaderLabel}</small>
+          <span>{m.leader}</span>
+          <span aria-hidden="true">›</span>
+        </button>
+        {m.metrics.length > 0 && (
+          <div className="pf-metrics">
+            {m.metrics.map((metric, i) => (
+              <button
+                key={i}
+                type="button"
+                data-pf-jump="seats"
+                title={metric.label}
+              >
+                <small>{metric.label}</small>
+                <strong>{metric.value}</strong>
+                <Meter share={metric.share} color={p.color} />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {m.sections.map((s) => (
         <section

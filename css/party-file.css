@@ -104,3 +104,38 @@ html[data-theme-family="modern"] #contentParty .pf-btn.danger { color: var(--m-d
 #contentParty .pf-fac-head button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 4px 0 0; color: var(--pf-text); }
 .pf-fac-body { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 14px 12px; border-left: 2px solid var(--pf-line); margin: 0 0 10px 4px; }
 .pf-sum { display: flex; justify-content: space-between; gap: 10px; color: var(--pf-dim); font-size: .8rem; }
+
+/* 목록의 지지율과 파일의 의석 비율을 같은 눈금으로 표시 */
+.pf-meter { display:block; height:3px; background:var(--pf-edge); margin-top:4px; }
+.pf-meter i { display:block; height:100%; }
+.pf-list .pf-row[data-pf-open] { padding-inline-start:9px; }
+.pf-list .pf-row[data-pf-open] .pf-num { color:var(--pf-text); }
+.pf-list .pf-num:has(.pf-meter), .pf-list .pf-head .pf-num:nth-last-child(2) { flex-basis:58px; }
+.pf-file-head .pf-nav { margin-inline-start:auto; }
+.pf-profile {
+    border:1px solid var(--pf-line); border-inline-start:5px solid;
+    background:var(--pf-field); margin-bottom:10px; color:var(--pf-text);
+}
+#contentParty .pf-profile button {
+    display:flex; min-width:0; padding:8px 10px; text-align:start;
+    background:none; color:inherit; font:inherit; cursor:pointer;
+    border:0; border-radius:0; box-shadow:none; text-transform:none;
+}
+#contentParty .pf-profile button:hover { background:var(--pf-hover); }
+#contentParty .pf-profile button:focus-visible { outline:1px solid var(--pf-accent); outline-offset:-2px; }
+.pf-profile-line { display:flex; align-items:center; padding:4px 10px 0 0; }
+#contentParty .pf-profile .pf-emblem { padding:3px; margin-left:10px; flex:none; }
+.pf-emblem img { object-fit:contain; width:36px; height:36px; }
+.pf-identity { flex:1; flex-direction:column; gap:4px; }
+.pf-profile small { color:var(--pf-dim); font-size:.8rem; }
+.pf-identity > *, .pf-chief span:first-of-type, .pf-metrics small {
+    max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.pf-profile .pf-title { flex:none; font-size:1.15rem; }
+.pf-chief { align-items:center; gap:10px; width:100%; }
+.pf-chief span:last-child { margin-left:auto; color:var(--pf-accent); }
+.pf-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,92px),1fr)); }
+#contentParty .pf-metrics button { flex-direction:column; gap:3px; border:1px solid var(--pf-line); border-width:1px 1px 0 0; }
+.pf-metrics strong { font-variant-numeric:tabular-nums; font-size:1rem; overflow-wrap:anywhere; }
+.pf-metrics .pf-meter { width:100%; }
+.pf-file .pf-sec { scroll-margin-top:8px; }

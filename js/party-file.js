@@ -65,7 +65,7 @@
         const main = hit(g.main), extra = hit(g.extra), old = hit(g.gone);
         box.className = 'pf-list';
         const row = p => ({
-            ...identity(p),
+            ...identity(p), share: support(p),
             values: gone(p) ? [] : [...chs.map(ch => p[inKeyFor(ch)] ? seats(p, ch) : '–'), pct(support(p))]
         });
         editors.push(HemiGameUI.partyList(box, {
@@ -219,6 +219,16 @@
         box.className = 'pf-file'; box.dataset.partyId = p.id;
         const model = {
             p: identity(p), label: T, at, count: near.length,
+            logo: p.logoPhoto, background: p.logoBg, ideology: ideologyName(p.ideologyId),
+            leader: p.leaderName || T('noLeader'), leaderLabel: i18n('sim.contentParty.2'),
+            metrics: gone(p) ? [] : [
+                ...chamberList().map(ch => ({
+                    label: chamberList().length === 1 ? T('seats') : chamberDisplayName(ch),
+                    value: p[inKeyFor(ch)] ? T('nSeats', { n: seats(p, ch) }) : '–',
+                    share: seats(p, ch) / Math.max(1, chamberTotalSeats(ch)) * 100
+                })),
+                { label: T('support'), value: pct(support(p)), share: support(p) }
+            ],
             sections: Object.entries(SECTIONS).filter(([, s]) => !s.when || s.when(p)).map(([key, s]) => ({
                 key, title: s.title(), summary: s.sum(p), open: ui.secs.has(key)
             })),
@@ -336,6 +346,15 @@
         if (go('[data-pf-group]')) { const k = go('[data-pf-group]').dataset.pfGroup; ui[k] = !ui[k]; render(); return; }
         const step = go('[data-pf-step]');
         if (step) { const p = current(), l = neighbors(p), to = l[l.indexOf(p) + Number(step.dataset.pfStep)]; if (to) { const top = scroller().scrollTop; open(to.id); scroller().scrollTop = top; host().querySelector(`[data-pf-step="${step.dataset.pfStep}"]:not(:disabled)`)?.focus({ preventScroll: true }); } return; }
+        const shortcut = go('[data-pf-jump]');
+        if (shortcut) {
+            const key = shortcut.dataset.pfJump;
+            if (!ui.secs.has(key)) { ui.secs.add(key); remember(); render(); }
+            const section = host().querySelector(`[data-pf-sec="${key}"]`);
+            section?.querySelector('.pf-sec-head')?.focus({ preventScroll: true });
+            section?.scrollIntoView({ block: 'start' });
+            return;
+        }
         const fac = go('[data-pf-faction]');
         if (fac) { const id = fac.dataset.pfFaction; ui.faction = ui.faction === id ? null : id; render(); host().querySelector(`[data-pf-faction="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); return; }
         const head = go('.pf-sec-head');

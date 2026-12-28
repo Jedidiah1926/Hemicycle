@@ -56,11 +56,18 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         await p.locator('#partyInfoList input[data-party-field="support"]').first().fill('33.3'); await p.keyboard.press('Enter');
         assert.equal(await p.evaluate(() => elecStore.house[7001].prob), 33.3); assert.match(await p.locator('[data-pf-sec="seats"] em').innerText(), /15석.*33\.3%/);
         // 당수
+        await p.locator(".pf-chief").click();
+        assert.equal(await p.locator(".pf-sec.open[data-pf-sec=people]").count(), 1);
+        await p.locator(".pf-chief").click();
+        assert.equal(await p.locator(".pf-sec.open[data-pf-sec=people]").count(), 1);
+        await p.click("[data-pf-sec=people] .pf-sec-head");
         await p.click('[data-pf-sec="people"] .pf-sec-head'); await p.locator('[data-pf-sec="people"] input[type="text"]').first().fill('김민수'); await p.keyboard.press('Enter');
         assert.equal(await p.locator('[data-pf-sec="people"] em').innerText(), '김민수');
         await p.locator('[data-party-field="floorName"]').first().fill('원내대표 시험'); await p.keyboard.press('Enter');
         assert.equal((await party(7001)).floorLeaderName, '원내대표 시험');
         assert.equal((await party(7001)).leaderName, '김민수');
+        assert.match(await p.locator('.pf-chief').innerText(), /김민수/);
+        assert.match(await p.locator('.pf-metrics').innerText(), /33\.3%/);
         // 연정 — 한 곳에만
         await p.click('[data-pf-sec="coal"] .pf-sec-head'); assert.equal(await p.locator('[data-pf-sec="coal"] em').innerText(), '시험 연정');
         const coal = v => p.evaluate(v => { const s = document.querySelector('[data-party-coalition]'); s.value = v; s.dispatchEvent(new Event('change')); const c = coalitions[0], x = parties.find(q => q.id === 7001); return [c.members.includes(7001), c.externalSupporters.includes(7001), !!x.isRuling, document.querySelector('[data-party-coalition]').value]; }, v);
