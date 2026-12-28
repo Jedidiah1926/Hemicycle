@@ -1,0 +1,76 @@
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
+;(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+  })
+  try {
+    const p = await browser.newPage({ viewport: { width: 1150, height: 800 } })
+    const errors = []
+    p.on('pageerror', (e) => errors.push(e.message))
+    p.setDefaultTimeout(9000)
+    await p.goto(base + '/index.html')
+    await p.click('#homeUpdates')
+    const frame = p.frameLocator('#roadmapLayer iframe')
+    await frame.locator('.filters input').fill('혁명')
+    assert.equal(await frame.locator('.entry').count(), 1)
+    await frame.locator('.entry').click()
+    await frame.locator('dialog[open]').waitFor()
+    assert.match(await frame.locator('dialog').innerText(), /혼합\(계획\)/)
+    await p.keyboard.press('Escape')
+    await frame.locator('dialog').waitFor({ state: 'detached' })
+    await p.goto(base + '/roadmap.html')
+    await p.locator('.launch').waitFor()
+    if (process.env.SHOT) await p.screenshot({ path: '/tmp/hub.png' })
+    assert.equal(await p.locator('.entry').count(), 4)
+    assert.equal(
+      await p.evaluate(() => window.HemiRelease.version),
+      require('../package.json').version,
+    )
+    await p.locator('a[href="#archive"]').click()
+    await p.locator('input[type=search]').fill('1.7.8')
+    assert.ok(await p.locator('.mark', { hasText: '1.7.8' }).count())
+    await p.fill('input[type=search]', 'ZZZ-NoResults')
+    await p.locator('.empty button').click()
+    assert.equal(await p.locator('.entry').count(), 66)
+    await p.locator('.filters select').selectOption('1.7')
+    assert.equal(await p.locator('.entry').count(), 9)
+    if (process.env.SHOT) await p.screenshot({ path: '/tmp/hub-archive.png' })
+    await p.setViewportSize({ width: 375, height: 812 })
+    for (const hash of ['updates', 'archive', 'plan']) {
+      await p.click('a[href="#' + hash + '"]')
+      await p.locator('[aria-current=page][href="#' + hash + '"]').waitFor()
+      assert.ok(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      )
+    }
+    await p.evaluate(() => {
+      localStorage.setItem('hemiLang', 'en')
+      localStorage.setItem('hemiThemeMode', 'light')
+    })
+    await p.reload()
+    await p.getByRole('heading', { name: 'Release 1.0' }).waitFor()
+    if (process.env.SHOT) await p.screenshot({ path: '/tmp/hub-mobile.png' })
+    await p.addInitScript(() => {
+      window.hemicycleDesktop = { packagedVersion: '1.0.0' }
+    })
+    await p.goto(base + '/index.html')
+    assert.equal(await p.locator('#homeVersion').innerText(), 'v1.0')
+    await p.goto(base + '/roadmap.html')
+    await p.getByRole('heading', { name: 'Release 1.0' }).waitFor()
+    assert.equal(
+      await p.locator('.entry.current .stage').innerText(),
+      'Released',
+    )
+    assert.deepEqual(errors, [])
+    console.log('Roadmap, history, archive, English and mobile passed')
+  } finally {
+    await browser.close()
+  }
+})().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

@@ -1,4 +1,4 @@
-# 자동 업데이트 시험 — 지금 코드로 만든 설치 프로그램을 "새 버전"으로 내주고, 최근 Release를 여러 위치에 깔아 켠 뒤
+# 자동 업데이트 시험 — 지금 코드로 만든 설치 프로그램을 "새 버전"으로 내주고, 같은 코드로 만든 첫 설치판을 여러 위치에 깔아 켠 뒤
 # 아무것도 누르지 않아도 그 자리에서 새 버전으로 바뀌고 다시 켜지는지 Windows에서 확인한다 (Release는 건드리지 않음)
 name: Update test (Windows)
 
@@ -12,7 +12,8 @@ permissions:
   contents: read
 
 env:
-  NEW: 1.7.8-obt.999
+  BASE: '1.0.0'
+  NEW: '1.0.1'
 
 jobs:
   build:
@@ -22,6 +23,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm }
       - run: npm ci
+      - run: npm version $env:BASE --no-git-tag-version --allow-same-version
+      - run: npx electron-builder --win nsis --x64 --publish never --config.directories.output=baseline
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baseline
+          retention-days: 1
+          path: baseline/*.exe
+          if-no-files-found: error
       - run: npm version $env:NEW --no-git-tag-version
       - run: npx electron-builder --win nsis --x64 --publish never
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
@@ -51,11 +61,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: feed, path: feed }
+      - uses: actions/download-artifact@v4
+        with: { name: baseline, path: baseline }
       - shell: pwsh
         run: |
-          $rels = Invoke-RestMethod 'https://api.github.com/repos/Jedidiah1926/parliament/releases?per_page=10'
-          $from = ($rels | Sort-Object { [datetime]$_.published_at } | Select-Object -Last 1).tag_name.Substring(1)
-          Invoke-WebRequest "https://github.com/Jedidiah1926/parliament/releases/download/v$from/Hemicycle-Setup-$from.exe" -OutFile setup.exe
+          $from = $env:BASE
+          Copy-Item "baseline/Hemicycle-Setup-$from.exe" setup.exe
           Start-Process python -ArgumentList '-m http.server 8099 --bind 127.0.0.1 -d feed' -WindowStyle Hidden
           $key = 'Software\507c1dcd-bf08-58f0-9211-77dae1645bff'
           $local = "$env:LOCALAPPDATA\Programs\Hemicycle"

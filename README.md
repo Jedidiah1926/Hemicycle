@@ -6,7 +6,7 @@
 
 ## 개요
 
-Hemicycle(구 DATANET Parliament Simulation)은 **브라우저**(GitHub Pages)나 **설치형 앱**(Windows — [Releases](https://github.com/Jedidiah1926/parliament/releases)에서 받기)으로 플레이하는 의회 시뮬레이션 게임입니다. 브라우저 판은 한때 닫았다가 v1.7.1-obt.8에서 다시 열었습니다(아래 **브라우저 판 종료 스위치**, 지금 꺼짐). 게임 소개 · 트레일러 · 로드맵은 홍보 웹([Jedidiah1926/hemicycleweb](https://github.com/Jedidiah1926/hemicycleweb))에 있습니다.
+Hemicycle은 의회 운영과 선거, 입법을 다루는 정치 시뮬레이션 게임입니다. 첫 Windows 설치판의 목표 버전은 **1.0**입니다.
 
 - 단원제 / 양원제 / 삼원제 자유 전환
 - 이념 스펙트럼에 따른 정당·연정 구성, 무소속 개별 의원 관리
@@ -27,11 +27,11 @@ Hemicycle(구 DATANET Parliament Simulation)은 **브라우저**(GitHub Pages)�
 | `main.html` | 시뮬레이터 본체 (`js/main.js` · `css/main.css`) |
 | `map.html` | 맵 메이커 (`css/map-maker.css` · `js/map-projects.js` · `js/maptrace.js`) |
 | `settings.html` | 설정 — 테마 · 폰트 · 화면 · 플레이 · 저장 · 언어 · 업데이트 · 개발자. 메인 메뉴와 게임 안에서 창으로 띄운다 (`js/settings-window.js` · `js/settings-page.js` · `css/settings.css` · 테마 전환 연출 `js/theme-show.js`) |
-| (로드맵) | 개발 로드맵 · 업데이트 내역은 앱에 없고 웹([Jedidiah1926/hemicycleweb](https://github.com/Jedidiah1926/hemicycleweb))에만 있다. 예전 화면(`old.html` · `old2.html`)도 웹으로 |
+| `roadmap.html` | 개발 단계, 업데이트 내역, 출시 전 기록. 버전 및 기능 검색과 분류 필터를 지원합니다. |
 | `studio.html` | 통합 메이커와 실시간 시험 |
 | `lang.js` | 언어 설정 저장 및 번역 엔진 — 키 번역(`lang/kr.js` · `lang/en.js`의 keys)과 한국어→영어 사전 치환 |
 
-브라우저로 GitHub Pages 주소를 열어 바로 플레이하거나, [Releases](https://github.com/Jedidiah1926/parliament/releases)에서 설치 프로그램을 받습니다(개발 중에는 `npm start`, 아래 **데스크톱 앱**). 개발 · 테스트할 때는 `index.html` · `main.html`을 파일로 직접 열거나 이 컴퓨터의 테스트 서버(`python3 -m http.server 8000` → `http://127.0.0.1:8000`)로 열어도 됩니다. 한글 글꼴(네오둥근모 · Pretendard)은 `fonts/` 폴더에 함께 들어 있어 인터넷 없이도 보이고, 영문 보조 글꼴 VT323만 Google Fonts에서 불러옵니다.
+첫 설치판은 출시 후 [Hemicycle Releases](https://github.com/Jedidiah1926/Hemicycle/releases)에서 받습니다. 개발 중에는 `npm start`로 실행합니다. 개발 · 테스트할 때는 `index.html` · `main.html`을 파일로 직접 열거나 이 컴퓨터의 테스트 서버(`python3 -m http.server 8000` → `http://127.0.0.1:8000`)로 열어도 됩니다. 한글 글꼴(네오둥근모 · Pretendard)은 `fonts/` 폴더에 함께 들어 있어 인터넷 없이도 보이고, 영문 보조 글꼴 VT323만 Google Fonts에서 불러옵니다.
 
 ---
 
@@ -59,10 +59,10 @@ npm run build:win     # Windows 설치형 exe 빌드 → dist/Hemicycle-Setup-<�
 - Windows에서 빌드하는 게 가장 확실하지만, `electron-builder`는 Wine이 설치된 macOS/Linux에서도 Windows 타깃 빌드를 지원합니다.
 - 빌드 설정은 `package.json`의 `build` 항목(electron-builder)에서 관리하며, 앱 이름·버전·설치 마법사 옵션(바탕화면/시작메뉴 바로가기 등)을 그곳에서 조정합니다.
 - 예전 브라우저 판에서 하던 세이브는 브라우저 판에서 "세이브 내보내기"로 받은 뒤, 앱의 시작하기 › 저장 파일(.hemi) 불러오기로 엽니다.
-- **자동 업데이트** (`electron/updater.js`, electron-updater): `v`로 시작하는 태그를 올리면 `.github/workflows/release.yml`이 앱 버전을 태그로 맞춰(예: `v1.6.1-obt` → `1.6.1-obt`) 빌드하고, 설치 프로그램 · 압축판과 함께 업데이트 정보(`latest.yml` · `.blockmap`)를 Release에 올립니다. 업데이트는 **필수**입니다 — 켤 때와 4시간마다 Release를 확인해 새 버전이 있으면 설치할 때까지 모든 화면을 덮어 앱을 쓸 수 없게 합니다(`electron/preload.js`). 설치 프로그램으로 깐 앱은 새 버전을 받은 뒤 지금 세이브를 저장하고 다시 시작해 설치하고, 압축판은 릴리스 페이지에서 새 설치 프로그램을 받으라고 안내합니다. 인터넷이 안 돼 확인 자체를 못 하면 막지 않고, 받다가 실패하면 "다시 시도". Steam 판은 Steam이 업데이트합니다. 사전 출시판(`-obt` 등)을 쓰는 앱은 사전 출시 Release도 받습니다. 설정 › 기타 설정 › 업데이트에서 버전 · 진행 상황 확인.
+- **자동 업데이트** (`electron/updater.js`, electron-updater): `v`로 시작하는 태그를 올리면 `.github/workflows/release.yml`이 앱 버전을 태그로 맞춰(예: `v1.0.0` → `1.0.0`) 빌드하고, 설치 프로그램 · 압축판과 함께 업데이트 정보(`latest.yml` · `.blockmap`)를 Release에 올립니다. 업데이트는 **필수**입니다 — 켤 때와 4시간마다 Release를 확인해 새 버전이 있으면 설치할 때까지 모든 화면을 덮어 앱을 쓸 수 없게 합니다(`electron/preload.js`). 설치 프로그램으로 깐 앱은 새 버전을 받은 뒤 지금 세이브를 저장하고 다시 시작해 설치하고, 압축판은 릴리스 페이지에서 새 설치 프로그램을 받으라고 안내합니다. 인터넷이 안 돼 확인 자체를 못 하면 막지 않고, 받다가 실패하면 "다시 시도". Steam 판은 Steam이 업데이트합니다. 사전 출시판(`-rc.1` 등)을 쓰는 앱은 사전 출시 Release도 받습니다. 설정 › 기타 설정 › 업데이트에서 버전 · 진행 상황 확인.
 - 자동 업데이트는 이 기능이 들어간 버전부터 동작합니다 — 그 전 버전을 쓰는 사람은 새 설치 프로그램을 한 번 직접 받아야 합니다.
 - **브라우저 판 종료 스위치** (`js/official.js`의 `webMoved` — 지금 `false`, 브라우저 판 열림): `true`로 하면 앱이 아닌 브라우저로, 웹사이트 주소(http · https)로 연 게임은 플레이를 막습니다 — 시작 화면에 안내 창(앱 받기 `releasesUrl` · 세이브 내보내기 · 닫기)이 뜨고 "시작하기"가 "세이브 내보내기"로 바뀌며, 게임 화면(main · Teaser)은 안내 창이 덮습니다. 앱(데스크톱 · Steam), 파일로 직접 연 게임(`file://`), 이 컴퓨터의 테스트 서버(`localhost` · `127.0.0.1`)는 막지 않습니다.
-- **정식 출시 스위치** (`js/official.js`): `official: false`(지금, OBT)면 그대로 플레이합니다. `true`로 바꾸면 이 판(웹 · GitHub 설치판)은 플레이만 막고 — 시작 화면 소식에 Steam 상점 링크(`steamUrl`, 비어 있으면 "준비 중"), "시작하기" 대신 "세이브 내보내기"(세이브를 골라 .hemi 또는 .json으로 받기), 게임 화면(main · Teaser)에는 Steam으로 안내하는 창이 덮고, 번역 템플릿 받기도 막습니다. 맵 메이커 · 설정 · 로드맵은 그대로이고, Steam 판(`electron/steam.json`에 appId)은 막지 않습니다.
+- **정식 출시 스위치** (`js/official.js`): `official: false`(현재)면 그대로 플레이합니다. `true`로 바꾸면 이 판(웹 · GitHub 설치판)은 플레이만 막고 — 시작 화면 소식에 Steam 상점 링크(`steamUrl`, 비어 있으면 "준비 중"), "시작하기" 대신 "세이브 내보내기"(세이브를 골라 .hemi 또는 .json으로 받기), 게임 화면(main · Teaser)에는 Steam으로 안내하는 창이 덮고, 번역 템플릿 받기도 막습니다. 맵 메이커 · 설정 · 로드맵은 그대로이고, Steam 판(`electron/steam.json`에 appId)은 막지 않습니다.
 - **세이브 압축 저장** (`js/slotstore.js`): 앱의 작업용 저장소(localStorage, 한도 약 5MB)의 세이브 목록은 세이브마다 상태를 gzip으로 압축해 `stateZ`에 담는다(한 글자에 15비트, 무손실 — 사진 · 지도도 그대로). 저장소 읽기 · 쓰기에 끼어들어 게임 코드는 압축 전 목록을 그대로 본다. 쓸 때는 먼저 그대로 저장하고 바뀐 세이브만 뒤에서 내장 압축(CompressionStream)으로 줄여 다시 쓰고, 공간이 모자라면 그 자리에서 바로 압축(고정 허프만 deflate)해 넣는다. 풀기는 내장 inflate로 바로. 예전 세이브는 열 때 한 번 압축됨. 보통 원래 크기의 약 1/4 (일본국 프리셋 3.4MB → 0.9MB). `.json` 내보내기는 줄 바꿈 없이, 앱 세이브 폴더의 `.hemi`는 gzip 최고 단계.
 - **세이브 폴더** (`electron/saves.js` · `js/desktopsaves.js`): 앱의 세이브는 앱 데이터가 아니라 폴더의 파일로 — 기본 `문서\Hemicycle\Saves`, 설정 › 기타 설정 › 저장 위치에서 바꿈(지금 세이브가 새 폴더로 옮겨짐, 쓸 수 없는 폴더는 거절). 세이브 하나 = `세이브 이름` 폴더 하나(`save.json` + 그림 · 시나리오 · 스크립트 파일, `save.json` 안의 `__hemiSlot`에 id · 이름 · 시각), 미리보기 세이브는 `Teaser 1.6.N`, 로고 제작은 `로고` 하위 폴더. 폴더가 원본이고 사본은 두지 않음 — 화면은 목록(이름 · 날짜 · 국기 · 의석)만 읽고, 여는 세이브 하나만 통째로 읽고, 저장할 때는 그 세이브 하나만 씀(뒤에서 쓰고, 앱을 끌 때는 다 쓴 뒤에 꺼짐). 코드에서 목록은 `loadSaveMetas()`, 하나는 `loadSlotState(id)` — `localStorage`의 세이브 목록을 직접 읽으면 모든 세이브를 모아 오느라 느림. 폴더를 쓸 수 없는 동안의 세이브는 브라우저 저장소에 두었다가 나중에 옮겨 담음. 탐색기에서 넣은 · 이름을 바꾼 .hemi · .json은 다음에 열 때 세이브로 보이고, 게임에서 지운 세이브는 휴지통으로. 처음 쓰는 폴더(`.hemicycle` 표시 파일 없음)에는 그때까지 앱 저장소의 세이브를 옮겨 담음. 앱이 아닌 곳(파일 · 테스트 서버로 연 개발용 화면)은 그대로 브라우저 저장소.
 - 창 크기 · 위치 · 최대화 · 전체 화면 · 확대 배율 · 마지막 테마(와 바꾼 저장 위치)는 `%APPDATA%\Hemicycle\window-state.json`에 기억해 다음에 그대로 엽니다 (모니터 구성이 바뀌어 화면 밖이면 기본 위치로).
@@ -352,9 +352,9 @@ npx electron-builder --config electron-builder.demo.js --win dir   # → dist-de
 
 ## 개발 현황
 
-진행 중인 기능과 변경 이력은 웹 로드맵([Jedidiah1926/hemicycleweb](https://github.com/Jedidiah1926/hemicycleweb)의 `roadmap.html`)에서 버전별로 확인할 수 있습니다.
+[버전 정책](docs/VERSIONING.md)과 게임 시작 화면의 **로드맵**에서 확인합니다. 과거 1.7.x 및 시나리오 0.3.x는 출시 전 개발 번호입니다.
 
-**v1.7.1 계획:** 세계지도·시나리오 연동, 시나리오 오류 검사 강화, 앱 전반 성능 최적화, Steam 시나리오 멀티플레이, 지도에서 구분하는 경제권, 시나리오 메이커 확장을 [통합 작업 계획](docs/design/V1_7_1_PLAN.md)에 정리합니다. [메이커 보완 설계](docs/design/SCENARIO_MAKER_EXPANSION.md)는 방향성·결정·기술 트리·군사력·경제·무역·자원 등의 제작과 정당·의석 등 플레이 중 직접 편집 잠금을 포함합니다. 구현 전 초안이며, 경제권은 지도상의 경제 지역입니다.
+**이전 개발 계획 1.7.1** 세계지도·시나리오 연동, 시나리오 오류 검사 강화, 앱 전반 성능 최적화, Steam 시나리오 멀티플레이, 지도에서 구분하는 경제권, 시나리오 메이커 확장을 [통합 작업 계획](docs/design/V1_7_1_PLAN.md)에 정리합니다. [메이커 보완 설계](docs/design/SCENARIO_MAKER_EXPANSION.md)는 방향성·결정·기술 트리·군사력·경제·무역·자원 등의 제작과 정당·의석 등 플레이 중 직접 편집 잠금을 포함합니다. 구현 전 초안이며, 경제권은 지도상의 경제 지역입니다.
 
 시나리오·메이커·Steam 멀티 관련 상세는 [시나리오 0.3.2 계획](docs/design/SCENARIO_0_3_2_PLAN.md)에 모아 기록합니다. **전체 게임 v1.7.1에 시나리오 v0.3.2를 포함**하는 계획이며, 로드맵의 예정 항목과 현재 구현 버전을 구분합니다.
 

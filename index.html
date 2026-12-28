@@ -14,6 +14,7 @@
     <script src="js/new-save.js"></script>
     <script src="js/save-list.js"></script>
     <script src="js/dialogs.js"></script>
+    <script src="js/release.js"></script>
     <script src="js/settings-window.js"></script>
     <script src="js/theme-show.js"></script>
     <!-- 번역 엔진은 앞에서 — 튜토리얼 · 프리셋 목록이 읽힐 때부터 i18n()을 쓸 수 있게 (js/lang.js) -->
@@ -69,10 +70,21 @@
             </div>
             <h1 class="home-title">Hemicycle</h1>
             <div class="home-subtitle" data-i18n="home.subtitle">We the People : The Political Animal</div>
-            <div class="home-stage" data-i18n-title="home.stage.tip" title="지금은 공개 베타 테스트 기간이에요 — 기능과 세이브 형식이 바뀔 수 있어요">OPEN BETA TEST · OBT</div>
+            <div class="home-stage" id="homeVersion">
+                <span id="launchPrep" data-i18n="home.releasePrep">정식 출시 준비</span> <strong id="releaseLabel"></strong>
+            </div>
             <script>
-                // Steam 데모 빌드 (tools/build-demo.js)
-                if(window.HEMI_BUILD && window.HEMI_BUILD.demo) { const el = document.currentScript.previousElementSibling; el.setAttribute('data-i18n', 'home.stage.demo'); el.setAttribute('data-i18n-title', 'home.stage.demoTip'); el.textContent = i18n('home.stage.demo'); el.title = i18n('home.stage.demoTip'); }
+                const isDemoHome = !!window.HEMI_BUILD?.demo;
+                const launchPrep = document.getElementById('launchPrep');
+                if (isDemoHome) {
+                    launchPrep.dataset.i18n = 'home.stage.demo';
+                    launchPrep.textContent = i18n('home.stage.demo');
+                    launchPrep.dataset.i18nTitle = 'home.stage.demoTip';
+                    launchPrep.title = i18n('home.stage.demoTip');
+                } else {
+                    launchPrep.hidden = HemiRelease.shipping;
+                    document.getElementById('releaseLabel').textContent = 'v' + HemiRelease.label;
+                }
             </script>
         </div>
 
@@ -180,9 +192,8 @@
         </nav>
 
         <div class="home-meta">
-            <div id="homeVersion">VERSION: v1.7.8 · v0.3.2 (OBT)</div>
-            <script>if(window.HEMI_BUILD && window.HEMI_BUILD.demo) document.getElementById('homeVersion').textContent = 'VERSION: v1.7.8 · v0.3.2 (DEMO)';</script>
-            <div>BUILD: 2026-12-26</div>
+            <button type="button" id="homeUpdates" class="home-credits-btn" onclick="openRoadmap('updates')" data-i18n="home.updates">업데이트 내역</button>
+            <script>if (isDemoHome) document.getElementById('homeUpdates').hidden = true;</script>
             <div>&copy; 2025-2026 Pilcrow1926 · <button type="button" class="home-credits-btn" id="homeCreditsBtn" onclick="HemiCredits.open()" data-i18n="credits.open">크레딧 · 문구 참여</button></div>
         </div>
 

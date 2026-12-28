@@ -51,6 +51,6 @@
     window.closeSettingsPanel = settings.close;
 
     const roadmap = frameWindow({ id: 'roadmapLayer', titleKey: 'home.menu.roadmap', closer: 'closeRoadmap', wide: true });
-    window.openRoadmap = () => roadmap.open('roadmap.html?embed=1');
+    window.openRoadmap = page => roadmap.open('roadmap.html?embed=1' + (page === 'updates' ? '#updates' : ''));
     window.closeRoadmap = roadmap.close;
 })();

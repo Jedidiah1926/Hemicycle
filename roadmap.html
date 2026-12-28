@@ -7,7 +7,6 @@
     <title>Hemicycle — Roadmap</title>
 
     <link rel="stylesheet" href="fonts/neodgm/style.css">
-    <link rel="stylesheet" href="css/roadmap.css">
     <link rel="stylesheet" href="css/scrollbars.css">
     <link rel="stylesheet" href="css/controls.css">
     <link rel="stylesheet" href="css/modern.css">
@@ -30,28 +29,13 @@
     <script src="js/theme.js"></script>
     <script src="js/cursor.js"></script>
     <script src="js/ui-guard.js"></script>
+    <link rel="stylesheet" href="css/roadmap.css">
 </head>
 <body>
-    <div class="rd-frame" data-i18n-aria-label="home.menu.roadmap" aria-label="로드맵">
-        <div class="rd-header">
-            <a class="rd-back rd-alone" href="index.html" data-i18n="roadmap.home">← 메인으로</a>
-            <div class="rd-header-divider rd-alone"></div>
-            <div class="rd-header-title rd-alone" data-i18n="home.menu.roadmap">로드맵</div>
-            <div class="rd-header-divider rd-alone"></div>
-            <nav class="rd-version-nav" data-i18n-aria-label="roadmap.pick" aria-label="버전 고르기">
-                <button class="rd-version-btn" data-major="0" type="button">0</button>
-                <button class="rd-version-btn active" data-major="1" type="button">1</button>
-                <button class="rd-version-btn" data-major="2" type="button">2</button>
-            </nav>
-            <span class="rd-note" data-i18n="roadmap.note"></span>
-        </div>
-        <div class="rd-content">
-            <div class="rd-track-viewport" id="roadmapViewport" tabindex="0" data-i18n-aria-label="home.menu.roadmap" aria-label="로드맵">
-                <div class="rd-track-inner" id="roadmapTrack"></div>
-            </div>
-        </div>
-    </div>
+    <main id="releaseHub"></main>
+    <script src="js/release.js"></script>
     <script src="js/roadmap-data.js"></script>
+    <script src="js/game-ui.js"></script>
     <script src="js/roadmap.js"></script>
 </body>
 </html>

@@ -9,6 +9,8 @@ let steamBuild = false;
 try { steamBuild = !!ipcRenderer.sendSync('app:is-steam'); } catch (e) { /* 아님 */ }
 
 contextBridge.exposeInMainWorld('hemicycleDesktop', {
+    packagedVersion: typeof process === 'undefined' ? null :
+        process.argv.find(arg => arg.startsWith('--hemicycle-version='))?.split('=')[1] || null,
     isSteamBuild: steamBuild, // Steam 판 — 정식 출시(js/official.js) 뒤에도 플레이를 막지 않음
     modLanguagePacks: modList.languages || [],
     modThemes: modList.themes || [],

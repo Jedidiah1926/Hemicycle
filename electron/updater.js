@@ -10,7 +10,7 @@ const fs = require('fs');
 const https = require('https');
 
 const OWNER = 'Jedidiah1926';
-const REPO = 'parliament';
+const REPO = 'Hemicycle';
 const RELEASES_URL = `https://github.com/${OWNER}/${REPO}/releases`;
 const CHECK_EVERY_MS = 4 * 60 * 60 * 1000; // 켜 둔 동안 4시간마다 다시 확인
 const FIRST_CHECK_DELAY_MS = 0; // 켜자마자 확인 — 확인되기 전에도 쓸 수 있지만, 새 버전이 있으면 바로 막는다

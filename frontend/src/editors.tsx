@@ -366,7 +366,7 @@ function MemberBody(m: Member) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span
             style={{ color: '#555', fontSize: '0.75rem', flexShrink: 0 }}
-            title={t('sim.member.6')}
+            title={t(m.independent ? 'sim.indep.7' : 'sim.member.6')}
           >
             #{m.seat ?? '—'}
           </span>

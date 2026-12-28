@@ -98,6 +98,7 @@ function createWindow(url) {
             nodeIntegration: false,
             contextIsolation: true,
             sandbox: true,
+            additionalArguments: app.isPackaged ? ['--hemicycle-version=' + app.getVersion()] : [],
             preload: path.join(__dirname, 'preload.js')
         }
     });
