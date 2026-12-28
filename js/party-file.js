@@ -112,18 +112,7 @@
     const SECTIONS = {
         base: {
             title: () => T('base'), sum: () => '',
-            body(p, idx) {
-                const off = gone(p) ? 'disabled' : '', chs = chamberList(), mode = p.hideStatsPhoto ? 'none' : p.showLogoInStats ? 'logo' : 'leader';
-                return field(E('name'), `<input type="text" value="${attr(partyOriginalName(p))}" onchange="updateParty(${idx},'name',this.value)" placeholder="${escapeHtmlText(i18n('sim.fraud.33'))}" ${off}>`)
-                    + field(E('abbr'), `<input type="text" value="${attr((gone(p) && p._abbrBeforeDissolution) || p.abbr || '')}" onchange="updateParty(${idx},'abbr',this.value)" title="${escapeHtmlText(i18n('sim.fraud.31'))}" ${off}>${colorPair(p.color, `updatePartyColorText(this,${idx})`, `updatePartyColorPicker(this,${idx})`)}`)
-                    + field(E('ideology'), ideologyPairHtml(p.ideologyId, v => `updateParty(${idx},'ideologyId',${v})`))
-                    + field(E('status'), `<select data-party-status onchange="updatePartyStatus(${idx},this.value)">${[['active', 'sim.fraud.34'], ['banned', 'sim.vote.32'], ['dissolved', 'sim.export.3']].map(([v, k]) => `<option value="${v}" ${(p.status || 'active') === v ? 'selected' : ''}>${escapeHtmlText(i18n(k))}</option>`).join('')}</select>`)
-                    + field(escapeHtmlText(i18n('sim.fraud.36')), `<input type="${HemiCalendar.custom ? 'text' : 'date'}" data-hemi-date value="${attr(p.founded)}" placeholder="YYYY-MM-DD" title="${escapeHtmlText(i18n('sim.fraud.35'))}" onchange="updateParty(${idx},'founded',this.value)">`)
-                    + (chs.length > 1 ? field(E('chambers'), `<div class="pf-checks">${chs.map(ch => `<label><input type="checkbox" ${p[inKeyFor(ch)] ? 'checked' : ''} onchange="togglePartyParticipation(${idx},'${inKeyFor(ch)}',this.checked)"> ${escapeHtmlText(chamberDisplayName(ch))}</label>`).join('')}</div>`, 'top') : '')
-                    + field(escapeHtmlText(i18n('sim.fraud.37')), `<div class="system-radio-group">${[['leader', escapeHtmlText(i18n('sim.fraud.38'))], ['logo', escapeHtmlText(i18n('sim.fraud.39'))], ['none', E('hide')]].map(([k, l]) => `<button type="button" class="system-radio-btn ${mode === k ? 'active' : ''}" onclick="setPartyStatsPhotoMode(${idx},'${k}')">${l}</button>`).join('')}</div>`)
-                    + field(E('desc'), `<textarea placeholder="${escapeHtmlText(i18n('sim.fraud.40'))}" onchange="updateParty(${idx},'description',this.value)">${escapeHtmlText(p.description || '')}</textarea>`, 'top')
-                    + `<div class="pf-acts">${small(E('dup'), `duplicateParty(${idx})`)}${small(E('del'), `removeParty(${idx})`, 'danger')}</div>`;
-            },
+            body: () => '',
         },
         people: {
             title: () => T('people'), sum: p => p.leaderName || T('noLeader'),
@@ -210,6 +199,7 @@
                 <div class="pf-acts">${small(escapeHtmlText(i18n('sim.faction.9')), `duplicateFaction(${id},'${fid}')`)}${small(escapeHtmlText(i18n('sim.faction.12')), `splitFaction(${id},'${fid}')`)}${small(E('facDel'), `removeFaction(${id},'${fid}')`, 'danger')}</div></div>` : ''}</div>`;
     }
     const neighbors = p => { const g = groups(); return gone(p) ? g.gone : [...g.main, ...g.extra]; };
+    let disposeBase;
     function renderFile(box, p) {
         const idx = simState.parties.indexOf(p), near = neighbors(p), at = near.indexOf(p), nm = partyOriginalName(p);
         box.className = 'pf-file'; box.dataset.partyId = p.id;
@@ -219,6 +209,26 @@
                 const open = ui.secs.has(k);
                 return `<section class="pf-sec ${open ? 'open' : ''}" data-pf-sec="${k}"><button type="button" class="pf-sec-head" aria-expanded="${open}">${CHEV}<span>${escapeHtmlText(s.title())}</span><em>${escapeHtmlText(s.sum(p))}</em></button>${open ? `<div class="pf-sec-body">${s.body(p, idx)}</div>` : ''}</section>`;
             }).join('');
+        const base = box.querySelector('[data-pf-sec="base"] .pf-sec-body');
+        if (base) {
+            const parent = ideologyParentOf(p.ideologyId);
+            disposeBase = HemiGameUI.partyBase(base, {
+                t: i18n, label: T, index: idx, name: nm, color: p.color,
+                abbr: (gone(p) && p._abbrBeforeDissolution) || p.abbr || '',
+                status: p.status || 'active', description: p.description || '', founded: p.founded || '',
+                custom: HemiCalendar.custom, mode: p.hideStatsPhoto ? 'none' : p.showLogoInStats ? 'logo' : 'leader',
+                parent, ideology: p.ideologyId,
+                parents: simState.ideologies.filter(i => i.id !== IND_IDEOLOGY_ID || i.id === parent),
+                subs: simState.ideologies.find(i => i.id === parent)?.subs || [],
+                chambers: chamberList().map(ch => ({key: inKeyFor(ch), name: chamberDisplayName(ch), active: !!p[inKeyFor(ch)]})),
+                update: (key, value) => updateParty(idx, key, value),
+                hex: el => updatePartyColorText(el, idx), pick: el => updatePartyColorPicker(el, idx),
+                statusChange: value => updatePartyStatus(idx, value),
+                participate: (key, checked) => togglePartyParticipation(idx, key, checked),
+                photo: mode => setPartyStatsPhotoMode(idx, mode),
+                duplicate: () => duplicateParty(idx), remove: () => removeParty(idx)
+            });
+        }
         // 파벌 순서도 정당처럼 끌어서
         box.querySelectorAll('.faction-drag-handle').forEach(h => startDragReorder(h, h.closest('.pf-facs').id, '.drag-card-faction', p.factions, render));
         fitDynPhotos(box);
@@ -247,6 +257,7 @@
         if (bar()) { bar().hidden = c || !!p; bar().querySelector('#partySort').value = ui.sort; }
         if (foot()) foot().hidden = c ? view !== 'info' : !!p;
         if (!lazyListShown('contentParty')) { viewState.lazyListDirty.add('partyInfoList'); return; } // 안 보이는 동안은 적어만 두고 열 때 그린다
+        if (disposeBase) { disposeBase(); disposeBase = null; }
         delete box.dataset.partyId;
         if (cards()) { HemiPartyCards.draw(box, view); box.dataset.partyId = 'cards-' + view; return; }
         if (p) renderFile(box, p); else renderList(box);

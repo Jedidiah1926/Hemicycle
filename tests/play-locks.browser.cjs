@@ -17,7 +17,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         const missing = await p.evaluate(() => Object.values(HemiPlayLocks.LOCKS).flatMap(d => d.fns).filter(n => !HemiPlayLocks.wrapped.includes(n)));
         assert.deepEqual(missing, []);
         const st = () => p.evaluate(() => ({ name: parties[0].name, color: parties[0].color, count: parties.length, seats: parties[0].seatsHouse, gov: govType, ideo: ideologies.length }));
-        const nameInput = () => p.locator('#partyInfoList input[onchange^="updateParty(0,\'name\'"]');
+        const nameInput = () => p.locator('#partyInfoList input[data-party-field="name"][data-party-index="0"]');
 
         // ---------- 잠금 없는 일반 게임 — 그대로 고칠 수 있다 ----------
         await p.evaluate(() => { switchSubTab('setup', 'party'); HemiPartyFile.open(parties[0].id, 'base'); }); await settle();

@@ -133,51 +133,31 @@ function applyMemberFilters(ns, entries, ch) {
 }
 
 // 무소속 개별 카드 본문(사진/이름/개별 이념/연정 소속) — 의원 탭(지역구 연결)과 비례 탭(비례) 공용
-function buildIndependentCardBody(ind, opts = {}) {
-    const indKey = 'ind__' + ind.id;
-    let currentValue = '';
-    for(const coal of simState.coalitions) {
-        if(coal.members.includes(indKey)) { currentValue = 'm_'+coal.id; break; }
-        if(coal.externalSupporters?.includes(indKey)) { currentValue = 'e_'+coal.id; break; }
+function queueIndependentCard(cards, node, ind, seat, link, district, vacant = false) {
+    const key = 'ind__' + ind.id, parent = ideologyParentOf(ind.ideologyId);
+    const coalitions = simState.coalitions.flatMap(c => [
+        { id: 'm_' + c.id, name: c.name + ' ' + i18n('sim.indep.6') },
+        { id: 'e_' + c.id, name: c.name + ' — ' + (c.externalSupportLabel || i18n('sim.auto.23')) }
+    ]);
+    let coalition = '';
+    for (const c of simState.coalitions) {
+        if (c.members.includes(key)) { coalition = 'm_' + c.id; break; }
+        if (c.externalSupporters?.includes(key)) { coalition = 'e_' + c.id; break; }
     }
-    const dis = opts.disabled ? 'disabled' : '';
-    const coalitionField = simState.coalitions.length === 0
-        ? `<div style="color:#444;font-size:0.78rem;padding:5px 0;">${escapeHtmlText(i18n('sim.indep.4'))}</div>`
-        : `<select ${dis} onchange="updateIndCoalitionMembership('${ind.id}',this.value)"
-                    style="width:100%;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:5px;">
-                    <option value="" ${currentValue===''?'selected':''}>${escapeHtmlText(i18n('sim.indep.5'))}</option>
-                    ${simState.coalitions.map(coal => `
-                        <option value="m_${coal.id}" ${currentValue==='m_'+coal.id?'selected':''}>${coal.name} ${escapeHtmlText(i18n('sim.indep.6'))}</option>
-                        <option value="e_${coal.id}" ${currentValue==='e_'+coal.id?'selected':''}>${coal.name} — ${coal.externalSupportLabel||escapeHtmlText(i18n('sim.auto.23'))}</option>
-                    `).join('')}
-                </select>`;
-    const statusBadge = ind.status === 'banned' ? `<span class="party-status-badge status-banned">${escapeHtmlText(i18n('sim.vote.32'))}</span>` : '';
-    return `
-                <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:52px;height:65px;flex-shrink:0;${opts.disabled?'opacity:0.5;':''}">
-                    ${ind.photo?`<img src="${ind.photo}" alt="">`:'<div class="photo-ph">👤</div>'}
-                    <input type="file" accept="image/*" ${dis} onchange="uploadIndependentPhoto(this,'${ind.id}')">
-                </div>
-                <div class="dyn-ref" style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;">
-                    ${opts.topLabelHtml || ''}
-                    <div style="display:flex;align-items:center;gap:6px;">
-                        <span style="color:#999;font-size:0.85rem;flex-shrink:0;" title="${escapeHtmlText(i18n('sim.indep.7'))}">#${opts.seatNo}</span>
-                        <input type="text" value="${ind.name||''}" placeholder="${escapeHtmlText(i18n('sim.indep.8'))}" ${dis}
-                            style="flex:1;background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.95rem;padding:5px 8px;min-width:0;"
-                            onchange="updateIndependent('${ind.id}','name',this.value)">
-                        ${statusBadge}
-                    </div>
-                    ${ideologyPairHtml(ind.ideologyId, v => `updateIndependent('${ind.id}','ideologyId',${v})`, { allowNone: true, attrs: dis, selStyle: 'background:#000;border:1px solid #2a2a2a;color:#aaa;font-family:inherit;font-size:0.85rem;padding:4px;' })}
-                    <select ${dis} onchange="updateIndependent('${ind.id}','status',this.value)"
-                        style="width:100%;background:#000;border:1px solid #2a2a2a;color:#aaa;font-family:inherit;font-size:0.85rem;padding:4px;">
-                        <option value="active" ${(!ind.status||ind.status==='active')?'selected':''}>${escapeHtmlText(i18n('sim.fraud.34'))}</option>
-                        <option value="banned" ${ind.status==='banned'?'selected':''}>${escapeHtmlText(i18n('sim.vote.32'))}</option>
-                    </select>
-                    ${(ind.photo && !opts.disabled)?`<button onclick="removeIndependentPhoto('${ind.id}')" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:''}
-                    ${(!opts.disabled && !isPartyLeaderMatch(getIndependentParty()?.id, ind.name, ind.photo))?`<button onclick="designatePartyLeaderFromIndependent('${ind.id}')" style="background:transparent;border:1px solid #443300;color:#c9a227;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.indep.9'))}</button>`:''}
-                    ${coalitionField}
-                    ${opts.extraHtml || ''}
-                </div>
-            `;
+    queueMemberCard(cards, node, {color:'#999'}, {...ind, vacant}, getIndependentParty()?.id, seat, link, {
+        district, parties: [],
+        independent: {
+            parent: parent ?? '', ideology: ind.ideologyId ?? '', status: ind.status || 'active',
+            parents: simState.ideologies.filter(i => i.id !== IND_IDEOLOGY_ID || i.id === parent),
+            subs: simState.ideologies.find(i => i.id === parent)?.subs || [],
+            coalitions, coalition, join: value => updateIndCoalitionMembership(ind.id, value),
+            choose: value => updateIndependent(ind.id, 'ideologyId', value)
+        },
+        change: (field, value) => updateIndependent(ind.id, field, value),
+        upload: el => uploadIndependentPhoto(el, ind.id),
+        remove: () => removeIndependentPhoto(ind.id),
+        leader: () => designatePartyLeaderFromIndependent(ind.id)
+    });
 }
 
 function updateIndCoalitionMembership(indId, value) {
@@ -211,8 +191,7 @@ function renderMembersList() {
     const container = document.getElementById('membersList');
     if(!container) return;
     if(!isSetupSubTabShown('Members')) return;
-    memberPagerStop(container);
-    container.innerHTML = '';
+    clearMemberCards(container);
 
     const chambers = chamberList();
     ['house','senate','third'].forEach(c => {
@@ -248,61 +227,26 @@ function renderMembersList() {
     }
 
     // 지역구 의원이 수백 명이어도 버벅이지 않게 앞쪽 카드만 그리고, 목록 끝에 가까워지면 이어서 그린다 (renderMemberCardsPaged)
-    const buildCard = ({key, member, name, seatNo}) => {
+    const buildCard = ({key, member, name, seatNo}, cards) => {
         const party = simState.parties.find(p=>p.id===member.partyId);
         const div = document.createElement('div');
         div.className = 'card-item';
 
         if(party?.ideologyId === IND_IDEOLOGY_ID) {
             const ind = member.vacant ? { ...member, id:'vacant', districtKey:key } : ensureDistrictIndependent(ch, key);
-            div.style.cssText = `display:flex;gap:10px;align-items:stretch;border-left-color:${member.vacant?'#663333':'#999'};margin-bottom:8px;`;
-            const vacantHtml = `
-                        <div style="display:flex;gap:6px;margin-top:2px;">
-                            ${member.vacant
-                        ? `<button onclick="fillVacantSeat('${ch}','${key}')" style="flex:1;background:transparent;border:1px solid #00cc66;color:#00cc66;font-family:inherit;font-size:0.8rem;padding:5px;cursor:pointer;">${escapeHtmlText(i18n('sim.member.3'))}</button>`
-                        : `<button onclick="vacateSeat('${ch}','${key}')" style="flex:1;background:transparent;border:1px solid #663333;color:#cc6666;font-family:inherit;font-size:0.8rem;padding:5px;cursor:pointer;">${escapeHtmlText(i18n('sim.member.4'))}</button>`
-                    }
-                        </div>`;
-            const topLabelHtml = `<div style="color:#888;font-size:0.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${key}">${name}${member.vacant?` <span style="color:#cc3333;">${escapeHtmlText(i18n('sim.member.5'))}</span>`:''}</div>`;
-            div.innerHTML = buildIndependentCardBody(ind, { seatNo, topLabelHtml, disabled: member.vacant, extraHtml: memberCabinetHtml({ type:'district', chamber: ch, key }) + vacantHtml });
+            queueIndependentCard(cards, div, ind, seatNo, {type:'district', chamber:ch, key},
+                {key, name, toggle: () => member.vacant ? fillVacantSeat(ch, key) : vacateSeat(ch, key)}, !!member.vacant);
         } else {
-            div.className = 'card-item dyn-row';
-            div.style.cssText = `display:flex;gap:10px;align-items:stretch;border-left-color:${member.vacant?'#663333':(party?.color||'#666')};margin-bottom:8px;${member.vacant?'opacity:0.6;':''}`;
-            div.innerHTML = `
-                        <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:52px;height:65px;flex-shrink:0;${member.vacant?'opacity:0.5;':''}">
-                            ${member.photo?`<img src="${member.photo}" alt="">`:'<div class="photo-ph">👤</div>'}
-                            <input type="file" accept="image/*" ${member.vacant?'disabled':''} onchange="uploadDistrictMemberPhoto(this,'${ch}','${key}')">
-                        </div>
-                        <div class="dyn-ref" style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;">
-                            <div style="display:flex;align-items:center;gap:8px;">
-                                <span style="color:#555;font-size:0.75rem;flex-shrink:0;" title="${escapeHtmlText(i18n('sim.member.6'))}">#${seatNo ?? '—'}</span>
-                                <span style="width:9px;height:9px;background:${party?.color||'#666'};border-radius:50%;flex-shrink:0;"></span>
-                                <span style="color:#ccc;font-size:0.9rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${key}">${name}</span>
-                                ${member.vacant?`<span style="color:#cc3333;font-size:0.75rem;">${escapeHtmlText(i18n('sim.member.5'))}</span>`:''}
-                            </div>
-                            <input type="text" value="${member.name||''}" placeholder="${escapeHtmlText(i18n('sim.indep.8'))}" ${member.vacant?'disabled':''}
-                                style="width:100%;box-sizing:border-box;background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:5px 8px;"
-                                onchange="updateDistrictMember('${ch}','${key}','name',this.value)">
-                            <select ${member.vacant?'disabled':''} onchange="updateDistrictMemberParty('${ch}','${key}',this.value)"
-                                style="width:100%;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;">
-                                ${livingParties([member.partyId]).filter(p=>p[inKeyFor(ch)]).map(p=>`<option value="${p.id}" ${String(member.partyId)===String(p.id)?'selected':''}>${p.name}</option>`).join('')}
-                            </select>
-                            ${(party?.factions||[]).length>0?`
-                            <select ${member.vacant?'disabled':''} onchange="updateDistrictMember('${ch}','${key}','factionId',this.value||null)"
-                                style="width:100%;background:#000;border:1px solid #333;color:#aaa;font-family:inherit;font-size:0.85rem;padding:4px;">
-                                <option value="">${escapeHtmlText(i18n('sim.member.7'))}</option>
-                                ${party.factions.map(f=>`<option value="${f.id}" ${member.factionId===f.id?'selected':''}>${f.name}</option>`).join('')}
-                            </select>`:''}
-                            ${(member.photo && !member.vacant)?`<button onclick="removeDistrictMemberPhoto('${ch}','${key}')" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:''}
-                            ${(!member.vacant && !isPartyLeaderMatch(member.partyId, member.name, member.photo))?`<button onclick="designatePartyLeaderFromDistrictSeat('${ch}','${key}')" style="background:transparent;border:1px solid #443300;color:#c9a227;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.indep.9'))}</button>`:''}
-                            ${memberCabinetHtml({ type:'district', chamber: ch, key })}
-                            <div style="display:flex;gap:6px;">
-                                ${member.vacant
-                            ? `<button onclick="fillVacantSeat('${ch}','${key}')" style="flex:1;background:transparent;border:1px solid #00cc66;color:#00cc66;font-family:inherit;font-size:0.8rem;padding:5px;cursor:pointer;">${escapeHtmlText(i18n('sim.member.3'))}</button>`
-                            : `<button onclick="vacateSeat('${ch}','${key}')" style="flex:1;background:transparent;border:1px solid #663333;color:#cc6666;font-family:inherit;font-size:0.8rem;padding:5px;cursor:pointer;">${escapeHtmlText(i18n('sim.member.4'))}</button>`}
-                            </div>
-                        </div>
-                    `;
+            const link = { type:'district', chamber:ch, key };
+            queueMemberCard(cards, div, party, member, member.partyId, seatNo, link, {
+                district: { key, name, toggle: () => member.vacant ? fillVacantSeat(ch, key) : vacateSeat(ch, key) },
+                parties: livingParties([member.partyId]).filter(p => p[inKeyFor(ch)]),
+                change: (field, value) => updateDistrictMember(ch, key, field, value),
+                transfer: id => updateDistrictMemberParty(ch, key, id),
+                upload: el => uploadDistrictMemberPhoto(el, ch, key),
+                remove: () => removeDistrictMemberPhoto(ch, key),
+                leader: () => designatePartyLeaderFromDistrictSeat(ch, key)
+            });
         }
         return div;
     };

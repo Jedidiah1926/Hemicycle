@@ -49,7 +49,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         assert.deepEqual(await p.locator('.pf-sec.open').evaluateAll(l => l.map(x => x.dataset.pfSec)), ['base', 'seats']);
         // 이름 — Tab으로 넘어가면 다음 칸에 커서가 있다
         await p.locator('[data-pf-sec="base"] input[type="text"]').first().fill('새 이름'); await p.keyboard.press('Tab'); await p.waitForTimeout(30);
-        assert.equal((await party(7001)).name, '새 이름'); assert.match(await p.evaluate(() => document.activeElement.getAttribute('onchange') || ''), /'abbr'/);
+        assert.equal((await party(7001)).name, '새 이름'); assert.equal(await p.evaluate(() => document.activeElement.dataset.partyField), 'abbr');
         // 의석 · 지지율
         await p.locator('#partyInfoList input[onchange*="setPartySeats"]').first().fill('15'); await p.keyboard.press('Enter');
         assert.equal((await party(7001)).seatsHouse, 15);
@@ -74,7 +74,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         await p.click('[data-pf-home]'); assert.equal(await p.evaluate(() => document.activeElement.dataset.pfOpen), seen);
         // 새 정당 · 복제 · 삭제
         await p.click('#partyListBar .add-btn'); const made = await p.evaluate(() => HemiPartyFile.now.id); assert.ok(made > 8000); assert.equal(await p.locator('.pf-title').count(), 1);
-        await p.locator('button[onclick^="removeParty"]').click(); await p.waitForTimeout(150);
+        await p.locator('[data-pf-sec="base"] .pf-acts .danger').click(); await p.waitForTimeout(150);
         const ok = p.locator('.hemi-ui-ok, .hd-ok, [data-dialog-ok]').first(); if (await ok.isVisible().catch(() => false)) await ok.click();
         // 사이드바의 정당을 누르면 언제나 목록
         await p.evaluate(() => HemiPartyFile.open(7003)); await p.locator('#sideNav .mn-item', { hasText: /^정당$/ }).click(); assert.equal(await p.locator('.pf-title').count(), 0);
@@ -91,7 +91,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         assert.equal(await p.locator('#sideNav .mn-locked:visible').count(), 0);
         await p.evaluate(() => switchSubTab('setup', 'ideology')); await p.waitForTimeout(60); assert.equal(await item('subTabIdeology'), true, '보고 있는 화면은 남는다');
         await p.fill('#mnSearchInput', '위원회'); assert.ok(await p.locator('.mn-search-item').count() > 0, '숨긴 기능도 검색된다'); await p.keyboard.press('Escape');
-        await p.click('.mn-more'); await p.waitForTimeout(60); assert.equal(await item('subTabCommittee'), true); assert.equal(await p.locator('.mn-more').isVisible(), false); assert.ok(await p.locator('#sideNav .mn-locked').count() > 0);
+        await p.click('.mn-more'); await p.waitForTimeout(60); assert.equal(await item('subTabCommittee'), true); assert.equal(await p.locator('.mn-more').isVisible(), false); assert.equal(await p.locator('#sideNav .mn-locked').count(), 0, '정식판은 미리보기 잠금이 없다');
         assert.equal(await p.locator('.mn-mode').count(), 0, '사이드바 위쪽에는 단추가 없다'); const setMenu = async (pg, m) => { await pg.evaluate(() => openSettingsPanel('play')); const f = pg.frameLocator('#settingsPanelLayer iframe'); await f.locator('#menuMode' + m).click(); assert.equal(await f.locator('#menuMode' + m).getAttribute('class'), 'active'); await f.locator('#playScopeBase').click(); assert.equal(await f.locator('#menuModeBlock').isVisible(), false); await pg.evaluate(() => closeSettingsPanel()); }; await setMenu(p, 'Simple'); await p.waitForTimeout(60); assert.equal(await item('subTabCommittee'), false);
         // 튜토리얼 중에는 모두 보인다
         await p.evaluate(() => HemiTutorial.start()); await p.waitForTimeout(80); assert.equal(await item('subTabCommittee'), true);

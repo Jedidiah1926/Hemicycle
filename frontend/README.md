@@ -34,3 +34,7 @@ Node 22.12 이상에서 이 폴더로 이동해 `npm ci`로 설치한다.
 `src/game-ui.ts`는 저장 화면과 `src/chamber-ui.tsx`를 같은 번들로 내보낸다. 각 화면은 `src/panel.tsx`를 통해 기존 컨테이너에 한 번 마운트된다. 정당·계파 의석은 입력이 확정될 때 게임 편집 함수를 거친 후 실제 값으로 동기화한다. 의원 필터 선택은 기존 `viewState.memberFilterState`에 유지한다.
 
 `tests/react-chamber.browser.cjs`는 대한민국 프리셋의 의석 상한과 지역구·비례대표 필터를 검사한다. 직접 편집 제한은 `tests/play-locks.browser.cjs`에서 검증한다.
+
+## 정당 파일과 의원 카드
+
+`src/editors.tsx`는 정당 파일의 기본 정보와 소속·무소속 의원을 편집한다. 의원 목록은 기존 페이저가 한 번에 40명씩 공급하고 React는 페이지마다 하나의 루트에서 포털로 각 카드를 채운다. 목록을 비우기 전에 루트를 해제한다. 내각 임명과 드래그는 기존 게임 코드가 관리한다. `tests/member-transfer.browser.cjs`에서 이적·실행 취소·무소속 이름 편집·목록 위치 복원을 함께 검증한다.

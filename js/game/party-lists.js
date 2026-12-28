@@ -53,8 +53,7 @@ function renderListMemberList() {
     const container = document.getElementById('listMemberList');
     if(!container) return;
     if(!isSetupSubTabShown('List')) return;
-    memberPagerStop(container);
-    container.innerHTML = '';
+    clearMemberCards(container);
 
     const chambers = chamberList();
     ['house','senate','third'].forEach(c => {
@@ -101,50 +100,32 @@ function renderListMemberList() {
 
     // 비례 의원이 수백 명이어도 버벅이지 않게 앞쪽 카드만 그리고, 목록 끝에 가까워지면 이어서 그린다 (renderMemberCardsPaged)
     const chamberPartyOptions = livingParties().filter(p=>p[inKeyFor(ch)]);
-    const buildCard = e => {
+    const buildCard = (e, cards) => {
         const party = simState.parties.find(p=>p.id===e.partyId);
         const div = document.createElement('div');
 
         if(e.kind === 'ind') {
             const ind = e.ind;
-            div.className = 'card-item dyn-row drag-card-indmember';
+            queueIndependentCard(cards, div, ind, e.seatNo, {type:'independent', memberId:ind.id});
+            div.classList.add('drag-card-indmember');
             div.dataset.indId = ind.id;
-            div.style.cssText = 'display:flex;gap:10px;align-items:stretch;border-left-color:#999;margin-bottom:8px;';
-            div.innerHTML = `<span class="drag-handle" style="align-self:center;">⋮⋮</span>` + buildIndependentCardBody(ind, { seatNo: e.seatNo, extraHtml: memberCabinetHtml({ type:'independent', memberId: ind.id }) });
+            const handle = document.createElement('span');
+            handle.className = 'drag-handle';
+            handle.style.alignSelf = 'center';
+            handle.textContent = '⋮⋮';
+            div.appendChild(handle);
             startIndependentDragReorder(div.querySelector('.drag-handle'), 'listMemberList', '.drag-card-indmember', ch, renderListMemberList);
         } else {
-            const m = e.member;
-            div.className = 'card-item dyn-row';
-            div.style.cssText = `display:flex;gap:10px;align-items:stretch;border-left-color:${party?.color||'#666'};margin-bottom:8px;`;
-            div.innerHTML = `
-                        <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:52px;height:65px;flex-shrink:0;">
-                            ${m.photo?`<img src="${m.photo}" alt="">`:'<div class="photo-ph">👤</div>'}
-                            <input type="file" accept="image/*" onchange="uploadListMemberPhoto(this,'${ch}','${e.partyId}','${m.id}')">
-                        </div>
-                        <div class="dyn-ref" style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;">
-                            <div style="display:flex;align-items:center;gap:8px;">
-                                <span style="color:#555;font-size:0.75rem;flex-shrink:0;" title="${escapeHtmlText(i18n('sim.member.6'))}">#${e.seatNo ?? '—'}</span>
-                                <span style="width:9px;height:9px;background:${party?.color||'#666'};border-radius:50%;flex-shrink:0;"></span>
-                                <span style="color:#888;font-size:0.8rem;">${escapeHtmlText(i18n('sim.contentElecGeneral.5'))}</span>
-                            </div>
-                            <input type="text" value="${m.name||''}" placeholder="${escapeHtmlText(i18n('sim.indep.8'))}"
-                                style="width:100%;box-sizing:border-box;background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:5px 8px;"
-                                onchange="updateListMember('${ch}','${e.partyId}','${m.id}','name',this.value)">
-                            <select onchange="updateListMemberParty('${ch}','${e.partyId}','${m.id}',this.value)"
-                                style="width:100%;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;">
-                                ${chamberPartyOptions.map(p=>`<option value="${p.id}" ${String(e.partyId)===String(p.id)?'selected':''}>${p.name}</option>`).join('')}
-                            </select>
-                            ${(party?.factions||[]).length>0?`
-                            <select onchange="updateListMember('${ch}','${e.partyId}','${m.id}','factionId',this.value||null)"
-                                style="width:100%;background:#000;border:1px solid #333;color:#aaa;font-family:inherit;font-size:0.85rem;padding:4px;">
-                                <option value="">${escapeHtmlText(i18n('sim.member.7'))}</option>
-                                ${party.factions.map(f=>`<option value="${f.id}" ${m.factionId===f.id?'selected':''}>${f.name}</option>`).join('')}
-                            </select>`:''}
-                            ${memberCabinetHtml({ type:'list', chamber: ch, partyId: e.partyId, memberId: m.id })}
-                            ${m.photo?`<button onclick="removeListMemberPhoto('${ch}','${e.partyId}','${m.id}')" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:''}
-                            ${!isPartyLeaderMatch(e.partyId, m.name, m.photo)?`<button onclick="designatePartyLeaderFromListSeat('${ch}','${e.partyId}','${m.id}')" style="background:transparent;border:1px solid #443300;color:#c9a227;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.indep.9'))}</button>`:''}
-                        </div>
-                    `;
+            const pid = String(e.partyId), mid = String(e.member.id);
+            const link = { type:'list', chamber:ch, partyId:e.partyId, memberId:e.member.id };
+            queueMemberCard(cards, div, party, e.member, e.partyId, e.seatNo, link, {
+                parties: chamberPartyOptions,
+                change: (field, value) => updateListMember(ch, pid, mid, field, value),
+                transfer: id => updateListMemberParty(ch, pid, mid, id),
+                upload: el => uploadListMemberPhoto(el, ch, pid, mid),
+                remove: () => removeListMemberPhoto(ch, pid, mid),
+                leader: () => designatePartyLeaderFromListSeat(ch, pid, mid)
+            });
         }
         return div;
     };
@@ -173,6 +154,24 @@ function memberScrollParent(el) {
     }
     return null;
 }
+function queueMemberCard(cards, node, party, member, id, seat, link, actions) {
+    const color = party?.color || '#666', vacant = !!member.vacant;
+    node.className = 'card-item dyn-row';
+    Object.assign(node.style, { display:'flex', gap:'10px', alignItems:'stretch',
+        borderLeftColor: vacant ? '#663333' : color, marginBottom:'8px', opacity: vacant ? '0.6' : '' });
+    cards.push({
+        ...actions, node, seat, color, vacant, t:i18n, name:member.name || '', photo:member.photo,
+        party:id, factions:party?.factions || [], faction:member.factionId,
+        leader: vacant || isPartyLeaderMatch(id, member.name, member.photo) ? undefined : actions.leader,
+        cabinet: host => { host.innerHTML = memberCabinetHtml(link); }
+    });
+}
+function clearMemberCards(container) {
+    memberPagerStop(container);
+    for (const dispose of container._memberRoots || []) dispose();
+    container._memberRoots = [];
+    container.replaceChildren();
+}
 function renderMemberCardsPaged(ns, container, items, buildCard, ch) {
     const st = viewState.memberFilterState[ns];
     const viewKey = [ch, st.query || '', [...st.partyIds].sort().join(','), [...st.ideologyIds].sort().join(',')].join('|');
@@ -192,9 +191,10 @@ function renderMemberCardsPaged(ns, container, items, buildCard, ch) {
     const drawUpTo = n => {
         const end = Math.min(n, items.length);
         if(end <= drawn) return;
-        const divs = [];
+        const divs = [], cards = [];
         const frag = document.createDocumentFragment();
-        for(let i = drawn; i < end; i++) { const d = buildCard(items[i]); divs.push(d); frag.appendChild(d); }
+        for(let i = drawn; i < end; i++) { const d = buildCard(items[i], cards); divs.push(d); frag.appendChild(d); }
+        if (cards.length) container._memberRoots.push(HemiGameUI.memberPage(cards));
         container.insertBefore(frag, more);
         fitDynPhotos(container, divs.filter(d => d.classList.contains('dyn-row')));
         drawn = end;

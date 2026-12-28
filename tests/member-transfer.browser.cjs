@@ -24,7 +24,24 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
    const ind=getIndependentParty();
    updateListMemberParty('house',dst.id,id,String(ind.id));
    check(independents.some(x=>x.id===id),'independent');
-   return 'move, seats, undo, redo, restore, independent OK'
+   switchSubTab('setup','members');
+   const box=document.getElementById('membersList'), scroll=memberScrollParent(box);
+   box.querySelector('.member-list-more').click();
+   const count=box.querySelectorAll('.card-item').length;
+   scroll.scrollTop=300;
+   const offset=scroll.scrollTop;
+   renderMembersList();
+   check(count>40 && count===box.querySelectorAll('.card-item').length,'pagination');
+   check(offset>0 && scroll.scrollTop===offset,'scroll');
+   switchSubTab('setup','list');
+   const list=document.getElementById('listMemberList');
+   while(list.querySelector('.member-list-more').style.display!=='none') list.querySelector('.member-list-more').click();
+   const row=[...list.querySelectorAll('[data-ind-id]')].find(el=>el.dataset.indId===String(id));
+   check(row?.querySelector('.drag-handle'),'independent handle');
+   const input=row.querySelector('input[type=text]');
+   input.value='무소속 테스트';input.dispatchEvent(new Event('change',{bubbles:true}));
+   check(independents.find(x=>x.id===id).name==='무소속 테스트','independent name');
+   return 'move, seats, undo, redo, restore, independent, paging OK'
   });
   console.log(result);assert.deepEqual(errors,[])
  }finally{await browser.close()}
