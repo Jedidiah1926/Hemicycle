@@ -5,6 +5,8 @@ export type Entry = {
   lines: string[]
   stage: string
   date?: string
+  clue?: string
+  pack?: string
 }
 export type Historical = Omit<Entry, 'stage'> & {
   era: string
@@ -27,7 +29,6 @@ export function history(records: Historical[], label: string) {
 
 export function releaseNotes(en: boolean, shipping: boolean): Entry[] {
   const l = (ko: string, eng: string) => (en ? eng : ko)
-  const proposed = l('잠정안', 'Proposed')
   const launch: Entry = {
     id: '1.0.0',
     stage: shipping ? l('출시', 'Released') : l('출시 준비', 'In development'),
@@ -73,90 +74,134 @@ export function releaseNotes(en: boolean, shipping: boolean): Entry[] {
           ),
         ],
   }
-  const stability: Entry = {
-    id: '1.0.1',
-    stage: proposed,
-    title: l('출시 후 안정화', 'Post-launch fixes'),
-    summary: l(
-      '출시 직후 접수된 오류와 성능 문제를 우선 점검합니다.',
-      'Review bugs and performance reports from the launch build.',
-    ),
-    lines: [
-      l(
-        '- 진행을 막는 오류와 저장·불러오기 문제를 먼저 확인합니다.',
-        '- Prioritise progress blockers and save issues.',
-      ),
-      l(
-        '- 밸런스 조정과 오류 수정은 변경 유형을 구분해 안내합니다.',
-        '- Distinguish balance changes from bug fixes in patch notes.',
-      ),
-    ],
-  }
-  function pack(start: number): Entry {
-    const end = start + 2,
-      deluxe = 'Deluxe Pack ' + (start === 1 ? 'I' : 'II')
+  function expansion(
+    number: number,
+    title: string,
+    summary: string,
+    free: string,
+    early: string,
+    exclusive: string,
+    theme: string,
+  ): Entry {
     return {
-      id: '1.' + start + '.0',
-      stage: proposed,
-      title: l(
-        '확장팩 ' + start + '~' + end + '과 무료 업데이트',
-        'Expansions ' + start + '–' + end + ' and free updates',
-      ),
-      summary: l(
-        '1.' +
-          start +
-          '부터 1.' +
-          end +
-          '까지 확장팩 세 편과 ' +
-          deluxe +
-          ' 구성을 검토합니다.',
-        'Versions 1.' +
-          start +
-          '–1.' +
-          end +
-          ' · Three expansions and ' +
-          deluxe +
-          '.',
-      ),
+      id: '1.' + number + '.0',
+      title,
+      summary,
+      pack: 'Deluxe Pack I',
+      stage: l('가제', 'Working title'),
       lines: [
+        'Deluxe Pack I · Expansion ' + ['I', 'II', 'III'][number - 1],
+        '- ' + summary,
+        l('무료 업데이트', 'Free update'),
+        '- ' + free,
+        l('선제 콘텐츠', 'Early access'),
+        '- ' + early,
         l(
-          '- 핵심 시스템 일부는 본편 무료 업데이트로 제공합니다.',
-          '- Introduce selected core systems in free updates.',
+          '- 구매자에게 먼저 제공하고 이후 본편에 무료로 추가합니다.',
+          '- Owners get early access. This content will later be free for all players.',
         ),
-        l(
-          '- 선제 콘텐츠는 일정 기간 후 무료로 전환하고 독점 콘텐츠는 별도 표시합니다.',
-          '- Timed content becomes free later. Exclusive content is labelled separately.',
-        ),
-        l(
-          '- 각 시대에 맞는 무료 테마를 확장팩과 함께 제공할 계획입니다.',
-          '- Release free period themes alongside expansions.',
-        ),
-        l(
-          '- 확장팩 출시 순서와 버전은 개발 상황에 따라 달라질 수 있습니다.',
-          '- Expansion order and version numbers may change.',
-        ),
+        l('독점 콘텐츠', 'Exclusive content'),
+        '- ' + exclusive,
+        l('무료 테마', 'Free theme'),
+        '- ' + theme,
       ],
+    }
+  }
+  function teaser(number: number, clue: string, summary: string): Entry {
+    return {
+      id: '1.' + number + '.0',
+      title: 'Expansion ' + ['IV', 'V', 'VI'][number - 4] + ' · ???',
+      summary,
+      clue,
+      stage: l('미공개', 'Unrevealed'),
+      lines: [],
     }
   }
   return [
     launch,
-    stability,
-    pack(1),
-    pack(4),
-    {
-      id: '1.7.0',
-      stage: l('검토 중', 'Under review'),
-      title: l('추가 기능과 확장팩', 'Further features and expansions'),
-      summary: l(
-        '여섯 번째 확장팩 이후에는 플레이어 의견을 바탕으로 방향을 정합니다.',
-        'Player feedback will guide development after the sixth expansion.',
+    expansion(
+      1,
+      l('광장의 시민들', 'Citizens of the Agora'),
+      l(
+        '고대 도시국가의 민회에서 누가 시민으로 인정받고 투표할지 결정하세요.',
+        'Decide who can vote in the assembly of an ancient city-state.',
       ),
-      lines: [
-        l(
-          '- 새 기능과 기존 시스템 개선 수요를 비교해 다음 업데이트의 범위를 결정합니다.',
-          '- Compare requests for new features with improvements to existing systems.',
-        ),
-      ],
-    },
+      l(
+        '시민권과 투표 자격 조건을 따로 설정합니다.',
+        'Set citizenship and voting eligibility separately.',
+      ),
+      l(
+        '추첨으로 평의회를 구성하고 임기를 교대로 운영합니다.',
+        'Select councillors by lot and rotate their terms.',
+      ),
+      l(
+        '항구 도시의 시민권 분쟁을 다룬 캠페인과 고대 도시 지도',
+        'A port-city citizenship campaign and an ancient city map',
+      ),
+      l('대리석과 청동', 'Marble and Bronze'),
+    ),
+    expansion(
+      2,
+      l('왕관과 헌장', 'Crown and Charter'),
+      l(
+        '중세 신분 의회에서 왕실의 전쟁 자금과 도시의 자치권을 놓고 협상하세요.',
+        'Negotiate war funds and town charters in a medieval assembly.',
+      ),
+      l(
+        '신분별 의석과 안건별 동의 요건을 설정합니다.',
+        'Set seats by estate and consent rules by motion.',
+      ),
+      l(
+        '과세 동의와 특권 보장을 한 협정에 묶습니다.',
+        'Trade consent to taxation for guaranteed privileges.',
+      ),
+      l(
+        '왕위 계승 위기 캠페인과 봉신 가문별 사건',
+        'A succession crisis campaign and events for vassal houses',
+      ),
+      l('양피지와 봉랍', 'Parchment and Wax'),
+    ),
+    expansion(
+      3,
+      l('증기와 참정권', 'Steam and Suffrage'),
+      l(
+        '공장 도시가 성장합니다. 파업이 번지기 전에 선거법 개정안을 통과시키세요.',
+        'Pass electoral reform before strikes spread across growing industrial towns.',
+      ),
+      l(
+        '인구 변화에 맞춰 선거구별 의석을 재배분합니다.',
+        'Reallocate seats as district populations change.',
+      ),
+      l(
+        '노동조합과 고용주가 의회에 집단 청원을 제출합니다.',
+        'Unions and employers petition parliament.',
+      ),
+      l(
+        '산업도시 총파업 캠페인과 개혁 운동 사건',
+        'A general strike campaign and reform movement events',
+      ),
+      l('활판과 황동', 'Ink and Brass'),
+    ),
+    teaser(
+      4,
+      'M2 6h2V4h2V3h4v1h2v2h2v2H2zM0 8h16v1H0zM4 9h1v2h2v1H5v-1H4z',
+      l('모든 전쟁을 끝내기 위한 전쟁.', 'The war to end all wars.'),
+    ),
+    teaser(
+      5,
+      'M1 3h4v1h1v1H5v1H3v1H1zM6 6h1v1h2V6h1v2H9v4H7V8H6zM11 3h4v4h-2V6h-2V5h-1V4h1z',
+      l(
+        '두 수도를 잇는 전화가 울린다.',
+        'A hotline rings between two capitals.',
+      ),
+    ),
+    teaser(
+      6,
+      'M7 0h2v2h1v2h1v5H5V4h1V2h1zM4 6h1v5H2V9h1V7h1zM11 6h1v1h1v2h1v2h-3zM7 10h2v2H7z',
+      l(
+        '지구 밖 첫 투표소는 어디에 세울까?',
+        'Where will the first polling station beyond Earth open?',
+      ),
+    ),
   ]
 }

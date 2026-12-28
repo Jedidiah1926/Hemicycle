@@ -294,7 +294,10 @@ export function roadmap(node: HTMLElement, props: Props) {
                 value={query}
                 type="search"
                 aria-label={l('검색', 'Search')}
-                placeholder={l('버전 또는 기능 검색', 'Find version or feature')}
+                placeholder={l(
+                  '버전 또는 기능 검색',
+                  'Find version or feature',
+                )}
                 onChange={(e) => search(e.target.value)}
               />
             </label>
@@ -321,8 +324,8 @@ export function roadmap(node: HTMLElement, props: Props) {
           <small aria-live="polite">
             {plan
               ? l(
-                  '1.0 이후의 버전과 내용은 잠정안입니다.',
-                  'Versions after 1.0 are provisional.',
+                  '1.0 이후 버전과 확장팩 구성은 잠정안입니다.',
+                  'Versions and expansion plans after 1.0 are provisional.',
                 )
               : groups.length +
                 ' / ' +
@@ -354,27 +357,49 @@ export function roadmap(node: HTMLElement, props: Props) {
                     ))}
                 </section>
               ))
-            : plans.map((item) => (
-                <button
-                  type="button"
-                  className={
-                    'entry rd-card has-detail' +
-                    (item === plans[0] ? ' current' : '')
-                  }
-                  key={item.id}
-                  onClick={() => select(item)}
-                >
-                  <span className="mark">{item.id}</span>
-                  <span className="copy">
-                    <strong>{item.title}</strong>
-                    <span>{item.summary}</span>
-                  </span>
-                  <span className="stage">{item.stage}</span>
-                  <span className="arrow" aria-hidden="true">
-                    →
-                  </span>
-                </button>
-              ))}
+            : plans.map((item) =>
+                item.clue ? (
+                  <article className="entry rd-card mystery" key={item.id}>
+                    <span className="mark">{item.id}</span>
+                    <div className="copy">
+                      <svg
+                        width="48"
+                        height="36"
+                        viewBox="0 0 16 12"
+                        fill="currentColor"
+                        shapeRendering="crispEdges"
+                        aria-hidden="true"
+                      >
+                        <path d={item.clue} />
+                      </svg>
+                      <strong>{item.title}</strong>
+                      <span>{item.summary}</span>
+                    </div>
+                    <span className="stage">{item.stage}</span>
+                  </article>
+                ) : (
+                  <button
+                    type="button"
+                    className={
+                      'entry rd-card has-detail' +
+                      (item === plans[0] ? ' current' : ' deluxe')
+                    }
+                    key={item.id}
+                    onClick={() => select(item)}
+                  >
+                    <span className="mark">{item.id}</span>
+                    <span className="copy">
+                      {item.pack && <small>{item.pack}</small>}
+                      <strong>{item.title}</strong>
+                      <span>{item.summary}</span>
+                    </span>
+                    <span className="stage">{item.stage}</span>
+                    <span className="arrow" aria-hidden="true">
+                      →
+                    </span>
+                  </button>
+                ),
+              )}
           {!plan && !groups.length && (
             <div className="empty">
               <p>{l('일치하는 기록이 없습니다.', 'No matching entries.')}</p>

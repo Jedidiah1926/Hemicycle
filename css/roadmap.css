@@ -563,3 +563,20 @@ html[data-theme-family='modern'] #releaseHub .path .current {
   }
   .milestone .copy { grid-row: 3; }
 }
+
+.path .deluxe small {
+  color: var(--accent);
+  font-size: 13px;
+  letter-spacing: .06em;
+}
+#releaseHub .path .mystery {
+  --card-color: var(--quiet);
+  background: color-mix(in srgb, var(--paper) 85%, black) !important;
+  border-color: var(--line) !important;
+  border-top: 2px dashed var(--quiet) !important;
+  color: var(--quiet);
+  cursor: default;
+}
+.path .mystery .copy { gap: 14px; }
+.path .mystery .mark { text-shadow: none; }
+.path .mystery svg { color: var(--quiet); }

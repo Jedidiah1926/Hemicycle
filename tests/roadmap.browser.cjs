@@ -23,7 +23,15 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     assert.equal(await cards.first().evaluate(el => getComputedStyle(el).borderRadius), '0px')
     assert.match(await cards.first().locator('.mark').evaluate(el => getComputedStyle(el).fontFamily), /NeoDunggeunmo/)
     assert.ok(await cards.evaluateAll(items => items[4].offsetLeft > items[0].offsetLeft))
-    await cards.last().click()
+    await cards.last().scrollIntoViewIfNeeded()
+    assert.equal(await frame.locator('.mystery svg').count(), 3)
+    for (const i of [1, 2, 3]) {
+      await cards.nth(i).click()
+      const detail = await frame.locator('dialog[open]').innerText()
+      for (const label of ['Deluxe Pack I', '무료 업데이트', '선제 콘텐츠', '독점 콘텐츠', '무료 테마']) assert.ok(detail.includes(label), label)
+      await p.keyboard.press('Escape')
+    }
+    await cards.first().click()
     await frame.locator('dialog[open]').waitFor()
     await p.keyboard.press('Escape')
     await frame.locator('a[href="#updates"]').click()
@@ -49,7 +57,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     await p.goto(base + '/roadmap.html')
     await p.locator('.launch').waitFor()
     if (process.env.SHOT) await p.screenshot({ path: '/tmp/hub.png' })
-    assert.equal(await p.locator('.entry').count(), 5)
+    assert.deepEqual(await p.locator('.path .mark').allTextContents(), Array.from({length:7}, (_,i)=>'1.'+i+'.0'))
+    assert.equal(await p.locator('.path button.deluxe').count(), 3)
+    assert.equal(await p.locator('.path article.mystery').count(), 3)
     assert.equal(
       await p.evaluate(() => window.HemiRelease.version),
       require('../package.json').version,
