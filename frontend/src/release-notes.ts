@@ -82,6 +82,7 @@ export function releaseNotes(en: boolean, shipping: boolean): Entry[] {
     early: string,
     exclusive: string,
     theme: string,
+    branch: string[] = [],
   ): Entry {
     return {
       id: '1.' + number + '.0',
@@ -102,6 +103,7 @@ export function releaseNotes(en: boolean, shipping: boolean): Entry[] {
         ),
         l('독점 콘텐츠', 'Exclusive content'),
         '- ' + exclusive,
+        ...branch,
         l('무료 테마', 'Free theme'),
         '- ' + theme,
       ],
@@ -165,8 +167,8 @@ export function releaseNotes(en: boolean, shipping: boolean): Entry[] {
       3,
       l('증기와 참정권', 'Steam and Suffrage'),
       l(
-        '공장 도시가 성장합니다. 파업이 번지기 전에 선거법 개정안을 통과시키세요.',
-        'Pass electoral reform before strikes spread across growing industrial towns.',
+        '선거법을 개정하거나 증기 자동인형을 도입해 스팀펑크 시대를 여세요.',
+        'Reform voting rights or introduce steam automatons to open a steampunk era.',
       ),
       l(
         '인구 변화에 맞춰 선거구별 의석을 재배분합니다.',
@@ -181,6 +183,17 @@ export function releaseNotes(en: boolean, shipping: boolean): Entry[] {
         'A general strike campaign and reform movement events',
       ),
       l('활판과 황동', 'Ink and Brass'),
+      [
+        l('선택형 대체 역사 · 스팀펑크', 'Optional alternate history · Steampunk'),
+        l(
+          '- 증기 자동인형 특허를 승인하면 무인 방직기가 야간조를 대체합니다. 기존 산업화 경로에서는 선거법 개혁을 이어갑니다.',
+          '- Approve a steam automaton patent to replace the night shift with automated looms, or keep pursuing electoral reform.',
+        ),
+        l(
+          '- 시의원 3분의 1을 지명하는 조합에서 누가 표를 가져야 할까요? 생산량에 따라 공장주에게 표를 주거나, 시 예산으로 특허를 사들여 노동자의 투표권을 지키세요.',
+          '- The guild appoints a third of the council. Give factory owners votes based on output or buy the patent with city funds to protect workers’ votes.',
+        ),
+      ],
     ),
     teaser(
       4,

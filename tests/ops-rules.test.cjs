@@ -137,3 +137,22 @@ test('함께 싣는 예제 산업화와 국경 위기(.hemicmp)는 시험 원본
     assert.deepEqual(d, IND.scenario());
     assert.deepEqual(T.validate(d), []);
 });
+
+test('증기와 참정권 — 선택 경로와 결말, 다른 기술 경로 추가', () => {
+    const { campaign, steam } = require('../docs/example-scenario/steam.cjs');
+    const bytes = require('node:fs').readFileSync(__dirname + '/../docs/example-scenario/steam.hemicmp');
+    const d = JSON.parse(require('node:zlib').gunzipSync(bytes));
+    assert.deepEqual(d, campaign(steam));
+    assert.deepEqual(T.validate(d), []);
+    assert.equal(new Set(d.endings.map(e => e.condition.flag)).size, 4);
+    assert.deepEqual(d.focus.map(f => f.id), ['reform', 'steampunk']);
+    const routes = [...steam.routes, ...['dieselpunk','cyberpunk'].map(id => ({
+        id, title: id, icon: '⚙', desc: id, debate: id, question: id,
+        choices: [['trial', id, id, id]]
+    }))];
+    const extended = campaign({ ...steam, routes });
+    assert.deepEqual(T.validate(extended), []);
+    for (const f of extended.focus) {
+        assert.deepEqual(f.exclusive, routes.map(r => r.id).filter(id => id !== f.id));
+    }
+});

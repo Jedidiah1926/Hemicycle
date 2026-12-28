@@ -28,6 +28,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     for (const i of [1, 2, 3]) {
       await cards.nth(i).click()
       const detail = await frame.locator('dialog[open]').innerText()
+      if (i === 3) assert.match(detail, /선택형 대체 역사 · 스팀펑크/)
       for (const label of ['Deluxe Pack I', '무료 업데이트', '선제 콘텐츠', '독점 콘텐츠', '무료 테마']) assert.ok(detail.includes(label), label)
       await p.keyboard.press('Escape')
     }
