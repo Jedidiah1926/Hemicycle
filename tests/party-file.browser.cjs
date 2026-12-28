@@ -51,9 +51,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         await p.locator('[data-pf-sec="base"] input[type="text"]').first().fill('새 이름'); await p.keyboard.press('Tab'); await p.waitForTimeout(30);
         assert.equal((await party(7001)).name, '새 이름'); assert.equal(await p.evaluate(() => document.activeElement.dataset.partyField), 'abbr');
         // 의석 · 지지율
-        await p.locator('#partyInfoList input[onchange*="setPartySeats"]').first().fill('15'); await p.keyboard.press('Enter');
+        await p.locator('#partyInfoList input[data-party-field="seats"]').first().fill('15'); await p.keyboard.press('Enter');
         assert.equal((await party(7001)).seatsHouse, 15);
-        await p.locator('#partyInfoList input[onchange*="elecSetProb"]').first().fill('33.3'); await p.keyboard.press('Enter');
+        await p.locator('#partyInfoList input[data-party-field="support"]').first().fill('33.3'); await p.keyboard.press('Enter');
         assert.equal(await p.evaluate(() => elecStore.house[7001].prob), 33.3); assert.match(await p.locator('[data-pf-sec="seats"] em').innerText(), /15석.*33\.3%/);
         // 당수
         await p.click('[data-pf-sec="people"] .pf-sec-head'); await p.locator('[data-pf-sec="people"] input[type="text"]').first().fill('김민수'); await p.keyboard.press('Enter');

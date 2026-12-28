@@ -6,7 +6,7 @@ type Id = string | number
 type Option = { id: Id; name: string }
 type T = (key: string) => string
 // Keep a single commit per edit, including Tab navigation and IME input.
-function commit<E extends HTMLInputElement | HTMLTextAreaElement>(
+function commit<E extends HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
   save: (el: E) => void,
 ) {
   return (node: E | null) => {
@@ -500,4 +500,62 @@ export function memberPage(cards: Member[]) {
     document.createElement('div'),
     cards.map((m, i) => createPortal(<MemberBody {...m} />, m.node, String(i))),
   )
+}
+
+type PartyChamber = {
+  key: string
+  name: string
+  availability: string
+  seats: number
+  maximum: number
+  support: number
+  disabled: boolean
+  supportDisabled: boolean
+}
+
+export function partySeats(host: HTMLElement, props: {
+  seatsLabel: string
+  supportLabel: string
+  rows: PartyChamber[]
+  setSeats: (key: string, value: string) => void
+  setSupport: (key: string, value: number) => void
+}) {
+  return mount(host, (
+    <div className="pf-table">
+      <span /><span>{props.seatsLabel}</span><span>{props.supportLabel}</span>
+      {props.rows.map(row => [
+        <span key={row.key + '-name'} className="pf-label">
+          {row.name}<small>{row.availability}</small>
+        </span>,
+        <input key={row.key + '-seats'} data-party-field="seats"
+          type="number" min={0} max={row.maximum} defaultValue={row.seats}
+          aria-label={row.name + ' ' + props.seatsLabel} disabled={row.disabled}
+          ref={commit<HTMLInputElement>(el => props.setSeats(row.key, el.value))} />,
+        <input key={row.key + '-support'} data-party-field="support"
+          type="number" min={0} max={100} step={0.1} defaultValue={row.support}
+          aria-label={row.name + ' ' + props.supportLabel} disabled={row.supportDisabled}
+          ref={commit<HTMLInputElement>(el => props.setSupport(row.key, parseFloat(el.value) || 0))} />,
+      ])}
+    </div>
+  ))
+}
+
+export function partyCoalition(host: HTMLElement, props: {
+  label: string
+  openLabel: string
+  value: string
+  options: Option[]
+  disabled: boolean
+  change: (value: string) => void
+  open: () => void
+}) {
+  return mount(host, <>
+    <select data-party-coalition="" aria-label={props.label} disabled={props.disabled}
+      defaultValue={props.value} ref={commit<HTMLSelectElement>(el => props.change(el.value))}>
+      {props.options.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+    </select>
+    <div className="pf-acts">
+      <button type="button" className="pf-btn" onClick={props.open}>{props.openLabel}</button>
+    </div>
+  </>)
 }

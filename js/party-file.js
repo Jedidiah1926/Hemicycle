@@ -136,24 +136,12 @@
         },
         seats: {
             title: () => T('seatsSup'), sum: p => `${chamberList().map(ch => T('nSeats', { n: seats(p, ch) })).join(' · ')} · ${pct(support(p))}`,
-            body(p, idx) {
-                return `<div class="pf-table"><span></span><span>${E('seats')}</span><span>${E('support')}</span>${chamberList().map(ch => {
-                    const inn = !!p[inKeyFor(ch)], off = !inn || gone(p) ? 'disabled' : '', free = Math.max(0, chamberTotalSeats(ch) - chamberSeatSum(ch)), nm = escapeHtmlText(chamberDisplayName(ch));
-                    return `<span class="pf-label">${nm}<small>${inn ? E('free', { n: free }) : E('notIn')}</small></span>
-                        <input type="number" min="0" max="${Math.max(seats(p, ch), chamberTotalSeats(ch) - chamberSeatSum(ch, p.id))}" value="${seats(p, ch)}" aria-label="${nm} ${E('seats')}" onchange="setPartySeats(${idx},'${ch}',this.value)" ${off}>
-                        <input type="number" min="0" max="100" step="0.1" value="${Number(simState.elecStore[ch]?.[p.id]?.prob) || 0}" aria-label="${nm} ${E('support')}" onchange="elecSetProb('${ch}',${arg(String(p.id))},parseFloat(this.value)||0);HemiPartyFile.supportChanged()" ${p.status === 'banned' ? 'disabled' : off}>`;
-                }).join('')}</div>`;
-            },
+            body: () => '',
         },
         coal: {
             title: () => T('coal'),
             sum(p) { const c = coalitionOf(p), b = backerOf(p); return c ? c.name : b ? `${b.name} · ${extLabel(b)}` : p.isRuling ? T('coalSolo') : T('coalNone'); },
-            body(p) {
-                const c = coalitionOf(p), b = backerOf(p), now = c ? 'm:' + c.id : b ? 'e:' + b.id : p.isRuling ? 'solo' : '';
-                const o = (v, l) => `<option value="${attr(v)}" ${v === now ? 'selected' : ''}>${escapeHtmlText(l)}</option>`;
-                return `<select data-party-coalition aria-label="${E('coal')}" onchange="setPartyCoalition(${arg(p.id)},this.value)" ${gone(p) ? 'disabled' : ''}>${o('', T('coalNone'))}${o('solo', T('coalSolo'))}${simState.coalitions.map(x => o('m:' + x.id, T(x.isRuling ? 'coalRuling' : 'coalJoin', { name: x.name }))).join('')}${simState.coalitions.filter(x => x.isRuling).map(x => o('e:' + x.id, `${x.name} · ${extLabel(x)}`)).join('')}</select>
-                    <div class="pf-acts">${small(E('coalOpen'), "switchSubTab('setup','coalition')")}</div>`;
-            },
+            body: () => '',
         },
         factions: {
             title: () => T('factions'),
@@ -199,7 +187,7 @@
                 <div class="pf-acts">${small(escapeHtmlText(i18n('sim.faction.9')), `duplicateFaction(${id},'${fid}')`)}${small(escapeHtmlText(i18n('sim.faction.12')), `splitFaction(${id},'${fid}')`)}${small(E('facDel'), `removeFaction(${id},'${fid}')`, 'danger')}</div></div>` : ''}</div>`;
     }
     const neighbors = p => { const g = groups(); return gone(p) ? g.gone : [...g.main, ...g.extra]; };
-    let disposeBase;
+    const editors = [];
     function renderFile(box, p) {
         const idx = simState.parties.indexOf(p), near = neighbors(p), at = near.indexOf(p), nm = partyOriginalName(p);
         box.className = 'pf-file'; box.dataset.partyId = p.id;
@@ -212,7 +200,7 @@
         const base = box.querySelector('[data-pf-sec="base"] .pf-sec-body');
         if (base) {
             const parent = ideologyParentOf(p.ideologyId);
-            disposeBase = HemiGameUI.partyBase(base, {
+            editors.push(HemiGameUI.partyBase(base, {
                 t: i18n, label: T, index: idx, name: nm, color: p.color,
                 abbr: (gone(p) && p._abbrBeforeDissolution) || p.abbr || '',
                 status: p.status || 'active', description: p.description || '', founded: p.founded || '',
@@ -227,7 +215,42 @@
                 participate: (key, checked) => togglePartyParticipation(idx, key, checked),
                 photo: mode => setPartyStatsPhotoMode(idx, mode),
                 duplicate: () => duplicateParty(idx), remove: () => removeParty(idx)
-            });
+            }));
+        }
+        const table = box.querySelector('[data-pf-sec="seats"] .pf-sec-body');
+        if (table) editors.push(HemiGameUI.partySeats(table, {
+            seatsLabel: T('seats'), supportLabel: T('support'),
+            rows: chamberList().map(ch => {
+                const active = !!p[inKeyFor(ch)], disabled = !active || gone(p);
+                const total = chamberTotalSeats(ch), count = seats(p, ch);
+                return {
+                    key: ch, name: chamberDisplayName(ch),
+                    availability: active ? T('free', { n: Math.max(0, total - chamberSeatSum(ch)) }) : T('notIn'),
+                    seats: count, maximum: Math.max(count, total - chamberSeatSum(ch, p.id)),
+                    support: Number(simState.elecStore[ch]?.[p.id]?.prob) || 0,
+                    disabled, supportDisabled: disabled || p.status === 'banned'
+                };
+            }),
+            setSeats: (ch, value) => setPartySeats(idx, ch, value),
+            setSupport: (ch, value) => {
+                elecSetProb(ch, String(p.id), value);
+                HemiPartyFile.supportChanged();
+            }
+        }));
+        const coal = box.querySelector('[data-pf-sec="coal"] .pf-sec-body');
+        if (coal) {
+            const c = coalitionOf(p), b = backerOf(p);
+            editors.push(HemiGameUI.partyCoalition(coal, {
+                label: T('coal'), openLabel: T('coalOpen'), disabled: gone(p),
+                value: c ? 'm:' + c.id : b ? 'e:' + b.id : p.isRuling ? 'solo' : '',
+                options: [
+                    { id: '', name: T('coalNone') }, { id: 'solo', name: T('coalSolo') },
+                    ...simState.coalitions.map(x => ({ id: 'm:' + x.id, name: T(x.isRuling ? 'coalRuling' : 'coalJoin', { name: x.name }) })),
+                    ...simState.coalitions.filter(x => x.isRuling).map(x => ({ id: 'e:' + x.id, name: x.name + ' · ' + extLabel(x) }))
+                ],
+                change: value => setPartyCoalition(p.id, value),
+                open: () => switchSubTab('setup', 'coalition')
+            }));
         }
         // 파벌 순서도 정당처럼 끌어서
         box.querySelectorAll('.faction-drag-handle').forEach(h => startDragReorder(h, h.closest('.pf-facs').id, '.drag-card-faction', p.factions, render));
@@ -257,7 +280,7 @@
         if (bar()) { bar().hidden = c || !!p; bar().querySelector('#partySort').value = ui.sort; }
         if (foot()) foot().hidden = c ? view !== 'info' : !!p;
         if (!lazyListShown('contentParty')) { viewState.lazyListDirty.add('partyInfoList'); return; } // 안 보이는 동안은 적어만 두고 열 때 그린다
-        if (disposeBase) { disposeBase(); disposeBase = null; }
+        for (const dispose of editors.splice(0)) dispose();
         delete box.dataset.partyId;
         if (cards()) { HemiPartyCards.draw(box, view); box.dataset.partyId = 'cards-' + view; return; }
         if (p) renderFile(box, p); else renderList(box);
