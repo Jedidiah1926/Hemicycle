@@ -209,7 +209,7 @@ function setSaveDirty(v) {
     if(v) localState.saveDirtyMarks++;
     if(localState.saveDirty === v) return;
     localState.saveDirty = v;
-    document.querySelector('#saveTabBar .save-tab.active')?.classList.toggle('dirty', v);
+    renderSaveTabBar();
     renderSaveCurrentCard();
 }
 // 세이브를 열거나 새로 만든 직후 — 지금 상태를 "저장된 상태"로 기억

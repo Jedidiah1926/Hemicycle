@@ -94,26 +94,14 @@ function toggleSaveFavorite(id) {
 function renderSaveCurrentCard() {
     const card = document.getElementById('saveCurrentCard');
     if(!card) return;
-    if(!localState.localStorageAvailable) { card.innerHTML = `<div style="color:#666;font-size:0.8rem;">${escapeHtmlText(i18n('sim.saveList.1'))}</div>`; return; }
-    const all = loadSaveMetas();
-    const named = localState.activeSlotId ? all.find(s => s.id === localState.activeSlotId && !s.isAutosave) : null;
-    if(!named) { card.innerHTML = `<div style="color:#666;font-size:0.8rem;">${escapeHtmlText(i18n('sim.saveList.2'))}</div>`; return; }
-    const name = named.name;
-    const when = named.savedAt ? new Date(named.savedAt).toLocaleString('ko-KR') : i18n('sim.saveList.3');
-    const status = localState.storageFull ? `<span style="color:#ff6666;">${escapeHtmlText(i18n('sim.saveList.4'))}</span>`
-        : localState.saveDirty ? `<span style="color:var(--tno-gold);">${escapeHtmlText(i18n('sim.saveList.5'))}</span>` : '';
-    card.innerHTML = `
-                <div style="color:#666;font-size:0.72rem;letter-spacing:1px;margin-bottom:2px;">${escapeHtmlText(i18n('sim.saveList.6'))}</div>
-                <div style="display:flex;align-items:center;gap:8px;">
-                    <div style="flex:1;min-width:0;">
-                        <div class="save-current-name" style="color:var(--tno-neon);font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtmlText(name)}</div>
-                        <div style="color:#666;font-size:0.72rem;">${escapeHtmlText(i18n('sim.saveList.7'))} ${when}${status ? ` · ${status}` : ''}</div>
-                        <div style="color:#555;font-size:0.7rem;">${saveStorageUsageText()}</div>
-                    </div>
-                    ${localState.saveDirty && !localState.autosaveEnabled ? `<button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.8'))}" onclick="revertToLastSave()">↺</button>` : ''}
-                    <button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.9'))}" onclick="startRenameCurrentSave()">✎</button>
-                    <button class="add-btn" style="width:auto;margin-top:0;padding:6px 12px;white-space:nowrap;" onclick="saveCurrentNow()" title="Ctrl+S">${escapeHtmlText(i18n('sim.saveList.10'))}</button>
-                </div>`;
+    const available = localState.localStorageAvailable;
+    const slot = available && localState.activeSlotId ? loadSaveMetas().find(s => s.id === localState.activeSlotId && !s.isAutosave) : undefined;
+    HemiSaveUI.card(card, {
+        t: i18n, available, slot, current: localState.activeSlotId,
+        full: localState.storageFull, dirty: localState.saveDirty, auto: localState.autosaveEnabled,
+        usage: slot ? saveStorageUsageText() : '', rename: renameNamedSlot,
+        revert: revertToLastSave, save: saveCurrentNow
+    });
 }
 function saveCurrentNow() {
     if(!localState.activeSlotId) return;
@@ -121,13 +109,6 @@ function saveCurrentNow() {
     if(ok && typeof showKbdToast === 'function') showKbdToast(i18n('sim.saveList.11'));
     renderSaveTabUI();
 }
-function startRenameCurrentSave() {
-    if(!localState.activeSlotId) return;
-    const slot = findSave(localState.activeSlotId);
-    const nameEl = document.querySelector('#saveCurrentCard .save-current-name');
-    if(slot && nameEl) inlineRenameEdit(nameEl, slot.name, v => renameNamedSlot(localState.activeSlotId, v));
-}
-
 // 목록에서 고른 저장 지점을 그대로 연다 (시작 화면의 "이어하기"와 같음) — 지금 진행 상황은 먼저 자동저장에 남겨 두고,
 // 세이브(수동 저장 지점)를 고르면 그 시점, "OO 자동저장"을 고르면 가장 최근 상태가 열린다
 function openSaveSlot(id) {
@@ -152,33 +133,14 @@ function openSaveSlot(id) {
 function renderSaveSlotList() {
     const container = document.getElementById('saveSlotList');
     if(!container) return;
-    if(!localState.localStorageAvailable) { container.innerHTML = ''; return; }
-    const all = loadSaveMetas();
-    const fav = loadSaveFavorites();
-    const query = (document.getElementById('saveSlotSearchInput')?.value || '').trim().toLowerCase();
-    const byTime = (a, b) => new Date(b.savedAt||0) - new Date(a.savedAt||0);
-    const named = all.filter(s => !s.isAutosave).sort(byTime);
-    // 즐겨찾기 → 최근 저장 순
-    const tops = [...named.filter(n => fav.has(n.id)), ...named.filter(n => !fav.has(n.id))];
-    const ordered = tops;
-    const shown = ordered.filter(s => !query || String(s.name || '').toLowerCase().includes(query));
-    if(ordered.length === 0) { container.innerHTML = `<div style="color:#444;font-size:0.78rem;padding:6px 0;">${escapeHtmlText(i18n('sim.saveList.12'))}</div>`; return; }
-    if(shown.length === 0) { container.innerHTML = `<div style="color:#444;font-size:0.78rem;padding:6px 0;">${escapeHtmlText(i18n('sim.bill.56'))}</div>`; return; }
-    // "현재" 표시: 지금 진행 중인 세이브
-    const isCurrent = s => !s.isAutosave && s.id === localState.activeSlotId;
-    container.innerHTML = shown.map(s => {
-        const isFav = fav.has(s.id);
-        const cur = isCurrent(s), favTip = escapeHtmlText(i18n(isFav ? 'sim.saveList.13' : 'sim.saveList.14'));
-        return `<div class="sl-row${cur ? ' on' : ''}">
-                    <button type="button" class="sl-open" onclick="openSaveSlot('${s.id}')" title="${escapeHtmlText(i18n('sim.saveList.15'))}"><span class="sl-text">
-                        <span class="sl-name"><b class="save-slot-name" data-slot-id="${s.id}">${escapeHtmlText(s.name)}</b>${cur ? `<span class="sl-tag">${escapeHtmlText(i18n('sim.saveList.16'))}</span>` : ''}</span>
-                        <span class="sl-meta"><span>${escapeHtmlText(i18n('saveSelect.savedAgo', { t: HemiSaveList.ago(s.savedAt) || '-' }))}</span></span>
-                    </span></button>
-                    <div class="sl-tools"><button type="button" data-ic class="sl-tool sl-fav${isFav ? ' on' : ''}" onclick="toggleSaveFavorite('${s.id}')" title="${favTip}" aria-label="${favTip}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
-                    <button type="button" data-ic class="sl-tool" title="${escapeHtmlText(i18n('sim.saveList.9'))}" onclick="startRenameSaveSlotInList('${s.id}')">✎</button>
-                    <button type="button" data-ic class="sl-tool sl-del" title="${escapeHtmlText(i18n('common.delete'))}" onclick="deleteNamedSlot('${s.id}')">✕</button></div>
-                </div>`;
-    }).join('');
+    const available = localState.localStorageAvailable;
+    HemiSaveUI.list(container, {
+        t: i18n, available, slots: available ? loadSaveMetas().filter(s => !s.isAutosave) : [],
+        current: localState.activeSlotId, favorites: available ? loadSaveFavorites() : new Set(),
+        query: document.getElementById('saveSlotSearchInput')?.value || '',
+        ago: HemiSaveList.ago, open: openSaveSlot, favorite: toggleSaveFavorite,
+        rename: renameNamedSlot, remove: deleteNamedSlot
+    });
 }
 
 // ===== 세이브 이름 바꾸기 =====
@@ -197,45 +159,6 @@ function renameNamedSlot(id, newName) {
     return true;
 }
 
-// 요소 안의 이름 글자를 입력칸으로 바꿔 그 자리에서 수정 — Enter/바깥 클릭은 확정, Esc는 취소
-function inlineRenameEdit(el, currentName, onCommit) {
-    if(!el || el.querySelector('input')) return;
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.maxLength = 40;
-    input.value = currentName;
-    input.className = 'save-rename-input';
-    let done = false;
-    const finish = commit => {
-        if(done) return;
-        done = true;
-        if(!commit || !onCommit(input.value)) renderSaveTabUI();
-    };
-    input.addEventListener('keydown', e => {
-        e.stopPropagation();
-        if(e.key === 'Enter') { e.preventDefault(); finish(true); }
-        else if(e.key === 'Escape') { e.preventDefault(); finish(false); }
-    });
-    input.addEventListener('click', e => e.stopPropagation());
-    input.addEventListener('dblclick', e => e.stopPropagation());
-    input.addEventListener('blur', () => finish(true));
-    el.replaceChildren(input);
-    input.focus();
-    input.select();
-}
-
-function startRenameSaveTab(id) {
-    const slot = findSave(id);
-    const nameEl = document.querySelector(`.save-tab[data-slot-id="${id}"] .save-tab-name`);
-    if(slot && nameEl) inlineRenameEdit(nameEl, slot.name, v => renameNamedSlot(id, v));
-}
-
-function startRenameSaveSlotInList(id) {
-    const slot = findSave(id);
-    const nameEl = document.querySelector(`.save-slot-name[data-slot-id="${id}"]`);
-    if(slot && nameEl) inlineRenameEdit(nameEl, slot.name, v => renameNamedSlot(id, v));
-}
-
 // ===== 최상단 세이브 탭 바 (데스크톱 앱: 크롬 탭처럼 클릭으로 즉시 전환) =====
 // 이름 붙은 세이브마다 탭 하나씩. 탭을 클릭하면 지금 탭의 상태를 그 탭 전용 자동저장에 즉시
 // 남겨두고(autosaveNow), 목적지 탭의 최신 상태(전용 자동저장이 있으면 그것, 없으면
@@ -246,22 +169,13 @@ function renderSaveTabBar() {
     const all = loadSaveMetas();
     const openIds = loadOpenTabs(all);
     const cur = localState.noOpenTab ? null : currentTabId();
-    const scrolled = bar.querySelector('.save-tab-list')?.scrollLeft || 0;
-    const tabsHtml = openIds.map(id => {
-        const close = `<span data-ic class="save-tab-close" role="button" title="${escapeHtmlText(i18n('sim.tabBar.1'))}" onclick="event.stopPropagation();closeSaveTab('${id}')">✕</span>`;
-        const n = all.find(s => s.id === id);
-        return `
-                    <div class="save-tab${cur===id?' active':''}${cur===id && localState.saveDirty?' dirty':''}" data-slot-id="${n.id}" onclick="switchToSaveTab('${n.id}')" ondblclick="startRenameSaveTab('${n.id}')" title="${escapeHtmlText(i18n('sim.tabBar.renameTip', { name: n.name }))}">
-                        <span class="save-tab-name">${escapeHtmlText(n.name)}</span>${close}
-                    </div>`;
-    }).join('');
-    bar.innerHTML = `
+    if(!bar.querySelector('.save-tab-list')) bar.innerHTML = `
                 <a class="save-tab-home" href="index.html" onclick="return goHomeScreen()" title="${escapeHtmlText(i18n('sim.tabBar.2'))}" aria-label="${escapeHtmlText(i18n('sim.tabBar.2'))}">
                     <svg data-px="home" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M2.8 9.6 10 3.4l7.2 6.2"/><path d="M4.9 8v8.6h3.6v-4.7h3v4.7h3.6V8"/>
                     </svg>
                 </a>
-                <div class="save-tab-list">${tabsHtml}</div>
+                <div class="save-tab-list"></div>
                 <div class="save-tab-new-wrap">
                 <div data-ic class="save-tab-new" id="saveTabNewBtn" onclick="showSaveTabNewMenu()" title="${escapeHtmlText(i18n('sim.tabBar.3'))}">➕</div>
                 <div class="save-tab-new-menu" id="saveTabNewMenu" style="display:none;">
@@ -289,7 +203,12 @@ function renderSaveTabBar() {
             `;
     // 다시 그려도 스크롤한 자리는 그대로, 보고 있는 세이브가 바뀌었을 때만 그 탭이 보이게 옮긴다
     const list = bar.querySelector('.save-tab-list');
-    list.scrollLeft = scrolled;
+    const byId = new Map(all.map(slot => [slot.id, slot]));
+    HemiSaveUI.tabs(list, {
+        t: i18n, slots: openIds.map(id => byId.get(id)).filter(Boolean),
+        current: cur, dirty: localState.saveDirty, select: switchToSaveTab,
+        rename: renameNamedSlot, close: closeSaveTab
+    });
     if(viewState.shownSaveTab !== cur) { viewState.shownSaveTab = cur; revealActiveSaveTab(); }
 }
 viewState.shownSaveTab = null;

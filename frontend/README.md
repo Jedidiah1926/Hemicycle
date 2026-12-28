@@ -4,7 +4,7 @@ Node 22.12 이상에서 이 폴더로 이동해 `npm ci`로 설치한다.
 
 - `npm run dev`로 React 검증 화면을 연다. 슬라이더 상태는 Zustand에만 보관하며 게임 저장 파일에 접근하지 않는다.
 - `npm test`로 배분 규칙을 검사한다. 유효 가중치가 전부 0이면 비례 의석을 배분하지 않는다. 동률은 입력 순서로 처리한다.
-- `npm run build`로 타입 검사 후 브라우저와 Electron이 공통으로 읽는 `../js/election-core.js`를 생성한다. 원본과 생성물을 함께 커밋한다.
+- `npm run build`로 타입 검사 후 브라우저와 Electron이 공통으로 읽는 `../js/election-core.js`와 `../js/save-ui.js`를 생성한다. 원본과 생성물을 함께 커밋한다.
 - 루트에서 `node --test tests/*.test.cjs`로 기존 테스트를 실행한다.
 
 게임은 수정된 js/game/election-method.js에서 선거 설정과 권역별 데이터를 읽어 HemiElection에 전달한다. src/election.ts는 DOM이나 저장소에 접근하지 않는다.
@@ -22,3 +22,9 @@ Node 22.12 이상에서 이 폴더로 이동해 `npm ci`로 설치한다.
 ## 1.8 국가별 정치 효과 검증
 
 `npm run build:lab`으로 독립 HTML을 만든다. [연구 근거와 CSV 입력 방법](../docs/EVIDENCE-1.8.md)을 참고한다.
+
+## 정식판 저장 화면
+
+`src/save-ui.tsx`는 현재 저장 카드, 슬롯 목록, 열린 탭 목록을 렌더링한다. 각 React 루트는 Zustand로 화면 데이터를 받고 이름 편집 중인 값은 해당 컴포넌트에서 유지한다. `js/game/save-dialog.js`가 번역과 슬롯 작업을 전달한다. 저장 파일과 게임 상태의 소유권은 기존 세션에 있다. `vite.ui.mjs`에서 React를 함께 번들링하므로 정식판은 외부 CDN 없이 실행된다.
+
+저장소 루트에서 HTTP 서버와 Chromium을 준비한 뒤 `STUDIO_TEST_URL=http://127.0.0.1:8000 CHROMIUM_PATH=/usr/bin/chromium node tests/react-save.browser.cjs`로 확인한다. Playwright가 필요하다.

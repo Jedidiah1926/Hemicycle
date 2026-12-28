@@ -159,7 +159,8 @@ gameSession.timeline.start(42)로 기록을 시작한다. list()의 index를 rep
 
 ### 이후 범위
 
-- [ ] React·Zustand 검증 화면에서 본편 화면으로 단계별 전환
+- [x] React·Zustand를 본편 저장 탭·목록·현재 저장 카드에 적용
+- [ ] 나머지 본편 화면의 React 전환
 - [ ] 외교 조약·국제기구와 전쟁 규칙 추가, 지도 편집기 검증 코드 이전
 
 ### 후속 검증
