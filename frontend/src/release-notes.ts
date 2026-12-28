@@ -6,7 +6,7 @@ export type Entry = {
   stage: string
   date?: string
   clue?: string
-  pack?: string
+  expansion?: string
 }
 export type Historical = Omit<Entry, 'stage'> & {
   era: string
@@ -88,10 +88,10 @@ export function releaseNotes(en: boolean, shipping: boolean): Entry[] {
       id: '1.' + number + '.0',
       title,
       summary,
-      pack: 'Deluxe Pack I',
+      expansion: 'Expansion ' + number,
       stage: l('가제', 'Working title'),
       lines: [
-        'Deluxe Pack I · Expansion ' + ['I', 'II', 'III'][number - 1],
+        'Deluxe Pack I · Expansion ' + number,
         '- ' + summary,
         l('무료 업데이트', 'Free update'),
         '- ' + free,
@@ -112,7 +112,7 @@ export function releaseNotes(en: boolean, shipping: boolean): Entry[] {
   function teaser(number: number, clue: string, summary: string): Entry {
     return {
       id: '1.' + number + '.0',
-      title: 'Expansion ' + ['IV', 'V', 'VI'][number - 4] + ' · ???',
+      title: 'Expansion ' + number + ' · ???',
       summary,
       clue,
       stage: l('미공개', 'Unrevealed'),

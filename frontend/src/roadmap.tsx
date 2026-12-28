@@ -389,7 +389,7 @@ export function roadmap(node: HTMLElement, props: Props) {
                   >
                     <span className="mark">{item.id}</span>
                     <span className="copy">
-                      {item.pack && <small>{item.pack}</small>}
+                      {item.expansion && <small>{item.expansion}</small>}
                       <strong>{item.title}</strong>
                       <span>{item.summary}</span>
                     </span>

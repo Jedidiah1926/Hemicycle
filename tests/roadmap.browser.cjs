@@ -19,6 +19,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     await frame.locator('a[href="#plan"]').click()
     const cards = frame.locator('.path .rd-card')
     await cards.first().waitFor()
+    assert.deepEqual(await frame.locator('.deluxe small').allTextContents(), ['Expansion 1', 'Expansion 2', 'Expansion 3'])
     if (process.env.SHOT) await p.screenshot({ path: '/tmp/neon.png' })
     assert.equal(await cards.first().evaluate(el => getComputedStyle(el).borderRadius), '0px')
     assert.match(await cards.first().locator('.mark').evaluate(el => getComputedStyle(el).fontFamily), /NeoDunggeunmo/)
