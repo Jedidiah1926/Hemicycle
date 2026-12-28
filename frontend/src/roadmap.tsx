@@ -1,17 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { history, releaseNotes, type Legacy, type Entry } from './release-notes'
+import {
+  history,
+  releaseNotes,
+  type Historical,
+  type Milestone,
+  type Entry,
+} from './release-notes'
 
 type Props = {
   target: string
   shipping: boolean
   english: boolean
-  archive: Legacy[]
+  archive: Historical[]
   exit: () => void
 }
-const views = ['plan', 'updates', 'archive'] as const
+const views = ['plan', 'updates'] as const
 type View = (typeof views)[number]
 function view(): View {
+  if (location.hash === '#archive') return 'updates'
   return views.find((v) => location.hash === '#' + v) || 'plan'
 }
 
@@ -127,26 +134,11 @@ function Details({
 export function roadmap(node: HTMLElement, props: Props) {
   const { target, shipping, english, archive, exit } = props
   const l = (ko: string, en: string) => (english ? en : ko)
-  const { plans, updates } = releaseNotes(english, target)
-  if (shipping) {
-    const launch = plans.pop()!
-    launch.stage = l('출시', 'Released')
-    launch.title = 'Hemicycle ' + target
-    launch.summary =
-      target === '1.0'
-        ? l('첫 정식 설치판', 'First official installer')
-        : l('현재 설치된 버전', 'Installed version')
-    launch.lines = updates.map((item) => '- ' + item.summary)
-    plans.unshift(launch)
-    plans.forEach((entry, i) => {
-      entry.id = String(i + 1).padStart(2, '0')
-    })
-  }
+  const plans = releaseNotes(english, shipping)
   const past = history(archive, l('출시 전', 'Pre-launch'))
   const tabs = {
     plan: l('로드맵', 'Roadmap'),
-    updates: l('업데이트 내역', 'Update history'),
-    archive: l('출시 전 기록', 'Archive'),
+    updates: l('업데이트 로그', 'Update log'),
   }
   function Hub() {
     const [active, change] = useState(view)
@@ -154,18 +146,54 @@ export function roadmap(node: HTMLElement, props: Props) {
     const [query, search] = useState('')
     const [filter, choose] = useState('')
     const input = useRef<HTMLInputElement>(null)
-    const plan = active === 'plan',
-      legacy = active === 'archive'
-    const source = plan ? plans : legacy ? past : updates
-    const group = (e: Entry) =>
-      legacy ? e.id.split('.').slice(0, 2).join('.') : e.stage
-    const visible = source.filter(
-      (e) =>
-        (!filter || group(e) === filter) &&
-        [e.id, e.title, e.summary, e.date, ...e.lines]
-          .join(' ')
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
+    const plan = active === 'plan'
+    const term = query.trim().toLowerCase()
+    const matches = (e: Entry) =>
+      [e.id, e.title, e.summary, e.date, ...e.lines]
+        .join(' ')
+        .toLowerCase()
+        .includes(term)
+    const archiveMatch = (e: Milestone) =>
+      matches(e) ||
+      [e.original, e.build, e.era, ...(e.aliases || [])]
+        .join(' ')
+        .toLowerCase()
+        .includes(term)
+    const groups = past
+      .filter((e) => !filter || e.era === filter)
+      .map((e) => ({ ...e, patches: e.patches.filter(archiveMatch) }))
+      .filter((e) => archiveMatch(e) || e.patches.length)
+    const eras = [...new Set(groups.map((e) => e.era))]
+    const filters = past.map((e) => e.era)
+    const openRecord = (e: Milestone) =>
+      select({
+        ...e,
+        stage: e.era,
+        lines: [
+          ...e.lines,
+          l('이전 기록', 'Source'),
+          ...[e.original, e.build, e.originalDate, ...(e.aliases || [])]
+            .filter(Boolean)
+            .map((x) => '- ' + x),
+        ],
+      })
+    const record = (e: Milestone) => (
+      <button
+        type="button"
+        className="entry"
+        key={e.id}
+        onClick={() => openRecord(e)}
+      >
+        <span className="mark">{e.id}</span>
+        <span className="copy">
+          <strong>{e.title}</strong>
+          {e.title !== e.summary && <span>{e.summary}</span>}
+        </span>
+        <time>{e.date}</time>
+        <span className="arrow" aria-hidden="true">
+          →
+        </span>
+      </button>
     )
     useEffect(() => {
       const navigate = () => {
@@ -237,33 +265,13 @@ export function roadmap(node: HTMLElement, props: Props) {
           </section>
         ) : (
           <header className="intro">
-            <span className="eyebrow">
-              {legacy
-                ? 'HEMICYCLE　 /　 ARCHIVE'
-                : shipping
-                  ? 'HEMICYCLE　 /　 RELEASE'
-                  : 'HEMICYCLE　 /　 DEVELOPMENT'}
-            </span>
-            <h1>{tabs[active]}</h1>
+            <span className="eyebrow">HEMICYCLE　 /　 0.x</span>
+            <h1>{tabs.updates}</h1>
             <p>
-              {legacy
-                ? l(
-                    '정식 출시 이전의 개발 번호입니다. 본편과 시나리오 기록을 원래 번호로 보존했습니다.',
-                    'Original pre-launch game and scenario numbers. Historical notes are in Korean.',
-                  )
-                : shipping
-                  ? l(
-                      '정식판 ' + target + '에 반영한 변경점입니다.',
-                      'Changes in release ' + target + '.',
-                    )
-                  : l(
-                      '정식판 ' +
-                        target +
-                        '을 준비하며 개발 빌드에 반영한 변경점입니다.',
-                      'Changes in the development build ahead of ' +
-                        target +
-                        '.',
-                    )}
+              {l(
+                '마이너 버전 아래에서 패치를 펼쳐 보세요. 예전 버전 번호와 기능명으로도 검색할 수 있습니다.',
+                'Expand a milestone to see patches. Search by feature or original version. Historical notes are in Korean.',
+              )}
             </p>
           </header>
         )}
@@ -286,11 +294,7 @@ export function roadmap(node: HTMLElement, props: Props) {
                 value={query}
                 type="search"
                 aria-label={l('검색', 'Search')}
-                placeholder={
-                  legacy
-                    ? l('버전 또는 기능 검색', 'Find version or feature')
-                    : l('변경 사항 검색', 'Search changes')
-                }
+                placeholder={l('버전 또는 기능 검색', 'Find version or feature')}
                 onChange={(e) => search(e.target.value)}
               />
             </label>
@@ -299,12 +303,8 @@ export function roadmap(node: HTMLElement, props: Props) {
               value={filter}
               onChange={(e) => choose(e.target.value)}
             >
-              <option value="">
-                {legacy
-                  ? l('모든 버전', 'All versions')
-                  : l('모든 유형', 'All types')}
-              </option>
-              {[...new Set(source.map(group))].map((k) => (
+              <option value="">{l('모든 개발 단계', 'All eras')}</option>
+              {[...new Set(filters)].map((k) => (
                 <option key={k} value={k}>
                   {k}
                 </option>
@@ -315,49 +315,67 @@ export function roadmap(node: HTMLElement, props: Props) {
         <div className="sectionHead">
           <h2>
             {plan
-              ? l('개발 단계', 'Milestones')
-              : legacy
-                ? l('개발 기록', 'Build history')
-                : l('최근 변경 사항', 'Recent changes')}
+              ? l('출시와 확장 계획', 'Release and expansion plans')
+              : l('개발 단계별 기록', 'Development history')}
           </h2>
           <small aria-live="polite">
             {plan
               ? l(
-                  '일정은 개발 상황에 따라 달라질 수 있습니다.',
-                  'Plans may change during development.',
+                  '1.0 이후의 버전과 내용은 잠정안입니다.',
+                  'Versions after 1.0 are provisional.',
                 )
-              : visible.length + ' / ' + source.length}
+              : groups.length +
+                ' / ' +
+                past.length +
+                ' · ' +
+                groups.reduce((n, g) => n + g.patches.length, 0) +
+                l('개 패치', ' patches')}
           </small>
         </div>
         <section className={plan ? 'entries path' : 'entries'}>
-          {visible.map((item) => (
-            <button
-              type="button"
-              className={
-                'entry rd-card has-detail' +
-                (item === plans[0] ? ' current' : '')
-              }
-              key={item.id}
-              onClick={() => select(item)}
-            >
-              <span className="mark">
-                {plan ? item.id : legacy ? item.id : item.stage}
-              </span>
-              <span className="copy">
-                <strong>{item.title}</strong>
-                <span>{item.summary}</span>
-              </span>
-              {plan ? (
-                <span className="stage">{item.stage}</span>
-              ) : legacy ? (
-                <time>{item.date}</time>
-              ) : null}
-              <span className="arrow" aria-hidden="true">
-                →
-              </span>
-            </button>
-          ))}
-          {!visible.length && (
+          {!plan
+            ? eras.map((era) => (
+                <section className="era" key={era}>
+                  <h3>{era}</h3>
+                  {groups
+                    .filter((g) => g.era === era)
+                    .map((g) => (
+                      <div className="milestone" key={g.id}>
+                        {record(g)}
+                        {!!g.patches.length && (
+                          <details key={term || 'all'} open={!!term}>
+                            <summary>
+                              {l('패치', 'Patches')} · {g.patches.length}
+                            </summary>
+                            {g.patches.map(record)}
+                          </details>
+                        )}
+                      </div>
+                    ))}
+                </section>
+              ))
+            : plans.map((item) => (
+                <button
+                  type="button"
+                  className={
+                    'entry rd-card has-detail' +
+                    (item === plans[0] ? ' current' : '')
+                  }
+                  key={item.id}
+                  onClick={() => select(item)}
+                >
+                  <span className="mark">{item.id}</span>
+                  <span className="copy">
+                    <strong>{item.title}</strong>
+                    <span>{item.summary}</span>
+                  </span>
+                  <span className="stage">{item.stage}</span>
+                  <span className="arrow" aria-hidden="true">
+                    →
+                  </span>
+                </button>
+              ))}
+          {!plan && !groups.length && (
             <div className="empty">
               <p>{l('일치하는 기록이 없습니다.', 'No matching entries.')}</p>
               <button

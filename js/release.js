@@ -1,7 +1,8 @@
-// Browser builds show the launch target. Packaged Windows and Steam builds use Electron's version.
+// Browser builds show the development version. Packaged Windows and Steam builds use Electron's version.
 (() => {
     const packaged = window.hemicycleDesktop?.packagedVersion;
+    const development = '0.58.3';
     const version = packaged || '1.0.0';
     const label = version.replace(/^(\d+\.\d+)\.0$/, '$1');
-    window.HemiRelease = Object.freeze({ version, label, shipping: !!packaged && !version.includes('-') });
+    window.HemiRelease = Object.freeze({ version, label, development, shipping: !!packaged && !version.startsWith('0.') && !version.includes('-') });
 })();

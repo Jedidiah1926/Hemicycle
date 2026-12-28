@@ -13,7 +13,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     await p.goto(base + '/index.html')
     await p.click('#homeUpdates')
     const frame = p.frameLocator('#roadmapLayer iframe')
-    await frame.locator('.filters input').fill('혁명')
+    await frame.locator('.filters input').fill('혼합(계획)')
     assert.equal(await frame.locator('.entry').count(), 1)
     await frame.locator('.entry').click()
     await frame.locator('dialog[open]').waitFor()
@@ -23,22 +23,46 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     await p.goto(base + '/roadmap.html')
     await p.locator('.launch').waitFor()
     if (process.env.SHOT) await p.screenshot({ path: '/tmp/hub.png' })
-    assert.equal(await p.locator('.entry').count(), 4)
+    assert.equal(await p.locator('.entry').count(), 5)
     assert.equal(
       await p.evaluate(() => window.HemiRelease.version),
       require('../package.json').version,
     )
-    await p.locator('a[href="#archive"]').click()
+    assert.equal(await p.locator('nav a:not(.rd-alone)').count(),2)
+    assert.ok((await p.locator('.mark').allTextContents()).every(v=>/^1[.]/.test(v)))
+    await p.locator('a[href="#updates"]').click()
+    assert.equal(await p.locator('.mark').first().textContent(),'0.58.0')
+    assert.ok((await p.locator('.mark').allTextContents()).every(v=>/^0[.]/.test(v)))
     await p.locator('input[type=search]').fill('1.7.8')
-    assert.ok(await p.locator('.mark', { hasText: '1.7.8' }).count())
+    assert.equal(
+      await p.locator('.mark', { hasText: '0.55.11' }).isVisible(),
+      true,
+    )
+    await p.fill('input[type=search]', '0.50.12')
+    await p.locator('.mark', { hasText: '0.50.12' }).click()
+    assert.match(await p.locator('dialog').innerText(), /1.7.3 업데이트 12/)
+    await p.keyboard.press('Escape')
+    await p.fill('input[type=search]', '0.3.2')
+    assert.ok(await p.locator('.mark', { hasText: '0.48.0' }).count())
     await p.fill('input[type=search]', 'ZZZ-NoResults')
     await p.locator('.empty button').click()
-    assert.equal(await p.locator('.entry').count(), 66)
-    await p.locator('.filters select').selectOption('1.7')
-    assert.equal(await p.locator('.entry').count(), 9)
+    assert.equal(await p.locator('.entry:visible').count(), 58)
+    await p.locator('.filters select').selectOption('We the People')
+    assert.equal(await p.locator('.milestone').count(), 10)
+    const group = p
+      .locator('.milestone')
+      .filter({ has: p.getByText('0.50.0', { exact: true }) })
+    await group.locator('summary').click()
+    assert.equal(await group.locator('details .entry:visible').count(), 12)
+    assert.equal(
+      await group.locator('details .mark').last().textContent(),
+      '0.50.12',
+    )
     if (process.env.SHOT) await p.screenshot({ path: '/tmp/hub-archive.png' })
+    await p.goto(base+'/roadmap.html#archive')
+    await p.locator('a[href="#updates"][aria-current="page"]').waitFor()
     await p.setViewportSize({ width: 375, height: 812 })
-    for (const hash of ['updates', 'archive', 'plan']) {
+    for (const hash of ['updates', 'plan']) {
       await p.click('a[href="#' + hash + '"]')
       await p.locator('[aria-current=page][href="#' + hash + '"]').waitFor()
       assert.ok(

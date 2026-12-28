@@ -449,3 +449,44 @@ body:has(dialog[open]) {
 #releaseHub .filters select {
   border-radius: 9px !important;
 }
+.era h3 {
+  margin: 14px 0;
+  color: var(--accent);
+  font-size: 16px;
+}
+.milestone {
+  margin-bottom: 12px;
+}
+.milestone details {
+  margin: -1px 0 0 24px;
+  border-left: 2px solid var(--line);
+  padding-left: 12px;
+}
+.milestone summary {
+  cursor: pointer;
+  color: var(--quiet);
+  font-size: 14px;
+  padding: 9px 4px;
+}
+.milestone summary:hover {
+  color: var(--accent);
+}
+#releaseHub .milestone details .entry {
+  margin-bottom: 6px;
+  padding: 12px 16px;
+}
+#releaseHub .path .mark {
+  width: auto;
+  aspect-ratio: auto;
+  flex-basis: 76px;
+  border-radius: 8px;
+  padding: 7px 5px;
+}
+@media (max-width: 680px) {
+  #releaseHub .path .mark {
+    padding: 0;
+  }
+  .milestone details {
+    margin-left: 8px;
+  }
+}

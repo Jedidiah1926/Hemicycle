@@ -27,7 +27,7 @@ Hemicycle은 의회 운영과 선거, 입법을 다루는 정치 시뮬레이션
 | `main.html` | 시뮬레이터 본체 (`js/main.js` · `css/main.css`) |
 | `map.html` | 맵 메이커 (`css/map-maker.css` · `js/map-projects.js` · `js/maptrace.js`) |
 | `settings.html` | 설정 — 테마 · 폰트 · 화면 · 플레이 · 저장 · 언어 · 업데이트 · 개발자. 메인 메뉴와 게임 안에서 창으로 띄운다 (`js/settings-window.js` · `js/settings-page.js` · `css/settings.css` · 테마 전환 연출 `js/theme-show.js`) |
-| `roadmap.html` | 개발 단계, 업데이트 내역, 출시 전 기록. 버전 및 기능 검색과 분류 필터를 지원합니다. |
+| `roadmap.html` | 1.x 로드맵과 0.x 업데이트 로그. 업데이트 로그에서 버전 및 기능 검색과 시기 필터를 지원합니다. |
 | `studio.html` | 통합 메이커와 실시간 시험 |
 | `lang.js` | 언어 설정 저장 및 번역 엔진 — 키 번역(`lang/kr.js` · `lang/en.js`의 keys)과 한국어→영어 사전 치환 |
 
@@ -352,7 +352,7 @@ npx electron-builder --config electron-builder.demo.js --win dir   # → dist-de
 
 ## 개발 현황
 
-[버전 정책](docs/VERSIONING.md)과 게임 시작 화면의 **로드맵**에서 확인합니다. 과거 1.7.x 및 시나리오 0.3.x는 출시 전 개발 번호입니다.
+시작 화면의 **업데이트 로그**에서 0.x 개발 기록을, **로드맵**에서 1.0.0 정식 출시와 이후 계획을 확인할 수 있습니다. 이전 번호는 [버전 대응표](docs/VERSION_MAP.md)와 [버전 정책](docs/VERSIONING.md)을 참고하세요.
 
 **이전 개발 계획 1.7.1** 세계지도·시나리오 연동, 시나리오 오류 검사 강화, 앱 전반 성능 최적화, Steam 시나리오 멀티플레이, 지도에서 구분하는 경제권, 시나리오 메이커 확장을 [통합 작업 계획](docs/design/V1_7_1_PLAN.md)에 정리합니다. [메이커 보완 설계](docs/design/SCENARIO_MAKER_EXPANSION.md)는 방향성·결정·기술 트리·군사력·경제·무역·자원 등의 제작과 정당·의석 등 플레이 중 직접 편집 잠금을 포함합니다. 구현 전 초안이며, 경제권은 지도상의 경제 지역입니다.
 

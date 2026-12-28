@@ -71,7 +71,7 @@
             <h1 class="home-title">Hemicycle</h1>
             <div class="home-subtitle" data-i18n="home.subtitle">We the People : The Political Animal</div>
             <div class="home-stage" id="homeVersion">
-                <span id="launchPrep" data-i18n="home.releasePrep">정식 출시 준비</span> <strong id="releaseLabel"></strong>
+                <span id="launchPrep" data-i18n="home.releasePrep">개발 버전</span> <strong id="releaseLabel"></strong>
             </div>
             <script>
                 const isDemoHome = !!window.HEMI_BUILD?.demo;
@@ -83,7 +83,7 @@
                     launchPrep.title = i18n('home.stage.demoTip');
                 } else {
                     launchPrep.hidden = HemiRelease.shipping;
-                    document.getElementById('releaseLabel').textContent = 'v' + HemiRelease.label;
+                    document.getElementById('releaseLabel').textContent = 'v' + (window.hemicycleDesktop?.packagedVersion ? HemiRelease.label : HemiRelease.development);
                 }
             </script>
         </div>
@@ -192,7 +192,7 @@
         </nav>
 
         <div class="home-meta">
-            <button type="button" id="homeUpdates" class="home-credits-btn" onclick="openRoadmap('updates')" data-i18n="home.updates">업데이트 내역</button>
+            <button type="button" id="homeUpdates" class="home-credits-btn" onclick="openRoadmap('updates')" data-i18n="home.updates">업데이트 로그</button>
             <script>if (isDemoHome) document.getElementById('homeUpdates').hidden = true;</script>
             <div>&copy; 2025-2026 Pilcrow1926 · <button type="button" class="home-credits-btn" id="homeCreditsBtn" onclick="HemiCredits.open()" data-i18n="credits.open">크레딧 · 문구 참여</button></div>
         </div>
