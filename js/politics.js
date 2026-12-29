@@ -86,11 +86,11 @@
         return r;
     };
 
-    function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+    function el(html) { return HemiGameUI.firstNode(html); }
     function host() {
         let box = document.getElementById('econJointGroups');
         const parent = document.getElementById('contentCoalition');
-        if (!box && parent) { box = el('<div id="econJointGroups" class="jg-box"></div>'); parent.appendChild(box); }
+        if (!box && parent) { box = el(HemiGameUI.nodes(["div", {"id":"econJointGroups", "class":"jg-box"}], ["/div"])); parent.appendChild(box); }
         return box;
     }
     function render() {
@@ -106,32 +106,198 @@
         const inValid = new Set(groups.filter(g => isValid(g, ch0)).flatMap(g => g.partyIds));
         const solo = min > 0 ? live.filter(p => seatsIn(p, ch0) >= min && !inValid.has(String(p.id))) : live.filter(p => !inValid.has(String(p.id)));
         const minor = min > 0 ? live.filter(p => seatsIn(p, ch0) < min && !inValid.has(String(p.id))) : [];
-        const dot = c => `<span class="jg-dot" style="background:${esc(c)}"></span>`;
-        HemiGameUI.surface(box, `
-            <div class="jg-head"><span>${esc(i18n('sim.politics.13'))}</span></div>
-            <div class="jg-dim">${esc(i18n('sim.politics.14'))}</div>
-            <div class="jg-row"><span class="jg-dim">${esc(i18n('sim.history.117'))}</span><input type="number" min="0" class="jg-num" data-act="min" value="${min}"><span class="jg-dim">${esc(i18n('sim.party.11'))} ${min ? '' : esc(i18n('sim.politics.15'))}</span>
-                ${min ? '' : `<button type="button" class="jg-btn" data-act="min20">${DEFAULT_MIN}${esc(i18n('sim.politics.16'))}</button>`}</div>
-            ${groups.map(g => {
-                const ms = membersOf(g), seats = groupSeats(g), ok = isValid(g);
-                const cand = simState.parties.filter(p => seatsIn(p, g.chamber) > 0 && p.status !== 'dissolved' && p.status !== 'banned');
-                return `<div class="jg-card${ok ? ' jg-ok' : ''}" data-id="${esc(g.id)}">
-                    <div class="jg-row"><input type="text" data-f="name" value="${esc(g.name)}" maxlength="40" placeholder="${esc(i18n('sim.politics.17'))}">
-                        ${chs.length > 1 ? `<select data-f="chamber">${chs.map(c => `<option value="${c}" ${c === g.chamber ? 'selected' : ''}>${esc(chName(c))}</option>`).join('')}</select>` : ''}
-                        <button data-ic type="button" class="jg-btn" data-act="del" title="${esc(i18n('sim.politics.18'))}">✕</button></div>
-                    <div class="jg-parties">${cand.map(p => `<label class="jg-party${used(g, p.id) ? ' jg-off' : ''}"><input type="checkbox" data-p="${esc(p.id)}" ${g.partyIds.includes(String(p.id)) ? 'checked' : ''} ${used(g, p.id) ? 'disabled' : ''}>${dot(p.color)}${esc(p.name)} <span class="jg-dim">${seatsIn(p, g.chamber)}${esc(i18n('sim.party.11'))}</span></label>`).join('') || `<span class="jg-dim">${esc(i18n('sim.politics.19'))}</span>`}</div>
-                    <div class="jg-status">${ms.length < 2 ? esc(i18n('sim.vassals.93')) : ok
-                        ? i18n('sim.politics.20', { groupName: esc(groupName(g)), seats, v: Math.max(1, min) })
-                        : esc(i18n('sim.politics.21', { seats, v: Math.max(1, min) }))}</div>
-                </div>`;
-            }).join('')}
-            <button type="button" class="jg-add" data-act="add">${esc(i18n('sim.politics.22'))}</button>
-            <div class="jg-sum">
-                <div class="jg-sum-title">${esc(i18n('sim.politics.23'))} ${esc(chName(ch0))}</div>
-                ${solo.map(p => `<div class="jg-line">${dot(p.color)}${esc(p.name)} <span class="jg-dim">${seatsIn(p, ch0)}${esc(i18n('sim.party.11'))}</span></div>`).join('')}
-                ${groups.filter(g => isValid(g, ch0)).map(g => `<div class="jg-line">${membersOf(g).map(p => dot(p.color)).join('')}${esc(groupName(g))} <span class="jg-dim">${esc(i18n('sim.politics.24'))} ${groupSeats(g, ch0)}${esc(i18n('sim.party.11'))}</span></div>`).join('')}
-                ${minor.length ? `<div class="jg-line jg-dim">${esc(i18n('sim.politics.25'))} ${minor.map(p => i18n('sim.politics.26', { name: esc(p.name), ch0: seatsIn(p, ch0) })).join(', ')}</div>` : ''}
-            </div>`);
+        const dot = c => HemiGameUI.nodes(['span', { class: 'jg-dot', style: 'background:' + esc(c) }], ['/span']);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'jg-head' }],
+            ['span'],
+            esc(i18n('sim.politics.13')),
+            ['/span'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'jg-dim' }],
+            esc(i18n('sim.politics.14')),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'jg-row' }],
+            ['span', { class: 'jg-dim' }],
+            esc(i18n('sim.history.117')),
+            ['/span'],
+            ['input', { type: 'number', min: '0', class: 'jg-num', 'data-act': 'min', value: min }],
+            ['span', { class: 'jg-dim' }],
+            esc(i18n('sim.party.11')),
+            ' ',
+            min ? '' : esc(i18n('sim.politics.15')),
+            ['/span'],
+            '\n                ',
+            min
+                ? ''
+                : HemiGameUI.nodes(
+                      ['button', { type: 'button', class: 'jg-btn', 'data-act': 'min20' }],
+                      DEFAULT_MIN,
+                      esc(i18n('sim.politics.16')),
+                      ['/button']
+                  ),
+            ['/div'],
+            '\n            ',
+            groups
+                .map((g) => {
+                    const ms = membersOf(g),
+                        seats = groupSeats(g),
+                        ok = isValid(g);
+                    const cand = simState.parties.filter(
+                        (p) => seatsIn(p, g.chamber) > 0 && p.status !== 'dissolved' && p.status !== 'banned'
+                    );
+                    return HemiGameUI.nodes(
+                        ['div', { class: 'jg-card' + (ok ? ' jg-ok' : ''), 'data-id': esc(g.id) }],
+                        '\n                    ',
+                        ['div', { class: 'jg-row' }],
+                        [
+                            'input',
+                            {
+                                type: 'text',
+                                'data-f': 'name',
+                                value: esc(g.name),
+                                maxlength: '40',
+                                placeholder: esc(i18n('sim.politics.17')),
+                            },
+                        ],
+                        '\n                        ',
+                        chs.length > 1
+                            ? HemiGameUI.nodes(
+                                  ['select', { 'data-f': 'chamber' }],
+                                  chs
+                                      .map((c) =>
+                                          HemiGameUI.nodes(
+                                              [
+                                                  'option',
+                                                  { value: c, ...HemiGameUI.props(c === g.chamber ? 'selected' : '') },
+                                              ],
+                                              esc(chName(c)),
+                                              ['/option']
+                                          )
+                                      )
+                                      .join(''),
+                                  ['/select']
+                              )
+                            : '',
+                        '\n                        ',
+                        [
+                            'button',
+                            {
+                                'data-ic': '',
+                                type: 'button',
+                                class: 'jg-btn',
+                                'data-act': 'del',
+                                title: esc(i18n('sim.politics.18')),
+                            },
+                        ],
+                        '✕',
+                        ['/button'],
+                        ['/div'],
+                        '\n                    ',
+                        ['div', { class: 'jg-parties' }],
+                        cand
+                            .map((p) =>
+                                HemiGameUI.nodes(
+                                    ['label', { class: 'jg-party' + (used(g, p.id) ? ' jg-off' : '') }],
+                                    [
+                                        'input',
+                                        {
+                                            type: 'checkbox',
+                                            'data-p': esc(p.id),
+                                            ...HemiGameUI.props(g.partyIds.includes(String(p.id)) ? 'checked' : ''),
+                                            ...HemiGameUI.props(used(g, p.id) ? 'disabled' : ''),
+                                        },
+                                    ],
+                                    dot(p.color),
+                                    esc(p.name),
+                                    ' ',
+                                    ['span', { class: 'jg-dim' }],
+                                    seatsIn(p, g.chamber),
+                                    esc(i18n('sim.party.11')),
+                                    ['/span'],
+                                    ['/label']
+                                )
+                            )
+                            .join('') ||
+                            HemiGameUI.nodes(['span', { class: 'jg-dim' }], esc(i18n('sim.politics.19')), ['/span']),
+                        ['/div'],
+                        '\n                    ',
+                        ['div', { class: 'jg-status' }],
+                        ms.length < 2
+                            ? esc(i18n('sim.vassals.93'))
+                            : ok
+                              ? i18n('sim.politics.20', { groupName: esc(groupName(g)), seats, v: Math.max(1, min) })
+                              : esc(i18n('sim.politics.21', { seats, v: Math.max(1, min) })),
+                        ['/div'],
+                        '\n                ',
+                        ['/div']
+                    );
+                })
+                .join(''),
+            '\n            ',
+            ['button', { type: 'button', class: 'jg-add', 'data-act': 'add' }],
+            esc(i18n('sim.politics.22')),
+            ['/button'],
+            '\n            ',
+            ['div', { class: 'jg-sum' }],
+            '\n                ',
+            ['div', { class: 'jg-sum-title' }],
+            esc(i18n('sim.politics.23')),
+            ' ',
+            esc(chName(ch0)),
+            ['/div'],
+            '\n                ',
+            solo
+                .map((p) =>
+                    HemiGameUI.nodes(
+                        ['div', { class: 'jg-line' }],
+                        dot(p.color),
+                        esc(p.name),
+                        ' ',
+                        ['span', { class: 'jg-dim' }],
+                        seatsIn(p, ch0),
+                        esc(i18n('sim.party.11')),
+                        ['/span'],
+                        ['/div']
+                    )
+                )
+                .join(''),
+            '\n                ',
+            groups
+                .filter((g) => isValid(g, ch0))
+                .map((g) =>
+                    HemiGameUI.nodes(
+                        ['div', { class: 'jg-line' }],
+                        membersOf(g)
+                            .map((p) => dot(p.color))
+                            .join(''),
+                        esc(groupName(g)),
+                        ' ',
+                        ['span', { class: 'jg-dim' }],
+                        esc(i18n('sim.politics.24')),
+                        ' ',
+                        groupSeats(g, ch0),
+                        esc(i18n('sim.party.11')),
+                        ['/span'],
+                        ['/div']
+                    )
+                )
+                .join(''),
+            '\n                ',
+            minor.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'jg-line jg-dim' }],
+                      esc(i18n('sim.politics.25')),
+                      ' ',
+                      minor.map((p) => i18n('sim.politics.26', { name: esc(p.name), ch0: seatsIn(p, ch0) })).join(', '),
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            ['/div']
+        ));
         const minIn = box.querySelector('[data-act="min"]');
         const setMin = v => { if (window.HemiHistory && window.HemiHistory.wiki) window.HemiHistory.wiki.groupMin = Math.max(0, Number(v) || 0); render(); };
         minIn.onchange = () => setMin(minIn.value);
@@ -273,20 +439,85 @@
         return r;
     };
 
-    function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+    function el(html) { return HemiGameUI.firstNode(html); }
     // 선거 › ⚠ — 지금 정권 상태와 정당마다 실제 발각 확률
     function renderBanner() {
         const host = document.getElementById('contentFraud');
         if (!host) return;
         let box = document.getElementById('econFraudRegime');
-        if (!box) { box = el('<div id="econFraudRegime" class="fr-box"></div>'); host.insertBefore(box, document.getElementById('fraudPartyList')); }
+        if (!box) { box = el(HemiGameUI.nodes(["div", {"id":"econFraudRegime", "class":"fr-box"}], ["/div"])); host.insertBefore(box, document.getElementById('fraudPartyList')); }
         const r = regime(), R = RULES[r];
         const tries = simState.parties.filter(p => p.fraudAttempt);
         HemiGameUI.surface(box, !R
-            ? `<div class="fr-head">${esc(i18n('sim.politics.37'))}</div><div class="fr-dim">${esc(i18n('sim.politics.38'))}</div>`
-            : `<div class="fr-head">${esc(i18n('sim.politics.39'))} ${esc(R.name)}</div>
-               <div class="fr-dim">${esc(R.sideLabel)} ${esc(i18n('sim.politics.40'))}${R.side} ${esc(i18n('sim.politics.41'))} ${esc(R.sideText)}<br>${esc(i18n('sim.politics.42'))}${R.opp} ${esc(i18n('sim.politics.41'))} ${esc(OPP_TEXT[r])}</div>
-               ${tries.length ? `<div class="fr-list">${tries.map(p => { const base = p.fraudAttempt.catchChance ?? 0, eff = window.HemiFraudRegime.catchChance(p, base); return `<div>${esc(p.name)} <span class="fr-dim">${onSide(p, r) ? esc(R.sideLabel) : esc(i18n('sim.district.164'))}</span> ${esc(i18n('sim.politics.43'))} <b>${eff}%</b> <span class="fr-dim">${esc(i18n('sim.politics.44'))} ${base}%)</span></div>`; }).join('')}</div>` : ''}`);
+            ? HemiGameUI.nodes(
+                ['div', { class: 'fr-head' }],
+                esc(i18n('sim.politics.37')),
+                ['/div'],
+                ['div', { class: 'fr-dim' }],
+                esc(i18n('sim.politics.38')),
+                ['/div']
+            )
+            : HemiGameUI.nodes(
+                ['div', { class: 'fr-head' }],
+                esc(i18n('sim.politics.39')),
+                ' ',
+                esc(R.name),
+                ['/div'],
+                '\n               ',
+                ['div', { class: 'fr-dim' }],
+                esc(R.sideLabel),
+                ' ',
+                esc(i18n('sim.politics.40')),
+                R.side,
+                ' ',
+                esc(i18n('sim.politics.41')),
+                ' ',
+                esc(R.sideText),
+                ['br'],
+                esc(i18n('sim.politics.42')),
+                R.opp,
+                ' ',
+                esc(i18n('sim.politics.41')),
+                ' ',
+                esc(OPP_TEXT[r]),
+                ['/div'],
+                '\n               ',
+                tries.length
+                    ? HemiGameUI.nodes(
+                          ['div', { class: 'fr-list' }],
+                          tries
+                              .map((p) => {
+                                  const base = p.fraudAttempt.catchChance ?? 0,
+                                      eff = window.HemiFraudRegime.catchChance(p, base);
+                                  return HemiGameUI.nodes(
+                                      ['div'],
+                                      esc(p.name),
+                                      ' ',
+                                      ['span', { class: 'fr-dim' }],
+                                      onSide(p, r) ? esc(R.sideLabel) : esc(i18n('sim.district.164')),
+                                      ['/span'],
+                                      ' ',
+                                      esc(i18n('sim.politics.43')),
+                                      ' ',
+                                      ['b'],
+                                      eff,
+                                      '%',
+                                      ['/b'],
+                                      ' ',
+                                      ['span', { class: 'fr-dim' }],
+                                      esc(i18n('sim.politics.44')),
+                                      ' ',
+                                      base,
+                                      '%)',
+                                      ['/span'],
+                                      ['/div']
+                                  );
+                              })
+                              .join(''),
+                          ['/div']
+                      )
+                    : ''
+            ));
     }
     const origRF = window.renderFraudTab;
     if (typeof origRF === 'function') window.renderFraudTab = function () { const res = origRF.apply(this, arguments); try { renderBanner(); } catch (e) { /* 화면 준비 전 */ } return res; };
@@ -296,9 +527,18 @@
         if (!host) return;
         let box = document.getElementById('econManaged');
         if (!(window.HemiCoup && window.HemiCoup.junta)) { if (box) box.remove(); return; }
-        if (!box) { box = el('<div id="econManaged" class="fr-box"></div>'); host.insertBefore(box, host.firstChild); }
-        HemiGameUI.surface(box, `<label class="fr-row"><input type="checkbox" ${managed ? 'checked' : ''}> ${esc(i18n('sim.politics.45'))}</label>
-            <div class="fr-dim">${esc(i18n('sim.politics.46'))}</div>`);
+        if (!box) { box = el(HemiGameUI.nodes(["div", {"id":"econManaged", "class":"fr-box"}], ["/div"])); host.insertBefore(box, host.firstChild); }
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            ['label', { class: 'fr-row' }],
+            ['input', { type: 'checkbox', ...HemiGameUI.props(managed ? 'checked' : '') }],
+            ' ',
+            esc(i18n('sim.politics.45')),
+            ['/label'],
+            '\n            ',
+            ['div', { class: 'fr-dim' }],
+            esc(i18n('sim.politics.46')),
+            ['/div']
+        ));
         box.querySelector('input').onchange = e => { managed = e.target.checked; };
     }
     const origSwitch = window.switchSubTab;

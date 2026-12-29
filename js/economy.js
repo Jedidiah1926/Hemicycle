@@ -27,7 +27,7 @@
     const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
     const sum = a => a.reduce((t, x) => t + x, 0);
     const deep = o => JSON.parse(JSON.stringify(o));
-    const el = html => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+    const el = html => { return HemiGameUI.firstNode(html); };
     const pct = (v, d = 1) => `${Number.isFinite(v) ? v.toFixed(d) : '—'}%`;
     const sgn = (v, d = 1) => `${v > 0 ? '+' : ''}${Number.isFinite(v) ? v.toFixed(d) : '—'}`;
     // 같은 씨앗이면 같은 흔들림 (예측 · 민감도 비교용)
@@ -919,22 +919,54 @@
     const money = pctGdp => `${amountText(pctGdp * E.nat.gdp / 100)} ${curText()}`.trim();
     const gdpText = () => `${amountText(E.nat.gdp)} ${curText()}`.trim();
     const STATUS_WORD = { good: i18n('econ.ui.1'), warning: i18n('econ.ui.2'), serious: i18n('econ.ui.3'), critical: i18n('econ.ui.4') };
-    const stDot = st => `<span class="econ-st econ-st-${st}" title="${STATUS_WORD[st]}">${C.STATUS[st].icon}<em>${STATUS_WORD[st]}</em></span>`;
+    const stDot = st => HemiGameUI.nodes(
+        ['span', { class: 'econ-st econ-st-' + st, title: STATUS_WORD[st] }],
+        C.STATUS[st].icon,
+        ['em'],
+        STATUS_WORD[st],
+        ['/em'],
+        ['/span']
+    );
     (function addEconomyMenu() {
         let btn = document.getElementById('mainTabEconomy');
         const nationBtn = document.getElementById('mainTabNation'), nationContent = document.getElementById('mainContentNation');
         if (!nationBtn || !nationContent) return;
-        if (!btn) { btn = el(`<button class="main-tab-btn" id="mainTabEconomy"></button>`); nationBtn.parentElement.insertBefore(btn, nationBtn.nextSibling); }
+        if (!btn) { btn = el(HemiGameUI.nodes(['button', { class: 'main-tab-btn', id: 'mainTabEconomy' }], ['/button'])); nationBtn.parentElement.insertBefore(btn, nationBtn.nextSibling); }
         btn.setAttribute('onclick', "switchMainTab('economy')");
         btn.removeAttribute('title');
         btn.textContent = i18n('econ.ui.5');
-        const host = el(`<div id="mainContentEconomy" class="main-tab-content"><div class="sub-tab-container"></div></div>`);
+        const host = el(HemiGameUI.nodes(
+            ['div', { id: 'mainContentEconomy', class: 'main-tab-content' }],
+            ['div', { class: 'sub-tab-container' }],
+            ['/div'],
+            ['/div']
+        ));
         const world = document.getElementById('mainContentWorld');
         nationContent.parentElement.insertBefore(host, world || nationContent.nextSibling);
         const bar = host.querySelector('.sub-tab-container');
         [['overview', 'EcoOverview', i18n('econ.ui.6')], ['fiscal', 'EcoFiscal', i18n('econ.ui.9')], ['monetary', 'EcoMonetary', i18n('econ.ui.8')], ['region', 'EcoRegion', i18n('econ.ui.10')], ['analysis', 'EcoAnalysis', i18n('econ.ui.7')], ['scenario', 'EcoScenario', i18n('econ.ui.11')], ['events', 'EcoEvents', i18n('econ.ui.12')], ['items', 'EcoItems', i18n('econ.ui.13')]].forEach(([sub, id, label], i) => {
-            bar.appendChild(el(`<button class="sub-tab-btn${i ? '' : ' active'}" onclick="switchSubTab('economy','${sub}')" id="subTab${id.charAt(0).toUpperCase() + id.slice(1)}">${label}</button>`));
-            host.appendChild(el(`<div id="content${id.charAt(0).toUpperCase() + id.slice(1)}" class="sub-tab-content econ-content${i ? '' : ' active'}"></div>`));
+            bar.appendChild(el(HemiGameUI.nodes(
+                [
+                    'button',
+                    {
+                        class: 'sub-tab-btn' + (i ? '' : ' active'),
+                        onclick: "switchSubTab('economy','" + sub + "')",
+                        id: 'subTab' + (id.charAt(0).toUpperCase() + id.slice(1)),
+                    },
+                ],
+                label,
+                ['/button']
+            )));
+            host.appendChild(el(HemiGameUI.nodes(
+                [
+                    'div',
+                    {
+                        id: 'content' + (id.charAt(0).toUpperCase() + id.slice(1)),
+                        class: 'sub-tab-content econ-content' + (i ? '' : ' active'),
+                    },
+                ],
+                ['/div']
+            )));
         });
         try { if (!viewState.currentSubTab.economy) viewState.currentSubTab.economy = 'overview'; } catch (e) { /* main.js 없음 */ }
     })();
@@ -1021,20 +1053,100 @@
     const FC_ROWS = [['growth', '%', 1, 4], ['infl', '%', 0, 4], ['unemp', '%', -1, 4], ['balance', '%', 1, 4], ['debt', '%', -1, 10], ['mood', '', 1, 30]];
     function forecastRows(keys, useDraft) {
         const f = forecast(keys, 1, 48, useDraft), flat = v => (Math.abs(Number(v) || 0) < 0.05 ? 0 : Number(v)); // -0.0 막기
-        return `<div class="econ-fc">${FC_ROWS.filter(r => keys.includes(r[0])).map(([k, u, good, min]) => {
-            const x = f[k], a = flat(VAR[k].get(E)), b = flat(x.mean[0]), lo = Math.min(a, b, x.lo90[0]), hi = Math.max(a, b, x.hi90[0]), mid = (lo + hi) / 2, half = Math.max((hi - lo) / 2 * 1.15, min / 2);
-            const at = v => clamp((v - mid + half) / (half * 2) * 100, 0, 100).toFixed(1), d = b - a, tone = Math.abs(d) < 0.05 || !good ? '' : d * good > 0 ? 'good' : 'bad';
-            const span = (p, q, c) => `<i class="${c}" style="left:${at(Math.min(p, q))}%;width:${(at(Math.max(p, q)) - at(Math.min(p, q))).toFixed(1)}%"></i>`;
-            const name = VAR[k].label, text = i18n('econ.fc.row', { name, a: a.toFixed(1) + u, b: b.toFixed(1) + u, lo: x.lo90[0].toFixed(1) + u, hi: x.hi90[0].toFixed(1) + u });
-            return `<div class="econ-fc-r ${tone}" title="${esc(text)}"><span class="econ-fc-l">${esc(name)}</span><div class="econ-fc-t" role="img" aria-label="${esc(text)}">${span(x.lo90[0], x.hi90[0], 'b90')}${span(x.lo50[0], x.hi50[0], 'b50')}${lo < 0 && hi > 0 ? `<i class="zero" style="left:${at(0)}%"></i>` : ''}${span(a, b, 'move')}<i class="now" style="left:${at(a)}%"></i><i class="next" style="left:${at(b)}%"></i></div>
-                <span class="econ-fc-v">${a.toFixed(1)}${u} → <b>${b.toFixed(1)}${u}</b></span><span class="econ-fc-d">${d >= 0.05 ? '▲' : d <= -0.05 ? '▼' : '–'}${Math.abs(d).toFixed(1)}</span></div>`;
-        }).join('')}<div class="econ-fc-key">${['now', 'next', 'r50', 'r90'].map(k => `<span><i class="${k === 'r50' ? 'b50' : k === 'r90' ? 'b90' : k}"></i>${esc(i18n('econ.fc.' + k))}</span>`).join('')}</div></div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'econ-fc' }],
+            FC_ROWS.filter((r) => keys.includes(r[0]))
+                .map(([k, u, good, min]) => {
+                    const x = f[k],
+                        a = flat(VAR[k].get(E)),
+                        b = flat(x.mean[0]),
+                        lo = Math.min(a, b, x.lo90[0]),
+                        hi = Math.max(a, b, x.hi90[0]),
+                        mid = (lo + hi) / 2,
+                        half = Math.max(((hi - lo) / 2) * 1.15, min / 2);
+                    const at = (v) => clamp(((v - mid + half) / (half * 2)) * 100, 0, 100).toFixed(1),
+                        d = b - a,
+                        tone = Math.abs(d) < 0.05 || !good ? '' : d * good > 0 ? 'good' : 'bad';
+                    const span = (p, q, c) =>
+                        HemiGameUI.nodes(
+                            [
+                                'i',
+                                {
+                                    class: c,
+                                    style:
+                                        'left:' +
+                                        at(Math.min(p, q)) +
+                                        '%;width:' +
+                                        (at(Math.max(p, q)) - at(Math.min(p, q))).toFixed(1) +
+                                        '%',
+                                },
+                            ],
+                            ['/i']
+                        );
+                    const name = VAR[k].label,
+                        text = i18n('econ.fc.row', {
+                            name,
+                            a: a.toFixed(1) + u,
+                            b: b.toFixed(1) + u,
+                            lo: x.lo90[0].toFixed(1) + u,
+                            hi: x.hi90[0].toFixed(1) + u,
+                        });
+                    return HemiGameUI.nodes(
+                        ['div', { class: 'econ-fc-r ' + tone, title: esc(text) }],
+                        ['span', { class: 'econ-fc-l' }],
+                        esc(name),
+                        ['/span'],
+                        ['div', { class: 'econ-fc-t', role: 'img', 'aria-label': esc(text) }],
+                        span(x.lo90[0], x.hi90[0], 'b90'),
+                        span(x.lo50[0], x.hi50[0], 'b50'),
+                        lo < 0 && hi > 0
+                            ? HemiGameUI.nodes(['i', { class: 'zero', style: 'left:' + at(0) + '%' }], ['/i'])
+                            : '',
+                        span(a, b, 'move'),
+                        ['i', { class: 'now', style: 'left:' + at(a) + '%' }],
+                        ['/i'],
+                        ['i', { class: 'next', style: 'left:' + at(b) + '%' }],
+                        ['/i'],
+                        ['/div'],
+                        '\n                ',
+                        ['span', { class: 'econ-fc-v' }],
+                        a.toFixed(1),
+                        u,
+                        ' → ',
+                        ['b'],
+                        b.toFixed(1),
+                        u,
+                        ['/b'],
+                        ['/span'],
+                        ['span', { class: 'econ-fc-d' }],
+                        d >= 0.05 ? '▲' : d <= -0.05 ? '▼' : '–',
+                        Math.abs(d).toFixed(1),
+                        ['/span'],
+                        ['/div']
+                    );
+                })
+                .join(''),
+            ['div', { class: 'econ-fc-key' }],
+            ['now', 'next', 'r50', 'r90']
+                .map((k) =>
+                    HemiGameUI.nodes(
+                        ['span'],
+                        ['i', { class: k === 'r50' ? 'b50' : k === 'r90' ? 'b90' : k }],
+                        ['/i'],
+                        esc(i18n('econ.fc.' + k)),
+                        ['/span']
+                    )
+                )
+                .join(''),
+            ['/div'],
+            ['/div']
+        );
     }
     // 이대로면 다음 턴 — 지금 값과 다음 턴 예측
     function renderPreview(box) { viewed(() => previewHtml(box)); }
     function previewHtml(box) {
         const useDraft = box.dataset.draft === '1';
-        HemiGameUI.surface(box, `<div class="econ-pv-h">${esc(i18n('econ.ui.20'))} ${UNIT_NAME[E.unit]}</div>` + forecastRows(['growth', 'infl', 'unemp', 'balance', 'mood'], useDraft));
+        HemiGameUI.surface(box, HemiGameUI.nodes(['div', { class: 'econ-pv-h' }], esc(i18n('econ.ui.20')), ' ', UNIT_NAME[E.unit], ['/div']) + forecastRows(['growth', 'infl', 'unemp', 'balance', 'mood'], useDraft));
     }
 
     // ---- 개요 ---- 지금 어떤지 → 왜 그런지 → 뭘 하면 되는지 (계산은 js/economy-advice.js)
@@ -1045,17 +1157,35 @@
     const TAB_LABEL = { fiscal: i18n('econ.ui.9'), monetary: i18n('econ.ui.8') };
     const flat1 = v => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
     function sparkSvg(k) {
-        const v = E.hist.slice(-(2 * yearTurns() + 1)).map(h => h.n[k]).filter(Number.isFinite); if (v.length < 2) return '<span class="econ-sk"></span>';
+        const v = E.hist.slice(-(2 * yearTurns() + 1)).map(h => h.n[k]).filter(Number.isFinite); if (v.length < 2) return HemiGameUI.nodes(["span", {"class":"econ-sk"}], ["/span"]);
         const lo = Math.min(...v), hi = Math.max(...v), pad = Math.max(hi - lo, k === 'mood' ? 6 : 1.2), mid = (lo + hi) / 2, pt = v.map((y, i) => `${(2 + i / (v.length - 1) * 52).toFixed(1)},${(9 - (y - mid) / pad * 14).toFixed(1)}`);
-        return `<svg class="econ-sk" viewBox="0 0 56 18" width="56" height="18" aria-hidden="true"><polyline points="${pt.join(' ')}"/><circle cx="${pt[pt.length - 1].split(',')[0]}" cy="${pt[pt.length - 1].split(',')[1]}" r="2"/></svg>`;
+        return HemiGameUI.nodes(
+            ['svg', { class: 'econ-sk', viewBox: '0 0 56 18', width: '56', height: '18', 'aria-hidden': 'true' }],
+            ['polyline', { points: pt.join(' ') }],
+            ['/polyline'],
+            ['circle', { cx: pt[pt.length - 1].split(',')[0], cy: pt[pt.length - 1].split(',')[1], r: '2' }],
+            ['/circle'],
+            ['/svg']
+        );
     }
     function whyHtml(k) {
-        const w = A.why(k, adviceCtx()); if (!w || !w.parts.length) return `<div class="econ-dim econ-small">${DE('why.none')}</div>`;
+        const w = A.why(k, adviceCtx()); if (!w || !w.parts.length) return HemiGameUI.nodes(['div', { class: 'econ-dim econ-small' }], DE('why.none'), ['/div']);
         const top = Math.max(...w.parts.map(p => Math.abs(p.v)), 0.5), good = A.GOOD[k];
-        return `<div class="econ-why-h">${DE('why.' + k)}</div>${w.parts.map(p => { const wd = Math.abs(p.v) / top * 50; return `<div class="econ-why-r"><span>${DE('w.' + p.id)}</span><i class="econ-why-t"><b class="${p.v * good >= 0 ? 'pos' : 'neg'}" style="width:${wd.toFixed(1)}%;${p.v >= 0 ? 'left:50%' : `right:50%`}"></b></i><em>${sgn(p.v)}${w.unit}</em></div>`; }).join('')}`;
+        return HemiGameUI.nodes(["div", {"class":"econ-why-h"}], (DE('why.' + k)), ["/div"], (w.parts.map(p => { const wd = Math.abs(p.v) / top * 50; return HemiGameUI.nodes(["div", {"class":"econ-why-r"}], ["span"], (DE('w.' + p.id)), ["/span"], ["i", {"class":"econ-why-t"}], ["b", {"class":(p.v * good >= 0 ? 'pos' : 'neg'), "style":"width:"+(wd.toFixed(1))+"%;"+(p.v >= 0 ? 'left:50%' : `right:50%`)}], ["/b"], ["/i"], ["em"], (sgn(p.v)), (w.unit), ["/em"], ["/div"]); }).join('')));
     }
     // 효과 조각 — "실업 6.1 → 5.4%"
-    const fxChips = list => (list.length ? list.slice(0, 4).map(e => `<span class="econ-fx ${e.good ? 'good' : 'bad'}">${DE('k.' + e.k)} ${flat1(e.from)} → <b>${flat1(e.to)}${DESK_UNIT[e.k]}</b></span>`).join('') : `<span class="econ-dim">${DE('noEffect')}</span>`);
+    const fxChips = list => (list.length ? list.slice(0, 4).map(e => HemiGameUI.nodes(
+        ['span', { class: 'econ-fx ' + (e.good ? 'good' : 'bad') }],
+        DE('k.' + e.k),
+        ' ',
+        flat1(e.from),
+        ' → ',
+        ['b'],
+        flat1(e.to),
+        DESK_UNIT[e.k],
+        ['/b'],
+        ['/span']
+    )).join('') : HemiGameUI.nodes(["span", {"class":"econ-dim"}], (DE('noEffect')), ["/span"]));
     function actionTitle(ch) {
         const up = ch.to > ch.from;
         if (ch.type === 'rate') return D(up ? 'do.rateUp' : 'do.rateDown', { to: r2(ch.to) });
@@ -1093,9 +1223,7 @@
     function aideHtml() {
         if (!AD.on()) return '';
         const w = AD.of(E), v = AD.skill(E), open = !!E.ui.aide;
-        return `<div class="econ-aide"><span class="econ-aide-n"><b>${esc(aideName())}</b> ${esc(w.post)}</span><span class="econ-aide-t t${AD.tier(v)}">${esc(aideText(v))}</span><button type="button" class="econ-btn econ-sm" data-act="aide" aria-expanded="${open}">${esc(i18n('econ.aide.change'))}</button></div>
-            ${open ? `<div class="econ-aide-set"><label class="econ-row">${esc(i18n('econ.aide.who'))} <select ${valueBindings()} data-path="root.aideId"><option value="">${esc(i18n('econ.aide.auto'))}</option>${AD.staff().map(m => `<option value="${esc(m.id)}" ${String(m.id) === String(E.aideId) ? 'selected' : ''}>${esc(`${m.name} · ${m.position || ''}`)}</option>`).join('')}</select></label>
-                <div class="econ-sys"><span>${esc(i18n('econ.aide.skill'))}</span><input type="range" min="0" max="100" step="5" value="${v}" ${valueBindings(true)} data-path="aide.skill" aria-label="${esc(i18n('econ.aide.skill'))}"><b data-out="aide.skill">${esc(aideText(v))}</b></div><div class="econ-dim econ-small">${esc(i18n('econ.aide.hint'))}</div></div>` : ''}`;
+        return HemiGameUI.nodes(["div", {"class":"econ-aide"}], ["span", {"class":"econ-aide-n"}], ["b"], (esc(aideName())), ["/b"], " ", (esc(w.post)), ["/span"], ["span", {"class":"econ-aide-t t"+(AD.tier(v))}], (esc(aideText(v))), ["/span"], ["button", {"type":"button", "class":"econ-btn econ-sm", "data-act":"aide", "aria-expanded":(open)}], (esc(i18n('econ.aide.change'))), ["/button"], ["/div"], "\n            ", (open ? HemiGameUI.nodes(["div", {"class":"econ-aide-set"}], ["label", {"class":"econ-row"}], (esc(i18n('econ.aide.who'))), " ", ["select", {...HemiGameUI.props((valueBindings())), "data-path":"root.aideId"}], ["option", {"value":""}], (esc(i18n('econ.aide.auto'))), ["/option"], (AD.staff().map(m => HemiGameUI.nodes(["option", {"value":(esc(m.id)), ...HemiGameUI.props((String(m.id) === String(E.aideId) ? 'selected' : ''))}], (esc(`${m.name} · ${m.position || ''}`)), ["/option"])).join('')), ["/select"], ["/label"], "\n                ", ["div", {"class":"econ-sys"}], ["span"], (esc(i18n('econ.aide.skill'))), ["/span"], ["input", {"type":"range", "min":"0", "max":"100", "step":"5", "value":(v), ...HemiGameUI.props((valueBindings(true))), "data-path":"aide.skill", "aria-label":(esc(i18n('econ.aide.skill')))}], ["b", {"data-out":"aide.skill"}], (esc(aideText(v))), ["/b"], ["/div"], ["div", {"class":"econ-dim econ-small"}], (esc(i18n('econ.aide.hint'))), ["/div"], ["/div"]) : ''));
     }
     function doAction(x) {
         if (!x) return;
@@ -1115,19 +1243,150 @@
     function voteLine(draft) {
         const preds = predictVotes(draft); if (!preds.length) return '';
         const n = v => sum(preds.filter(x => x.vote === v).map(x => x.p.seatsHouse || 0)), yea = n('yea'), nay = n('nay'), all = n('yea') + n('nay') + n('abs') || 1;
-        return `<div class="econ-votes"><div class="econ-votebar" role="img" aria-label="${DE('votes', { yea, nay })}"><i class="y" style="width:${yea / all * 100}%"></i><i class="a" style="width:${(all - yea - nay) / all * 100}%"></i><i class="n" style="width:${nay / all * 100}%"></i></div><span>${DE('votes', { yea, nay })} · <b class="${yea > nay ? 'good' : 'bad'}">${yea > nay ? DE('pass') : DE('fail')}</b></span></div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'econ-votes' }],
+            ['div', { class: 'econ-votebar', role: 'img', 'aria-label': DE('votes', { yea, nay }) }],
+            ['i', { class: 'y', style: 'width:' + (yea / all) * 100 + '%' }],
+            ['/i'],
+            ['i', { class: 'a', style: 'width:' + ((all - yea - nay) / all) * 100 + '%' }],
+            ['/i'],
+            ['i', { class: 'n', style: 'width:' + (nay / all) * 100 + '%' }],
+            ['/i'],
+            ['/div'],
+            ['span'],
+            DE('votes', { yea, nay }),
+            ' · ',
+            ['b', { class: yea > nay ? 'good' : 'bad' }],
+            yea > nay ? DE('pass') : DE('fail'),
+            ['/b'],
+            ['/span'],
+            ['/div']
+        );
     }
     function planHtml() {
         const pending = budgetPending();
-        if (pending) return `<div class="econ-dim">${budgetStatusText()}</div>${voteLine(E.budgetBill.draft)}<div class="econ-actions"><button type="button" class="econ-btn econ-primary" data-act="govote">${DE('goVote')}</button><button type="button" class="econ-btn" data-act="fill">${esc(i18n('econ.ui.133'))}</button></div>`;
+        if (pending) return HemiGameUI.nodes(
+            ['div', { class: 'econ-dim' }],
+            budgetStatusText(),
+            ['/div'],
+            voteLine(E.budgetBill.draft),
+            ['div', { class: 'econ-actions' }],
+            ['button', { type: 'button', class: 'econ-btn econ-primary', 'data-act': 'govote' }],
+            DE('goVote'),
+            ['/button'],
+            ['button', { type: 'button', class: 'econ-btn', 'data-act': 'fill' }],
+            esc(i18n('econ.ui.133')),
+            ['/button'],
+            ['/div']
+        );
         const cur = E.desk || {}, k = cur.k || 1, plan = deskPlan(), changes = plan ? changesOf(plan) : [];
         const effect = changes.length ? A.compare(adviceCtx(), S2 => { S2.spend = { ...plan.spend }; S2.taxes = { ...plan.taxes }; }) : [];
-        return `<div class="econ-dirs">${A.DIRECTIONS.map(d => `<button type="button" data-dir="${d}" aria-pressed="${cur.dir === d}" class="${cur.dir === d ? 'on' : ''}"><b>${DE('dir.' + d)}</b><small>${DE('dirHint.' + d)}</small></button>`).join('')}</div>
-            ${cur.dir ? `<div class="econ-power"><span class="econ-dim">${DE('power')}</span>${[0.5, 1, 2].map(x => `<button type="button" data-power="${x}" aria-pressed="${k === x}" class="${k === x ? 'on' : ''}">${DE('power' + x)}</button>`).join('')}</div>` : ''}
-            ${changes.length ? `<div class="econ-plan"><div class="econ-plan-h">${DE('planChanges', { n: changes.length })}</div><div class="econ-planlist">${changes.map(c => `<span>${esc(c.label)}${c.kind === 'temp' ? '' : ` ${r2(c.from)} → <b>${r2(c.to)}%</b>`}</span>`).join('')}</div>
-                <div class="econ-plan-h">${DE('afterYear')}</div><div class="econ-fxs">${fxChips(effect)}</div>${billsOn() ? voteLine(plan) : ''}
-                <div class="econ-actions"><button type="button" class="econ-btn econ-primary" data-act="${billsOn() ? 'submit' : 'applyplan'}">${billsOn() ? esc(i18n('econ.ui.130')) : DE('applyNow')}</button>${billsOn() ? `<button type="button" class="econ-btn" data-act="tune">${DE('tune')}</button>` : ''}<button type="button" class="econ-btn" data-act="dropplan">${esc(i18n('econ.ui.132'))}</button></div></div>`
-                : `<div class="econ-dim econ-small">${budgetStatusText()}</div>`}`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'econ-dirs' }],
+            A.DIRECTIONS.map((d) =>
+                HemiGameUI.nodes(
+                    [
+                        'button',
+                        {
+                            type: 'button',
+                            'data-dir': d,
+                            'aria-pressed': cur.dir === d,
+                            class: cur.dir === d ? 'on' : '',
+                        },
+                    ],
+                    ['b'],
+                    DE('dir.' + d),
+                    ['/b'],
+                    ['small'],
+                    DE('dirHint.' + d),
+                    ['/small'],
+                    ['/button']
+                )
+            ).join(''),
+            ['/div'],
+            '\n            ',
+            cur.dir
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'econ-power' }],
+                      ['span', { class: 'econ-dim' }],
+                      DE('power'),
+                      ['/span'],
+                      [0.5, 1, 2]
+                          .map((x) =>
+                              HemiGameUI.nodes(
+                                  [
+                                      'button',
+                                      {
+                                          type: 'button',
+                                          'data-power': x,
+                                          'aria-pressed': k === x,
+                                          class: k === x ? 'on' : '',
+                                      },
+                                  ],
+                                  DE('power' + x),
+                                  ['/button']
+                              )
+                          )
+                          .join(''),
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            changes.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'econ-plan' }],
+                      ['div', { class: 'econ-plan-h' }],
+                      DE('planChanges', { n: changes.length }),
+                      ['/div'],
+                      ['div', { class: 'econ-planlist' }],
+                      changes
+                          .map((c) =>
+                              HemiGameUI.nodes(
+                                  ['span'],
+                                  esc(c.label),
+                                  c.kind === 'temp'
+                                      ? ''
+                                      : HemiGameUI.nodes(' ', r2(c.from), ' → ', ['b'], r2(c.to), '%', ['/b']),
+                                  ['/span']
+                              )
+                          )
+                          .join(''),
+                      ['/div'],
+                      '\n                ',
+                      ['div', { class: 'econ-plan-h' }],
+                      DE('afterYear'),
+                      ['/div'],
+                      ['div', { class: 'econ-fxs' }],
+                      fxChips(effect),
+                      ['/div'],
+                      billsOn() ? voteLine(plan) : '',
+                      '\n                ',
+                      ['div', { class: 'econ-actions' }],
+                      [
+                          'button',
+                          {
+                              type: 'button',
+                              class: 'econ-btn econ-primary',
+                              'data-act': billsOn() ? 'submit' : 'applyplan',
+                          },
+                      ],
+                      billsOn() ? esc(i18n('econ.ui.130')) : DE('applyNow'),
+                      ['/button'],
+                      billsOn()
+                          ? HemiGameUI.nodes(
+                                ['button', { type: 'button', class: 'econ-btn', 'data-act': 'tune' }],
+                                DE('tune'),
+                                ['/button']
+                            )
+                          : '',
+                      ['button', { type: 'button', class: 'econ-btn', 'data-act': 'dropplan' }],
+                      esc(i18n('econ.ui.132')),
+                      ['/button'],
+                      ['/div'],
+                      ['/div']
+                  )
+                : HemiGameUI.nodes(['div', { class: 'econ-dim econ-small' }], budgetStatusText(), ['/div'])
+        );
     }
     function renderOverview() {
         const box = contentOf('overview'); if (!box) return;
@@ -1136,39 +1395,473 @@
         const dim = AD.dim(E), calm = truth && !AD.tier(AD.skill(E)), told = dim && !truth ? AD.gap(E, dim) : null; // told: 감사한 날 — 장관이 뭐라고 보고했는지
         const val = { growth: pct(N.growth), infl: pct(N.infl), unemp: pct(N.unemp), balance: pct(Math.abs(N.balance)), debt: pct(N.debt, 0), mood: N.mood.toFixed(0), conf: N.conf.toFixed(0) };
         const say = r => (r.k === 'balance' ? D(N.balance < 0 ? 'say.deficit' : 'say.surplus', { v: val.balance, money: money(Math.abs(N.balance)), debt: val.debt }) : r.k === 'growth' ? D(N.growth < 0 ? 'say.shrink' : 'say.growth', { v: pct(Math.abs(N.growth)) }) : D('say.' + r.k, { v: val[r.k] }));
-        HemiGameUI.surface(box, `
-            <div class="econ-top">
-                <div class="econ-rating econ-grade-${rt[0].startsWith('A') ? 'a' : rt[0].startsWith('B') ? 'b' : 'c'}" title="${esc(i18n('econ.ui.28'))}"><b>${rt[0]}</b><span>${rt[1]}</span></div>
-                <div class="econ-turninfo"><div class="econ-turn-now">${esc(turnLabel(E, E.turn))}</div><div class="econ-dim">GDP ${esc(gdpText())}</div></div>
-                <button type="button" class="econ-btn econ-primary econ-next" data-act="next">${esc(i18n('econ.ui.34'))} ${UNIT_NAME[E.unit]}</button>
-            </div>
-            <div class="econ-verdict econ-verdict-${calm ? 'good' : V.tone}"><b>${DE('v.' + (calm ? 'good' : V.tone))}</b><p>${calm ? esc(i18n('econ.aide.calmBy', { t: i18n('econ.aide.calmTop'), name: aideName() })) : DE('r.' + V.k + (V.side ? '.' + V.side : ''), { v: V.k === 'balance' && V.side === 'debt' ? val.debt : V.k === 'growth' ? pct(Math.abs(N.growth)) : val[V.k] || '' })}${V.count > 1 && !calm ? ' ' + DE('more', { n: V.count - 1 }) : ''}</p></div>
-            ${revolt ? `<div class="econ-alert"><b>${C.STATUS.critical.icon} ${esc(i18n('econ.ui.39'))}${real.mood.toFixed(0)})</b> ${esc(i18n('econ.ui.40'))}
-                ${document.getElementById('subTabCoup') ? `<button type="button" class="econ-btn" data-act="go-coup">${esc(i18n('econ.ui.41'))}</button>` : ''}${document.getElementById('subTabRevolution') ? `<button type="button" class="econ-btn" data-act="go-rev">${esc(i18n('econ.ui.42'))}</button>` : ''}</div>` : ''}
-            <div class="econ-card econ-now${told ? ' econ-told' : ''}"><div class="econ-card-h">${DE('now')} <span class="econ-dim">${DE('nowHint')}</span></div>
-                ${dim ? `<div class="econ-aide econ-aide-now"><span class="econ-aide-n">${esc(i18n(truth ? 'econ.aide.figures' : 'econ.aide.audited'))}</span>${truth ? `<button type="button" class="econ-btn econ-sm" data-act="audit" title="${esc(i18n('econ.aide.auditHint'))}">${esc(i18n('econ.aide.audit'))}</button>` : ''}</div>` : ''}
-                ${rows.map(r => { const v = r.v, dv = ago && ago !== E.hist[E.hist.length - 1] ? v - ago.n[r.k] : null, on = open === r.k; return `<div class="econ-ind${on ? ' open' : ''}"><button type="button" data-why="${r.k}" aria-expanded="${on}">
-                    <span class="econ-ind-l">${DE('k.' + r.k)}</span>${sparkSvg(r.k)}<b>${flat1(v)}${DESK_UNIT[r.k]}</b><span class="econ-ind-d ${dv == null || Math.abs(dv) < 0.05 ? '' : dv * A.GOOD[r.k] > 0 ? 'good' : 'bad'}">${told && told[r.k] != null ? esc(i18n('econ.aide.told', { v: flat1(v + told[r.k]) })) : dv == null ? '' : Math.abs(dv) < 0.05 ? '–' : (dv > 0 ? '▲' : '▼') + Math.abs(dv).toFixed(1)}</span>${stDot(r.st)}</button>
-                    ${on ? `<div class="econ-ind-b"><p>${esc(say(r))}</p>${whyHtml(r.k)}<div class="econ-actions"><button type="button" class="econ-btn econ-sm" data-graph="${DESK_METRIC[r.k] || r.k}">${DE('graph')}</button><button type="button" class="econ-btn econ-sm" data-go="${DESK_GO[r.k]}">${DE('goTab', { tab: TAB_LABEL[DESK_GO[r.k]] })}</button></div></div>` : ''}</div>`; }).join('')}
-                ${sig.length ? `<div class="econ-signals">${sig.map(s => `<span class="econ-signal">${stDot(s.status)} ${esc(s.label)}</span>`).join('')}</div>` : ''}</div>
-            <div class="econ-card econ-todo"><div class="econ-card-h">${DE('todo')} <span class="econ-dim">${dim ? esc(i18n('econ.aide.todoHint')) : DE('todoHint')}</span></div>${aideHtml()}<div data-todo></div></div>
-            <div class="econ-card econ-direction"><div class="econ-card-h">${DE('direction')} <span class="econ-dim">${billsOn() ? DE('directionBill') : DE('directionNow')}</span></div>${planHtml()}</div>
-            <div class="econ-card econ-auto"><div class="econ-card-h">${DE('auto')}</div>
-                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.indep" ${E.settings.indep ? 'checked' : ''}> <span><b>${DE('autoRate')}</b><small>${DE('autoRateHint')}</small></span></label>
-                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.treasury" ${E.settings.treasury ? 'checked' : ''}> <span><b>${DE('autoBudget')}</b><small>${billsOn() ? DE('autoBudgetHint') : DE('autoBudgetNow')}</small></span></label></div>
-            <details class="econ-card econ-settings" ${E.ui.setOpen ? 'open' : ''}><summary>${esc(i18n('econ.ui.50'))}</summary>
-                <label class="econ-row">${esc(i18n('econ.ui.33'))} <select data-act="unit" ${HemiGameUI.bindControl('change', field => { E.unit = field.value; E.dateBase = null; ensureDateBase(); refreshAll(); })}>${Object.entries(UNIT_NAME).map(([k, v]) => `<option value="${k}" ${E.unit === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-                <label class="econ-row">${DE('cycle')} <select data-act="cycle" ${HemiGameUI.bindControl('change', field => { E.settings.cycle = Number(field.value); refreshAll(); })}>${[0, 1, 2].map(v => `<option value="${v}" ${Number(E.settings.cycle ?? 1) === v ? 'selected' : ''}>${DE('cycle' + v)}</option>`).join('')}</select></label><div class="econ-dim econ-small">${DE('cycleHint')}</div>
-                <div class="econ-sys"><span>${esc(i18n('econ.ui.35'))}</span><input type="range" min="0" max="1" step="0.05" value="${E.sys}" ${valueBindings(true)} data-path="sys" aria-label="${esc(i18n('econ.ui.36'))}"><span>${esc(i18n('econ.ui.37'))}</span><b data-out="sys">${sysText()}</b></div>
-                <div class="econ-dim econ-small">${esc(i18n('econ.ui.38'))}</div>
-                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.bills" ${E.settings.bills ? 'checked' : ''}> ${esc(i18n('econ.ui.51'))} ${regimeBypass() ? `<span class="econ-dim">${esc(i18n('econ.ui.52'))}</span>` : ''}</label>
-                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.opinion" ${E.settings.opinion ? 'checked' : ''}> ${esc(i18n('econ.ui.53'))}</label>
-                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.autoEvents" ${E.settings.autoEvents ? 'checked' : ''}> ${esc(i18n('econ.ui.54'))}</label>
-                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.rankFollow" ${E.settings.rankFollow ? 'checked' : ''}> ${esc(i18n('econ.ui.55'))}</label>
-                ${['econ', 'rank', 'aide'].map(id => HemiPlay.note(id)).filter(Boolean).map(t => `<div class="econ-dim econ-small">${esc(t)}</div>`).join('')}
-                <label class="econ-row">${UNIT_NAME[E.unit]}${esc(i18n('econ.ui.56'))} <input type="number" min="1" max="9" value="${E.settings.pkgLimit}" ${valueBindings()} data-path="settings.pkgLimit" class="econ-num">${esc(i18n('econ.ui.57'))}</label>
-                <label class="econ-row">${esc(i18n('econ.ui.58'))} <select ${valueBindings()} data-path="settings.budgetView"><option value="hemi" ${E.settings.budgetView === 'hemi' ? 'selected' : ''}>${esc(i18n('econ.ui.59'))}</option><option value="bars" ${E.settings.budgetView === 'bars' ? 'selected' : ''}>${esc(i18n('econ.ui.60'))}</option></select></label>
-            </details>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'econ-top' }],
+            '\n                ',
+            [
+                'div',
+                {
+                    class:
+                        'econ-rating econ-grade-' + (rt[0].startsWith('A') ? 'a' : rt[0].startsWith('B') ? 'b' : 'c'),
+                    title: esc(i18n('econ.ui.28')),
+                },
+            ],
+            ['b'],
+            rt[0],
+            ['/b'],
+            ['span'],
+            rt[1],
+            ['/span'],
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'econ-turninfo' }],
+            ['div', { class: 'econ-turn-now' }],
+            esc(turnLabel(E, E.turn)),
+            ['/div'],
+            ['div', { class: 'econ-dim' }],
+            'GDP ',
+            esc(gdpText()),
+            ['/div'],
+            ['/div'],
+            '\n                ',
+            ['button', { type: 'button', class: 'econ-btn econ-primary econ-next', 'data-act': 'next' }],
+            esc(i18n('econ.ui.34')),
+            ' ',
+            UNIT_NAME[E.unit],
+            ['/button'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-verdict econ-verdict-' + (calm ? 'good' : V.tone) }],
+            ['b'],
+            DE('v.' + (calm ? 'good' : V.tone)),
+            ['/b'],
+            ['p'],
+            calm
+                ? esc(i18n('econ.aide.calmBy', { t: i18n('econ.aide.calmTop'), name: aideName() }))
+                : DE('r.' + V.k + (V.side ? '.' + V.side : ''), {
+                      v:
+                          V.k === 'balance' && V.side === 'debt'
+                              ? val.debt
+                              : V.k === 'growth'
+                                ? pct(Math.abs(N.growth))
+                                : val[V.k] || '',
+                  }),
+            V.count > 1 && !calm ? ' ' + DE('more', { n: V.count - 1 }) : '',
+            ['/p'],
+            ['/div'],
+            '\n            ',
+            revolt
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'econ-alert' }],
+                      ['b'],
+                      C.STATUS.critical.icon,
+                      ' ',
+                      esc(i18n('econ.ui.39')),
+                      real.mood.toFixed(0),
+                      ')',
+                      ['/b'],
+                      ' ',
+                      esc(i18n('econ.ui.40')),
+                      '\n                ',
+                      document.getElementById('subTabCoup')
+                          ? HemiGameUI.nodes(
+                                ['button', { type: 'button', class: 'econ-btn', 'data-act': 'go-coup' }],
+                                esc(i18n('econ.ui.41')),
+                                ['/button']
+                            )
+                          : '',
+                      document.getElementById('subTabRevolution')
+                          ? HemiGameUI.nodes(
+                                ['button', { type: 'button', class: 'econ-btn', 'data-act': 'go-rev' }],
+                                esc(i18n('econ.ui.42')),
+                                ['/button']
+                            )
+                          : '',
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            ['div', { class: 'econ-card econ-now' + (told ? ' econ-told' : '') }],
+            ['div', { class: 'econ-card-h' }],
+            DE('now'),
+            ' ',
+            ['span', { class: 'econ-dim' }],
+            DE('nowHint'),
+            ['/span'],
+            ['/div'],
+            '\n                ',
+            dim
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'econ-aide econ-aide-now' }],
+                      ['span', { class: 'econ-aide-n' }],
+                      esc(i18n(truth ? 'econ.aide.figures' : 'econ.aide.audited')),
+                      ['/span'],
+                      truth
+                          ? HemiGameUI.nodes(
+                                [
+                                    'button',
+                                    {
+                                        type: 'button',
+                                        class: 'econ-btn econ-sm',
+                                        'data-act': 'audit',
+                                        title: esc(i18n('econ.aide.auditHint')),
+                                    },
+                                ],
+                                esc(i18n('econ.aide.audit')),
+                                ['/button']
+                            )
+                          : '',
+                      ['/div']
+                  )
+                : '',
+            '\n                ',
+            rows
+                .map((r) => {
+                    const v = r.v,
+                        dv = ago && ago !== E.hist[E.hist.length - 1] ? v - ago.n[r.k] : null,
+                        on = open === r.k;
+                    return HemiGameUI.nodes(
+                        ['div', { class: 'econ-ind' + (on ? ' open' : '') }],
+                        ['button', { type: 'button', 'data-why': r.k, 'aria-expanded': on }],
+                        '\n                    ',
+                        ['span', { class: 'econ-ind-l' }],
+                        DE('k.' + r.k),
+                        ['/span'],
+                        sparkSvg(r.k),
+                        ['b'],
+                        flat1(v),
+                        DESK_UNIT[r.k],
+                        ['/b'],
+                        [
+                            'span',
+                            {
+                                class:
+                                    'econ-ind-d ' +
+                                    (dv == null || Math.abs(dv) < 0.05 ? '' : dv * A.GOOD[r.k] > 0 ? 'good' : 'bad'),
+                            },
+                        ],
+                        told && told[r.k] != null
+                            ? esc(i18n('econ.aide.told', { v: flat1(v + told[r.k]) }))
+                            : dv == null
+                              ? ''
+                              : Math.abs(dv) < 0.05
+                                ? '–'
+                                : (dv > 0 ? '▲' : '▼') + Math.abs(dv).toFixed(1),
+                        ['/span'],
+                        stDot(r.st),
+                        ['/button'],
+                        '\n                    ',
+                        on
+                            ? HemiGameUI.nodes(
+                                  ['div', { class: 'econ-ind-b' }],
+                                  ['p'],
+                                  esc(say(r)),
+                                  ['/p'],
+                                  whyHtml(r.k),
+                                  ['div', { class: 'econ-actions' }],
+                                  [
+                                      'button',
+                                      {
+                                          type: 'button',
+                                          class: 'econ-btn econ-sm',
+                                          'data-graph': DESK_METRIC[r.k] || r.k,
+                                      },
+                                  ],
+                                  DE('graph'),
+                                  ['/button'],
+                                  ['button', { type: 'button', class: 'econ-btn econ-sm', 'data-go': DESK_GO[r.k] }],
+                                  DE('goTab', { tab: TAB_LABEL[DESK_GO[r.k]] }),
+                                  ['/button'],
+                                  ['/div'],
+                                  ['/div']
+                              )
+                            : '',
+                        ['/div']
+                    );
+                })
+                .join(''),
+            '\n                ',
+            sig.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'econ-signals' }],
+                      sig
+                          .map((s) =>
+                              HemiGameUI.nodes(['span', { class: 'econ-signal' }], stDot(s.status), ' ', esc(s.label), [
+                                  '/span',
+                              ])
+                          )
+                          .join(''),
+                      ['/div']
+                  )
+                : '',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-card econ-todo' }],
+            ['div', { class: 'econ-card-h' }],
+            DE('todo'),
+            ' ',
+            ['span', { class: 'econ-dim' }],
+            dim ? esc(i18n('econ.aide.todoHint')) : DE('todoHint'),
+            ['/span'],
+            ['/div'],
+            aideHtml(),
+            ['div', { 'data-todo': '' }],
+            ['/div'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-card econ-direction' }],
+            ['div', { class: 'econ-card-h' }],
+            DE('direction'),
+            ' ',
+            ['span', { class: 'econ-dim' }],
+            billsOn() ? DE('directionBill') : DE('directionNow'),
+            ['/span'],
+            ['/div'],
+            planHtml(),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-card econ-auto' }],
+            ['div', { class: 'econ-card-h' }],
+            DE('auto'),
+            ['/div'],
+            '\n                ',
+            ['label', { class: 'econ-check' }],
+            [
+                'input',
+                {
+                    type: 'checkbox',
+                    ...HemiGameUI.props(valueBindings()),
+                    'data-path': 'settings.indep',
+                    ...HemiGameUI.props(E.settings.indep ? 'checked' : ''),
+                },
+            ],
+            ' ',
+            ['span'],
+            ['b'],
+            DE('autoRate'),
+            ['/b'],
+            ['small'],
+            DE('autoRateHint'),
+            ['/small'],
+            ['/span'],
+            ['/label'],
+            '\n                ',
+            ['label', { class: 'econ-check' }],
+            [
+                'input',
+                {
+                    type: 'checkbox',
+                    ...HemiGameUI.props(valueBindings()),
+                    'data-path': 'settings.treasury',
+                    ...HemiGameUI.props(E.settings.treasury ? 'checked' : ''),
+                },
+            ],
+            ' ',
+            ['span'],
+            ['b'],
+            DE('autoBudget'),
+            ['/b'],
+            ['small'],
+            billsOn() ? DE('autoBudgetHint') : DE('autoBudgetNow'),
+            ['/small'],
+            ['/span'],
+            ['/label'],
+            ['/div'],
+            '\n            ',
+            ['details', { class: 'econ-card econ-settings', ...HemiGameUI.props(E.ui.setOpen ? 'open' : '') }],
+            ['summary'],
+            esc(i18n('econ.ui.50')),
+            ['/summary'],
+            '\n                ',
+            ['label', { class: 'econ-row' }],
+            esc(i18n('econ.ui.33')),
+            ' ',
+            [
+                'select',
+                {
+                    'data-act': 'unit',
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) => {
+                            E.unit = field.value;
+                            E.dateBase = null;
+                            ensureDateBase();
+                            refreshAll();
+                        })
+                    ),
+                },
+            ],
+            Object.entries(UNIT_NAME)
+                .map(([k, v]) =>
+                    HemiGameUI.nodes(['option', { value: k, ...HemiGameUI.props(E.unit === k ? 'selected' : '') }], v, [
+                        '/option',
+                    ])
+                )
+                .join(''),
+            ['/select'],
+            ['/label'],
+            '\n                ',
+            ['label', { class: 'econ-row' }],
+            DE('cycle'),
+            ' ',
+            [
+                'select',
+                {
+                    'data-act': 'cycle',
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) => {
+                            E.settings.cycle = Number(field.value);
+                            refreshAll();
+                        })
+                    ),
+                },
+            ],
+            [0, 1, 2]
+                .map((v) =>
+                    HemiGameUI.nodes(
+                        [
+                            'option',
+                            { value: v, ...HemiGameUI.props(Number(E.settings.cycle ?? 1) === v ? 'selected' : '') },
+                        ],
+                        DE('cycle' + v),
+                        ['/option']
+                    )
+                )
+                .join(''),
+            ['/select'],
+            ['/label'],
+            ['div', { class: 'econ-dim econ-small' }],
+            DE('cycleHint'),
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'econ-sys' }],
+            ['span'],
+            esc(i18n('econ.ui.35')),
+            ['/span'],
+            [
+                'input',
+                {
+                    type: 'range',
+                    min: '0',
+                    max: '1',
+                    step: '0.05',
+                    value: E.sys,
+                    ...HemiGameUI.props(valueBindings(true)),
+                    'data-path': 'sys',
+                    'aria-label': esc(i18n('econ.ui.36')),
+                },
+            ],
+            ['span'],
+            esc(i18n('econ.ui.37')),
+            ['/span'],
+            ['b', { 'data-out': 'sys' }],
+            sysText(),
+            ['/b'],
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'econ-dim econ-small' }],
+            esc(i18n('econ.ui.38')),
+            ['/div'],
+            '\n                ',
+            ['label', { class: 'econ-check' }],
+            [
+                'input',
+                {
+                    type: 'checkbox',
+                    ...HemiGameUI.props(valueBindings()),
+                    'data-path': 'settings.bills',
+                    ...HemiGameUI.props(E.settings.bills ? 'checked' : ''),
+                },
+            ],
+            ' ',
+            esc(i18n('econ.ui.51')),
+            ' ',
+            regimeBypass() ? HemiGameUI.nodes(['span', { class: 'econ-dim' }], esc(i18n('econ.ui.52')), ['/span']) : '',
+            ['/label'],
+            '\n                ',
+            ['label', { class: 'econ-check' }],
+            [
+                'input',
+                {
+                    type: 'checkbox',
+                    ...HemiGameUI.props(valueBindings()),
+                    'data-path': 'settings.opinion',
+                    ...HemiGameUI.props(E.settings.opinion ? 'checked' : ''),
+                },
+            ],
+            ' ',
+            esc(i18n('econ.ui.53')),
+            ['/label'],
+            '\n                ',
+            ['label', { class: 'econ-check' }],
+            [
+                'input',
+                {
+                    type: 'checkbox',
+                    ...HemiGameUI.props(valueBindings()),
+                    'data-path': 'settings.autoEvents',
+                    ...HemiGameUI.props(E.settings.autoEvents ? 'checked' : ''),
+                },
+            ],
+            ' ',
+            esc(i18n('econ.ui.54')),
+            ['/label'],
+            '\n                ',
+            ['label', { class: 'econ-check' }],
+            [
+                'input',
+                {
+                    type: 'checkbox',
+                    ...HemiGameUI.props(valueBindings()),
+                    'data-path': 'settings.rankFollow',
+                    ...HemiGameUI.props(E.settings.rankFollow ? 'checked' : ''),
+                },
+            ],
+            ' ',
+            esc(i18n('econ.ui.55')),
+            ['/label'],
+            '\n                ',
+            ['econ', 'rank', 'aide']
+                .map((id) => HemiPlay.note(id))
+                .filter(Boolean)
+                .map((t) => HemiGameUI.nodes(['div', { class: 'econ-dim econ-small' }], esc(t), ['/div']))
+                .join(''),
+            '\n                ',
+            ['label', { class: 'econ-row' }],
+            UNIT_NAME[E.unit],
+            esc(i18n('econ.ui.56')),
+            ' ',
+            [
+                'input',
+                {
+                    type: 'number',
+                    min: '1',
+                    max: '9',
+                    value: E.settings.pkgLimit,
+                    ...HemiGameUI.props(valueBindings()),
+                    'data-path': 'settings.pkgLimit',
+                    class: 'econ-num',
+                },
+            ],
+            esc(i18n('econ.ui.57')),
+            ['/label'],
+            '\n                ',
+            ['label', { class: 'econ-row' }],
+            esc(i18n('econ.ui.58')),
+            ' ',
+            ['select', { ...HemiGameUI.props(valueBindings()), 'data-path': 'settings.budgetView' }],
+            ['option', { value: 'hemi', ...HemiGameUI.props(E.settings.budgetView === 'hemi' ? 'selected' : '') }],
+            esc(i18n('econ.ui.59')),
+            ['/option'],
+            ['option', { value: 'bars', ...HemiGameUI.props(E.settings.budgetView === 'bars' ? 'selected' : '') }],
+            esc(i18n('econ.ui.60')),
+            ['/option'],
+            ['/select'],
+            ['/label'],
+            '\n            ',
+            ['/details']
+        ));
         const on = (sel, fn) => box.querySelectorAll(sel).forEach(b => { b.onclick = () => fn(b); });
         on('[data-act="next"]', () => nextTurn());
         box.querySelector('.econ-settings').ontoggle = e => { E.ui.setOpen = e.target.open; };
@@ -1220,19 +1913,158 @@
     function renderAnalysis() {
         const box = contentOf('analysis'); if (!box) return;
         const mods = currentMods();
-        HemiGameUI.surface(box, `
-            <div class="econ-intro">${esc(i18n('econ.ui.88'))}</div>
-            <div class="econ-presets">${Object.entries(PRESET_MODS).map(([id, p]) => `<button type="button" class="econ-preset ${E.ui.preset === id ? 'on' : ''}" data-preset="${id}"><b>${p.name}</b><span>${p.mods.map(m => MODULES[m].split(' (')[0]).join(' · ')}</span></button>`).join('')}
-                <button type="button" class="econ-preset ${E.ui.preset === 'custom' ? 'on' : ''}" data-preset="custom"><b>${esc(i18n('econ.ui.89'))}</b><span>${esc(i18n('econ.ui.90'))}</span></button></div>
-            ${E.ui.preset === 'custom' ? `<div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.91'))}</div>${Object.entries(MODULES).map(([id, l]) => `<label class="econ-check"><input type="checkbox" data-mod="${id}" ${mods.includes(id) ? 'checked' : ''}> ${l}</label>`).join('')}</div>` : ''}
-            <div class="econ-card">
-                <div class="econ-row">${esc(i18n('econ.ui.92'))} <span class="econ-seg">${RANGES.map(([k, l]) => `<button type="button" data-range="${k}" class="${String(E.ui.range) === k ? 'on' : ''}">${l}</button>`).join('')}</span></div>
-                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="ui.log" ${E.ui.log ? 'checked' : ''}> ${esc(i18n('econ.ui.93'))}</label>
-                <label class="econ-row">${esc(i18n('econ.ui.94'))} <select ${valueBindings()} data-path="ui.target">${Object.entries(VAR).map(([k, v]) => `<option value="${k}" ${E.ui.target === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
-                <label class="econ-row">${esc(i18n('econ.ui.95'))} <select ${valueBindings()} data-path="ui.horizon">${[1, 4, 8].map(n => [n, spanLabel(n)]).map(([k, l]) => `<option value="${k}" ${Number(E.ui.horizon) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-            </div>
-            <div class="econ-actions"><button type="button" class="econ-btn econ-primary" data-act="full">${esc(i18n('econ.ui.96'))}</button><button type="button" class="econ-btn" data-act="csv">${esc(i18n('econ.ui.97'))}</button></div>
-            <div class="econ-dim econ-small">${esc(i18n('econ.ui.98'))}</div>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'econ-intro' }],
+            esc(i18n('econ.ui.88')),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-presets' }],
+            Object.entries(PRESET_MODS)
+                .map(([id, p]) =>
+                    HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                class: 'econ-preset ' + (E.ui.preset === id ? 'on' : ''),
+                                'data-preset': id,
+                            },
+                        ],
+                        ['b'],
+                        p.name,
+                        ['/b'],
+                        ['span'],
+                        p.mods.map((m) => MODULES[m].split(' (')[0]).join(' · '),
+                        ['/span'],
+                        ['/button']
+                    )
+                )
+                .join(''),
+            '\n                ',
+            [
+                'button',
+                {
+                    type: 'button',
+                    class: 'econ-preset ' + (E.ui.preset === 'custom' ? 'on' : ''),
+                    'data-preset': 'custom',
+                },
+            ],
+            ['b'],
+            esc(i18n('econ.ui.89')),
+            ['/b'],
+            ['span'],
+            esc(i18n('econ.ui.90')),
+            ['/span'],
+            ['/button'],
+            ['/div'],
+            '\n            ',
+            E.ui.preset === 'custom'
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'econ-card' }],
+                      ['div', { class: 'econ-card-h' }],
+                      esc(i18n('econ.ui.91')),
+                      ['/div'],
+                      Object.entries(MODULES)
+                          .map(([id, l]) =>
+                              HemiGameUI.nodes(
+                                  ['label', { class: 'econ-check' }],
+                                  [
+                                      'input',
+                                      {
+                                          type: 'checkbox',
+                                          'data-mod': id,
+                                          ...HemiGameUI.props(mods.includes(id) ? 'checked' : ''),
+                                      },
+                                  ],
+                                  ' ',
+                                  l,
+                                  ['/label']
+                              )
+                          )
+                          .join(''),
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            ['div', { class: 'econ-card' }],
+            '\n                ',
+            ['div', { class: 'econ-row' }],
+            esc(i18n('econ.ui.92')),
+            ' ',
+            ['span', { class: 'econ-seg' }],
+            RANGES.map(([k, l]) =>
+                HemiGameUI.nodes(
+                    ['button', { type: 'button', 'data-range': k, class: String(E.ui.range) === k ? 'on' : '' }],
+                    l,
+                    ['/button']
+                )
+            ).join(''),
+            ['/span'],
+            ['/div'],
+            '\n                ',
+            ['label', { class: 'econ-check' }],
+            [
+                'input',
+                {
+                    type: 'checkbox',
+                    ...HemiGameUI.props(valueBindings()),
+                    'data-path': 'ui.log',
+                    ...HemiGameUI.props(E.ui.log ? 'checked' : ''),
+                },
+            ],
+            ' ',
+            esc(i18n('econ.ui.93')),
+            ['/label'],
+            '\n                ',
+            ['label', { class: 'econ-row' }],
+            esc(i18n('econ.ui.94')),
+            ' ',
+            ['select', { ...HemiGameUI.props(valueBindings()), 'data-path': 'ui.target' }],
+            Object.entries(VAR)
+                .map(([k, v]) =>
+                    HemiGameUI.nodes(
+                        ['option', { value: k, ...HemiGameUI.props(E.ui.target === k ? 'selected' : '') }],
+                        v.label,
+                        ['/option']
+                    )
+                )
+                .join(''),
+            ['/select'],
+            ['/label'],
+            '\n                ',
+            ['label', { class: 'econ-row' }],
+            esc(i18n('econ.ui.95')),
+            ' ',
+            ['select', { ...HemiGameUI.props(valueBindings()), 'data-path': 'ui.horizon' }],
+            [1, 4, 8]
+                .map((n) => [n, spanLabel(n)])
+                .map(([k, l]) =>
+                    HemiGameUI.nodes(
+                        ['option', { value: k, ...HemiGameUI.props(Number(E.ui.horizon) === k ? 'selected' : '') }],
+                        l,
+                        ['/option']
+                    )
+                )
+                .join(''),
+            ['/select'],
+            ['/label'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-actions' }],
+            ['button', { type: 'button', class: 'econ-btn econ-primary', 'data-act': 'full' }],
+            esc(i18n('econ.ui.96')),
+            ['/button'],
+            ['button', { type: 'button', class: 'econ-btn', 'data-act': 'csv' }],
+            esc(i18n('econ.ui.97')),
+            ['/button'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-dim econ-small' }],
+            esc(i18n('econ.ui.98')),
+            ['/div']
+        ));
         box.querySelectorAll('[data-preset]').forEach(b => { b.onclick = () => { E.ui.preset = b.dataset.preset; if (E.ui.preset === 'custom' && !E.ui.layout) E.ui.layout = ['cycleP', 'debt']; refreshAll(); }; });
         box.querySelectorAll('[data-mod]').forEach(c => { c.onchange = () => { const s = new Set(E.ui.layout || []); if (c.checked) s.add(c.dataset.mod); else s.delete(c.dataset.mod); E.ui.layout = Object.keys(MODULES).filter(m => s.has(m)); refreshAll(); }; });
         box.querySelectorAll('[data-range]').forEach(b => { b.onclick = () => { E.ui.range = b.dataset.range; E.ui.zoom = null; refreshAll(); }; });
@@ -1245,28 +2077,225 @@
         const box = contentOf('monetary'); if (!box) return;
         const N = E.nat, lr = lockOf('nat.rate'), lp = lockOf('nat.print'), auto = !!E.settings.indep;
         const used = E.pkgUsed || 0, lim = E.settings.pkgLimit;
-        HemiGameUI.surface(box, `
-            <div class="econ-card">
-                <div class="econ-card-h">${esc(i18n('econ.forecast.3'))} <b data-out="nat.rate">${r2(N.rate)}%</b></div>
-                <input type="range" min="0" max="${Math.max(20, Math.ceil(N.rate / 10) * 10)}" step="0.25" value="${N.rate}" ${valueBindings(true)} data-path="nat.rate" ${lr || auto ? 'disabled' : ''} aria-label="${esc(i18n('econ.forecast.3'))}">
-                <div class="econ-ends"><span>${DE('rateLow')}</span><span>${DE('rateHigh')}</span></div>
-                ${lr ? `<div class="econ-lock">🔒 ${esc(lr)}</div>` : ''}
-                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.indep" ${auto ? 'checked' : ''}> <span><b>${DE('autoRate')}</b><small>${DE('autoRateHint')}</small></span></label>
-                <div class="econ-dim econ-small">${esc(i18n('econ.ui.100'))} ${(N.rate - N.inflE).toFixed(1)}${esc(i18n('econ.ui.101'))} ${N.inflE.toFixed(1)}${esc(i18n('econ.ui.102'))} ${N.yield.toFixed(1)}%</div>
-            </div>
-            <div class="econ-preview econ-card" data-draft="0"></div>
-            ${fold('print', esc(i18n('econ.ui.104')), `<b data-out="nat.print">${r2(N.print)}${esc(i18n('econ.ui.105'))} ${printBand(N.print)}</b>`, `
-                <input type="range" min="-5" max="50" step="0.5" value="${N.print}" ${valueBindings(true)} data-path="nat.print" ${lp ? 'disabled' : ''} aria-label="${esc(i18n('econ.ui.104'))}" class="econ-print">
-                <div class="econ-bands">${PRINT_BANDS.slice(1).map(b => `<span>${b[0]}~ ${b[1]}</span>`).join('')}</div>
-                ${lp ? `<div class="econ-lock">🔒 ${esc(lp)}</div>` : ''}
-                <div class="econ-dim econ-small">${DE('printHint')} ${esc(i18n('econ.ui.106'))} ${(N.print * 4).toFixed(0)}${esc(i18n('econ.ui.107'))}</div>`, N.print > 10)}
-            ${fold('pkg', esc(i18n('econ.ui.108')), `<span class="econ-dim">${esc(i18n('econ.ui.109'))} ${UNIT_WORD[E.unit]} ${used}/${lim}</span>`, `
-                <div class="econ-pkgs">
-                    <button type="button" class="econ-pkg" data-pkg="qe" ${used >= lim ? 'disabled' : ''}><b>${esc(i18n('econ.forecast.12'))}</b><span>${spanLabel(4)} ${esc(i18n('econ.ui.110'))}</span></button>
-                    <button type="button" class="econ-pkg" data-pkg="qt" ${used >= lim ? 'disabled' : ''}><b>${esc(i18n('econ.budget.1'))}</b><span>${spanLabel(4)} ${esc(i18n('econ.ui.111'))}</span></button>
-                    <button type="button" class="econ-pkg" data-pkg="devalue" ${used >= lim ? 'disabled' : ''}><b>${esc(i18n('econ.forecast.13'))}</b><span>${esc(i18n('econ.ui.112'))}</span></button>
-                </div>
-                ${(E.temps || []).length ? `<div class="econ-dim econ-small">${esc(i18n('econ.ui.113'))} ${E.temps.map(tp => esc(i18n('econ.ui.114', { type: TEMP_NAME[tp.type], left: spanLabel(tp.left) }))).join(' · ')}</div>` : ''}`, (E.temps || []).some(t => /^q/.test(t.type)))}`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'econ-card' }],
+            '\n                ',
+            ['div', { class: 'econ-card-h' }],
+            esc(i18n('econ.forecast.3')),
+            ' ',
+            ['b', { 'data-out': 'nat.rate' }],
+            r2(N.rate),
+            '%',
+            ['/b'],
+            ['/div'],
+            '\n                ',
+            [
+                'input',
+                {
+                    type: 'range',
+                    min: '0',
+                    max: Math.max(20, Math.ceil(N.rate / 10) * 10),
+                    step: '0.25',
+                    value: N.rate,
+                    ...HemiGameUI.props(valueBindings(true)),
+                    'data-path': 'nat.rate',
+                    ...HemiGameUI.props(lr || auto ? 'disabled' : ''),
+                    'aria-label': esc(i18n('econ.forecast.3')),
+                },
+            ],
+            '\n                ',
+            ['div', { class: 'econ-ends' }],
+            ['span'],
+            DE('rateLow'),
+            ['/span'],
+            ['span'],
+            DE('rateHigh'),
+            ['/span'],
+            ['/div'],
+            '\n                ',
+            lr ? HemiGameUI.nodes(['div', { class: 'econ-lock' }], '🔒 ', esc(lr), ['/div']) : '',
+            '\n                ',
+            ['label', { class: 'econ-check' }],
+            [
+                'input',
+                {
+                    type: 'checkbox',
+                    ...HemiGameUI.props(valueBindings()),
+                    'data-path': 'settings.indep',
+                    ...HemiGameUI.props(auto ? 'checked' : ''),
+                },
+            ],
+            ' ',
+            ['span'],
+            ['b'],
+            DE('autoRate'),
+            ['/b'],
+            ['small'],
+            DE('autoRateHint'),
+            ['/small'],
+            ['/span'],
+            ['/label'],
+            '\n                ',
+            ['div', { class: 'econ-dim econ-small' }],
+            esc(i18n('econ.ui.100')),
+            ' ',
+            (N.rate - N.inflE).toFixed(1),
+            esc(i18n('econ.ui.101')),
+            ' ',
+            N.inflE.toFixed(1),
+            esc(i18n('econ.ui.102')),
+            ' ',
+            N.yield.toFixed(1),
+            '%',
+            ['/div'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-preview econ-card', 'data-draft': '0' }],
+            ['/div'],
+            '\n            ',
+            fold(
+                'print',
+                esc(i18n('econ.ui.104')),
+                HemiGameUI.nodes(
+                    ['b', { 'data-out': 'nat.print' }],
+                    r2(N.print),
+                    esc(i18n('econ.ui.105')),
+                    ' ',
+                    printBand(N.print),
+                    ['/b']
+                ),
+                HemiGameUI.nodes(
+                    '\n                ',
+                    [
+                        'input',
+                        {
+                            type: 'range',
+                            min: '-5',
+                            max: '50',
+                            step: '0.5',
+                            value: N.print,
+                            ...HemiGameUI.props(valueBindings(true)),
+                            'data-path': 'nat.print',
+                            ...HemiGameUI.props(lp ? 'disabled' : ''),
+                            'aria-label': esc(i18n('econ.ui.104')),
+                            class: 'econ-print',
+                        },
+                    ],
+                    '\n                ',
+                    ['div', { class: 'econ-bands' }],
+                    PRINT_BANDS.slice(1)
+                        .map((b) => HemiGameUI.nodes(['span'], b[0], '~ ', b[1], ['/span']))
+                        .join(''),
+                    ['/div'],
+                    '\n                ',
+                    lp ? HemiGameUI.nodes(['div', { class: 'econ-lock' }], '🔒 ', esc(lp), ['/div']) : '',
+                    '\n                ',
+                    ['div', { class: 'econ-dim econ-small' }],
+                    DE('printHint'),
+                    ' ',
+                    esc(i18n('econ.ui.106')),
+                    ' ',
+                    (N.print * 4).toFixed(0),
+                    esc(i18n('econ.ui.107')),
+                    ['/div']
+                ),
+                N.print > 10
+            ),
+            '\n            ',
+            fold(
+                'pkg',
+                esc(i18n('econ.ui.108')),
+                HemiGameUI.nodes(
+                    ['span', { class: 'econ-dim' }],
+                    esc(i18n('econ.ui.109')),
+                    ' ',
+                    UNIT_WORD[E.unit],
+                    ' ',
+                    used,
+                    '/',
+                    lim,
+                    ['/span']
+                ),
+                HemiGameUI.nodes(
+                    '\n                ',
+                    ['div', { class: 'econ-pkgs' }],
+                    '\n                    ',
+                    [
+                        'button',
+                        {
+                            type: 'button',
+                            class: 'econ-pkg',
+                            'data-pkg': 'qe',
+                            ...HemiGameUI.props(used >= lim ? 'disabled' : ''),
+                        },
+                    ],
+                    ['b'],
+                    esc(i18n('econ.forecast.12')),
+                    ['/b'],
+                    ['span'],
+                    spanLabel(4),
+                    ' ',
+                    esc(i18n('econ.ui.110')),
+                    ['/span'],
+                    ['/button'],
+                    '\n                    ',
+                    [
+                        'button',
+                        {
+                            type: 'button',
+                            class: 'econ-pkg',
+                            'data-pkg': 'qt',
+                            ...HemiGameUI.props(used >= lim ? 'disabled' : ''),
+                        },
+                    ],
+                    ['b'],
+                    esc(i18n('econ.budget.1')),
+                    ['/b'],
+                    ['span'],
+                    spanLabel(4),
+                    ' ',
+                    esc(i18n('econ.ui.111')),
+                    ['/span'],
+                    ['/button'],
+                    '\n                    ',
+                    [
+                        'button',
+                        {
+                            type: 'button',
+                            class: 'econ-pkg',
+                            'data-pkg': 'devalue',
+                            ...HemiGameUI.props(used >= lim ? 'disabled' : ''),
+                        },
+                    ],
+                    ['b'],
+                    esc(i18n('econ.forecast.13')),
+                    ['/b'],
+                    ['span'],
+                    esc(i18n('econ.ui.112')),
+                    ['/span'],
+                    ['/button'],
+                    '\n                ',
+                    ['/div'],
+                    '\n                ',
+                    (E.temps || []).length
+                        ? HemiGameUI.nodes(
+                              ['div', { class: 'econ-dim econ-small' }],
+                              esc(i18n('econ.ui.113')),
+                              ' ',
+                              E.temps
+                                  .map((tp) =>
+                                      esc(i18n('econ.ui.114', { type: TEMP_NAME[tp.type], left: spanLabel(tp.left) }))
+                                  )
+                                  .join(' · '),
+                              ['/div']
+                          )
+                        : ''
+                ),
+                (E.temps || []).some((t) => /^q/.test(t.type))
+            )
+        ));
         bindFolds(box);
         box.querySelectorAll('[data-pkg]').forEach(b => { b.onclick = () => usePackage(b.dataset.pkg); });
         box.querySelectorAll('.econ-preview').forEach(renderPreview);
@@ -1274,7 +2303,26 @@
     // 접는 묶음 — 연 것은 다시 그려도 열린 채로 (E.ui.folds), 처음에는 must일 때만 연다
     function fold(id, title, side, body, must) {
         const f = (E.ui.folds || {})[id];
-        return `<details class="econ-card econ-fold" data-fold="${esc(id)}" ${(f == null ? must : f) ? 'open' : ''}><summary><span>${title}</span>${side}</summary><div class="econ-fold-b">${body}</div></details>`;
+        return HemiGameUI.nodes(
+            [
+                'details',
+                {
+                    class: 'econ-card econ-fold',
+                    'data-fold': esc(id),
+                    ...HemiGameUI.props((f == null ? must : f) ? 'open' : ''),
+                },
+            ],
+            ['summary'],
+            ['span'],
+            title,
+            ['/span'],
+            side,
+            ['/summary'],
+            ['div', { class: 'econ-fold-b' }],
+            body,
+            ['/div'],
+            ['/details']
+        );
     }
     const bindFolds = box => box.querySelectorAll('[data-fold]').forEach(d => { d.addEventListener('toggle', () => { E.ui.folds = { ...(E.ui.folds || {}), [d.dataset.fold]: d.open }; }); });
     function usePackage(type) {
@@ -1299,50 +2347,587 @@
         const changes = draftChanges(), bb = E.budgetBill, pending = budgetPending();
         const preds = (E.draft && changes.length) || pending ? predictVotes(pending ? bb.draft : E.draft) : [];
         const yea = sum(preds.filter(x => x.vote === 'yea').map(x => x.p.seatsHouse || 0)), nay = sum(preds.filter(x => x.vote === 'nay').map(x => x.p.seatsHouse || 0));
-        HemiGameUI.surface(box, `
-            <div class="econ-intro econ-intro-short">${esc(i18n('econ.ui.118'))} ${billsOn() ? `${esc(i18n('econ.ui.119'))} <b>${esc(i18n('econ.ui.120'))}</b>${esc(i18n('econ.ui.121'))}` : esc(i18n('econ.ui.122'))}</div>
-            <div class="econ-card econ-budgetbox">
-                <div class="econ-deficit ${E.nat.balance < 0 ? 'neg' : 'pos'}"><span>${E.nat.balance < 0 ? esc(i18n('econ.ui.123')) : esc(i18n('econ.ui.124'))}</span><b>${pct(Math.abs(E.nat.balance))}</b><span class="econ-dim">${esc(i18n('econ.ui.125'))} ${money(Math.abs(E.nat.balance))}</span></div>
-                <div class="econ-dim econ-small">${esc(i18n('econ.ui.126'))} ${pct(b.totalRev)} ${esc(i18n('econ.ui.127'))} ${pct(b.totalSpend)} ${esc(i18n('econ.ui.128'))} ${pct(sum(Object.values(b.mand)))})${E.draft && changes.length ? esc((" " + i18n('econ.ui.129', { totalSpend: sgn(bv.totalRev - bv.totalSpend) }))) : ''}</div>
-                <div class="econ-dim econ-small">${budgetStatusText()}</div>
-                ${billsOn() ? `<div class="econ-actions">
-                    <button type="button" class="econ-btn econ-primary" data-act="submit" ${pending || !changes.length ? 'disabled' : ''}>${esc(i18n('econ.ui.130'))}${changes.length ? esc((" " + i18n('econ.ui.131', { changes: changes.length }))) : ''}</button>
-                    ${E.draft ? `<button type="button" class="econ-btn" data-act="discard">${esc(i18n('econ.ui.132'))}</button>` : ''}
-                    ${pending ? `<button type="button" class="econ-btn" data-act="fill">${esc(i18n('econ.ui.133'))}</button>` : ''}</div>` : ''}
-                ${preds.length ? `<details class="econ-pred" open><summary>${esc(i18n('econ.ui.134'))} <span class="econ-dim">${esc(i18n('econ.ui.135'))} ${yea}${esc(i18n('econ.ui.136'))} ${nay}${esc(i18n('econ.ui.137'))}</span></summary>
-                    <table class="econ-mini"><thead><tr><th>${esc(i18n('econ.ui.138'))}</th><th>${esc(i18n('econ.ui.139'))}</th><th>${esc(i18n('econ.ui.140'))}</th><th>${esc(i18n('econ.ui.141'))}</th></tr></thead><tbody>
-                    ${preds.map(x => `<tr><td><i class="econ-pdot" style="background:${esc(x.p.color)}"></i>${esc(x.p.name)}</td><td class="econ-v-${x.vote}">${{ yea: esc(i18n('econ.ui.142')), nay: esc(i18n('econ.ui.143')), abs: esc(i18n('econ.ui.144')) }[x.vote]}</td><td title="${esc(i18n('econ.budget.voteTip', { gov: sgn(x.gov), tag: sgn(x.tag, 2), tax: sgn(x.tax, 2) }))}">${sgn(x.score, 2)}</td><td>${x.members ? esc(i18n('econ.ui.147', { defect: x.defect, members: x.members })) : '—'}</td></tr>`).join('')}
-                    </tbody></table><div class="econ-dim econ-small">${esc(i18n('econ.ui.148'))}</div></details>` : ''}
-            </div>
-            <div class="econ-preview econ-card" data-draft="1"></div>
-            <div class="econ-sec-h">${DE('spendHead')} <b>${pct(b.totalSpend)}</b></div>
-            ${groupsSeen.map(g => {
-                const items = defs.filter(d => (d.group || i18n('econ.ui.117')) === g), gs = sum(items.map(d => V.spend[d.id] ?? d.s0)), was = sum(items.map(d => E.spend[d.id] ?? d.s0));
-                return fold('g:' + g, esc(groupLabel(g)), `<b data-gsum="${esc(g)}">${pct(gs)}</b><span class="econ-dim">${money(gs)}</span>${Math.abs(gs - was) > 0.005 ? `<em class="econ-chg">${sgn(gs - was, 2)}%p</em>` : ''}`, `
-                    ${items.map(d => { const lk = lockOf('spend.' + d.id); const v = V.spend[d.id] ?? d.s0; return `<div class="econ-slider">
-                        <div class="econ-slider-h"><span>${esc(d.name)}${d.asset ? ` <em class="econ-dim">→ ${esc(assetDefs().find(a => a.id === d.asset)?.name || '')} ${(E.assets[d.asset] ?? 50).toFixed(0)}</em>` : ''}</span><b data-out="spend.${d.id}">${r2(v)}% · ${money(v)}</b></div>
-                        <input type="range" min="0" max="${d.max}" step="0.05" value="${v}" ${valueBindings(true)} data-path="spend.${d.id}" ${lk ? 'disabled' : ''} aria-label="${esc(d.name)}">
-                        ${Math.abs(v - (E.spend[d.id] ?? d.s0)) > 1e-6 ? `<div class="econ-dim econ-small">${esc(i18n('econ.ui.151'))} ${r2(E.spend[d.id] ?? d.s0)}${esc(i18n('econ.ui.152'))} ${r2(v)}%</div>` : ''}${lk ? `<div class="econ-lock">🔒 ${esc(lk)}</div>` : ''}</div>`; }).join('')}
-                    <div class="econ-actions"><button type="button" class="econ-btn econ-sm" data-austerity="${esc(g)}" title="${esc(i18n('econ.ui.149'))}">${esc(i18n('econ.ui.150'))}</button></div>`);
-            }).join('')}
-            ${fold('mand', esc(i18n('econ.ui.153')), `<b>${pct(sum(Object.values(b.mand)))}</b><span class="econ-dim">${money(sum(Object.values(b.mand)))}</span>`, `<div class="econ-dim econ-small">${esc(i18n('econ.ui.154'))}</div>
-                <div class="econ-kv"><span>${esc(i18n('econ.ui.155'))}</span><b>${pct(b.mand.interest)} · ${money(b.mand.interest)}</b></div>
-                <div class="econ-kv"><span>${esc(i18n('econ.ui.156'))}</span><b>${pct(b.mand.pension)} · ${money(b.mand.pension)}</b></div>
-                <div class="econ-kv"><span>${esc(i18n('econ.ui.157'))}</span><b>${pct(b.mand.unemp)} · ${money(b.mand.unemp)}</b></div>${b.mand.zones ? `<div class="econ-kv"><span>${esc(i18n('sim.ez.budget'))}</span><b>${pct(b.mand.zones, 2)} · ${money(b.mand.zones)}</b></div>` : ''}`)}
-            <div class="econ-sec-h">${DE('revHead')} <b>${pct(b.totalRev)}</b></div>
-            ${fold('tax', esc(i18n('econ.forecast.11')), `<b>${pct(sum(taxDefs().map(t => taxRevenue(t, V.taxes[t.id] ?? t.rate0))))}</b><span class="econ-dim">${DE('taxKinds', { n: taxDefs().length })}</span>`, `<div class="econ-dim econ-small">${esc(i18n('econ.ui.158'))}</div>
-                ${taxDefs().map(t => { const lk = lockOf('taxes.' + t.id); const v = V.taxes[t.id] ?? t.rate0; return `<div class="econ-slider">
-                    <div class="econ-slider-h"><span>${esc(t.name)} <em class="econ-dim">${esc(i18n('econ.ui.159'))} ${pct(taxRevenue(t, v))} · ${money(taxRevenue(t, v))}</em></span><b data-out="taxes.${t.id}">${r2(v)}%</b></div>
-                    <input type="range" min="0" max="${t.max}" step="0.5" value="${v}" ${valueBindings(true)} data-path="taxes.${t.id}" ${lk ? 'disabled' : ''} aria-label="${esc(t.name)}">${lk ? `<div class="econ-lock">🔒 ${esc(lk)}</div>` : ''}</div>`; }).join('')}
-                <div class="econ-actions"><button type="button" class="econ-btn" data-pkg="taxcut">${esc(i18n('econ.ui.160'))}${spanLabel(4)})</button><button type="button" class="econ-btn" data-pkg="taxhike">${esc(i18n('econ.ui.161'))}${spanLabel(4)})</button></div>
-                ${window.HemiVassals && (window.HemiVassals.vassals || []).length ? `<label class="econ-row">${esc(i18n('econ.ui.162'))} <input type="number" class="econ-num" min="0" max="50" step="1" value="${E.tribute}" ${valueBindings()} data-path="root.tribute">% <span class="econ-dim">${esc(i18n('econ.ui.126'))} ${pct(b.rev._tribute || 0, 2)}</span></label>` : ''}`)}
-            ${fold('debt', esc(i18n('econ.ui.163')), `<b>${pct(E.nat.debt)}</b><span class="econ-dim">${money(E.nat.debt)}</span>`, `
-                <div class="econ-kv"><span>${esc(i18n('econ.ui.164'))}</span><b>${money(E.nat.reserves)} ${esc(i18n('econ.ui.165'))} ${pct(E.nat.reserves)}</b></div>
-                <div class="econ-kv"><span>${esc(i18n('econ.ui.166'))}</span><b>${money(E.nat.debt)} ${esc(i18n('econ.ui.165'))} ${pct(E.nat.debt)}</b></div>
-                <div class="econ-kv"><span>${esc(i18n('econ.ui.167'))}</span><b>${E.nat.balance < 0 ? esc((i18n('econ.ui.168') + " ")) : esc((i18n('econ.ui.169') + " "))}${money(Math.abs(E.nat.balance))} ${esc(i18n('econ.ui.165'))} ${pct(Math.abs(E.nat.balance))}</b></div>
-                <div class="econ-actions"><button type="button" class="econ-btn" data-act="repay" ${E.nat.reserves > 0 ? '' : 'disabled'}>${esc(i18n('econ.ui.170'))}</button><button type="button" class="econ-btn" data-act="invest" ${E.nat.reserves > 0 ? '' : 'disabled'}>${esc(i18n('econ.ui.171'))}</button>
-                    <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="root.autoRepay" ${E.autoRepay ? 'checked' : ''}> ${esc(i18n('econ.ui.172'))}</label></div>
-                <label class="econ-row">${esc(i18n('econ.ui.173'))} <input type="number" class="econ-num" min="0" max="500" step="5" value="${E.ceiling ?? ''}" placeholder="${esc(i18n('econ.ui.174'))}" data-act="ceiling">% <span class="econ-dim">${esc(i18n('econ.ui.175'))}</span></label>`)}`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'econ-intro econ-intro-short' }],
+            esc(i18n('econ.ui.118')),
+            ' ',
+            billsOn()
+                ? HemiGameUI.nodes(
+                      esc(i18n('econ.ui.119')),
+                      ' ',
+                      ['b'],
+                      esc(i18n('econ.ui.120')),
+                      ['/b'],
+                      esc(i18n('econ.ui.121'))
+                  )
+                : esc(i18n('econ.ui.122')),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-card econ-budgetbox' }],
+            '\n                ',
+            ['div', { class: 'econ-deficit ' + (E.nat.balance < 0 ? 'neg' : 'pos') }],
+            ['span'],
+            E.nat.balance < 0 ? esc(i18n('econ.ui.123')) : esc(i18n('econ.ui.124')),
+            ['/span'],
+            ['b'],
+            pct(Math.abs(E.nat.balance)),
+            ['/b'],
+            ['span', { class: 'econ-dim' }],
+            esc(i18n('econ.ui.125')),
+            ' ',
+            money(Math.abs(E.nat.balance)),
+            ['/span'],
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'econ-dim econ-small' }],
+            esc(i18n('econ.ui.126')),
+            ' ',
+            pct(b.totalRev),
+            ' ',
+            esc(i18n('econ.ui.127')),
+            ' ',
+            pct(b.totalSpend),
+            ' ',
+            esc(i18n('econ.ui.128')),
+            ' ',
+            pct(sum(Object.values(b.mand))),
+            ')',
+            E.draft && changes.length
+                ? esc(' ' + i18n('econ.ui.129', { totalSpend: sgn(bv.totalRev - bv.totalSpend) }))
+                : '',
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'econ-dim econ-small' }],
+            budgetStatusText(),
+            ['/div'],
+            '\n                ',
+            billsOn()
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'econ-actions' }],
+                      '\n                    ',
+                      [
+                          'button',
+                          {
+                              type: 'button',
+                              class: 'econ-btn econ-primary',
+                              'data-act': 'submit',
+                              ...HemiGameUI.props(pending || !changes.length ? 'disabled' : ''),
+                          },
+                      ],
+                      esc(i18n('econ.ui.130')),
+                      changes.length ? esc(' ' + i18n('econ.ui.131', { changes: changes.length })) : '',
+                      ['/button'],
+                      '\n                    ',
+                      E.draft
+                          ? HemiGameUI.nodes(
+                                ['button', { type: 'button', class: 'econ-btn', 'data-act': 'discard' }],
+                                esc(i18n('econ.ui.132')),
+                                ['/button']
+                            )
+                          : '',
+                      '\n                    ',
+                      pending
+                          ? HemiGameUI.nodes(
+                                ['button', { type: 'button', class: 'econ-btn', 'data-act': 'fill' }],
+                                esc(i18n('econ.ui.133')),
+                                ['/button']
+                            )
+                          : '',
+                      ['/div']
+                  )
+                : '',
+            '\n                ',
+            preds.length
+                ? HemiGameUI.nodes(
+                      ['details', { class: 'econ-pred', open: '' }],
+                      ['summary'],
+                      esc(i18n('econ.ui.134')),
+                      ' ',
+                      ['span', { class: 'econ-dim' }],
+                      esc(i18n('econ.ui.135')),
+                      ' ',
+                      yea,
+                      esc(i18n('econ.ui.136')),
+                      ' ',
+                      nay,
+                      esc(i18n('econ.ui.137')),
+                      ['/span'],
+                      ['/summary'],
+                      '\n                    ',
+                      ['table', { class: 'econ-mini' }],
+                      ['thead'],
+                      ['tr'],
+                      ['th'],
+                      esc(i18n('econ.ui.138')),
+                      ['/th'],
+                      ['th'],
+                      esc(i18n('econ.ui.139')),
+                      ['/th'],
+                      ['th'],
+                      esc(i18n('econ.ui.140')),
+                      ['/th'],
+                      ['th'],
+                      esc(i18n('econ.ui.141')),
+                      ['/th'],
+                      ['/tr'],
+                      ['/thead'],
+                      ['tbody'],
+                      '\n                    ',
+                      preds
+                          .map((x) =>
+                              HemiGameUI.nodes(
+                                  ['tr'],
+                                  ['td'],
+                                  ['i', { class: 'econ-pdot', style: 'background:' + esc(x.p.color) }],
+                                  ['/i'],
+                                  esc(x.p.name),
+                                  ['/td'],
+                                  ['td', { class: 'econ-v-' + x.vote }],
+                                  {
+                                      yea: esc(i18n('econ.ui.142')),
+                                      nay: esc(i18n('econ.ui.143')),
+                                      abs: esc(i18n('econ.ui.144')),
+                                  }[x.vote],
+                                  ['/td'],
+                                  [
+                                      'td',
+                                      {
+                                          title: esc(
+                                              i18n('econ.budget.voteTip', {
+                                                  gov: sgn(x.gov),
+                                                  tag: sgn(x.tag, 2),
+                                                  tax: sgn(x.tax, 2),
+                                              })
+                                          ),
+                                      },
+                                  ],
+                                  sgn(x.score, 2),
+                                  ['/td'],
+                                  ['td'],
+                                  x.members ? esc(i18n('econ.ui.147', { defect: x.defect, members: x.members })) : '—',
+                                  ['/td'],
+                                  ['/tr']
+                              )
+                          )
+                          .join(''),
+                      '\n                    ',
+                      ['/tbody'],
+                      ['/table'],
+                      ['div', { class: 'econ-dim econ-small' }],
+                      esc(i18n('econ.ui.148')),
+                      ['/div'],
+                      ['/details']
+                  )
+                : '',
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-preview econ-card', 'data-draft': '1' }],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-sec-h' }],
+            DE('spendHead'),
+            ' ',
+            ['b'],
+            pct(b.totalSpend),
+            ['/b'],
+            ['/div'],
+            '\n            ',
+            groupsSeen
+                .map((g) => {
+                    const items = defs.filter((d) => (d.group || i18n('econ.ui.117')) === g),
+                        gs = sum(items.map((d) => V.spend[d.id] ?? d.s0)),
+                        was = sum(items.map((d) => E.spend[d.id] ?? d.s0));
+                    return fold(
+                        'g:' + g,
+                        esc(groupLabel(g)),
+                        HemiGameUI.nodes(
+                            ['b', { 'data-gsum': esc(g) }],
+                            pct(gs),
+                            ['/b'],
+                            ['span', { class: 'econ-dim' }],
+                            money(gs),
+                            ['/span'],
+                            Math.abs(gs - was) > 0.005
+                                ? HemiGameUI.nodes(['em', { class: 'econ-chg' }], sgn(gs - was, 2), '%p', ['/em'])
+                                : ''
+                        ),
+                        HemiGameUI.nodes(
+                            '\n                    ',
+                            items
+                                .map((d) => {
+                                    const lk = lockOf('spend.' + d.id);
+                                    const v = V.spend[d.id] ?? d.s0;
+                                    return HemiGameUI.nodes(
+                                        ['div', { class: 'econ-slider' }],
+                                        '\n                        ',
+                                        ['div', { class: 'econ-slider-h' }],
+                                        ['span'],
+                                        esc(d.name),
+                                        d.asset
+                                            ? HemiGameUI.nodes(
+                                                  ' ',
+                                                  ['em', { class: 'econ-dim' }],
+                                                  '→ ',
+                                                  esc(assetDefs().find((a) => a.id === d.asset)?.name || ''),
+                                                  ' ',
+                                                  (E.assets[d.asset] ?? 50).toFixed(0),
+                                                  ['/em']
+                                              )
+                                            : '',
+                                        ['/span'],
+                                        ['b', { 'data-out': 'spend.' + d.id }],
+                                        r2(v),
+                                        '% · ',
+                                        money(v),
+                                        ['/b'],
+                                        ['/div'],
+                                        '\n                        ',
+                                        [
+                                            'input',
+                                            {
+                                                type: 'range',
+                                                min: '0',
+                                                max: d.max,
+                                                step: '0.05',
+                                                value: v,
+                                                ...HemiGameUI.props(valueBindings(true)),
+                                                'data-path': 'spend.' + d.id,
+                                                ...HemiGameUI.props(lk ? 'disabled' : ''),
+                                                'aria-label': esc(d.name),
+                                            },
+                                        ],
+                                        '\n                        ',
+                                        Math.abs(v - (E.spend[d.id] ?? d.s0)) > 1e-6
+                                            ? HemiGameUI.nodes(
+                                                  ['div', { class: 'econ-dim econ-small' }],
+                                                  esc(i18n('econ.ui.151')),
+                                                  ' ',
+                                                  r2(E.spend[d.id] ?? d.s0),
+                                                  esc(i18n('econ.ui.152')),
+                                                  ' ',
+                                                  r2(v),
+                                                  '%',
+                                                  ['/div']
+                                              )
+                                            : '',
+                                        lk
+                                            ? HemiGameUI.nodes(['div', { class: 'econ-lock' }], '🔒 ', esc(lk), [
+                                                  '/div',
+                                              ])
+                                            : '',
+                                        ['/div']
+                                    );
+                                })
+                                .join(''),
+                            '\n                    ',
+                            ['div', { class: 'econ-actions' }],
+                            [
+                                'button',
+                                {
+                                    type: 'button',
+                                    class: 'econ-btn econ-sm',
+                                    'data-austerity': esc(g),
+                                    title: esc(i18n('econ.ui.149')),
+                                },
+                            ],
+                            esc(i18n('econ.ui.150')),
+                            ['/button'],
+                            ['/div']
+                        )
+                    );
+                })
+                .join(''),
+            '\n            ',
+            fold(
+                'mand',
+                esc(i18n('econ.ui.153')),
+                HemiGameUI.nodes(
+                    ['b'],
+                    pct(sum(Object.values(b.mand))),
+                    ['/b'],
+                    ['span', { class: 'econ-dim' }],
+                    money(sum(Object.values(b.mand))),
+                    ['/span']
+                ),
+                HemiGameUI.nodes(
+                    ['div', { class: 'econ-dim econ-small' }],
+                    esc(i18n('econ.ui.154')),
+                    ['/div'],
+                    '\n                ',
+                    ['div', { class: 'econ-kv' }],
+                    ['span'],
+                    esc(i18n('econ.ui.155')),
+                    ['/span'],
+                    ['b'],
+                    pct(b.mand.interest),
+                    ' · ',
+                    money(b.mand.interest),
+                    ['/b'],
+                    ['/div'],
+                    '\n                ',
+                    ['div', { class: 'econ-kv' }],
+                    ['span'],
+                    esc(i18n('econ.ui.156')),
+                    ['/span'],
+                    ['b'],
+                    pct(b.mand.pension),
+                    ' · ',
+                    money(b.mand.pension),
+                    ['/b'],
+                    ['/div'],
+                    '\n                ',
+                    ['div', { class: 'econ-kv' }],
+                    ['span'],
+                    esc(i18n('econ.ui.157')),
+                    ['/span'],
+                    ['b'],
+                    pct(b.mand.unemp),
+                    ' · ',
+                    money(b.mand.unemp),
+                    ['/b'],
+                    ['/div'],
+                    b.mand.zones
+                        ? HemiGameUI.nodes(
+                              ['div', { class: 'econ-kv' }],
+                              ['span'],
+                              esc(i18n('sim.ez.budget')),
+                              ['/span'],
+                              ['b'],
+                              pct(b.mand.zones, 2),
+                              ' · ',
+                              money(b.mand.zones),
+                              ['/b'],
+                              ['/div']
+                          )
+                        : ''
+                )
+            ),
+            '\n            ',
+            ['div', { class: 'econ-sec-h' }],
+            DE('revHead'),
+            ' ',
+            ['b'],
+            pct(b.totalRev),
+            ['/b'],
+            ['/div'],
+            '\n            ',
+            fold(
+                'tax',
+                esc(i18n('econ.forecast.11')),
+                HemiGameUI.nodes(
+                    ['b'],
+                    pct(sum(taxDefs().map((t) => taxRevenue(t, V.taxes[t.id] ?? t.rate0)))),
+                    ['/b'],
+                    ['span', { class: 'econ-dim' }],
+                    DE('taxKinds', { n: taxDefs().length }),
+                    ['/span']
+                ),
+                HemiGameUI.nodes(
+                    ['div', { class: 'econ-dim econ-small' }],
+                    esc(i18n('econ.ui.158')),
+                    ['/div'],
+                    '\n                ',
+                    taxDefs()
+                        .map((t) => {
+                            const lk = lockOf('taxes.' + t.id);
+                            const v = V.taxes[t.id] ?? t.rate0;
+                            return HemiGameUI.nodes(
+                                ['div', { class: 'econ-slider' }],
+                                '\n                    ',
+                                ['div', { class: 'econ-slider-h' }],
+                                ['span'],
+                                esc(t.name),
+                                ' ',
+                                ['em', { class: 'econ-dim' }],
+                                esc(i18n('econ.ui.159')),
+                                ' ',
+                                pct(taxRevenue(t, v)),
+                                ' · ',
+                                money(taxRevenue(t, v)),
+                                ['/em'],
+                                ['/span'],
+                                ['b', { 'data-out': 'taxes.' + t.id }],
+                                r2(v),
+                                '%',
+                                ['/b'],
+                                ['/div'],
+                                '\n                    ',
+                                [
+                                    'input',
+                                    {
+                                        type: 'range',
+                                        min: '0',
+                                        max: t.max,
+                                        step: '0.5',
+                                        value: v,
+                                        ...HemiGameUI.props(valueBindings(true)),
+                                        'data-path': 'taxes.' + t.id,
+                                        ...HemiGameUI.props(lk ? 'disabled' : ''),
+                                        'aria-label': esc(t.name),
+                                    },
+                                ],
+                                lk ? HemiGameUI.nodes(['div', { class: 'econ-lock' }], '🔒 ', esc(lk), ['/div']) : '',
+                                ['/div']
+                            );
+                        })
+                        .join(''),
+                    '\n                ',
+                    ['div', { class: 'econ-actions' }],
+                    ['button', { type: 'button', class: 'econ-btn', 'data-pkg': 'taxcut' }],
+                    esc(i18n('econ.ui.160')),
+                    spanLabel(4),
+                    ')',
+                    ['/button'],
+                    ['button', { type: 'button', class: 'econ-btn', 'data-pkg': 'taxhike' }],
+                    esc(i18n('econ.ui.161')),
+                    spanLabel(4),
+                    ')',
+                    ['/button'],
+                    ['/div'],
+                    '\n                ',
+                    window.HemiVassals && (window.HemiVassals.vassals || []).length
+                        ? HemiGameUI.nodes(
+                              ['label', { class: 'econ-row' }],
+                              esc(i18n('econ.ui.162')),
+                              ' ',
+                              [
+                                  'input',
+                                  {
+                                      type: 'number',
+                                      class: 'econ-num',
+                                      min: '0',
+                                      max: '50',
+                                      step: '1',
+                                      value: E.tribute,
+                                      ...HemiGameUI.props(valueBindings()),
+                                      'data-path': 'root.tribute',
+                                  },
+                              ],
+                              '% ',
+                              ['span', { class: 'econ-dim' }],
+                              esc(i18n('econ.ui.126')),
+                              ' ',
+                              pct(b.rev._tribute || 0, 2),
+                              ['/span'],
+                              ['/label']
+                          )
+                        : ''
+                )
+            ),
+            '\n            ',
+            fold(
+                'debt',
+                esc(i18n('econ.ui.163')),
+                HemiGameUI.nodes(['b'], pct(E.nat.debt), ['/b'], ['span', { class: 'econ-dim' }], money(E.nat.debt), [
+                    '/span',
+                ]),
+                HemiGameUI.nodes(
+                    '\n                ',
+                    ['div', { class: 'econ-kv' }],
+                    ['span'],
+                    esc(i18n('econ.ui.164')),
+                    ['/span'],
+                    ['b'],
+                    money(E.nat.reserves),
+                    ' ',
+                    esc(i18n('econ.ui.165')),
+                    ' ',
+                    pct(E.nat.reserves),
+                    ['/b'],
+                    ['/div'],
+                    '\n                ',
+                    ['div', { class: 'econ-kv' }],
+                    ['span'],
+                    esc(i18n('econ.ui.166')),
+                    ['/span'],
+                    ['b'],
+                    money(E.nat.debt),
+                    ' ',
+                    esc(i18n('econ.ui.165')),
+                    ' ',
+                    pct(E.nat.debt),
+                    ['/b'],
+                    ['/div'],
+                    '\n                ',
+                    ['div', { class: 'econ-kv' }],
+                    ['span'],
+                    esc(i18n('econ.ui.167')),
+                    ['/span'],
+                    ['b'],
+                    E.nat.balance < 0 ? esc(i18n('econ.ui.168') + ' ') : esc(i18n('econ.ui.169') + ' '),
+                    money(Math.abs(E.nat.balance)),
+                    ' ',
+                    esc(i18n('econ.ui.165')),
+                    ' ',
+                    pct(Math.abs(E.nat.balance)),
+                    ['/b'],
+                    ['/div'],
+                    '\n                ',
+                    ['div', { class: 'econ-actions' }],
+                    [
+                        'button',
+                        {
+                            type: 'button',
+                            class: 'econ-btn',
+                            'data-act': 'repay',
+                            ...HemiGameUI.props(E.nat.reserves > 0 ? '' : 'disabled'),
+                        },
+                    ],
+                    esc(i18n('econ.ui.170')),
+                    ['/button'],
+                    [
+                        'button',
+                        {
+                            type: 'button',
+                            class: 'econ-btn',
+                            'data-act': 'invest',
+                            ...HemiGameUI.props(E.nat.reserves > 0 ? '' : 'disabled'),
+                        },
+                    ],
+                    esc(i18n('econ.ui.171')),
+                    ['/button'],
+                    '\n                    ',
+                    ['label', { class: 'econ-check' }],
+                    [
+                        'input',
+                        {
+                            type: 'checkbox',
+                            ...HemiGameUI.props(valueBindings()),
+                            'data-path': 'root.autoRepay',
+                            ...HemiGameUI.props(E.autoRepay ? 'checked' : ''),
+                        },
+                    ],
+                    ' ',
+                    esc(i18n('econ.ui.172')),
+                    ['/label'],
+                    ['/div'],
+                    '\n                ',
+                    ['label', { class: 'econ-row' }],
+                    esc(i18n('econ.ui.173')),
+                    ' ',
+                    [
+                        'input',
+                        {
+                            type: 'number',
+                            class: 'econ-num',
+                            min: '0',
+                            max: '500',
+                            step: '5',
+                            value: E.ceiling ?? '',
+                            placeholder: esc(i18n('econ.ui.174')),
+                            'data-act': 'ceiling',
+                        },
+                    ],
+                    '% ',
+                    ['span', { class: 'econ-dim' }],
+                    esc(i18n('econ.ui.175')),
+                    ['/span'],
+                    ['/label']
+                )
+            )
+        ));
         bindFolds(box);
         box.querySelectorAll('[data-pkg]').forEach(bt => { bt.onclick = () => usePackage(bt.dataset.pkg); });
         box.querySelectorAll('[data-austerity]').forEach(bt => { bt.onclick = () => {
@@ -1366,18 +2951,193 @@
         const box = contentOf('region'); if (!box) return;
         const keys = distList();
         const P = sum(keys.map(k => E.dist[k].pop)) || 1, G = E.nat.gdp;
-        HemiGameUI.surface(box, `
-            <div class="econ-intro">${esc(i18n('econ.ui.182'))}${AD.dim(E) ? ' ' + esc(i18n('econ.aide.regionNote')) : ''}</div>
-            ${window.HemiEconZones?.summary() ? `<div class="econ-dim">${esc(window.HemiEconZones.summary())} <button type="button" class="econ-btn" onclick="switchMainTab('world');switchSubTab('world','econblocs')">${esc(i18n('sim.ez.goZones'))}</button></div>` : ''}
-            <label class="econ-row">${esc(i18n('econ.ui.183'))} <select ${valueBindings()} data-path="ui.mapBy">${Object.entries(MAP_BY).map(([k, v]) => `<option value="${k}" ${E.ui.mapBy === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-            ${keys[0] === '__nation' ? `<div class="econ-dim">${esc(i18n('econ.ui.184'))}</div>` : ''}
-            <div class="econ-dlist">${keys.map(k => { const d = E.dist[k], pc = d.gdp / G / (d.pop / P) * 100; return `<details class="econ-dist" data-key="${esc(k)}">
-                <summary><span class="econ-dname">${esc(nameOf(k))}</span><span>${esc(i18n('econ.ui.185'))} ${pc.toFixed(0)} ${esc(i18n('econ.ui.186'))} ${d.unemp.toFixed(1)}${esc(i18n('econ.ui.187'))} ${d.mood.toFixed(0)} ${esc(i18n('econ.ui.188'))} ${d.income.toFixed(1)}</span></summary>
-                <div class="econ-dgrid">
-                    <label>${esc(i18n('econ.ui.189'))} <input type="number" step="0.01" min="0" max="1" value="${d.ind[0]}" data-ind="0"></label><label>${esc(i18n('econ.ui.190'))} <input type="number" step="0.01" min="0" max="1" value="${d.ind[1]}" data-ind="1"></label><label>${esc(i18n('econ.ui.191'))} <input type="number" step="0.01" min="0" max="1" value="${d.ind[2]}" data-ind="2"></label>
-                    <label>${esc(i18n('econ.ui.192'))} <input type="number" step="0.01" min="0" max="1" value="${d.age[0]}" data-age="0"></label><label>${esc(i18n('econ.ui.193'))} <input type="number" step="0.01" min="0" max="1" value="${d.age[1]}" data-age="1"></label><label>${esc(i18n('econ.ui.194'))} <input type="number" step="0.01" min="0" max="1" value="${d.age[2]}" data-age="2"></label>
-                    <label>${esc(i18n('econ.ui.180'))} <input type="number" step="0.1" min="1" max="5" value="${r1(d.income)}" ${valueBindings()} data-path="dist.${esc(k)}.income"></label><label>${esc(i18n('econ.ui.195'))} <input type="number" step="0.1" min="0" max="60" value="${r1(d.unemp)}" ${valueBindings()} data-path="dist.${esc(k)}.unemp"></label><label>${esc(i18n('econ.def.26'))} <input type="number" step="1" min="0" max="100" value="${Math.round(d.mood)}" ${valueBindings()} data-path="dist.${esc(k)}.mood"></label>
-                </div><div class="econ-dim econ-small">${esc(i18n('econ.ui.196'))}</div></details>`; }).join('')}</div>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'econ-intro' }],
+            esc(i18n('econ.ui.182')),
+            AD.dim(E) ? ' ' + esc(i18n('econ.aide.regionNote')) : '',
+            ['/div'],
+            '\n            ',
+            window.HemiEconZones?.summary()
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'econ-dim' }],
+                      esc(window.HemiEconZones.summary()),
+                      ' ',
+                      [
+                          'button',
+                          {
+                              type: 'button',
+                              class: 'econ-btn',
+                              onclick: "switchMainTab('world');switchSubTab('world','econblocs')",
+                          },
+                      ],
+                      esc(i18n('sim.ez.goZones')),
+                      ['/button'],
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            ['label', { class: 'econ-row' }],
+            esc(i18n('econ.ui.183')),
+            ' ',
+            ['select', { ...HemiGameUI.props(valueBindings()), 'data-path': 'ui.mapBy' }],
+            Object.entries(MAP_BY)
+                .map(([k, v]) =>
+                    HemiGameUI.nodes(
+                        ['option', { value: k, ...HemiGameUI.props(E.ui.mapBy === k ? 'selected' : '') }],
+                        v,
+                        ['/option']
+                    )
+                )
+                .join(''),
+            ['/select'],
+            ['/label'],
+            '\n            ',
+            keys[0] === '__nation'
+                ? HemiGameUI.nodes(['div', { class: 'econ-dim' }], esc(i18n('econ.ui.184')), ['/div'])
+                : '',
+            '\n            ',
+            ['div', { class: 'econ-dlist' }],
+            keys
+                .map((k) => {
+                    const d = E.dist[k],
+                        pc = (d.gdp / G / (d.pop / P)) * 100;
+                    return HemiGameUI.nodes(
+                        ['details', { class: 'econ-dist', 'data-key': esc(k) }],
+                        '\n                ',
+                        ['summary'],
+                        ['span', { class: 'econ-dname' }],
+                        esc(nameOf(k)),
+                        ['/span'],
+                        ['span'],
+                        esc(i18n('econ.ui.185')),
+                        ' ',
+                        pc.toFixed(0),
+                        ' ',
+                        esc(i18n('econ.ui.186')),
+                        ' ',
+                        d.unemp.toFixed(1),
+                        esc(i18n('econ.ui.187')),
+                        ' ',
+                        d.mood.toFixed(0),
+                        ' ',
+                        esc(i18n('econ.ui.188')),
+                        ' ',
+                        d.income.toFixed(1),
+                        ['/span'],
+                        ['/summary'],
+                        '\n                ',
+                        ['div', { class: 'econ-dgrid' }],
+                        '\n                    ',
+                        ['label'],
+                        esc(i18n('econ.ui.189')),
+                        ' ',
+                        [
+                            'input',
+                            { type: 'number', step: '0.01', min: '0', max: '1', value: d.ind[0], 'data-ind': '0' },
+                        ],
+                        ['/label'],
+                        ['label'],
+                        esc(i18n('econ.ui.190')),
+                        ' ',
+                        [
+                            'input',
+                            { type: 'number', step: '0.01', min: '0', max: '1', value: d.ind[1], 'data-ind': '1' },
+                        ],
+                        ['/label'],
+                        ['label'],
+                        esc(i18n('econ.ui.191')),
+                        ' ',
+                        [
+                            'input',
+                            { type: 'number', step: '0.01', min: '0', max: '1', value: d.ind[2], 'data-ind': '2' },
+                        ],
+                        ['/label'],
+                        '\n                    ',
+                        ['label'],
+                        esc(i18n('econ.ui.192')),
+                        ' ',
+                        [
+                            'input',
+                            { type: 'number', step: '0.01', min: '0', max: '1', value: d.age[0], 'data-age': '0' },
+                        ],
+                        ['/label'],
+                        ['label'],
+                        esc(i18n('econ.ui.193')),
+                        ' ',
+                        [
+                            'input',
+                            { type: 'number', step: '0.01', min: '0', max: '1', value: d.age[1], 'data-age': '1' },
+                        ],
+                        ['/label'],
+                        ['label'],
+                        esc(i18n('econ.ui.194')),
+                        ' ',
+                        [
+                            'input',
+                            { type: 'number', step: '0.01', min: '0', max: '1', value: d.age[2], 'data-age': '2' },
+                        ],
+                        ['/label'],
+                        '\n                    ',
+                        ['label'],
+                        esc(i18n('econ.ui.180')),
+                        ' ',
+                        [
+                            'input',
+                            {
+                                type: 'number',
+                                step: '0.1',
+                                min: '1',
+                                max: '5',
+                                value: r1(d.income),
+                                ...HemiGameUI.props(valueBindings()),
+                                'data-path': 'dist.' + esc(k) + '.income',
+                            },
+                        ],
+                        ['/label'],
+                        ['label'],
+                        esc(i18n('econ.ui.195')),
+                        ' ',
+                        [
+                            'input',
+                            {
+                                type: 'number',
+                                step: '0.1',
+                                min: '0',
+                                max: '60',
+                                value: r1(d.unemp),
+                                ...HemiGameUI.props(valueBindings()),
+                                'data-path': 'dist.' + esc(k) + '.unemp',
+                            },
+                        ],
+                        ['/label'],
+                        ['label'],
+                        esc(i18n('econ.def.26')),
+                        ' ',
+                        [
+                            'input',
+                            {
+                                type: 'number',
+                                step: '1',
+                                min: '0',
+                                max: '100',
+                                value: Math.round(d.mood),
+                                ...HemiGameUI.props(valueBindings()),
+                                'data-path': 'dist.' + esc(k) + '.mood',
+                            },
+                        ],
+                        ['/label'],
+                        '\n                ',
+                        ['/div'],
+                        ['div', { class: 'econ-dim econ-small' }],
+                        esc(i18n('econ.ui.196')),
+                        ['/div'],
+                        ['/details']
+                    );
+                })
+                .join(''),
+            ['/div']
+        ));
         box.querySelectorAll('.econ-dist').forEach(det => {
             const k = det.dataset.key, d = E.dist[k];
             const norm = (arr, i, v) => { const out = arr.slice(); out[i] = clamp(v, 0, 1); const rest = sum(out) - out[i]; const others = out.map((x, j) => j); others.forEach(j => { if (j !== i) out[j] = rest > 0 ? out[j] / rest * (1 - out[i]) : (1 - out[i]) / 2; }); return out.map(r2); };
@@ -1394,30 +3154,9 @@
     function renderScenario() {
         const box = contentOf('scenario'); if (!box) return;
         const k = ruleK(E) + 1;
-        HemiGameUI.surface(box, `
-            <div class="econ-intro">${esc(i18n('econ.ui.199'))} ${UNIT_WORD[E.unit]}${esc(i18n('econ.ui.200'))}</div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.201'))} <span class="econ-dim">${esc(i18n('econ.ui.202'))}</span></div>
-                <div class="econ-presets">${Object.entries(PRESETS).map(([id, p]) => `<button type="button" class="econ-preset ${E.preset === id ? 'on' : ''}" data-ps="${id}"><b>${esc(p.name)}</b><span>${esc(p.desc.replace(/(\d+)턴/g, (m, n) => spanLabel(+n)))}</span></button>`).join('')}
-                <button type="button" class="econ-preset" data-ps=""><b>${esc(i18n('econ.ui.203'))}</b><span>${esc(i18n('econ.ui.204'))}</span></button></div></div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.205'))} <span class="econ-dim">${esc(i18n('econ.rule.nowAt', { n: k, unit: UNIT_WORD[E.unit] }))}</span></div>
-                ${Object.entries(E.rules).map(([path, rule]) => `<div class="econ-rule" data-rpath="${esc(path)}">
-                    <b>${esc((RULE_VARS().find(v => v[0] === path) || [path, path])[1])}</b>
-                    <select data-rf="mode">${['locked', 'transition', 'schedule', 'fixed'].map(m => `<option value="${m}" ${rule.mode === m ? 'selected' : ''}>${{ locked: esc(i18n('econ.ui.208')), transition: esc(i18n('econ.ui.209')), schedule: esc(i18n('econ.ui.210')), fixed: esc(i18n('econ.ui.211')) }[m]}</option>`).join('')}</select>
-                    ${rule.mode === 'transition' ? `<input type="number" data-rf="from" value="${rule.from ?? 0}" class="econ-num" title="${esc(i18n('econ.ui.30'))}">→<input type="number" data-rf="to" value="${rule.to ?? 0}" class="econ-num" title="${esc(i18n('econ.ui.212'))}">`
-                        : rule.mode === 'schedule' ? `<input type="text" data-rf="segs" value="${esc((rule.segs || []).map(s => `${s.from}-${s.to}:${s.value}`).join(', '))}" placeholder="1-4:25, 5-8:30" title="${esc(i18n('econ.rule.segsTip', { unit: UNIT_WORD[E.unit] }))}" class="econ-segs">`
-                        : `<input type="number" data-rf="value" value="${rule.value ?? 0}" class="econ-num">`}
-                    ${rule.mode !== 'fixed' && rule.mode !== 'schedule' ? `<input type="number" data-rf="period" value="${rule.period ?? 4}" min="1" class="econ-num" title="${esc(i18n('econ.rule.periodTip', { unit: UNIT_WORD[E.unit] }))}">${UNIT_WORD[E.unit]}` : ''}
-                    <span class="econ-dim">${ruleLeft(rule, k) ? esc(i18n('econ.ui.213', { rule: spanLabel(ruleLeft(rule, k)) })) : esc(i18n('econ.ui.214'))}</span>
-                    <button data-ic type="button" class="econ-x" data-rdel title="${esc(i18n('econ.ui.215'))}">✕</button></div>`).join('') || `<div class="econ-dim">${esc(i18n('econ.ui.216'))}</div>`}
-                <div class="econ-row"><select data-act="rvar">${RULE_VARS().map(([p, l]) => `<option value="${p}">${esc(l)}</option>`).join('')}</select><button type="button" class="econ-btn" data-act="radd">${esc(i18n('econ.ui.218'))}</button>
-                    <button type="button" class="econ-btn" data-act="rrestart" title="${esc(i18n('econ.ui.217'))}">${esc(i18n('econ.ui.219'))}</button></div></div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.220'))}</div>
-                ${[['hyper', esc(i18n('econ.ui.221'))], ['default', esc(i18n('econ.ui.222'))], ['depression', esc(i18n('econ.ui.223'))], ['flight', esc(i18n('econ.ui.224'))], ['collapse', esc(i18n('econ.ui.225'))], ['revolt', esc(i18n('econ.ui.226'))]].map(([k2, l]) => `<label class="econ-row">${l} <input type="number" class="econ-num" value="${E.thresholds[k2]}" data-th="${k2}"></label>`).join('')}</div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.227'))}</div>
-                <label class="econ-row">${esc(i18n('econ.ui.228'))} <input type="text" value="${esc(CUR())}" ${valueBindings()} data-path="settings.currency" maxlength="8" class="econ-num"></label>
-                <label class="econ-row">${esc(i18n('econ.ui.229'))} <select ${valueBindings()} data-path="settings.scale">${['', '만', '억', '조'].map(s => `<option value="${s}" ${E.settings.scale === s ? 'selected' : ''}>${s ? esc(scaleLabel(s)) : esc(i18n('econ.ui.230'))}</option>`).join('')}</select></label>
-                <label class="econ-row">GDP <input type="number" value="${Math.round(E.nat.gdp)}" data-act="gdp" class="econ-num"> <span class="econ-dim">${esc(i18n('econ.ui.231'))}</span></label></div>
-            <div class="econ-actions"><button type="button" class="econ-btn" data-act="reset">${esc(i18n('econ.ui.232'))}</button></div>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes("\n            ", ["div", {"class":"econ-intro"}], (esc(i18n('econ.ui.199'))), " ", (UNIT_WORD[E.unit]), (esc(i18n('econ.ui.200'))), ["/div"], "\n            ", ["div", {"class":"econ-card"}], ["div", {"class":"econ-card-h"}], (esc(i18n('econ.ui.201'))), " ", ["span", {"class":"econ-dim"}], (esc(i18n('econ.ui.202'))), ["/span"], ["/div"], "\n                ", ["div", {"class":"econ-presets"}], (Object.entries(PRESETS).map(([id, p]) => HemiGameUI.nodes(["button", {"type":"button", "class":"econ-preset "+(E.preset === id ? 'on' : ''), "data-ps":(id)}], ["b"], (esc(p.name)), ["/b"], ["span"], (esc(p.desc.replace(/(\d+)턴/g, (m, n) => spanLabel(+n)))), ["/span"], ["/button"])).join('')), "\n                ", ["button", {"type":"button", "class":"econ-preset", "data-ps":""}], ["b"], (esc(i18n('econ.ui.203'))), ["/b"], ["span"], (esc(i18n('econ.ui.204'))), ["/span"], ["/button"], ["/div"], ["/div"], "\n            ", ["div", {"class":"econ-card"}], ["div", {"class":"econ-card-h"}], (esc(i18n('econ.ui.205'))), " ", ["span", {"class":"econ-dim"}], (esc(i18n('econ.rule.nowAt', { n: k, unit: UNIT_WORD[E.unit] }))), ["/span"], ["/div"], "\n                ", (Object.entries(E.rules).map(([path, rule]) => HemiGameUI.nodes(["div", {"class":"econ-rule", "data-rpath":(esc(path))}], "\n                    ", ["b"], (esc((RULE_VARS().find(v => v[0] === path) || [path, path])[1])), ["/b"], "\n                    ", ["select", {"data-rf":"mode"}], (['locked', 'transition', 'schedule', 'fixed'].map(m => HemiGameUI.nodes(["option", {"value":(m), ...HemiGameUI.props((rule.mode === m ? 'selected' : ''))}], ({ locked: esc(i18n('econ.ui.208')), transition: esc(i18n('econ.ui.209')), schedule: esc(i18n('econ.ui.210')), fixed: esc(i18n('econ.ui.211')) }[m]), ["/option"])).join('')), ["/select"], "\n                    ", (rule.mode === 'transition' ? HemiGameUI.nodes(["input", {"type":"number", "data-rf":"from", "value":(rule.from ?? 0), "class":"econ-num", "title":(esc(i18n('econ.ui.30')))}], "→", ["input", {"type":"number", "data-rf":"to", "value":(rule.to ?? 0), "class":"econ-num", "title":(esc(i18n('econ.ui.212')))}])
+                        : rule.mode === 'schedule' ? HemiGameUI.nodes(["input", {"type":"text", "data-rf":"segs", "value":(esc((rule.segs || []).map(s => `${s.from}-${s.to}:${s.value}`).join(', '))), "placeholder":"1-4:25, 5-8:30", "title":(esc(i18n('econ.rule.segsTip', { unit: UNIT_WORD[E.unit] }))), "class":"econ-segs"}])
+                        : HemiGameUI.nodes(["input", {"type":"number", "data-rf":"value", "value":(rule.value ?? 0), "class":"econ-num"}])), "\n                    ", (rule.mode !== 'fixed' && rule.mode !== 'schedule' ? HemiGameUI.nodes(["input", {"type":"number", "data-rf":"period", "value":(rule.period ?? 4), "min":"1", "class":"econ-num", "title":(esc(i18n('econ.rule.periodTip', { unit: UNIT_WORD[E.unit] })))}], (UNIT_WORD[E.unit])) : ''), "\n                    ", ["span", {"class":"econ-dim"}], (ruleLeft(rule, k) ? esc(i18n('econ.ui.213', { rule: spanLabel(ruleLeft(rule, k)) })) : esc(i18n('econ.ui.214'))), ["/span"], "\n                    ", ["button", {"data-ic":"", "type":"button", "class":"econ-x", "data-rdel":"", "title":(esc(i18n('econ.ui.215')))}], "✕", ["/button"], ["/div"])).join('') || HemiGameUI.nodes(["div", {"class":"econ-dim"}], (esc(i18n('econ.ui.216'))), ["/div"])), "\n                ", ["div", {"class":"econ-row"}], ["select", {"data-act":"rvar"}], (RULE_VARS().map(([p, l]) => HemiGameUI.nodes(["option", {"value":(p)}], (esc(l)), ["/option"])).join('')), ["/select"], ["button", {"type":"button", "class":"econ-btn", "data-act":"radd"}], (esc(i18n('econ.ui.218'))), ["/button"], "\n                    ", ["button", {"type":"button", "class":"econ-btn", "data-act":"rrestart", "title":(esc(i18n('econ.ui.217')))}], (esc(i18n('econ.ui.219'))), ["/button"], ["/div"], ["/div"], "\n            ", ["div", {"class":"econ-card"}], ["div", {"class":"econ-card-h"}], (esc(i18n('econ.ui.220'))), ["/div"], "\n                ", ([['hyper', esc(i18n('econ.ui.221'))], ['default', esc(i18n('econ.ui.222'))], ['depression', esc(i18n('econ.ui.223'))], ['flight', esc(i18n('econ.ui.224'))], ['collapse', esc(i18n('econ.ui.225'))], ['revolt', esc(i18n('econ.ui.226'))]].map(([k2, l]) => HemiGameUI.nodes(["label", {"class":"econ-row"}], (l), " ", ["input", {"type":"number", "class":"econ-num", "value":(E.thresholds[k2]), "data-th":(k2)}], ["/label"])).join('')), ["/div"], "\n            ", ["div", {"class":"econ-card"}], ["div", {"class":"econ-card-h"}], (esc(i18n('econ.ui.227'))), ["/div"], "\n                ", ["label", {"class":"econ-row"}], (esc(i18n('econ.ui.228'))), " ", ["input", {"type":"text", "value":(esc(CUR())), ...HemiGameUI.props((valueBindings())), "data-path":"settings.currency", "maxlength":"8", "class":"econ-num"}], ["/label"], "\n                ", ["label", {"class":"econ-row"}], (esc(i18n('econ.ui.229'))), " ", ["select", {...HemiGameUI.props((valueBindings())), "data-path":"settings.scale"}], (['', '만', '억', '조'].map(s => HemiGameUI.nodes(["option", {"value":(s), ...HemiGameUI.props((E.settings.scale === s ? 'selected' : ''))}], (s ? esc(scaleLabel(s)) : esc(i18n('econ.ui.230'))), ["/option"])).join('')), ["/select"], ["/label"], "\n                ", ["label", {"class":"econ-row"}], "GDP ", ["input", {"type":"number", "value":(Math.round(E.nat.gdp)), "data-act":"gdp", "class":"econ-num"}], " ", ["span", {"class":"econ-dim"}], (esc(i18n('econ.ui.231'))), ["/span"], ["/label"], ["/div"], "\n            ", ["div", {"class":"econ-actions"}], ["button", {"type":"button", "class":"econ-btn", "data-act":"reset"}], (esc(i18n('econ.ui.232'))), ["/button"], ["/div"]));
         box.querySelectorAll('[data-ps]').forEach(b => { b.onclick = () => showCustomConfirm(i18n('econ.ui.233', { v: b.querySelector('b').textContent }), () => { newEconomy(b.dataset.ps || 'none'); if (!b.dataset.ps) E.preset = ''; refreshAll(); }); });
         box.querySelectorAll('.econ-rule').forEach(row => {
             const path = row.dataset.rpath, rule = E.rules[path];
@@ -1454,34 +3193,308 @@
         const T = EVENT_TYPES[f.type] || EVENT_TYPES.depression;
         const cf = f.fx || (f.fx = { g: -3, i: 0, u: 1, conf: -10, cur: 0 });
         const list = E.sched.slice().sort((a, b) => monthOf(a.y, a.m) - monthOf(b.y, b.m));
-        HemiGameUI.surface(box, `
-            <div class="econ-intro">${esc(i18n('econ.ui.242'))}</div>
-            ${d ? '' : `<div class="econ-alert">${esc(i18n('econ.ui.243'))}</div>`}
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.244'))}</div>
-                <div class="econ-evtypes">${Object.entries(EVENT_TYPES).map(([k, t]) => `<button type="button" class="econ-evtype ${f.type === k ? 'on' : ''}" data-evt="${k}" aria-pressed="${f.type === k}"><b>${t.icon} ${t.name}</b><span>${k === 'custom' ? esc(i18n('econ.ui.245')) : esc(fxText(t.fx))}</span></button>`).join('')}</div>
-                ${f.type === 'custom' ? `<div class="econ-evcustom">
-                    <label class="econ-row">${esc(i18n('econ.ui.246'))} <input type="text" data-cn value="${esc(f.name || '')}" placeholder="${esc(i18n('econ.ui.247'))}" maxlength="24"></label>
-                    ${[['g', esc(i18n('econ.ui.248'))], ['i', esc(i18n('econ.ui.249'))], ['u', esc(i18n('econ.ui.250'))], ['conf', esc(i18n('econ.ui.251'))], ['cur', esc(i18n('econ.ui.252'))]].map(([k, l]) => `<label class="econ-row">${l} <input type="number" step="0.5" data-cf="${k}" value="${cf[k] ?? 0}" class="econ-num"></label>`).join('')}</div>` : ''}
-                <div class="econ-evwhen">
-                    <span class="econ-evf">${esc(i18n('econ.ui.30'))} <input type="number" data-ef="y" value="${next.y}" class="econ-num econ-yr" aria-label="${esc(i18n('econ.ui.253'))}">${esc(i18n('econ.date.9'))} <input type="number" data-ef="m" min="1" max="${HemiCalendar.months()}" value="${next.m}" class="econ-num econ-mo" aria-label="${esc(i18n('econ.ui.254'))}">${esc(i18n('econ.ui.255'))}</span>
-                    <span class="econ-evf">${esc(i18n('econ.ui.92'))} <input type="number" data-ef="dur" min="1" max="240" value="${T.dur}" class="econ-num econ-mo" aria-label="${esc(i18n('econ.ui.256'))}">${esc(i18n('econ.date.6'))}</span>
-                    <span class="econ-evf">${esc(i18n('econ.ui.257'))} <select data-ef="power" aria-label="${esc(i18n('econ.ui.257'))}">${EV_POWERS.map(([v, l]) => `<option value="${v}" ${v === 1 ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
-                <div class="econ-actions"><button type="button" class="econ-btn econ-primary" data-act="evadd" ${d ? '' : 'disabled'}>${esc(i18n('econ.ui.258'))}</button>
-                    <button type="button" class="econ-btn" data-act="evnow" ${pm ? '' : 'disabled'} title="${esc(i18n('econ.event.nowTip', { unit: UNIT_WORD[E.unit] }))}">${esc(i18n('econ.ui.22'))} ${UNIT_WORD[E.unit]}${esc(i18n('econ.ui.259'))}</button></div>
-            </div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.260'))} <span class="econ-dim">${esc(i18n('econ.ui.261'))}</span></div>
-                ${list.map(e => {
-                    const [st, stl] = evStatus(e, nowM), ms = monthOf(e.y, e.m), edit = e.fired == null && !e.missed;
-                    return `<div class="econ-evrow econ-ev-${st}" data-eid="${esc(e.id)}">
-                        <span class="econ-evst">${stl}</span>
-                        <b>${(EVENT_TYPES[e.type] || EVENT_TYPES.custom).icon} ${esc(evName(e))}</b>
-                        ${edit ? `<span class="econ-evedit"><input type="number" data-er="y" value="${e.y}" class="econ-num econ-yr" aria-label="${esc(i18n('econ.ui.253'))}">.<input type="number" data-er="m" min="1" max="${HemiCalendar.months()}" value="${e.m}" class="econ-num econ-mo" aria-label="${esc(i18n('econ.ui.254'))}"> · <input type="number" data-er="dur" min="1" max="240" value="${e.dur}" class="econ-num econ-mo" aria-label="${esc(i18n('econ.ui.256'))}">${esc(i18n('econ.date.6'))}
-                            <select data-er="power" aria-label="${esc(i18n('econ.ui.257'))}">${EV_POWERS.map(([v, l]) => `<option value="${v}" ${v === (e.power ?? 1) ? 'selected' : ''}>${l}</option>`).join('')}</select></span>`
-                            : `<span class="econ-dim">${ymText(ms)} ~ ${ymText(ms + e.dur - 1)} · ${(EV_POWERS.find(p => p[0] === (e.power ?? 1)) || [0, esc(i18n('econ.event.11'))])[1]}</span>`}
-                        <span class="econ-dim econ-small econ-evfx">${esc(fxText(evFx(e), e.power ?? 1))}</span>
-                        <button data-ic type="button" class="econ-x" data-evdel title="${st === 'on' ? esc(i18n('econ.ui.262')) : esc(i18n('econ.ui.263'))}">✕</button></div>`;
-                }).join('') || `<div class="econ-dim">${esc(i18n('econ.ui.264'))}</div>`}
-            </div>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'econ-intro' }],
+            esc(i18n('econ.ui.242')),
+            ['/div'],
+            '\n            ',
+            d ? '' : HemiGameUI.nodes(['div', { class: 'econ-alert' }], esc(i18n('econ.ui.243')), ['/div']),
+            '\n            ',
+            ['div', { class: 'econ-card' }],
+            ['div', { class: 'econ-card-h' }],
+            esc(i18n('econ.ui.244')),
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'econ-evtypes' }],
+            Object.entries(EVENT_TYPES)
+                .map(([k, t]) =>
+                    HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                class: 'econ-evtype ' + (f.type === k ? 'on' : ''),
+                                'data-evt': k,
+                                'aria-pressed': f.type === k,
+                            },
+                        ],
+                        ['b'],
+                        t.icon,
+                        ' ',
+                        t.name,
+                        ['/b'],
+                        ['span'],
+                        k === 'custom' ? esc(i18n('econ.ui.245')) : esc(fxText(t.fx)),
+                        ['/span'],
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div'],
+            '\n                ',
+            f.type === 'custom'
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'econ-evcustom' }],
+                      '\n                    ',
+                      ['label', { class: 'econ-row' }],
+                      esc(i18n('econ.ui.246')),
+                      ' ',
+                      [
+                          'input',
+                          {
+                              type: 'text',
+                              'data-cn': '',
+                              value: esc(f.name || ''),
+                              placeholder: esc(i18n('econ.ui.247')),
+                              maxlength: '24',
+                          },
+                      ],
+                      ['/label'],
+                      '\n                    ',
+                      [
+                          ['g', esc(i18n('econ.ui.248'))],
+                          ['i', esc(i18n('econ.ui.249'))],
+                          ['u', esc(i18n('econ.ui.250'))],
+                          ['conf', esc(i18n('econ.ui.251'))],
+                          ['cur', esc(i18n('econ.ui.252'))],
+                      ]
+                          .map(([k, l]) =>
+                              HemiGameUI.nodes(
+                                  ['label', { class: 'econ-row' }],
+                                  l,
+                                  ' ',
+                                  [
+                                      'input',
+                                      {
+                                          type: 'number',
+                                          step: '0.5',
+                                          'data-cf': k,
+                                          value: cf[k] ?? 0,
+                                          class: 'econ-num',
+                                      },
+                                  ],
+                                  ['/label']
+                              )
+                          )
+                          .join(''),
+                      ['/div']
+                  )
+                : '',
+            '\n                ',
+            ['div', { class: 'econ-evwhen' }],
+            '\n                    ',
+            ['span', { class: 'econ-evf' }],
+            esc(i18n('econ.ui.30')),
+            ' ',
+            [
+                'input',
+                {
+                    type: 'number',
+                    'data-ef': 'y',
+                    value: next.y,
+                    class: 'econ-num econ-yr',
+                    'aria-label': esc(i18n('econ.ui.253')),
+                },
+            ],
+            esc(i18n('econ.date.9')),
+            ' ',
+            [
+                'input',
+                {
+                    type: 'number',
+                    'data-ef': 'm',
+                    min: '1',
+                    max: HemiCalendar.months(),
+                    value: next.m,
+                    class: 'econ-num econ-mo',
+                    'aria-label': esc(i18n('econ.ui.254')),
+                },
+            ],
+            esc(i18n('econ.ui.255')),
+            ['/span'],
+            '\n                    ',
+            ['span', { class: 'econ-evf' }],
+            esc(i18n('econ.ui.92')),
+            ' ',
+            [
+                'input',
+                {
+                    type: 'number',
+                    'data-ef': 'dur',
+                    min: '1',
+                    max: '240',
+                    value: T.dur,
+                    class: 'econ-num econ-mo',
+                    'aria-label': esc(i18n('econ.ui.256')),
+                },
+            ],
+            esc(i18n('econ.date.6')),
+            ['/span'],
+            '\n                    ',
+            ['span', { class: 'econ-evf' }],
+            esc(i18n('econ.ui.257')),
+            ' ',
+            ['select', { 'data-ef': 'power', 'aria-label': esc(i18n('econ.ui.257')) }],
+            EV_POWERS.map(([v, l]) =>
+                HemiGameUI.nodes(['option', { value: v, ...HemiGameUI.props(v === 1 ? 'selected' : '') }], l, [
+                    '/option',
+                ])
+            ).join(''),
+            ['/select'],
+            ['/span'],
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'econ-actions' }],
+            [
+                'button',
+                {
+                    type: 'button',
+                    class: 'econ-btn econ-primary',
+                    'data-act': 'evadd',
+                    ...HemiGameUI.props(d ? '' : 'disabled'),
+                },
+            ],
+            esc(i18n('econ.ui.258')),
+            ['/button'],
+            '\n                    ',
+            [
+                'button',
+                {
+                    type: 'button',
+                    class: 'econ-btn',
+                    'data-act': 'evnow',
+                    ...HemiGameUI.props(pm ? '' : 'disabled'),
+                    title: esc(i18n('econ.event.nowTip', { unit: UNIT_WORD[E.unit] })),
+                },
+            ],
+            esc(i18n('econ.ui.22')),
+            ' ',
+            UNIT_WORD[E.unit],
+            esc(i18n('econ.ui.259')),
+            ['/button'],
+            ['/div'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-card' }],
+            ['div', { class: 'econ-card-h' }],
+            esc(i18n('econ.ui.260')),
+            ' ',
+            ['span', { class: 'econ-dim' }],
+            esc(i18n('econ.ui.261')),
+            ['/span'],
+            ['/div'],
+            '\n                ',
+            list
+                .map((e) => {
+                    const [st, stl] = evStatus(e, nowM),
+                        ms = monthOf(e.y, e.m),
+                        edit = e.fired == null && !e.missed;
+                    return HemiGameUI.nodes(
+                        ['div', { class: 'econ-evrow econ-ev-' + st, 'data-eid': esc(e.id) }],
+                        '\n                        ',
+                        ['span', { class: 'econ-evst' }],
+                        stl,
+                        ['/span'],
+                        '\n                        ',
+                        ['b'],
+                        (EVENT_TYPES[e.type] || EVENT_TYPES.custom).icon,
+                        ' ',
+                        esc(evName(e)),
+                        ['/b'],
+                        '\n                        ',
+                        edit
+                            ? HemiGameUI.nodes(
+                                  ['span', { class: 'econ-evedit' }],
+                                  [
+                                      'input',
+                                      {
+                                          type: 'number',
+                                          'data-er': 'y',
+                                          value: e.y,
+                                          class: 'econ-num econ-yr',
+                                          'aria-label': esc(i18n('econ.ui.253')),
+                                      },
+                                  ],
+                                  '.',
+                                  [
+                                      'input',
+                                      {
+                                          type: 'number',
+                                          'data-er': 'm',
+                                          min: '1',
+                                          max: HemiCalendar.months(),
+                                          value: e.m,
+                                          class: 'econ-num econ-mo',
+                                          'aria-label': esc(i18n('econ.ui.254')),
+                                      },
+                                  ],
+                                  ' · ',
+                                  [
+                                      'input',
+                                      {
+                                          type: 'number',
+                                          'data-er': 'dur',
+                                          min: '1',
+                                          max: '240',
+                                          value: e.dur,
+                                          class: 'econ-num econ-mo',
+                                          'aria-label': esc(i18n('econ.ui.256')),
+                                      },
+                                  ],
+                                  esc(i18n('econ.date.6')),
+                                  '\n                            ',
+                                  ['select', { 'data-er': 'power', 'aria-label': esc(i18n('econ.ui.257')) }],
+                                  EV_POWERS.map(([v, l]) =>
+                                      HemiGameUI.nodes(
+                                          [
+                                              'option',
+                                              { value: v, ...HemiGameUI.props(v === (e.power ?? 1) ? 'selected' : '') },
+                                          ],
+                                          l,
+                                          ['/option']
+                                      )
+                                  ).join(''),
+                                  ['/select'],
+                                  ['/span']
+                              )
+                            : HemiGameUI.nodes(
+                                  ['span', { class: 'econ-dim' }],
+                                  ymText(ms),
+                                  ' ~ ',
+                                  ymText(ms + e.dur - 1),
+                                  ' · ',
+                                  (EV_POWERS.find((p) => p[0] === (e.power ?? 1)) || [
+                                      0,
+                                      esc(i18n('econ.event.11')),
+                                  ])[1],
+                                  ['/span']
+                              ),
+                        '\n                        ',
+                        ['span', { class: 'econ-dim econ-small econ-evfx' }],
+                        esc(fxText(evFx(e), e.power ?? 1)),
+                        ['/span'],
+                        '\n                        ',
+                        [
+                            'button',
+                            {
+                                'data-ic': '',
+                                type: 'button',
+                                class: 'econ-x',
+                                'data-evdel': '',
+                                title: st === 'on' ? esc(i18n('econ.ui.262')) : esc(i18n('econ.ui.263')),
+                            },
+                        ],
+                        '✕',
+                        ['/button'],
+                        ['/div']
+                    );
+                })
+                .join('') || HemiGameUI.nodes(['div', { class: 'econ-dim' }], esc(i18n('econ.ui.264')), ['/div']),
+            '\n            ',
+            ['/div']
+        ));
         box.querySelectorAll('[data-evt]').forEach(b => { b.onclick = () => { f.type = b.dataset.evt; renderEvents(); }; });
         box.querySelector('[data-cn]')?.addEventListener('input', e => { f.name = e.target.value; });
         box.querySelectorAll('[data-cf]').forEach(inp => inp.addEventListener('change', () => { cf[inp.dataset.cf] = Number(inp.value) || 0; }));
@@ -1567,28 +3580,122 @@
         validateDefs(); recomputeBudget(E); refreshAll();
     }
     const TAX_WEIGHTS = [['manufacturing', i18n('econ.ui.271')], ['industry', i18n('econ.ui.272')], ['income', i18n('econ.ui.273')], ['wealth', i18n('econ.ui.274')], ['flat', i18n('econ.ui.275')], ['imports', i18n('econ.ui.276')]];
-    const opt = (v, cur, label) => `<option value="${esc(v)}" ${String(v) === String(cur ?? '') ? 'selected' : ''}>${esc(label)}</option>`;
+    const opt = (v, cur, label) => HemiGameUI.nodes(
+        ['option', { value: esc(v), ...HemiGameUI.props(String(v) === String(cur ?? '') ? 'selected' : '') }],
+        esc(label),
+        ['/option']
+    );
     function defEditForm(kind, d, assets, targets) {
-        const f = (k, label, v, extra = '') => `<label>${label} <input ${extra} data-e="${k}" value="${esc(v ?? '')}"></label>`;
+        const f = (k, label, v, extra = '') => HemiGameUI.nodes(
+            ['label'],
+            label,
+            ' ',
+            ['input', { ...HemiGameUI.props(extra), 'data-e': k, value: esc(v ?? '') }],
+            ['/label']
+        );
         let body = '';
-        if (kind === 'item') body = `<div class="econ-dgrid">
-            ${f('name', esc(i18n('econ.ui.246')), d.name, 'type="text" maxlength="20"')}${f('group', esc(i18n('econ.ui.277')), d.group, 'type="text" maxlength="12" list="econGroups"')}${f('tags', esc(i18n('econ.ui.278')), (d.tags || []).join(', '), 'type="text"')}
-            ${f('s0', esc(i18n('econ.ui.279')), d.s0, 'type="number" step="0.1" min="0"')}${f('max', esc(i18n('econ.ui.280')), d.max, 'type="number" step="0.5" min="0.1"')}${f('jobs', esc(i18n('econ.ui.281')), d.jobs, 'type="number" step="0.05"')}
-            ${f('mood', esc(i18n('econ.ui.282')), d.mood, 'type="number" step="0.1"')}${f('eff', esc(i18n('econ.ui.283')), d.eff, 'type="number" step="0.05" min="0.2" max="1"')}
-            <label>${esc(i18n('econ.ui.284'))} <select data-e="asset">${opt('', d.asset, esc(i18n('econ.ui.174')))}${assets.map(a => opt(a.id, d.asset, a.name)).join('')}</select></label></div>`;
-        if (kind === 'tax') body = `<div class="econ-dgrid">
-            ${f('name', esc(i18n('econ.ui.246')), d.name, 'type="text" maxlength="20"')}${f('rate0', esc(i18n('econ.ui.285')), d.rate0, 'type="number" step="0.5" min="0"')}${f('base', esc(i18n('econ.ui.286')), d.base, 'type="number" step="0.01" min="0"')}
-            <label>${esc(i18n('econ.ui.287'))} <select data-e="weight">${TAX_WEIGHTS.map(([k, l]) => opt(k, d.weight, l)).join('')}</select></label>
-            ${f('growth', esc(i18n('econ.ui.288')), d.side?.growth ?? 0, 'type="number" step="0.01"')}${f('infl', esc(i18n('econ.ui.289')), d.side?.infl ?? 0, 'type="number" step="0.01"')}</div>`;
+        if (kind === 'item') body = HemiGameUI.nodes(
+            ['div', { class: 'econ-dgrid' }],
+            '\n            ',
+            f('name', esc(i18n('econ.ui.246')), d.name, 'type="text" maxlength="20"'),
+            f('group', esc(i18n('econ.ui.277')), d.group, 'type="text" maxlength="12" list="econGroups"'),
+            f('tags', esc(i18n('econ.ui.278')), (d.tags || []).join(', '), 'type="text"'),
+            '\n            ',
+            f('s0', esc(i18n('econ.ui.279')), d.s0, 'type="number" step="0.1" min="0"'),
+            f('max', esc(i18n('econ.ui.280')), d.max, 'type="number" step="0.5" min="0.1"'),
+            f('jobs', esc(i18n('econ.ui.281')), d.jobs, 'type="number" step="0.05"'),
+            '\n            ',
+            f('mood', esc(i18n('econ.ui.282')), d.mood, 'type="number" step="0.1"'),
+            f('eff', esc(i18n('econ.ui.283')), d.eff, 'type="number" step="0.05" min="0.2" max="1"'),
+            '\n            ',
+            ['label'],
+            esc(i18n('econ.ui.284')),
+            ' ',
+            ['select', { 'data-e': 'asset' }],
+            opt('', d.asset, esc(i18n('econ.ui.174'))),
+            assets.map((a) => opt(a.id, d.asset, a.name)).join(''),
+            ['/select'],
+            ['/label'],
+            ['/div']
+        );
+        if (kind === 'tax') body = HemiGameUI.nodes(
+            ['div', { class: 'econ-dgrid' }],
+            '\n            ',
+            f('name', esc(i18n('econ.ui.246')), d.name, 'type="text" maxlength="20"'),
+            f('rate0', esc(i18n('econ.ui.285')), d.rate0, 'type="number" step="0.5" min="0"'),
+            f('base', esc(i18n('econ.ui.286')), d.base, 'type="number" step="0.01" min="0"'),
+            '\n            ',
+            ['label'],
+            esc(i18n('econ.ui.287')),
+            ' ',
+            ['select', { 'data-e': 'weight' }],
+            TAX_WEIGHTS.map(([k, l]) => opt(k, d.weight, l)).join(''),
+            ['/select'],
+            ['/label'],
+            '\n            ',
+            f('growth', esc(i18n('econ.ui.288')), d.side?.growth ?? 0, 'type="number" step="0.01"'),
+            f('infl', esc(i18n('econ.ui.289')), d.side?.infl ?? 0, 'type="number" step="0.01"'),
+            ['/div']
+        );
         if (kind === 'asset') {
             const eff = Object.entries(d.effects || {});
-            const row = ([k, v]) => `<div class="econ-effrow"><select data-eff="k">${targets.filter(([tk]) => tk !== d.id).map(([tk, tl]) => opt(tk, k, tl)).join('')}</select><input type="number" data-eff="v" value="${esc(v)}" step="0.01" min="-1" max="1"><button data-ic type="button" class="econ-x" data-eff-del title="${esc(i18n('econ.ui.290'))}">✕</button></div>`;
-            body = `<div class="econ-dgrid">${f('name', esc(i18n('econ.ui.246')), d.name, 'type="text" maxlength="16"')}${f('decay', esc(i18n('econ.ui.291')), d.decay, 'type="number" step="0.01" min="0" max="0.5"')}</div>
-                <div class="econ-effs"><div class="econ-dim">${esc(i18n('econ.ui.292'))}</div>${eff.map(row).join('')}<template>${row([targets[0] ? targets[0][0] : '', 0.02])}</template>
-                <button type="button" class="econ-btn" data-eff-add>${esc(i18n('econ.ui.293'))}</button></div>`;
+            const row = ([k, v]) => HemiGameUI.nodes(
+                ['div', { class: 'econ-effrow' }],
+                ['select', { 'data-eff': 'k' }],
+                targets
+                    .filter(([tk]) => tk !== d.id)
+                    .map(([tk, tl]) => opt(tk, k, tl))
+                    .join(''),
+                ['/select'],
+                ['input', { type: 'number', 'data-eff': 'v', value: esc(v), step: '0.01', min: '-1', max: '1' }],
+                [
+                    'button',
+                    { 'data-ic': '', type: 'button', class: 'econ-x', 'data-eff-del': '', title: esc(i18n('econ.ui.290')) },
+                ],
+                '✕',
+                ['/button'],
+                ['/div']
+            );
+            body = HemiGameUI.nodes(
+                ['div', { class: 'econ-dgrid' }],
+                f('name', esc(i18n('econ.ui.246')), d.name, 'type="text" maxlength="16"'),
+                f('decay', esc(i18n('econ.ui.291')), d.decay, 'type="number" step="0.01" min="0" max="0.5"'),
+                ['/div'],
+                '\n                ',
+                ['div', { class: 'econ-effs' }],
+                ['div', { class: 'econ-dim' }],
+                esc(i18n('econ.ui.292')),
+                ['/div'],
+                eff.map(row).join(''),
+                ['template'],
+                row([targets[0] ? targets[0][0] : '', 0.02]),
+                ['/template'],
+                '\n                ',
+                ['button', { type: 'button', class: 'econ-btn', 'data-eff-add': '' }],
+                esc(i18n('econ.ui.293')),
+                ['/button'],
+                ['/div']
+            );
         }
-        const reset = isBuiltinDef(kind, d.id) && overrideOf(kind, d.id) ? `<button type="button" class="econ-btn" data-def-reset>${esc(i18n('econ.ui.294'))}</button>` : '';
-        return `<div class="econ-defedit">${body}<div class="econ-row econ-defedit-btns"><button type="button" class="econ-btn econ-primary" data-def-save>${esc(i18n('econ.ui.295'))}</button><button type="button" class="econ-btn" data-def-cancel>${esc(i18n('econ.ui.296'))}</button>${reset}</div></div>`;
+        const reset = isBuiltinDef(kind, d.id) && overrideOf(kind, d.id) ? HemiGameUI.nodes(
+            ['button', { type: 'button', class: 'econ-btn', 'data-def-reset': '' }],
+            esc(i18n('econ.ui.294')),
+            ['/button']
+        ) : '';
+        return HemiGameUI.nodes(
+            ['div', { class: 'econ-defedit' }],
+            body,
+            ['div', { class: 'econ-row econ-defedit-btns' }],
+            ['button', { type: 'button', class: 'econ-btn econ-primary', 'data-def-save': '' }],
+            esc(i18n('econ.ui.295')),
+            ['/button'],
+            ['button', { type: 'button', class: 'econ-btn', 'data-def-cancel': '' }],
+            esc(i18n('econ.ui.296')),
+            ['/button'],
+            reset,
+            ['/div'],
+            ['/div']
+        );
     }
     function readDefEdit(kind, form) {
         const g = k => form.querySelector(`[data-e="${k}"]`)?.value ?? '';
@@ -1611,16 +3718,81 @@
     }
     function defRowHtml(kind, d, desc, assets, targets) {
         const editing = editingDef && editingDef.kind === kind && editingDef.id === d.id;
-        const edited = isBuiltinDef(kind, d.id) && overrideOf(kind, d.id) ? `<span class="econ-dim econ-edited">${esc(i18n('econ.ui.297'))}</span>` : '';
-        return `<div class="econ-def ${d.builtin ? 'builtin' : ''}" data-def-kind="${kind}" data-def-id="${esc(d.id)}" data-def-name="${esc(d.name)}">
-            <div class="econ-def-h"><b>${esc(d.name)}</b>${edited}<span class="econ-dim">${desc}</span>
-                <span class="econ-def-acts"><button data-ic type="button" class="econ-x" data-def-edit title="${esc(i18n('econ.ui.298'))}">✎</button><button data-ic type="button" class="econ-x" data-def-del title="${esc(i18n('econ.ui.263'))}">✕</button></span></div>
-            ${editing ? defEditForm(kind, d, assets, targets) : ''}</div>`;
+        const edited = isBuiltinDef(kind, d.id) && overrideOf(kind, d.id) ? HemiGameUI.nodes(['span', { class: 'econ-dim econ-edited' }], esc(i18n('econ.ui.297')), ['/span']) : '';
+        return HemiGameUI.nodes(
+            [
+                'div',
+                {
+                    class: 'econ-def ' + (d.builtin ? 'builtin' : ''),
+                    'data-def-kind': kind,
+                    'data-def-id': esc(d.id),
+                    'data-def-name': esc(d.name),
+                },
+            ],
+            '\n            ',
+            ['div', { class: 'econ-def-h' }],
+            ['b'],
+            esc(d.name),
+            ['/b'],
+            edited,
+            ['span', { class: 'econ-dim' }],
+            desc,
+            ['/span'],
+            '\n                ',
+            ['span', { class: 'econ-def-acts' }],
+            [
+                'button',
+                {
+                    'data-ic': '',
+                    type: 'button',
+                    class: 'econ-x',
+                    'data-def-edit': '',
+                    title: esc(i18n('econ.ui.298')),
+                },
+            ],
+            '✎',
+            ['/button'],
+            [
+                'button',
+                { 'data-ic': '', type: 'button', class: 'econ-x', 'data-def-del': '', title: esc(i18n('econ.ui.263')) },
+            ],
+            '✕',
+            ['/button'],
+            ['/span'],
+            ['/div'],
+            '\n            ',
+            editing ? defEditForm(kind, d, assets, targets) : '',
+            ['/div']
+        );
     }
     function hiddenDefsHtml(kind) {
         const hidden = DEF_BUILTIN[kind].filter(b => overrideOf(kind, b.id)?.disabled);
         if (!hidden.length) return '';
-        return `<div class="econ-hidden-defs"><span class="econ-dim">${esc(i18n('econ.ui.299'))}</span>${hidden.map(b => `<button type="button" class="econ-btn" data-def-restore="${kind}:${esc(b.id)}" title="${esc(i18n('econ.ui.300'))}">${esc(overrideOf(kind, b.id)?.name || b.name)} ↺</button>`).join('')}</div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'econ-hidden-defs' }],
+            ['span', { class: 'econ-dim' }],
+            esc(i18n('econ.ui.299')),
+            ['/span'],
+            hidden
+                .map((b) =>
+                    HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                class: 'econ-btn',
+                                'data-def-restore': kind + ':' + esc(b.id),
+                                title: esc(i18n('econ.ui.300')),
+                            },
+                        ],
+                        esc(overrideOf(kind, b.id)?.name || b.name),
+                        ' ↺',
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div']
+        );
     }
 
     function renderItems() {
@@ -1629,60 +3801,7 @@
         const assets = assetDefs();
         const targets = Object.entries(EFFECT_TARGETS).concat(assets.map(a => [a.id, a.name]));
         const plist = (simState.parties || []).filter(p => p.status !== 'banned');
-        HemiGameUI.surface(box, `
-            <div class="econ-intro">${esc(i18n('econ.ui.301'))} <b>${esc(i18n('econ.ui.278'))}</b>${esc(i18n('econ.ui.302'))}</div>
-            ${warnings.length ? `<div class="econ-alert">${warnings.map(w => `<div>⚠ ${esc(w)}</div>`).join('')}</div>` : ''}
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.267'))}</div>
-                ${itemDefs().map(d => defRowHtml('item', d, i18n('econ.ui.304', { group: esc(groupLabel(d.group || '')), tags: (d.tags || []).map(t => esc(tagLabel(t))).join(' · ') || esc(i18n('econ.ui.303')), s0: d.s0, asset: d.asset ? ` → ${esc(assets.find(a => a.id === d.asset)?.name || d.asset)}` : '' }), assets, targets)).join('')}
-                ${hiddenDefsHtml('item')}
-                <details class="econ-newdef"><summary>${esc(i18n('econ.ui.308'))}</summary>
-                    <div class="econ-dgrid">
-                        <label>${esc(i18n('econ.ui.246'))} <input type="text" data-n="name" maxlength="20" placeholder="${esc(i18n('econ.ui.305'))}"></label>
-                        <label>${esc(i18n('econ.ui.277'))} <input type="text" data-n="group" maxlength="12" placeholder="${esc(i18n('econ.ui.306'))}" list="econGroups"></label>
-                        <label>${esc(i18n('econ.ui.278'))} <input type="text" data-n="tags" placeholder="${esc(i18n('econ.ui.307'))}" title="${esc(i18n('econ.ui.tagsTip', { tags: TAGS.map(tagLabel).join(', ') }))}"></label>
-                        <label>${esc(i18n('econ.ui.279'))} <input type="number" data-n="s0" value="0.5" step="0.1" min="0"></label>
-                        <label>${esc(i18n('econ.ui.280'))} <input type="number" data-n="max" value="5" step="0.5" min="0.1"></label>
-                        <label>${esc(i18n('econ.ui.281'))} <input type="number" data-n="jobs" value="-0.1" step="0.05" title="${esc(i18n('econ.ui.309'))}"></label>
-                        <label>${esc(i18n('econ.ui.282'))} <input type="number" data-n="mood" value="0.1" step="0.1"></label>
-                        <label>${esc(i18n('econ.ui.283'))} <input type="number" data-n="eff" value="0.6" step="0.05" min="0.2" max="1"></label>
-                        <label>${esc(i18n('econ.ui.284'))} <select data-n="asset"><option value="">${esc(i18n('econ.ui.174'))}</option>${assets.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}<option value="__new">${esc(i18n('econ.ui.311'))}</option></select></label>
-                    </div>
-                    <div class="econ-dgrid econ-newasset" hidden>
-                        <label>${esc(i18n('econ.ui.312'))} <input type="text" data-n="aname" maxlength="16" placeholder="${esc(i18n('econ.ui.310'))}"></label>
-                        <label>${esc(i18n('econ.ui.291'))} <input type="number" data-n="adecay" value="0.03" step="0.01" min="0" max="0.5"></label>
-                        <label>${esc(i18n('econ.ui.313'))} <select data-n="atarget">${targets.map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join('')}</select></label>
-                        <label>${esc(i18n('econ.ui.315'))} <input type="number" data-n="acoef" value="0.02" step="0.01" min="-1" max="1" title="${esc(i18n('econ.ui.314'))}"></label>
-                    </div>
-                    <datalist id="econGroups">${[...new Set(itemDefs().map(d => d.group))].map(g => `<option value="${esc(g)}">`).join('')}</datalist>
-                    <button type="button" class="econ-btn econ-primary" data-act="add-item">${esc(i18n('econ.ui.316'))}</button></details></div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.268'))}</div>
-                ${taxDefs().map(t => defRowHtml('tax', t, i18n('econ.ui.317', { rate0: t.rate0, base: Math.round(t.base * 100), weight: { income: esc(i18n('econ.ui.273')), industry: esc(i18n('econ.ui.272')), flat: esc(i18n('econ.ui.275')), wealth: esc(i18n('econ.ui.274')), imports: esc(i18n('econ.ui.276')), manufacturing: esc(i18n('econ.ui.190')) }[t.weight] || '' }), assets, targets)).join('')}
-                ${hiddenDefsHtml('tax')}
-                <details class="econ-newdef"><summary>${esc(i18n('econ.ui.319'))}</summary><div class="econ-dgrid">
-                    <label>${esc(i18n('econ.ui.246'))} <input type="text" data-t="name" maxlength="20" placeholder="${esc(i18n('econ.ui.318'))}"></label>
-                    <label>${esc(i18n('econ.ui.285'))} <input type="number" data-t="rate0" value="5" step="0.5" min="0"></label>
-                    <label>${esc(i18n('econ.ui.286'))} <input type="number" data-t="base" value="0.1" step="0.01" min="0"></label>
-                    <label>${esc(i18n('econ.ui.287'))} <select data-t="weight"><option value="manufacturing">${esc(i18n('econ.ui.271'))}</option><option value="industry">${esc(i18n('econ.ui.272'))}</option><option value="income">${esc(i18n('econ.ui.273'))}</option><option value="wealth">${esc(i18n('econ.ui.274'))}</option><option value="flat">${esc(i18n('econ.ui.275'))}</option><option value="imports">${esc(i18n('econ.ui.276'))}</option></select></label>
-                    <label>${esc(i18n('econ.ui.288'))} <input type="number" data-t="growth" value="-0.02" step="0.01"></label>
-                    <label>${esc(i18n('econ.ui.289'))} <input type="number" data-t="infl" value="0.01" step="0.01"></label>
-                </div><button type="button" class="econ-btn econ-primary" data-act="add-tax">${esc(i18n('econ.ui.320'))}</button></details></div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.87'))}</div>
-                ${assets.map(a => defRowHtml('asset', a, i18n('econ.ui.321', { assets: (E.assets[a.id] ?? 50).toFixed(0), decay: Math.round(a.decay * 100), name: Object.entries(a.effects || {}).map(([k, v]) => `${esc(EFFECT_TARGETS[k] || assets.find(x => x.id === k)?.name || k)} ${sgn(v, 2)}`).join(' · ') || esc(i18n('econ.event.21')) }), assets, targets)).join('')}
-                ${hiddenDefsHtml('asset')}
-                <details class="econ-newdef econ-newasset-def"><summary>${esc(i18n('econ.ui.311'))}</summary>
-                    <div class="econ-dgrid">
-                        <label>${esc(i18n('econ.ui.246'))} <input type="text" data-a="name" maxlength="16" placeholder="${esc(i18n('econ.ui.310'))}"></label>
-                        <label>${esc(i18n('econ.ui.291'))} <input type="number" data-a="decay" value="0.03" step="0.01" min="0" max="0.5"></label>
-                        <label>${esc(i18n('econ.ui.323'))} <input type="number" data-a="start" value="50" step="1" min="0" max="100" title="${esc(i18n('econ.ui.322'))}"></label>
-                        <label>${esc(i18n('econ.ui.324'))} <select data-a="item"><option value="">${esc(i18n('econ.ui.174'))}</option>${itemDefs().map(d => `<option value="${esc(d.id)}">${esc(d.name)}${d.asset ? esc((" " + i18n('econ.ui.325', { asset: (assets.find(a => a.id === d.asset)?.name || d.asset) }))) : ''}</option>`).join('')}</select></label>
-                    </div>
-                    <div class="econ-effs"><div class="econ-dim">${esc(i18n('econ.ui.292'))}</div>
-                        <template><div class="econ-effrow"><select data-eff="k">${targets.map(([tk, tl]) => `<option value="${esc(tk)}">${esc(tl)}</option>`).join('')}</select><input type="number" data-eff="v" value="0.02" step="0.01" min="-1" max="1"><button data-ic type="button" class="econ-x" data-eff-del title="${esc(i18n('econ.ui.290'))}">✕</button></div></template>
-                        <button type="button" class="econ-btn" data-eff-add>${esc(i18n('econ.ui.293'))}</button></div>
-                    <button type="button" class="econ-btn econ-primary" data-act="add-asset">${esc(i18n('econ.ui.326'))}</button></details></div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.327'))}</div>
-                <div class="econ-dim">${esc(i18n('econ.ui.328'))}${TAGS.map(t => esc(tagLabel(t))).join(' · ')}${esc(i18n('econ.ui.329'))}</div>
-                <button type="button" class="econ-btn econ-primary" data-act="open-tagprefs" style="margin-top:6px;">${esc(i18n('econ.ui.330'))}</button></div>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes("\n            ", ["div", {"class":"econ-intro"}], (esc(i18n('econ.ui.301'))), " ", ["b"], (esc(i18n('econ.ui.278'))), ["/b"], (esc(i18n('econ.ui.302'))), ["/div"], "\n            ", (warnings.length ? HemiGameUI.nodes(["div", {"class":"econ-alert"}], (warnings.map(w => HemiGameUI.nodes(["div"], "⚠ ", (esc(w)), ["/div"])).join('')), ["/div"]) : ''), "\n            ", ["div", {"class":"econ-card"}], ["div", {"class":"econ-card-h"}], (esc(i18n('econ.ui.267'))), ["/div"], "\n                ", (itemDefs().map(d => defRowHtml('item', d, i18n('econ.ui.304', { group: esc(groupLabel(d.group || '')), tags: (d.tags || []).map(t => esc(tagLabel(t))).join(' · ') || esc(i18n('econ.ui.303')), s0: d.s0, asset: d.asset ? ` → ${esc(assets.find(a => a.id === d.asset)?.name || d.asset)}` : '' }), assets, targets)).join('')), "\n                ", (hiddenDefsHtml('item')), "\n                ", ["details", {"class":"econ-newdef"}], ["summary"], (esc(i18n('econ.ui.308'))), ["/summary"], "\n                    ", ["div", {"class":"econ-dgrid"}], "\n                        ", ["label"], (esc(i18n('econ.ui.246'))), " ", ["input", {"type":"text", "data-n":"name", "maxlength":"20", "placeholder":(esc(i18n('econ.ui.305')))}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.277'))), " ", ["input", {"type":"text", "data-n":"group", "maxlength":"12", "placeholder":(esc(i18n('econ.ui.306'))), "list":"econGroups"}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.278'))), " ", ["input", {"type":"text", "data-n":"tags", "placeholder":(esc(i18n('econ.ui.307'))), "title":(esc(i18n('econ.ui.tagsTip', { tags: TAGS.map(tagLabel).join(', ') })))}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.279'))), " ", ["input", {"type":"number", "data-n":"s0", "value":"0.5", "step":"0.1", "min":"0"}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.280'))), " ", ["input", {"type":"number", "data-n":"max", "value":"5", "step":"0.5", "min":"0.1"}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.281'))), " ", ["input", {"type":"number", "data-n":"jobs", "value":"-0.1", "step":"0.05", "title":(esc(i18n('econ.ui.309')))}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.282'))), " ", ["input", {"type":"number", "data-n":"mood", "value":"0.1", "step":"0.1"}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.283'))), " ", ["input", {"type":"number", "data-n":"eff", "value":"0.6", "step":"0.05", "min":"0.2", "max":"1"}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.284'))), " ", ["select", {"data-n":"asset"}], ["option", {"value":""}], (esc(i18n('econ.ui.174'))), ["/option"], (assets.map(a => HemiGameUI.nodes(["option", {"value":(esc(a.id))}], (esc(a.name)), ["/option"])).join('')), ["option", {"value":"__new"}], (esc(i18n('econ.ui.311'))), ["/option"], ["/select"], ["/label"], "\n                    ", ["/div"], "\n                    ", ["div", {"class":"econ-dgrid econ-newasset", "hidden":""}], "\n                        ", ["label"], (esc(i18n('econ.ui.312'))), " ", ["input", {"type":"text", "data-n":"aname", "maxlength":"16", "placeholder":(esc(i18n('econ.ui.310')))}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.291'))), " ", ["input", {"type":"number", "data-n":"adecay", "value":"0.03", "step":"0.01", "min":"0", "max":"0.5"}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.313'))), " ", ["select", {"data-n":"atarget"}], (targets.map(([k, l]) => HemiGameUI.nodes(["option", {"value":(esc(k))}], (esc(l)), ["/option"])).join('')), ["/select"], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.315'))), " ", ["input", {"type":"number", "data-n":"acoef", "value":"0.02", "step":"0.01", "min":"-1", "max":"1", "title":(esc(i18n('econ.ui.314')))}], ["/label"], "\n                    ", ["/div"], "\n                    ", ["datalist", {"id":"econGroups"}], ([...new Set(itemDefs().map(d => d.group))].map(g => HemiGameUI.nodes(["option", {"value":(esc(g))}])).join('')), ["/datalist"], "\n                    ", ["button", {"type":"button", "class":"econ-btn econ-primary", "data-act":"add-item"}], (esc(i18n('econ.ui.316'))), ["/button"], ["/details"], ["/div"], "\n            ", ["div", {"class":"econ-card"}], ["div", {"class":"econ-card-h"}], (esc(i18n('econ.ui.268'))), ["/div"], "\n                ", (taxDefs().map(t => defRowHtml('tax', t, i18n('econ.ui.317', { rate0: t.rate0, base: Math.round(t.base * 100), weight: { income: esc(i18n('econ.ui.273')), industry: esc(i18n('econ.ui.272')), flat: esc(i18n('econ.ui.275')), wealth: esc(i18n('econ.ui.274')), imports: esc(i18n('econ.ui.276')), manufacturing: esc(i18n('econ.ui.190')) }[t.weight] || '' }), assets, targets)).join('')), "\n                ", (hiddenDefsHtml('tax')), "\n                ", ["details", {"class":"econ-newdef"}], ["summary"], (esc(i18n('econ.ui.319'))), ["/summary"], ["div", {"class":"econ-dgrid"}], "\n                    ", ["label"], (esc(i18n('econ.ui.246'))), " ", ["input", {"type":"text", "data-t":"name", "maxlength":"20", "placeholder":(esc(i18n('econ.ui.318')))}], ["/label"], "\n                    ", ["label"], (esc(i18n('econ.ui.285'))), " ", ["input", {"type":"number", "data-t":"rate0", "value":"5", "step":"0.5", "min":"0"}], ["/label"], "\n                    ", ["label"], (esc(i18n('econ.ui.286'))), " ", ["input", {"type":"number", "data-t":"base", "value":"0.1", "step":"0.01", "min":"0"}], ["/label"], "\n                    ", ["label"], (esc(i18n('econ.ui.287'))), " ", ["select", {"data-t":"weight"}], ["option", {"value":"manufacturing"}], (esc(i18n('econ.ui.271'))), ["/option"], ["option", {"value":"industry"}], (esc(i18n('econ.ui.272'))), ["/option"], ["option", {"value":"income"}], (esc(i18n('econ.ui.273'))), ["/option"], ["option", {"value":"wealth"}], (esc(i18n('econ.ui.274'))), ["/option"], ["option", {"value":"flat"}], (esc(i18n('econ.ui.275'))), ["/option"], ["option", {"value":"imports"}], (esc(i18n('econ.ui.276'))), ["/option"], ["/select"], ["/label"], "\n                    ", ["label"], (esc(i18n('econ.ui.288'))), " ", ["input", {"type":"number", "data-t":"growth", "value":"-0.02", "step":"0.01"}], ["/label"], "\n                    ", ["label"], (esc(i18n('econ.ui.289'))), " ", ["input", {"type":"number", "data-t":"infl", "value":"0.01", "step":"0.01"}], ["/label"], "\n                ", ["/div"], ["button", {"type":"button", "class":"econ-btn econ-primary", "data-act":"add-tax"}], (esc(i18n('econ.ui.320'))), ["/button"], ["/details"], ["/div"], "\n            ", ["div", {"class":"econ-card"}], ["div", {"class":"econ-card-h"}], (esc(i18n('econ.ui.87'))), ["/div"], "\n                ", (assets.map(a => defRowHtml('asset', a, i18n('econ.ui.321', { assets: (E.assets[a.id] ?? 50).toFixed(0), decay: Math.round(a.decay * 100), name: Object.entries(a.effects || {}).map(([k, v]) => `${esc(EFFECT_TARGETS[k] || assets.find(x => x.id === k)?.name || k)} ${sgn(v, 2)}`).join(' · ') || esc(i18n('econ.event.21')) }), assets, targets)).join('')), "\n                ", (hiddenDefsHtml('asset')), "\n                ", ["details", {"class":"econ-newdef econ-newasset-def"}], ["summary"], (esc(i18n('econ.ui.311'))), ["/summary"], "\n                    ", ["div", {"class":"econ-dgrid"}], "\n                        ", ["label"], (esc(i18n('econ.ui.246'))), " ", ["input", {"type":"text", "data-a":"name", "maxlength":"16", "placeholder":(esc(i18n('econ.ui.310')))}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.291'))), " ", ["input", {"type":"number", "data-a":"decay", "value":"0.03", "step":"0.01", "min":"0", "max":"0.5"}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.323'))), " ", ["input", {"type":"number", "data-a":"start", "value":"50", "step":"1", "min":"0", "max":"100", "title":(esc(i18n('econ.ui.322')))}], ["/label"], "\n                        ", ["label"], (esc(i18n('econ.ui.324'))), " ", ["select", {"data-a":"item"}], ["option", {"value":""}], (esc(i18n('econ.ui.174'))), ["/option"], (itemDefs().map(d => HemiGameUI.nodes(["option", {"value":(esc(d.id))}], (esc(d.name)), (d.asset ? esc((" " + i18n('econ.ui.325', { asset: (assets.find(a => a.id === d.asset)?.name || d.asset) }))) : ''), ["/option"])).join('')), ["/select"], ["/label"], "\n                    ", ["/div"], "\n                    ", ["div", {"class":"econ-effs"}], ["div", {"class":"econ-dim"}], (esc(i18n('econ.ui.292'))), ["/div"], "\n                        ", ["template"], ["div", {"class":"econ-effrow"}], ["select", {"data-eff":"k"}], (targets.map(([tk, tl]) => HemiGameUI.nodes(["option", {"value":(esc(tk))}], (esc(tl)), ["/option"])).join('')), ["/select"], ["input", {"type":"number", "data-eff":"v", "value":"0.02", "step":"0.01", "min":"-1", "max":"1"}], ["button", {"data-ic":"", "type":"button", "class":"econ-x", "data-eff-del":"", "title":(esc(i18n('econ.ui.290')))}], "✕", ["/button"], ["/div"], ["/template"], "\n                        ", ["button", {"type":"button", "class":"econ-btn", "data-eff-add":""}], (esc(i18n('econ.ui.293'))), ["/button"], ["/div"], "\n                    ", ["button", {"type":"button", "class":"econ-btn econ-primary", "data-act":"add-asset"}], (esc(i18n('econ.ui.326'))), ["/button"], ["/details"], ["/div"], "\n            ", ["div", {"class":"econ-card"}], ["div", {"class":"econ-card-h"}], (esc(i18n('econ.ui.327'))), ["/div"], "\n                ", ["div", {"class":"econ-dim"}], (esc(i18n('econ.ui.328'))), (TAGS.map(t => esc(tagLabel(t))).join(' · ')), (esc(i18n('econ.ui.329'))), ["/div"], "\n                ", ["button", {"type":"button", "class":"econ-btn econ-primary", "data-act":"open-tagprefs", "style":"margin-top:6px;"}], (esc(i18n('econ.ui.330'))), ["/button"], ["/div"]));
         const nd = box.querySelector('.econ-newdef');
         nd.querySelector('[data-n="asset"]').onchange = e => { box.querySelector('.econ-newasset').hidden = e.target.value !== '__new'; };
         box.querySelector('[data-act="add-item"]').onclick = () => {
@@ -1765,19 +3884,77 @@
     (function addDisp() {
         const after = document.getElementById('dispTabRanking') || document.getElementById('dispTabTimeline') || document.getElementById('dispTabCabinet');
         if (!after) return;
-        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabEconomy" data-tab="economy" onclick="switchDispTab('economy')" style="display:none;"><span class="disp-tab-label">${esc(i18n('econ.disp.1'))}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('economy')">✕</span></button>`), after.nextSibling);
+        after.parentElement.insertBefore(el(HemiGameUI.nodes(
+            [
+                'button',
+                {
+                    class: 'disp-tab-btn',
+                    id: 'dispTabEconomy',
+                    'data-tab': 'economy',
+                    onclick: "switchDispTab('economy')",
+                    style: 'display:none;',
+                },
+            ],
+            ['span', { class: 'disp-tab-label' }],
+            esc(i18n('econ.disp.1')),
+            ['/span'],
+            [
+                'span',
+                { 'data-ic': '', class: 'disp-tab-close', onclick: "event.stopPropagation();closeDispTab('economy')" },
+            ],
+            '✕',
+            ['/span'],
+            ['/button']
+        )), after.nextSibling);
         const ref = document.getElementById('dispPanelRanking') || document.getElementById('dispPanelTimeline') || document.getElementById('dispPanelCabinet');
         if (!ref) return;
-        ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanelEconomy"><div class="chamber-box econ-dispbox econ-viz">
-            <div class="econ-toolbar" id="econToolbar"></div><div id="econDisp"></div></div></div>`), ref.nextSibling);
+        ref.parentElement.insertBefore(el(HemiGameUI.nodes(
+            ['div', { class: 'disp-panel', id: 'dispPanelEconomy' }],
+            ['div', { class: 'chamber-box econ-dispbox econ-viz' }],
+            '\n            ',
+            ['div', { class: 'econ-toolbar', id: 'econToolbar' }],
+            ['/div'],
+            ['div', { id: 'econDisp' }],
+            ['/div'],
+            ['/div'],
+            ['/div']
+        )), ref.nextSibling);
     })();
     // ---- 오른쪽 시각 화면 "태그 선호" — 정당 × 태그 표 (가로로 넓어서 왼쪽 항목 탭 대신 여기서 고친다) ----
     (function addTagPrefsDisp() {
         const after = document.getElementById('dispTabEconomy');
         const ref = document.getElementById('dispPanelEconomy');
         if (!after || !ref) return;
-        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabTagprefs" data-tab="tagprefs" onclick="switchDispTab('tagprefs')" style="display:none;"><span class="disp-tab-label">${esc(i18n('econ.disp.2'))}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('tagprefs')">✕</span></button>`), after.nextSibling);
-        ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanelTagprefs"><div class="chamber-box econ-dispbox econ-viz"><div id="econTagPrefs"></div></div></div>`), ref.nextSibling);
+        after.parentElement.insertBefore(el(HemiGameUI.nodes(
+            [
+                'button',
+                {
+                    class: 'disp-tab-btn',
+                    id: 'dispTabTagprefs',
+                    'data-tab': 'tagprefs',
+                    onclick: "switchDispTab('tagprefs')",
+                    style: 'display:none;',
+                },
+            ],
+            ['span', { class: 'disp-tab-label' }],
+            esc(i18n('econ.disp.2')),
+            ['/span'],
+            [
+                'span',
+                { 'data-ic': '', class: 'disp-tab-close', onclick: "event.stopPropagation();closeDispTab('tagprefs')" },
+            ],
+            '✕',
+            ['/span'],
+            ['/button']
+        )), after.nextSibling);
+        ref.parentElement.insertBefore(el(HemiGameUI.nodes(
+            ['div', { class: 'disp-panel', id: 'dispPanelTagprefs' }],
+            ['div', { class: 'chamber-box econ-dispbox econ-viz' }],
+            ['div', { id: 'econTagPrefs' }],
+            ['/div'],
+            ['/div'],
+            ['/div']
+        )), ref.nextSibling);
     })();
     function showTagPrefs() {
         const btn = document.getElementById('dispTabTagprefs');
@@ -1790,14 +3967,90 @@
         const box = document.getElementById('econTagPrefs');
         if (!box) return;
         const plist = (simState.parties || []).filter(p => p.status !== 'banned' && p.ideologyId !== 9999);
-        HemiGameUI.surface(box, `
-            <div class="econ-tp-head"><b>${esc(i18n('econ.ui.327'))}</b><span class="econ-dim">${esc(i18n('econ.disp.3'))}</span></div>
-            <div class="econ-tp-wrap"><table class="econ-tp"><thead><tr><th>${esc(i18n('econ.ui.138'))}</th>${TAGS.map(t => `<th>${esc(tagLabel(t))}</th>`).join('')}<th></th></tr></thead><tbody>
-            ${plist.map(p => { const pr = partyPrefs(p), own = E.tagPrefs[p.id] || {}; return `<tr data-pid="${esc(p.id)}"><td class="econ-tp-name"><i class="econ-pdot" style="background:${esc(p.color)}"></i>${esc(p.name)}</td>${TAGS.map(t => {
-                const v = pr[t], set = own[t] != null;
-                return `<td style="background:${prefColor(v)}"><input type="number" step="0.1" min="-2" max="2" data-tag="${esc(t)}" value="${set ? own[t] : ''}" placeholder="${v.toFixed(1)}" class="econ-tagin${set ? ' set' : ''}"></td>`;
-            }).join('')}<td>${Object.keys(own).length ? `<button data-ic type="button" class="econ-x" data-tp-reset title="${esc(i18n('econ.disp.4'))}">↺</button>` : ''}</td></tr>`; }).join('')}
-            </tbody></table></div>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'econ-tp-head' }],
+            ['b'],
+            esc(i18n('econ.ui.327')),
+            ['/b'],
+            ['span', { class: 'econ-dim' }],
+            esc(i18n('econ.disp.3')),
+            ['/span'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-tp-wrap' }],
+            ['table', { class: 'econ-tp' }],
+            ['thead'],
+            ['tr'],
+            ['th'],
+            esc(i18n('econ.ui.138')),
+            ['/th'],
+            TAGS.map((t) => HemiGameUI.nodes(['th'], esc(tagLabel(t)), ['/th'])).join(''),
+            ['th'],
+            ['/th'],
+            ['/tr'],
+            ['/thead'],
+            ['tbody'],
+            '\n            ',
+            plist
+                .map((p) => {
+                    const pr = partyPrefs(p),
+                        own = E.tagPrefs[p.id] || {};
+                    return HemiGameUI.nodes(
+                        ['tr', { 'data-pid': esc(p.id) }],
+                        ['td', { class: 'econ-tp-name' }],
+                        ['i', { class: 'econ-pdot', style: 'background:' + esc(p.color) }],
+                        ['/i'],
+                        esc(p.name),
+                        ['/td'],
+                        TAGS.map((t) => {
+                            const v = pr[t],
+                                set = own[t] != null;
+                            return HemiGameUI.nodes(
+                                ['td', { style: 'background:' + prefColor(v) }],
+                                [
+                                    'input',
+                                    {
+                                        type: 'number',
+                                        step: '0.1',
+                                        min: '-2',
+                                        max: '2',
+                                        'data-tag': esc(t),
+                                        value: set ? own[t] : '',
+                                        placeholder: v.toFixed(1),
+                                        class: 'econ-tagin' + (set ? ' set' : ''),
+                                    },
+                                ],
+                                ['/td']
+                            );
+                        }).join(''),
+                        ['td'],
+                        Object.keys(own).length
+                            ? HemiGameUI.nodes(
+                                  [
+                                      'button',
+                                      {
+                                          'data-ic': '',
+                                          type: 'button',
+                                          class: 'econ-x',
+                                          'data-tp-reset': '',
+                                          title: esc(i18n('econ.disp.4')),
+                                      },
+                                  ],
+                                  '↺',
+                                  ['/button']
+                              )
+                            : '',
+                        ['/td'],
+                        ['/tr']
+                    );
+                })
+                .join(''),
+            '\n            ',
+            ['/tbody'],
+            ['/table'],
+            ['/div']
+        ));
         box.querySelectorAll('tr[data-pid] .econ-tagin').forEach(inp => inp.addEventListener('change', () => {
             const pid = inp.closest('tr').dataset.pid, t = inp.dataset.tag, raw = inp.value.trim();
             const key = (simState.parties.find(p => String(p.id) === pid) || {}).id ?? pid;
@@ -1905,7 +4158,9 @@
         const box = document.getElementById('econDisp'); if (!box) return;
         box.textContent = '';
         try { viewed(() => {
-            if (truth) box.appendChild(el(`<div class="econ-dim econ-small econ-reported">${esc(i18n('econ.aide.figures'))}</div>`));
+            if (truth) box.appendChild(el(HemiGameUI.nodes(['div', { class: 'econ-dim econ-small econ-reported' }], esc(i18n('econ.aide.figures')), [
+                '/div',
+            ])));
             if (E.ui.view === 'analysis') renderAnalysisDisp(box);
             else if (E.ui.view === 'region') renderRegionDisp(box);
             else if (E.ui.view === 'metric' && METRICS[E.ui.metric]) renderMetricDisp(box);
@@ -1924,10 +4179,67 @@
         // 첫 줄: 신용등급 + 경제 경고 신호 (켜진 신호는 상태색 · 꺼진 신호는 흐리게) / 둘째 줄: 계기 6개
         const rt = E.rating || ratingOf(E);
         const sigAll = signals(E), lit = sigAll.filter(x => x.on);
-        const top = el(`<div class="econ-toprow">
-            <div class="econ-rating econ-rating-row econ-grade-${rt[0].startsWith('A') ? 'a' : rt[0].startsWith('B') ? 'b' : 'c'}" title="${esc(i18n('econ.ui.28'))}"><b>${rt[0]}</b><div><span>${rt[1]}</span><em>${esc(turnLabel(E, E.turn))} · GDP ${esc(gdpText())}</em></div></div>
-            <div class="econ-warnsigns"><div class="econ-warn-h">${esc(i18n('econ.disp.20'))}</div>${lit.length ? `<div class="econ-warn-list">${lit.map(s => `<span class="econ-warn on econ-warn-${s.status}" title="${STATUS_WORD[s.status]}"><i class="econ-wi econ-st-${s.status}">${C.STATUS[s.status].icon}</i> ${esc(s.label)}</span>`).join('')}</div>` : `<div class="econ-warn-none">${esc(i18n('econ.desk.noWarn', { n: sigAll.length }))}</div>`}</div>
-        </div>`);
+        const top = el(HemiGameUI.nodes(
+            ['div', { class: 'econ-toprow' }],
+            '\n            ',
+            [
+                'div',
+                {
+                    class:
+                        'econ-rating econ-rating-row econ-grade-' +
+                        (rt[0].startsWith('A') ? 'a' : rt[0].startsWith('B') ? 'b' : 'c'),
+                    title: esc(i18n('econ.ui.28')),
+                },
+            ],
+            ['b'],
+            rt[0],
+            ['/b'],
+            ['div'],
+            ['span'],
+            rt[1],
+            ['/span'],
+            ['em'],
+            esc(turnLabel(E, E.turn)),
+            ' · GDP ',
+            esc(gdpText()),
+            ['/em'],
+            ['/div'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'econ-warnsigns' }],
+            ['div', { class: 'econ-warn-h' }],
+            esc(i18n('econ.disp.20')),
+            ['/div'],
+            lit.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'econ-warn-list' }],
+                      lit
+                          .map((s) =>
+                              HemiGameUI.nodes(
+                                  [
+                                      'span',
+                                      { class: 'econ-warn on econ-warn-' + s.status, title: STATUS_WORD[s.status] },
+                                  ],
+                                  ['i', { class: 'econ-wi econ-st-' + s.status }],
+                                  C.STATUS[s.status].icon,
+                                  ['/i'],
+                                  ' ',
+                                  esc(s.label),
+                                  ['/span']
+                              )
+                          )
+                          .join(''),
+                      ['/div']
+                  )
+                : HemiGameUI.nodes(
+                      ['div', { class: 'econ-warn-none' }],
+                      esc(i18n('econ.desk.noWarn', { n: sigAll.length })),
+                      ['/div']
+                  ),
+            ['/div'],
+            '\n        ',
+            ['/div']
+        ));
         box.appendChild(top);
         const gs = document.createElement('div'); gs.className = 'econ-gauges'; box.appendChild(gs);
         [['infl', i18n('econ.def.25'), -5, 60, 'monetary'], ['growth', i18n('econ.forecast.1'), -10, 10, 'fiscal'], ['unemp', i18n('econ.forecast.2'), 0, 40, 'region'], ['debt', i18n('econ.forecast.5'), 0, 250, 'fiscal'], ['mood', i18n('econ.def.26'), 0, 100, 'region'], ['conf', i18n('econ.def.27'), 0, 100, 'monetary']].forEach(([k, l, mn, mx, go]) => {
@@ -1938,10 +4250,39 @@
                 title: i18n('econ.disp.22', { go: ({ monetary: i18n('econ.ui.8'), fiscal: i18n('econ.ui.9'), region: i18n('econ.ui.10') })[go], v: l }),
                 onClick: e => { if (e && e.shiftKey) showMetric(k); else { keepDisp = true; switchSubTab('economy', go); } } });
         });
-        box.appendChild(el(`<div class="econ-dim econ-small">${esc(i18n('econ.disp.23'))} <b>${esc(i18n('econ.disp.24'))}</b>${esc(i18n('econ.disp.25'))}</div>`));
+        box.appendChild(el(HemiGameUI.nodes(
+            ['div', { class: 'econ-dim econ-small' }],
+            esc(i18n('econ.disp.23')),
+            ' ',
+            ['b'],
+            esc(i18n('econ.disp.24')),
+            ['/b'],
+            esc(i18n('econ.disp.25')),
+            ['/div']
+        )));
         // 큰 그래프 — 같은 단위(%)인 지표만 겹쳐 봄 (두 눈금 겹치지 않게)
         const body = section(box, i18n('econ.disp.40'), i18n('econ.disp.41'));
-        const chips = el(`<div class="econ-chips">${CHIP_VARS.map(k => `<button type="button" data-chip="${k}" class="econ-chip ${E.ui.chips.includes(k) ? 'on' : ''}" aria-pressed="${E.ui.chips.includes(k)}"><i style="background:${VAR[k].color}"></i>${VAR[k].label}</button>`).join('')}</div>`);
+        const chips = el(HemiGameUI.nodes(
+            ['div', { class: 'econ-chips' }],
+            CHIP_VARS.map((k) =>
+                HemiGameUI.nodes(
+                    [
+                        'button',
+                        {
+                            type: 'button',
+                            'data-chip': k,
+                            class: 'econ-chip ' + (E.ui.chips.includes(k) ? 'on' : ''),
+                            'aria-pressed': E.ui.chips.includes(k),
+                        },
+                    ],
+                    ['i', { style: 'background:' + VAR[k].color }],
+                    ['/i'],
+                    VAR[k].label,
+                    ['/button']
+                )
+            ).join(''),
+            ['/div']
+        ));
         body.appendChild(chips);
         chips.querySelectorAll('[data-chip]').forEach(b => { b.onclick = () => { const s = new Set(E.ui.chips); if (s.has(b.dataset.chip)) { if (s.size > 1) s.delete(b.dataset.chip); } else s.add(b.dataset.chip); E.ui.chips = CHIP_VARS.filter(k => s.has(k)); renderDisp(); }; });
         const chart = document.createElement('div'); body.appendChild(chart);
@@ -1957,11 +4298,17 @@
         const [i0] = rangeIdx(n);
         C.lines(chart, { x: xs, t: ts, series: ser, unit: '%', height: 260, zero: true, markers: markersOf(H), shade: recessions(H), fan: sel.length ? [fanFor(sel[0], n, h, fc[sel[0]])] : [], range: [i0, xs.length - 1] });
         // 이대로면 다음 칸 — 지금과 다음 칸 예측
-        const pv = el('<div class="econ-preview econ-preview-big econ-card"></div>');
+        const pv = el(HemiGameUI.nodes(['div', { class: 'econ-preview econ-preview-big econ-card' }], ['/div']));
         box.appendChild(pv); renderPreview(pv);
         // 금액 — 비율(GDP 대비)만으로는 실제 규모를 알 수 없으니 화폐 단위로 (세입 · 세출 · 이자는 연간)
         const bq = budgetOf(E, N, distList()), prevN = last ? last.n : null;
-        const chg = (now, before) => (before == null || !Number.isFinite(before) ? '' : `<em class="${now >= before ? 'up' : 'down'}">${now >= before ? '▲' : '▼'} ${Math.round(Math.abs(now - before)).toLocaleString()}</em>`);
+        const chg = (now, before) => (before == null || !Number.isFinite(before) ? '' : HemiGameUI.nodes(
+            ['em', { class: now >= before ? 'up' : 'down' }],
+            now >= before ? '▲' : '▼',
+            ' ',
+            Math.round(Math.abs(now - before)).toLocaleString(),
+            ['/em']
+        ));
         const amt = pctGdp => pctGdp * N.gdp / 100, amtThen = (k) => (prevN && Number.isFinite(prevN[k]) ? prevN[k] * prevN.gdp / 100 : null);
         const fin = [
             ['GDP', gdpText(), i18n('econ.disp.26', { growth: pct(N.growth) }), chg(N.gdp, prevN?.gdp)],
@@ -1972,13 +4319,41 @@
             [N.balance < 0 ? i18n('econ.disp.34') : i18n('econ.disp.35'), money(Math.abs(N.balance)), i18n('econ.disp.36', { balance: pct(Math.abs(N.balance)) }), '', N.balance < -6 ? 'serious' : ''],
             [i18n('econ.disp.37'), money(bq.mand.interest), i18n('econ.disp.38', { yield: pct(N.yield) }), ''],
         ];
-        box.appendChild(el(`<div class="econ-fin" aria-label="${esc(i18n('econ.disp.39'))}">${fin.map(([l, v, sub, d, st]) => `<div class="econ-fin-i ${st ? 'econ-fin-' + st : ''}"><span>${l}</span><b>${esc(v)}</b><small>${esc(sub)} ${d}</small></div>`).join('')}</div>`));
+        box.appendChild(el(HemiGameUI.nodes(
+            ['div', { class: 'econ-fin', 'aria-label': esc(i18n('econ.disp.39')) }],
+            fin
+                .map(([l, v, sub, d, st]) =>
+                    HemiGameUI.nodes(
+                        ['div', { class: 'econ-fin-i ' + (st ? 'econ-fin-' + st : '') }],
+                        ['span'],
+                        l,
+                        ['/span'],
+                        ['b'],
+                        esc(v),
+                        ['/b'],
+                        ['small'],
+                        esc(sub),
+                        ' ',
+                        d,
+                        ['/small'],
+                        ['/div']
+                    )
+                )
+                .join(''),
+            ['/div']
+        )));
         // 예산
         const bb = section(box, i18n('econ.disp.43', { unit: unitText() }), E.settings.budgetView === 'hemi' ? i18n('econ.disp.44') : i18n('econ.disp.45'));
         const sp = budgetPies();
         const opt = { spend: sp.spend, rev: sp.rev, unit: '', center: [`${N.balance < 0 ? i18n('econ.ui.168') : i18n('econ.ui.169')} ${Math.abs(N.balance).toFixed(1)}%`, i18n('econ.disp.46')] };
         if (E.settings.budgetView === 'bars') C.budgetBars(bb, opt); else C.budgetHemi(bb, opt);
-        const sw = el(`<div class="econ-dim econ-small" style="margin-top:4px"><button type="button" class="econ-btn econ-sm" data-act="bview">${E.settings.budgetView === 'bars' ? i18n('econ.disp.47') : i18n('econ.disp.48')}</button></div>`);
+        const sw = el(HemiGameUI.nodes(
+            ['div', { class: 'econ-dim econ-small', style: 'margin-top:4px' }],
+            ['button', { type: 'button', class: 'econ-btn econ-sm', 'data-act': 'bview' }],
+            E.settings.budgetView === 'bars' ? i18n('econ.disp.47') : i18n('econ.disp.48'),
+            ['/button'],
+            ['/div']
+        ));
         bb.appendChild(sw);
         sw.querySelector('button').onclick = () => { E.settings.budgetView = E.settings.budgetView === 'bars' ? 'hemi' : 'bars'; renderDisp(); };
     }
@@ -2014,18 +4389,85 @@
         const arrow = d => (flat(d) ? '→' : d > 0 ? '▲' : '▼');
         const dtxt = d => (flat(d) ? '0.0' : sgn(d));
         // 머리: 지표 바꾸기 · 개요로
-        box.appendChild(el(`<div class="econ-mhead">
-            <button type="button" class="econ-btn econ-sm" data-act="back">${esc(i18n('econ.disp.50'))}</button>
-            <span class="econ-chips">${Object.keys(METRICS).map(m => `<button type="button" class="econ-chip ${m === k ? 'on' : ''}" data-metric="${m}"><i style="background:${VAR[m].color}"></i>${METRICS[m].label}</button>`).join('')}</span>
-        </div>`));
+        box.appendChild(el(HemiGameUI.nodes(
+            ['div', { class: 'econ-mhead' }],
+            '\n            ',
+            ['button', { type: 'button', class: 'econ-btn econ-sm', 'data-act': 'back' }],
+            esc(i18n('econ.disp.50')),
+            ['/button'],
+            '\n            ',
+            ['span', { class: 'econ-chips' }],
+            Object.keys(METRICS)
+                .map((m) =>
+                    HemiGameUI.nodes(
+                        ['button', { type: 'button', class: 'econ-chip ' + (m === k ? 'on' : ''), 'data-metric': m }],
+                        ['i', { style: 'background:' + VAR[m].color }],
+                        ['/i'],
+                        METRICS[m].label,
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/span'],
+            '\n        ',
+            ['/div']
+        )));
         // 지금 · 다음 칸 · 1년 뒤
-        const card = (title, val, sub, s) => `<div class="econ-mcard econ-mcard-${s}"><span>${title}</span><b>${esc(val)}</b><small>${sub}</small><em class="econ-st-${s}">${STATUS_WORD[s]}</em></div>`;
-        box.appendChild(el(`<div class="econ-mcards">
-            ${card(i18n('econ.disp.51', { label: esc(M.label) }), fmt(v), esc(turnLabel(E, E.turn)), st)}
-            ${card(i18n('econ.disp.52', { unit: UNIT_WORD[E.unit] }), fmt(next), i18n('econ.disp.53', { next: arrow(next - v), next2: dtxt(next - v), dunit, nextLo: fmt(nextLo), nextHi: fmt(nextHi) }), stN)}
-            ${yr > 1 ? card(i18n('econ.disp.54', { yr: spanLabel(yr) }), fmt(yv), i18n('econ.disp.58', { yv: arrow(yv - v), yv2: dtxt(yv - v), dunit, yv3: flat(yv - v) ? i18n('econ.disp.55') : yv > v ? i18n('econ.disp.56') : i18n('econ.disp.57') }), stY) : ''}
-        </div>`));
-        if (M.note) box.appendChild(el(`<div class="econ-dim econ-small">${esc(M.note())}</div>`));
+        const card = (title, val, sub, s) => HemiGameUI.nodes(
+            ['div', { class: 'econ-mcard econ-mcard-' + s }],
+            ['span'],
+            title,
+            ['/span'],
+            ['b'],
+            esc(val),
+            ['/b'],
+            ['small'],
+            sub,
+            ['/small'],
+            ['em', { class: 'econ-st-' + s }],
+            STATUS_WORD[s],
+            ['/em'],
+            ['/div']
+        );
+        box.appendChild(el(HemiGameUI.nodes(
+            ['div', { class: 'econ-mcards' }],
+            '\n            ',
+            card(i18n('econ.disp.51', { label: esc(M.label) }), fmt(v), esc(turnLabel(E, E.turn)), st),
+            '\n            ',
+            card(
+                i18n('econ.disp.52', { unit: UNIT_WORD[E.unit] }),
+                fmt(next),
+                i18n('econ.disp.53', {
+                    next: arrow(next - v),
+                    next2: dtxt(next - v),
+                    dunit,
+                    nextLo: fmt(nextLo),
+                    nextHi: fmt(nextHi),
+                }),
+                stN
+            ),
+            '\n            ',
+            yr > 1
+                ? card(
+                      i18n('econ.disp.54', { yr: spanLabel(yr) }),
+                      fmt(yv),
+                      i18n('econ.disp.58', {
+                          yv: arrow(yv - v),
+                          yv2: dtxt(yv - v),
+                          dunit,
+                          yv3: flat(yv - v)
+                              ? i18n('econ.disp.55')
+                              : yv > v
+                                ? i18n('econ.disp.56')
+                                : i18n('econ.disp.57'),
+                      }),
+                      stY
+                  )
+                : '',
+            '\n        ',
+            ['/div']
+        )));
+        if (M.note) box.appendChild(el(HemiGameUI.nodes(['div', { class: 'econ-dim econ-small' }], esc(M.note()), ['/div'])));
         // 추이 + 예측
         const body = section(box, i18n('econ.disp.59', { label: M.label }), i18n('econ.disp.60'));
         const chart = document.createElement('div'); body.appendChild(chart);
@@ -2040,24 +4482,96 @@
         // 관련 경고 신호
         const sig = signals(E).filter(s => M.signals.includes(s.id));
         const sb = section(box, i18n('econ.disp.61', { label: M.label }));
-        sb.appendChild(el(sig.length ? `<div class="econ-warn-list">${sig.map(s => `<span class="econ-warn ${s.on ? 'on econ-warn-' + s.status : ''}" title="${esc(s.on ? STATUS_WORD[s.status] : i18n('econ.disp.21'))}">${s.on ? `<i class="econ-wi econ-st-${s.status}">${C.STATUS[s.status].icon}</i>` : '○'} ${esc(s.label)}</span>`).join('')}</div>`
-            : `<div class="econ-dim econ-small">${esc(i18n('econ.disp.62'))}</div>`));
+        sb.appendChild(el(sig.length ? HemiGameUI.nodes(
+            ['div', { class: 'econ-warn-list' }],
+            sig
+                .map((s) =>
+                    HemiGameUI.nodes(
+                        [
+                            'span',
+                            {
+                                class: 'econ-warn ' + (s.on ? 'on econ-warn-' + s.status : ''),
+                                title: esc(s.on ? STATUS_WORD[s.status] : i18n('econ.disp.21')),
+                            },
+                        ],
+                        s.on
+                            ? HemiGameUI.nodes(
+                                  ['i', { class: 'econ-wi econ-st-' + s.status }],
+                                  C.STATUS[s.status].icon,
+                                  ['/i']
+                              )
+                            : '○',
+                        ' ',
+                        esc(s.label),
+                        ['/span']
+                    )
+                )
+                .join(''),
+            ['/div']
+        )
+            : HemiGameUI.nodes(['div', { class: 'econ-dim econ-small' }], esc(i18n('econ.disp.62')), ['/div'])));
         // 무엇이 움직이나 — 정책을 하나씩 바꿨을 때 1년 뒤 이 지표의 변화 (큰 순서)
         const lev = sensitivity(k, yr).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 6);
         const lb = section(box, i18n('econ.disp.63'), i18n('econ.disp.64', { yr: spanLabel(yr), label: M.label }));
         const mx = Math.max(1e-6, ...lev.map(r => Math.abs(r.value)));
-        lb.appendChild(el(lev.length ? `<div class="econ-levers">${lev.map(r => `<div class="econ-lever"><span>${esc(r.label)}${r.sub ? ` <em class="econ-dim">${esc(r.sub)}</em>` : ''}</span>
-            <i class="econ-lever-bar"><b class="${r.value >= 0 ? 'pos' : 'neg'}" style="width:${(Math.abs(r.value) / mx * 50).toFixed(1)}%;${r.value >= 0 ? 'left:50%' : `right:50%`}"></b></i><em>${sgn(r.value, 2)}${dunit}</em></div>`).join('')}</div>`
-            : `<div class="econ-dim econ-small">${esc(i18n('econ.disp.65'))}</div>`));
+        lb.appendChild(el(lev.length ? HemiGameUI.nodes(["div", {"class":"econ-levers"}], (lev.map(r => HemiGameUI.nodes(["div", {"class":"econ-lever"}], ["span"], (esc(r.label)), (r.sub ? HemiGameUI.nodes(" ", ["em", {"class":"econ-dim"}], (esc(r.sub)), ["/em"]) : ''), ["/span"], "\n            ", ["i", {"class":"econ-lever-bar"}], ["b", {"class":(r.value >= 0 ? 'pos' : 'neg'), "style":"width:"+((Math.abs(r.value) / mx * 50).toFixed(1))+"%;"+(r.value >= 0 ? 'left:50%' : `right:50%`)}], ["/b"], ["/i"], ["em"], (sgn(r.value, 2)), (dunit), ["/em"], ["/div"])).join('')), ["/div"])
+            : HemiGameUI.nodes(['div', { class: 'econ-dim econ-small' }], esc(i18n('econ.disp.65')), ['/div'])));
         // 패키지 정책 — 이 지표에 듣는 것만, 1년 뒤 예상과 함께
         const used = E.pkgUsed || 0, lim = E.settings.pkgLimit;
         const base = VAR[k].get(project(null, yr));
         const pb = section(box, i18n('econ.ui.108'), i18n('econ.disp.66', { unit: UNIT_WORD[E.unit], used, lim, yr: spanLabel(yr), label: M.label, base: fmt(base) }));
-        pb.appendChild(el(`<div class="econ-pkgs">${M.pkgs.map(id => {
-            const after = VAR[k].get(project(PKG_INFO[id].mut, yr)), d = after - base;
-            return `<button type="button" class="econ-pkg" data-pkg="${id}" ${used >= lim ? 'disabled' : ''}><b>${PKG_INFO[id].name}</b><span>${spanLabel(yr)} ${esc(i18n('econ.disp.67'))} ${esc(M.label)} ${fmt(after)} <em class="${d >= 0 ? 'up' : 'down'}">(${sgn(d, 2)}${dunit})</em> · ${STATUS_WORD[statusOf(k, after)]}</span></button>`;
-        }).join('')}</div>`));
-        pb.appendChild(el(`<div class="econ-actions"><button type="button" class="econ-btn econ-sm" data-act="go">${esc(M.goLabel)} ${esc(i18n('econ.disp.68'))}</button></div>`));
+        pb.appendChild(el(HemiGameUI.nodes(
+            ['div', { class: 'econ-pkgs' }],
+            M.pkgs
+                .map((id) => {
+                    const after = VAR[k].get(project(PKG_INFO[id].mut, yr)),
+                        d = after - base;
+                    return HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                class: 'econ-pkg',
+                                'data-pkg': id,
+                                ...HemiGameUI.props(used >= lim ? 'disabled' : ''),
+                            },
+                        ],
+                        ['b'],
+                        PKG_INFO[id].name,
+                        ['/b'],
+                        ['span'],
+                        spanLabel(yr),
+                        ' ',
+                        esc(i18n('econ.disp.67')),
+                        ' ',
+                        esc(M.label),
+                        ' ',
+                        fmt(after),
+                        ' ',
+                        ['em', { class: d >= 0 ? 'up' : 'down' }],
+                        '(',
+                        sgn(d, 2),
+                        dunit,
+                        ')',
+                        ['/em'],
+                        ' · ',
+                        STATUS_WORD[statusOf(k, after)],
+                        ['/span'],
+                        ['/button']
+                    );
+                })
+                .join(''),
+            ['/div']
+        )));
+        pb.appendChild(el(HemiGameUI.nodes(
+            ['div', { class: 'econ-actions' }],
+            ['button', { type: 'button', class: 'econ-btn econ-sm', 'data-act': 'go' }],
+            esc(M.goLabel),
+            ' ',
+            esc(i18n('econ.disp.68')),
+            ['/button'],
+            ['/div']
+        )));
         box.querySelector('[data-act="back"]').onclick = () => showDisp('overview');
         box.querySelectorAll('[data-metric]').forEach(b => { b.onclick = () => showMetric(b.dataset.metric); });
         box.querySelectorAll('[data-pkg]').forEach(b => { b.onclick = () => usePackage(b.dataset.pkg); });
@@ -2186,7 +4700,7 @@
                 C.table(b, spec);
             }
         });
-        if (!mods.length) box.appendChild(el(`<div class="econ-dim">${esc(i18n('econ.disp.122'))}</div>`));
+        if (!mods.length) box.appendChild(el(HemiGameUI.nodes(['div', { class: 'econ-dim' }], esc(i18n('econ.disp.122')), ['/div'])));
     }
     function sankeySpec() {
         const { b } = budgetPies(), G = E.nat.gdp / 100;

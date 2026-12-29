@@ -347,7 +347,7 @@ function renderKinds() {
   const kinds = Object.keys(n), box = document.getElementById('kindChips');
   if (!n[kindFilter]) kindFilter = '';
   box.hidden = kinds.length < 2;
-  box.innerHTML = kinds.length < 2 ? '' : [['', i18n('map.page.30'), shapes.length], ...kinds.map(k => [k, KIND_LABEL[k] || k, n[k]])].map(([k, label, c]) => `<button type="button" class="mm-chip${k === kindFilter ? ' active' : ''}" data-kind="${k}" aria-pressed="${k === kindFilter}">${mapEsc(label)} ${c}</button>`).join('');
+  box.replaceChildren(HemiGameUI.nativeNodes(kinds.length < 2 ? '' : [['', i18n('map.page.30'), shapes.length], ...kinds.map(k => [k, KIND_LABEL[k] || k, n[k]])].map(([k, label, c]) => HemiGameUI.nodes(["button", {"type":"button", "class":"mm-chip"+(k === kindFilter ? ' active' : ''), "data-kind":(k), "aria-pressed":(k === kindFilter)}], (mapEsc(label)), " ", (c), ["/button"])).join('')));
 }
 document.getElementById('kindChips').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { kindFilter = b.dataset.kind; renderKinds(); applyFilter(); } });
 document.getElementById('listSearch').addEventListener('input', e => { e.stopPropagation(); applyFilter(); });
@@ -467,7 +467,7 @@ let dragged = false; // 방금 끌었으면 놓을 때의 클릭을 고르기로
 })();
 
 function renderList() {
-  elementsList.innerHTML = '';
+  elementsList.replaceChildren();
   shapes.forEach((s, i) => {
     const div = document.createElement('div');
     div.className = 'item';
@@ -501,9 +501,9 @@ function renderList() {
     // 지역구 정보 — 지역구 프리셋(.hemimap)에 담긴다
     const info = document.createElement('div');
     info.className = 'mm-info';
-    info.innerHTML = `<input type="text" class="mm-abbr" spellcheck="false" placeholder="—" title="${mapEsc(i18n('map.page.16'))}" aria-label="${mapEsc(i18n('sim.main.23'))}">`
-      + `<input type="number" class="mm-seats" min="0" step="1" title="${mapEsc(i18n('map.page.17'))}" aria-label="${mapEsc(i18n('sim.party.9'))}">`
-      + `<input type="number" class="mm-pop" min="0" step="1" placeholder="—" title="${mapEsc(i18n('map.page.18'))}" aria-label="${mapEsc(i18n('sim.district.29'))}">`;
+    info.replaceChildren(HemiGameUI.nativeNodes(HemiGameUI.nodes(["input", {"type":"text", "class":"mm-abbr", "spellcheck":"false", "placeholder":"—", "title":(mapEsc(i18n('map.page.16'))), "aria-label":(mapEsc(i18n('sim.main.23')))}])
+      + HemiGameUI.nodes(["input", {"type":"number", "class":"mm-seats", "min":"0", "step":"1", "title":(mapEsc(i18n('map.page.17'))), "aria-label":(mapEsc(i18n('sim.party.9')))}])
+      + HemiGameUI.nodes(["input", {"type":"number", "class":"mm-pop", "min":"0", "step":"1", "placeholder":"—", "title":(mapEsc(i18n('map.page.18'))), "aria-label":(mapEsc(i18n('sim.district.29')))}])));
     const [ia, is, ip] = info.querySelectorAll('input');
     ia.value = s.abbr || ''; is.value = s.seats ?? 1; ip.value = s.pop ?? '';
     ia.oninput = e => { s.abbr = e.target.value.trim(); };
@@ -1093,7 +1093,7 @@ btnClear.addEventListener('click', ()=> {
   fileInput.value = ''; openedFile = null;
   fileNameDisplay.textContent = i18n('sim.contentTerritory.21');
   traceFile = null; traceBar.hidden = true;
-  svgContainer.innerHTML = '';
+  svgContainer.replaceChildren();
   shapes = [];
   svgDoc = null;
   view = null;

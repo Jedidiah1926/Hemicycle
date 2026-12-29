@@ -110,7 +110,21 @@ ${M} .hug-btns button:focus-visible { box-shadow: var(--m-ring, 0 0 0 2px curren
             box.id = 'hemiUpdateGate';
             box.setAttribute('role', 'alertdialog');
             if (!document.getElementById('hemiUpdateGateStyle')) { const css = document.createElement('style'); css.id = 'hemiUpdateGateStyle'; css.textContent = CSS_TEXT; document.head.appendChild(css); }
-            box.innerHTML = '<div class="hug-box"><div class="hug-title">업데이트가 필요합니다</div><div class="hug-ver" data-g="ver"></div><div class="hug-msg" data-g="msg"></div><div class="hug-bar" data-g="bar"><div data-g="fill"></div></div><div class="hug-btns" data-g="btns"></div></div>';
+            const panel = document.createElement('div');
+            panel.className = 'hug-box';
+            for (const name of ['title', 'ver', 'msg', 'bar', 'btns']) {
+                const child = document.createElement('div');
+                child.className = 'hug-' + name;
+                if (name === 'title') child.textContent = '업데이트가 필요합니다';
+                else child.dataset.g = name;
+                if (name === 'bar') {
+                    const fill = document.createElement('div');
+                    fill.dataset.g = 'fill';
+                    child.appendChild(fill);
+                }
+                panel.appendChild(child);
+            }
+            box.appendChild(panel);
             document.body.appendChild(box);
         }
         const api = window.hemicycleDesktop;
@@ -119,7 +133,7 @@ ${M} .hug-btns button:focus-visible { box-shadow: var(--m-ring, 0 0 0 2px curren
         box.querySelector('[data-g="bar"]').style.display = ['downloading', 'downloaded', 'installing'].includes(st.status) ? '' : 'none';
         box.querySelector('[data-g="fill"]').style.width = (st.status === 'downloading' ? st.percent || 0 : 100) + '%';
         const btns = box.querySelector('[data-g="btns"]');
-        btns.innerHTML = '';
+        btns.replaceChildren();
         const btn = (label, fn, primary) => {
             const b = document.createElement('button');
             b.type = 'button'; b.textContent = label;

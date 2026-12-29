@@ -203,25 +203,138 @@
     }
 
     // ---- 화면 ----
-    const arrow = l => `<span class="lk-ar"><b>${esc(L('n_' + l.a))}</b><i aria-hidden="true">→</i><b>${esc(L('n_' + l.b))}</b></span>`, val = (l, v) => (['start', 'story', 'broken', 'ended'].includes(l.u) ? L('u_' + l.u, { n: v }) : `${L('u_' + l.u)} ${signed(v)}`), good = (l, v) => (['anger', 'start', 'broken'].includes(l.u) ? v < 0 : v > 0);
-    const chip = (l, v, who) => `<span class="lk-v ${['story', 'ended'].includes(l.u) ? '' : good(l, v) ? 'up' : 'dn'}">${esc(val(l, v))}${who ? ` <small>${esc(who)}</small>` : ''}</span>`;
+    const arrow = l => HemiGameUI.nodes(
+        ['span', { class: 'lk-ar' }],
+        ['b'],
+        esc(L('n_' + l.a)),
+        ['/b'],
+        ['i', { 'aria-hidden': 'true' }],
+        '→',
+        ['/i'],
+        ['b'],
+        esc(L('n_' + l.b)),
+        ['/b'],
+        ['/span']
+    ), val = (l, v) => (['start', 'story', 'broken', 'ended'].includes(l.u) ? L('u_' + l.u, { n: v }) : `${L('u_' + l.u)} ${signed(v)}`), good = (l, v) => (['anger', 'start', 'broken'].includes(l.u) ? v < 0 : v > 0);
+    const chip = (l, v, who) => HemiGameUI.nodes(
+        ['span', { class: 'lk-v ' + (['story', 'ended'].includes(l.u) ? '' : good(l, v) ? 'up' : 'dn') }],
+        esc(val(l, v)),
+        who ? HemiGameUI.nodes(' ', ['small'], esc(who), ['/small']) : '',
+        ['/span']
+    );
     // 지금 흐르고 있는 것 — 세기 순서로
     function live() {
         const out = []; LINKS.filter(l => l.read && isOn(l) && (!l.need || l.need())).forEach(l => (l.each ? l.each() : [null]).forEach(x => { const v = projected(l, x, 1, false).delta; if (Math.abs(v) >= .05) out.push({ l, v, who: x ? x.name : l.who ? pn(l.who()) : '', w: Math.abs(v) / l.step }); }));
         LINKS.filter(l => l.odds && isOn(l)).forEach(l => { const p = weights.hazard(l.odds(), 1, power()); if (p > .01) out.push({ l, odds: p, w: p * 30 }); }); return out.sort((a, b) => b.w - a.w);
     }
-    const tree = (n, d) => `<li>${arrow(linkOf[n.link])}${chip(linkOf[n.link], n.v, n.who)}<div class="nw-dim">${esc(L('t_' + n.link))}</div>${arr(n.said).map(s => `<div class="lk-said">${esc(s)}</div>`).join('')}${n.kids.length ? `<ul>${n.kids.map(k => tree(k, d + 1)).join('')}</ul>` : ''}</li>`;
+    const tree = (n, d) => HemiGameUI.nodes(
+        ['li'],
+        arrow(linkOf[n.link]),
+        chip(linkOf[n.link], n.v, n.who),
+        ['div', { class: 'nw-dim' }],
+        esc(L('t_' + n.link)),
+        ['/div'],
+        arr(n.said)
+            .map((s) => HemiGameUI.nodes(['div', { class: 'lk-said' }], esc(s), ['/div']))
+            .join(''),
+        n.kids.length ? HemiGameUI.nodes(['ul'], n.kids.map((k) => tree(k, d + 1)).join(''), ['/ul']) : '',
+        ['/li']
+    );
     const many = n => sum(n.kids.map(k => 1 + many(k)));
     const view = {
         now() {
             if (!awake()) return H.empty(L('offT'), H.btn('turn', L('turnOn'), 'nw-primary')); const l = live(), q = M.ui.node;
             const rows = q ? l.filter(x => x.l.a === q || x.l.b === q) : l;
-            return H.row(H.btn('disp', L('showMap'), 'nw-primary') + (q ? H.btn('node', L('allNodes', { n: L('n_' + q) }), '', '') : '')) + (rows.length ? rows.slice(0, 40).map(x => `<div class="lk-row">${arrow(x.l)}${x.odds ? `<span class="lk-v dn">${esc(L('odds', { p: Math.round(x.odds * 100) }))}</span>` : chip(x.l, x.v, x.who)}<div class="nw-dim">${esc(L('t_' + x.l.id))}</div></div>`).join('') : H.empty(L('calm')));
+            return H.row(H.btn('disp', L('showMap'), 'nw-primary') + (q ? H.btn('node', L('allNodes', { n: L('n_' + q) }), '', '') : '')) + (rows.length ? rows.slice(0, 40).map(x => HemiGameUI.nodes(
+                ['div', { class: 'lk-row' }],
+                arrow(x.l),
+                x.odds
+                    ? HemiGameUI.nodes(['span', { class: 'lk-v dn' }], esc(L('odds', { p: Math.round(x.odds * 100) })), [
+                          '/span',
+                      ])
+                    : chip(x.l, x.v, x.who),
+                ['div', { class: 'nw-dim' }],
+                esc(L('t_' + x.l.id)),
+                ['/div'],
+                ['/div']
+            )).join('') : H.empty(L('calm')));
         },
-        spread() { const l = D().feed.filter(n => !M.ui.node || touches(n, M.ui.node)); return l.length ? l.slice(0, 60).map((n, i) => `<details class="pp-card pvk-card" data-k="s${n.id}" ${i < 3 ? 'open' : ''}><summary><span class="lk-src">${esc(L('n_' + (NAME[n.from.split(':')[0]] || 'econ')))}</span> ${esc(n.title)} <span class="nw-dim">${esc(P.dateText(n.last || n.key))}${n.n > 1 ? ' · ' + esc(L('times', { n: n.n })) : ''} · ${esc(L('reach', { n: many(n) }))}</span></summary><ul class="lk-tree">${n.kids.map(k => tree(k, 1)).join('')}</ul></details>`).join('') : H.empty(L('noSpread')); },
+        spread() { const l = D().feed.filter(n => !M.ui.node || touches(n, M.ui.node)); return l.length ? l.slice(0, 60).map((n, i) => HemiGameUI.nodes(
+            ['details', { class: 'pp-card pvk-card', 'data-k': 's' + n.id, ...HemiGameUI.props(i < 3 ? 'open' : '') }],
+            ['summary'],
+            ['span', { class: 'lk-src' }],
+            esc(L('n_' + (NAME[n.from.split(':')[0]] || 'econ'))),
+            ['/span'],
+            ' ',
+            esc(n.title),
+            ' ',
+            ['span', { class: 'nw-dim' }],
+            esc(P.dateText(n.last || n.key)),
+            n.n > 1 ? ' · ' + esc(L('times', { n: n.n })) : '',
+            ' · ',
+            esc(L('reach', { n: many(n) })),
+            ['/span'],
+            ['/summary'],
+            ['ul', { class: 'lk-tree' }],
+            n.kids.map((k) => tree(k, 1)).join(''),
+            ['/ul'],
+            ['/details']
+        )).join('') : H.empty(L('noSpread')); },
         all() {
-            return H.check('d/on', D().on, L('onT')) + (HemiPlay.note('flow') ? H.dim(HemiPlay.note('flow')) : '') + H.sec(L('powerT'), `<div class="pp-seg">${POWER.map((_, i) => `<button type="button" data-a="power" data-v="${i}" class="${D().power === i ? 'on' : ''}" aria-pressed="${D().power === i}">${esc(L('p' + i))}</button>`).join('')}</div>`)
-                + NODES.map(n => { const l = LINKS.filter(x => x.a === n); return l.length ? `<details class="pp-card pvk-card" data-k="n${n}"><summary>${esc(L('fromT', { n: L('n_' + n) }))} <span class="nw-dim">${l.filter(isOn).length}/${l.length}</span></summary>${l.map(x => `<label class="lk-row lk-ck"><input type="checkbox" data-set="u/tick" data-link="${x.id}" ${D().off[x.id] ? '' : 'checked'}>${arrow(x)}<div class="nw-dim">${esc(L('t_' + x.id))}</div></label>`).join('')}</details>` : ''; }).join('');
+            return H.check('d/on', D().on, L('onT')) + (HemiPlay.note('flow') ? H.dim(HemiPlay.note('flow')) : '') + H.sec(L('powerT'), HemiGameUI.nodes(
+                ['div', { class: 'pp-seg' }],
+                POWER.map((_, i) =>
+                    HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                'data-a': 'power',
+                                'data-v': i,
+                                class: D().power === i ? 'on' : '',
+                                'aria-pressed': D().power === i,
+                            },
+                        ],
+                        esc(L('p' + i)),
+                        ['/button']
+                    )
+                ).join(''),
+                ['/div']
+            ))
+                + NODES.map(n => { const l = LINKS.filter(x => x.a === n); return l.length ? HemiGameUI.nodes(
+                    ['details', { class: 'pp-card pvk-card', 'data-k': 'n' + n }],
+                    ['summary'],
+                    esc(L('fromT', { n: L('n_' + n) })),
+                    ' ',
+                    ['span', { class: 'nw-dim' }],
+                    l.filter(isOn).length,
+                    '/',
+                    l.length,
+                    ['/span'],
+                    ['/summary'],
+                    l
+                        .map((x) =>
+                            HemiGameUI.nodes(
+                                ['label', { class: 'lk-row lk-ck' }],
+                                [
+                                    'input',
+                                    {
+                                        type: 'checkbox',
+                                        'data-set': 'u/tick',
+                                        'data-link': x.id,
+                                        ...HemiGameUI.props(D().off[x.id] ? '' : 'checked'),
+                                    },
+                                ],
+                                arrow(x),
+                                ['div', { class: 'nw-dim' }],
+                                esc(L('t_' + x.id)),
+                                ['/div'],
+                                ['/label']
+                            )
+                        )
+                        .join(''),
+                    ['/details']
+                ) : ''; }).join('');
         },
     };
     const touches = (n, q) => (n.from && NAME[n.from.split(':')[0]] === q) || n.kids.some(k => linkOf[k.link].b === q || linkOf[k.link].a === q || touches(k, q));
@@ -231,11 +344,119 @@
         const W = 720, HH = 560, cx = W / 2, cy = HH / 2, rx = 268, ry = 212, q = M.ui.node || '', at = Object.fromEntries(NODES.map((n, i) => { const t = i / NODES.length * Math.PI * 2 - Math.PI / 2; return [n, [cx + rx * Math.cos(t), cy + ry * Math.sin(t)]]; })), now = monthOf(), busy = {};
         LINKS.forEach(l => { const f = D().flow[l.id]; if (!f) return; const n = sum(Object.entries(f).filter(([m]) => now - m < 3).map(([, v]) => Math.abs(v))) / (l.step || 1.5); if (n) { const k = l.a + '|' + l.b; busy[k] = (busy[k] || 0) + n; } });
         const edges = [...new Set([...LINKS.filter(isOn).map(l => l.a + '|' + l.b), ...BASE.map(b => b.join('|'))])], top = Math.max(1, ...Object.values(busy)), seenBy = n => !q || n === q || edges.some(e => e === `${q}|${n}` || e === `${n}|${q}`);
-        const path = e => { const [a, b] = e.split('|'), [x1, y1] = at[a], [x2, y2] = at[b], dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, mx = (x1 + x2) / 2 + (cx - (x1 + x2) / 2) * .35 - dy / d * 14, my = (y1 + y2) / 2 + (cy - (y1 + y2) / 2) * .35 + dx / d * 14, ex = x2 - (x2 - mx) / Math.hypot(x2 - mx, y2 - my) * 34, ey = y2 - (y2 - my) / Math.hypot(x2 - mx, y2 - my) * 24, hot = busy[e], on = !q || a === q || b === q; return `<path d="M${r1(x1)} ${r1(y1)} Q${r1(mx)} ${r1(my)} ${r1(ex)} ${r1(ey)}" class="lk-e ${hot ? 'hot' : ''} ${on ? '' : 'off'}" stroke-width="${hot ? r1(1.6 + Math.sqrt(hot / top) * 4) : 1}" marker-end="url(#lk${hot ? 'H' : 'N'})"><title>${esc(L('n_' + a))} → ${esc(L('n_' + b))}</title></path>`; };
+        const path = e => { const [a, b] = e.split('|'), [x1, y1] = at[a], [x2, y2] = at[b], dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, mx = (x1 + x2) / 2 + (cx - (x1 + x2) / 2) * .35 - dy / d * 14, my = (y1 + y2) / 2 + (cy - (y1 + y2) / 2) * .35 + dx / d * 14, ex = x2 - (x2 - mx) / Math.hypot(x2 - mx, y2 - my) * 34, ey = y2 - (y2 - my) / Math.hypot(x2 - mx, y2 - my) * 24, hot = busy[e], on = !q || a === q || b === q; return HemiGameUI.nodes(
+            [
+                'path',
+                {
+                    d: 'M' + r1(x1) + ' ' + r1(y1) + ' Q' + r1(mx) + ' ' + r1(my) + ' ' + r1(ex) + ' ' + r1(ey),
+                    class: 'lk-e ' + (hot ? 'hot' : '') + ' ' + (on ? '' : 'off'),
+                    'stroke-width': hot ? r1(1.6 + Math.sqrt(hot / top) * 4) : 1,
+                    'marker-end': 'url(#lk' + (hot ? 'H' : 'N') + ')',
+                },
+            ],
+            ['title'],
+            esc(L('n_' + a)),
+            ' → ',
+            esc(L('n_' + b)),
+            ['/title'],
+            ['/path']
+        ); };
         const list = q ? LINKS.filter(l => l.a === q || l.b === q) : [];
-        HemiGameUI.surface(box, `<h3>${esc(L('mapT'))}</h3><div class="nw-dim">${esc(L('mapHint'))}</div><svg class="lk-svg" viewBox="0 0 ${W} ${HH}" role="group" aria-label="${esc(L('mapT'))}"><defs>${['N', 'H'].map(k => `<marker id="lk${k}" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="${k === 'H' ? 9 : 7}" markerHeight="${k === 'H' ? 9 : 7}" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8Z" class="lk-m${k}"/></marker>`).join('')}</defs>${edges.sort((a, b) => (busy[a] || 0) - (busy[b] || 0)).map(path).join('')}
-            ${NODES.map(n => `<g class="lk-n ${n === q ? 'on' : ''} ${seenBy(n) ? '' : 'off'}" data-a="node" data-v="${n}" role="button" tabindex="0" aria-pressed="${n === q}" transform="translate(${r1(at[n][0])} ${r1(at[n][1])})"><rect x="-46" y="-17" width="92" height="34"/><text text-anchor="middle" dy="4.5">${esc(L('n_' + n))}</text></g>`).join('')}</svg>
-            ${q ? `<div class="lk-two">${[['a', 'outT'], ['b', 'inT']].map(([k, t]) => `<div>${H.sec(L(t, { n: L('n_' + q) }), list.filter(l => l[k] === q).map(l => `<div class="lk-row">${arrow(l)}<div class="nw-dim">${esc(L('t_' + l.id))}</div></div>`).join('') || H.dim(L('none')))}</div>`).join('')}</div>` : ''}`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            ['h3'],
+            esc(L('mapT')),
+            ['/h3'],
+            ['div', { class: 'nw-dim' }],
+            esc(L('mapHint')),
+            ['/div'],
+            ['svg', { class: 'lk-svg', viewBox: '0 0 ' + W + ' ' + HH, role: 'group', 'aria-label': esc(L('mapT')) }],
+            ['defs'],
+            ['N', 'H']
+                .map((k) =>
+                    HemiGameUI.nodes(
+                        [
+                            'marker',
+                            {
+                                id: 'lk' + k,
+                                viewBox: '0 0 8 8',
+                                refX: '6',
+                                refY: '4',
+                                markerWidth: k === 'H' ? 9 : 7,
+                                markerHeight: k === 'H' ? 9 : 7,
+                                markerUnits: 'userSpaceOnUse',
+                                orient: 'auto',
+                            },
+                        ],
+                        ['path', { d: 'M0 0L8 4L0 8Z', class: 'lk-m' + k }],
+                        ['/path'],
+                        ['/marker']
+                    )
+                )
+                .join(''),
+            ['/defs'],
+            edges
+                .sort((a, b) => (busy[a] || 0) - (busy[b] || 0))
+                .map(path)
+                .join(''),
+            '\n            ',
+            NODES.map((n) =>
+                HemiGameUI.nodes(
+                    [
+                        'g',
+                        {
+                            class: 'lk-n ' + (n === q ? 'on' : '') + ' ' + (seenBy(n) ? '' : 'off'),
+                            'data-a': 'node',
+                            'data-v': n,
+                            role: 'button',
+                            tabindex: '0',
+                            'aria-pressed': n === q,
+                            transform: 'translate(' + r1(at[n][0]) + ' ' + r1(at[n][1]) + ')',
+                        },
+                    ],
+                    ['rect', { x: '-46', y: '-17', width: '92', height: '34' }],
+                    ['/rect'],
+                    ['text', { 'text-anchor': 'middle', dy: '4.5' }],
+                    esc(L('n_' + n)),
+                    ['/text'],
+                    ['/g']
+                )
+            ).join(''),
+            ['/svg'],
+            '\n            ',
+            q
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'lk-two' }],
+                      [
+                          ['a', 'outT'],
+                          ['b', 'inT'],
+                      ]
+                          .map(([k, t]) =>
+                              HemiGameUI.nodes(
+                                  ['div'],
+                                  H.sec(
+                                      L(t, { n: L('n_' + q) }),
+                                      list
+                                          .filter((l) => l[k] === q)
+                                          .map((l) =>
+                                              HemiGameUI.nodes(
+                                                  ['div', { class: 'lk-row' }],
+                                                  arrow(l),
+                                                  ['div', { class: 'nw-dim' }],
+                                                  esc(L('t_' + l.id)),
+                                                  ['/div'],
+                                                  ['/div']
+                                              )
+                                          )
+                                          .join('') || H.dim(L('none'))
+                                  ),
+                                  ['/div']
+                              )
+                          )
+                          .join(''),
+                      ['/div']
+                  )
+                : ''
+        ));
     }
 
     const M = P.module({

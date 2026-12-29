@@ -173,19 +173,40 @@
     }
     const toneLabel = s => (s >= 20 ? i18n('sim.media.toneGood') : s <= -20 ? i18n('sim.media.toneBad') : i18n('sim.media.toneNeutral'));
     const toneClass = s => (s >= 20 ? 'good' : s <= -20 ? 'bad' : '');
-    const toneHtml = (o, a) => tones(o, a).map(t => `<span class="md-tone ${toneClass(t.s)}">${esc(t.name)} ${esc(toneLabel(t.s))}</span>`).join(' ');
+    const toneHtml = (o, a) => tones(o, a).map(t => HemiGameUI.nodes(['span', { class: 'md-tone ' + toneClass(t.s) }], esc(t.name), ' ', esc(toneLabel(t.s)), [
+        '/span',
+    ])).join(' ');
     function badges(a) {
         const o = byName(a.outlet);
-        return (a.censored && a.status !== 'published' ? `<span class="md-badge bad">${esc(i18n('sim.media.bCensored'))}</span>` : '')
-            + (o && o.status !== 'active' ? `<span class="md-badge">${esc(statusLabel(o.status))}</span>` : '') + (o ? toneHtml(o, a) : '');
+        return (a.censored && a.status !== 'published' ? HemiGameUI.nodes(['span', { class: 'md-badge bad' }], esc(i18n('sim.media.bCensored')), ['/span']) : '')
+            + (o && o.status !== 'active' ? HemiGameUI.nodes(['span', { class: 'md-badge' }], esc(statusLabel(o.status)), ['/span']) : '') + (o ? toneHtml(o, a) : '');
     }
     function editorNote(a) {
         const o = byName(a.outlet), hit = censorHit(a), parts = [];
-        if (o && o.status !== 'active') parts.push(`<div class="md-warn">${esc(i18n('sim.media.gateOutlet', { name: o.name, status: statusLabel(o.status) }))}</div>`);
-        if (hit) parts.push(`<div class="md-warn">${esc(M.press.censor.mode === 'block' ? i18n('sim.media.gateCensor', { why: hit }) : i18n('sim.media.softCensor', { why: hit }))}</div>`);
+        if (o && o.status !== 'active') parts.push(HemiGameUI.nodes(
+            ['div', { class: 'md-warn' }],
+            esc(i18n('sim.media.gateOutlet', { name: o.name, status: statusLabel(o.status) })),
+            ['/div']
+        ));
+        if (hit) parts.push(HemiGameUI.nodes(
+            ['div', { class: 'md-warn' }],
+            esc(
+                M.press.censor.mode === 'block'
+                    ? i18n('sim.media.gateCensor', { why: hit })
+                    : i18n('sim.media.softCensor', { why: hit })
+            ),
+            ['/div']
+        ));
         if (o) {
             const adj = effectText({ effects: adjust(a) });
-            parts.push(`<div class="nw-dim nw-small">${esc(i18n('sim.media.noteOutlet', { name: o.name, power: power(o).toFixed(2) }))} ${toneHtml(o, a)}${adj ? `<br>${esc(i18n('sim.media.noteEffect', { effect: adj }))}` : ''}</div>`);
+            parts.push(HemiGameUI.nodes(
+                ['div', { class: 'nw-dim nw-small' }],
+                esc(i18n('sim.media.noteOutlet', { name: o.name, power: power(o).toFixed(2) })),
+                ' ',
+                toneHtml(o, a),
+                adj ? HemiGameUI.nodes(['br'], esc(i18n('sim.media.noteEffect', { effect: adj }))) : '',
+                ['/div']
+            ));
         }
         return parts.join('');
     }
@@ -301,10 +322,54 @@
     // 화면 공통
     // ---------------------------------------------------------------
     const host = k => document.getElementById('elecSub' + k);
-    const seg = (cur, list, attr) => `<div class="nw-seg md-seg">${list.map(([k, l]) => `<button type="button" ${attr}="${k}" class="${cur === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`;
-    const opts = (list, cur) => list.map(([k, l]) => `<option value="${esc(k)}" ${String(cur) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('');
-    const logo = (o, cls) => (o.logo ? `<img class="md-logo ${cls || ''}" src="${esc(o.logo)}" alt="">` : `<span class="md-logo md-logo-ph ${cls || ''}" aria-hidden="true">${esc((o.name || '?').trim().charAt(0) || '?')}</span>`);
-    const slider = (key, label, v, min, max, hint) => `<div class="md-slide"><label class="nw-lab">${esc(label)}</label><div class="nw-row"><input type="range" min="${min}" max="${max}" step="1" value="${v}" data-s="${key}" aria-label="${esc(label)}"><input class="nw-in nw-num" type="number" min="${min}" max="${max}" step="1" value="${v}" data-sn="${key}" aria-label="${esc(label)}"></div>${hint ? `<div class="nw-dim nw-small">${esc(hint)}</div>` : ''}</div>`;
+    const seg = (cur, list, attr) => HemiGameUI.nodes(
+        ['div', { class: 'nw-seg md-seg' }],
+        list
+            .map(([k, l]) =>
+                HemiGameUI.nodes(['button', { type: 'button', [attr]: k, class: cur === k ? 'on' : '' }], esc(l), [
+                    '/button',
+                ])
+            )
+            .join(''),
+        ['/div']
+    );
+    const opts = (list, cur) => list.map(([k, l]) => HemiGameUI.nodes(
+        ['option', { value: esc(k), ...HemiGameUI.props(String(cur) === String(k) ? 'selected' : '') }],
+        esc(l),
+        ['/option']
+    )).join('');
+    const logo = (o, cls) => (o.logo ? HemiGameUI.nodes(['img', { class: 'md-logo ' + (cls || ''), src: esc(o.logo), alt: '' }]) : HemiGameUI.nodes(
+        ['span', { class: 'md-logo md-logo-ph ' + (cls || ''), 'aria-hidden': 'true' }],
+        esc((o.name || '?').trim().charAt(0) || '?'),
+        ['/span']
+    ));
+    const slider = (key, label, v, min, max, hint) => HemiGameUI.nodes(
+        ['div', { class: 'md-slide' }],
+        ['label', { class: 'nw-lab' }],
+        esc(label),
+        ['/label'],
+        ['div', { class: 'nw-row' }],
+        [
+            'input',
+            { type: 'range', min: min, max: max, step: '1', value: v, 'data-s': key, 'aria-label': esc(label) },
+        ],
+        [
+            'input',
+            {
+                class: 'nw-in nw-num',
+                type: 'number',
+                min: min,
+                max: max,
+                step: '1',
+                value: v,
+                'data-sn': key,
+                'aria-label': esc(label),
+            },
+        ],
+        ['/div'],
+        hint ? HemiGameUI.nodes(['div', { class: 'nw-dim nw-small' }], esc(hint), ['/div']) : '',
+        ['/div']
+    );
     // 슬라이더와 숫자 칸을 묶는다 — set(key, 값)
     function bindSliders(box, set) {
         box.querySelectorAll('[data-s]').forEach(s => {
@@ -319,8 +384,43 @@
         f.onchange = () => { const x = f.files && f.files[0]; f.value = ''; if (x) shrinkImage(x, 256, url => { o.logo = url; rer(); }); };
         box.querySelector('[data-logo-del]')?.addEventListener('click', () => { o.logo = ''; rer(); });
     }
-    const logoField = o => `<label class="nw-lab">${esc(i18n('sim.media.logo'))}</label><div class="nw-row">${logo(o, 'big')}<button type="button" class="nw-btn" data-logo>${o.logo ? esc(i18n('sim.media.logoChange')) : esc(i18n('sim.media.logoAdd'))}</button>${o.logo ? `<button type="button" class="nw-btn" data-logo-del>${esc(i18n('sim.media.logoDel'))}</button>` : ''}<input type="file" accept="image/*" data-logo-file hidden></div>`;
-    const field = (k, label, v, ph, max) => `<div><label class="nw-lab">${esc(label)}</label><input class="nw-in" data-f="${k}" maxlength="${max || 80}" value="${esc(v)}" placeholder="${esc(ph || '')}" aria-label="${esc(label)}"></div>`;
+    const logoField = o => HemiGameUI.nodes(
+        ['label', { class: 'nw-lab' }],
+        esc(i18n('sim.media.logo')),
+        ['/label'],
+        ['div', { class: 'nw-row' }],
+        logo(o, 'big'),
+        ['button', { type: 'button', class: 'nw-btn', 'data-logo': '' }],
+        o.logo ? esc(i18n('sim.media.logoChange')) : esc(i18n('sim.media.logoAdd')),
+        ['/button'],
+        o.logo
+            ? HemiGameUI.nodes(
+                  ['button', { type: 'button', class: 'nw-btn', 'data-logo-del': '' }],
+                  esc(i18n('sim.media.logoDel')),
+                  ['/button']
+              )
+            : '',
+        ['input', { type: 'file', accept: 'image/*', 'data-logo-file': '', hidden: '' }],
+        ['/div']
+    );
+    const field = (k, label, v, ph, max) => HemiGameUI.nodes(
+        ['div'],
+        ['label', { class: 'nw-lab' }],
+        esc(label),
+        ['/label'],
+        [
+            'input',
+            {
+                class: 'nw-in',
+                'data-f': k,
+                maxlength: max || 80,
+                value: esc(v),
+                placeholder: esc(ph || ''),
+                'aria-label': esc(label),
+            },
+        ],
+        ['/div']
+    );
     const dayText = s => (/^-?\d{1,5}$/.test(String(s).trim()) ? String(s).trim() : labelOf(keyOf(s))); // 연도만 적었으면 연도만
     const badDate = v => v && (keyOf(v) == null || !HemiCalendar.validKey(keyOf(v)));
     const keep = (h, fn) => { const sc = h.closest('.controls-content') || document.scrollingElement, top = sc ? sc.scrollTop : 0; fn(); if (sc) sc.scrollTop = top; };
@@ -332,8 +432,20 @@
         const h = host('Outlets'); if (!h) return;
         if (ui.edit) { renderOutletEditor(h); return; }
         if (ui.rec && outletById(ui.rec)) { renderRecord(h, outletById(ui.rec)); return; }
-        const top = `<div class="nw-intro">${esc(i18n('sim.media.intro'))}</div>${seg(ui.view, [['outlets', i18n('sim.media.vOutlets')], ['press', i18n('sim.media.vPress')]], 'data-v')}`;
-        HemiGameUI.surface(h, `<div class="nw-wrap">${top}${ui.view === 'press' ? pressHtml() : listHtml()}</div>`);
+        const top = HemiGameUI.nodes(
+            ['div', { class: 'nw-intro' }],
+            esc(i18n('sim.media.intro')),
+            ['/div'],
+            seg(
+                ui.view,
+                [
+                    ['outlets', i18n('sim.media.vOutlets')],
+                    ['press', i18n('sim.media.vPress')],
+                ],
+                'data-v'
+            )
+        );
+        HemiGameUI.surface(h, HemiGameUI.nodes(['div', { class: 'nw-wrap' }], top, ui.view === 'press' ? pressHtml() : listHtml(), ['/div']));
         h.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => { ui.view = b.dataset.v; renderOutlets(); }; });
         if (ui.view === 'press') bindPress(h); else bindList(h);
     }
@@ -341,27 +453,66 @@
         const q = norm(ui.q), known = new Set(M.outlets.map(o => norm(o.name)));
         const loose = [...new Set(NW.state.articles.map(a => String(a.outlet || '').trim()).filter(n => n && !known.has(norm(n))))];
         const list = M.outlets.filter(o => (ui.showClosed || o.status === 'active' || o.status === 'suspended') && (!q || [o.name, o.hq, o.desc].some(x => norm(x).includes(q))));
-        return `<div class="nw-bar"><button type="button" class="nw-btn nw-primary" data-new>${esc(i18n('sim.media.newOutlet'))}</button>
-                ${loose.length ? `<button type="button" class="nw-btn" data-import title="${esc(loose.join(', '))}">${esc(i18n('sim.media.importOutlets', { count: loose.length }))}</button>` : ''}
-                ${M.outlets.length > 3 ? `<input class="nw-in nw-grow" type="search" data-q placeholder="${esc(i18n('sim.media.searchOutlet'))}" value="${esc(ui.q)}">` : ''}</div>
-            <label class="nw-check"><input type="checkbox" data-effect ${M.effect ? 'checked' : ''}> ${esc(i18n('sim.media.useEffect'))}</label>
-            ${M.outlets.some(o => o.status === 'closed' || o.status === 'shut') ? `<label class="nw-check"><input type="checkbox" data-closed ${ui.showClosed ? 'checked' : ''}> ${esc(i18n('sim.media.showClosed'))}</label>` : ''}
-            ${list.map(outletCard).join('') || `<div class="nw-empty">${M.outlets.length ? esc(i18n('sim.media.noMatch')) : esc(i18n('sim.media.noOutlet'))}</div>`}`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'nw-bar' }],
+            ['button', { type: 'button', class: 'nw-btn nw-primary', 'data-new': '' }],
+            esc(i18n('sim.media.newOutlet')),
+            ['/button'],
+            '\n                ',
+            loose.length
+                ? HemiGameUI.nodes(
+                      ['button', { type: 'button', class: 'nw-btn', 'data-import': '', title: esc(loose.join(', ')) }],
+                      esc(i18n('sim.media.importOutlets', { count: loose.length })),
+                      ['/button']
+                  )
+                : '',
+            '\n                ',
+            M.outlets.length > 3
+                ? HemiGameUI.nodes([
+                      'input',
+                      {
+                          class: 'nw-in nw-grow',
+                          type: 'search',
+                          'data-q': '',
+                          placeholder: esc(i18n('sim.media.searchOutlet')),
+                          value: esc(ui.q),
+                      },
+                  ])
+                : '',
+            ['/div'],
+            '\n            ',
+            ['label', { class: 'nw-check' }],
+            ['input', { type: 'checkbox', 'data-effect': '', ...HemiGameUI.props(M.effect ? 'checked' : '') }],
+            ' ',
+            esc(i18n('sim.media.useEffect')),
+            ['/label'],
+            '\n            ',
+            M.outlets.some((o) => o.status === 'closed' || o.status === 'shut')
+                ? HemiGameUI.nodes(
+                      ['label', { class: 'nw-check' }],
+                      [
+                          'input',
+                          { type: 'checkbox', 'data-closed': '', ...HemiGameUI.props(ui.showClosed ? 'checked' : '') },
+                      ],
+                      ' ',
+                      esc(i18n('sim.media.showClosed')),
+                      ['/label']
+                  )
+                : '',
+            '\n            ',
+            list.map(outletCard).join('') ||
+                HemiGameUI.nodes(
+                    ['div', { class: 'nw-empty' }],
+                    M.outlets.length ? esc(i18n('sim.media.noMatch')) : esc(i18n('sim.media.noOutlet')),
+                    ['/div']
+                )
+        );
     }
     function outletCard(o) {
         const arts = articlesOf(o), pub = arts.filter(a => a.status === 'published').length, on = o.status === 'active';
         const top = realParties().map(p => ({ p, v: prefOf(o, p.id) })).filter(x => x.v).sort((a, b) => b.v - a.v);
         const chips = [...top.filter(x => x.v > 0).slice(0, 2), ...top.filter(x => x.v < 0).slice(-2)];
-        return `<div class="md-card ${on ? '' : 'off'}" data-id="${esc(o.id)}">${logo(o)}<div class="md-main">
-            <div class="nw-card-top"><b class="md-name">${esc(o.name)}</b><span class="md-badge">${esc(OUTLET_TYPE[o.type])}</span>${on ? '' : `<span class="md-badge bad">${esc(statusLabel(o.status))}${o.until ? ` · ~${esc(labelOf(o.until))}` : ''}</span>`}</div>
-            <div class="nw-dim">${esc([o.founded && i18n('sim.media.foundedOn', { date: dayText(o.founded) }), o.hq].filter(Boolean).join(' · '))}</div>
-            <div class="md-lean" title="${esc(leanLabel(o.lean))}"><span>${esc(i18n('sim.media.left'))}</span><i><b style="left:${(o.lean + 100) / 2}%"></b></i><span>${esc(i18n('sim.media.right'))}</span><em>${esc(leanLabel(o.lean))}</em></div>
-            <div class="md-stats"><span>${esc(i18n('sim.media.trust'))} <b>${o.trust}</b></span><span>${esc(i18n('sim.media.influence'))} <b>${o.influence}</b></span><span>${esc(i18n('sim.media.reach'))} <b>${o.reach}%</b></span><span>${esc(i18n('sim.media.articles'))} <b>${pub}</b></span></div>
-            ${chips.length ? `<div class="nw-row">${chips.map(x => `<span class="md-tone ${toneClass(x.v)}"><i class="nw-dot" style="background:${esc(x.p.color)}"></i> ${esc(x.p.name)} ${signed(x.v)}</span>`).join('')}</div>` : ''}
-            <div class="nw-row">
-                <button type="button" class="nw-btn" data-edit>${esc(i18n('sim.media.edit'))}</button><button type="button" class="nw-btn" data-rec>${esc(i18n('sim.media.records'))}</button>
-                ${on ? `<button type="button" class="nw-btn" data-write>${esc(i18n('sim.media.write'))}</button><button type="button" class="nw-btn nw-danger" data-close>${esc(i18n('sim.media.close'))}</button>` : `<button type="button" class="nw-btn" data-resume>${o.status === 'closed' ? esc(i18n('sim.media.reopen')) : esc(i18n('sim.media.lift'))}</button>`}
-                <button type="button" class="nw-btn nw-danger" data-del>${esc(i18n('sim.media.del'))}</button></div></div></div>`;
+        return HemiGameUI.nodes(["div", {"class":"md-card "+(on ? '' : 'off'), "data-id":(esc(o.id))}], (logo(o)), ["div", {"class":"md-main"}], "\n            ", ["div", {"class":"nw-card-top"}], ["b", {"class":"md-name"}], (esc(o.name)), ["/b"], ["span", {"class":"md-badge"}], (esc(OUTLET_TYPE[o.type])), ["/span"], (on ? '' : HemiGameUI.nodes(["span", {"class":"md-badge bad"}], (esc(statusLabel(o.status))), (o.until ? ` · ~${esc(labelOf(o.until))}` : ''), ["/span"])), ["/div"], "\n            ", ["div", {"class":"nw-dim"}], (esc([o.founded && i18n('sim.media.foundedOn', { date: dayText(o.founded) }), o.hq].filter(Boolean).join(' · '))), ["/div"], "\n            ", ["div", {"class":"md-lean", "title":(esc(leanLabel(o.lean)))}], ["span"], (esc(i18n('sim.media.left'))), ["/span"], ["i"], ["b", {"style":"left:"+((o.lean + 100) / 2)+"%"}], ["/b"], ["/i"], ["span"], (esc(i18n('sim.media.right'))), ["/span"], ["em"], (esc(leanLabel(o.lean))), ["/em"], ["/div"], "\n            ", ["div", {"class":"md-stats"}], ["span"], (esc(i18n('sim.media.trust'))), " ", ["b"], (o.trust), ["/b"], ["/span"], ["span"], (esc(i18n('sim.media.influence'))), " ", ["b"], (o.influence), ["/b"], ["/span"], ["span"], (esc(i18n('sim.media.reach'))), " ", ["b"], (o.reach), "%", ["/b"], ["/span"], ["span"], (esc(i18n('sim.media.articles'))), " ", ["b"], (pub), ["/b"], ["/span"], ["/div"], "\n            ", (chips.length ? HemiGameUI.nodes(["div", {"class":"nw-row"}], (chips.map(x => HemiGameUI.nodes(["span", {"class":"md-tone "+(toneClass(x.v))}], ["i", {"class":"nw-dot", "style":"background:"+(esc(x.p.color))}], ["/i"], " ", (esc(x.p.name)), " ", (signed(x.v)), ["/span"])).join('')), ["/div"]) : ''), "\n            ", ["div", {"class":"nw-row"}], "\n                ", ["button", {"type":"button", "class":"nw-btn", "data-edit":""}], (esc(i18n('sim.media.edit'))), ["/button"], ["button", {"type":"button", "class":"nw-btn", "data-rec":""}], (esc(i18n('sim.media.records'))), ["/button"], "\n                ", (on ? HemiGameUI.nodes(["button", {"type":"button", "class":"nw-btn", "data-write":""}], (esc(i18n('sim.media.write'))), ["/button"], ["button", {"type":"button", "class":"nw-btn nw-danger", "data-close":""}], (esc(i18n('sim.media.close'))), ["/button"]) : HemiGameUI.nodes(["button", {"type":"button", "class":"nw-btn", "data-resume":""}], (o.status === 'closed' ? esc(i18n('sim.media.reopen')) : esc(i18n('sim.media.lift'))), ["/button"])), "\n                ", ["button", {"type":"button", "class":"nw-btn nw-danger", "data-del":""}], (esc(i18n('sim.media.del'))), ["/button"], ["/div"], ["/div"], ["/div"]);
     }
     function bindList(h) {
         const $ = s => h.querySelector(s);
@@ -387,23 +538,147 @@
     }
     function renderOutletEditor(h) {
         const o = ui.edit.o, ps = realParties();
-        HemiGameUI.surface(h, `<div class="nw-wrap nw-editor md-editor">
-            <div class="nw-bar"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.back'))}</button><b class="nw-grow">${ui.edit.isNew ? esc(i18n('sim.media.newOutletH')) : esc(i18n('sim.media.editOutletH'))}</b></div>
-            ${field('name', i18n('sim.media.name'), o.name, i18n('sim.media.namePh'), 40)}
-            <label class="nw-lab">${esc(i18n('sim.media.type'))}</label><div class="nw-types">${OUTLET_TYPES.map(([k, l]) => `<button type="button" class="nw-chip ${o.type === k ? 'on' : ''}" data-t="${k}">${esc(l)}</button>`).join('')}</div>
-            ${logoField(o)}
-            <div class="md-grid2">${field('founded', i18n('sim.media.founded'), o.founded, 'YYYY-MM-DD', 12)}${field('hq', i18n('sim.media.hq'), o.hq, i18n('sim.media.hqPh'), 60)}</div>
-            <label class="nw-lab">${esc(i18n('sim.media.desc'))}</label><textarea class="nw-in" data-f="desc" rows="2" maxlength="400">${esc(o.desc)}</textarea>
-            <div class="nw-sec">${esc(i18n('sim.media.secLean'))}</div>
-            ${slider('lean', i18n('sim.media.lean'), o.lean, -100, 100, i18n('sim.media.leanHint'))}
-            <div class="nw-row"><button type="button" class="nw-btn" data-fill>${esc(i18n('sim.media.fillPrefs'))}</button></div>
-            ${ps.length ? `<label class="nw-lab">${esc(i18n('sim.media.prefs'))}</label><div class="nw-dim nw-small">${esc(i18n('sim.media.prefsHint'))}</div>${ps.map(p => `<div class="md-pref"><span><i class="nw-dot" style="background:${esc(p.color)}"></i> ${esc(p.name)}</span><input type="range" min="-100" max="100" step="5" value="${prefOf(o, p.id)}" data-s="p:${esc(p.id)}" aria-label="${esc(p.name)}"><input class="nw-in nw-num" type="number" min="-100" max="100" step="5" value="${prefOf(o, p.id)}" data-sn="p:${esc(p.id)}" aria-label="${esc(p.name)}"></div>`).join('')}` : ''}
-            <div class="nw-sec">${esc(i18n('sim.media.secPower'))}</div>
-            ${slider('trust', i18n('sim.media.trust'), o.trust, 0, 100)}${slider('influence', i18n('sim.media.influence'), o.influence, 0, 100)}${slider('reach', i18n('sim.media.reachFull'), o.reach, 0, 100)}
-            <div class="nw-dim nw-small" data-power></div>
-            <label class="nw-lab">${esc(i18n('sim.media.ages'))}</label><div class="nw-types">${AGES.map(([k, l]) => `<button type="button" class="nw-chip ${o.ages.includes(k) ? 'on' : ''}" data-age="${k}">${esc(l)}</button>`).join('')}</div>
-            ${field('readers', i18n('sim.media.readers'), o.readers, i18n('sim.media.readersPh'), 80)}
-            <div class="nw-bar nw-foot"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.cancel'))}</button><span class="nw-grow"></span><button type="button" class="nw-btn nw-primary" data-save>${esc(i18n('sim.media.save'))}</button></div></div>`);
+        HemiGameUI.surface(h, HemiGameUI.nodes(
+            ['div', { class: 'nw-wrap nw-editor md-editor' }],
+            '\n            ',
+            ['div', { class: 'nw-bar' }],
+            ['button', { type: 'button', class: 'nw-btn', 'data-back': '' }],
+            esc(i18n('sim.media.back')),
+            ['/button'],
+            ['b', { class: 'nw-grow' }],
+            ui.edit.isNew ? esc(i18n('sim.media.newOutletH')) : esc(i18n('sim.media.editOutletH')),
+            ['/b'],
+            ['/div'],
+            '\n            ',
+            field('name', i18n('sim.media.name'), o.name, i18n('sim.media.namePh'), 40),
+            '\n            ',
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.type')),
+            ['/label'],
+            ['div', { class: 'nw-types' }],
+            OUTLET_TYPES.map(([k, l]) =>
+                HemiGameUI.nodes(
+                    ['button', { type: 'button', class: 'nw-chip ' + (o.type === k ? 'on' : ''), 'data-t': k }],
+                    esc(l),
+                    ['/button']
+                )
+            ).join(''),
+            ['/div'],
+            '\n            ',
+            logoField(o),
+            '\n            ',
+            ['div', { class: 'md-grid2' }],
+            field('founded', i18n('sim.media.founded'), o.founded, 'YYYY-MM-DD', 12),
+            field('hq', i18n('sim.media.hq'), o.hq, i18n('sim.media.hqPh'), 60),
+            ['/div'],
+            '\n            ',
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.desc')),
+            ['/label'],
+            ['textarea', { class: 'nw-in', 'data-f': 'desc', rows: '2', maxlength: '400' }],
+            esc(o.desc),
+            ['/textarea'],
+            '\n            ',
+            ['div', { class: 'nw-sec' }],
+            esc(i18n('sim.media.secLean')),
+            ['/div'],
+            '\n            ',
+            slider('lean', i18n('sim.media.lean'), o.lean, -100, 100, i18n('sim.media.leanHint')),
+            '\n            ',
+            ['div', { class: 'nw-row' }],
+            ['button', { type: 'button', class: 'nw-btn', 'data-fill': '' }],
+            esc(i18n('sim.media.fillPrefs')),
+            ['/button'],
+            ['/div'],
+            '\n            ',
+            ps.length
+                ? HemiGameUI.nodes(
+                      ['label', { class: 'nw-lab' }],
+                      esc(i18n('sim.media.prefs')),
+                      ['/label'],
+                      ['div', { class: 'nw-dim nw-small' }],
+                      esc(i18n('sim.media.prefsHint')),
+                      ['/div'],
+                      ps
+                          .map((p) =>
+                              HemiGameUI.nodes(
+                                  ['div', { class: 'md-pref' }],
+                                  ['span'],
+                                  ['i', { class: 'nw-dot', style: 'background:' + esc(p.color) }],
+                                  ['/i'],
+                                  ' ',
+                                  esc(p.name),
+                                  ['/span'],
+                                  [
+                                      'input',
+                                      {
+                                          type: 'range',
+                                          min: '-100',
+                                          max: '100',
+                                          step: '5',
+                                          value: prefOf(o, p.id),
+                                          'data-s': 'p:' + esc(p.id),
+                                          'aria-label': esc(p.name),
+                                      },
+                                  ],
+                                  [
+                                      'input',
+                                      {
+                                          class: 'nw-in nw-num',
+                                          type: 'number',
+                                          min: '-100',
+                                          max: '100',
+                                          step: '5',
+                                          value: prefOf(o, p.id),
+                                          'data-sn': 'p:' + esc(p.id),
+                                          'aria-label': esc(p.name),
+                                      },
+                                  ],
+                                  ['/div']
+                              )
+                          )
+                          .join('')
+                  )
+                : '',
+            '\n            ',
+            ['div', { class: 'nw-sec' }],
+            esc(i18n('sim.media.secPower')),
+            ['/div'],
+            '\n            ',
+            slider('trust', i18n('sim.media.trust'), o.trust, 0, 100),
+            slider('influence', i18n('sim.media.influence'), o.influence, 0, 100),
+            slider('reach', i18n('sim.media.reachFull'), o.reach, 0, 100),
+            '\n            ',
+            ['div', { class: 'nw-dim nw-small', 'data-power': '' }],
+            ['/div'],
+            '\n            ',
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.ages')),
+            ['/label'],
+            ['div', { class: 'nw-types' }],
+            AGES.map(([k, l]) =>
+                HemiGameUI.nodes(
+                    ['button', { type: 'button', class: 'nw-chip ' + (o.ages.includes(k) ? 'on' : ''), 'data-age': k }],
+                    esc(l),
+                    ['/button']
+                )
+            ).join(''),
+            ['/div'],
+            '\n            ',
+            field('readers', i18n('sim.media.readers'), o.readers, i18n('sim.media.readersPh'), 80),
+            '\n            ',
+            ['div', { class: 'nw-bar nw-foot' }],
+            ['button', { type: 'button', class: 'nw-btn', 'data-back': '' }],
+            esc(i18n('sim.media.cancel')),
+            ['/button'],
+            ['span', { class: 'nw-grow' }],
+            ['/span'],
+            ['button', { type: 'button', class: 'nw-btn nw-primary', 'data-save': '' }],
+            esc(i18n('sim.media.save')),
+            ['/button'],
+            ['/div'],
+            ['/div']
+        ));
         const rer = () => keep(h, () => renderOutletEditor(h));
         const showPower = () => { h.querySelector('[data-power]').textContent = i18n('sim.media.powerNow', { power: power(o).toFixed(2) }); };
         showPower();
@@ -436,18 +711,154 @@
         const all = articlesOf(o), pub = all.filter(a => a.status === 'published'), list = all.filter(a => !ui.recType || a.type === ui.recType);
         const sum = {};
         pub.forEach(a => (a.adj || a.effects || []).forEach(ef => { const k = ef.target === 'approval' ? 'a:' + ef.which : 'p:' + ef.partyId; sum[k] = r1((sum[k] || 0) + (Number(ef.delta) || 0)); }));
-        const sums = Object.entries(sum).filter(x => x[1]).map(([k, v]) => { const n = k[0] === 'p' ? partyById(k.slice(2))?.name : targets().find(t => t.key === k.slice(2))?.label; return n ? `<span class="md-tone ${v > 0 ? 'good' : 'bad'}">${esc(n)} ${signed(v)}</span>` : ''; }).join(' ');
+        const sums = Object.entries(sum).filter(x => x[1]).map(([k, v]) => { const n = k[0] === 'p' ? partyById(k.slice(2))?.name : targets().find(t => t.key === k.slice(2))?.label; return n ? HemiGameUI.nodes(['span', { class: 'md-tone ' + (v > 0 ? 'good' : 'bad') }], esc(n), ' ', signed(v), ['/span']) : ''; }).join(' ');
         const polls = M.polls.filter(p => p.clientId === o.id && p.status === 'published').sort(pollSort);
-        HemiGameUI.surface(h, `<div class="nw-wrap"><div class="nw-bar"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.back'))}</button>${logo(o)}<b class="nw-grow">${esc(o.name)}</b>${o.status === 'active' ? `<button type="button" class="nw-btn nw-primary" data-write>${esc(i18n('sim.media.write'))}</button>` : `<span class="md-badge bad">${esc(statusLabel(o.status))}</span>`}</div>
-            ${o.desc ? `<div class="nw-intro">${esc(o.desc)}</div>` : ''}
-            <div class="md-stats"><span>${esc(i18n('sim.media.recPub'))} <b>${pub.length}</b></span><span>${esc(i18n('sim.media.recDraft'))} <b>${all.length - pub.length}</b></span><span>${esc(i18n('sim.media.recCensored'))} <b>${all.filter(a => a.censored && a.status !== 'published').length}</b></span>${TYPES.map(([k, l]) => { const n = pub.filter(a => a.type === k).length; return n ? `<span>${esc(l)} <b>${n}</b></span>` : ''; }).join('')}</div>
-            ${sums ? `<label class="nw-lab">${esc(i18n('sim.media.recSum'))}</label><div class="nw-row">${sums}</div>` : ''}
-            <div class="nw-sec">${esc(i18n('sim.media.recArticles'))}</div>
-            ${all.length ? `<select class="nw-in" data-type aria-label="${esc(i18n('sim.media.allTypes'))}"><option value="">${esc(i18n('sim.media.allTypes'))}</option>${opts(TYPES, ui.recType)}</select>` : ''}
-            ${list.map(a => `<button type="button" class="md-row" data-read="${esc(a.id)}"><span class="nw-dim">${esc(labelOf(keyOf(a.date)))}</span><span class="nw-grow">${esc(a.title || '—')}${a.status === 'published' ? '' : ` <span class="md-badge">${a.censored ? esc(i18n('sim.media.bCensored')) : esc(i18n('sim.media.draft'))}</span>`}${effectText(a) ? `<br><span class="nw-eff">${esc(effectText(a))}</span>` : ''}</span></button>`).join('') || `<div class="nw-empty">${esc(i18n('sim.media.noArticles'))}</div>`}
-            ${polls.length ? `<div class="nw-sec">${esc(i18n('sim.media.recPolls'))}</div>${polls.map(p => `<button type="button" class="md-row" data-poll="${esc(p.id)}"><span class="nw-dim">${esc(labelOf(keyOf(p.date)))}</span><span class="nw-grow">${esc(pollTitle(p))}</span></button>`).join('')}` : ''}
-            <div class="nw-sec">${esc(i18n('sim.media.recLog'))}</div>
-            ${o.log.slice().reverse().map(l => `<div class="md-log"><span class="nw-dim">${esc(l.key ? labelOf(l.key) : '—')}</span><span>${esc(logText(l))}</span></div>`).join('') || `<div class="nw-empty">${esc(i18n('sim.media.noLog'))}</div>`}</div>`);
+        HemiGameUI.surface(h, HemiGameUI.nodes(
+            ['div', { class: 'nw-wrap' }],
+            ['div', { class: 'nw-bar' }],
+            ['button', { type: 'button', class: 'nw-btn', 'data-back': '' }],
+            esc(i18n('sim.media.back')),
+            ['/button'],
+            logo(o),
+            ['b', { class: 'nw-grow' }],
+            esc(o.name),
+            ['/b'],
+            o.status === 'active'
+                ? HemiGameUI.nodes(
+                      ['button', { type: 'button', class: 'nw-btn nw-primary', 'data-write': '' }],
+                      esc(i18n('sim.media.write')),
+                      ['/button']
+                  )
+                : HemiGameUI.nodes(['span', { class: 'md-badge bad' }], esc(statusLabel(o.status)), ['/span']),
+            ['/div'],
+            '\n            ',
+            o.desc ? HemiGameUI.nodes(['div', { class: 'nw-intro' }], esc(o.desc), ['/div']) : '',
+            '\n            ',
+            ['div', { class: 'md-stats' }],
+            ['span'],
+            esc(i18n('sim.media.recPub')),
+            ' ',
+            ['b'],
+            pub.length,
+            ['/b'],
+            ['/span'],
+            ['span'],
+            esc(i18n('sim.media.recDraft')),
+            ' ',
+            ['b'],
+            all.length - pub.length,
+            ['/b'],
+            ['/span'],
+            ['span'],
+            esc(i18n('sim.media.recCensored')),
+            ' ',
+            ['b'],
+            all.filter((a) => a.censored && a.status !== 'published').length,
+            ['/b'],
+            ['/span'],
+            TYPES.map(([k, l]) => {
+                const n = pub.filter((a) => a.type === k).length;
+                return n ? HemiGameUI.nodes(['span'], esc(l), ' ', ['b'], n, ['/b'], ['/span']) : '';
+            }).join(''),
+            ['/div'],
+            '\n            ',
+            sums
+                ? HemiGameUI.nodes(
+                      ['label', { class: 'nw-lab' }],
+                      esc(i18n('sim.media.recSum')),
+                      ['/label'],
+                      ['div', { class: 'nw-row' }],
+                      sums,
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            ['div', { class: 'nw-sec' }],
+            esc(i18n('sim.media.recArticles')),
+            ['/div'],
+            '\n            ',
+            all.length
+                ? HemiGameUI.nodes(
+                      ['select', { class: 'nw-in', 'data-type': '', 'aria-label': esc(i18n('sim.media.allTypes')) }],
+                      ['option', { value: '' }],
+                      esc(i18n('sim.media.allTypes')),
+                      ['/option'],
+                      opts(TYPES, ui.recType),
+                      ['/select']
+                  )
+                : '',
+            '\n            ',
+            list
+                .map((a) =>
+                    HemiGameUI.nodes(
+                        ['button', { type: 'button', class: 'md-row', 'data-read': esc(a.id) }],
+                        ['span', { class: 'nw-dim' }],
+                        esc(labelOf(keyOf(a.date))),
+                        ['/span'],
+                        ['span', { class: 'nw-grow' }],
+                        esc(a.title || '—'),
+                        a.status === 'published'
+                            ? ''
+                            : HemiGameUI.nodes(
+                                  ' ',
+                                  ['span', { class: 'md-badge' }],
+                                  a.censored ? esc(i18n('sim.media.bCensored')) : esc(i18n('sim.media.draft')),
+                                  ['/span']
+                              ),
+                        effectText(a)
+                            ? HemiGameUI.nodes(['br'], ['span', { class: 'nw-eff' }], esc(effectText(a)), ['/span'])
+                            : '',
+                        ['/span'],
+                        ['/button']
+                    )
+                )
+                .join('') ||
+                HemiGameUI.nodes(['div', { class: 'nw-empty' }], esc(i18n('sim.media.noArticles')), ['/div']),
+            '\n            ',
+            polls.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'nw-sec' }],
+                      esc(i18n('sim.media.recPolls')),
+                      ['/div'],
+                      polls
+                          .map((p) =>
+                              HemiGameUI.nodes(
+                                  ['button', { type: 'button', class: 'md-row', 'data-poll': esc(p.id) }],
+                                  ['span', { class: 'nw-dim' }],
+                                  esc(labelOf(keyOf(p.date))),
+                                  ['/span'],
+                                  ['span', { class: 'nw-grow' }],
+                                  esc(pollTitle(p)),
+                                  ['/span'],
+                                  ['/button']
+                              )
+                          )
+                          .join('')
+                  )
+                : '',
+            '\n            ',
+            ['div', { class: 'nw-sec' }],
+            esc(i18n('sim.media.recLog')),
+            ['/div'],
+            '\n            ',
+            o.log
+                .slice()
+                .reverse()
+                .map((l) =>
+                    HemiGameUI.nodes(
+                        ['div', { class: 'md-log' }],
+                        ['span', { class: 'nw-dim' }],
+                        esc(l.key ? labelOf(l.key) : '—'),
+                        ['/span'],
+                        ['span'],
+                        esc(logText(l)),
+                        ['/span'],
+                        ['/div']
+                    )
+                )
+                .join('') || HemiGameUI.nodes(['div', { class: 'nw-empty' }], esc(i18n('sim.media.noLog')), ['/div']),
+            ['/div']
+        ));
         h.querySelector('[data-back]').onclick = () => { ui.rec = null; renderOutlets(); };
         h.querySelector('[data-write]')?.addEventListener('click', () => NW.compose({ outlet: o.name }));
         h.querySelector('[data-type]')?.addEventListener('change', e => { ui.recType = e.target.value; renderRecord(h, o); });
@@ -458,23 +869,7 @@
     const freedomLabel = v => (v >= 80 ? i18n('sim.media.f5') : v >= 60 ? i18n('sim.media.f4') : v >= 40 ? i18n('sim.media.f3') : v >= 20 ? i18n('sim.media.f2') : i18n('sim.media.f1'));
     function pressHtml() {
         const P = M.press, c = P.censor, act = M.outlets.filter(o => o.status === 'active'), held = M.outlets.filter(o => o.status === 'suspended' || o.status === 'shut');
-        return `<div class="nw-appr"><div class="nw-appr-head"><b>${esc(i18n('sim.media.freedom'))}</b><span class="nw-dim" data-flabel>${esc(freedomLabel(P.freedom))}</span><span class="nw-grow"></span><span class="nw-appr-v" data-fv>${P.freedom}</span></div>
-                ${slider('freedom', i18n('sim.media.freedom'), P.freedom, 0, 100, i18n('sim.media.freedomHint'))}</div>
-            <label class="nw-check"><input type="checkbox" data-cost ${P.cost ? 'checked' : ''}> ${esc(i18n('sim.media.useCost'))}</label>
-            <div class="nw-sec">${esc(i18n('sim.media.censor'))}</div>
-            <label class="nw-check nw-switch"><input type="checkbox" data-c-on ${c.on ? 'checked' : ''}> ${esc(i18n('sim.media.censorOn'))}</label>
-            <div class="nw-rules ${c.on ? '' : 'off'}">
-                <div class="nw-types"><button type="button" class="nw-chip ${c.mode === 'block' ? 'on' : ''}" data-mode="block">${esc(i18n('sim.media.modeBlock'))}</button><button type="button" class="nw-chip ${c.mode === 'soften' ? 'on' : ''}" data-mode="soften">${esc(i18n('sim.media.modeSoften'))}</button></div>
-                <label class="nw-check"><input type="checkbox" data-c-gov ${c.gov ? 'checked' : ''}> ${esc(i18n('sim.media.censorGov'))}</label>
-                <label class="nw-lab">${esc(i18n('sim.media.censorTypes'))}</label><div class="nw-types">${TYPES.map(([k, l]) => `<button type="button" class="nw-chip ${c.types.includes(k) ? 'on' : ''}" data-ctype="${k}">${esc(l)}</button>`).join('')}</div>
-                <label class="nw-lab">${esc(i18n('sim.media.censorParties'))}</label><div class="nw-types">${realParties().map(p => `<button type="button" class="nw-chip ${c.parties.includes(String(p.id)) ? 'on' : ''}" data-cparty="${esc(p.id)}" style="--c:${esc(p.color)}">${esc(p.name)}</button>`).join('') || '—'}</div>
-            </div>
-            <div class="nw-sec">${esc(i18n('sim.media.actions'))}</div><div class="nw-dim nw-small">${esc(i18n('sim.media.actionsHint'))}</div>
-            ${act.length ? `<div class="nw-row"><select class="nw-in nw-grow" data-who aria-label="${esc(i18n('sim.media.vOutlets'))}">${opts(act.map(o => [o.id, o.name]))}</select></div>
-                <div class="nw-row"><button type="button" class="nw-btn nw-danger" data-ban>${esc(i18n('sim.media.ban'))}</button><select class="nw-in" data-days aria-label="${esc(i18n('sim.media.banDays'))}">${opts([...(today() ? [['30', i18n('sim.media.d30')], ['90', i18n('sim.media.d90')], ['180', i18n('sim.media.d180')], ['365', i18n('sim.media.d365')]] : []), ['0', i18n('sim.media.dForever')]], today() ? '90' : '0')}</select><button type="button" class="nw-btn nw-danger" data-shut>${esc(i18n('sim.media.shut'))}</button></div>` : `<div class="nw-empty">${esc(i18n('sim.media.noActive'))}</div>`}
-            ${held.map(o => `<div class="md-log"><span class="nw-grow">${esc(o.name)} · ${esc(statusLabel(o.status))}${o.until ? ` ~${esc(labelOf(o.until))}` : ''}</span><button type="button" class="nw-btn" data-lift="${esc(o.id)}">${esc(i18n('sim.media.lift'))}</button></div>`).join('')}
-            <div class="nw-sec">${esc(i18n('sim.media.pressLog'))}</div>
-            ${P.log.slice().reverse().slice(0, 60).map(l => `<div class="md-log"><span class="nw-dim">${esc(l.key ? labelOf(l.key) : '—')}</span><span>${esc(logText(l))}</span></div>`).join('') || `<div class="nw-empty">${esc(i18n('sim.media.noLog'))}</div>`}`;
+        return HemiGameUI.nodes(["div", {"class":"nw-appr"}], ["div", {"class":"nw-appr-head"}], ["b"], (esc(i18n('sim.media.freedom'))), ["/b"], ["span", {"class":"nw-dim", "data-flabel":""}], (esc(freedomLabel(P.freedom))), ["/span"], ["span", {"class":"nw-grow"}], ["/span"], ["span", {"class":"nw-appr-v", "data-fv":""}], (P.freedom), ["/span"], ["/div"], "\n                ", (slider('freedom', i18n('sim.media.freedom'), P.freedom, 0, 100, i18n('sim.media.freedomHint'))), ["/div"], "\n            ", ["label", {"class":"nw-check"}], ["input", {"type":"checkbox", "data-cost":"", ...HemiGameUI.props((P.cost ? 'checked' : ''))}], " ", (esc(i18n('sim.media.useCost'))), ["/label"], "\n            ", ["div", {"class":"nw-sec"}], (esc(i18n('sim.media.censor'))), ["/div"], "\n            ", ["label", {"class":"nw-check nw-switch"}], ["input", {"type":"checkbox", "data-c-on":"", ...HemiGameUI.props((c.on ? 'checked' : ''))}], " ", (esc(i18n('sim.media.censorOn'))), ["/label"], "\n            ", ["div", {"class":"nw-rules "+(c.on ? '' : 'off')}], "\n                ", ["div", {"class":"nw-types"}], ["button", {"type":"button", "class":"nw-chip "+(c.mode === 'block' ? 'on' : ''), "data-mode":"block"}], (esc(i18n('sim.media.modeBlock'))), ["/button"], ["button", {"type":"button", "class":"nw-chip "+(c.mode === 'soften' ? 'on' : ''), "data-mode":"soften"}], (esc(i18n('sim.media.modeSoften'))), ["/button"], ["/div"], "\n                ", ["label", {"class":"nw-check"}], ["input", {"type":"checkbox", "data-c-gov":"", ...HemiGameUI.props((c.gov ? 'checked' : ''))}], " ", (esc(i18n('sim.media.censorGov'))), ["/label"], "\n                ", ["label", {"class":"nw-lab"}], (esc(i18n('sim.media.censorTypes'))), ["/label"], ["div", {"class":"nw-types"}], (TYPES.map(([k, l]) => HemiGameUI.nodes(["button", {"type":"button", "class":"nw-chip "+(c.types.includes(k) ? 'on' : ''), "data-ctype":(k)}], (esc(l)), ["/button"])).join('')), ["/div"], "\n                ", ["label", {"class":"nw-lab"}], (esc(i18n('sim.media.censorParties'))), ["/label"], ["div", {"class":"nw-types"}], (realParties().map(p => HemiGameUI.nodes(["button", {"type":"button", "class":"nw-chip "+(c.parties.includes(String(p.id)) ? 'on' : ''), "data-cparty":(esc(p.id)), "style":"--c:"+(esc(p.color))}], (esc(p.name)), ["/button"])).join('') || '—'), ["/div"], "\n            ", ["/div"], "\n            ", ["div", {"class":"nw-sec"}], (esc(i18n('sim.media.actions'))), ["/div"], ["div", {"class":"nw-dim nw-small"}], (esc(i18n('sim.media.actionsHint'))), ["/div"], "\n            ", (act.length ? HemiGameUI.nodes(["div", {"class":"nw-row"}], ["select", {"class":"nw-in nw-grow", "data-who":"", "aria-label":(esc(i18n('sim.media.vOutlets')))}], (opts(act.map(o => [o.id, o.name]))), ["/select"], ["/div"], "\n                ", ["div", {"class":"nw-row"}], ["button", {"type":"button", "class":"nw-btn nw-danger", "data-ban":""}], (esc(i18n('sim.media.ban'))), ["/button"], ["select", {"class":"nw-in", "data-days":"", "aria-label":(esc(i18n('sim.media.banDays')))}], (opts([...(today() ? [['30', i18n('sim.media.d30')], ['90', i18n('sim.media.d90')], ['180', i18n('sim.media.d180')], ['365', i18n('sim.media.d365')]] : []), ['0', i18n('sim.media.dForever')]], today() ? '90' : '0')), ["/select"], ["button", {"type":"button", "class":"nw-btn nw-danger", "data-shut":""}], (esc(i18n('sim.media.shut'))), ["/button"], ["/div"]) : HemiGameUI.nodes(["div", {"class":"nw-empty"}], (esc(i18n('sim.media.noActive'))), ["/div"])), "\n            ", (held.map(o => HemiGameUI.nodes(["div", {"class":"md-log"}], ["span", {"class":"nw-grow"}], (esc(o.name)), " · ", (esc(statusLabel(o.status))), (o.until ? ` ~${esc(labelOf(o.until))}` : ''), ["/span"], ["button", {"type":"button", "class":"nw-btn", "data-lift":(esc(o.id))}], (esc(i18n('sim.media.lift'))), ["/button"], ["/div"])).join('')), "\n            ", ["div", {"class":"nw-sec"}], (esc(i18n('sim.media.pressLog'))), ["/div"], "\n            ", (P.log.slice().reverse().slice(0, 60).map(l => HemiGameUI.nodes(["div", {"class":"md-log"}], ["span", {"class":"nw-dim"}], (esc(l.key ? labelOf(l.key) : '—')), ["/span"], ["span"], (esc(logText(l))), ["/span"], ["/div"])).join('') || HemiGameUI.nodes(["div", {"class":"nw-empty"}], (esc(i18n('sim.media.noLog'))), ["/div"])));
     }
     function bindPress(h) {
         const P = M.press, c = P.censor, $ = s => h.querySelector(s), rer = () => keep(h, renderOutlets);
@@ -507,20 +902,28 @@
         const h = host('Polls'); if (!h) return;
         if (ui.poll) { renderPollEditor(h); return; }
         if (ui.agency) { renderAgencyEditor(h); return; }
-        HemiGameUI.surface(h, `<div class="nw-wrap"><div class="nw-intro">${esc(i18n('sim.media.pollIntro'))}</div>${seg(ui.pview, [['polls', i18n('sim.media.vPolls')], ['agencies', i18n('sim.media.vAgencies')]], 'data-v')}${ui.pview === 'agencies' ? agencyListHtml() : pollListHtml()}</div>`);
+        HemiGameUI.surface(h, HemiGameUI.nodes(
+            ['div', { class: 'nw-wrap' }],
+            ['div', { class: 'nw-intro' }],
+            esc(i18n('sim.media.pollIntro')),
+            ['/div'],
+            seg(
+                ui.pview,
+                [
+                    ['polls', i18n('sim.media.vPolls')],
+                    ['agencies', i18n('sim.media.vAgencies')],
+                ],
+                'data-v'
+            ),
+            ui.pview === 'agencies' ? agencyListHtml() : pollListHtml(),
+            ['/div']
+        ));
         h.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => { ui.pview = b.dataset.v; renderPolls(); }; });
         if (ui.pview === 'agencies') bindAgencies(h); else bindPolls(h);
     }
     function pollListHtml() {
         const list = M.polls.filter(p => !ui.pkind || p.kind === ui.pkind).sort(pollSort);
-        return `<div class="nw-bar"><button type="button" class="nw-btn nw-primary" data-new>${esc(i18n('sim.media.newPoll'))}</button>${M.polls.length ? `<select class="nw-in" data-kind aria-label="${esc(i18n('sim.media.allKinds'))}"><option value="">${esc(i18n('sim.media.allKinds'))}</option>${opts(KINDS, ui.pkind)}</select>` : ''}</div>
-            <label class="nw-check"><input type="checkbox" data-hide ${M.hideActual ? 'checked' : ''}> ${esc(i18n('sim.media.hideActual'))}</label>
-            ${list.map(p => { const ag = agencyById(p.agencyId), cl = outletById(p.clientId), miss = meanMiss(p); return `<div class="md-card" data-id="${esc(p.id)}"><div class="md-main">
-                <div class="nw-card-top"><span class="md-badge">${esc(KIND[p.kind])}</span>${p.status === 'published' ? '' : `<span class="md-badge">${esc(i18n('sim.media.draft'))}</span>`}<span class="nw-dim">${esc(labelOf(keyOf(p.date)))}</span></div>
-                <b class="md-name">${esc(pollTitle(p))}</b><div class="nw-dim">${esc([ag ? ag.name : i18n('sim.media.agencyNone'), cl && i18n('sim.media.clientOf', { name: cl.name }), i18n('sim.media.nPeople', { n: p.n.toLocaleString() }), `±${moeOf(p)}%p`, METHOD[p.method]].filter(Boolean).join(' · '))}</div>
-                <div class="nw-row">${ranked(p).slice(0, 4).map(r => `<span class="nw-tag"><i class="nw-dot" style="background:${esc(r.color)}"></i>${esc(r.name)} <b>${r.value}%</b></span>`).join('')}</div>
-                ${M.hideActual || miss == null ? '' : `<div class="nw-dim">${esc(i18n('sim.media.missOf', { v: miss }))}</div>`}
-                <div class="nw-row"><button type="button" class="nw-btn" data-show>${esc(i18n('sim.media.show'))}</button><button type="button" class="nw-btn" data-edit>${esc(i18n('sim.media.edit'))}</button>${p.status === 'published' ? `<button type="button" class="nw-btn" data-art>${esc(i18n('sim.media.toArticle'))}</button>` : `<button type="button" class="nw-btn nw-primary" data-pub>${esc(i18n('sim.media.publish'))}</button>`}<button type="button" class="nw-btn nw-danger" data-del>${esc(i18n('sim.media.del'))}</button></div></div></div>`; }).join('') || `<div class="nw-empty">${M.polls.length ? esc(i18n('sim.media.noMatch')) : esc(i18n('sim.media.noPoll'))}</div>`}`;
+        return HemiGameUI.nodes(["div", {"class":"nw-bar"}], ["button", {"type":"button", "class":"nw-btn nw-primary", "data-new":""}], (esc(i18n('sim.media.newPoll'))), ["/button"], (M.polls.length ? HemiGameUI.nodes(["select", {"class":"nw-in", "data-kind":"", "aria-label":(esc(i18n('sim.media.allKinds')))}], ["option", {"value":""}], (esc(i18n('sim.media.allKinds'))), ["/option"], (opts(KINDS, ui.pkind)), ["/select"]) : ''), ["/div"], "\n            ", ["label", {"class":"nw-check"}], ["input", {"type":"checkbox", "data-hide":"", ...HemiGameUI.props((M.hideActual ? 'checked' : ''))}], " ", (esc(i18n('sim.media.hideActual'))), ["/label"], "\n            ", (list.map(p => { const ag = agencyById(p.agencyId), cl = outletById(p.clientId), miss = meanMiss(p); return HemiGameUI.nodes(["div", {"class":"md-card", "data-id":(esc(p.id))}], ["div", {"class":"md-main"}], "\n                ", ["div", {"class":"nw-card-top"}], ["span", {"class":"md-badge"}], (esc(KIND[p.kind])), ["/span"], (p.status === 'published' ? '' : HemiGameUI.nodes(["span", {"class":"md-badge"}], (esc(i18n('sim.media.draft'))), ["/span"])), ["span", {"class":"nw-dim"}], (esc(labelOf(keyOf(p.date)))), ["/span"], ["/div"], "\n                ", ["b", {"class":"md-name"}], (esc(pollTitle(p))), ["/b"], ["div", {"class":"nw-dim"}], (esc([ag ? ag.name : i18n('sim.media.agencyNone'), cl && i18n('sim.media.clientOf', { name: cl.name }), i18n('sim.media.nPeople', { n: p.n.toLocaleString() }), `±${moeOf(p)}%p`, METHOD[p.method]].filter(Boolean).join(' · '))), ["/div"], "\n                ", ["div", {"class":"nw-row"}], (ranked(p).slice(0, 4).map(r => HemiGameUI.nodes(["span", {"class":"nw-tag"}], ["i", {"class":"nw-dot", "style":"background:"+(esc(r.color))}], ["/i"], (esc(r.name)), " ", ["b"], (r.value), "%", ["/b"], ["/span"])).join('')), ["/div"], "\n                ", (M.hideActual || miss == null ? '' : HemiGameUI.nodes(["div", {"class":"nw-dim"}], (esc(i18n('sim.media.missOf', { v: miss }))), ["/div"])), "\n                ", ["div", {"class":"nw-row"}], ["button", {"type":"button", "class":"nw-btn", "data-show":""}], (esc(i18n('sim.media.show'))), ["/button"], ["button", {"type":"button", "class":"nw-btn", "data-edit":""}], (esc(i18n('sim.media.edit'))), ["/button"], (p.status === 'published' ? HemiGameUI.nodes(["button", {"type":"button", "class":"nw-btn", "data-art":""}], (esc(i18n('sim.media.toArticle'))), ["/button"]) : HemiGameUI.nodes(["button", {"type":"button", "class":"nw-btn nw-primary", "data-pub":""}], (esc(i18n('sim.media.publish'))), ["/button"])), ["button", {"type":"button", "class":"nw-btn nw-danger", "data-del":""}], (esc(i18n('sim.media.del'))), ["/button"], ["/div"], ["/div"], ["/div"]); }).join('') || HemiGameUI.nodes(["div", {"class":"nw-empty"}], (M.polls.length ? esc(i18n('sim.media.noMatch')) : esc(i18n('sim.media.noPoll'))), ["/div"])));
     }
     function bindPolls(h) {
         const $ = s => h.querySelector(s);
@@ -539,27 +942,319 @@
     function renderPollEditor(h) {
         const p = ui.poll.p, sum = r1(p.rows.reduce((s, r) => s + (Number(r.value) || 0), 0));
         const ags = M.agencies.filter(a => !a.closed || a.id === p.agencyId), races = p.kind === 'candidate' ? raceList() : [];
-        HemiGameUI.surface(h, `<div class="nw-wrap nw-editor md-editor">
-            <div class="nw-bar"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.back'))}</button><b class="nw-grow">${ui.poll.isNew ? esc(i18n('sim.media.newPollH')) : esc(i18n('sim.media.editPollH'))}</b></div>
-            <label class="nw-lab">${esc(i18n('sim.media.kind'))}</label><div class="nw-types">${KINDS.map(([k, l]) => `<button type="button" class="nw-chip ${p.kind === k ? 'on' : ''}" data-k="${k}">${esc(l)}</button>`).join('')}</div>
-            ${p.kind === 'party' && chambers().length > 1 ? `<label class="nw-lab">${esc(i18n('sim.media.chamber'))}</label><select class="nw-in" data-re="ch" aria-label="${esc(i18n('sim.media.chamber'))}">${opts(chambers().map(c => [c, chName(c)]), p.ch)}</select>` : ''}
-            ${p.kind === 'approval' ? `<label class="nw-lab">${esc(i18n('sim.media.who'))}</label><select class="nw-in" data-re="target" aria-label="${esc(i18n('sim.media.who'))}">${opts(targets().map(t => [t.key, t.label + (t.name ? ' ' + t.name : '')]), p.target)}</select>` : ''}
-            ${p.kind === 'candidate' ? `<label class="nw-lab">${esc(i18n('sim.media.race'))}</label><select class="nw-in" data-re="race" aria-label="${esc(i18n('sim.media.race'))}">${opts(races, p.race)}</select>` : ''}
-            ${field('title', i18n('sim.media.title'), p.title, pollTitle({ ...p, title: '' }), 100)}
-            <div class="md-grid2"><div><label class="nw-lab">${esc(i18n('sim.media.agency'))}</label><select class="nw-in" data-f="agencyId" aria-label="${esc(i18n('sim.media.agency'))}"><option value="">${esc(i18n('sim.media.agencyNone'))}</option>${opts(ags.map(a => [a.id, a.name]), p.agencyId)}</select></div>
-                <div><label class="nw-lab">${esc(i18n('sim.media.client'))}</label><select class="nw-in" data-f="clientId" aria-label="${esc(i18n('sim.media.client'))}"><option value="">${esc(i18n('sim.media.clientNone'))}</option>${opts(M.outlets.map(o => [o.id, o.name]), p.clientId)}</select></div></div>
-            <div class="nw-grid3">${field('from', i18n('sim.media.from'), p.from, 'YYYY-MM-DD', 12)}${field('to', i18n('sim.media.to'), p.to, 'YYYY-MM-DD', 12)}${field('date', i18n('sim.media.pubDate'), p.date, 'YYYY-MM-DD', 12)}</div>
-            <div class="md-grid2"><div><label class="nw-lab">${esc(i18n('sim.media.method'))}</label><select class="nw-in" data-f="method" aria-label="${esc(i18n('sim.media.method'))}">${opts(METHODS, p.method)}</select></div>
-                <div><label class="nw-lab">${esc(i18n('sim.media.sampleN'))}</label><input class="nw-in" type="number" min="1" step="100" data-f="n" value="${p.n}" aria-label="${esc(i18n('sim.media.sampleN'))}"></div>
-                <div><label class="nw-lab">${esc(i18n('sim.media.moe'))}</label><input class="nw-in" type="number" min="0" max="100" step="0.1" data-f="moe" value="${p.moe ?? ''}" placeholder="${esc(i18n('sim.media.moeAuto', { v: autoMoe(p.n) }))}" aria-label="${esc(i18n('sim.media.moe'))}"></div>
-                <div><label class="nw-lab">${esc(i18n('sim.media.resp'))}</label><input class="nw-in" type="number" min="0" max="100" step="0.1" data-f="resp" value="${p.resp ?? ''}" placeholder="—" aria-label="${esc(i18n('sim.media.resp'))}"></div></div>
-            <div class="nw-sec">${esc(i18n('sim.media.secResult'))}</div><div class="nw-dim nw-small">${esc(i18n('sim.media.resultHint'))}</div>
-            <div class="nw-row"><button type="button" class="nw-btn nw-primary" data-run>${esc(i18n('sim.media.run'))}</button><button type="button" class="nw-btn" data-exact>${esc(i18n('sim.media.exact'))}</button><button type="button" class="nw-btn" data-reload>${esc(i18n('sim.media.reloadActual'))}</button></div>
-            <div class="md-table" role="table"><div class="md-tr md-th" role="row"><span>${esc(i18n('sim.media.item'))}</span>${M.hideActual ? '' : `<span>${esc(i18n('sim.media.actual'))}</span>`}<span>${esc(i18n('sim.media.shown'))}</span>${M.hideActual ? '' : `<span>${esc(i18n('sim.media.diff'))}</span>`}<span></span></div>
-                ${p.rows.map((r, i) => `<div class="md-tr" role="row" data-r="${i}"><span><i class="nw-dot" style="background:${esc(r.color)}"></i><input class="nw-in" data-rn value="${esc(r.name)}" maxlength="60" aria-label="${esc(i18n('sim.media.item'))}"></span>${M.hideActual ? '' : `<span class="nw-dim">${r.actual == null ? '—' : r.actual + '%'}</span>`}<span><input class="nw-in nw-num" type="number" min="0" max="100" step="0.1" data-rv value="${r.value}" aria-label="${esc(i18n('sim.media.shown'))}"></span>${M.hideActual ? '' : `<span class="nw-dim" data-rd>${r.actual == null ? '' : signed(r1(r.value - r.actual))}</span>`}<button data-ic type="button" class="nw-x" data-rx title="${esc(i18n('sim.media.del'))}" aria-label="${esc(i18n('sim.media.del'))}">✕</button></div>`).join('')}</div>
-            <div class="nw-row"><button type="button" class="nw-btn" data-add>${esc(i18n('sim.media.addRow'))}</button><button type="button" class="nw-btn" data-fit>${esc(i18n('sim.media.fit'))}</button><span class="nw-dim">${esc(i18n('sim.media.total'))} <b data-sum>${sum}</b>%</span></div>
-            <label class="nw-lab">${esc(i18n('sim.media.note'))}</label><textarea class="nw-in" data-f="note" rows="2" maxlength="400">${esc(p.note)}</textarea>
-            <div class="nw-bar nw-foot"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.cancel'))}</button><span class="nw-grow"></span><button type="button" class="nw-btn" data-save>${p.status === 'published' ? esc(i18n('sim.media.save')) : esc(i18n('sim.media.saveDraft'))}</button>${p.status === 'published' ? '' : `<button type="button" class="nw-btn nw-primary" data-save-pub>${esc(i18n('sim.media.savePub'))}</button>`}</div></div>`);
+        HemiGameUI.surface(h, HemiGameUI.nodes(
+            ['div', { class: 'nw-wrap nw-editor md-editor' }],
+            '\n            ',
+            ['div', { class: 'nw-bar' }],
+            ['button', { type: 'button', class: 'nw-btn', 'data-back': '' }],
+            esc(i18n('sim.media.back')),
+            ['/button'],
+            ['b', { class: 'nw-grow' }],
+            ui.poll.isNew ? esc(i18n('sim.media.newPollH')) : esc(i18n('sim.media.editPollH')),
+            ['/b'],
+            ['/div'],
+            '\n            ',
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.kind')),
+            ['/label'],
+            ['div', { class: 'nw-types' }],
+            KINDS.map(([k, l]) =>
+                HemiGameUI.nodes(
+                    ['button', { type: 'button', class: 'nw-chip ' + (p.kind === k ? 'on' : ''), 'data-k': k }],
+                    esc(l),
+                    ['/button']
+                )
+            ).join(''),
+            ['/div'],
+            '\n            ',
+            p.kind === 'party' && chambers().length > 1
+                ? HemiGameUI.nodes(
+                      ['label', { class: 'nw-lab' }],
+                      esc(i18n('sim.media.chamber')),
+                      ['/label'],
+                      ['select', { class: 'nw-in', 'data-re': 'ch', 'aria-label': esc(i18n('sim.media.chamber')) }],
+                      opts(
+                          chambers().map((c) => [c, chName(c)]),
+                          p.ch
+                      ),
+                      ['/select']
+                  )
+                : '',
+            '\n            ',
+            p.kind === 'approval'
+                ? HemiGameUI.nodes(
+                      ['label', { class: 'nw-lab' }],
+                      esc(i18n('sim.media.who')),
+                      ['/label'],
+                      ['select', { class: 'nw-in', 'data-re': 'target', 'aria-label': esc(i18n('sim.media.who')) }],
+                      opts(
+                          targets().map((t) => [t.key, t.label + (t.name ? ' ' + t.name : '')]),
+                          p.target
+                      ),
+                      ['/select']
+                  )
+                : '',
+            '\n            ',
+            p.kind === 'candidate'
+                ? HemiGameUI.nodes(
+                      ['label', { class: 'nw-lab' }],
+                      esc(i18n('sim.media.race')),
+                      ['/label'],
+                      ['select', { class: 'nw-in', 'data-re': 'race', 'aria-label': esc(i18n('sim.media.race')) }],
+                      opts(races, p.race),
+                      ['/select']
+                  )
+                : '',
+            '\n            ',
+            field('title', i18n('sim.media.title'), p.title, pollTitle({ ...p, title: '' }), 100),
+            '\n            ',
+            ['div', { class: 'md-grid2' }],
+            ['div'],
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.agency')),
+            ['/label'],
+            ['select', { class: 'nw-in', 'data-f': 'agencyId', 'aria-label': esc(i18n('sim.media.agency')) }],
+            ['option', { value: '' }],
+            esc(i18n('sim.media.agencyNone')),
+            ['/option'],
+            opts(
+                ags.map((a) => [a.id, a.name]),
+                p.agencyId
+            ),
+            ['/select'],
+            ['/div'],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.client')),
+            ['/label'],
+            ['select', { class: 'nw-in', 'data-f': 'clientId', 'aria-label': esc(i18n('sim.media.client')) }],
+            ['option', { value: '' }],
+            esc(i18n('sim.media.clientNone')),
+            ['/option'],
+            opts(
+                M.outlets.map((o) => [o.id, o.name]),
+                p.clientId
+            ),
+            ['/select'],
+            ['/div'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'nw-grid3' }],
+            field('from', i18n('sim.media.from'), p.from, 'YYYY-MM-DD', 12),
+            field('to', i18n('sim.media.to'), p.to, 'YYYY-MM-DD', 12),
+            field('date', i18n('sim.media.pubDate'), p.date, 'YYYY-MM-DD', 12),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'md-grid2' }],
+            ['div'],
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.method')),
+            ['/label'],
+            ['select', { class: 'nw-in', 'data-f': 'method', 'aria-label': esc(i18n('sim.media.method')) }],
+            opts(METHODS, p.method),
+            ['/select'],
+            ['/div'],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.sampleN')),
+            ['/label'],
+            [
+                'input',
+                {
+                    class: 'nw-in',
+                    type: 'number',
+                    min: '1',
+                    step: '100',
+                    'data-f': 'n',
+                    value: p.n,
+                    'aria-label': esc(i18n('sim.media.sampleN')),
+                },
+            ],
+            ['/div'],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.moe')),
+            ['/label'],
+            [
+                'input',
+                {
+                    class: 'nw-in',
+                    type: 'number',
+                    min: '0',
+                    max: '100',
+                    step: '0.1',
+                    'data-f': 'moe',
+                    value: p.moe ?? '',
+                    placeholder: esc(i18n('sim.media.moeAuto', { v: autoMoe(p.n) })),
+                    'aria-label': esc(i18n('sim.media.moe')),
+                },
+            ],
+            ['/div'],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.resp')),
+            ['/label'],
+            [
+                'input',
+                {
+                    class: 'nw-in',
+                    type: 'number',
+                    min: '0',
+                    max: '100',
+                    step: '0.1',
+                    'data-f': 'resp',
+                    value: p.resp ?? '',
+                    placeholder: '—',
+                    'aria-label': esc(i18n('sim.media.resp')),
+                },
+            ],
+            ['/div'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'nw-sec' }],
+            esc(i18n('sim.media.secResult')),
+            ['/div'],
+            ['div', { class: 'nw-dim nw-small' }],
+            esc(i18n('sim.media.resultHint')),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'nw-row' }],
+            ['button', { type: 'button', class: 'nw-btn nw-primary', 'data-run': '' }],
+            esc(i18n('sim.media.run')),
+            ['/button'],
+            ['button', { type: 'button', class: 'nw-btn', 'data-exact': '' }],
+            esc(i18n('sim.media.exact')),
+            ['/button'],
+            ['button', { type: 'button', class: 'nw-btn', 'data-reload': '' }],
+            esc(i18n('sim.media.reloadActual')),
+            ['/button'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'md-table', role: 'table' }],
+            ['div', { class: 'md-tr md-th', role: 'row' }],
+            ['span'],
+            esc(i18n('sim.media.item')),
+            ['/span'],
+            M.hideActual ? '' : HemiGameUI.nodes(['span'], esc(i18n('sim.media.actual')), ['/span']),
+            ['span'],
+            esc(i18n('sim.media.shown')),
+            ['/span'],
+            M.hideActual ? '' : HemiGameUI.nodes(['span'], esc(i18n('sim.media.diff')), ['/span']),
+            ['span'],
+            ['/span'],
+            ['/div'],
+            '\n                ',
+            p.rows
+                .map((r, i) =>
+                    HemiGameUI.nodes(
+                        ['div', { class: 'md-tr', role: 'row', 'data-r': i }],
+                        ['span'],
+                        ['i', { class: 'nw-dot', style: 'background:' + esc(r.color) }],
+                        ['/i'],
+                        [
+                            'input',
+                            {
+                                class: 'nw-in',
+                                'data-rn': '',
+                                value: esc(r.name),
+                                maxlength: '60',
+                                'aria-label': esc(i18n('sim.media.item')),
+                            },
+                        ],
+                        ['/span'],
+                        M.hideActual
+                            ? ''
+                            : HemiGameUI.nodes(['span', { class: 'nw-dim' }], r.actual == null ? '—' : r.actual + '%', [
+                                  '/span',
+                              ]),
+                        ['span'],
+                        [
+                            'input',
+                            {
+                                class: 'nw-in nw-num',
+                                type: 'number',
+                                min: '0',
+                                max: '100',
+                                step: '0.1',
+                                'data-rv': '',
+                                value: r.value,
+                                'aria-label': esc(i18n('sim.media.shown')),
+                            },
+                        ],
+                        ['/span'],
+                        M.hideActual
+                            ? ''
+                            : HemiGameUI.nodes(
+                                  ['span', { class: 'nw-dim', 'data-rd': '' }],
+                                  r.actual == null ? '' : signed(r1(r.value - r.actual)),
+                                  ['/span']
+                              ),
+                        [
+                            'button',
+                            {
+                                'data-ic': '',
+                                type: 'button',
+                                class: 'nw-x',
+                                'data-rx': '',
+                                title: esc(i18n('sim.media.del')),
+                                'aria-label': esc(i18n('sim.media.del')),
+                            },
+                        ],
+                        '✕',
+                        ['/button'],
+                        ['/div']
+                    )
+                )
+                .join(''),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'nw-row' }],
+            ['button', { type: 'button', class: 'nw-btn', 'data-add': '' }],
+            esc(i18n('sim.media.addRow')),
+            ['/button'],
+            ['button', { type: 'button', class: 'nw-btn', 'data-fit': '' }],
+            esc(i18n('sim.media.fit')),
+            ['/button'],
+            ['span', { class: 'nw-dim' }],
+            esc(i18n('sim.media.total')),
+            ' ',
+            ['b', { 'data-sum': '' }],
+            sum,
+            ['/b'],
+            '%',
+            ['/span'],
+            ['/div'],
+            '\n            ',
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.note')),
+            ['/label'],
+            ['textarea', { class: 'nw-in', 'data-f': 'note', rows: '2', maxlength: '400' }],
+            esc(p.note),
+            ['/textarea'],
+            '\n            ',
+            ['div', { class: 'nw-bar nw-foot' }],
+            ['button', { type: 'button', class: 'nw-btn', 'data-back': '' }],
+            esc(i18n('sim.media.cancel')),
+            ['/button'],
+            ['span', { class: 'nw-grow' }],
+            ['/span'],
+            ['button', { type: 'button', class: 'nw-btn', 'data-save': '' }],
+            p.status === 'published' ? esc(i18n('sim.media.save')) : esc(i18n('sim.media.saveDraft')),
+            ['/button'],
+            p.status === 'published'
+                ? ''
+                : HemiGameUI.nodes(
+                      ['button', { type: 'button', class: 'nw-btn nw-primary', 'data-save-pub': '' }],
+                      esc(i18n('sim.media.savePub')),
+                      ['/button']
+                  ),
+            ['/div'],
+            ['/div']
+        ));
         const $ = s => h.querySelector(s), rer = () => keep(h, () => renderPollEditor(h));
         const reload = () => { p.rows = actualRows(p); sample(p); };
         h.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { if (p.kind !== b.dataset.k) { p.kind = b.dataset.k; if (p.kind === 'approval' && !targets().some(t => t.key === p.target)) p.target = targets()[0].key; reload(); rer(); } }; });
@@ -599,12 +1294,92 @@
     }
     // ---- 조사 기관 ----
     function agencyListHtml() {
-        return `<div class="nw-bar"><button type="button" class="nw-btn nw-primary" data-new>${esc(i18n('sim.media.newAgency'))}</button></div>
-            ${M.agencies.map(a => { const l = M.polls.filter(p => p.agencyId === a.id && p.status === 'published'), ms = l.map(meanMiss).filter(x => x != null), avg = ms.length ? r1(ms.reduce((s, x) => s + x, 0) / ms.length) : null;
-                return `<div class="md-card ${a.closed ? 'off' : ''}" data-id="${esc(a.id)}">${logo(a)}<div class="md-main"><div class="nw-card-top"><b class="md-name">${esc(a.name)}</b>${a.closed ? `<span class="md-badge bad">${esc(i18n('sim.media.sClosed'))}</span>` : ''}</div>
-                <div class="nw-dim">${esc([a.founded && i18n('sim.media.foundedOn', { date: dayText(a.founded) }), a.hq, METHOD[a.method], i18n('sim.media.nPeople', { n: a.n.toLocaleString() })].filter(Boolean).join(' · '))}</div>
-                <div class="md-stats"><span>${esc(i18n('sim.media.pollCount'))} <b>${l.length}</b></span>${avg != null && !M.hideActual ? `<span>${esc(i18n('sim.media.avgMiss'))} <b>${avg}%p</b></span>` : ''}</div>
-                <div class="nw-row"><button type="button" class="nw-btn" data-edit>${esc(i18n('sim.media.edit'))}</button>${a.closed ? '' : `<button type="button" class="nw-btn" data-poll>${esc(i18n('sim.media.newPoll'))}</button>`}<button type="button" class="nw-btn" data-toggle>${a.closed ? esc(i18n('sim.media.reopen')) : esc(i18n('sim.media.closeAgency'))}</button><button type="button" class="nw-btn nw-danger" data-del>${esc(i18n('sim.media.del'))}</button></div></div></div>`; }).join('') || `<div class="nw-empty">${esc(i18n('sim.media.noAgency'))}</div>`}`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'nw-bar' }],
+            ['button', { type: 'button', class: 'nw-btn nw-primary', 'data-new': '' }],
+            esc(i18n('sim.media.newAgency')),
+            ['/button'],
+            ['/div'],
+            '\n            ',
+            M.agencies
+                .map((a) => {
+                    const l = M.polls.filter((p) => p.agencyId === a.id && p.status === 'published'),
+                        ms = l.map(meanMiss).filter((x) => x != null),
+                        avg = ms.length ? r1(ms.reduce((s, x) => s + x, 0) / ms.length) : null;
+                    return HemiGameUI.nodes(
+                        ['div', { class: 'md-card ' + (a.closed ? 'off' : ''), 'data-id': esc(a.id) }],
+                        logo(a),
+                        ['div', { class: 'md-main' }],
+                        ['div', { class: 'nw-card-top' }],
+                        ['b', { class: 'md-name' }],
+                        esc(a.name),
+                        ['/b'],
+                        a.closed
+                            ? HemiGameUI.nodes(['span', { class: 'md-badge bad' }], esc(i18n('sim.media.sClosed')), [
+                                  '/span',
+                              ])
+                            : '',
+                        ['/div'],
+                        '\n                ',
+                        ['div', { class: 'nw-dim' }],
+                        esc(
+                            [
+                                a.founded && i18n('sim.media.foundedOn', { date: dayText(a.founded) }),
+                                a.hq,
+                                METHOD[a.method],
+                                i18n('sim.media.nPeople', { n: a.n.toLocaleString() }),
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')
+                        ),
+                        ['/div'],
+                        '\n                ',
+                        ['div', { class: 'md-stats' }],
+                        ['span'],
+                        esc(i18n('sim.media.pollCount')),
+                        ' ',
+                        ['b'],
+                        l.length,
+                        ['/b'],
+                        ['/span'],
+                        avg != null && !M.hideActual
+                            ? HemiGameUI.nodes(
+                                  ['span'],
+                                  esc(i18n('sim.media.avgMiss')),
+                                  ' ',
+                                  ['b'],
+                                  avg,
+                                  '%p',
+                                  ['/b'],
+                                  ['/span']
+                              )
+                            : '',
+                        ['/div'],
+                        '\n                ',
+                        ['div', { class: 'nw-row' }],
+                        ['button', { type: 'button', class: 'nw-btn', 'data-edit': '' }],
+                        esc(i18n('sim.media.edit')),
+                        ['/button'],
+                        a.closed
+                            ? ''
+                            : HemiGameUI.nodes(
+                                  ['button', { type: 'button', class: 'nw-btn', 'data-poll': '' }],
+                                  esc(i18n('sim.media.newPoll')),
+                                  ['/button']
+                              ),
+                        ['button', { type: 'button', class: 'nw-btn', 'data-toggle': '' }],
+                        a.closed ? esc(i18n('sim.media.reopen')) : esc(i18n('sim.media.closeAgency')),
+                        ['/button'],
+                        ['button', { type: 'button', class: 'nw-btn nw-danger', 'data-del': '' }],
+                        esc(i18n('sim.media.del')),
+                        ['/button'],
+                        ['/div'],
+                        ['/div'],
+                        ['/div']
+                    );
+                })
+                .join('') || HemiGameUI.nodes(['div', { class: 'nw-empty' }], esc(i18n('sim.media.noAgency')), ['/div'])
+        );
     }
     function bindAgencies(h) {
         h.querySelector('[data-new]').onclick = () => { ui.agency = { a: cleanAgency({ id: newId('ag'), founded: todayStr() }), isNew: true }; renderPolls(); };
@@ -618,16 +1393,119 @@
     }
     function renderAgencyEditor(h) {
         const a = ui.agency.a, bias = [['gov', i18n('sim.media.biasGov'), '#c9a227'], ...realParties().map(p => [String(p.id), p.name, p.color])];
-        HemiGameUI.surface(h, `<div class="nw-wrap nw-editor md-editor">
-            <div class="nw-bar"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.back'))}</button><b class="nw-grow">${ui.agency.isNew ? esc(i18n('sim.media.newAgencyH')) : esc(i18n('sim.media.editAgencyH'))}</b></div>
-            ${field('name', i18n('sim.media.name'), a.name, i18n('sim.media.agencyPh'), 40)}${logoField(a)}
-            <div class="md-grid2">${field('founded', i18n('sim.media.foundedAg'), a.founded, 'YYYY-MM-DD', 12)}${field('hq', i18n('sim.media.hq'), a.hq, i18n('sim.media.hqPh'), 60)}
-                <div><label class="nw-lab">${esc(i18n('sim.media.defMethod'))}</label><select class="nw-in" data-f="method" aria-label="${esc(i18n('sim.media.defMethod'))}">${opts(METHODS, a.method)}</select></div>
-                <div><label class="nw-lab">${esc(i18n('sim.media.defN'))}</label><input class="nw-in" type="number" min="1" step="100" data-f="n" value="${a.n}" aria-label="${esc(i18n('sim.media.defN'))}"></div></div>
-            <label class="nw-lab">${esc(i18n('sim.media.desc'))}</label><textarea class="nw-in" data-f="desc" rows="2" maxlength="400">${esc(a.desc)}</textarea>
-            <div class="nw-sec">${esc(i18n('sim.media.bias'))}</div><div class="nw-dim nw-small">${esc(i18n('sim.media.biasHint'))}</div>
-            ${bias.map(([k, l, c]) => `<div class="md-pref"><span><i class="nw-dot" style="background:${esc(c)}"></i> ${esc(l)}</span><input type="range" min="-10" max="10" step="0.5" value="${num(a.bias[k], 0, -10, 10)}" data-s="${esc(k)}" aria-label="${esc(l)}"><input class="nw-in nw-num" type="number" min="-10" max="10" step="0.5" value="${num(a.bias[k], 0, -10, 10)}" data-sn="${esc(k)}" aria-label="${esc(l)}"></div>`).join('')}
-            <div class="nw-bar nw-foot"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.cancel'))}</button><span class="nw-grow"></span><button type="button" class="nw-btn nw-primary" data-save>${esc(i18n('sim.media.save'))}</button></div></div>`);
+        HemiGameUI.surface(h, HemiGameUI.nodes(
+            ['div', { class: 'nw-wrap nw-editor md-editor' }],
+            '\n            ',
+            ['div', { class: 'nw-bar' }],
+            ['button', { type: 'button', class: 'nw-btn', 'data-back': '' }],
+            esc(i18n('sim.media.back')),
+            ['/button'],
+            ['b', { class: 'nw-grow' }],
+            ui.agency.isNew ? esc(i18n('sim.media.newAgencyH')) : esc(i18n('sim.media.editAgencyH')),
+            ['/b'],
+            ['/div'],
+            '\n            ',
+            field('name', i18n('sim.media.name'), a.name, i18n('sim.media.agencyPh'), 40),
+            logoField(a),
+            '\n            ',
+            ['div', { class: 'md-grid2' }],
+            field('founded', i18n('sim.media.foundedAg'), a.founded, 'YYYY-MM-DD', 12),
+            field('hq', i18n('sim.media.hq'), a.hq, i18n('sim.media.hqPh'), 60),
+            '\n                ',
+            ['div'],
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.defMethod')),
+            ['/label'],
+            ['select', { class: 'nw-in', 'data-f': 'method', 'aria-label': esc(i18n('sim.media.defMethod')) }],
+            opts(METHODS, a.method),
+            ['/select'],
+            ['/div'],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.defN')),
+            ['/label'],
+            [
+                'input',
+                {
+                    class: 'nw-in',
+                    type: 'number',
+                    min: '1',
+                    step: '100',
+                    'data-f': 'n',
+                    value: a.n,
+                    'aria-label': esc(i18n('sim.media.defN')),
+                },
+            ],
+            ['/div'],
+            ['/div'],
+            '\n            ',
+            ['label', { class: 'nw-lab' }],
+            esc(i18n('sim.media.desc')),
+            ['/label'],
+            ['textarea', { class: 'nw-in', 'data-f': 'desc', rows: '2', maxlength: '400' }],
+            esc(a.desc),
+            ['/textarea'],
+            '\n            ',
+            ['div', { class: 'nw-sec' }],
+            esc(i18n('sim.media.bias')),
+            ['/div'],
+            ['div', { class: 'nw-dim nw-small' }],
+            esc(i18n('sim.media.biasHint')),
+            ['/div'],
+            '\n            ',
+            bias
+                .map(([k, l, c]) =>
+                    HemiGameUI.nodes(
+                        ['div', { class: 'md-pref' }],
+                        ['span'],
+                        ['i', { class: 'nw-dot', style: 'background:' + esc(c) }],
+                        ['/i'],
+                        ' ',
+                        esc(l),
+                        ['/span'],
+                        [
+                            'input',
+                            {
+                                type: 'range',
+                                min: '-10',
+                                max: '10',
+                                step: '0.5',
+                                value: num(a.bias[k], 0, -10, 10),
+                                'data-s': esc(k),
+                                'aria-label': esc(l),
+                            },
+                        ],
+                        [
+                            'input',
+                            {
+                                class: 'nw-in nw-num',
+                                type: 'number',
+                                min: '-10',
+                                max: '10',
+                                step: '0.5',
+                                value: num(a.bias[k], 0, -10, 10),
+                                'data-sn': esc(k),
+                                'aria-label': esc(l),
+                            },
+                        ],
+                        ['/div']
+                    )
+                )
+                .join(''),
+            '\n            ',
+            ['div', { class: 'nw-bar nw-foot' }],
+            ['button', { type: 'button', class: 'nw-btn', 'data-back': '' }],
+            esc(i18n('sim.media.cancel')),
+            ['/button'],
+            ['span', { class: 'nw-grow' }],
+            ['/span'],
+            ['button', { type: 'button', class: 'nw-btn nw-primary', 'data-save': '' }],
+            esc(i18n('sim.media.save')),
+            ['/button'],
+            ['/div'],
+            ['/div']
+        ));
         const rer = () => keep(h, () => renderAgencyEditor(h));
         h.querySelectorAll('[data-f]').forEach(x => { x.oninput = () => { a[x.dataset.f] = x.dataset.f === 'n' ? Math.round(num(x.value, a.n, 1, 1e7)) : x.value; }; });
         bindSliders(h, (k, v) => { a.bias[k] = v; });
@@ -654,32 +1532,161 @@
     function pollSvg(p, W, pal) {
         const rows = [...ranked(p), ...p.rows.filter(r => r.key === DK)], rh = 34, x0 = Math.min(220, W * .3), x1 = W - 70, H = rows.length * rh + 26, m = moeOf(p);
         const max = Math.min(100, Math.ceil((Math.max(10, ...rows.map(r => Math.max(r.value + m, M.hideActual ? 0 : r.actual || 0))) + 2) / 10) * 10), X = v => x0 + (x1 - x0) * clamp(v, 0, max) / max;
-        let g = `<rect width="${W}" height="${H}" fill="${pal.bg}"/>`;
-        for (let v = 0; v <= max; v += max > 50 ? 20 : 10) g += `<line x1="${X(v)}" x2="${X(v)}" y1="4" y2="${H - 20}" stroke="${pal.grid}"/><text x="${X(v)}" y="${H - 6}" font-size="10" text-anchor="middle" fill="${pal.dim}">${v}%</text>`;
+        let g = HemiGameUI.nodes(['rect', { width: W, height: H, fill: pal.bg }], ['/rect']);
+        for (let v = 0; v <= max; v += max > 50 ? 20 : 10) g += HemiGameUI.nodes(
+            ['line', { x1: X(v), x2: X(v), y1: '4', y2: H - 20, stroke: pal.grid }],
+            ['/line'],
+            ['text', { x: X(v), y: H - 6, 'font-size': '10', 'text-anchor': 'middle', fill: pal.dim }],
+            v,
+            '%',
+            ['/text']
+        );
         rows.forEach((r, i) => {
             const y = i * rh + 8, c = y + 11, name = r.name.length > 26 ? r.name.slice(0, 25) + '…' : r.name;
-            g += `<text x="${x0 - 8}" y="${c + 4}" text-anchor="end" font-size="12" fill="${pal.text}">${esc(name)}</text><rect x="${x0}" y="${y}" width="${Math.max(1, X(r.value) - x0)}" height="22" fill="${esc(r.color)}" opacity="${r.key === DK ? .45 : .9}"/>`;
-            if (r.key !== DK) g += `<path d="M${X(r.value - m)},${c}H${X(r.value + m)}M${X(r.value - m)},${c - 5}v10M${X(r.value + m)},${c - 5}v10" stroke="${pal.text}" stroke-width="1.2" fill="none" opacity=".75"/>`;
-            if (!M.hideActual && r.actual != null) g += `<line x1="${X(r.actual)}" x2="${X(r.actual)}" y1="${y - 4}" y2="${y + 26}" stroke="${pal.bg}" stroke-width="5"/><line x1="${X(r.actual)}" x2="${X(r.actual)}" y1="${y - 3}" y2="${y + 25}" stroke="#ff4d6d" stroke-width="2" stroke-dasharray="3 2"><title>${esc(i18n('sim.media.actual'))} ${r.actual}%</title></line>`;
-            g += `<text x="${X(r.key === DK ? r.value : r.value + m) + 6}" y="${c + 4}" font-size="12" font-weight="bold" fill="${pal.text}">${r.value}%</text>`;
+            g += HemiGameUI.nodes(
+                ['text', { x: x0 - 8, y: c + 4, 'text-anchor': 'end', 'font-size': '12', fill: pal.text }],
+                esc(name),
+                ['/text'],
+                [
+                    'rect',
+                    {
+                        x: x0,
+                        y: y,
+                        width: Math.max(1, X(r.value) - x0),
+                        height: '22',
+                        fill: esc(r.color),
+                        opacity: r.key === DK ? 0.45 : 0.9,
+                    },
+                ],
+                ['/rect']
+            );
+            if (r.key !== DK) g += HemiGameUI.nodes(
+                [
+                    'path',
+                    {
+                        d:
+                            'M' +
+                            X(r.value - m) +
+                            ',' +
+                            c +
+                            'H' +
+                            X(r.value + m) +
+                            'M' +
+                            X(r.value - m) +
+                            ',' +
+                            (c - 5) +
+                            'v10M' +
+                            X(r.value + m) +
+                            ',' +
+                            (c - 5) +
+                            'v10',
+                        stroke: pal.text,
+                        'stroke-width': '1.2',
+                        fill: 'none',
+                        opacity: '.75',
+                    },
+                ],
+                ['/path']
+            );
+            if (!M.hideActual && r.actual != null) g += HemiGameUI.nodes(
+                ['line', { x1: X(r.actual), x2: X(r.actual), y1: y - 4, y2: y + 26, stroke: pal.bg, 'stroke-width': '5' }],
+                ['/line'],
+                [
+                    'line',
+                    {
+                        x1: X(r.actual),
+                        x2: X(r.actual),
+                        y1: y - 3,
+                        y2: y + 25,
+                        stroke: '#ff4d6d',
+                        'stroke-width': '2',
+                        'stroke-dasharray': '3 2',
+                    },
+                ],
+                ['title'],
+                esc(i18n('sim.media.actual')),
+                ' ',
+                r.actual,
+                '%',
+                ['/title'],
+                ['/line']
+            );
+            g += HemiGameUI.nodes(
+                [
+                    'text',
+                    {
+                        x: X(r.key === DK ? r.value : r.value + m) + 6,
+                        y: c + 4,
+                        'font-size': '12',
+                        'font-weight': 'bold',
+                        fill: pal.text,
+                    },
+                ],
+                r.value,
+                '%',
+                ['/text']
+            );
         });
-        return { H, svg: `<svg xmlns="http://www.w3.org/2000/svg" class="nw-chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${esc(pal.font)}">${g}</svg>` };
+        return { H, svg: HemiGameUI.nodes(
+            [
+                'svg',
+                {
+                    xmlns: 'http://www.w3.org/2000/svg',
+                    class: 'nw-chart',
+                    viewBox: '0 0 ' + W + ' ' + H,
+                    width: W,
+                    height: H,
+                    'font-family': esc(pal.font),
+                },
+            ],
+            g,
+            ['/svg']
+        ) };
     }
     // 최근 정당 지지율 조사 평균 (같은 원, 최근 5개)
     function averageHtml(ch) {
         const l = published().filter(p => p.kind === 'party' && p.ch === ch).slice(0, 5);
         if (l.length < 2) return '';
         const rows = realParties().map(x => { const v = l.map(p => p.rows.find(r => r.key === String(x.id))).filter(Boolean).map(r => r.value); return { x, v: v.length ? r1(v.reduce((s, n) => s + n, 0) / v.length) : null, a: r1(probOf(x, ch)) }; }).filter(r => r.v != null).sort((a, b) => b.v - a.v).slice(0, 10);
-        return `<div class="nw-sec">${esc(i18n('sim.media.average', { count: l.length }))}</div><div class="nw-change">${rows.map(r => `<div><i class="nw-dot" style="background:${esc(r.x.color)}"></i>${esc(r.x.name)}<span class="nw-grow"></span><b>${r.v}%</b>${M.hideActual ? '' : `<span class="nw-dim">${esc(i18n('sim.media.actualNow'))} ${r.a}%</span>`}</div>`).join('')}</div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'nw-sec' }],
+            esc(i18n('sim.media.average', { count: l.length })),
+            ['/div'],
+            ['div', { class: 'nw-change' }],
+            rows
+                .map((r) =>
+                    HemiGameUI.nodes(
+                        ['div'],
+                        ['i', { class: 'nw-dot', style: 'background:' + esc(r.x.color) }],
+                        ['/i'],
+                        esc(r.x.name),
+                        ['span', { class: 'nw-grow' }],
+                        ['/span'],
+                        ['b'],
+                        r.v,
+                        '%',
+                        ['/b'],
+                        M.hideActual
+                            ? ''
+                            : HemiGameUI.nodes(
+                                  ['span', { class: 'nw-dim' }],
+                                  esc(i18n('sim.media.actualNow')),
+                                  ' ',
+                                  r.a,
+                                  '%',
+                                  ['/span']
+                              ),
+                        ['/div']
+                    )
+                )
+                .join(''),
+            ['/div']
+        );
     }
     function renderDisp(box) {
         const p = selPoll(), list = published();
-        if (!p) { HemiGameUI.surface(box, `<div class="nw-empty">${esc(i18n('sim.media.noPollDisp'))}</div>`); return; }
-        HemiGameUI.surface(box, `<div class="nw-trend"><div class="nw-row"><select class="nw-in nw-grow" data-sel aria-label="${esc(i18n('sim.media.vPolls'))}">${opts((list.includes(p) ? list : [p, ...list]).map(x => [x.id, `${labelOf(keyOf(x.date))} · ${agencyById(x.agencyId)?.name || i18n('sim.media.agencyNone')} · ${pollTitle(x)}`]), p.id)}</select></div>
-            <div><b class="md-name">${esc(pollTitle(p))}</b><div class="nw-dim">${esc(metaText(p))}</div></div>
-            <div class="nw-chart-wrap">${pollSvg(p, 760, getPal()).svg}</div>
-            <div class="nw-dim">${M.hideActual ? '' : `<span class="md-key"></span> ${esc(i18n('sim.media.actualKey'))} · `}${esc(i18n('sim.media.moeKey'))}</div>
-            ${leadText(p) ? `<div>${esc(leadText(p))}</div>` : ''}${p.note ? `<div class="nw-intro">${esc(p.note)}</div>` : ''}${averageHtml(p.kind === 'party' ? p.ch : chambers()[0])}</div>`);
+        if (!p) { HemiGameUI.surface(box, HemiGameUI.nodes(['div', { class: 'nw-empty' }], esc(i18n('sim.media.noPollDisp')), ['/div'])); return; }
+        HemiGameUI.surface(box, HemiGameUI.nodes(["div", {"class":"nw-trend"}], ["div", {"class":"nw-row"}], ["select", {"class":"nw-in nw-grow", "data-sel":"", "aria-label":(esc(i18n('sim.media.vPolls')))}], (opts((list.includes(p) ? list : [p, ...list]).map(x => [x.id, `${labelOf(keyOf(x.date))} · ${agencyById(x.agencyId)?.name || i18n('sim.media.agencyNone')} · ${pollTitle(x)}`]), p.id)), ["/select"], ["/div"], "\n            ", ["div"], ["b", {"class":"md-name"}], (esc(pollTitle(p))), ["/b"], ["div", {"class":"nw-dim"}], (esc(metaText(p))), ["/div"], ["/div"], "\n            ", ["div", {"class":"nw-chart-wrap"}], (pollSvg(p, 760, getPal()).svg), ["/div"], "\n            ", ["div", {"class":"nw-dim"}], (M.hideActual ? '' : HemiGameUI.nodes(["span", {"class":"md-key"}], ["/span"], " ", (esc(i18n('sim.media.actualKey'))), " · ")), (esc(i18n('sim.media.moeKey'))), ["/div"], "\n            ", (leadText(p) ? HemiGameUI.nodes(["div"], (esc(leadText(p))), ["/div"]) : ''), (p.note ? HemiGameUI.nodes(["div", {"class":"nw-intro"}], (esc(p.note)), ["/div"]) : ''), (averageHtml(p.kind === 'party' ? p.ch : chambers()[0])), ["/div"]));
         box.querySelector('[data-sel]').onchange = e => { ui.sel = e.target.value; renderDisp(box); };
     }
     function exportPoll() {

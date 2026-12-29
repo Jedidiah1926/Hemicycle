@@ -285,7 +285,7 @@ viewState.lastSeatCardPos = { x: 0, y: 0 };
 // 대선/총리선거 후보 설정처럼 특정 정당의 후보 슬롯에 다른 정당 의원이 섞여 나오면 안 되는 곳에서 사용.
 function memberPickerOptionsHtml(filterPartyId) {
     const filterIsInd = filterPartyId !== undefined && simState.parties.find(p => p.id === filterPartyId)?.ideologyId === IND_IDEOLOGY_ID;
-    const opts = [`<option value="">${escapeHtmlText(i18n('sim.core.6'))}</option>`];
+    const opts = [HemiGameUI.nodes(['option', { value: '' }], escapeHtmlText(i18n('sim.core.6')), ['/option'])];
     chamberList().forEach(ch => {
         const chLabel = chamberDisplayName(ch);
         districtMemberKeys(ch).forEach(key => {
@@ -297,18 +297,51 @@ function memberPickerOptionsHtml(filterPartyId) {
             const isInd = party?.ideologyId === IND_IDEOLOGY_ID;
             const ind = isInd ? simState.independents.find(x => x.chamber === ch && x.districtKey === key) : null;
             const nm = isInd ? (ind?.name || '무소속') : (m.name || i18n('sim.core.7'));
-            opts.push(`<option value="district:${ch}:${key}">[${chLabel}] #${seatNo ?? '—'} ${nm} (${party?.name||''})</option>`);
+            opts.push(HemiGameUI.nodes(
+                ['option', { value: 'district:' + ch + ':' + key }],
+                '[',
+                chLabel,
+                '] #',
+                seatNo ?? '—',
+                ' ',
+                nm,
+                ' (',
+                party?.name || '',
+                ')',
+                ['/option']
+            ));
         });
         simState.parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID && (filterPartyId === undefined || p.id === filterPartyId)).forEach(p => {
             (simState.listMembers[ch]?.[p.id]||[]).forEach(m => {
                 if(m.vacant) return;
-                opts.push(`<option value="list:${ch}:${p.id}:${m.id}">[${chLabel} ${escapeHtmlText(i18n('sim.core.8'))} ${m.name||escapeHtmlText(i18n('sim.core.7'))} (${p.name})</option>`);
+                opts.push(HemiGameUI.nodes(
+                    ['option', { value: 'list:' + ch + ':' + p.id + ':' + m.id }],
+                    '[',
+                    chLabel,
+                    ' ',
+                    escapeHtmlText(i18n('sim.core.8')),
+                    ' ',
+                    m.name || escapeHtmlText(i18n('sim.core.7')),
+                    ' (',
+                    p.name,
+                    ')',
+                    ['/option']
+                ));
             });
         });
         if(filterPartyId === undefined || filterIsInd) {
             simState.independents.filter(x => x.chamber === ch && !x.districtKey).forEach(ind => {
                 const label = ind.name || `#${independentSeatNo(ind) ?? '—'}`;
-                opts.push(`<option value="independent:${ind.id}">[${chLabel} ${escapeHtmlText(i18n('sim.core.9'))} ${label}</option>`);
+                opts.push(HemiGameUI.nodes(
+                    ['option', { value: 'independent:' + ind.id }],
+                    '[',
+                    chLabel,
+                    ' ',
+                    escapeHtmlText(i18n('sim.core.9')),
+                    ' ',
+                    label,
+                    ['/option']
+                ));
             });
         }
     });
@@ -318,7 +351,7 @@ function memberPickerOptionsHtml(filterPartyId) {
 // "의원에서 불러오기" 목록은 의원 수(수백 명) × 카드 수만큼 <option>이 생겨 탭을 열 때 1초 넘게 걸렸다.
 // 처음엔 빈 줄 하나만 그려 두고, 목록을 실제로 열거나(마우스 · 키보드) 포커스할 때 채운다
 function memberPickerLazyHtml(filterPartyId) {
-    return `<option value="">${escapeHtmlText(i18n('sim.core.6'))}</option>`;
+    return HemiGameUI.nodes(['option', { value: '' }], escapeHtmlText(i18n('sim.core.6')), ['/option']);
 }
 function memberPickerLazyAttr(filterPartyId) {
     return `data-member-picker="${filterPartyId === undefined ? '*' : filterPartyId}"`;

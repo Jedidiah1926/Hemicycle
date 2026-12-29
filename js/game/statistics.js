@@ -66,16 +66,24 @@ function updateStats(id, map, total) {
             return sum + (prev ? prev.n : 0);
         }, 0);
         const diff = s.count - prevCount;
-        if(diff === 0) return ` <span style="color:#666;font-size:0.85rem;">(0)</span>`;
+        if(diff === 0) return HemiGameUI.nodes(' ', ['span', { style: 'color:#666;font-size:0.85rem;' }], '(0)', ['/span']);
         const color = diff > 0 ? 'var(--vote-yea)' : 'var(--vote-nay)';
         const sign = diff > 0 ? '▲' : '▼';
-        return ` <span style="color:${color};font-size:0.85rem;font-weight:bold;">(${sign}${Math.abs(diff)})</span>`;
+        return HemiGameUI.nodes(
+            ' ',
+            ['span', { style: 'color:' + color + ';font-size:0.85rem;font-weight:bold;' }],
+            '(',
+            sign,
+            Math.abs(diff),
+            ')',
+            ['/span']
+        );
     }
 
     // "[여당 GOV]" 꼴 — 네온은 글자 그대로, 라이트/다크는 대괄호와 영문 약자를 숨긴 칩 (css/modern.css .seat-tag)
     function seatTag(kind, text, title) {
         const m = String(text).match(/^\[(.+?)( [A-Z&]{2,4})?\]$/), e = escapeHtmlText;
-        return `<span class="seat-tag ${kind}"${title ? ` title="${e(title)}"` : ''}>${m ? `<i>[</i>${e(m[1])}${m[2] ? `<i>${e(m[2])}</i>` : ''}<i>]</i>` : e(text)}</span>`;
+        return HemiGameUI.nodes(["span", {"class":"seat-tag "+(kind), ...HemiGameUI.props((title ? ` title="${e(title)}"` : ''))}], (m ? HemiGameUI.nodes(["i"], "[", ["/i"], (e(m[1])), (m[2] ? HemiGameUI.nodes(["i"], (e(m[2])), ["/i"]) : ''), ["i"], "]", ["/i"]) : e(text)), ["/span"]);
     }
 
     function renderCard(s) {
@@ -88,7 +96,20 @@ function updateStats(id, map, total) {
             if(extSupportTotal > 0) {
                 const pct = ((effectiveCount/total)*100).toFixed(1);
                 const extLabel = extArr[0]?.externalSupport || i18n('sim.auto.23');
-                extNoteHtml = `<div class="seat-ext-note">+ ${extLabel} ${extSupportTotal}${escapeHtmlText(i18n('sim.district.159'))} ${effectiveCount}${escapeHtmlText(i18n('sim.district.160'))}${pct}%)</div>`;
+                extNoteHtml = HemiGameUI.nodes(
+                    ['div', { class: 'seat-ext-note' }],
+                    '+ ',
+                    extLabel,
+                    ' ',
+                    extSupportTotal,
+                    escapeHtmlText(i18n('sim.district.159')),
+                    ' ',
+                    effectiveCount,
+                    escapeHtmlText(i18n('sim.district.160')),
+                    pct,
+                    '%)',
+                    ['/div']
+                );
             }
         } else if(s.externalSupport) {
             statusHtml = seatTag('ext', `[${s.externalSupport} C&S]`, i18n('sim.export.12'));
@@ -109,7 +130,16 @@ function updateStats(id, map, total) {
         });
         const abbrOf = n => { const pp = simState.parties.find(x=>x.name===n); return pp?.abbr ? pp.abbr : n; };
         const fAbbrOf = (pn, fn) => simState.parties.find(x=>x.name===pn)?.factions?.find(f=>f.name===fn)?.abbr || fn;
-        const pill = (title, color, text, n) => `<span class="legend-pill" title="${escapeHtmlText(title)}"><span style="background:${color};width:8px;height:8px;display:inline-block;"></span>${text}(${n})</span>`;
+        const pill = (title, color, text, n) => HemiGameUI.nodes(
+            ['span', { class: 'legend-pill', title: escapeHtmlText(title) }],
+            ['span', { style: 'background:' + color + ';width:8px;height:8px;display:inline-block;' }],
+            ['/span'],
+            text,
+            '(',
+            n,
+            ')',
+            ['/span']
+        );
         // 정당 순서대로 — 파벌을 나눠 보이는 정당은 파벌들 다음에 파벌 밖 의석. 정당이 하나뿐인 카드는 파벌 이름만 적는다
         subs = partyEntries.map(([n,d])=>{
             const fs = Object.values(s.factions).filter(f=>f.partyName===n).sort((a,b)=>b.n-a.n);
@@ -154,54 +184,49 @@ function updateStats(id, map, total) {
             const chamber = inferChamberFromStatsId(id);
             const listItems = simState.independents.filter(x=>x.chamber===chamber).sort((a,b)=>a.seatIndex-b.seatIndex);
             const panelId = `indPanel_${id}_${chamber}`;
-            independentToggleHtml = `<span ${HemiGameUI.bindControl('click', (field, event) => { event.stopPropagation();toggleIndependentPanel(panelId) })} style="cursor:pointer;color:#888;font-size:0.85rem;user-select:none;flex-shrink:0;" id="${panelId}_arrow">▶</span>`;
-            independentListHtml = `<div id="${panelId}" style="display:none;margin-top:6px;border-top:1px dashed #333;padding-top:6px;">
-                        ${listItems.length===0 ? `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.district.162'))}</div>` : listItems.map(ind => {
+            independentToggleHtml = HemiGameUI.nodes(
+                [
+                    'span',
+                    {
+                        ...HemiGameUI.props(
+                            HemiGameUI.bindControl('click', (field, event) => {
+                                event.stopPropagation();
+                                toggleIndependentPanel(panelId);
+                            })
+                        ),
+                        style: 'cursor:pointer;color:#888;font-size:0.85rem;user-select:none;flex-shrink:0;',
+                        id: panelId + '_arrow',
+                    },
+                ],
+                '▶',
+                ['/span']
+            );
+            independentListHtml = HemiGameUI.nodes(["div", {"id":(panelId), "style":"display:none;margin-top:6px;border-top:1px dashed #333;padding-top:6px;"}], "\n                        ", (listItems.length===0 ? HemiGameUI.nodes(["div", {"style":"color:#444;font-size:0.78rem;"}], (escapeHtmlText(i18n('sim.district.162'))), ["/div"]) : listItems.map(ind => {
                     const indIdeo = ind.ideologyId ? ideologyName(ind.ideologyId) : null;
                     const districtLabel = ind.districtKey ? (simState.districtNames[chamber]?.[ind.districtKey] || ind.districtKey) : null;
-                    return `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:0.8rem;color:#aaa;border-bottom:1px solid #1a1a1a;">
-                                <div style="width:22px;height:27px;flex-shrink:0;background:#0a0c10;border:1px solid #333;overflow:hidden;">
-                                    ${ind.photo?`<img src="${ind.photo}" style="width:100%;height:100%;object-fit:cover;">`:''}
-                                </div>
-                                <span style="width:24px;color:#666;flex-shrink:0;">#${ind.seatIndex}</span>
-                                <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${ind.name||i18n('sim.union.50')}</span>
-                                <span style="color:#666;font-size:0.75rem;flex-shrink:0;">${indIdeo||'무소속'}${districtLabel?` (${districtLabel})`:''}</span>
-                                ${ind.status==='banned' ? `<span class="party-status-badge status-banned" style="flex-shrink:0;">${escapeHtmlText(i18n('sim.vote.32'))}</span>` : ''}
-                            </div>`;
-                }).join('')}
-                    </div>`;
+                    return HemiGameUI.nodes(["div", {"style":"display:flex;align-items:center;gap:6px;padding:3px 0;font-size:0.8rem;color:#aaa;border-bottom:1px solid #1a1a1a;"}], "\n                                ", ["div", {"style":"width:22px;height:27px;flex-shrink:0;background:#0a0c10;border:1px solid #333;overflow:hidden;"}], "\n                                    ", (ind.photo?HemiGameUI.nodes(["img", {"src":(ind.photo), "style":"width:100%;height:100%;object-fit:cover;"}]):''), "\n                                ", ["/div"], "\n                                ", ["span", {"style":"width:24px;color:#666;flex-shrink:0;"}], "#", (ind.seatIndex), ["/span"], "\n                                ", ["span", {"style":"flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"}], (ind.name||i18n('sim.union.50')), ["/span"], "\n                                ", ["span", {"style":"color:#666;font-size:0.75rem;flex-shrink:0;"}], (indIdeo||'무소속'), (districtLabel?` (${districtLabel})`:''), ["/span"], "\n                                ", (ind.status==='banned' ? HemiGameUI.nodes(["span", {"class":"party-status-badge status-banned", "style":"flex-shrink:0;"}], (escapeHtmlText(i18n('sim.vote.32'))), ["/span"]) : ''), "\n                            ", ["/div"]);
+                }).join('')), "\n                    ", ["/div"]);
         }
 
-        return `<div class="stat-block${s.coalitionName && s.isRuling ? ' ruling' : ''}" style="border-left-color:${(s.coalitionName && s.isRuling) ? 'var(--tno-gold)' : (s.partyColor||s.color)};">
-                    <div class="dyn-row" style="display:flex;gap:8px;align-items:stretch;">
-                        <!-- 사진: JS에서 오른쪽 텍스트 실측 높이에 맞춰 px로 직접 지정. "X"로 표시 안 함을 고르면 칸 자체를 없앰 -->
-                        ${hidePhotoBox ? '' : `<div class="leader-photo-box dyn-photo" data-ratio="${(isLogo || logoParty)?'1':'0.75'}" style="flex-shrink:0;background:#0a0c10;border:1px solid #222;overflow:hidden;">
-                            ${photo?`<img src="${photo}" alt="" ${logoParty && photo === logoParty.logoPhoto ? `data-logo="1" style="${logoImgStyle(logoParty)}"` : 'style="width:100%;height:100%;object-fit:cover;display:block;"'}>`:''}
-                        </div>`}
-                        <!-- 오른쪽 3행 -->
-                        <div class="dyn-ref" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
-                            <!-- 행1: 연정/정당명 : 의석 (%) + 상태 -->
-                            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;">
-                                <span style="font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;display:flex;align-items:center;gap:6px;">${independentToggleHtml}${s.name} : ${s.count} <span style="color:#888;font-size:0.85rem;">(${((s.count/total)*100).toFixed(1)}%)</span>${seatChangeHtml(s)}</span>
-                                <span style="flex-shrink:0;font-size:0.9rem;">${statusHtml}</span>
-                            </div>
-                            ${extNoteHtml}
-                            <!-- 행2: 당수 이름 (원내대표가 있으면 옆에 함께) -->
-                            <div style="color:#888;font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${leaderName||(floorLeaderName?'':'　')}${floorLeaderName?`<span style="color:#666;">${leaderName?' · ':''}원내대표 ${floorLeaderName}</span>`:''}</div>
-                            <!-- 행3: 당 목록 (줄바꿈 허용) -->
-                            <div style="opacity:0.8;line-height:1.8;flex-wrap:wrap;display:flex;gap:2px;">${subs}</div>
-                            ${independentListHtml}
-                        </div>
-                    </div>
-                </div>`;
+        return HemiGameUI.nodes(["div", {"class":"stat-block"+(s.coalitionName && s.isRuling ? ' ruling' : ''), "style":"border-left-color:"+((s.coalitionName && s.isRuling) ? 'var(--tno-gold)' : (s.partyColor||s.color))+";"}], "\n                    ", ["div", {"class":"dyn-row", "style":"display:flex;gap:8px;align-items:stretch;"}], "\n                        ", "\n                        ", (hidePhotoBox ? '' : HemiGameUI.nodes(["div", {"class":"leader-photo-box dyn-photo", "data-ratio":((isLogo || logoParty)?'1':'0.75'), "style":"flex-shrink:0;background:#0a0c10;border:1px solid #222;overflow:hidden;"}], "\n                            ", (photo?HemiGameUI.nodes(["img", {"src":(photo), "alt":"", ...HemiGameUI.props((logoParty && photo === logoParty.logoPhoto ? `data-logo="1" style="${logoImgStyle(logoParty)}"` : 'style="width:100%;height:100%;object-fit:cover;display:block;"'))}]):''), "\n                        ", ["/div"])), "\n                        ", "\n                        ", ["div", {"class":"dyn-ref", "style":"flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;"}], "\n                            ", "\n                            ", ["div", {"style":"display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;"}], "\n                                ", ["span", {"style":"font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;display:flex;align-items:center;gap:6px;"}], (independentToggleHtml), (s.name), " : ", (s.count), " ", ["span", {"style":"color:#888;font-size:0.85rem;"}], "(", (((s.count/total)*100).toFixed(1)), "%)", ["/span"], (seatChangeHtml(s)), ["/span"], "\n                                ", ["span", {"style":"flex-shrink:0;font-size:0.9rem;"}], (statusHtml), ["/span"], "\n                            ", ["/div"], "\n                            ", (extNoteHtml), "\n                            ", "\n                            ", ["div", {"style":"color:#888;font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"}], (leaderName||(floorLeaderName?'':'　')), (floorLeaderName?HemiGameUI.nodes(["span", {"style":"color:#666;"}], (leaderName?' · ':''), "원내대표 ", (floorLeaderName), ["/span"]):''), ["/div"], "\n                            ", "\n                            ", ["div", {"style":"opacity:0.8;line-height:1.8;flex-wrap:wrap;display:flex;gap:2px;"}], (subs), ["/div"], "\n                            ", (independentListHtml), "\n                        ", ["/div"], "\n                    ", ["/div"], "\n                ", ["/div"]);
     }
 
     function renderSectionHeader(label) {
-        return `<div style="display:flex;align-items:center;gap:8px;margin:10px 0 6px;">
-                    <div style="flex:1;height:1px;background:#333;"></div>
-                    <span style="color:#666;font-size:0.78rem;letter-spacing:2px;white-space:nowrap;">${label}</span>
-                    <div style="flex:1;height:1px;background:#333;"></div>
-                </div>`;
+        return HemiGameUI.nodes(
+            ['div', { style: 'display:flex;align-items:center;gap:8px;margin:10px 0 6px;' }],
+            '\n                    ',
+            ['div', { style: 'flex:1;height:1px;background:#333;' }],
+            ['/div'],
+            '\n                    ',
+            ['span', { style: 'color:#666;font-size:0.78rem;letter-spacing:2px;white-space:nowrap;' }],
+            label,
+            ['/span'],
+            '\n                    ',
+            ['div', { style: 'flex:1;height:1px;background:#333;' }],
+            ['/div'],
+            '\n                ',
+            ['/div']
+        );
     }
 
     let html = "";

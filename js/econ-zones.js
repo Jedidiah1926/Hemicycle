@@ -137,31 +137,375 @@
     const box = document.createElement('div'); box.id = 'ezPanel'; edit.insertAdjacentElement('afterend', box);
     const lock = () => { try { return window.HemiCampaign?.lockReason?.('economicRegions') || ''; } catch (e) { return ''; } }; // 지역 자료만 잠근다 — 정책 · 투자 · 물류는 플레이
     const amount = v => (v == null ? L('noData') : Eco().amount(v)), sg = (v, u) => `${v > 0 ? '+' : ''}${r2(v)}${u || ''}`;
-    const opt = (v, l, c) => `<option value="${esc(v)}" ${v === c ? 'selected' : ''}>${esc(l)}</option>`;
-    function indBar(ind) { return `<div class="ez-ind" role="img" aria-label="${T('indText', { a: Math.round(ind[0] * 100), m: Math.round(ind[1] * 100), s: Math.round(ind[2] * 100) })}">${ind.map((v, i) => `<i class="ez-i${i}" style="width:${v * 100}%"></i>`).join('')}</div><div class="wm-dim">${T('indText', { a: Math.round(ind[0] * 100), m: Math.round(ind[1] * 100), s: Math.round(ind[2] * 100) })}</div>`; }
+    const opt = (v, l, c) => HemiGameUI.nodes(['option', { value: esc(v), ...HemiGameUI.props(v === c ? 'selected' : '') }], esc(l), [
+        '/option',
+    ]);
+    function indBar(ind) { return HemiGameUI.nodes(
+        [
+            'div',
+            {
+                class: 'ez-ind',
+                role: 'img',
+                'aria-label': T('indText', {
+                    a: Math.round(ind[0] * 100),
+                    m: Math.round(ind[1] * 100),
+                    s: Math.round(ind[2] * 100),
+                }),
+            },
+        ],
+        ind
+            .map((v, i) => HemiGameUI.nodes(['i', { class: 'ez-i' + i, style: 'width:' + v * 100 + '%' }], ['/i']))
+            .join(''),
+        ['/div'],
+        ['div', { class: 'wm-dim' }],
+        T('indText', { a: Math.round(ind[0] * 100), m: Math.round(ind[1] * 100), s: Math.round(ind[2] * 100) }),
+        ['/div']
+    ); }
     function regionBody(r, lk) {
         const dis = lk ? 'disabled' : '', ro = r.dist || lk ? 'disabled' : '', ind = r.ind || IND0, keys = Eco().districts().filter(k => k !== '__nation'), link = r.d?.link || '';
-        return `<div class="ez-grid"><label>${T('pop')}<input type="number" min="0" value="${r.pop == null ? '' : Math.round(r.pop)}" data-d="pop" ${ro}></label><label>${T('gdp')} (${esc(Eco().unit())})<input type="number" min="0" step="any" value="${r.gdp == null ? '' : r1(r.gdp)}" data-d="gdp" ${ro}></label>
-            ${['agri', 'manu', 'serv'].map((k, i) => `<label>${T(k)} %<input type="number" min="0" max="100" value="${Math.round(ind[i] * 100)}" data-i="${i}" ${ro}></label>`).join('')}<label>${T('infra')} (0–100)<input type="number" min="0" max="100" value="${Math.round(r.infra)}" data-d="infra" ${dis}></label></div>
-            ${r.own && keys.length ? `<label class="ez-line">${T('link')}<select data-link ${dis}>${opt('', L('linkAuto'), link)}${opt('-', L('linkNone'), link)}${keys.map(k => opt(k, distName(k), link)).join('')}</select></label>` : ''}<p class="wm-dim">${r.dist ? T('linked', { name: distName(r.dist) }) : r.own ? T('unlinked') : T('foreign')}</p>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'ez-grid' }],
+            ['label'],
+            T('pop'),
+            [
+                'input',
+                {
+                    type: 'number',
+                    min: '0',
+                    value: r.pop == null ? '' : Math.round(r.pop),
+                    'data-d': 'pop',
+                    ...HemiGameUI.props(ro),
+                },
+            ],
+            ['/label'],
+            ['label'],
+            T('gdp'),
+            ' (',
+            esc(Eco().unit()),
+            ')',
+            [
+                'input',
+                {
+                    type: 'number',
+                    min: '0',
+                    step: 'any',
+                    value: r.gdp == null ? '' : r1(r.gdp),
+                    'data-d': 'gdp',
+                    ...HemiGameUI.props(ro),
+                },
+            ],
+            ['/label'],
+            '\n            ',
+            ['agri', 'manu', 'serv']
+                .map((k, i) =>
+                    HemiGameUI.nodes(
+                        ['label'],
+                        T(k),
+                        ' %',
+                        [
+                            'input',
+                            {
+                                type: 'number',
+                                min: '0',
+                                max: '100',
+                                value: Math.round(ind[i] * 100),
+                                'data-i': i,
+                                ...HemiGameUI.props(ro),
+                            },
+                        ],
+                        ['/label']
+                    )
+                )
+                .join(''),
+            ['label'],
+            T('infra'),
+            ' (0–100)',
+            [
+                'input',
+                {
+                    type: 'number',
+                    min: '0',
+                    max: '100',
+                    value: Math.round(r.infra),
+                    'data-d': 'infra',
+                    ...HemiGameUI.props(dis),
+                },
+            ],
+            ['/label'],
+            ['/div'],
+            '\n            ',
+            r.own && keys.length
+                ? HemiGameUI.nodes(
+                      ['label', { class: 'ez-line' }],
+                      T('link'),
+                      ['select', { 'data-link': '', ...HemiGameUI.props(dis) }],
+                      opt('', L('linkAuto'), link),
+                      opt('-', L('linkNone'), link),
+                      keys.map((k) => opt(k, distName(k), link)).join(''),
+                      ['/select'],
+                      ['/label']
+                  )
+                : '',
+            ['p', { class: 'wm-dim' }],
+            r.dist ? T('linked', { name: distName(r.dist) }) : r.own ? T('unlinked') : T('foreign'),
+            ['/p']
+        );
     }
     function html(z) {
         const fx = effects(), F = fx.zone[z.id], rows = fx.B.zone.get(z.id) || [], cfg = zoneSet(z.id), have = rows.filter(r => r.gdp > 0), lk = lock();
         const gdp = sum(have.map(r => r.gdp)), pops = rows.filter(r => r.pop > 0), pop = sum(pops.map(r => r.pop)), mineN = rows.filter(r => r.own).length;
         const ind = gdp ? [0, 1, 2].map(i => sum(have.map(r => (r.ind || IND0)[i] * r.gdp)) / gdp) : null, q = query.trim().toLowerCase(), hit = rows.filter(r => !q || regionName(r.key).toLowerCase().includes(q) || r.key.toLowerCase().includes(q));
         const routes = Z.routes.filter(r => r.a === z.id || r.b === z.id), others = zones().filter(o => o.id !== z.id), can = F && F.share > 0;
-        return `<div class="we-edit ez-box"><h4>${T('hData')}</h4>
-            <div class="ez-kpi"><div><span>${T('pop')}</span><b>${pops.length ? Math.round(pop).toLocaleString() : T('noData')}</b></div><div><span>${T('gdp')}</span><b>${gdp ? esc(amount(gdp)) : T('noData')}</b></div><div><span>${T('share')}</span><b>${can ? r1(F.share * 100) + '%' : '—'}</b></div><div><span>${T('logi')}</span><b>${F ? Math.round(F.logi) : 50}</b></div></div>
-            ${ind ? indBar(ind) : ''}<p class="wm-dim">${T('cover', { n: have.length, total: rows.length })}${have.some(r => r.est) ? ' ' + T('hasEst') : ''}</p>
-            ${rows.some(r => r.own && !(r.gdp > 0)) && !lk ? `<button type="button" class="wm-btn" data-ez="fill">${T('fill')}</button>` : ''}
-            ${rows.length ? `${rows.length > 8 ? `<input type="search" class="ez-q" placeholder="${T('find')}" aria-label="${T('find')}" value="${esc(query)}">` : ''}<div class="ez-list">${hit.slice(0, 60).map(r => `<details data-k="${esc(r.key)}" ${r.key === openKey ? 'open' : ''}><summary><span>${esc(regionName(r.key))}</span><b>${r.gdp > 0 ? esc(amount(r.gdp)) : T('noData')}${r.est ? ` <small>${T('est')}</small>` : ''}</b></summary><div class="ez-body">${r.key === openKey ? regionBody(r, lk) : ''}</div></details>`).join('')}</div>${hit.length > 60 ? `<p class="wm-dim">${T('more', { n: hit.length - 60 })}</p>` : ''}` : `<p class="wm-dim">${T('noRegion')}</p>`}
-            <h4>${T('hPolicy')}</h4>${can ? '' : `<p class="wm-dim">${mineN ? T('needData') : T('needOwn')}</p>`}
-            <label class="ez-line">${T('policy')}<select data-z="policy" ${can ? '' : 'disabled'}>${Object.keys(POLICY).map(k => opt(k, L('p_' + k), cfg.policy)).join('')}</select></label><p class="wm-dim">${T('pd_' + cfg.policy)}</p>
-            <div class="wm-row"><label class="ez-line">${T('invest')}<input type="number" min="0" max="5" step="0.1" value="${cfg.invest}" data-z="invest" ${can ? '' : 'disabled'}></label><label class="ez-line">${T('target')}<select data-z="target" ${can ? '' : 'disabled'}>${TARGETS.map(k => opt(k, L('t_' + k), cfg.target)).join('')}</select></label></div>
-            <h4>${T('hRoutes')}</h4>${routes.map(r => `<div class="wm-row ez-route" data-r="${esc(r.id)}"><span class="ez-to">↔ ${esc(zoneName(zoneById(r.a === z.id ? r.b : r.a)))}</span><select data-rf="mode" aria-label="${T('mode')}">${Object.keys(MODES).map(m => opt(m, L('m_' + m), r.mode)).join('')}</select><select data-rf="lv" aria-label="${T('level')}">${[1, 2, 3].map(n => opt(String(n), L('lv', { n }), String(r.lv))).join('')}</select><label class="we-check"><input type="checkbox" data-rf="open" ${r.open ? 'checked' : ''}>${T('open')}</label><button data-ic type="button" class="wm-btn" data-ez="delRoute" aria-label="${T('delRoute')}">✕</button></div>`).join('')}
-            ${others.length ? `<div class="wm-row"><select id="ezTo" aria-label="${T('routeTo')}">${others.map(o => opt(o.id, zoneName(o), '')).join('')}</select><button type="button" class="wm-btn" data-ez="addRoute">${T('addRoute')}</button></div>` : `<p class="wm-dim">${T('needTwo')}</p>`}<p class="wm-dim">${T('routeHint')}</p>
-            <h4>${T('hNat')}</h4>${can ? `<div class="ez-kpi"><div><span>${T('growth')}</span><b>${sg(F.growth, '%p')}</b></div><div><span>${T('infl')}</span><b>${sg(F.infl, '%p')}</b></div><div><span>${T('mood')}</span><b>${sg(F.mood)}</b></div><div><span>${T('cost')}</span><b>${r2(F.cost)}%</b></div></div>` : ''}
-            <p class="wm-dim">${T('natAll', { g: sg(fx.nat), i: sg(fx.infl), c: r2(fx.cost) })}</p><button type="button" class="wm-btn" data-ez="eco">${T('goEco')}</button></div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'we-edit ez-box' }],
+            ['h4'],
+            T('hData'),
+            ['/h4'],
+            '\n            ',
+            ['div', { class: 'ez-kpi' }],
+            ['div'],
+            ['span'],
+            T('pop'),
+            ['/span'],
+            ['b'],
+            pops.length ? Math.round(pop).toLocaleString() : T('noData'),
+            ['/b'],
+            ['/div'],
+            ['div'],
+            ['span'],
+            T('gdp'),
+            ['/span'],
+            ['b'],
+            gdp ? esc(amount(gdp)) : T('noData'),
+            ['/b'],
+            ['/div'],
+            ['div'],
+            ['span'],
+            T('share'),
+            ['/span'],
+            ['b'],
+            can ? r1(F.share * 100) + '%' : '—',
+            ['/b'],
+            ['/div'],
+            ['div'],
+            ['span'],
+            T('logi'),
+            ['/span'],
+            ['b'],
+            F ? Math.round(F.logi) : 50,
+            ['/b'],
+            ['/div'],
+            ['/div'],
+            '\n            ',
+            ind ? indBar(ind) : '',
+            ['p', { class: 'wm-dim' }],
+            T('cover', { n: have.length, total: rows.length }),
+            have.some((r) => r.est) ? ' ' + T('hasEst') : '',
+            ['/p'],
+            '\n            ',
+            rows.some((r) => r.own && !(r.gdp > 0)) && !lk
+                ? HemiGameUI.nodes(['button', { type: 'button', class: 'wm-btn', 'data-ez': 'fill' }], T('fill'), [
+                      '/button',
+                  ])
+                : '',
+            '\n            ',
+            rows.length
+                ? HemiGameUI.nodes(
+                      rows.length > 8
+                          ? HemiGameUI.nodes([
+                                'input',
+                                {
+                                    type: 'search',
+                                    class: 'ez-q',
+                                    placeholder: T('find'),
+                                    'aria-label': T('find'),
+                                    value: esc(query),
+                                },
+                            ])
+                          : '',
+                      ['div', { class: 'ez-list' }],
+                      hit
+                          .slice(0, 60)
+                          .map((r) =>
+                              HemiGameUI.nodes(
+                                  [
+                                      'details',
+                                      { 'data-k': esc(r.key), ...HemiGameUI.props(r.key === openKey ? 'open' : '') },
+                                  ],
+                                  ['summary'],
+                                  ['span'],
+                                  esc(regionName(r.key)),
+                                  ['/span'],
+                                  ['b'],
+                                  r.gdp > 0 ? esc(amount(r.gdp)) : T('noData'),
+                                  r.est ? HemiGameUI.nodes(' ', ['small'], T('est'), ['/small']) : '',
+                                  ['/b'],
+                                  ['/summary'],
+                                  ['div', { class: 'ez-body' }],
+                                  r.key === openKey ? regionBody(r, lk) : '',
+                                  ['/div'],
+                                  ['/details']
+                              )
+                          )
+                          .join(''),
+                      ['/div'],
+                      hit.length > 60
+                          ? HemiGameUI.nodes(['p', { class: 'wm-dim' }], T('more', { n: hit.length - 60 }), ['/p'])
+                          : ''
+                  )
+                : HemiGameUI.nodes(['p', { class: 'wm-dim' }], T('noRegion'), ['/p']),
+            '\n            ',
+            ['h4'],
+            T('hPolicy'),
+            ['/h4'],
+            can ? '' : HemiGameUI.nodes(['p', { class: 'wm-dim' }], mineN ? T('needData') : T('needOwn'), ['/p']),
+            '\n            ',
+            ['label', { class: 'ez-line' }],
+            T('policy'),
+            ['select', { 'data-z': 'policy', ...HemiGameUI.props(can ? '' : 'disabled') }],
+            Object.keys(POLICY)
+                .map((k) => opt(k, L('p_' + k), cfg.policy))
+                .join(''),
+            ['/select'],
+            ['/label'],
+            ['p', { class: 'wm-dim' }],
+            T('pd_' + cfg.policy),
+            ['/p'],
+            '\n            ',
+            ['div', { class: 'wm-row' }],
+            ['label', { class: 'ez-line' }],
+            T('invest'),
+            [
+                'input',
+                {
+                    type: 'number',
+                    min: '0',
+                    max: '5',
+                    step: '0.1',
+                    value: cfg.invest,
+                    'data-z': 'invest',
+                    ...HemiGameUI.props(can ? '' : 'disabled'),
+                },
+            ],
+            ['/label'],
+            ['label', { class: 'ez-line' }],
+            T('target'),
+            ['select', { 'data-z': 'target', ...HemiGameUI.props(can ? '' : 'disabled') }],
+            TARGETS.map((k) => opt(k, L('t_' + k), cfg.target)).join(''),
+            ['/select'],
+            ['/label'],
+            ['/div'],
+            '\n            ',
+            ['h4'],
+            T('hRoutes'),
+            ['/h4'],
+            routes
+                .map((r) =>
+                    HemiGameUI.nodes(
+                        ['div', { class: 'wm-row ez-route', 'data-r': esc(r.id) }],
+                        ['span', { class: 'ez-to' }],
+                        '↔ ',
+                        esc(zoneName(zoneById(r.a === z.id ? r.b : r.a))),
+                        ['/span'],
+                        ['select', { 'data-rf': 'mode', 'aria-label': T('mode') }],
+                        Object.keys(MODES)
+                            .map((m) => opt(m, L('m_' + m), r.mode))
+                            .join(''),
+                        ['/select'],
+                        ['select', { 'data-rf': 'lv', 'aria-label': T('level') }],
+                        [1, 2, 3].map((n) => opt(String(n), L('lv', { n }), String(r.lv))).join(''),
+                        ['/select'],
+                        ['label', { class: 'we-check' }],
+                        [
+                            'input',
+                            { type: 'checkbox', 'data-rf': 'open', ...HemiGameUI.props(r.open ? 'checked' : '') },
+                        ],
+                        T('open'),
+                        ['/label'],
+                        [
+                            'button',
+                            {
+                                'data-ic': '',
+                                type: 'button',
+                                class: 'wm-btn',
+                                'data-ez': 'delRoute',
+                                'aria-label': T('delRoute'),
+                            },
+                        ],
+                        '✕',
+                        ['/button'],
+                        ['/div']
+                    )
+                )
+                .join(''),
+            '\n            ',
+            others.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'wm-row' }],
+                      ['select', { id: 'ezTo', 'aria-label': T('routeTo') }],
+                      others.map((o) => opt(o.id, zoneName(o), '')).join(''),
+                      ['/select'],
+                      ['button', { type: 'button', class: 'wm-btn', 'data-ez': 'addRoute' }],
+                      T('addRoute'),
+                      ['/button'],
+                      ['/div']
+                  )
+                : HemiGameUI.nodes(['p', { class: 'wm-dim' }], T('needTwo'), ['/p']),
+            ['p', { class: 'wm-dim' }],
+            T('routeHint'),
+            ['/p'],
+            '\n            ',
+            ['h4'],
+            T('hNat'),
+            ['/h4'],
+            can
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'ez-kpi' }],
+                      ['div'],
+                      ['span'],
+                      T('growth'),
+                      ['/span'],
+                      ['b'],
+                      sg(F.growth, '%p'),
+                      ['/b'],
+                      ['/div'],
+                      ['div'],
+                      ['span'],
+                      T('infl'),
+                      ['/span'],
+                      ['b'],
+                      sg(F.infl, '%p'),
+                      ['/b'],
+                      ['/div'],
+                      ['div'],
+                      ['span'],
+                      T('mood'),
+                      ['/span'],
+                      ['b'],
+                      sg(F.mood),
+                      ['/b'],
+                      ['/div'],
+                      ['div'],
+                      ['span'],
+                      T('cost'),
+                      ['/span'],
+                      ['b'],
+                      r2(F.cost),
+                      '%',
+                      ['/b'],
+                      ['/div'],
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            ['p', { class: 'wm-dim' }],
+            T('natAll', { g: sg(fx.nat), i: sg(fx.infl), c: r2(fx.cost) }),
+            ['/p'],
+            ['button', { type: 'button', class: 'wm-btn', 'data-ez': 'eco' }],
+            T('goEco'),
+            ['/button'],
+            ['/div']
+        );
     }
     let drawing = false;
     function draw() {
@@ -169,7 +513,19 @@
         const z = zoneById(edit.dataset.zone || ''); drawing = true;
         try {
             if (!z || !W.state) { HemiGameUI.clearView(box); return; }
-            if (!ready()) { HemiGameUI.surface(box, `<div class="we-edit ez-box"><h4>${T('hData')}</h4><p class="wm-dim">${T('startText')}</p><button type="button" class="wm-btn" data-ez="start">${T('start')}</button></div>`); return; }
+            if (!ready()) { HemiGameUI.surface(box, HemiGameUI.nodes(
+                ['div', { class: 'we-edit ez-box' }],
+                ['h4'],
+                T('hData'),
+                ['/h4'],
+                ['p', { class: 'wm-dim' }],
+                T('startText'),
+                ['/p'],
+                ['button', { type: 'button', class: 'wm-btn', 'data-ez': 'start' }],
+                T('start'),
+                ['/button'],
+                ['/div']
+            )); return; }
             const a = document.activeElement, sel = box.contains(a) ? ['data-d', 'data-i', 'data-z', 'data-rf'].filter(n => a.hasAttribute(n)).map(n => `[${n}="${a.getAttribute(n)}"]`)[0] || (a.matches('.ez-q') ? '.ez-q' : '') : '', row = sel && a.closest('[data-r],[data-k]'), top = box.querySelector('.ez-list')?.scrollTop || 0;
             HemiGameUI.surface(box, html(z));
             const list = box.querySelector('.ez-list'); if (list) list.scrollTop = top;

@@ -106,10 +106,35 @@ function showSeatInfoCard(chamber, hit, clientX, clientY) {
     if(d.factionName) rows.push(i18n('sim.export.9', { factionName: d.factionName }));
     rows.push(i18n('sim.export.10', { ideology: d.ideology }));
     if(d.coalitionName) rows.push(i18n('sim.export.11', { coalitionName: d.coalitionName }));
-    else if(d.externalSupport) rows.push(`${escapeHtmlText(i18n('sim.export.13'))} <span style="color:var(--tno-gold);font-weight:bold;border-bottom:2px dashed var(--tno-gold);" title="${escapeHtmlText(i18n('sim.export.12'))}">${d.externalSupport} (C&S)</span>`);
-    if(d.partyStatus === 'dissolved') rows.push(`${escapeHtmlText(i18n('sim.export.14'))} <span class="party-status-badge status-dissolved">${escapeHtmlText(i18n('sim.export.3'))}</span>`);
-    if(d.partyStatus === 'banned') rows.push(`${escapeHtmlText(i18n('sim.export.14'))} <span class="party-status-badge status-banned">${escapeHtmlText(i18n('sim.vote.32'))}</span>`);
-    HemiGameUI.surface(body, rows.map(r => `<div>${r}</div>`).join('') + seatCabinetHtml(chamber, hit));
+    else if(d.externalSupport) rows.push(HemiGameUI.nodes(
+        escapeHtmlText(i18n('sim.export.13')),
+        ' ',
+        [
+            'span',
+            {
+                style: 'color:var(--tno-gold);font-weight:bold;border-bottom:2px dashed var(--tno-gold);',
+                title: escapeHtmlText(i18n('sim.export.12')),
+            },
+        ],
+        d.externalSupport,
+        ' (C&S)',
+        ['/span']
+    ));
+    if(d.partyStatus === 'dissolved') rows.push(HemiGameUI.nodes(
+        escapeHtmlText(i18n('sim.export.14')),
+        ' ',
+        ['span', { class: 'party-status-badge status-dissolved' }],
+        escapeHtmlText(i18n('sim.export.3')),
+        ['/span']
+    ));
+    if(d.partyStatus === 'banned') rows.push(HemiGameUI.nodes(
+        escapeHtmlText(i18n('sim.export.14')),
+        ' ',
+        ['span', { class: 'party-status-badge status-banned' }],
+        escapeHtmlText(i18n('sim.vote.32')),
+        ['/span']
+    ));
+    HemiGameUI.surface(body, rows.map(r => HemiGameUI.nodes(["div"], (r), ["/div"])).join('') + seatCabinetHtml(chamber, hit));
 
     viewState.lastSeatCardPos = { x: clientX, y: clientY };
     const prevTarget = viewState.seatInfoCardTarget;
@@ -134,8 +159,48 @@ function linkCabinetHtml(link, attrs, appointCall) {
     const posts = cabinetPostList();
     const held = posts.filter(x => sameSeatLink(x.post.linkedSeat, link));
     const esc = escapeHtmlText;
-    const heldHtml = held.length ? `<div class="seat-cab-held">${escapeHtmlText(i18n('sim.export.15'))} ${held.map(x => `<span class="seat-cab-chip">${esc(x.label)}<button data-ic type="button" title="${escapeHtmlText(i18n('sim.export.16'))}" ${HemiGameUI.bindControl('click', () => unlinkPostFromSeat(x.id))}>✕</button></span>`).join(' ')}</div>` : '';
-    return `<div class="seat-cab" ${attrs}>${heldHtml}<select data-cab-link="${esc(seatLinkValue(link)).replace(/"/g, '&quot;')}" ${HemiGameUI.bindControl('change', appointCall)}><option value="">${escapeHtmlText(i18n('sim.export.20'))}</option></select></div>`;
+    const heldHtml = held.length ? HemiGameUI.nodes(
+        ['div', { class: 'seat-cab-held' }],
+        escapeHtmlText(i18n('sim.export.15')),
+        ' ',
+        held
+            .map((x) =>
+                HemiGameUI.nodes(
+                    ['span', { class: 'seat-cab-chip' }],
+                    esc(x.label),
+                    [
+                        'button',
+                        {
+                            'data-ic': '',
+                            type: 'button',
+                            title: escapeHtmlText(i18n('sim.export.16')),
+                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => unlinkPostFromSeat(x.id))),
+                        },
+                    ],
+                    '✕',
+                    ['/button'],
+                    ['/span']
+                )
+            )
+            .join(' '),
+        ['/div']
+    ) : '';
+    return HemiGameUI.nodes(
+        ['div', { class: 'seat-cab', ...HemiGameUI.props(attrs) }],
+        heldHtml,
+        [
+            'select',
+            {
+                'data-cab-link': esc(seatLinkValue(link)).replace(/"/g, '&quot;'),
+                ...HemiGameUI.props(HemiGameUI.bindControl('change', appointCall)),
+            },
+        ],
+        ['option', { value: '' }],
+        escapeHtmlText(i18n('sim.export.20')),
+        ['/option'],
+        ['/select'],
+        ['/div']
+    );
 }
 // 내각 자리 목록은 누를 때 채운다 (fillMemberPicker와 같은 때) — 의원 카드마다 자리 수십 개를 미리 만들면 의원 탭이 느려진다
 function fillCabinetPicker(sel) {
@@ -143,10 +208,29 @@ function fillCabinetPicker(sel) {
     sel.removeAttribute('data-cab-link');
     const posts = cabinetPostList();
     const held = posts.filter(x => sameSeatLink(x.post.linkedSeat, link));
-    const opts = posts.filter(x => !held.includes(x)).map(x => `<option value="${esc(x.id)}">${esc(x.label)}${postHolderName(x.post) ? (" " + i18n('sim.export.17', { post: esc(postHolderName(x.post)) })) : (" " + i18n('sim.export.18'))}</option>`).join('')
-        + (simState.govType !== 'collective' ? `<option value="dpm:new">${escapeHtmlText(i18n('sim.export.19'))} ${esc(effRoleLabel('deputyPm'))}</option>` : '')
-        + `<option value="cm:new">${escapeHtmlText(i18n('sim.export.19'))} ${esc(effRoleLabel('cabinetMember'))}</option>`;
-    sel.insertAdjacentHTML('beforeend', opts);
+    const opts = posts.filter(x => !held.includes(x)).map(x => HemiGameUI.nodes(
+        ['option', { value: esc(x.id) }],
+        esc(x.label),
+        postHolderName(x.post)
+            ? ' ' + i18n('sim.export.17', { post: esc(postHolderName(x.post)) })
+            : ' ' + i18n('sim.export.18'),
+        ['/option']
+    )).join('')
+        + (simState.govType !== 'collective' ? HemiGameUI.nodes(
+            ['option', { value: 'dpm:new' }],
+            escapeHtmlText(i18n('sim.export.19')),
+            ' ',
+            esc(effRoleLabel('deputyPm')),
+            ['/option']
+        ) : '')
+        + HemiGameUI.nodes(
+            ['option', { value: 'cm:new' }],
+            escapeHtmlText(i18n('sim.export.19')),
+            ' ',
+            esc(effRoleLabel('cabinetMember')),
+            ['/option']
+        );
+    sel.append(HemiGameUI.nativeNodes(opts));
 }
 
 function closeSeatInfoCard() {

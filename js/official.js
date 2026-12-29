@@ -79,17 +79,99 @@ window.HEMI_OFFICIAL = Object.freeze({
         ov = document.createElement('div');
         ov.id = 'hemiExportModal';
         ov.className = 'hemi-off-overlay';
-        HemiGameUI.surface(ov, `<div class="hemi-off-box" role="dialog" aria-label="${esc(i18n('sim.official.2'))}">
-            <div class="hemi-off-title">${esc(i18n('sim.official.2'))}</div>
-            <div class="hemi-off-desc">${esc(i18n('sim.official.3'))}</div>
-            ${slots.length ? `<label class="hemi-off-all"><input type="checkbox" data-x="all" checked> ${esc(i18n('sim.official.4'))} <span class="hemi-off-dim">(${slots.length}${esc(i18n('sim.official.5'))}</span></label>
-            <div class="hemi-off-list">${slots.map(s => `<label class="hemi-off-item"><input type="checkbox" data-id="${esc(s.id)}" checked><span class="hemi-off-name">${esc(slotName(s))}</span><span class="hemi-off-dim">${s.savedAt ? esc(new Date(s.savedAt).toLocaleString()) : ''}</span></label>`).join('')}</div>
-            <div class="hemi-off-fmt"><span>${esc(i18n('sim.main.14'))}</span>
-                <label><input type="radio" name="hemiExportFmt" value="hemi" ${canHemi ? 'checked' : 'disabled'}> ${esc(i18n('sim.official.6'))}</label>
-                <label><input type="radio" name="hemiExportFmt" value="json" ${canHemi ? '' : 'checked'}> .json</label></div>`
-            : `<div class="hemi-off-empty">${esc(i18n('sim.official.7'))}</div>`}
-            <div class="hemi-off-btns">${slots.length ? `<button type="button" class="hemi-off-btn primary" data-x="go">${esc(i18n('sim.official.8'))}</button>` : ''}<button type="button" class="hemi-off-btn" data-x="close">${esc(i18n('sim.main.2'))}</button></div>
-        </div>`);
+        HemiGameUI.surface(ov, HemiGameUI.nodes(
+            ['div', { class: 'hemi-off-box', role: 'dialog', 'aria-label': esc(i18n('sim.official.2')) }],
+            '\n            ',
+            ['div', { class: 'hemi-off-title' }],
+            esc(i18n('sim.official.2')),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'hemi-off-desc' }],
+            esc(i18n('sim.official.3')),
+            ['/div'],
+            '\n            ',
+            slots.length
+                ? HemiGameUI.nodes(
+                      ['label', { class: 'hemi-off-all' }],
+                      ['input', { type: 'checkbox', 'data-x': 'all', checked: '' }],
+                      ' ',
+                      esc(i18n('sim.official.4')),
+                      ' ',
+                      ['span', { class: 'hemi-off-dim' }],
+                      '(',
+                      slots.length,
+                      esc(i18n('sim.official.5')),
+                      ['/span'],
+                      ['/label'],
+                      '\n            ',
+                      ['div', { class: 'hemi-off-list' }],
+                      slots
+                          .map((s) =>
+                              HemiGameUI.nodes(
+                                  ['label', { class: 'hemi-off-item' }],
+                                  ['input', { type: 'checkbox', 'data-id': esc(s.id), checked: '' }],
+                                  ['span', { class: 'hemi-off-name' }],
+                                  esc(slotName(s)),
+                                  ['/span'],
+                                  ['span', { class: 'hemi-off-dim' }],
+                                  s.savedAt ? esc(new Date(s.savedAt).toLocaleString()) : '',
+                                  ['/span'],
+                                  ['/label']
+                              )
+                          )
+                          .join(''),
+                      ['/div'],
+                      '\n            ',
+                      ['div', { class: 'hemi-off-fmt' }],
+                      ['span'],
+                      esc(i18n('sim.main.14')),
+                      ['/span'],
+                      '\n                ',
+                      ['label'],
+                      [
+                          'input',
+                          {
+                              type: 'radio',
+                              name: 'hemiExportFmt',
+                              value: 'hemi',
+                              ...HemiGameUI.props(canHemi ? 'checked' : 'disabled'),
+                          },
+                      ],
+                      ' ',
+                      esc(i18n('sim.official.6')),
+                      ['/label'],
+                      '\n                ',
+                      ['label'],
+                      [
+                          'input',
+                          {
+                              type: 'radio',
+                              name: 'hemiExportFmt',
+                              value: 'json',
+                              ...HemiGameUI.props(canHemi ? '' : 'checked'),
+                          },
+                      ],
+                      ' .json',
+                      ['/label'],
+                      ['/div']
+                  )
+                : HemiGameUI.nodes(['div', { class: 'hemi-off-empty' }], esc(i18n('sim.official.7')), ['/div']),
+            '\n            ',
+            ['div', { class: 'hemi-off-btns' }],
+            slots.length
+                ? HemiGameUI.nodes(
+                      ['button', { type: 'button', class: 'hemi-off-btn primary', 'data-x': 'go' }],
+                      esc(i18n('sim.official.8')),
+                      ['/button']
+                  )
+                : '',
+            ['button', { type: 'button', class: 'hemi-off-btn', 'data-x': 'close' }],
+            esc(i18n('sim.main.2')),
+            ['/button'],
+            ['/div'],
+            '\n        ',
+            ['/div']
+        ));
         document.body.appendChild(ov);
         const q = s => ov.querySelector(s);
         const boxes = () => Array.from(ov.querySelectorAll('input[data-id]'));
@@ -119,16 +201,56 @@ window.HEMI_OFFICIAL = Object.freeze({
         // 브라우저 판 종료(webMoved)면 앱(릴리스) 받기로, 정식 출시(official)면 Steam 상점으로
         const web = webMoved() && !(isOfficial() && url);
         const getApp = web
-            ? (releasesUrl() ? `<a class="hemi-off-btn primary" href="${esc(releasesUrl())}" target="_blank" rel="noopener noreferrer">${esc(i18n('sim.official.webGetApp'))}</a>` : '')
-            : (url ? `<a class="hemi-off-btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(i18n('sim.official.14'))}</a>` : `<span class="hemi-off-btn disabled">${esc(i18n('sim.official.15'))}</span>`);
-        HemiGameUI.surface(g, `<div class="hemi-off-box" role="alertdialog">
-            <div class="hemi-off-title">${esc(i18n(web ? 'sim.official.webTitle' : 'sim.official.12'))}</div>
-            <div class="hemi-off-desc">${esc(i18n(web ? 'sim.official.webDesc' : 'sim.official.13'))}</div>
-            <div class="hemi-off-btns">
-                ${getApp}
-                <button type="button" class="hemi-off-btn" data-x="export">${esc(i18n('sim.official.16'))}</button>
-                ${closable ? `<button type="button" class="hemi-off-btn" data-x="close">${esc(i18n('sim.main.2'))}</button>` : `<a class="hemi-off-btn" href="index.html">${esc(i18n('sim.official.17'))}</a>`}
-            </div></div>`);
+            ? (releasesUrl() ? HemiGameUI.nodes(
+                [
+                    'a',
+                    {
+                        class: 'hemi-off-btn primary',
+                        href: esc(releasesUrl()),
+                        target: '_blank',
+                        rel: 'noopener noreferrer',
+                    },
+                ],
+                esc(i18n('sim.official.webGetApp')),
+                ['/a']
+            ) : '')
+            : (url ? HemiGameUI.nodes(
+                ['a', { class: 'hemi-off-btn primary', href: esc(url), target: '_blank', rel: 'noopener noreferrer' }],
+                esc(i18n('sim.official.14')),
+                ['/a']
+            ) : HemiGameUI.nodes(['span', { class: 'hemi-off-btn disabled' }], esc(i18n('sim.official.15')), ['/span']));
+        HemiGameUI.surface(g, HemiGameUI.nodes(
+            ['div', { class: 'hemi-off-box', role: 'alertdialog' }],
+            '\n            ',
+            ['div', { class: 'hemi-off-title' }],
+            esc(i18n(web ? 'sim.official.webTitle' : 'sim.official.12')),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'hemi-off-desc' }],
+            esc(i18n(web ? 'sim.official.webDesc' : 'sim.official.13')),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'hemi-off-btns' }],
+            '\n                ',
+            getApp,
+            '\n                ',
+            ['button', { type: 'button', class: 'hemi-off-btn', 'data-x': 'export' }],
+            esc(i18n('sim.official.16')),
+            ['/button'],
+            '\n                ',
+            closable
+                ? HemiGameUI.nodes(
+                      ['button', { type: 'button', class: 'hemi-off-btn', 'data-x': 'close' }],
+                      esc(i18n('sim.main.2')),
+                      ['/button']
+                  )
+                : HemiGameUI.nodes(['a', { class: 'hemi-off-btn', href: 'index.html' }], esc(i18n('sim.official.17')), [
+                      '/a',
+                  ]),
+            '\n            ',
+            ['/div'],
+            ['/div']
+        ));
         document.body.appendChild(g);
         g.querySelector('[data-x="export"]').onclick = openExport;
         if (closable) { g.querySelector('[data-x="close"]').onclick = () => g.remove(); return; }

@@ -31,8 +31,8 @@
     const tplCache = new Map();
     function cleanTemplate(html) {
         if (tplCache.has(html)) return tplCache.get(html);
-        const tpl = document.createElement('template');
-        tpl.innerHTML = html;
+        // Parse only the custom design supplied by a scenario author.
+        const tpl = new DOMParser().parseFromString(html, 'text/html').body;
         const walk = node => {
             [...node.childNodes].forEach(ch => {
                 if (ch.nodeType === 8) { ch.remove(); return; }
@@ -48,8 +48,8 @@
                 walk(ch);
             });
         };
-        walk(tpl.content);
-        const out = tpl.innerHTML;
+        walk(tpl);
+        const out = tpl;
         tplCache.set(html, out);
         if (tplCache.size > 50) tplCache.delete(tplCache.keys().next().value);
         return out;
@@ -84,9 +84,9 @@
     // ---- 상자 속 ----
     const STATUS_TEXT = { done: i18n('sim.campaign.90'), current: i18n('sim.campaign.54'), available: i18n('sim.campaign.79'), locked: i18n('sim.campaign.94'), blocked: i18n('sim.focusview.1') };
     function iconHtml(f) {
-        if (f.iconImage) return `<img class="hf-icon-img" draggable="false" src="${esc(f.iconImage)}" alt="">`;
-        if (f.icon) return `<span class="hf-icon-emoji">${esc(f.icon)}</span>`;
-        return '<span class="hf-icon-blank"></span>';
+        if (f.iconImage) return HemiGameUI.nodes(['img', { class: 'hf-icon-img', draggable: 'false', src: esc(f.iconImage), alt: '' }]);
+        if (f.icon) return HemiGameUI.nodes(["span", {"class":"hf-icon-emoji"}], (esc(f.icon)), ["/span"]);
+        return HemiGameUI.nodes(["span", {"class":"hf-icon-blank"}], ["/span"]);
     }
     // ctx = { status, daysText, progress(0~100), current }
     function inner(f, ctx, st) {
@@ -94,15 +94,46 @@
         if (st && st.template) {
             const vals = { icon: iconHtml(f), iconUrl: esc(f.iconImage || ''), title: esc(f.title || f.id), days: esc(Number(f.days) || 0), daysText: esc(ctx.daysText || ''),
                 status: esc(status), statusText: esc(STATUS_TEXT[status] || ''), progress: esc(Math.round(ctx.progress || 0)), desc: esc(f.desc || ''), id: esc(f.id) };
-            return cleanTemplate(st.template).replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vals ? vals[k] : ''));
+            const fill = text => text.replace(/\{\{(\w+)\}\}/g, (_, k) => Object.hasOwn(vals,k) ? vals[k] : '');
+            const convert = node => {
+                if (node.nodeType === 3) return fill(esc(node.data));
+                const tag = node.localName;
+                const attrs = Object.fromEntries([...node.attributes].map(a => [a.name, fill(esc(a.value))]));
+                return HemiGameUI.nodes([tag,attrs], ...[...node.childNodes].map(convert), ['/'+tag]);
+            };
+            return HemiGameUI.nodes(...[...cleanTemplate(st.template).childNodes].map(convert));
         }
         const illustration = !st || st.layout !== 'classic';
         const art = f.art || {};
         const vars = `--hf-art-scale:${num(art.scale, 100, 50, 200) / 100};--hf-art-x:${num(art.x, 0, -120, 120)}px;--hf-art-y:${num(art.y, 0, -120, 120)}px`;
-        return `${illustration ? `<span class="hf-artwork" style="${vars}">` : ''}<span class="hf-icon">${iconHtml(f)}${status === 'done' ? '<span class="hf-check">✔</span>' : ''}${status === 'blocked' ? '<span data-ic class="hf-x">✕</span>' : ''}</span>${illustration ? '</span>' : ''}
-            <span class="hf-plate"><span class="hf-title">${esc(f.title || f.id)}</span></span>
-            <span class="hf-days">${esc(ctx.daysText || '')}</span>
-            ${ctx.current ? `<span class="hf-bar"><i style="width:${Math.max(0, Math.min(100, ctx.progress || 0))}%"></i></span>` : ''}`;
+        return HemiGameUI.nodes(
+            illustration ? HemiGameUI.nodes(['span', { class: 'hf-artwork', style: vars }]) : '',
+            ['span', { class: 'hf-icon' }],
+            iconHtml(f),
+            status === 'done' ? HemiGameUI.nodes(['span', { class: 'hf-check' }], '✔', ['/span']) : '',
+            status === 'blocked' ? HemiGameUI.nodes(['span', { 'data-ic': '', class: 'hf-x' }], '✕', ['/span']) : '',
+            ['/span'],
+            illustration ? HemiGameUI.nodes(['/span']) : '',
+            '\n            ',
+            ['span', { class: 'hf-plate' }],
+            ['span', { class: 'hf-title' }],
+            esc(f.title || f.id),
+            ['/span'],
+            ['/span'],
+            '\n            ',
+            ['span', { class: 'hf-days' }],
+            esc(ctx.daysText || ''),
+            ['/span'],
+            '\n            ',
+            ctx.current
+                ? HemiGameUI.nodes(
+                      ['span', { class: 'hf-bar' }],
+                      ['i', { style: 'width:' + Math.max(0, Math.min(100, ctx.progress || 0)) + '%' }],
+                      ['/i'],
+                      ['/span']
+                  )
+                : ''
+        );
     }
     function padding(data, st) {
         if (st.template || st.layout === 'classic') return 20;
@@ -113,7 +144,7 @@
         })));
     }
     // 트리 안에 넣을 <style> — 시나리오가 정한 css를 그 트리 안으로만
-    function styleTag(st, scope) { return st && st.css ? `<style>${scopeCss(st.css, scope)}</style>` : ''; }
+    function styleTag(st, scope) { return st && st.css ? HemiGameUI.nodes(["style"],scopeCss(st.css,scope),["/style"]) : ''; }
 
     // ---- 기본 모양 ----
     const css = document.createElement('style');
@@ -157,11 +188,27 @@
     document.head.appendChild(css);
 
     // 예제 템플릿 (편집기의 "예제 템플릿 넣기") — 동그란 메달 + 리본
+    // Scenario files store author-editable designs as text.
+    function serializeDesign(view) {
+        const root = document.createElement('div');
+        root.append(HemiGameUI.nativeNodes(view));
+        return root.innerHTML;
+    }
     const EXAMPLE = {
         width: 110, height: 120, gapX: 26, gapY: 30,
-        template: '<div class="medal">{{icon}}</div><div class="ribbon">{{title}}</div><small class="when">{{daysText}}</small>',
+        template: serializeDesign(HemiGameUI.nodes(
+            ['div', { class: 'medal' }],
+            '{{icon}}',
+            ['/div'],
+            ['div', { class: 'ribbon' }],
+            '{{title}}',
+            ['/div'],
+            ['small', { class: 'when' }],
+            '{{daysText}}',
+            ['/small']
+        )),
         css: '.hf-node .medal { width: 70px; height: 70px; border-radius: 50%; background: #1d2633; border: 3px solid #8a6d1f; display: flex; align-items: center; justify-content: center; overflow: hidden; }\n.hf-node .medal img { width: 56px; height: 56px; object-fit: contain; }\n.hf-node .ribbon { margin-top: 4px; padding: 2px 8px; background: #6b1f1f; color: #fff; font-size: 12px; clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%); }\n.hf-node .when { font-size: 10px; opacity: .7; }\n.hf-done .medal { border-color: #2f9e44; }\n.hf-available .medal { box-shadow: 0 0 10px #ffd700; }\n.hf-locked { filter: grayscale(1); opacity: .6; }',
     };
 
-    window.HemiFocusView = { DEFAULT, CLASSIC, padding, style, inner, styleTag, scopeCss, cleanTemplate, iconHtml, EXAMPLE, STATUS_TEXT };
+    window.HemiFocusView = { DEFAULT, CLASSIC, padding, style, inner, serializeDesign, styleTag, scopeCss, cleanTemplate, iconHtml, EXAMPLE, STATUS_TEXT };
 })();

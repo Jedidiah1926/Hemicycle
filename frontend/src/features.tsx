@@ -1,6 +1,6 @@
 import { Fragment, useRef, useLayoutEffect } from 'react'
 import type { ReactElement } from 'react'
-import parse, { Element as ParsedElement } from 'html-react-parser'
+import { controls, nodes } from './nodes'
 import { panel } from './panel'
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -77,13 +77,7 @@ function FeatureView({
     >
       {intro && <div className="nw-intro">{intro}</div>}
       <Fragment key={revision}>
-        {parse(heading + content, {
-          replace(node) {
-            if (node instanceof ParsedElement && node.name === 'hemi-part') {
-              return parts[Number(node.attribs.index)] ?? <></>
-            }
-          },
-        })}
+        {controls(nodes(heading, content), parts)}
       </Fragment>
     </div>
   )

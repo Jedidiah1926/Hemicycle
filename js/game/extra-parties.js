@@ -15,39 +15,52 @@ function extraParliamentaryPartyList(chamber) {
 
 function renderExtraPartiesSection(chamber) {
     const list = extraParliamentaryPartyList(chamber);
-    let h = `<div data-extra-parties ${HemiGameUI.bindControl('click', () => toggleExtraPartiesCollapse())} style="display:flex;align-items:center;gap:8px;margin:10px 0 6px;cursor:pointer;user-select:none;">
-                <div style="flex:1;height:1px;background:#333;"></div>
-                <span style="color:#666;font-size:0.78rem;letter-spacing:2px;white-space:nowrap;">${viewState.extraPartiesCollapsed?'▶':'▼'} ${escapeHtmlText(i18n('sim.extraParl.1'))}${list.length})</span>
-                <div style="flex:1;height:1px;background:#333;"></div>
-            </div>`;
+    let h = HemiGameUI.nodes(
+        [
+            'div',
+            {
+                'data-extra-parties': '',
+                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => toggleExtraPartiesCollapse())),
+                style: 'display:flex;align-items:center;gap:8px;margin:10px 0 6px;cursor:pointer;user-select:none;',
+            },
+        ],
+        '\n                ',
+        ['div', { style: 'flex:1;height:1px;background:#333;' }],
+        ['/div'],
+        '\n                ',
+        ['span', { style: 'color:#666;font-size:0.78rem;letter-spacing:2px;white-space:nowrap;' }],
+        viewState.extraPartiesCollapsed ? '▶' : '▼',
+        ' ',
+        escapeHtmlText(i18n('sim.extraParl.1')),
+        list.length,
+        ')',
+        ['/span'],
+        '\n                ',
+        ['div', { style: 'flex:1;height:1px;background:#333;' }],
+        ['/div'],
+        '\n            ',
+        ['/div']
+    );
     if(viewState.extraPartiesCollapsed || list.length === 0) return h;
     list.forEach(p => {
         const isLogo = p.showLogoInStats ?? false;
         const photo  = p.hideStatsPhoto ? '' : (isLogo ? (p.logoPhoto||p.leaderPhoto||'') : (p.leaderPhoto||p.logoPhoto||''));
         const ideoName = ideologyName(p.ideologyId) || '';
-        h += `<div class="stat-block" style="border-left-color:${p.color};">
-                    <div class="dyn-row" style="display:flex;gap:8px;align-items:stretch;">
-                        ${p.hideStatsPhoto ? '' : `<div class="leader-photo-box dyn-photo" data-ratio="${(isLogo || (photo && photo === p.logoPhoto))?'1':'0.75'}" style="flex-shrink:0;background:#0a0c10;border:1px solid #222;overflow:hidden;">
-                            ${photo?`<img src="${photo}" alt="" ${photo === p.logoPhoto ? `data-logo="1" style="${logoImgStyle(p)}"` : 'style="width:100%;height:100%;object-fit:cover;display:block;"'}>`:''}
-                        </div>`}
-                        <div class="dyn-ref" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
-                            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;">
-                                <span style="font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;">${p.name}${p.abbr?` (${p.abbr})`:''}</span>
-                                <span style="flex-shrink:0;font-size:0.9rem;">${partyStatusBadge(p)}</span>
-                            </div>
-                            <div style="color:#888;font-size:0.82rem;">${ideoName}</div>
-                            <div style="color:#888;font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.leaderName||'　'}</div>
-                        </div>
-                    </div>
-                </div>`;
+        h += HemiGameUI.nodes(["div", {"class":"stat-block", "style":"border-left-color:"+(p.color)+";"}], "\n                    ", ["div", {"class":"dyn-row", "style":"display:flex;gap:8px;align-items:stretch;"}], "\n                        ", (p.hideStatsPhoto ? '' : HemiGameUI.nodes(["div", {"class":"leader-photo-box dyn-photo", "data-ratio":((isLogo || (photo && photo === p.logoPhoto))?'1':'0.75'), "style":"flex-shrink:0;background:#0a0c10;border:1px solid #222;overflow:hidden;"}], "\n                            ", (photo?HemiGameUI.nodes(["img", {"src":(photo), "alt":"", ...HemiGameUI.props((photo === p.logoPhoto ? `data-logo="1" style="${logoImgStyle(p)}"` : 'style="width:100%;height:100%;object-fit:cover;display:block;"'))}]):''), "\n                        ", ["/div"])), "\n                        ", ["div", {"class":"dyn-ref", "style":"flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;"}], "\n                            ", ["div", {"style":"display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;"}], "\n                                ", ["span", {"style":"font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;"}], (p.name), (p.abbr?` (${p.abbr})`:''), ["/span"], "\n                                ", ["span", {"style":"flex-shrink:0;font-size:0.9rem;"}], (partyStatusBadge(p)), ["/span"], "\n                            ", ["/div"], "\n                            ", ["div", {"style":"color:#888;font-size:0.82rem;"}], (ideoName), ["/div"], "\n                            ", ["div", {"style":"color:#888;font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"}], (p.leaderName||'　'), ["/div"], "\n                        ", ["/div"], "\n                    ", ["/div"], "\n                ", ["/div"]);
     });
     return h;
 }
 
 // 정당 해산/활동금지 표기 뱃지 — 활동중인 정당은 표기하지 않음
 function partyStatusBadge(p) {
-    if(p.status === 'dissolved') return `<span class="party-status-badge status-dissolved">${escapeHtmlText(i18n('sim.export.3'))}</span>`;
-    if(p.status === 'banned') return `<span class="party-status-badge status-banned">${escapeHtmlText(i18n('sim.vote.32'))}</span>`;
+    if(p.status === 'dissolved') return HemiGameUI.nodes(
+        ['span', { class: 'party-status-badge status-dissolved' }],
+        escapeHtmlText(i18n('sim.export.3')),
+        ['/span']
+    );
+    if(p.status === 'banned') return HemiGameUI.nodes(['span', { class: 'party-status-badge status-banned' }], escapeHtmlText(i18n('sim.vote.32')), [
+        '/span',
+    ]);
     return '';
 }
 

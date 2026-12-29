@@ -48,96 +48,326 @@
         const body = $('scnBody');
         const st = S.start || {};
         const parties = (startInfo && startInfo.parties) || [];
-        HemiGameUI.surface(body, `
-        <section class="scn-col">
-            <div class="scn-card">
-                <div class="scn-h">${esc(i18n('maker.challengeEditor.2'))}</div>
-                <label class="scn-lab">${esc(i18n('sim.history.110'))}</label><input class="scn-in scn-title" data-f="title" maxlength="80" value="${esc(S.title)}">
-                <div class="scn-grid2">
-                    <div><label class="scn-lab">${esc(i18n('sim.mappresets.6'))}</label><input class="scn-in" data-f="author" maxlength="60" value="${esc(S.author)}"></div>
-                    <div><label class="scn-lab">${esc(i18n('maker.challengeEditor.3'))}</label><input class="scn-in" data-f="version" maxlength="20" value="${esc(S.version)}"></div>
-                </div>
-                <label class="scn-lab">${esc(i18n('maker.challengeEditor.4'))}</label><input class="scn-in" data-f="description" maxlength="200" value="${esc(S.description)}" placeholder="${esc(i18n('maker.challengeEditor.5'))}">
-                <label class="scn-lab">${esc(i18n('maker.challengeEditor.7'))}</label><textarea class="scn-in" data-f="briefing" rows="6" placeholder="${esc(i18n('maker.challengeEditor.6'))}">${esc(S.briefing)}</textarea>
-                <div class="scn-grid2">
-                    <div><label class="scn-lab">${esc(i18n('maker.challengeEditor.8'))}</label><textarea class="scn-in" data-f="winText" rows="3">${esc(S.winText)}</textarea></div>
-                    <div><label class="scn-lab">${esc(i18n('maker.challengeEditor.9'))}</label><textarea class="scn-in" data-f="loseText" rows="3">${esc(S.loseText)}</textarea></div>
-                </div>
-            </div>
-            <div class="scn-card">
-                <div class="scn-h">${esc(i18n('sim.campaign.80'))}</div>
-                <div class="scn-seg"><button type="button" data-start="preset" class="${st.kind !== 'save' ? 'on' : ''}">${esc(i18n('maker.challengeEditor.10'))}</button><button type="button" data-start="save" class="${st.kind === 'save' ? 'on' : ''}">${esc(i18n('maker.challengeEditor.11'))}</button></div>
-                ${st.kind === 'save'
-                    ? `<div class="scn-row"><button type="button" class="scn-btn" id="scnSaveBtn">${st.state ? esc(i18n('maker.challengeEditor.12')) : esc(i18n('maker.challengeEditor.13'))}</button><span class="scn-dim">${st.state ? esc(st.name || esc(i18n('maker.challengeEditor.14'))) : esc(i18n('maker.challengeEditor.15'))}</span>
-                       <input type="file" id="scnSaveFile" accept=".hemi,.json,application/json" hidden></div>`
-                    : `<select class="scn-in" id="scnPreset">${presets.filter(p => !p.comingSoon).map(p => `<option value="${esc(p.id)}" ${p.id === st.preset ? 'selected' : ''}>${esc(p.title)}${p.date ? ` — ${esc(p.date)}` : ''}</option>`).join('')}</select>`}
-                <div class="scn-start-info">${startInfo ? i18n('maker.challengeEditor.18', { nation: esc(startInfo.nation || esc(i18n('maker.challengeEditor.16'))), date: esc(startInfo.date || esc(i18n('maker.challengeEditor.17'))), parties: parties.length }) : `<span class="scn-dim">${esc(i18n('maker.challengeEditor.19'))}</span>`}</div>
-                <div class="scn-grid2">
-                    <div><label class="scn-lab">${esc(i18n('maker.challengeEditor.20'))}</label><input class="scn-in" data-f="deadline" placeholder="YYYY-MM-DD" value="${esc(S.deadline)}"></div>
-                    <div class="scn-check-wrap"><label class="scn-check"><input type="checkbox" data-fb="surviveToDeadline" ${S.surviveToDeadline ? 'checked' : ''}> ${esc(i18n('maker.challengeEditor.21'))}</label></div>
-                </div>
-            </div>
-            <div class="scn-card">
-                <div class="scn-h">${esc(i18n('maker.challengeEditor.22'))} <span class="scn-dim">${esc(i18n('maker.challengeEditor.23'))}</span></div>
-                <div class="scn-dim scn-small">${esc(i18n('maker.challengeEditor.24'))}</div>
-                ${['variables', 'events', 'decisions'].map(k => `<label class="scn-lab">${{ variables: esc(i18n('maker.challengeEditor.25')), events: esc(i18n('maker.challengeEditor.26')), decisions: esc(i18n('maker.challengeEditor.27')) }[k]}</label>
-                    <textarea class="scn-in scn-code" data-json="${k}" rows="${k === 'variables' ? 3 : 7}" spellcheck="false">${esc(JSON.stringify(S[k], null, 2))}</textarea><div class="scn-err" data-err="${k}"></div>`).join('')}
-                <div class="scn-row"><button type="button" class="scn-btn" id="scnExample">${esc(i18n('maker.challengeEditor.28'))}</button></div>
-            </div>
-        </section>
-        <section class="scn-col">
-            ${condListHtml('goals', esc(i18n('sim.challenge.12')), esc(i18n('maker.challengeEditor.29')), parties)}
-            ${condListHtml('failures', esc(i18n('sim.challenge.4')), esc(i18n('maker.challengeEditor.30')), parties)}
-            <div class="scn-card scn-note">
-                <div class="scn-h">${esc(i18n('maker.challengeEditor.31'))}</div>
-                <div class="scn-dim scn-small">${esc(i18n('maker.challengeEditor.32'))}<br>
-                ${esc(i18n('maker.challengeEditor.33'))}</div>
-                <div class="scn-row"><button type="button" class="scn-btn scn-danger" id="scnDelete">${esc(i18n('maker.challengeEditor.34'))}</button></div>
-            </div>
-        </section>
-        <datalist id="scnParties"><option value="ruling">${esc(i18n('maker.challengeEditor.35'))}</option><option value="largest">${esc(i18n('maker.challengeEditor.36'))}</option><option value="opposition">${esc(i18n('maker.challengeEditor.37'))}</option>${parties.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`);
+        HemiGameUI.surface(body, HemiGameUI.nodes("\n        ", ["section", {"class":"scn-col"}], "\n            ", ["div", {"class":"scn-card"}], "\n                ", ["div", {"class":"scn-h"}], (esc(i18n('maker.challengeEditor.2'))), ["/div"], "\n                ", ["label", {"class":"scn-lab"}], (esc(i18n('sim.history.110'))), ["/label"], ["input", {"class":"scn-in scn-title", "data-f":"title", "maxlength":"80", "value":(esc(S.title))}], "\n                ", ["div", {"class":"scn-grid2"}], "\n                    ", ["div"], ["label", {"class":"scn-lab"}], (esc(i18n('sim.mappresets.6'))), ["/label"], ["input", {"class":"scn-in", "data-f":"author", "maxlength":"60", "value":(esc(S.author))}], ["/div"], "\n                    ", ["div"], ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.3'))), ["/label"], ["input", {"class":"scn-in", "data-f":"version", "maxlength":"20", "value":(esc(S.version))}], ["/div"], "\n                ", ["/div"], "\n                ", ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.4'))), ["/label"], ["input", {"class":"scn-in", "data-f":"description", "maxlength":"200", "value":(esc(S.description)), "placeholder":(esc(i18n('maker.challengeEditor.5')))}], "\n                ", ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.7'))), ["/label"], ["textarea", {"class":"scn-in", "data-f":"briefing", "rows":"6", "placeholder":(esc(i18n('maker.challengeEditor.6')))}], (esc(S.briefing)), ["/textarea"], "\n                ", ["div", {"class":"scn-grid2"}], "\n                    ", ["div"], ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.8'))), ["/label"], ["textarea", {"class":"scn-in", "data-f":"winText", "rows":"3"}], (esc(S.winText)), ["/textarea"], ["/div"], "\n                    ", ["div"], ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.9'))), ["/label"], ["textarea", {"class":"scn-in", "data-f":"loseText", "rows":"3"}], (esc(S.loseText)), ["/textarea"], ["/div"], "\n                ", ["/div"], "\n            ", ["/div"], "\n            ", ["div", {"class":"scn-card"}], "\n                ", ["div", {"class":"scn-h"}], (esc(i18n('sim.campaign.80'))), ["/div"], "\n                ", ["div", {"class":"scn-seg"}], ["button", {"type":"button", "data-start":"preset", "class":(st.kind !== 'save' ? 'on' : '')}], (esc(i18n('maker.challengeEditor.10'))), ["/button"], ["button", {"type":"button", "data-start":"save", "class":(st.kind === 'save' ? 'on' : '')}], (esc(i18n('maker.challengeEditor.11'))), ["/button"], ["/div"], "\n                ", (st.kind === 'save'
+                    ? HemiGameUI.nodes(["div", {"class":"scn-row"}], ["button", {"type":"button", "class":"scn-btn", "id":"scnSaveBtn"}], (st.state ? esc(i18n('maker.challengeEditor.12')) : esc(i18n('maker.challengeEditor.13'))), ["/button"], ["span", {"class":"scn-dim"}], (st.state ? esc(st.name || esc(i18n('maker.challengeEditor.14'))) : esc(i18n('maker.challengeEditor.15'))), ["/span"], "\n                       ", ["input", {"type":"file", "id":"scnSaveFile", "accept":".hemi,.json,application/json", "hidden":""}], ["/div"])
+                    : HemiGameUI.nodes(["select", {"class":"scn-in", "id":"scnPreset"}], (presets.filter(p => !p.comingSoon).map(p => HemiGameUI.nodes(["option", {"value":(esc(p.id)), ...HemiGameUI.props((p.id === st.preset ? 'selected' : ''))}], (esc(p.title)), (p.date ? ` — ${esc(p.date)}` : ''), ["/option"])).join('')), ["/select"])), "\n                ", ["div", {"class":"scn-start-info"}], (startInfo ? i18n('maker.challengeEditor.18', { nation: esc(startInfo.nation || esc(i18n('maker.challengeEditor.16'))), date: esc(startInfo.date || esc(i18n('maker.challengeEditor.17'))), parties: parties.length }) : HemiGameUI.nodes(["span", {"class":"scn-dim"}], (esc(i18n('maker.challengeEditor.19'))), ["/span"])), ["/div"], "\n                ", ["div", {"class":"scn-grid2"}], "\n                    ", ["div"], ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.20'))), ["/label"], ["input", {"class":"scn-in", "data-f":"deadline", "placeholder":"YYYY-MM-DD", "value":(esc(S.deadline))}], ["/div"], "\n                    ", ["div", {"class":"scn-check-wrap"}], ["label", {"class":"scn-check"}], ["input", {"type":"checkbox", "data-fb":"surviveToDeadline", ...HemiGameUI.props((S.surviveToDeadline ? 'checked' : ''))}], " ", (esc(i18n('maker.challengeEditor.21'))), ["/label"], ["/div"], "\n                ", ["/div"], "\n            ", ["/div"], "\n            ", ["div", {"class":"scn-card"}], "\n                ", ["div", {"class":"scn-h"}], (esc(i18n('maker.challengeEditor.22'))), " ", ["span", {"class":"scn-dim"}], (esc(i18n('maker.challengeEditor.23'))), ["/span"], ["/div"], "\n                ", ["div", {"class":"scn-dim scn-small"}], (esc(i18n('maker.challengeEditor.24'))), ["/div"], "\n                ", (['variables', 'events', 'decisions'].map(k => HemiGameUI.nodes(["label", {"class":"scn-lab"}], ({ variables: esc(i18n('maker.challengeEditor.25')), events: esc(i18n('maker.challengeEditor.26')), decisions: esc(i18n('maker.challengeEditor.27')) }[k]), ["/label"], "\n                    ", ["textarea", {"class":"scn-in scn-code", "data-json":(k), "rows":(k === 'variables' ? 3 : 7), "spellcheck":"false"}], (esc(JSON.stringify(S[k], null, 2))), ["/textarea"], ["div", {"class":"scn-err", "data-err":(k)}], ["/div"])).join('')), "\n                ", ["div", {"class":"scn-row"}], ["button", {"type":"button", "class":"scn-btn", "id":"scnExample"}], (esc(i18n('maker.challengeEditor.28'))), ["/button"], ["/div"], "\n            ", ["/div"], "\n        ", ["/section"], "\n        ", ["section", {"class":"scn-col"}], "\n            ", (condListHtml('goals', esc(i18n('sim.challenge.12')), esc(i18n('maker.challengeEditor.29')), parties)), "\n            ", (condListHtml('failures', esc(i18n('sim.challenge.4')), esc(i18n('maker.challengeEditor.30')), parties)), "\n            ", ["div", {"class":"scn-card scn-note"}], "\n                ", ["div", {"class":"scn-h"}], (esc(i18n('maker.challengeEditor.31'))), ["/div"], "\n                ", ["div", {"class":"scn-dim scn-small"}], (esc(i18n('maker.challengeEditor.32'))), ["br"], "\n                ", (esc(i18n('maker.challengeEditor.33'))), ["/div"], "\n                ", ["div", {"class":"scn-row"}], ["button", {"type":"button", "class":"scn-btn scn-danger", "id":"scnDelete"}], (esc(i18n('maker.challengeEditor.34'))), ["/button"], ["/div"], "\n            ", ["/div"], "\n        ", ["/section"], "\n        ", ["datalist", {"id":"scnParties"}], ["option", {"value":"ruling"}], (esc(i18n('maker.challengeEditor.35'))), ["/option"], ["option", {"value":"largest"}], (esc(i18n('maker.challengeEditor.36'))), ["/option"], ["option", {"value":"opposition"}], (esc(i18n('maker.challengeEditor.37'))), ["/option"], (parties.map(n => HemiGameUI.nodes(["option", {"value":(esc(n))}])).join('')), ["/datalist"]));
         bind();
     }
 
     function condListHtml(key, title, hint, parties) {
         const list = S[key] || [];
-        return `<div class="scn-card">
-            <div class="scn-h">${title} <span class="scn-n">${list.length}</span></div>
-            <div class="scn-dim scn-small">${hint}</div>
-            ${list.map((g, i) => condRow(key, g, i)).join('') || `<div class="scn-empty">${key === 'goals' ? esc(i18n('maker.challengeEditor.38')) : esc(i18n('maker.challengeEditor.39'))}</div>`}
-            <div class="scn-row"><button type="button" class="scn-btn" data-add="${key}">+ ${key === 'goals' ? esc(i18n('sim.challenge.12')) : esc(i18n('sim.challenge.4'))} ${esc(i18n('sim.contentTerritory.3'))}</button></div>
-        </div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'scn-card' }],
+            '\n            ',
+            ['div', { class: 'scn-h' }],
+            title,
+            ' ',
+            ['span', { class: 'scn-n' }],
+            list.length,
+            ['/span'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'scn-dim scn-small' }],
+            hint,
+            ['/div'],
+            '\n            ',
+            list.map((g, i) => condRow(key, g, i)).join('') ||
+                HemiGameUI.nodes(
+                    ['div', { class: 'scn-empty' }],
+                    key === 'goals' ? esc(i18n('maker.challengeEditor.38')) : esc(i18n('maker.challengeEditor.39')),
+                    ['/div']
+                ),
+            '\n            ',
+            ['div', { class: 'scn-row' }],
+            ['button', { type: 'button', class: 'scn-btn', 'data-add': key }],
+            '+ ',
+            key === 'goals' ? esc(i18n('sim.challenge.12')) : esc(i18n('sim.challenge.4')),
+            ' ',
+            esc(i18n('sim.contentTerritory.3')),
+            ['/button'],
+            ['/div'],
+            '\n        ',
+            ['/div']
+        );
     }
     function condRow(key, g, i) {
         const p = g.p || {}, k = g.kind || 'custom';
-        const party = `<input class="scn-in" list="scnParties" data-p="party" value="${esc(p.party || '')}" placeholder="${esc(i18n('maker.challengeEditor.40'))}" style="width:150px">`;
-        const opn = `<select class="scn-in" data-p="op">${OPS.map(([v, l]) => `<option value="${v}" ${(p.op || 'gte') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-        const num = `<input class="scn-in scn-num" type="number" step="any" data-p="n" value="${esc(p.n ?? '')}">`;
+        const party = HemiGameUI.nodes([
+            'input',
+            {
+                class: 'scn-in',
+                list: 'scnParties',
+                'data-p': 'party',
+                value: esc(p.party || ''),
+                placeholder: esc(i18n('maker.challengeEditor.40')),
+                style: 'width:150px',
+            },
+        ]);
+        const opn = HemiGameUI.nodes(
+            ['select', { class: 'scn-in', 'data-p': 'op' }],
+            OPS.map(([v, l]) =>
+                HemiGameUI.nodes(
+                    ['option', { value: v, ...HemiGameUI.props((p.op || 'gte') === v ? 'selected' : '') }],
+                    l,
+                    ['/option']
+                )
+            ).join(''),
+            ['/select']
+        );
+        const num = HemiGameUI.nodes([
+            'input',
+            { class: 'scn-in scn-num', type: 'number', step: 'any', 'data-p': 'n', value: esc(p.n ?? '') },
+        ]);
         let fields = '';
         const PV = window.HemiFeatureRules, pk = pvKey(k), pd = pk && PV && PV.COND[pk];
-        if (pk) fields = pd ? pd.fields.map(x => x.t === 'party' ? party : x.t === 'sel' ? `<select class="scn-in" data-p="${x.k}" aria-label="${esc(x.label)}">${x.opts.map(([v, l]) => `<option value="${v}" ${(p[x.k] || x.def) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : `<input class="scn-in" data-p="${x.k}" value="${esc(p[x.k] || '')}" placeholder="${esc(x.label)}" style="width:150px">`).join('') + num + opn : `<code class="scn-dim">${esc(JSON.stringify(g.condition || {}))}</code>`;
+        if (pk) fields = pd ? pd.fields.map(x => x.t === 'party' ? party : x.t === 'sel' ? HemiGameUI.nodes(
+            ['select', { class: 'scn-in', 'data-p': x.k, 'aria-label': esc(x.label) }],
+            x.opts
+                .map(([v, l]) =>
+                    HemiGameUI.nodes(
+                        ['option', { value: v, ...HemiGameUI.props((p[x.k] || x.def) === v ? 'selected' : '') }],
+                        esc(l),
+                        ['/option']
+                    )
+                )
+                .join(''),
+            ['/select']
+        ) : HemiGameUI.nodes([
+            'input',
+            {
+                class: 'scn-in',
+                'data-p': x.k,
+                value: esc(p[x.k] || ''),
+                placeholder: esc(x.label),
+                style: 'width:150px',
+            },
+        ])).join('') + num + opn : HemiGameUI.nodes(['code', { class: 'scn-dim' }], esc(JSON.stringify(g.condition || {})), ['/code']);
         else switch (k) {
             case 'ruling': case 'not_ruling': fields = party; break;
-            case 'party_seats': fields = `${party}<select class="scn-in" data-p="chamber">${[['house', i18n('sim.contentSettings.5')], ['senate', i18n('sim.contentSettings.6')], ['third', i18n('sim.contentSettings.7')]].map(([v, l]) => `<option value="${v}" ${(p.chamber || 'house') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${num}<label class="scn-check"><input type="checkbox" data-pb="share" ${p.share ? 'checked' : ''}> %</label>${opn}`; break;
-            case 'party_support': fields = `${party}${num}<span class="scn-dim">%</span>${opn}`; break;
-            case 'ruling_seats': fields = `${num}<label class="scn-check"><input type="checkbox" data-pb="share" ${p.share !== false ? 'checked' : ''}> %</label>${opn}`; break;
-            case 'approval': fields = `<select class="scn-in" data-p="of">${APPR.map(([v, l]) => `<option value="${v}" ${(p.of || 'cabinet') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${num}<span class="scn-dim">%</span>${opn}`; break;
-            case 'economy': fields = `<select class="scn-in" data-p="indicator">${ECON.map(([v, l]) => `<option value="${v}" ${(p.indicator || 'growth') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${num}${opn}`; break;
-            case 'date_after': fields = `<input class="scn-in" data-p="date" placeholder="YYYY-MM-DD" value="${esc(p.date || '')}" style="width:130px">`; break;
-            case 'party_status': fields = `${party}<select class="scn-in" data-p="is">${[['banned', i18n('sim.vote.32')], ['dissolved', i18n('sim.export.3')], ['active', i18n('maker.challengeEditor.41')]].map(([v, l]) => `<option value="${v}" ${(p.is || 'banned') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`; break;
-            case 'flag': fields = `<input class="scn-in" data-p="flag" placeholder="${esc(i18n('maker.challengeEditor.42'))}" value="${esc(p.flag || '')}" style="width:150px">`; break;
-            case 'var': fields = `<input class="scn-in" data-p="name" placeholder="${esc(i18n('maker.challengeEditor.43'))}" value="${esc(p.name || '')}" style="width:120px">${num}${opn}`; break;
-            default: fields = `<textarea class="scn-in scn-code" data-p="json" rows="3" spellcheck="false" placeholder='{ "party_seats": { "party": "ruling", "share": true, "gte": 50 } }'>${esc(p.json || JSON.stringify(g.condition || {}, null, 1))}</textarea>`;
+            case 'party_seats': fields = HemiGameUI.nodes(
+                party,
+                ['select', { class: 'scn-in', 'data-p': 'chamber' }],
+                [
+                    ['house', i18n('sim.contentSettings.5')],
+                    ['senate', i18n('sim.contentSettings.6')],
+                    ['third', i18n('sim.contentSettings.7')],
+                ]
+                    .map(([v, l]) =>
+                        HemiGameUI.nodes(
+                            ['option', { value: v, ...HemiGameUI.props((p.chamber || 'house') === v ? 'selected' : '') }],
+                            l,
+                            ['/option']
+                        )
+                    )
+                    .join(''),
+                ['/select'],
+                num,
+                ['label', { class: 'scn-check' }],
+                ['input', { type: 'checkbox', 'data-pb': 'share', ...HemiGameUI.props(p.share ? 'checked' : '') }],
+                ' %',
+                ['/label'],
+                opn
+            ); break;
+            case 'party_support': fields = HemiGameUI.nodes(party, num, ['span', { class: 'scn-dim' }], '%', ['/span'], opn); break;
+            case 'ruling_seats': fields = HemiGameUI.nodes(
+                num,
+                ['label', { class: 'scn-check' }],
+                [
+                    'input',
+                    { type: 'checkbox', 'data-pb': 'share', ...HemiGameUI.props(p.share !== false ? 'checked' : '') },
+                ],
+                ' %',
+                ['/label'],
+                opn
+            ); break;
+            case 'approval': fields = HemiGameUI.nodes(
+                ['select', { class: 'scn-in', 'data-p': 'of' }],
+                APPR.map(([v, l]) =>
+                    HemiGameUI.nodes(
+                        ['option', { value: v, ...HemiGameUI.props((p.of || 'cabinet') === v ? 'selected' : '') }],
+                        l,
+                        ['/option']
+                    )
+                ).join(''),
+                ['/select'],
+                num,
+                ['span', { class: 'scn-dim' }],
+                '%',
+                ['/span'],
+                opn
+            ); break;
+            case 'economy': fields = HemiGameUI.nodes(
+                ['select', { class: 'scn-in', 'data-p': 'indicator' }],
+                ECON.map(([v, l]) =>
+                    HemiGameUI.nodes(
+                        ['option', { value: v, ...HemiGameUI.props((p.indicator || 'growth') === v ? 'selected' : '') }],
+                        l,
+                        ['/option']
+                    )
+                ).join(''),
+                ['/select'],
+                num,
+                opn
+            ); break;
+            case 'date_after': fields = HemiGameUI.nodes([
+                'input',
+                {
+                    class: 'scn-in',
+                    'data-p': 'date',
+                    placeholder: 'YYYY-MM-DD',
+                    value: esc(p.date || ''),
+                    style: 'width:130px',
+                },
+            ]); break;
+            case 'party_status': fields = HemiGameUI.nodes(
+                party,
+                ['select', { class: 'scn-in', 'data-p': 'is' }],
+                [
+                    ['banned', i18n('sim.vote.32')],
+                    ['dissolved', i18n('sim.export.3')],
+                    ['active', i18n('maker.challengeEditor.41')],
+                ]
+                    .map(([v, l]) =>
+                        HemiGameUI.nodes(
+                            ['option', { value: v, ...HemiGameUI.props((p.is || 'banned') === v ? 'selected' : '') }],
+                            l,
+                            ['/option']
+                        )
+                    )
+                    .join(''),
+                ['/select']
+            ); break;
+            case 'flag': fields = HemiGameUI.nodes([
+                'input',
+                {
+                    class: 'scn-in',
+                    'data-p': 'flag',
+                    placeholder: esc(i18n('maker.challengeEditor.42')),
+                    value: esc(p.flag || ''),
+                    style: 'width:150px',
+                },
+            ]); break;
+            case 'var': fields = HemiGameUI.nodes(
+                [
+                    'input',
+                    {
+                        class: 'scn-in',
+                        'data-p': 'name',
+                        placeholder: esc(i18n('maker.challengeEditor.43')),
+                        value: esc(p.name || ''),
+                        style: 'width:120px',
+                    },
+                ],
+                num,
+                opn
+            ); break;
+            default: fields = HemiGameUI.nodes(
+                [
+                    'textarea',
+                    {
+                        class: 'scn-in scn-code',
+                        'data-p': 'json',
+                        rows: '3',
+                        spellcheck: 'false',
+                        placeholder: '{ "party_seats": { "party": "ruling", "share": true, "gte": 50 } }',
+                    },
+                ],
+                esc(p.json || JSON.stringify(g.condition || {}, null, 1)),
+                ['/textarea']
+            );
         }
-        return `<div class="scn-cond" data-list="${key}" data-i="${i}">
-            <div class="scn-row"><select class="scn-in" data-kind>${KINDS.map(([v, l]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}${PV_KINDS.map(([title, list]) => `<optgroup label="${esc(title)}">${list.map(([v, l]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}${pk && !pd ? `<option value="${esc(k)}" selected>${esc(pk)}</option>` : ''}</select>
-                <span class="scn-grow"></span><button data-ic type="button" class="scn-x" data-up title="${esc(i18n('sim.legis.7'))}">↑</button><button data-ic type="button" class="scn-x" data-del title="${esc(i18n('sim.coup.71'))}">✕</button></div>
-            <div class="scn-row scn-fields">${fields}</div>
-            <div class="scn-row"><input class="scn-in scn-grow" data-text value="${esc(g.text || '')}" placeholder="${esc(autoText(k, p))}">
-                ${key === 'goals' ? `<label class="scn-check"><input type="checkbox" data-opt ${g.required === false ? 'checked' : ''}> ${esc(i18n('sim.main.24'))}</label><label class="scn-check"><input type="checkbox" data-hold ${g.hold ? 'checked' : ''}> ${esc(i18n('maker.challengeEditor.44'))}</label>` : ''}</div>
-            ${pd && pd.ver ? `<div class="scn-dim">${esc(i18n('pv.rule.note', { ver: pd.ver }))}</div>` : ''}
-            ${g.condition == null ? `<div class="scn-err">${esc(i18n('maker.challengeEditor.45'))}</div>` : ''}
-        </div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'scn-cond', 'data-list': key, 'data-i': i }],
+            '\n            ',
+            ['div', { class: 'scn-row' }],
+            ['select', { class: 'scn-in', 'data-kind': '' }],
+            KINDS.map(([v, l]) =>
+                HemiGameUI.nodes(['option', { value: v, ...HemiGameUI.props(k === v ? 'selected' : '') }], l, [
+                    '/option',
+                ])
+            ).join(''),
+            PV_KINDS.map(([title, list]) =>
+                HemiGameUI.nodes(
+                    ['optgroup', { label: esc(title) }],
+                    list
+                        .map(([v, l]) =>
+                            HemiGameUI.nodes(
+                                ['option', { value: v, ...HemiGameUI.props(k === v ? 'selected' : '') }],
+                                esc(l),
+                                ['/option']
+                            )
+                        )
+                        .join(''),
+                    ['/optgroup']
+                )
+            ).join(''),
+            pk && !pd ? HemiGameUI.nodes(['option', { value: esc(k), selected: '' }], esc(pk), ['/option']) : '',
+            ['/select'],
+            '\n                ',
+            ['span', { class: 'scn-grow' }],
+            ['/span'],
+            [
+                'button',
+                { 'data-ic': '', type: 'button', class: 'scn-x', 'data-up': '', title: esc(i18n('sim.legis.7')) },
+            ],
+            '↑',
+            ['/button'],
+            [
+                'button',
+                { 'data-ic': '', type: 'button', class: 'scn-x', 'data-del': '', title: esc(i18n('sim.coup.71')) },
+            ],
+            '✕',
+            ['/button'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'scn-row scn-fields' }],
+            fields,
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'scn-row' }],
+            [
+                'input',
+                {
+                    class: 'scn-in scn-grow',
+                    'data-text': '',
+                    value: esc(g.text || ''),
+                    placeholder: esc(autoText(k, p)),
+                },
+            ],
+            '\n                ',
+            key === 'goals'
+                ? HemiGameUI.nodes(
+                      ['label', { class: 'scn-check' }],
+                      [
+                          'input',
+                          {
+                              type: 'checkbox',
+                              'data-opt': '',
+                              ...HemiGameUI.props(g.required === false ? 'checked' : ''),
+                          },
+                      ],
+                      ' ',
+                      esc(i18n('sim.main.24')),
+                      ['/label'],
+                      ['label', { class: 'scn-check' }],
+                      ['input', { type: 'checkbox', 'data-hold': '', ...HemiGameUI.props(g.hold ? 'checked' : '') }],
+                      ' ',
+                      esc(i18n('maker.challengeEditor.44')),
+                      ['/label']
+                  )
+                : '',
+            ['/div'],
+            '\n            ',
+            pd && pd.ver
+                ? HemiGameUI.nodes(['div', { class: 'scn-dim' }], esc(i18n('pv.rule.note', { ver: pd.ver })), ['/div'])
+                : '',
+            '\n            ',
+            g.condition == null
+                ? HemiGameUI.nodes(['div', { class: 'scn-err' }], esc(i18n('maker.challengeEditor.45')), ['/div'])
+                : '',
+            '\n        ',
+            ['/div']
+        );
     }
 
     function sync(g) {
@@ -248,7 +478,17 @@
     async function refreshLibrary() {
         const sel = $('scnLibrary');
         const all = (await dbTitles().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
-        HemiGameUI.surface(sel, `<option value="" disabled>${esc(i18n('maker.challengeEditor.60'))}${all.length})</option>` + all.map(it => `<option value="${esc(it.id)}" ${it.id === S.id ? 'selected' : ''}>${esc(it.title)}</option>`).join(''));
+        HemiGameUI.surface(sel, HemiGameUI.nodes(
+            ['option', { value: '', disabled: '' }],
+            esc(i18n('maker.challengeEditor.60')),
+            all.length,
+            ')',
+            ['/option']
+        ) + all.map(it => HemiGameUI.nodes(
+            ['option', { value: esc(it.id), ...HemiGameUI.props(it.id === S.id ? 'selected' : '') }],
+            esc(it.title),
+            ['/option']
+        )).join(''));
     }
     async function openItem(it) {
         S = normalize(it.data) || blank();

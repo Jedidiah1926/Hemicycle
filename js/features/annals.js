@@ -48,27 +48,103 @@
         const hid = new Set(D().hide); cache = out.filter(x => !hid.has(x.id)).map((x, i) => ({ ...x, i })).sort((a, b) => b.key - a.key || b.i - a.i); return cache;
     }
     function pick(all) { const off = M.ui.off || {}, q = (M.ui.q || '').trim().toLowerCase(), a = P.keyOf(M.ui.from) || (/^\d{4}$/.test(M.ui.from || '') ? +M.ui.from * 10000 : 0), b = P.keyOf(M.ui.to) || (/^\d{4}$/.test(M.ui.to || '') ? +M.ui.to * 10000 + 1231 : 1e12); return all.filter(x => !off[x.cat] && (!q || (x.title + ' ' + x.text).toLowerCase().includes(q)) && (!a || x.key >= a) && x.key <= b); }
-    const row = (x, tools) => `<div class="an-row an-${x.cat}"><small>${esc(x.key ? (x.key % 10000 ? P.strOf(x.key) : L('year', { y: x.key / 10000 })) : C('noDate'))}</small><div><b>${esc(x.title)}</b>${x.text ? `<div class="nw-dim">${esc(x.text)}</div>` : ''}</div><span class="an-cat">${esc(L('c_' + x.cat))}</span>${tools ? H.x('hide', x.id) : ''}</div>`;
-    const list = (l, n, tools) => { let y = null; return `<div class="an-tl">${l.slice(0, n).map(x => { const yy = Math.floor(x.key / 10000); const h = yy !== y ? `<h4>${yy ? esc(L('year', { y: yy })) : esc(C('noDate'))}</h4>` : ''; y = yy; return h + row(x, tools); }).join('')}</div>`; };
+    const row = (x, tools) => HemiGameUI.nodes(
+        ['div', { class: 'an-row an-' + x.cat }],
+        ['small'],
+        esc(x.key ? (x.key % 10000 ? P.strOf(x.key) : L('year', { y: x.key / 10000 })) : C('noDate')),
+        ['/small'],
+        ['div'],
+        ['b'],
+        esc(x.title),
+        ['/b'],
+        x.text ? HemiGameUI.nodes(['div', { class: 'nw-dim' }], esc(x.text), ['/div']) : '',
+        ['/div'],
+        ['span', { class: 'an-cat' }],
+        esc(L('c_' + x.cat)),
+        ['/span'],
+        tools ? H.x('hide', x.id) : '',
+        ['/div']
+    );
+    const list = (l, n, tools) => { let y = null; return HemiGameUI.nodes(
+        ['div', { class: 'an-tl' }],
+        l
+            .slice(0, n)
+            .map((x) => {
+                const yy = Math.floor(x.key / 10000);
+                const h =
+                    yy !== y
+                        ? HemiGameUI.nodes(['h4'], yy ? esc(L('year', { y: yy })) : esc(C('noDate')), ['/h4'])
+                        : '';
+                y = yy;
+                return h + row(x, tools);
+            })
+            .join(''),
+        ['/div']
+    ); };
 
     // ---- 화면 ----
-    const begin = () => (D().on ? '' : H.card(`<div>${esc(L('beginT'))}</div>${H.row(H.btn('begin', L('begin'), 'nw-primary'))}`));
+    const begin = () => (D().on ? '' : H.card(HemiGameUI.nodes(['div'], esc(L('beginT')), ['/div'], H.row(H.btn('begin', L('begin'), 'nw-primary')))));
     const ec = (g, k) => { const l = inGov(g); return l.length ? { a: l[0].e[k], b: l[l.length - 1].e[k], m: avg(l.map(s => s.e[k])) } : null; };
     // 공약 · 가결 법안까지 그 정권 동안의 성적
     function marks(g) { const to = g.to || P.nowKey() || 1e12, inR = k => k && k >= (g.from || 0) && k <= to, pl = P.mods.campaigning ? P.mods.campaigning.D.pledges.filter(p => same(p.pid, g.pid) && inR(p.judged)) : [], l = inGov(g); return { kept: pl.filter(p => p.status === 'kept').length, broken: pl.filter(p => p.status === 'broken').length, laws: collect().filter(x => x.cat === 'law' && x.id[0] === 'b' && inR(x.key) && /passed/.test(st(x.id.slice(1)))).length, a: avg(l.map(s => s.a)), events: collect().filter(x => inR(x.key) && ['gov', 'society', 'court'].includes(x.cat)).length }; }
     const st = id => { const b = P.billOf(id); try { return b ? getBillOverallStatus(b) : ''; } catch (e) { return ''; } };
-    const govBar = () => { const l = D().gov.filter(g => g.from); if (l.length < 1) return ''; const a = l[0].from, tot = Math.max(1, P.between(a, P.nowKey())); return `<div class="an-bar">${l.map(g => `<button type="button" data-a="pickGov" data-v="${g.id}" title="${esc(`${g.head || g.party} · ${lenText(daysOf(g))}`)}" style="flex:${Math.max(.02, daysOf(g) / tot)};background:${esc(g.color)}" class="${same(M.ui.gov, g.id) ? 'on' : ''}" aria-label="${esc(g.head || g.party)}"></button>`).join('')}</div>`; };
+    const govBar = () => { const l = D().gov.filter(g => g.from); if (l.length < 1) return ''; const a = l[0].from, tot = Math.max(1, P.between(a, P.nowKey())); return HemiGameUI.nodes(["div", {"class":"an-bar"}], (l.map(g => HemiGameUI.nodes(["button", {"type":"button", "data-a":"pickGov", "data-v":(g.id), "title":(esc(`${g.head || g.party} · ${lenText(daysOf(g))}`)), "style":"flex:"+(Math.max(.02, daysOf(g) / tot))+";background:"+(esc(g.color)), "class":(same(M.ui.gov, g.id) ? 'on' : ''), "aria-label":(esc(g.head || g.party))}], ["/button"])).join('')), ["/div"]); };
     const view = {
         timeline() {
             const all = collect(), l = pick(all), off = M.ui.off || {}, n = M.ui.n || 60;
-            return begin() + H.row(CAT.map(c => `<button type="button" class="nw-btn an-f${off[c] ? '' : ' on'}" data-a="cat" data-v="${c}" aria-pressed="${!off[c]}">${esc(L('c_' + c))}</button>`).join('')) + H.grid(H.txt('u/q', M.ui.q || '', L('find')) + H.txt('u/from', M.ui.from || '', L('from'), '2020') + H.txt('u/to', M.ui.to || '', L('to'), '2026-12-31'))
+            return begin() + H.row(CAT.map(c => HemiGameUI.nodes(
+                [
+                    'button',
+                    {
+                        type: 'button',
+                        class: 'nw-btn an-f' + (off[c] ? '' : ' on'),
+                        'data-a': 'cat',
+                        'data-v': c,
+                        'aria-pressed': !off[c],
+                    },
+                ],
+                esc(L('c_' + c)),
+                ['/button']
+            )).join('')) + H.grid(H.txt('u/q', M.ui.q || '', L('find')) + H.txt('u/from', M.ui.from || '', L('from'), '2020') + H.txt('u/to', M.ui.to || '', L('to'), '2026-12-31'))
                 + (l.length ? H.dim(L('count', { n: fmt(l.length) })) + list(l, n, true) + (l.length > n ? H.row(H.btn('more', L('more'))) : '') : H.empty(L('noTl'))) + (D().hide.length ? H.row(H.btn('unhide', L('unhide', { n: D().hide.length }))) : '')
-                + H.sec(L('noteT'), H.row(`<input class="nw-in" type="text" id="anD" placeholder="${esc(P.strOf(P.nowKey()) || 'YYYY-MM-DD')}" aria-label="${esc(C('date'))}"><select class="nw-in" id="anC" aria-label="${esc(L('cat'))}">${CAT.slice().reverse().map(c => `<option value="${c}">${esc(L('c_' + c))}</option>`).join('')}</select>`) + `<input class="nw-in" type="text" id="anT" placeholder="${esc(L('notePh'))}" aria-label="${esc(L('noteT'))}" data-enter="note"><textarea class="nw-in" id="anX" rows="2" placeholder="${esc(L('textPh'))}" aria-label="${esc(L('textPh'))}"></textarea>` + H.row(H.btn('note', C('add'), 'nw-primary')));
+                + H.sec(L('noteT'), H.row(HemiGameUI.nodes(
+                    [
+                        'input',
+                        {
+                            class: 'nw-in',
+                            type: 'text',
+                            id: 'anD',
+                            placeholder: esc(P.strOf(P.nowKey()) || 'YYYY-MM-DD'),
+                            'aria-label': esc(C('date')),
+                        },
+                    ],
+                    ['select', { class: 'nw-in', id: 'anC', 'aria-label': esc(L('cat')) }],
+                    CAT.slice()
+                        .reverse()
+                        .map((c) => HemiGameUI.nodes(['option', { value: c }], esc(L('c_' + c)), ['/option']))
+                        .join(''),
+                    ['/select']
+                )) + HemiGameUI.nodes(
+                    [
+                        'input',
+                        {
+                            class: 'nw-in',
+                            type: 'text',
+                            id: 'anT',
+                            placeholder: esc(L('notePh')),
+                            'aria-label': esc(L('noteT')),
+                            'data-enter': 'note',
+                        },
+                    ],
+                    [
+                        'textarea',
+                        { class: 'nw-in', id: 'anX', rows: '2', placeholder: esc(L('textPh')), 'aria-label': esc(L('textPh')) },
+                    ],
+                    ['/textarea']
+                ) + H.row(H.btn('note', C('add'), 'nw-primary')));
         },
         regimes() {
-            const l = D().gov.slice().reverse(); if (!l.length) return begin() || H.empty(L('noGov')); return govBar() + l.map((g, i) => { const m = marks(g), path = `d/gov/#${g.id}/`; return `<details class="pp-card pvk-card" data-k="g${g.id}" ${same(M.ui.gov, g.id) || (!M.ui.gov && !i) ? 'open' : ''}><summary>${H.dot(g.color)}${esc(g.head || L('noHead'))} <span class="nw-dim">${esc(g.party)} · ${esc(lenText(daysOf(g)))}</span>${g.regime ? ' ' + H.badge(L('rg_' + g.regime), 'bad') : ''}</summary>
-                ${H.stat([[L('appr'), m.a == null ? '–' : m.a + '%'], [L('laws'), m.laws], [L('pledges'), `${m.kept}/${m.kept + m.broken}`]])}${H.table([L('ind'), L('atStart'), L('atEnd'), L('mean')], ECON.map(k => { const e = ec(g, k); return [esc(L('i_' + k)), e ? e.a + '%' : '–', e ? e.b + '%' : '–', e ? e.m + '%' : '–']; }))}
-                ${g.with.length ? H.dim(L('withP', { p: g.with.join(', ') })) : ''}${H.grid(H.txt(path + 'head', g.head, L('head')) + H.txt(path + 'party', g.party, L('mainParty')) + H.date(path + 'from', g.from, L('from')) + (g.to || g !== cur() ? H.date(path + 'to', g.to, L('to')) : ''))}${H.area(path + 'note', g.note || '', L('verdict'), 2)}${H.row(H.btn('during', L('during', { n: m.events }), '', g.id) + (g === cur() ? '' : H.btn('delG', C('remove'), 'nw-danger', g.id)))}</details>`; }).join('') + H.row(H.btn('addG', L('addG')) + H.btn('disp', L('chart')));
+            const l = D().gov.slice().reverse(); if (!l.length) return begin() || H.empty(L('noGov')); return govBar() + l.map((g, i) => { const m = marks(g), path = `d/gov/#${g.id}/`; return HemiGameUI.nodes(["details", {"class":"pp-card pvk-card", "data-k":"g"+(g.id), ...HemiGameUI.props((same(M.ui.gov, g.id) || (!M.ui.gov && !i) ? 'open' : ''))}], ["summary"], (H.dot(g.color)), (esc(g.head || L('noHead'))), " ", ["span", {"class":"nw-dim"}], (esc(g.party)), " · ", (esc(lenText(daysOf(g)))), ["/span"], (g.regime ? ' ' + H.badge(L('rg_' + g.regime), 'bad') : ''), ["/summary"], "\n                ", (H.stat([[L('appr'), m.a == null ? '–' : m.a + '%'], [L('laws'), m.laws], [L('pledges'), `${m.kept}/${m.kept + m.broken}`]])), (H.table([L('ind'), L('atStart'), L('atEnd'), L('mean')], ECON.map(k => { const e = ec(g, k); return [esc(L('i_' + k)), e ? e.a + '%' : '–', e ? e.b + '%' : '–', e ? e.m + '%' : '–']; }))), "\n                ", (g.with.length ? H.dim(L('withP', { p: g.with.join(', ') })) : ''), (H.grid(H.txt(path + 'head', g.head, L('head')) + H.txt(path + 'party', g.party, L('mainParty')) + H.date(path + 'from', g.from, L('from')) + (g.to || g !== cur() ? H.date(path + 'to', g.to, L('to')) : ''))), (H.area(path + 'note', g.note || '', L('verdict'), 2)), (H.row(H.btn('during', L('during', { n: m.events }), '', g.id) + (g === cur() ? '' : H.btn('delG', C('remove'), 'nw-danger', g.id)))), ["/details"]); }).join('') + H.row(H.btn('addG', L('addG')) + H.btn('disp', L('chart')));
         },
         people() {
             const off = {}; D().gov.forEach(g => { if (g.head) { const k = g.head; (off[k] || (off[k] = { n: k, role: g.role, days: 0, times: 0, party: g.party, color: g.color, a: [] })).days += Math.max(0, daysOf(g)); off[k].times++; off[k].a.push(...inGov(g).map(s => s.a)); } });
@@ -78,7 +154,28 @@
         when() {
             const k = P.keyOf(M.ui.when) || P.nowKey(), s = D().snaps.filter(x => x.key <= k).pop(), g = D().gov.filter(x => (x.from || 0) <= k && (!x.to || x.to >= k)).pop(); let out = H.grid(H.txt('u/when', M.ui.when || P.strOf(P.nowKey()), L('whenT'), 'YYYY-MM-DD')) + H.dim(L('whenHint'));
             if (!s) return out + H.empty(L('noSnap')); const seats = P.realParties().filter(p => s.s[p.id]).sort((a, b) => s.s[b.id] - s.s[a.id]), t = sum(Object.values(s.s)) || 1;
-            return out + H.sec(`${P.dateText(k)}`, (g ? H.row(`${H.dot(g.color)}<b>${esc(g.head || g.party)}</b><span class="nw-dim">${esc(g.role)} · ${esc(g.party)}</span>`) : '') + H.stat([[L('appr'), s.a + '%'], [L('i_growth'), s.e.growth + '%'], [L('i_unemp'), s.e.unemp + '%']]) + `<div class="an-bar" style="pointer-events:none">${seats.map(p => `<span style="flex:${s.s[p.id] / t};background:${esc(p.color)}"></span>`).join('')}</div>` + H.table([C('party'), L('seats'), L('prob')], seats.map(p => [H.party(p), s.s[p.id], (s.v[p.id] || 0) + '%'])) + H.dim(L('asOf', { d: P.dateText(s.key) }))) + H.sec(L('around'), list(collect().filter(x => x.key && Math.abs(P.between(x.key % 100 ? x.key : x.key + 101, k)) <= 92).slice(0, 30), 30) || H.dim(L('noTl')));
+            return out + H.sec(`${P.dateText(k)}`, (g ? H.row(HemiGameUI.nodes(
+                H.dot(g.color),
+                ['b'],
+                esc(g.head || g.party),
+                ['/b'],
+                ['span', { class: 'nw-dim' }],
+                esc(g.role),
+                ' · ',
+                esc(g.party),
+                ['/span']
+            )) : '') + H.stat([[L('appr'), s.a + '%'], [L('i_growth'), s.e.growth + '%'], [L('i_unemp'), s.e.unemp + '%']]) + HemiGameUI.nodes(
+                ['div', { class: 'an-bar', style: 'pointer-events:none' }],
+                seats
+                    .map((p) =>
+                        HemiGameUI.nodes(
+                            ['span', { style: 'flex:' + s.s[p.id] / t + ';background:' + esc(p.color) }],
+                            ['/span']
+                        )
+                    )
+                    .join(''),
+                ['/div']
+            ) + H.table([C('party'), L('seats'), L('prob')], seats.map(p => [H.party(p), s.s[p.id], (s.v[p.id] || 0) + '%'])) + H.dim(L('asOf', { d: P.dateText(s.key) }))) + H.sec(L('around'), list(collect().filter(x => x.key && Math.abs(P.between(x.key % 100 ? x.key : x.key + 101, k)) <= 92).slice(0, 30), 30) || H.dim(L('noTl')));
         },
         report() { return H.dim(L('repHint')) + H.grid(H.txt('u/repT', M.ui.repT || '', L('repTitle'), L('repPh'))) + H.row(H.btn('html', L('html'), 'nw-primary') + H.btn('png', C('png')) + H.btn('csv', C('csv'))) + H.sec(L('recT'), H.check('d/on', D().on, L('recOn')) + H.dim(L('snapN', { n: fmt(D().snaps.length) })) + H.row(H.btn('snap', L('snapNow')) + H.btn('wipe', L('wipe'), 'nw-danger'))); },
     };
@@ -88,13 +185,13 @@
         if (kind === 'prob' || kind === 'seats') { const f = kind === 'prob' ? 'v' : 's'; series = P.realParties().map(p => ({ n: p.abbr || p.name.slice(0, 7), c: p.color, v: l.map(s => num(s[f][p.id])) })).filter(s => Math.max(...s.v) > (f === 'v' ? 2 : 0)).sort((p, q) => q.v[q.v.length - 1] - p.v[p.v.length - 1]).slice(0, 9); }
         else if (kind === 'appr') series = [{ n: L('appr'), c: '#3987e5', v: l.map(s => s.a) }]; else series = ['growth', 'infl', 'unemp'].map((k, i) => ({ n: L('i_' + k), c: ['#3987e5', '#e5484d', '#e0a73a'][i], v: l.map(s => s.e[k]) }));
         const flat = series.flatMap(s => s.v), hi = Math.max(1, ...flat) * 1.08, lo = Math.min(0, ...flat), Y = v => 12 + (hi - v) / (hi - lo) * (HH - 40), ends = series.map(s => Y(s.v[s.v.length - 1])), ord = ends.map((y, i) => [y, i]).sort((p, q) => p[0] - q[0]); for (let i = 1; i < ord.length; i++) if (ord[i][0] - ord[i - 1][0] < 13) ord[i][0] = ord[i - 1][0] + 13; const ly = {}; ord.forEach(([y, i]) => { ly[i] = y; });
-        return `<svg class="pvk-svg" viewBox="0 0 ${W} ${HH}" role="img" aria-label="${esc(L('ch_' + kind))}">${D().gov.filter(g => g.from && g.from >= a || g === D().gov[0]).map(g => { const x1 = X(Math.max(a, g.from || a)), x2 = X(g.to || l[l.length - 1].key); return `<rect x="${x1}" y="12" width="${Math.max(0, x2 - x1)}" height="${HH - 40}" fill="${esc(g.color)}" opacity=".09"><title>${esc(g.head || g.party)}</title></rect><rect x="${x1}" y="${HH - 28}" width="${Math.max(0, x2 - x1)}" height="4" fill="${esc(g.color)}"/>`; }).join('')}${[0, .25, .5, .75, 1].map(f => { const v = lo + (hi - lo) * f; return `<line x1="${x0}" x2="${W - xr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${x0 - 5}" y="${Y(v) + 4}" text-anchor="end">${r1(v) >= 20 ? Math.round(v) : r1(v)}</text>`; }).join('')}${series.map((s, i) => `${P.line(s.v.map((v, j) => `${X(l[j].key).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), s.c, 2)}<text x="${W - xr + 8}" y="${ly[i] + 4}"><tspan fill="${esc(s.c)}">● </tspan>${esc(s.n)} ${s.v[s.v.length - 1]}</text>`).join('')}<text x="${x0}" y="${HH - 6}">${esc(P.strOf(a))}</text><text x="${W - xr}" y="${HH - 6}" text-anchor="end">${esc(P.strOf(l[l.length - 1].key))}</text></svg>`;
+        return HemiGameUI.nodes(["svg", {"class":"pvk-svg", "viewBox":"0 0 "+(W)+" "+(HH), "role":"img", "aria-label":(esc(L('ch_' + kind)))}], (D().gov.filter(g => g.from && g.from >= a || g === D().gov[0]).map(g => { const x1 = X(Math.max(a, g.from || a)), x2 = X(g.to || l[l.length - 1].key); return HemiGameUI.nodes(["rect", {"x":(x1), "y":"12", "width":(Math.max(0, x2 - x1)), "height":(HH - 40), "fill":(esc(g.color)), "opacity":".09"}], ["title"], (esc(g.head || g.party)), ["/title"], ["/rect"], ["rect", {"x":(x1), "y":(HH - 28), "width":(Math.max(0, x2 - x1)), "height":"4", "fill":(esc(g.color))}], ["/rect"]); }).join('')), ([0, .25, .5, .75, 1].map(f => { const v = lo + (hi - lo) * f; return HemiGameUI.nodes(["line", {"x1":(x0), "x2":(W - xr), "y1":(Y(v)), "y2":(Y(v)), "stroke":"currentColor", "opacity":".12"}], ["/line"], ["text", {"x":(x0 - 5), "y":(Y(v) + 4), "text-anchor":"end"}], (r1(v) >= 20 ? Math.round(v) : r1(v)), ["/text"]); }).join('')), (series.map((s, i) => HemiGameUI.nodes((P.line(s.v.map((v, j) => `${X(l[j].key).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), s.c, 2)), ["text", {"x":(W - xr + 8), "y":(ly[i] + 4)}], ["tspan", {"fill":(esc(s.c))}], "● ", ["/tspan"], (esc(s.n)), " ", (s.v[s.v.length - 1]), ["/text"])).join('')), ["text", {"x":(x0), "y":(HH - 6)}], (esc(P.strOf(a))), ["/text"], ["text", {"x":(W - xr), "y":(HH - 6), "text-anchor":"end"}], (esc(P.strOf(l[l.length - 1].key))), ["/text"], ["/svg"]);
     }
     const repTitle = () => (M.ui.repT || '').trim() || L('repPh');
     function html() {
         const all = collect().slice().reverse(), th = a => `<tr>${a.map(x => `<th>${x}</th>`).join('')}</tr>`, tr = a => `<tr>${a.map(x => `<td>${x}</td>`).join('')}</tr>`;
         return `<!DOCTYPE html><html lang="${document.documentElement.lang || 'ko'}"><head><meta charset="utf-8"><title>${esc(repTitle())}</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;color:#1d1d1f}h1{font-size:2rem}h2{margin-top:2.2em;border-bottom:2px solid #1d1d1f}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd}small{color:#777}svg{width:100%;font-size:11px}</style></head><body><h1>${esc(repTitle())}</h1><p><small>${esc(P.dateText(P.nowKey()))}</small></p>`
-            + `<h2>${esc(L('v_regimes'))}</h2><table>${th([L('head'), L('mainParty'), L('from'), L('tenure'), L('appr'), L('laws'), L('i_growth')].map(esc))}${D().gov.map(g => { const m = marks(g), e = ec(g, 'growth'); return tr([esc(g.head), esc(g.party), esc(P.dateText(g.from)), esc(lenText(daysOf(g))), m.a == null ? '–' : m.a + '%', m.laws, e ? e.m + '%' : '–']); }).join('')}</table>${D().gov.filter(g => g.note).map(g => `<p><b>${esc(g.head)}</b> — ${esc(g.note)}</p>`).join('')}` + (D().snaps.filter(s => s.key).length > 1 ? `<h2>${esc(L('chart'))}</h2>${['prob', 'seats', 'appr', 'econ'].map(k => `<h3>${esc(L('ch_' + k))}</h3>${chart(k)}`).join('')}` : '') + `<h2>${esc(L('v_timeline'))}</h2><table>${all.map(x => tr([`<small>${esc(x.key ? (x.key % 10000 ? P.dateText(x.key) : x.key / 10000) : '–')}</small>`, `<b>${esc(x.title)}</b>${x.text ? `<br><small>${esc(x.text)}</small>` : ''}`, esc(L('c_' + x.cat))])).join('')}</table></body></html>`;
+            + `<h2>${esc(L('v_regimes'))}</h2><table>${th([L('head'), L('mainParty'), L('from'), L('tenure'), L('appr'), L('laws'), L('i_growth')].map(esc))}${D().gov.map(g => { const m = marks(g), e = ec(g, 'growth'); return tr([esc(g.head), esc(g.party), esc(P.dateText(g.from)), esc(lenText(daysOf(g))), m.a == null ? '–' : m.a + '%', m.laws, e ? e.m + '%' : '–']); }).join('')}</table>${D().gov.filter(g => g.note).map(g => `<p><b>${esc(g.head)}</b> — ${esc(g.note)}</p>`).join('')}` + (D().snaps.filter(s => s.key).length > 1 ? `<h2>${esc(L('chart'))}</h2>${['prob', 'seats', 'appr', 'econ'].map(k => `<h3>${esc(L('ch_' + k))}</h3>${HemiGameUI.nativeNodes(chart(k)).firstElementChild?.outerHTML || ""}`).join('')}` : '') + `<h2>${esc(L('v_timeline'))}</h2><table>${all.map(x => tr([`<small>${esc(x.key ? (x.key % 10000 ? P.dateText(x.key) : x.key / 10000) : '–')}</small>`, `<b>${esc(x.title)}</b>${x.text ? `<br><small>${esc(x.text)}</small>` : ''}`, esc(L('c_' + x.cat))])).join('')}</table></body></html>`;
     }
 
     const M = P.module({
@@ -108,7 +205,33 @@
             html() { P.save(`${P.fileBase()}_${repTitle()}.html`, html(), 'text/html;charset=utf-8'); return false; }, png() { P.cardImage(`${repTitle()}.png`, { title: repTitle(), sub: P.dateText(P.nowKey()), sections: [{ title: L('v_regimes'), lines: D().gov.map(g => ({ l: `${g.head || '–'} (${g.party})`, r: lenText(daysOf(g)), color: g.color })) }, { title: L('v_timeline'), lines: pick(collect()).slice(0, 28).reverse().map(x => ({ l: x.title, r: x.key ? P.strOf(x.key % 10000 ? x.key : x.key + 101).slice(0, x.key % 10000 ? 10 : 4) : '' })) }] }); return false; }, csv() { P.csv(repTitle(), [[C('date'), L('cat'), L('titleC'), L('textPh')], ...pick(collect()).slice().reverse().map(x => [x.key ? (x.key % 10000 ? P.strOf(x.key) : x.key / 10000) : '', L('c_' + x.cat), x.title, x.text])]); return false; },
             snap() { D().on = true; sync(); snap(); }, wipe() { showCustomConfirm(L('wipeAsk'), () => { D().gov = []; D().snaps = []; D().on = false; lastSig = ''; M.done(); }); return false; },
         },
-        disp: { draw(box) { const k = M.ui.chart || 'prob'; HemiGameUI.surface(box, `<h3>${esc(L('chart'))}</h3><div class="pp-seg">${['prob', 'seats', 'appr', 'econ'].map(c => `<button type="button" data-a="chart" data-v="${c}" class="${c === k ? 'on' : ''}" aria-pressed="${c === k}">${esc(L('ch_' + c))}</button>`).join('')}</div>${chart(k)}${H.dim(L('bandHint'))}`); } },
+        disp: { draw(box) { const k = M.ui.chart || 'prob'; HemiGameUI.surface(box, HemiGameUI.nodes(
+            ['h3'],
+            esc(L('chart')),
+            ['/h3'],
+            ['div', { class: 'pp-seg' }],
+            ['prob', 'seats', 'appr', 'econ']
+                .map((c) =>
+                    HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                'data-a': 'chart',
+                                'data-v': c,
+                                class: c === k ? 'on' : '',
+                                'aria-pressed': c === k,
+                            },
+                        ],
+                        esc(L('ch_' + c)),
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div'],
+            chart(k),
+            H.dim(L('bandHint'))
+        )); } },
     });
     const D = () => M.D, L = M.L;
     function note(title, text, cat, key) { D().notes.push({ id: newId('n'), title: title.slice(0, 140), text: (text || '').slice(0, 1000), cat: CAT.includes(cat) ? cat : 'note', key: key || 0 }); cache = null; }

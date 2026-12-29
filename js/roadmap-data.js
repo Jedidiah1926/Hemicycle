@@ -19,7 +19,7 @@ window.roadmapData = [
     "era": "Parliament",
     "original": "0.0.1",
     "lines": [
-      "- <a class=\"rd-link\" href=\"https://jedidiah1926.github.io/hemicycleweb/old.html\" target=\"_blank\" rel=\"noopener noreferrer\">일반 테마</a> 추가"
+      "- [일반 테마](https://jedidiah1926.github.io/hemicycleweb/old.html) 추가"
     ],
     "summary": "일반 테마 추가"
   },
@@ -30,7 +30,7 @@ window.roadmapData = [
     "era": "Parliament",
     "original": "0.0.2",
     "lines": [
-      "- <a class=\"rd-link\" href=\"https://jedidiah1926.github.io/hemicycleweb/old2.html\" target=\"_blank\" rel=\"noopener noreferrer\">네온 테마</a> 추가",
+      "- [네온 테마](https://jedidiah1926.github.io/hemicycleweb/old2.html) 추가",
       "- 일반 테마 삭제",
       "- 베타 삭제"
     ],

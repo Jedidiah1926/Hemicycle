@@ -441,14 +441,18 @@
     // ---------------------------------------------------------------
     // 국가 › 결정 탭 (결정 · 모드 관리)
     // ---------------------------------------------------------------
-    function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+    function el(html) { return HemiGameUI.firstNode(html); }
     (function addTab() {
         const nation = document.getElementById('mainContentNation');
         const bar = nation && nation.querySelector(':scope > .sub-tab-container');
         if (!bar) return;
         const before = document.getElementById('subTabNationSettings');
-        bar.insertBefore(el(`<button class="sub-tab-btn" onclick="switchSubTab('nation','decisions')" id="subTabDecisions">${esc(i18n('sim.scriptmods.6'))}</button>`), before);
-        nation.insertBefore(el(`<div id="contentDecisions" class="sub-tab-content"></div>`), document.getElementById('contentNationSettings'));
+        bar.insertBefore(el(HemiGameUI.nodes(
+            ['button', { class: 'sub-tab-btn', onclick: "switchSubTab('nation','decisions')", id: 'subTabDecisions' }],
+            esc(i18n('sim.scriptmods.6')),
+            ['/button']
+        )), before);
+        nation.insertBefore(el(HemiGameUI.nodes(['div', { id: 'contentDecisions', class: 'sub-tab-content' }], ['/div'])), document.getElementById('contentNationSettings'));
     })();
     let ui = { tab: 'decisions', openMod: null };
     const origSwitchSub = window.switchSubTab;
@@ -465,8 +469,21 @@
         const host = document.getElementById('contentDecisions');
         if (!host) return;
         const act = activeMods();
-        const seg = `<div class="sm-seg"><button type="button" data-tab="decisions" class="${ui.tab === 'decisions' ? 'on' : ''}">${esc(i18n('sim.scriptmods.6'))}</button><button type="button" data-tab="mods" class="${ui.tab === 'mods' ? 'on' : ''}">${esc(i18n('sim.scriptmods.33'))} ${mods.length ? `<span class="sm-n">${act.length}/${mods.length}</span>` : ''}</button></div>`;
-        HemiGameUI.surface(host, `<div class="sm-wrap">${seg}${ui.tab === 'decisions' ? decisionsHtml(act) : modsHtml()}</div>`);
+        const seg = HemiGameUI.nodes(
+            ['div', { class: 'sm-seg' }],
+            ['button', { type: 'button', 'data-tab': 'decisions', class: ui.tab === 'decisions' ? 'on' : '' }],
+            esc(i18n('sim.scriptmods.6')),
+            ['/button'],
+            ['button', { type: 'button', 'data-tab': 'mods', class: ui.tab === 'mods' ? 'on' : '' }],
+            esc(i18n('sim.scriptmods.33')),
+            ' ',
+            mods.length ? HemiGameUI.nodes(['span', { class: 'sm-n' }], act.length, '/', mods.length, ['/span']) : '',
+            ['/button'],
+            ['/div']
+        );
+        HemiGameUI.surface(host, HemiGameUI.nodes(['div', { class: 'sm-wrap' }], seg, ui.tab === 'decisions' ? decisionsHtml(act) : modsHtml(), [
+            '/div',
+        ]));
         host.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { ui.tab = b.dataset.tab; render(); }; });
         if (ui.tab === 'decisions') {
             host.querySelectorAll('[data-take]').forEach(b => { b.onclick = () => { const [mid, did] = b.dataset.take.split('\n'); const mod = mods.find(m => m.id === mid), d = mod && mod.decisions.find(x => x.id === did); if (d) takeDecision(mod, d); }; });
@@ -474,7 +491,15 @@
         } else bindMods(host);
     }
     function decisionsHtml(act) {
-        if (!act.length) return `<div class="sm-empty">${esc(i18n('sim.scriptmods.34'))}<br><button type="button" class="sm-btn" data-go-mods>${esc(i18n('sim.scriptmods.35'))}</button></div>`;
+        if (!act.length) return HemiGameUI.nodes(
+            ['div', { class: 'sm-empty' }],
+            esc(i18n('sim.scriptmods.34')),
+            ['br'],
+            ['button', { type: 'button', class: 'sm-btn', 'data-go-mods': '' }],
+            esc(i18n('sim.scriptmods.35')),
+            ['/button'],
+            ['/div']
+        );
         const groups = new Map();
         act.forEach(mod => mod.decisions.forEach(d => {
             if (!test(d.visible, mod)) return;
@@ -482,38 +507,106 @@
             if (!groups.has(cat)) groups.set(cat, []);
             groups.get(cat).push({ mod, d });
         }));
-        if (!groups.size) return `<div class="sm-empty">${esc(i18n('sim.scriptmods.36'))}</div>`;
-        return [...groups].map(([cat, list]) => `<div class="sm-cat"><div class="sm-cat-h">${esc(cat)}</div>${list.map(({ mod, d }) => {
-            const block = decisionBlock(mod, d);
-            return `<div class="sm-dec ${block ? 'off' : ''}">
-                <div class="sm-dec-main"><div class="sm-dec-title">${esc(fill(d.title || d.id, mod))}</div>${d.desc || d.description ? `<div class="sm-dec-desc">${esc(fill(d.desc || d.description, mod)).replace(/\n/g, '<br>')}</div>` : ''}${d.cost && costHandler && costHandler.label ? `<div class="sm-dec-desc">${esc(i18n('sim.scriptmods.37'))} ${esc(costHandler.label(mod, d.cost))}</div>` : ''}</div>
-                <button type="button" class="sm-btn ${block ? '' : 'sm-primary'}" data-take="${esc(mod.id + '\n' + d.id)}" ${block ? 'disabled' : ''}>${esc(block || i18n('sim.scriptmods.38'))}</button></div>`;
-        }).join('')}</div>`).join('');
+        if (!groups.size) return HemiGameUI.nodes(['div', { class: 'sm-empty' }], esc(i18n('sim.scriptmods.36')), ['/div']);
+        return [...groups].map(([cat, list]) => HemiGameUI.nodes(
+            ['div', { class: 'sm-cat' }],
+            ['div', { class: 'sm-cat-h' }],
+            esc(cat),
+            ['/div'],
+            list
+                .map(({ mod, d }) => {
+                    const block = decisionBlock(mod, d);
+                    return HemiGameUI.nodes(
+                        ['div', { class: 'sm-dec ' + (block ? 'off' : '') }],
+                        '\n                ',
+                        ['div', { class: 'sm-dec-main' }],
+                        ['div', { class: 'sm-dec-title' }],
+                        esc(fill(d.title || d.id, mod)),
+                        ['/div'],
+                        d.desc || d.description
+                            ? HemiGameUI.nodes(
+                                  ['div', { class: 'sm-dec-desc' }],
+                                  esc(fill(d.desc || d.description, mod)).replace(/\n/g, HemiGameUI.nodes(['br'])),
+                                  ['/div']
+                              )
+                            : '',
+                        d.cost && costHandler && costHandler.label
+                            ? HemiGameUI.nodes(
+                                  ['div', { class: 'sm-dec-desc' }],
+                                  esc(i18n('sim.scriptmods.37')),
+                                  ' ',
+                                  esc(costHandler.label(mod, d.cost)),
+                                  ['/div']
+                              )
+                            : '',
+                        ['/div'],
+                        '\n                ',
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                class: 'sm-btn ' + (block ? '' : 'sm-primary'),
+                                'data-take': esc(mod.id + '\n' + d.id),
+                                ...HemiGameUI.props(block ? 'disabled' : ''),
+                            },
+                        ],
+                        esc(block || i18n('sim.scriptmods.38')),
+                        ['/button'],
+                        ['/div']
+                    );
+                })
+                .join(''),
+            ['/div']
+        )).join('');
     }
     function modsHtml() {
         const off = offSet();
         const cards = mods.map(mod => {
             const open = ui.openMod === mod.id;
             const vars = S.vars[mod.id] || {}, flags = Object.keys(S.flags[mod.id] || {}), fired = S.fired[mod.id] || {};
-            return `<div class="sm-mod ${mod.source !== 'scenario' && off.has(mod.id) ? 'off' : ''}" data-mod="${esc(mod.id)}">
-                <div class="sm-mod-head"><label class="sm-switch"><input type="checkbox" data-toggle ${mod.source === 'scenario' || !off.has(mod.id) ? 'checked' : ''} ${mod.source === 'scenario' ? `disabled title="${esc(i18n('sim.scriptmods.39'))}"` : ''}> <b>${esc(mod.name)}</b></label>
-                    <span class="sm-tag">${esc(SRC_LABEL[mod.source] || mod.source)}</span>${mod.version ? `<span class="sm-dim">v${esc(mod.version)}</span>` : ''}</div>
-                <div class="sm-dim">${mod.author ? esc((i18n('sim.scriptmods.40', { author: (mod.author) }) + " ")) : ''}${esc(i18n('sim.scriptmods.5'))} ${mod.events.length} ${esc(i18n('sim.scriptmods.41'))} ${mod.decisions.length}${Object.keys(mod.variables).length ? esc((" " + i18n('sim.scriptmods.42', { variables: Object.keys(mod.variables).length }))) : ''}</div>
-                ${mod.desc ? `<div class="sm-mod-desc">${esc(mod.desc)}</div>` : ''}
-                ${mod.log.length ? `<div class="sm-warn">⚠ ${mod.log.map(esc).join('<br>⚠ ')}</div>` : ''}
-                <div class="sm-row"><button type="button" class="sm-btn" data-open>${open ? esc(i18n('sim.scriptmods.43')) : esc(i18n('sim.scriptmods.44'))}</button>${mod.source === 'imported' ? `<button type="button" class="sm-btn" data-remove>${esc(i18n('sim.history.60'))}</button>` : ''}</div>
-                ${open ? `<div class="sm-tools">
-                    <div class="sm-dim">${esc(i18n('sim.scriptmods.45'))} ${Object.keys(vars).length ? Object.entries(vars).map(([k, v]) => `<code>${esc(k)} = ${esc(Math.round(v * 100) / 100)}</code>`).join(' ') : esc(i18n('sim.contentVote.16'))} ${esc(i18n('sim.scriptmods.46'))} ${flags.length ? flags.map(f => `<code>${esc(f)}</code>`).join(' ') : esc(i18n('sim.contentVote.16'))}</div>
-                    <div class="sm-tool-list">${mod.events.map(ev => `<div class="sm-tool-row"><span>${esc(ev.id)}</span><span class="sm-dim">${fired[ev.id] ? esc(i18n('sim.scriptmods.47', { ev: fired[ev.id] })) : (test(ev.trigger, mod) ? esc(i18n('sim.scriptmods.48')) : esc(i18n('sim.scriptmods.49')))}</span><button type="button" class="sm-btn" data-fire="${esc(ev.id)}">${esc(i18n('sim.scriptmods.50'))}</button></div>`).join('') || `<span class="sm-dim">${esc(i18n('sim.scriptmods.51'))}</span>`}</div>
-                    <div class="sm-row"><button type="button" class="sm-btn" data-reset>${esc(i18n('sim.scriptmods.52'))}</button></div></div>` : ''}
-            </div>`;
+            return HemiGameUI.nodes(["div", {"class":"sm-mod "+(mod.source !== 'scenario' && off.has(mod.id) ? 'off' : ''), "data-mod":(esc(mod.id))}], "\n                ", ["div", {"class":"sm-mod-head"}], ["label", {"class":"sm-switch"}], ["input", {"type":"checkbox", "data-toggle":"", ...HemiGameUI.props((mod.source === 'scenario' || !off.has(mod.id) ? 'checked' : '')), ...HemiGameUI.props((mod.source === 'scenario' ? `disabled title="${esc(i18n('sim.scriptmods.39'))}"` : ''))}], " ", ["b"], (esc(mod.name)), ["/b"], ["/label"], "\n                    ", ["span", {"class":"sm-tag"}], (esc(SRC_LABEL[mod.source] || mod.source)), ["/span"], (mod.version ? HemiGameUI.nodes(["span", {"class":"sm-dim"}], "v", (esc(mod.version)), ["/span"]) : ''), ["/div"], "\n                ", ["div", {"class":"sm-dim"}], (mod.author ? esc((i18n('sim.scriptmods.40', { author: (mod.author) }) + " ")) : ''), (esc(i18n('sim.scriptmods.5'))), " ", (mod.events.length), " ", (esc(i18n('sim.scriptmods.41'))), " ", (mod.decisions.length), (Object.keys(mod.variables).length ? esc((" " + i18n('sim.scriptmods.42', { variables: Object.keys(mod.variables).length }))) : ''), ["/div"], "\n                ", (mod.desc ? HemiGameUI.nodes(["div", {"class":"sm-mod-desc"}], (esc(mod.desc)), ["/div"]) : ''), "\n                ", (mod.log.length ? HemiGameUI.nodes(["div", {"class":"sm-warn"}], "⚠ ", (mod.log.map(esc).join(HemiGameUI.nodes(["br"], "⚠ "))), ["/div"]) : ''), "\n                ", ["div", {"class":"sm-row"}], ["button", {"type":"button", "class":"sm-btn", "data-open":""}], (open ? esc(i18n('sim.scriptmods.43')) : esc(i18n('sim.scriptmods.44'))), ["/button"], (mod.source === 'imported' ? HemiGameUI.nodes(["button", {"type":"button", "class":"sm-btn", "data-remove":""}], (esc(i18n('sim.history.60'))), ["/button"]) : ''), ["/div"], "\n                ", (open ? HemiGameUI.nodes(["div", {"class":"sm-tools"}], "\n                    ", ["div", {"class":"sm-dim"}], (esc(i18n('sim.scriptmods.45'))), " ", (Object.keys(vars).length ? Object.entries(vars).map(([k, v]) => HemiGameUI.nodes(["code"], (esc(k)), " = ", (esc(Math.round(v * 100) / 100)), ["/code"])).join(' ') : esc(i18n('sim.contentVote.16'))), " ", (esc(i18n('sim.scriptmods.46'))), " ", (flags.length ? flags.map(f => HemiGameUI.nodes(["code"], (esc(f)), ["/code"])).join(' ') : esc(i18n('sim.contentVote.16'))), ["/div"], "\n                    ", ["div", {"class":"sm-tool-list"}], (mod.events.map(ev => HemiGameUI.nodes(["div", {"class":"sm-tool-row"}], ["span"], (esc(ev.id)), ["/span"], ["span", {"class":"sm-dim"}], (fired[ev.id] ? esc(i18n('sim.scriptmods.47', { ev: fired[ev.id] })) : (test(ev.trigger, mod) ? esc(i18n('sim.scriptmods.48')) : esc(i18n('sim.scriptmods.49')))), ["/span"], ["button", {"type":"button", "class":"sm-btn", "data-fire":(esc(ev.id))}], (esc(i18n('sim.scriptmods.50'))), ["/button"], ["/div"])).join('') || HemiGameUI.nodes(["span", {"class":"sm-dim"}], (esc(i18n('sim.scriptmods.51'))), ["/span"])), ["/div"], "\n                    ", ["div", {"class":"sm-row"}], ["button", {"type":"button", "class":"sm-btn", "data-reset":""}], (esc(i18n('sim.scriptmods.52'))), ["/button"], ["/div"], ["/div"]) : ''), "\n            ", ["/div"]);
         }).join('');
         const desk = !!window.hemicycleDesktop;
-        return `<div class="sm-intro">${esc(i18n('sim.scriptmods.53'))} <code>docs/MODDING.md</code>.</div>
-            ${loadErrors.length ? `<div class="sm-warn">${esc(i18n('sim.scriptmods.54'))}<br>${loadErrors.map(esc).join('<br>')}</div>` : ''}
-            <div class="sm-row"><button type="button" class="sm-btn sm-primary" data-import>${esc(i18n('sim.scriptmods.55'))}</button><button type="button" class="sm-btn" data-example>${esc(i18n('sim.scriptmods.56'))}</button>${desk && window.hemicycleDesktop.openModsFolder ? `<button type="button" class="sm-btn" data-folder>${esc(i18n('sim.scriptmods.57'))}</button>` : ''}
-                <input type="file" accept=".json,application/json" data-file hidden></div>
-            ${cards || `<div class="sm-empty">${esc(i18n('sim.scriptmods.58'))}</div>`}`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'sm-intro' }],
+            esc(i18n('sim.scriptmods.53')),
+            ' ',
+            ['code'],
+            'docs/MODDING.md',
+            ['/code'],
+            '.',
+            ['/div'],
+            '\n            ',
+            loadErrors.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'sm-warn' }],
+                      esc(i18n('sim.scriptmods.54')),
+                      ['br'],
+                      loadErrors.map(esc).join(HemiGameUI.nodes(['br'])),
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            ['div', { class: 'sm-row' }],
+            ['button', { type: 'button', class: 'sm-btn sm-primary', 'data-import': '' }],
+            esc(i18n('sim.scriptmods.55')),
+            ['/button'],
+            ['button', { type: 'button', class: 'sm-btn', 'data-example': '' }],
+            esc(i18n('sim.scriptmods.56')),
+            ['/button'],
+            desk && window.hemicycleDesktop.openModsFolder
+                ? HemiGameUI.nodes(
+                      ['button', { type: 'button', class: 'sm-btn', 'data-folder': '' }],
+                      esc(i18n('sim.scriptmods.57')),
+                      ['/button']
+                  )
+                : '',
+            '\n                ',
+            ['input', { type: 'file', accept: '.json,application/json', 'data-file': '', hidden: '' }],
+            ['/div'],
+            '\n            ',
+            cards || HemiGameUI.nodes(['div', { class: 'sm-empty' }], esc(i18n('sim.scriptmods.58')), ['/div'])
+        );
     }
     function bindMods(host) {
         const fileIn = host.querySelector('[data-file]');

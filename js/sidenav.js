@@ -18,10 +18,44 @@
     // Chrome 탭 그룹처럼 그룹마다 구분색 — 실제 색은 테마별 CSS가 data-tone에 맞춰 정한다
     const GROUP_TONES = { campaign: 'story', setup: 'info', law: 'purple', nation: 'orange', vote: 'danger', election: 'gold', cabinet: 'success', help: 'muted', world: 'pink', economy: 'lime', court: 'royal' };
 
-    const WARN_ICON = '<span class="mn-item-icon"><svg data-px="warning" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">'
-        + '<path d="M10 2.8 18.2 17H1.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
-        + '<line x1="10" y1="8" x2="10" y2="12.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'
-        + '<circle cx="10" cy="14.6" r="1" fill="currentColor"/></svg></span>';
+    const WARN_ICON = HemiGameUI.nodes(
+        ['span', { class: 'mn-item-icon' }],
+        ['svg', { 'data-px': 'warning', viewBox: '0 0 20 20', width: '16', height: '16', 'aria-hidden': 'true' }]
+    )
+        + HemiGameUI.nodes(
+            [
+                'path',
+                {
+                    d: 'M10 2.8 18.2 17H1.8Z',
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    'stroke-width': '1.6',
+                    'stroke-linejoin': 'round',
+                },
+            ],
+            ['/path']
+        )
+        + HemiGameUI.nodes(
+            [
+                'line',
+                {
+                    x1: '10',
+                    y1: '8',
+                    x2: '10',
+                    y2: '12.2',
+                    stroke: 'currentColor',
+                    'stroke-width': '1.7',
+                    'stroke-linecap': 'round',
+                },
+            ],
+            ['/line']
+        )
+        + HemiGameUI.nodes(
+            ['circle', { cx: '10', cy: '14.6', r: '1', fill: 'currentColor' }],
+            ['/circle'],
+            ['/svg'],
+            ['/span']
+        );
 
     // ── 최신 Teaser(1.7.9) 기준 전체 메뉴 — 이 화면(본 게임 · 각 Teaser)에 아직 없는 기능도 제자리에 🔒로 보여 준다 ──
     // 실제 탭 버튼이 있으면 그대로 쓰고, 없을 때만 잠긴 항목을 끼워 넣는다 (그래서 버전마다 따로 적을 필요가 없음).
@@ -74,8 +108,29 @@
     };
     let simple = false;
     const inTutorial = () => { const l = document.querySelector('.tut-layer'); return !!l && !l.hidden && l.style.display !== 'none'; };
-    const LOCK_SVG = '<svg data-px="lock" class="mn-lock" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/>'
-        + '<path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+    const LOCK_SVG = HemiGameUI.nodes(
+        [
+            'svg',
+            {
+                'data-px': 'lock',
+                class: 'mn-lock',
+                viewBox: '0 0 16 16',
+                width: '12',
+                height: '12',
+                'aria-hidden': 'true',
+            },
+        ],
+        ['rect', { x: '3', y: '7', width: '10', height: '7.5', rx: '1.5', fill: 'currentColor' }],
+        ['/rect']
+    )
+        + HemiGameUI.nodes(
+            [
+                'path',
+                { d: 'M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6' },
+            ],
+            ['/path'],
+            ['/svg']
+        );
     // 잠긴 기능을 누르면 — 개발자 모드면 그 기능이 있는 Teaser 화면으로 갈지 묻고, 아니면 언제 열리는지 알려 준다
     function lockedInfo(label, ver, tabId) {
         const msg = i18n('sim.sidenav.7', { label, ver });
@@ -88,7 +143,18 @@
         it.title = label;
         it.dataset.hemiTipSub = i18n('sim.sidenav.9', { ver });
         it.dataset.tipWhen = 'collapsed';
-        HemiGameUI.surface(it, `<span class="mn-dot" aria-hidden="true"></span><span class="mn-text">${LOCK_SVG}<span class="mn-locked-label"></span><span class="mn-lock-ver">${ver}</span></span>`);
+        HemiGameUI.surface(it, HemiGameUI.nodes(
+            ['span', { class: 'mn-dot', 'aria-hidden': 'true' }],
+            ['/span'],
+            ['span', { class: 'mn-text' }],
+            LOCK_SVG,
+            ['span', { class: 'mn-locked-label' }],
+            ['/span'],
+            ['span', { class: 'mn-lock-ver' }],
+            ver,
+            ['/span'],
+            ['/span']
+        ));
         it.querySelector('.mn-locked-label').textContent = label;
         it.addEventListener('click', () => lockedInfo(label, ver, id));
         return it;
@@ -120,7 +186,32 @@
         else { apply(); run(0, items.getBoundingClientRect().height); }
     }
     function openSubs() { try { return new Set(JSON.parse(safeGet(OPEN_SUBS_KEY) || '[]')); } catch (e) { return new Set(); } }
-    const CHEV = '<svg data-px="chevron-up" class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const CHEV = HemiGameUI.nodes(
+        [
+            'svg',
+            {
+                'data-px': 'chevron-up',
+                class: 'mn-chev',
+                viewBox: '0 0 12 12',
+                width: '12',
+                height: '12',
+                'aria-hidden': 'true',
+            },
+        ],
+        [
+            'path',
+            {
+                d: 'M3 7.5 6 4.5 9 7.5',
+                fill: 'none',
+                stroke: 'currentColor',
+                'stroke-width': '1.6',
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
+            },
+        ],
+        ['/path'],
+        ['/svg']
+    );
     // 폴더 안의 폴더 — 머리를 누르면 그 화면으로(이미 보고 있으면 여닫기), 화살표는 언제나 여닫기
     function subFolder(head, src, show) {
         const wrap = document.createElement('div'), kids = document.createElement('div'), f = { wrap, kids, views: VIEWS[src.id], rows: [], on: false };
@@ -233,22 +324,108 @@
         nav.id = 'sideNav';
         nav.setAttribute('aria-label', i18n('sim.sidenav.10'));
         // 바깥 nav가 자리(폭)를 잡고 보이는 판(.mn-panel)이 그 안을 채운다 — 접기 · 펴기는 nav의 폭을 움직인다 (applyCollapsed)
-        HemiGameUI.surface(nav, `<div class="mn-panel">
-            <div class="mn-head">
-                <div class="mn-brand">
-                    <div class="mn-brand-title">Ministry of Interior</div>
-                    <div class="mn-brand-sub" id="mnNationName"></div>
-                </div>
-                <button type="button" class="mn-collapse" id="mnCollapseBtn" title="${escapeHtmlText(i18n('sim.sidenav.11'))}" aria-label="${escapeHtmlText(i18n('sim.sidenav.11'))}">
-                    <svg data-px="sidebar" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="7.5" y1="3.5" x2="7.5" y2="16.5" stroke="currentColor" stroke-width="1.5"/></svg>
-                </button>
-            </div>
-            <div class="mn-search" role="search">
-                <svg data-px="search" class="mn-search-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><line x1="12.6" y1="12.6" x2="17" y2="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-                <input type="search" id="mnSearchInput" placeholder="${escapeHtmlText(i18n('sim.sidenav.12'))}" autocomplete="off" spellcheck="false" aria-label="${escapeHtmlText(i18n('sim.sidenav.13'))}" aria-controls="mnSearchResults">
-                <div class="mn-search-results" id="mnSearchResults" role="listbox" hidden></div>
-            </div>
-            <div class="mn-groups" id="mnGroups"></div></div>`);
+        HemiGameUI.surface(nav, HemiGameUI.nodes(
+            ['div', { class: 'mn-panel' }],
+            '\n            ',
+            ['div', { class: 'mn-head' }],
+            '\n                ',
+            ['div', { class: 'mn-brand' }],
+            '\n                    ',
+            ['div', { class: 'mn-brand-title' }],
+            'Ministry of Interior',
+            ['/div'],
+            '\n                    ',
+            ['div', { class: 'mn-brand-sub', id: 'mnNationName' }],
+            ['/div'],
+            '\n                ',
+            ['/div'],
+            '\n                ',
+            [
+                'button',
+                {
+                    type: 'button',
+                    class: 'mn-collapse',
+                    id: 'mnCollapseBtn',
+                    title: escapeHtmlText(i18n('sim.sidenav.11')),
+                    'aria-label': escapeHtmlText(i18n('sim.sidenav.11')),
+                },
+            ],
+            '\n                    ',
+            ['svg', { 'data-px': 'sidebar', viewBox: '0 0 20 20', width: '18', height: '18', 'aria-hidden': 'true' }],
+            [
+                'rect',
+                {
+                    x: '2.5',
+                    y: '3.5',
+                    width: '15',
+                    height: '13',
+                    rx: '2.5',
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    'stroke-width': '1.5',
+                },
+            ],
+            ['/rect'],
+            ['line', { x1: '7.5', y1: '3.5', x2: '7.5', y2: '16.5', stroke: 'currentColor', 'stroke-width': '1.5' }],
+            ['/line'],
+            ['/svg'],
+            '\n                ',
+            ['/button'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'mn-search', role: 'search' }],
+            '\n                ',
+            [
+                'svg',
+                {
+                    'data-px': 'search',
+                    class: 'mn-search-icon',
+                    viewBox: '0 0 20 20',
+                    width: '14',
+                    height: '14',
+                    'aria-hidden': 'true',
+                },
+            ],
+            ['circle', { cx: '8.5', cy: '8.5', r: '5.5', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.7' }],
+            ['/circle'],
+            [
+                'line',
+                {
+                    x1: '12.6',
+                    y1: '12.6',
+                    x2: '17',
+                    y2: '17',
+                    stroke: 'currentColor',
+                    'stroke-width': '1.7',
+                    'stroke-linecap': 'round',
+                },
+            ],
+            ['/line'],
+            ['/svg'],
+            '\n                ',
+            [
+                'input',
+                {
+                    type: 'search',
+                    id: 'mnSearchInput',
+                    placeholder: escapeHtmlText(i18n('sim.sidenav.12')),
+                    autocomplete: 'off',
+                    spellcheck: 'false',
+                    'aria-label': escapeHtmlText(i18n('sim.sidenav.13')),
+                    'aria-controls': 'mnSearchResults',
+                },
+            ],
+            '\n                ',
+            ['div', { class: 'mn-search-results', id: 'mnSearchResults', role: 'listbox', hidden: '' }],
+            ['/div'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'mn-groups', id: 'mnGroups' }],
+            ['/div'],
+            ['/div']
+        ));
         document.body.insertBefore(nav, controls);
 
         const title = document.createElement('div');
@@ -305,11 +482,61 @@
             g.className = 'mn-group mn-group-locked' + (!fg.items || closed.has(fg.key) ? ' closed' : '');
             g.dataset.main = fg.key;
             g.dataset.tone = GROUP_TONES[fg.key] || 'info';
-            HemiGameUI.surface(g, `
-                <button type="button" class="mn-group-head" title="${escapeHtmlText(i18n('sim.sidenav.opensIn', { label: fg.label, ver: fg.ver }))}">
-                    <span class="mn-icon"></span><span class="mn-label"></span><span class="mn-lock-badge" title="${escapeHtmlText(i18n('sim.sidenav.14'))}">${LOCK_SVG}<span class="mn-lock-ver">${fg.ver}</span></span>${fg.items ? '<svg data-px="chevron-up" class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
-                </button>
-                <div class="mn-items"></div>`);
+            HemiGameUI.surface(g, HemiGameUI.nodes(
+                '\n                ',
+                [
+                    'button',
+                    {
+                        type: 'button',
+                        class: 'mn-group-head',
+                        title: escapeHtmlText(i18n('sim.sidenav.opensIn', { label: fg.label, ver: fg.ver })),
+                    },
+                ],
+                '\n                    ',
+                ['span', { class: 'mn-icon' }],
+                ['/span'],
+                ['span', { class: 'mn-label' }],
+                ['/span'],
+                ['span', { class: 'mn-lock-badge', title: escapeHtmlText(i18n('sim.sidenav.14')) }],
+                LOCK_SVG,
+                ['span', { class: 'mn-lock-ver' }],
+                fg.ver,
+                ['/span'],
+                ['/span'],
+                fg.items
+                    ? HemiGameUI.nodes(
+                          [
+                              'svg',
+                              {
+                                  'data-px': 'chevron-up',
+                                  class: 'mn-chev',
+                                  viewBox: '0 0 12 12',
+                                  width: '12',
+                                  height: '12',
+                                  'aria-hidden': 'true',
+                              },
+                          ],
+                          [
+                              'path',
+                              {
+                                  d: 'M3 7.5 6 4.5 9 7.5',
+                                  fill: 'none',
+                                  stroke: 'currentColor',
+                                  'stroke-width': '1.6',
+                                  'stroke-linecap': 'round',
+                                  'stroke-linejoin': 'round',
+                              },
+                          ],
+                          ['/path'],
+                          ['/svg']
+                      )
+                    : '',
+                '\n                ',
+                ['/button'],
+                '\n                ',
+                ['div', { class: 'mn-items' }],
+                ['/div']
+            ));
             g.querySelector('.mn-icon').textContent = fg.icon;
             g.querySelector('.mn-label').textContent = fg.label;
             // 항목이 있는 잠긴 그룹(세계)은 다른 그룹처럼 머리를 눌러 접고 펴고, 🔒 버전 표시를 누르면 안내 — 항목이 없으면(경제) 머리를 누르면 안내

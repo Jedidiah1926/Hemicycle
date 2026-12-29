@@ -57,7 +57,27 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
         const { bindControl, surface } = HemiGameUI
         surface(
           host,
-          `<button ${bindControl('click', () => calls.push(i))}>ok</button><select ${bindControl('change', (el) => calls.push(el.value))}><option>a</option><option selected>b</option></select>`,
+          HemiGameUI.nodes(
+            [
+              'button',
+              HemiGameUI.props(bindControl('click', () => calls.push(i))),
+            ],
+            'ok',
+            ['/button'],
+            [
+              'select',
+              HemiGameUI.props(
+                bindControl('change', (el) => calls.push(el.value)),
+              ),
+            ],
+            ['option'],
+            'a',
+            ['/option'],
+            ['option', { selected: '' }],
+            'b',
+            ['/option'],
+            ['/select'],
+          ),
         )
         await Promise.resolve()
         host.querySelector('button').click()

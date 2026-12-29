@@ -69,8 +69,46 @@
     function watch() { live().forEach(x => x.items.forEach(i => { if (i.status !== 'todo' || !i.billId) return; const b = P.billOf(i.billId); if (!b) return; const s = getBillOverallStatus(b); if (s === 'passed') { mark(x, i, 'kept'); M.touched = true; } else if (s === 'failed' || s === 'vetoed') { mark(x, i, 'broken'); M.touched = true; } })); } // eslint-disable-line no-undef
 
     // ---- 화면 ----
-    const mathBar = (ids, extra) => { const t = P.totalSeats('house') || 1, n = seats(ids) + seats(extra || []), ok = n >= need(); return `<div class="cp-math"><div class="nw-row"><span class="nw-dim" style="flex:1">${esc(L('math', { n: fmt(n), need: fmt(need()) }))}</span>${H.badge(L(ok ? 'major' : 'minor'), ok ? 'good' : 'mid')}</div>${H.bar([...ids, ...(extra || [])].map(id => ({ name: pn(id), v: seats([id]) / t * 100, color: (pt(id) || {}).color || '#888' })), L('mathT'))}<i class="cp-half"></i></div>`; };
-    const partyPick = (a, v, ids) => { const rest = P.realParties().filter(p => p.status !== 'dissolved' && p.status !== 'banned' && !ids.some(i => same(i, p.id))).sort((x, y) => P.seatsOf(y, 'house') - P.seatsOf(x, 'house')); return rest.length ? `<div class="nw-row">${rest.slice(0, 40).map(p => `<button type="button" class="nw-btn" data-a="${a}" data-v="${v}|${p.id}">+ ${H.dot(p.color)}${esc(p.name)} <small class="nw-dim">${P.seatsOf(p, 'house')}</small></button>`).join('')}</div>` : ''; };
+    const mathBar = (ids, extra) => { const t = P.totalSeats('house') || 1, n = seats(ids) + seats(extra || []), ok = n >= need(); return HemiGameUI.nodes(
+        ['div', { class: 'cp-math' }],
+        ['div', { class: 'nw-row' }],
+        ['span', { class: 'nw-dim', style: 'flex:1' }],
+        esc(L('math', { n: fmt(n), need: fmt(need()) })),
+        ['/span'],
+        H.badge(L(ok ? 'major' : 'minor'), ok ? 'good' : 'mid'),
+        ['/div'],
+        H.bar(
+            [...ids, ...(extra || [])].map((id) => ({
+                name: pn(id),
+                v: (seats([id]) / t) * 100,
+                color: (pt(id) || {}).color || '#888',
+            })),
+            L('mathT')
+        ),
+        ['i', { class: 'cp-half' }],
+        ['/i'],
+        ['/div']
+    ); };
+    const partyPick = (a, v, ids) => { const rest = P.realParties().filter(p => p.status !== 'dissolved' && p.status !== 'banned' && !ids.some(i => same(i, p.id))).sort((x, y) => P.seatsOf(y, 'house') - P.seatsOf(x, 'house')); return rest.length ? HemiGameUI.nodes(
+        ['div', { class: 'nw-row' }],
+        rest
+            .slice(0, 40)
+            .map((p) =>
+                HemiGameUI.nodes(
+                    ['button', { type: 'button', class: 'nw-btn', 'data-a': a, 'data-v': v + '|' + p.id }],
+                    '+ ',
+                    H.dot(p.color),
+                    esc(p.name),
+                    ' ',
+                    ['small', { class: 'nw-dim' }],
+                    P.seatsOf(p, 'house'),
+                    ['/small'],
+                    ['/button']
+                )
+            )
+            .join(''),
+        ['/div']
+    ) : ''; };
     const view = {
         talks() {
             const on = D().talks; return H.row(TYPE.map(k => H.btn('new', '+ ' + L('t_' + k), k === 'coalition' ? 'nw-primary' : '', k)).join('')) + (on.length ? on.map(talkCard).join('') : H.empty(L('noTalk')));
@@ -80,32 +118,79 @@
     };
     function talkCard(t) {
         const path = `d/talks/#${t.id}/`, ids = t.members.map(m => m.pid), bl = blockers(t), mo = [['', C('noParty')], ...ids.map(i => [i, pn(i)])], bs = P.openBills();
-        if (t.status === 'broken') return H.card(`${H.row(`<b>${esc(t.title)}</b>${H.badge(L('st_broken'), 'bad')}<span style="flex:1"></span>${H.btn('reopen', L('reopen'), '', t.id)}${H.x('delTalk', t.id)}`)}`);
-        return `<details class="pp-card pvk-card" data-k="t${t.id}" ${D().talks[0] === t ? 'open' : ''}><summary>${esc(t.title)} <span class="nw-dim">${esc(L('t_' + t.type))} · ${esc(L('round', { n: t.round }))}${t.status === 'paused' ? ' · ' + esc(L('st_paused')) : ''}</span></summary>
-            ${H.grid(H.txt(path + 'title', t.title, L('title')) + H.sel(path + 'type', t.type, TYPE.map(k => [k, L('t_' + k)]), L('type')) + H.sel(path + 'lead', t.lead, mo, L('lead')))}${mathBar(ids)}
-            ${H.sec(L('membersT'), t.members.map((m, i) => { const s = satOf(t, m); return `<div class="cp-mem">${H.row(`<span style="flex:1">${H.party(pt(m.pid))} <small class="nw-dim">${seats([m.pid])}</small></span>${same(m.pid, t.lead) ? H.badge(L('lead')) : H.x('outTalk', t.id + '|' + m.pid)}`)}${H.row(`<input class="nw-in nw-grow" type="text" list="pvNames" value="${esc(m.neg)}" placeholder="${esc(L('neg'))}" data-set="${path}members/${i}/neg" aria-label="${esc(L('neg'))}">`)}${H.slide(`${path}members/${i}/ask`, L('ask'), Math.round(m.ask))}${H.meter(s, L('sat'), s < 40 ? 'bad' : s < 55 ? 'mid' : 'good')}</div>`; }).join('') + partyPick('inTalk', t.id, ids))}
-            ${H.sec(L('itemsT'), t.items.map((i, n) => `<div class="cp-item">${H.row(`<input class="nw-in nw-grow" type="text" value="${esc(i.text)}" data-set="${path}items/${n}/text" aria-label="${esc(L('item'))}">${H.badge(L('i_' + i.status), i.status === 'agreed' ? 'good' : i.status === 'dropped' ? 'bad' : '')}${H.x('delItem', t.id + '|' + i.id)}`)}
-                ${H.grid(H.sel(`${path}items/${n}/kind`, i.kind, KIND.map(k => [k, L('k_' + k)]), L('kind')) + H.sel(`${path}items/${n}/by`, i.by, mo, L('by')) + H.date(`${path}items/${n}/due`, i.due, L('due')) + (i.kind === 'policy' ? '' : H.sel(`${path}items/${n}/billId`, i.billId || '', [['', L('billLater')], ...bs.map(b => [b.id, b.title])], L('bill'))))}
-                <div class="pvk-list">${t.members.filter(m => !same(m.pid, i.by)).map(m => H.row(`<span style="flex:1">${H.party(pt(m.pid))}</span><div class="pp-seg">${['yes', 'maybe', 'no'].map(v => `<button type="button" data-a="pos" data-v="${t.id}|${i.id}|${m.pid}|${v}" class="${(i.pos[m.pid] || 'maybe') === v ? 'on' : ''}" aria-pressed="${(i.pos[m.pid] || 'maybe') === v}">${esc(L('v_' + v))}</button>`).join('')}</div>`)).join('')}</div>
-                ${H.txt(`${path}items/${n}/note`, i.note || '', L('noteT'), L('notePh'))}${H.row(['agreed', 'dropped', 'open'].filter(s => s !== i.status).map(s => H.btn('item', L('do_' + s), '', `${t.id}|${i.id}|${s}`)).join(''))}</div>`).join('') + H.row(`<input class="nw-in nw-grow" type="text" id="cpItem_${t.id}" placeholder="${esc(L('itemPh'))}" aria-label="${esc(L('item'))}" data-enter="addItem">${H.btn('addItem', L('addItem'), '', t.id)}`))}
-            ${t.type === 'bills' ? '' : H.sec(L('postsT'), (t.posts.length ? t.posts.map((x, n) => H.post(`<input class="nw-in" title="${esc(x.title)}" type="text" value="${esc(x.title)}" data-set="${path}posts/${n}/title" aria-label="${esc(L('post'))}"><select class="nw-in" data-set="${path}posts/${n}/pid" aria-label="${esc(x.title)} ${esc(C('party'))}">${mo.map(([k, l]) => `<option value="${esc(k)}" ${same(k, x.pid) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><input class="nw-in nw-grow" type="text" list="pvNames" value="${esc(x.name || '')}" placeholder="${esc(L('postName'))}" data-set="${path}posts/${n}/name" aria-label="${esc(x.title)} ${esc(L('postName'))}">${H.x('delPost', t.id + '|' + x.id)}`)).join('') + shareTable(t) : H.dim(L('noPosts'))) + H.row((t.posts.length ? '' : H.btn('basePosts', L('basePosts'), '', t.id)) + H.btn('addPost', L('addPost'), '', t.id) + (t.posts.length ? H.btn('share', L('share'), '', t.id) : '')))}
-            ${H.sec(L('endT'), (bl.length ? H.dim(L('blocked') + ' ' + bl.join(' · ')) : H.dim(L('ready'))) + (t.type === 'bills' ? '' : H.row(H.check(path + 'rule', t.rule, L('rule')) + H.check(path + 'cabinet', t.cabinet, L('cabinet')))) + H.row((t.status === 'paused' ? H.btn('resume', L('resume'), 'nw-primary', t.id) : H.btn('round', L('doRound'), '', t.id) + H.btn('settle', L('settle'), 'nw-primary', t.id) + H.btn('pause', L('pause'), '', t.id)) + H.btn('break', L('break'), 'nw-danger', t.id)))}
-            ${t.hist.length ? H.sec(L('histT'), t.hist.slice(0, 20).map(h => `<div class="nw-dim">${esc(L('round', { n: h.n }))} — ${esc(h.text)}</div>`).join('')) : ''}</details>`;
+        if (t.status === 'broken') return H.card(`${H.row(HemiGameUI.nodes(
+            ['b'],
+            esc(t.title),
+            ['/b'],
+            H.badge(L('st_broken'), 'bad'),
+            ['span', { style: 'flex:1' }],
+            ['/span'],
+            H.btn('reopen', L('reopen'), '', t.id),
+            H.x('delTalk', t.id)
+        ))}`);
+        return HemiGameUI.nodes(["details", {"class":"pp-card pvk-card", "data-k":"t"+(t.id), ...HemiGameUI.props((D().talks[0] === t ? 'open' : ''))}], ["summary"], (esc(t.title)), " ", ["span", {"class":"nw-dim"}], (esc(L('t_' + t.type))), " · ", (esc(L('round', { n: t.round }))), (t.status === 'paused' ? ' · ' + esc(L('st_paused')) : ''), ["/span"], ["/summary"], "\n            ", (H.grid(H.txt(path + 'title', t.title, L('title')) + H.sel(path + 'type', t.type, TYPE.map(k => [k, L('t_' + k)]), L('type')) + H.sel(path + 'lead', t.lead, mo, L('lead')))), (mathBar(ids)), "\n            ", (H.sec(L('membersT'), t.members.map((m, i) => { const s = satOf(t, m); return HemiGameUI.nodes(["div", {"class":"cp-mem"}], (H.row(HemiGameUI.nodes(["span", {"style":"flex:1"}], (H.party(pt(m.pid))), " ", ["small", {"class":"nw-dim"}], (seats([m.pid])), ["/small"], ["/span"], (same(m.pid, t.lead) ? H.badge(L('lead')) : H.x('outTalk', t.id + '|' + m.pid))))), (H.row(HemiGameUI.nodes(["input", {"class":"nw-in nw-grow", "type":"text", "list":"pvNames", "value":(esc(m.neg)), "placeholder":(esc(L('neg'))), "data-set":(path)+"members/"+(i)+"/neg", "aria-label":(esc(L('neg')))}]))), (H.slide(`${path}members/${i}/ask`, L('ask'), Math.round(m.ask))), (H.meter(s, L('sat'), s < 40 ? 'bad' : s < 55 ? 'mid' : 'good')), ["/div"]); }).join('') + partyPick('inTalk', t.id, ids))), "\n            ", (H.sec(L('itemsT'), t.items.map((i, n) => HemiGameUI.nodes(["div", {"class":"cp-item"}], (H.row(HemiGameUI.nodes(["input", {"class":"nw-in nw-grow", "type":"text", "value":(esc(i.text)), "data-set":(path)+"items/"+(n)+"/text", "aria-label":(esc(L('item')))}], (H.badge(L('i_' + i.status), i.status === 'agreed' ? 'good' : i.status === 'dropped' ? 'bad' : '')), (H.x('delItem', t.id + '|' + i.id))))), "\n                ", (H.grid(H.sel(`${path}items/${n}/kind`, i.kind, KIND.map(k => [k, L('k_' + k)]), L('kind')) + H.sel(`${path}items/${n}/by`, i.by, mo, L('by')) + H.date(`${path}items/${n}/due`, i.due, L('due')) + (i.kind === 'policy' ? '' : H.sel(`${path}items/${n}/billId`, i.billId || '', [['', L('billLater')], ...bs.map(b => [b.id, b.title])], L('bill'))))), "\n                ", ["div", {"class":"pvk-list"}], (t.members.filter(m => !same(m.pid, i.by)).map(m => H.row(HemiGameUI.nodes(["span", {"style":"flex:1"}], (H.party(pt(m.pid))), ["/span"], ["div", {"class":"pp-seg"}], (['yes', 'maybe', 'no'].map(v => HemiGameUI.nodes(["button", {"type":"button", "data-a":"pos", "data-v":(t.id)+"|"+(i.id)+"|"+(m.pid)+"|"+(v), "class":((i.pos[m.pid] || 'maybe') === v ? 'on' : ''), "aria-pressed":((i.pos[m.pid] || 'maybe') === v)}], (esc(L('v_' + v))), ["/button"])).join('')), ["/div"]))).join('')), ["/div"], "\n                ", (H.txt(`${path}items/${n}/note`, i.note || '', L('noteT'), L('notePh'))), (H.row(['agreed', 'dropped', 'open'].filter(s => s !== i.status).map(s => H.btn('item', L('do_' + s), '', `${t.id}|${i.id}|${s}`)).join(''))), ["/div"])).join('') + H.row(HemiGameUI.nodes(["input", {"class":"nw-in nw-grow", "type":"text", "id":"cpItem_"+(t.id), "placeholder":(esc(L('itemPh'))), "aria-label":(esc(L('item'))), "data-enter":"addItem"}], (H.btn('addItem', L('addItem'), '', t.id)))))), "\n            ", (t.type === 'bills' ? '' : H.sec(L('postsT'), (t.posts.length ? t.posts.map((x, n) => H.post(HemiGameUI.nodes(["input", {"class":"nw-in", "title":(esc(x.title)), "type":"text", "value":(esc(x.title)), "data-set":(path)+"posts/"+(n)+"/title", "aria-label":(esc(L('post')))}], ["select", {"class":"nw-in", "data-set":(path)+"posts/"+(n)+"/pid", "aria-label":(esc(x.title))+" "+(esc(C('party')))}], (mo.map(([k, l]) => HemiGameUI.nodes(["option", {"value":(esc(k)), ...HemiGameUI.props((same(k, x.pid) ? 'selected' : ''))}], (esc(l)), ["/option"])).join('')), ["/select"], ["input", {"class":"nw-in nw-grow", "type":"text", "list":"pvNames", "value":(esc(x.name || '')), "placeholder":(esc(L('postName'))), "data-set":(path)+"posts/"+(n)+"/name", "aria-label":(esc(x.title))+" "+(esc(L('postName')))}], (H.x('delPost', t.id + '|' + x.id))))).join('') + shareTable(t) : H.dim(L('noPosts'))) + H.row((t.posts.length ? '' : H.btn('basePosts', L('basePosts'), '', t.id)) + H.btn('addPost', L('addPost'), '', t.id) + (t.posts.length ? H.btn('share', L('share'), '', t.id) : '')))), "\n            ", (H.sec(L('endT'), (bl.length ? H.dim(L('blocked') + ' ' + bl.join(' · ')) : H.dim(L('ready'))) + (t.type === 'bills' ? '' : H.row(H.check(path + 'rule', t.rule, L('rule')) + H.check(path + 'cabinet', t.cabinet, L('cabinet')))) + H.row((t.status === 'paused' ? H.btn('resume', L('resume'), 'nw-primary', t.id) : H.btn('round', L('doRound'), '', t.id) + H.btn('settle', L('settle'), 'nw-primary', t.id) + H.btn('pause', L('pause'), '', t.id)) + H.btn('break', L('break'), 'nw-danger', t.id)))), "\n            ", (t.hist.length ? H.sec(L('histT'), t.hist.slice(0, 20).map(h => HemiGameUI.nodes(["div", {"class":"nw-dim"}], (esc(L('round', { n: h.n }))), " — ", (esc(h.text)), ["/div"])).join('')) : ''), ["/details"]);
     }
     const shareTable = t => { const all = seats(t.members.map(m => m.pid)) || 1, n = t.posts.length; return H.table([C('party'), L('seatShare'), L('postShare')], t.members.map(m => { const c = t.posts.filter(p => same(p.pid, m.pid)).length; return [H.party(pt(m.pid)), r1(seats([m.pid]) / all * 100) + '%', `${c} (${r1(c / n * 100)}%)`]; })); };
     const kept = x => { const d = x.items.filter(i => i.status !== 'todo'); return { done: x.items.filter(i => i.status === 'kept').length, broken: x.items.filter(i => i.status === 'broken').length, all: x.items.length, judged: d.length }; };
     function pactCard(x) {
         const k = kept(x), on = x.status === 'live', c = simState.coalitions.find(y => y.id === x.coal), lost = on && x.type !== 'bills' && c && c.isRuling && seats(x.members) < need();
-        return `<details class="pp-card pvk-card" data-k="p${x.id}" ${on && D().pacts[0] === x ? 'open' : ''}><summary>${esc(x.title)} ${on ? H.badge(L('live'), 'good') : H.badge(L('why_' + x.why), 'bad')} <span class="nw-dim">${esc(P.dateText(x.start))}${x.end ? ' – ' + esc(P.dateText(x.end)) : ''}</span></summary>
-            ${H.stat([[L('keptN'), `${k.done}/${k.all}`], [L('brokenN'), fmt(k.broken)]])}${mathBar(x.members)}${lost ? H.card(H.dim(L('lost')) + H.row(H.btn('nc', L('toNc')) + H.btn('snap', L('toSnap')) + H.btn('redo', L('redo'), 'nw-primary', x.id))) : ''}
-            ${H.sec(L('trustT'), Object.entries(x.trust).map(([id, v]) => `<div class="cp-mem">${H.meter(v, pn(id), v < 25 ? 'bad' : v < 50 ? 'mid' : 'good')}${on ? H.row(H.btn('leave', L('leave'), 'nw-danger', x.id + '|' + id)) : ''}</div>`).join(''))}
-            ${H.sec(L('promT'), x.items.length ? x.items.map(i => `<div class="cp-item">${H.row(`<span style="flex:1">${esc(i.text)}</span>${H.badge(L('pr_' + i.status), i.status === 'kept' ? 'good' : i.status === 'broken' ? 'bad' : '')}`)}<div class="nw-dim">${esc(L('k_' + i.kind))} · ${esc(pn(i.by))}${i.due ? ' · ' + esc(L('until', { d: P.dateText(i.due) })) : ''}${i.note ? ' · ' + esc(i.note) : ''}</div>${on ? H.row((i.status === 'todo' ? (i.kind !== 'policy' && !P.billOf(i.billId) ? H.btn('toBill', L('toBill'), '', x.id + '|' + i.id) : i.billId ? H.btn('goVote', C('vote'), '', i.billId) : '') + H.btn('mark', L('do_kept'), '', `${x.id}|${i.id}|kept`) + H.btn('mark', L('do_broken'), '', `${x.id}|${i.id}|broken`) : H.btn('mark', L('do_undo'), '', `${x.id}|${i.id}|todo`))) : ''}</div>`).join('') : H.dim(L('noItems')))}
-            ${H.row(H.btn('doc', L('doc'), '', x.id) + (on ? H.btn('redo', L('redo'), '', x.id) + H.btn('reshuffle', L('reshuffle')) + H.btn('endPact', L('endPact'), 'nw-danger', x.id) : H.btn('delPact', C('remove'), 'nw-danger', x.id)))}</details>`;
+        return HemiGameUI.nodes(["details", {"class":"pp-card pvk-card", "data-k":"p"+(x.id), ...HemiGameUI.props((on && D().pacts[0] === x ? 'open' : ''))}], ["summary"], (esc(x.title)), " ", (on ? H.badge(L('live'), 'good') : H.badge(L('why_' + x.why), 'bad')), " ", ["span", {"class":"nw-dim"}], (esc(P.dateText(x.start))), (x.end ? ' – ' + esc(P.dateText(x.end)) : ''), ["/span"], ["/summary"], "\n            ", (H.stat([[L('keptN'), `${k.done}/${k.all}`], [L('brokenN'), fmt(k.broken)]])), (mathBar(x.members)), (lost ? H.card(H.dim(L('lost')) + H.row(H.btn('nc', L('toNc')) + H.btn('snap', L('toSnap')) + H.btn('redo', L('redo'), 'nw-primary', x.id))) : ''), "\n            ", (H.sec(L('trustT'), Object.entries(x.trust).map(([id, v]) => HemiGameUI.nodes(["div", {"class":"cp-mem"}], (H.meter(v, pn(id), v < 25 ? 'bad' : v < 50 ? 'mid' : 'good')), (on ? H.row(H.btn('leave', L('leave'), 'nw-danger', x.id + '|' + id)) : ''), ["/div"])).join(''))), "\n            ", (H.sec(L('promT'), x.items.length ? x.items.map(i => HemiGameUI.nodes(["div", {"class":"cp-item"}], (H.row(HemiGameUI.nodes(["span", {"style":"flex:1"}], (esc(i.text)), ["/span"], (H.badge(L('pr_' + i.status), i.status === 'kept' ? 'good' : i.status === 'broken' ? 'bad' : ''))))), ["div", {"class":"nw-dim"}], (esc(L('k_' + i.kind))), " · ", (esc(pn(i.by))), (i.due ? ' · ' + esc(L('until', { d: P.dateText(i.due) })) : ''), (i.note ? ' · ' + esc(i.note) : ''), ["/div"], (on ? H.row((i.status === 'todo' ? (i.kind !== 'policy' && !P.billOf(i.billId) ? H.btn('toBill', L('toBill'), '', x.id + '|' + i.id) : i.billId ? H.btn('goVote', C('vote'), '', i.billId) : '') + H.btn('mark', L('do_kept'), '', `${x.id}|${i.id}|kept`) + H.btn('mark', L('do_broken'), '', `${x.id}|${i.id}|broken`) : H.btn('mark', L('do_undo'), '', `${x.id}|${i.id}|todo`))) : ''), ["/div"])).join('') : H.dim(L('noItems')))), "\n            ", (H.row(H.btn('doc', L('doc'), '', x.id) + (on ? H.btn('redo', L('redo'), '', x.id) + H.btn('reshuffle', L('reshuffle')) + H.btn('endPact', L('endPact'), 'nw-danger', x.id) : H.btn('delPact', C('remove'), 'nw-danger', x.id)))), ["/details"]);
     }
     // 합의서
     const docRows = x => ({ title: x.title, sub: `${L('t_' + x.type)} · ${P.dateText(x.start)}`, sections: [{ title: L('membersT'), lines: x.members.map(i => ({ l: pn(i), r: `${seats([i])}${same(i, x.lead) ? ' · ' + L('lead') : ''}`, color: (pt(i) || {}).color })) }, { title: L('itemsT'), lines: x.items.map((i, n) => `${n + 1}. ${i.text}${i.note ? ` — ${i.note}` : ''}${i.due ? ` (${L('until', { d: P.dateText(i.due) })})` : ''}`) }, ...(x.posts.length ? [{ title: L('postsT'), lines: x.posts.filter(p => p.pid).map(p => ({ l: p.title, r: `${pn(p.pid)}${p.name ? ' · ' + p.name : ''}`, color: (pt(p.pid) || {}).color })) }] : [])] });
-    const docHtml = x => { const d = docRows(x); return `<h3>${esc(d.title)}</h3><div class="nw-dim">${esc(d.sub)}</div>${d.sections.map(s => `<section class="pvk-sec"><div class="nw-sec">${esc(s.title)}</div>${s.lines.map(l => (typeof l === 'string' ? `<div>${esc(l)}</div>` : `<div class="cp-dl">${H.dot(l.color)}<span>${esc(l.l)}</span><b>${esc(l.r)}</b></div>`)).join('')}</section>`).join('')}`; };
-    const page = x => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(x.title)}</title><style>body{font-family:sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.7;color:#111}h3{font-size:1.6rem;margin:0}section{border-top:1px solid #ccc;margin-top:20px;padding-top:12px}.nw-sec{font-weight:bold;margin-bottom:6px}.nw-dim{color:#666}.cp-dl{display:flex;gap:8px;align-items:center}.cp-dl span{min-width:140px;color:#555}.cp-dl b{font-weight:normal}.pp-dot{display:inline-block;width:10px;height:10px}</style></head><body>${docHtml(x)}</body></html>`;
+    const docHtml = x => { const d = docRows(x); return HemiGameUI.nodes(
+        ['h3'],
+        esc(d.title),
+        ['/h3'],
+        ['div', { class: 'nw-dim' }],
+        esc(d.sub),
+        ['/div'],
+        d.sections
+            .map((s) =>
+                HemiGameUI.nodes(
+                    ['section', { class: 'pvk-sec' }],
+                    ['div', { class: 'nw-sec' }],
+                    esc(s.title),
+                    ['/div'],
+                    s.lines
+                        .map((l) =>
+                            typeof l === 'string'
+                                ? HemiGameUI.nodes(['div'], esc(l), ['/div'])
+                                : HemiGameUI.nodes(
+                                      ['div', { class: 'cp-dl' }],
+                                      H.dot(l.color),
+                                      ['span'],
+                                      esc(l.l),
+                                      ['/span'],
+                                      ['b'],
+                                      esc(l.r),
+                                      ['/b'],
+                                      ['/div']
+                                  )
+                        )
+                        .join(''),
+                    ['/section']
+                )
+            )
+            .join('')
+    ); };
+    const page = x => HemiGameUI.nodes(
+        '<!DOCTYPE html>',
+        ['html'],
+        ['head'],
+        ['meta', { charset: 'utf-8' }],
+        ['title'],
+        esc(x.title),
+        ['/title'],
+        ['style'],
+        'body{font-family:sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.7;color:#111}h3{font-size:1.6rem;margin:0}section{border-top:1px solid #ccc;margin-top:20px;padding-top:12px}.nw-sec{font-weight:bold;margin-bottom:6px}.nw-dim{color:#666}.cp-dl{display:flex;gap:8px;align-items:center}.cp-dl span{min-width:140px;color:#555}.cp-dl b{font-weight:normal}.pp-dot{display:inline-block;width:10px;height:10px}',
+        ['/style'],
+        ['/head'],
+        ['body'],
+        docHtml(x),
+        ['/body'],
+        ['/html']
+    );
 
     const parts = v => v.split('|'), itemOf = v => { const [t, i] = parts(v); return talk(t).items.find(x => same(x.id, i)); };
     const M = P.module({
@@ -126,7 +211,20 @@
             nc() { submitNoConfidenceBill(); return false; }, snap() { switchMainTab('election'); elecSwitchSub('overview'); return false; }, reshuffle() { switchSubTab('cabinet', 'cabinetmembers'); return false; }, doc(v) { M.ui.doc = v; M.showDisp(); return false; },
             html(v) { const x = pact(v); P.save(`${P.fileBase()}_${x.title}.html`, page(x), 'text/html;charset=utf-8'); return false; }, png(v) { const x = pact(v); P.cardImage(`${x.title}.png`, docRows(x)); return false; }, pick(v) { M.ui.doc = v; M.drawDisp(); return false; },
         },
-        disp: { draw(box) { const x = pact(M.ui.doc) || D().pacts[0]; HemiGameUI.surface(box, x ? `${D().pacts.length > 1 ? `<div class="pp-seg">${D().pacts.slice(0, 12).map(p => `<button type="button" data-a="pick" data-v="${p.id}" class="${p === x ? 'on' : ''}">${esc(p.title)}</button>`).join('')}</div>` : ''}${docHtml(x)}${H.row(H.btn('html', C('html'), '', x.id) + H.btn('png', C('png'), '', x.id))}` : H.empty(L('noPact'))); } },
+        disp: { draw(box) { const x = pact(M.ui.doc) || D().pacts[0]; HemiGameUI.surface(box, x ? `${D().pacts.length > 1 ? HemiGameUI.nodes(
+            ['div', { class: 'pp-seg' }],
+            D()
+                .pacts.slice(0, 12)
+                .map((p) =>
+                    HemiGameUI.nodes(
+                        ['button', { type: 'button', 'data-a': 'pick', 'data-v': p.id, class: p === x ? 'on' : '' }],
+                        esc(p.title),
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div']
+        ) : ''}${docHtml(x)}${H.row(H.btn('html', C('html'), '', x.id) + H.btn('png', C('png'), '', x.id))}` : H.empty(L('noPact'))); } },
     });
     const D = () => M.D, L = M.L;
     P.wrap('refreshUI', function (o, a) { const r = o.apply(this, a); watch(); return r; });

@@ -96,44 +96,242 @@
     function popup(x) {
         if (!find(x.id) || x.st !== 'open') return; if (busyWin()) { P.toast(L('newOne', { t: titleOf(x) })); return; }
         const n = defOf(x).opts.length, w = HemiCampaignEvents.show({ kicker: L('kicker'), title: titleOf(x), desc: descOf(x) }, { choices: [...defOf(x).opts.map((_, i) => ({ o: { text: optName(x, i) }, i })), { o: { text: L('later') }, i: n }], onChoose: i => { if (i < n && find(x.id)) choose(x, i); M.done(); } });
-        if (w && w.element) w.element.querySelectorAll('.sm-ev-opt').forEach((b, i) => { if (i < n) b.insertAdjacentHTML('beforeend', `<small class="is-hint">${forecast(x, i)}</small>`); });
+        if (w && w.element) w.element.querySelectorAll('.sm-ev-opt').forEach((b, i) => { if (i < n) b.append(HemiGameUI.nativeNodes(HemiGameUI.nodes(["small", {"class":"is-hint"}], (forecast(x, i)), ["/small"]))); });
     }
 
     // ---- 화면 조각 ----
-    const pct = v => `${v > 0 ? '▲' : v < 0 ? '▼' : ''}${Math.abs(v).toFixed(Math.abs(v) < .1 && v ? 2 : 1)}`, chip = (id, v, why) => { const p = P.partyById(id); return p ? `<span class="is-chip" ${why ? `title="${esc(why)}"` : ''}>${H.dot(p.color)}${esc(p.abbr || p.name)} <b class="${v > 0 ? 'up' : 'dn'}">${pct(v)}</b></span>` : ''; };
+    const pct = v => `${v > 0 ? '▲' : v < 0 ? '▼' : ''}${Math.abs(v).toFixed(Math.abs(v) < .1 && v ? 2 : 1)}`, chip = (id, v, why) => { const p = P.partyById(id); return p ? HemiGameUI.nodes(["span", {"class":"is-chip", ...HemiGameUI.props((why ? `title="${esc(why)}"` : ''))}], (H.dot(p.color)), (esc(p.abbr || p.name)), " ", ["b", {"class":(v > 0 ? 'up' : 'dn')}], (pct(v)), ["/b"], ["/span"]) : ''; };
     const chips = (e, n = 6, why) => Object.entries(obj(e)).filter(([id, v]) => P.partyById(id) && Math.abs(v[0]) >= .03).sort((a, b) => Math.abs(b[1][0]) - Math.abs(a[1][0])).slice(0, n).map(([id, v]) => chip(id, v[0], why && because(v[1]))).join('');
     const because = c => String(c || '').match(/v|o|g|l|[fp][+-]/g)?.map(k => L('w_' + ({ 'f+': 'fu', 'f-': 'fd', 'p+': 'pu', 'p-': 'pd' }[k] || k))).join(' · ') || '';
     const FXN = ['debt', 'growth', 'infl', 'unemp', 'mood', 'rate', 'tension'], fxText = fx => FXN.filter(k => fx[k]).map(k => `${L('fx_' + k)} ${signed(fx[k], Math.abs(fx[k]) < .1 ? 2 : 1)}`).join(' · ');
-    const forecast = (x, i) => { const o = opt(x, i), e = HemiPlay.on('action') ? R.react(act(x, i)) : null; return `${e ? chips(e, 4) : ''}<span class="is-fx">${esc([fxText(o.fx), L(o.ok >= .62 ? 'okHi' : o.ok >= .48 ? 'okMid' : 'okLo'), o.x.bill ? L('needsBill') : '', o.x.fire ? L('fires', { n: x.ctx.name || '' }) : ''].filter(Boolean).join(' · '))}</span>`; };
+    const forecast = (x, i) => { const o = opt(x, i), e = HemiPlay.on('action') ? R.react(act(x, i)) : null; return HemiGameUI.nodes(
+        e ? chips(e, 4) : '',
+        ['span', { class: 'is-fx' }],
+        esc(
+            [
+                fxText(o.fx),
+                L(o.ok >= 0.62 ? 'okHi' : o.ok >= 0.48 ? 'okMid' : 'okLo'),
+                o.x.bill ? L('needsBill') : '',
+                o.x.fire ? L('fires', { n: x.ctx.name || '' }) : '',
+            ]
+                .filter(Boolean)
+                .join(' · ')
+        ),
+        ['/span']
+    ); };
     const leftDays = x => { const n = P.nowKey(); return n ? Math.max(0, P.between(n, x.until)) : 0; };
-    const stands = x => { const ps = R.live().slice().sort((a, b) => P.probOf(b, 'house') - P.probOf(a, 'house')).slice(0, 14), n = defOf(x).opts.length, sel = p => `<label class="is-stand"><span>${H.party(p)}</span><select class="nw-in" data-set="u/stand" data-x="${x.id}" data-p="${esc(p.id)}" aria-label="${esc(p.name)}">${[...Array(n).keys()].map(i => `<option value="${i}" ${standOf(x, p) === i ? 'selected' : ''}>${esc(optName(x, i))}</option>`).join('')}</select></label>`; return `<details data-k="st${x.id}"><summary>${esc(L('stands'))}</summary>${H.dim(L('standsHint'))}<div class="is-stands">${ps.map(sel).join('')}</div></details>`; };
-    const cardOf = x => H.card(`<div class="nw-row"><b class="nw-grow">${esc(titleOf(x))}</b>${x.st === 'open' ? H.badge(L('left', { n: leftDays(x) }), leftDays(x) < 10 ? 'bad' : '') : H.badge(L('st_' + x.st))}</div><div class="is-desc">${esc(descOf(x))}</div>`
-        + (x.st === 'open' ? `<div class="is-opts">${defOf(x).opts.map((_, i) => `<button type="button" class="is-opt" data-a="choose" data-v="${x.id}|${i}"><b>${i + 1}. ${esc(optName(x, i))}</b><span>${forecast(x, i)}</span></button>`).join('')}</div>`
-            : `<div>${esc(L('picked', { o: optName(x, x.pick) }))}</div><div class="is-line">${chips(x.e)}</div>${x.st === 'bill' ? (x.at ? H.dim(L('billDue', { d: P.dateText(P.keyAdd(x.at, BILLDAYS)) })) : '') + H.row(H.btn('bill', L('toBill'))) : H.dim(L('soon', { d: P.dateText(x.due) }))}`) + stands(x) + H.row(H.btn('show', L('onMap'), '', x.id) + (x.st === 'open' ? H.btn('drop', L('drop'), '', x.id) : '')), 'is-card');
+    const stands = x => { const ps = R.live().slice().sort((a, b) => P.probOf(b, 'house') - P.probOf(a, 'house')).slice(0, 14), n = defOf(x).opts.length, sel = p => HemiGameUI.nodes(
+        ['label', { class: 'is-stand' }],
+        ['span'],
+        H.party(p),
+        ['/span'],
+        [
+            'select',
+            {
+                class: 'nw-in',
+                'data-set': 'u/stand',
+                'data-x': x.id,
+                'data-p': esc(p.id),
+                'aria-label': esc(p.name),
+            },
+        ],
+        [...Array(n).keys()]
+            .map((i) =>
+                HemiGameUI.nodes(
+                    ['option', { value: i, ...HemiGameUI.props(standOf(x, p) === i ? 'selected' : '') }],
+                    esc(optName(x, i)),
+                    ['/option']
+                )
+            )
+            .join(''),
+        ['/select'],
+        ['/label']
+    ); return HemiGameUI.nodes(
+        ['details', { 'data-k': 'st' + x.id }],
+        ['summary'],
+        esc(L('stands')),
+        ['/summary'],
+        H.dim(L('standsHint')),
+        ['div', { class: 'is-stands' }],
+        ps.map(sel).join(''),
+        ['/div'],
+        ['/details']
+    ); };
+    const cardOf = x => H.card(HemiGameUI.nodes(
+        ['div', { class: 'nw-row' }],
+        ['b', { class: 'nw-grow' }],
+        esc(titleOf(x)),
+        ['/b'],
+        x.st === 'open'
+            ? H.badge(L('left', { n: leftDays(x) }), leftDays(x) < 10 ? 'bad' : '')
+            : H.badge(L('st_' + x.st)),
+        ['/div'],
+        ['div', { class: 'is-desc' }],
+        esc(descOf(x)),
+        ['/div']
+    )
+        + (x.st === 'open' ? HemiGameUI.nodes(
+            ['div', { class: 'is-opts' }],
+            defOf(x)
+                .opts.map((_, i) =>
+                    HemiGameUI.nodes(
+                        ['button', { type: 'button', class: 'is-opt', 'data-a': 'choose', 'data-v': x.id + '|' + i }],
+                        ['b'],
+                        i + 1,
+                        '. ',
+                        esc(optName(x, i)),
+                        ['/b'],
+                        ['span'],
+                        forecast(x, i),
+                        ['/span'],
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div']
+        )
+            : HemiGameUI.nodes(
+                ['div'],
+                esc(L('picked', { o: optName(x, x.pick) })),
+                ['/div'],
+                ['div', { class: 'is-line' }],
+                chips(x.e),
+                ['/div'],
+                x.st === 'bill'
+                    ? (x.at ? H.dim(L('billDue', { d: P.dateText(P.keyAdd(x.at, BILLDAYS)) })) : '') +
+                          H.row(H.btn('bill', L('toBill')))
+                    : H.dim(L('soon', { d: P.dateText(x.due) }))
+            )) + stands(x) + H.row(H.btn('show', L('onMap'), '', x.id) + (x.st === 'open' ? H.btn('drop', L('drop'), '', x.id) : '')), 'is-card');
     const offNote = () => (HemiPlay.on('action') ? '' : H.card(`${H.dim(L('offT'))}${H.row(H.btn('turnOn', L('turnOn'), 'nw-primary'))}`));
     const word = v => L((Math.abs(v.x) < 15 ? 'mid' : v.x < 0 ? 'left' : 'right') + 'X') + ' · ' + L((Math.abs(v.y) < 15 ? 'mid' : v.y < 0 ? 'free' : 'order') + 'Y'), SPAN = 92, recent = () => { const n = P.nowKey(), re = D().re; return R.totals([...re.open, ...re.feed].filter(x => !n || !x.key || P.between(x.key, n) <= SPAN)); };
 
     const view = {
         now() {
             if (!P.nowKey()) return H.empty(L('needDate'), H.btn('date', L('setDate'), 'nw-primary')); const l = D().live.slice().sort((a, b) => (a.st === 'open' ? 0 : 1) - (b.st === 'open' ? 0 : 1) || a.until - b.until);
-            return offNote() + (l.length ? l.map(cardOf).join('') : H.empty(L(authored() ? 'authored' : D().freq ? 'quiet' : 'freqOff'), H.btn('pickOne', L('raiseOne')))) + (D().past.length ? H.sec(L('pastT'), D().past.slice(0, 30).map(x => `<details class="pp-card pvk-card" data-k="p${x.id}"><summary>${esc(titleOf(x))} ${H.badge(L('end_' + x.end), x.end === 'good' ? 'good' : 'bad')} <span class="nw-dim">${esc(P.dateText(x.endKey))}</span></summary>${x.pick >= 0 ? `<div>${esc(L('picked', { o: optName(x, x.pick) }))}</div>` : ''}<div class="is-line">${chips(x.e, 8)}</div>${x.def ? '' : H.dim(T(`${x.kind}_${x.end === 'good' ? 'g' : 'b'}`, x.ctx))}</details>`).join('')) : '');
+            return offNote() + (l.length ? l.map(cardOf).join('') : H.empty(L(authored() ? 'authored' : D().freq ? 'quiet' : 'freqOff'), H.btn('pickOne', L('raiseOne')))) + (D().past.length ? H.sec(L('pastT'), D().past.slice(0, 30).map(x => HemiGameUI.nodes(["details", {"class":"pp-card pvk-card", "data-k":"p"+(x.id)}], ["summary"], (esc(titleOf(x))), " ", (H.badge(L('end_' + x.end), x.end === 'good' ? 'good' : 'bad')), " ", ["span", {"class":"nw-dim"}], (esc(P.dateText(x.endKey))), ["/span"], ["/summary"], (x.pick >= 0 ? HemiGameUI.nodes(["div"], (esc(L('picked', { o: optName(x, x.pick) }))), ["/div"]) : ''), ["div", {"class":"is-line"}], (chips(x.e, 8)), ["/div"], (x.def ? '' : H.dim(T(`${x.kind}_${x.end === 'good' ? 'g' : 'b'}`, x.ctx))), ["/details"])).join('')) : '');
         },
         react() {
             const re = D().re, all = [...re.open, ...re.feed], t = recent(), top = Math.max(.5, ...t.map(([, v]) => Math.abs(v)));
-            return offNote() + (t.length ? H.sec(L('recentT'), `<div class="is-net">${t.slice(0, 12).map(([id, v]) => `<div><span>${H.party(P.partyById(id))}</span><span class="is-bar"><i class="${v > 0 ? 'up' : 'dn'}" style="width:${Math.abs(v) / top * 50}%"></i></span><b>${signed(v, Math.abs(v) < .1 ? 2 : 1)}</b></div>`).join('')}</div>`) : '')
-                + (all.length ? H.sec(L('listT'), all.slice(0, 80).map(x => `<div class="is-act"><div class="nw-row"><span class="nw-grow">${esc(R.text(x))}</span><small class="nw-dim">${esc(x.key ? P.dateText(x.key) : '')}</small>${H.x('forget', x.id)}</div><div class="is-line">${chips(x.e, 8, true)}</div>${H.dim(why(x))}</div>`).join('')) : H.empty(L('noAct')));
+            return offNote() + (t.length ? H.sec(L('recentT'), HemiGameUI.nodes(
+                ['div', { class: 'is-net' }],
+                t
+                    .slice(0, 12)
+                    .map(([id, v]) =>
+                        HemiGameUI.nodes(
+                            ['div'],
+                            ['span'],
+                            H.party(P.partyById(id)),
+                            ['/span'],
+                            ['span', { class: 'is-bar' }],
+                            ['i', { class: v > 0 ? 'up' : 'dn', style: 'width:' + (Math.abs(v) / top) * 50 + '%' }],
+                            ['/i'],
+                            ['/span'],
+                            ['b'],
+                            signed(v, Math.abs(v) < 0.1 ? 2 : 1),
+                            ['/b'],
+                            ['/div']
+                        )
+                    )
+                    .join(''),
+                ['/div']
+            )) : '')
+                + (all.length ? H.sec(L('listT'), all.slice(0, 80).map(x => HemiGameUI.nodes(
+                    ['div', { class: 'is-act' }],
+                    ['div', { class: 'nw-row' }],
+                    ['span', { class: 'nw-grow' }],
+                    esc(R.text(x)),
+                    ['/span'],
+                    ['small', { class: 'nw-dim' }],
+                    esc(x.key ? P.dateText(x.key) : ''),
+                    ['/small'],
+                    H.x('forget', x.id),
+                    ['/div'],
+                    ['div', { class: 'is-line' }],
+                    chips(x.e, 8, true),
+                    ['/div'],
+                    H.dim(why(x)),
+                    ['/div']
+                )).join('')) : H.empty(L('noAct')));
         },
         party() {
             const l = R.live().slice().sort((a, b) => P.probOf(b, 'house') - P.probOf(a, 'house')), t = Object.fromEntries(recent());
-            return H.dim(L('partyHint')) + H.row(H.btn('disp', L('showMap'), 'nw-primary')) + l.map(p => { const v = R.lean(p), own = !!D().re.lean[p.id], path = 'u/lean/' + p.id; return `<details class="pp-card pvk-card" data-k="l${esc(p.id)}"><summary>${H.party(p)} <span class="nw-dim">${esc(word(v))}${t[p.id] ? ' · ' + signed(t[p.id]) : ''}${own ? ' · ' + esc(L('byHand')) : ''}</span></summary>${H.slide(path + '/x', L('axisX'), v.x, L('axisXh'), -100, 100)}${H.slide(path + '/y', L('axisY'), v.y, L('axisYh'), -100, 100)}${own ? H.row(H.btn('unlean', L('auto'), '', p.id)) : ''}</details>`; }).join('');
+            return H.dim(L('partyHint')) + H.row(H.btn('disp', L('showMap'), 'nw-primary')) + l.map(p => { const v = R.lean(p), own = !!D().re.lean[p.id], path = 'u/lean/' + p.id; return HemiGameUI.nodes(
+                ['details', { class: 'pp-card pvk-card', 'data-k': 'l' + esc(p.id) }],
+                ['summary'],
+                H.party(p),
+                ' ',
+                ['span', { class: 'nw-dim' }],
+                esc(word(v)),
+                t[p.id] ? ' · ' + signed(t[p.id]) : '',
+                own ? ' · ' + esc(L('byHand')) : '',
+                ['/span'],
+                ['/summary'],
+                H.slide(path + '/x', L('axisX'), v.x, L('axisXh'), -100, 100),
+                H.slide(path + '/y', L('axisY'), v.y, L('axisYh'), -100, 100),
+                own ? H.row(H.btn('unlean', L('auto'), '', p.id)) : '',
+                ['/details']
+            ); }).join('');
         },
         make() {
-            const d = M.ui.draft || (M.ui.draft = blank()), k = M.ui.kind || LIST[0].id, seg = `<div class="pp-seg" role="group" aria-label="${esc(L('freqT'))}">${RATE.map((_, i) => `<button type="button" data-a="freq" data-v="${i}" class="${D().freq === i ? 'on' : ''}" aria-pressed="${D().freq === i}">${esc(L('fq' + i))}</button>`).join('')}</div>`;
-            const row = (o, i) => `<div class="is-form">${H.txt(`u/draft/opts/${i}/t`, o.t, L('optN', { n: i + 1 }), L('optPh'))}${H.sel(`u/draft/opts/${i}/x`, o.x, [[0, L('leftX')], [1, L('midX')], [2, L('rightX')]], L('axisX'))}${H.sel(`u/draft/opts/${i}/y`, o.y, [[0, L('freeY')], [1, L('midY')], [2, L('orderY')]], L('axisY'))}${H.sel(`u/draft/opts/${i}/p`, o.p, [[0, L('pop0')], [1, L('pop1')], [2, L('pop2')]], L('popT'))}</div>`;
-            const pow = `<div class="pp-seg" role="group" aria-label="${esc(L('powT'))}">${[0, 1, 2].map(i => `<button type="button" data-a="power" data-v="${i}" class="${D().re.power === i ? 'on' : ''}" aria-pressed="${D().re.power === i}">${esc(L('pw' + i))}</button>`).join('')}</div>`;
-            return H.sec(L('linkT'), H.check('u/link', HemiPlay.on('action'), L('linkOn')) + (HemiPlay.on('action') ? `<span class="nw-lab">${esc(L('powT'))}</span>${pow}${H.check('d/re/toast', D().re.toast, L('toastT'))}` : '')) + H.sec(L('freqT'), (authored() ? H.dim(L('authored')) : seg) + H.check('d/popup', D().popup, L('popup')) + H.check('d/auto', D().auto, L('autoT'))) + H.sec(L('raiseT'), H.row(H.sel('u/kind', k, LIST.map(z => [z.id, T(z.id, { area: L('someArea'), name: L('someName'), post: L('somePost'), party: L('someParty') })]), L('issue')) + H.btn('raise', L('raise'), 'nw-primary')))
+            const d = M.ui.draft || (M.ui.draft = blank()), k = M.ui.kind || LIST[0].id, seg = HemiGameUI.nodes(
+                ['div', { class: 'pp-seg', role: 'group', 'aria-label': esc(L('freqT')) }],
+                RATE.map((_, i) =>
+                    HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                'data-a': 'freq',
+                                'data-v': i,
+                                class: D().freq === i ? 'on' : '',
+                                'aria-pressed': D().freq === i,
+                            },
+                        ],
+                        esc(L('fq' + i)),
+                        ['/button']
+                    )
+                ).join(''),
+                ['/div']
+            );
+            const row = (o, i) => HemiGameUI.nodes(["div", {"class":"is-form"}], (H.txt(`u/draft/opts/${i}/t`, o.t, L('optN', { n: i + 1 }), L('optPh'))), (H.sel(`u/draft/opts/${i}/x`, o.x, [[0, L('leftX')], [1, L('midX')], [2, L('rightX')]], L('axisX'))), (H.sel(`u/draft/opts/${i}/y`, o.y, [[0, L('freeY')], [1, L('midY')], [2, L('orderY')]], L('axisY'))), (H.sel(`u/draft/opts/${i}/p`, o.p, [[0, L('pop0')], [1, L('pop1')], [2, L('pop2')]], L('popT'))), ["/div"]);
+            const pow = HemiGameUI.nodes(
+                ['div', { class: 'pp-seg', role: 'group', 'aria-label': esc(L('powT')) }],
+                [0, 1, 2]
+                    .map((i) =>
+                        HemiGameUI.nodes(
+                            [
+                                'button',
+                                {
+                                    type: 'button',
+                                    'data-a': 'power',
+                                    'data-v': i,
+                                    class: D().re.power === i ? 'on' : '',
+                                    'aria-pressed': D().re.power === i,
+                                },
+                            ],
+                            esc(L('pw' + i)),
+                            ['/button']
+                        )
+                    )
+                    .join(''),
+                ['/div']
+            );
+            return H.sec(L('linkT'), H.check('u/link', HemiPlay.on('action'), L('linkOn')) + (HemiPlay.on('action') ? HemiGameUI.nodes(
+                ['span', { class: 'nw-lab' }],
+                esc(L('powT')),
+                ['/span'],
+                pow,
+                H.check('d/re/toast', D().re.toast, L('toastT'))
+            ) : '')) + H.sec(L('freqT'), (authored() ? H.dim(L('authored')) : seg) + H.check('d/popup', D().popup, L('popup')) + H.check('d/auto', D().auto, L('autoT'))) + H.sec(L('raiseT'), H.row(H.sel('u/kind', k, LIST.map(z => [z.id, T(z.id, { area: L('someArea'), name: L('someName'), post: L('somePost'), party: L('someParty') })]), L('issue')) + H.btn('raise', L('raise'), 'nw-primary')))
                 + H.sec(L('ownT'), H.txt('u/draft/title', d.title, L('title'), L('titlePh')) + H.area('u/draft/desc', d.desc, L('desc'), 2) + d.opts.map(row).join('') + H.row((d.opts.length < MAXOPT ? H.btn('optAdd', L('optAdd')) : '') + (d.opts.length > 2 ? H.btn('optDel', L('optDel')) : '') + H.btn('ownSave', L(d.id ? 'ownFix' : 'ownSave'), 'nw-primary') + (d.id ? H.btn('ownNew', L('ownNew')) : '')))
-                + (D().own.length ? H.sec(L('ownList'), D().own.map(o => H.card(H.row(`<b class="nw-grow">${esc(o.title)}</b>${H.btn('ownRaise', L('raise'), '', o.id)}${H.btn('ownEdit', L('edit'), '', o.id)}${H.x('ownDel', o.id)}`))).join('')) : '');
+                + (D().own.length ? H.sec(L('ownList'), D().own.map(o => H.card(H.row(HemiGameUI.nodes(
+                    ['b', { class: 'nw-grow' }],
+                    esc(o.title),
+                    ['/b'],
+                    H.btn('ownRaise', L('raise'), '', o.id),
+                    H.btn('ownEdit', L('edit'), '', o.id),
+                    H.x('ownDel', o.id)
+                )))).join('')) : '');
         },
     };
     const blank = () => ({ id: '', title: '', desc: '', opts: [{ t: '', x: 0, y: 1, p: 1 }, { t: '', x: 2, y: 1, p: 1 }] });
@@ -149,15 +347,16 @@
         ps.forEach(o => used.push([o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r]));
         const dots = x ? defOf(x).opts.map((_, i) => { const d = opt(x, i).dir; return { i, x: X(d[0] * 80), y: Y(d[1] * 80) }; }) : []; dots.forEach(d => used.push([d.x - 11, d.y - 11, d.x + 11, d.y + 11]));
         const wide = s => sum([...s].map(c => (c.charCodeAt(0) > 255 ? 13 : 7.4))), hit = b => b[0] < 4 || b[2] > W - 4 || b[1] < 22 || b[3] > HH - 22 || used.some(u => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]);
-        const label = o => { const v = t[o.p.id], s = `${o.p.name}${v && Math.abs(v) >= .1 ? ' ' + pct(v) : ''}`, w = wide(s), spots = [[o.x + o.r + 5, o.y - 7], [o.x - o.r - 5 - w, o.y - 7], [o.x - w / 2, o.y - o.r - 19], [o.x - w / 2, o.y + o.r + 4], [o.x + o.r * .7 + 5, o.y - o.r * .7 - 14], [o.x + o.r * .7 + 5, o.y + o.r * .7]]; const at = spots.find(([a, b]) => !hit([a, b, a + w, b + 15])); if (!at) return ''; used.push([at[0], at[1], at[0] + w, at[1] + 15]); return `<text class="is-name" x="${r1(at[0])}" y="${r1(at[1] + 12)}">${esc(o.p.name)}${v && Math.abs(v) >= .1 ? ` <tspan class="${v > 0 ? 'up' : 'dn'}">${pct(v)}</tspan>` : ''}</text>`; };
+        const label = o => { const v = t[o.p.id], s = `${o.p.name}${v && Math.abs(v) >= .1 ? ' ' + pct(v) : ''}`, w = wide(s), spots = [[o.x + o.r + 5, o.y - 7], [o.x - o.r - 5 - w, o.y - 7], [o.x - w / 2, o.y - o.r - 19], [o.x - w / 2, o.y + o.r + 4], [o.x + o.r * .7 + 5, o.y - o.r * .7 - 14], [o.x + o.r * .7 + 5, o.y + o.r * .7]]; const at = spots.find(([a, b]) => !hit([a, b, a + w, b + 15])); if (!at) return ''; used.push([at[0], at[1], at[0] + w, at[1] + 15]); return HemiGameUI.nodes(
+            ['text', { class: 'is-name', x: r1(at[0]), y: r1(at[1] + 12) }],
+            esc(o.p.name),
+            v && Math.abs(v) >= 0.1
+                ? HemiGameUI.nodes(' ', ['tspan', { class: v > 0 ? 'up' : 'dn' }], pct(v), ['/tspan'])
+                : '',
+            ['/text']
+        ); };
         const names = ps.map(label).join('');
-        HemiGameUI.surface(box, `<h3>${esc(L('mapT'))}</h3><div class="nw-dim">${esc(L('mapHint'))}</div>${D().live.length ? H.row(`<span class="nw-lab">${esc(L('issue'))}</span><select class="nw-in" data-set="u/sel" aria-label="${esc(L('issue'))}"><option value="">${esc(L('noSel'))}</option>${D().live.map(z => `<option value="${z.id}" ${x === z ? 'selected' : ''}>${esc(titleOf(z))}</option>`).join('')}</select>`) : ''}
-            <svg class="is-map" viewBox="0 0 ${W} ${HH}" role="img" aria-label="${esc(L('mapT'))}"><rect x="${m}" y="${m}" width="${W - m * 2}" height="${HH - m * 2}" class="is-field"/>${[-50, 50].map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${m}" y2="${HH - m}" class="is-grid"/><line y1="${Y(v)}" y2="${Y(v)}" x1="${m}" x2="${W - m}" class="is-grid"/>`).join('')}<line x1="${X(0)}" x2="${X(0)}" y1="${m}" y2="${HH - m}" class="is-axis"/><line y1="${Y(0)}" y2="${Y(0)}" x1="${m}" x2="${W - m}" class="is-axis"/>
-            <text x="${W / 2}" y="${m - 14}" text-anchor="middle">${esc(L('orderY'))}</text><text x="${W / 2}" y="${HH - m + 24}" text-anchor="middle">${esc(L('freeY'))}</text><text transform="translate(${m - 14} ${HH / 2}) rotate(-90)" text-anchor="middle">${esc(L('leftX'))}</text><text transform="translate(${W - m + 14} ${HH / 2}) rotate(90)" text-anchor="middle">${esc(L('rightX'))}</text>
-            ${ps.map(o => `<circle cx="${r1(o.x)}" cy="${r1(o.y)}" r="${r1(o.r)}" fill="${esc(o.p.color || '#888')}" class="is-ball ${P.isGov(o.p) ? 'gov' : ''}"><title>${esc(`${o.p.name} · ${r1(o.s)}% · ${word(o.v)}${t[o.p.id] ? ' · ' + L('recentT') + ' ' + signed(t[o.p.id]) : ''}`)}</title></circle>`).join('')}${names}
-            ${dots.map(d => `<g class="is-way"><rect x="${r1(d.x - 8)}" y="${r1(d.y - 8)}" width="16" height="16" transform="rotate(45 ${r1(d.x)} ${r1(d.y)})"/><text x="${r1(d.x)}" y="${r1(d.y + 4)}" text-anchor="middle">${d.i + 1}</text><title>${esc(optName(x, d.i))}</title></g>`).join('')}</svg>
-            ${x ? H.sec(titleOf(x), `<ol class="is-key">${dots.map(d => `<li>${esc(optName(x, d.i))} ${x.st === 'open' ? `<span class="is-line">${forecast(x, d.i)}</span>` : ''}</li>`).join('')}</ol>`) : ''}
-            ${H.table([L('partyC'), L('supC'), L('recentT'), L('axisX'), L('axisY')], ps.map(o => [H.party(o.p), r1(o.s) + '%', t[o.p.id] ? signed(t[o.p.id]) : '–', esc(word(o.v).split(' · ')[0]), esc(word(o.v).split(' · ')[1])]))}`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(["h3"], (esc(L('mapT'))), ["/h3"], ["div", {"class":"nw-dim"}], (esc(L('mapHint'))), ["/div"], (D().live.length ? H.row(HemiGameUI.nodes(["span", {"class":"nw-lab"}], (esc(L('issue'))), ["/span"], ["select", {"class":"nw-in", "data-set":"u/sel", "aria-label":(esc(L('issue')))}], ["option", {"value":""}], (esc(L('noSel'))), ["/option"], (D().live.map(z => HemiGameUI.nodes(["option", {"value":(z.id), ...HemiGameUI.props((x === z ? 'selected' : ''))}], (esc(titleOf(z))), ["/option"])).join('')), ["/select"])) : ''), "\n            ", ["svg", {"class":"is-map", "viewBox":"0 0 "+(W)+" "+(HH), "role":"img", "aria-label":(esc(L('mapT')))}], ["rect", {"x":(m), "y":(m), "width":(W - m * 2), "height":(HH - m * 2), "class":"is-field"}], ["/rect"], ([-50, 50].map(v => HemiGameUI.nodes(["line", {"x1":(X(v)), "x2":(X(v)), "y1":(m), "y2":(HH - m), "class":"is-grid"}], ["/line"], ["line", {"y1":(Y(v)), "y2":(Y(v)), "x1":(m), "x2":(W - m), "class":"is-grid"}], ["/line"])).join('')), ["line", {"x1":(X(0)), "x2":(X(0)), "y1":(m), "y2":(HH - m), "class":"is-axis"}], ["/line"], ["line", {"y1":(Y(0)), "y2":(Y(0)), "x1":(m), "x2":(W - m), "class":"is-axis"}], ["/line"], "\n            ", ["text", {"x":(W / 2), "y":(m - 14), "text-anchor":"middle"}], (esc(L('orderY'))), ["/text"], ["text", {"x":(W / 2), "y":(HH - m + 24), "text-anchor":"middle"}], (esc(L('freeY'))), ["/text"], ["text", {"transform":"translate("+(m - 14)+" "+(HH / 2)+") rotate(-90)", "text-anchor":"middle"}], (esc(L('leftX'))), ["/text"], ["text", {"transform":"translate("+(W - m + 14)+" "+(HH / 2)+") rotate(90)", "text-anchor":"middle"}], (esc(L('rightX'))), ["/text"], "\n            ", (ps.map(o => HemiGameUI.nodes(["circle", {"cx":(r1(o.x)), "cy":(r1(o.y)), "r":(r1(o.r)), "fill":(esc(o.p.color || '#888')), "class":"is-ball "+(P.isGov(o.p) ? 'gov' : '')}], ["title"], (esc(`${o.p.name} · ${r1(o.s)}% · ${word(o.v)}${t[o.p.id] ? ' · ' + L('recentT') + ' ' + signed(t[o.p.id]) : ''}`)), ["/title"], ["/circle"])).join('')), (names), "\n            ", (dots.map(d => HemiGameUI.nodes(["g", {"class":"is-way"}], ["rect", {"x":(r1(d.x - 8)), "y":(r1(d.y - 8)), "width":"16", "height":"16", "transform":"rotate(45 "+(r1(d.x))+" "+(r1(d.y))+")"}], ["/rect"], ["text", {"x":(r1(d.x)), "y":(r1(d.y + 4)), "text-anchor":"middle"}], (d.i + 1), ["/text"], ["title"], (esc(optName(x, d.i))), ["/title"], ["/g"])).join('')), ["/svg"], "\n            ", (x ? H.sec(titleOf(x), HemiGameUI.nodes(["ol", {"class":"is-key"}], (dots.map(d => HemiGameUI.nodes(["li"], (esc(optName(x, d.i))), " ", (x.st === 'open' ? HemiGameUI.nodes(["span", {"class":"is-line"}], (forecast(x, d.i)), ["/span"]) : ''), ["/li"])).join('')), ["/ol"])) : ''), "\n            ", (H.table([L('partyC'), L('supC'), L('recentT'), L('axisX'), L('axisY')], ps.map(o => [H.party(o.p), r1(o.s) + '%', t[o.p.id] ? signed(t[o.p.id]) : '–', esc(word(o.v).split(' · ')[0]), esc(word(o.v).split(' · ')[1])])))));
     }
 
     const two = v => String(v).split('|'), ownOf = id => D().own.find(o => same(o.id, id)), started = x => { if (x) { M.ui.view = 'now'; M.ui.sel = x.id; M.render(); } }, dated = f => { if (P.nowKey()) { f(); return; } P.askDate(() => { f(); M.done(); }); };

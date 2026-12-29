@@ -170,7 +170,16 @@ function applyMartialLawEffects() {
                 shade = document.createElement('div');
                 shade.className = 'martial-law-shade';
                 shade.style.cssText = 'position:absolute;inset:0;background:rgba(20,0,0,0.72);z-index:50;display:flex;align-items:center;justify-content:center;pointer-events:auto;';
-                HemiGameUI.surface(shade, `<div style="color:var(--tno-alert);text-shadow:0 0 8px var(--tno-alert);font-size:1.1rem;letter-spacing:2px;border:1px solid var(--tno-alert);padding:10px 18px;background:rgba(0,0,0,0.6);">${escapeHtmlText(i18n('sim.core.61'))}</div>`);
+                HemiGameUI.surface(shade, HemiGameUI.nodes(
+                    [
+                        'div',
+                        {
+                            style: 'color:var(--tno-alert);text-shadow:0 0 8px var(--tno-alert);font-size:1.1rem;letter-spacing:2px;border:1px solid var(--tno-alert);padding:10px 18px;background:rgba(0,0,0,0.6);',
+                        },
+                    ],
+                    escapeHtmlText(i18n('sim.core.61')),
+                    ['/div']
+                ));
                 const box = panel.querySelector('.chamber-box');
                 if(box) { box.style.position = 'relative'; box.appendChild(shade); }
             }
@@ -187,7 +196,20 @@ function applyMartialLawEffects() {
                 vShade = document.createElement('div');
                 vShade.className = 'martial-law-shade';
                 vShade.style.cssText = 'position:absolute;inset:0;background:rgba(20,0,0,0.72);z-index:50;display:flex;align-items:center;justify-content:center;pointer-events:auto;';
-                HemiGameUI.surface(vShade, `<div style="color:var(--tno-alert);text-shadow:0 0 8px var(--tno-alert);font-size:1.1rem;letter-spacing:2px;border:1px solid var(--tno-alert);padding:10px 18px;background:rgba(0,0,0,0.6);text-align:center;">${escapeHtmlText(i18n('sim.core.62'))}<br><span style="font-size:0.8rem;letter-spacing:0;">${escapeHtmlText(i18n('sim.core.63'))}</span></div>`);
+                HemiGameUI.surface(vShade, HemiGameUI.nodes(
+                    [
+                        'div',
+                        {
+                            style: 'color:var(--tno-alert);text-shadow:0 0 8px var(--tno-alert);font-size:1.1rem;letter-spacing:2px;border:1px solid var(--tno-alert);padding:10px 18px;background:rgba(0,0,0,0.6);text-align:center;',
+                        },
+                    ],
+                    escapeHtmlText(i18n('sim.core.62')),
+                    ['br'],
+                    ['span', { style: 'font-size:0.8rem;letter-spacing:0;' }],
+                    escapeHtmlText(i18n('sim.core.63')),
+                    ['/span'],
+                    ['/div']
+                ));
                 voteTab.style.position = 'relative';
                 voteTab.appendChild(vShade);
             }
@@ -335,7 +357,16 @@ function renderEmergencyPowers() {
         if(!container) return;
         const keys = Object.keys(EMERGENCY_POWERS).filter(k => simState.emergencyPowers[k].holder === office);
         if(keys.length === 0) { HemiGameUI.clearView(container); return; }
-        HemiGameUI.surface(container, `<div style="color:#666;font-size:0.8rem;margin:16px 0 8px;letter-spacing:1px;border-top:1px solid #222;padding-top:10px;">${escapeHtmlText(i18n('sim.core.78'))}</div>` +
+        HemiGameUI.surface(container, HemiGameUI.nodes(
+            [
+                'div',
+                {
+                    style: 'color:#666;font-size:0.8rem;margin:16px 0 8px;letter-spacing:1px;border-top:1px solid #222;padding-top:10px;',
+                },
+            ],
+            escapeHtmlText(i18n('sim.core.78')),
+            ['/div']
+        ) +
             keys.map(key => {
                 const cfg = EMERGENCY_POWERS[key];
                 const st = simState.emergencyPowers[key];
@@ -344,22 +375,97 @@ function renderEmergencyPowers() {
                 const locked = DISSOLUTION_KEYS.includes(key) && st.active;
                 const lbl = emergencyPowerLabel(key);
                 const label = locked ? i18n('sim.core.79', { lbl }) : `! ${lbl} ${st.active ? i18n('sim.core.80') : i18n('sim.core.81')} !`;
-                const btn = `<button class="add-btn" style="margin-top:8px;border-style:solid;border-color:${cfg.color};color:${cfg.color};text-shadow:0 0 4px ${cfg.color};background:${bg};box-shadow:${shadow};${locked?'cursor:default;opacity:0.85;':''}" ${HemiGameUI.bindControl('click', () => toggleEmergencyActive(key))}>${label}</button>`;
+                const btn = HemiGameUI.nodes(
+                    [
+                        'button',
+                        {
+                            class: 'add-btn',
+                            style:
+                                'margin-top:8px;border-style:solid;border-color:' +
+                                cfg.color +
+                                ';color:' +
+                                cfg.color +
+                                ';text-shadow:0 0 4px ' +
+                                cfg.color +
+                                ';background:' +
+                                bg +
+                                ';box-shadow:' +
+                                shadow +
+                                ';' +
+                                (locked ? 'cursor:default;opacity:0.85;' : ''),
+                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => toggleEmergencyActive(key))),
+                        },
+                    ],
+                    label,
+                    ['/button']
+                );
                 if(key === 'dissolution' && chamberList().length > 1) {
                     const scope = dissolutionScope();
                     const opts = [['all', i18n('sim.core.82')], ...chamberList().map(ch => [ch, i18n('sim.core.83', { ch: chamberDisplayName(ch) })])];
-                    return btn + `
-                            <div style="color:#888;font-size:0.76rem;margin:8px 0 4px;">${escapeHtmlText(i18n('sim.core.84'))}</div>
-                            <div class="system-radio-group">${opts.map(([v, t]) =>
-                        `<button type="button" class="system-radio-btn${scope === v ? ' active' : ''}" ${st.active ? 'disabled' : ''} ${HemiGameUI.bindControl('click', () => setDissolutionScope(v))}>${escapeHtmlText(t)}</button>`).join('')}</div>
-                            <div style="color:#555;font-size:0.72rem;margin-top:4px;">${escapeHtmlText(i18n('sim.core.85'))}</div>`;
+                    return btn + HemiGameUI.nodes(
+                        '\n                            ',
+                        ['div', { style: 'color:#888;font-size:0.76rem;margin:8px 0 4px;' }],
+                        escapeHtmlText(i18n('sim.core.84')),
+                        ['/div'],
+                        '\n                            ',
+                        ['div', { class: 'system-radio-group' }],
+                        opts
+                            .map(([v, t]) =>
+                                HemiGameUI.nodes(
+                                    [
+                                        'button',
+                                        {
+                                            type: 'button',
+                                            class: 'system-radio-btn' + (scope === v ? ' active' : ''),
+                                            ...HemiGameUI.props(st.active ? 'disabled' : ''),
+                                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => setDissolutionScope(v))),
+                                        },
+                                    ],
+                                    escapeHtmlText(t),
+                                    ['/button']
+                                )
+                            )
+                            .join(''),
+                        ['/div'],
+                        '\n                            ',
+                        ['div', { style: 'color:#555;font-size:0.72rem;margin-top:4px;' }],
+                        escapeHtmlText(i18n('sim.core.85')),
+                        ['/div']
+                    );
                 }
                 if(key === 'martialLaw') {
-                    return btn + `
-                            <label style="display:flex;align-items:flex-start;gap:6px;margin-top:6px;cursor:${st.active?'default':'pointer'};color:#888;font-size:0.76rem;line-height:1.4;">
-                                <input type="checkbox" class="chk-alert" ${st.suspendParliament?'checked':''} ${st.active?'disabled':''} ${HemiGameUI.bindControl('change', field => setMartialLawSuspendParliament(field.checked))} style="margin-top:2px;flex-shrink:0;">
-                                <span>${escapeHtmlText(i18n('sim.core.86'))}</span>
-                            </label>`;
+                    return btn + HemiGameUI.nodes(
+                        '\n                            ',
+                        [
+                            'label',
+                            {
+                                style:
+                                    'display:flex;align-items:flex-start;gap:6px;margin-top:6px;cursor:' +
+                                    (st.active ? 'default' : 'pointer') +
+                                    ';color:#888;font-size:0.76rem;line-height:1.4;',
+                            },
+                        ],
+                        '\n                                ',
+                        [
+                            'input',
+                            {
+                                type: 'checkbox',
+                                class: 'chk-alert',
+                                ...HemiGameUI.props(st.suspendParliament ? 'checked' : ''),
+                                ...HemiGameUI.props(st.active ? 'disabled' : ''),
+                                ...HemiGameUI.props(
+                                    HemiGameUI.bindControl('change', (field) => setMartialLawSuspendParliament(field.checked))
+                                ),
+                                style: 'margin-top:2px;flex-shrink:0;',
+                            },
+                        ],
+                        '\n                                ',
+                        ['span'],
+                        escapeHtmlText(i18n('sim.core.86')),
+                        ['/span'],
+                        '\n                            ',
+                        ['/label']
+                    );
                 }
                 return btn;
             }).join(''));

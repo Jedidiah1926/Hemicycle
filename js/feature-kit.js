@@ -93,45 +93,258 @@
     }
 
     // ---- 화면 조각 (여론 › 기사 · 의회 › 당내 정치와 같은 모양을 쓴다) ----
-    const opt = (v, l, c) => `<option value="${esc(v)}" ${String(v) === String(c ?? '') ? 'selected' : ''}>${esc(l)}</option>`;
+    const opt = (v, l, c) => HemiGameUI.nodes(
+        ['option', { value: esc(v), ...HemiGameUI.props(String(v) === String(c ?? '') ? 'selected' : '') }],
+        esc(l),
+        ['/option']
+    );
     const H = {
-        num: (path, v, a, b, step, label, unit) => `<label class="pvk-f"><span>${esc(label || '')}</span><span class="pvk-u"><input class="nw-in nw-num" type="number" min="${a}" max="${b}" step="${step || 1}" value="${esc(v)}" data-set="${esc(path)}" aria-label="${esc(label || '')}">${unit ? `<small>${esc(unit)}</small>` : ''}</span></label>`,
-        txt: (path, v, label, ph, extra) => `<label class="pvk-f pvk-wide"><span>${esc(label || '')}</span><input class="nw-in" type="text" value="${esc(v)}" placeholder="${esc(ph || '')}" data-set="${esc(path)}" aria-label="${esc(label || ph || '')}" ${extra || ''}></label>`,
-        area: (path, v, label, rows = 3) => `<label class="pvk-f pvk-full"><span>${esc(label || '')}</span><textarea class="nw-in nw-body" rows="${rows}" data-set="${esc(path)}" aria-label="${esc(label || '')}">${esc(v)}</textarea></label>`,
-        date: (path, v, label) => `<label class="pvk-f"><span>${esc(label || '')}</span><input class="nw-in" type="text" value="${esc(v ? strOf(v) : '')}" placeholder="${esc(strOf(nowKey()) || 'YYYY-MM-DD')}" data-set="${esc(path)}" data-kind="date" aria-label="${esc(label || '')}"></label>`,
-        sel: (path, v, opts, label) => `<label class="pvk-f"><span>${esc(label || '')}</span><select class="nw-in" data-set="${esc(path)}" aria-label="${esc(label || '')}">${opts.map(([k, l]) => opt(k, l, v)).join('')}</select></label>`,
-        check: (path, v, label) => `<label class="nw-check"><input type="checkbox" data-set="${esc(path)}" ${v ? 'checked' : ''}> ${esc(label)}</label>`,
-        slide: (path, label, v, hint, a = 0, b = 100, unit = '') => `<div class="pp-slide"><span class="nw-lab">${esc(label)}</span><input type="range" min="${a}" max="${b}" value="${v}" data-set="${esc(path)}" aria-label="${esc(label)}"><output data-unit="${esc(unit)}">${v}${esc(unit)}</output>${hint ? `<small class="nw-dim">${esc(hint)}</small>` : ''}</div>`,
-        btn: (a, label, cls, v, off) => `<button type="button" class="nw-btn ${cls || ''}" data-a="${a}" ${v != null ? `data-v="${esc(v)}"` : ''} ${off ? 'disabled' : ''}>${esc(label)}</button>`,
-        x: (a, v) => `<button data-ic type="button" class="nw-x" data-a="${a}" data-v="${esc(v)}" aria-label="${CE('remove')}">✕</button>`,
-        sec: (label, body, hint) => `<section class="pvk-sec"><div class="nw-sec">${esc(label)}</div>${hint ? `<div class="nw-dim">${esc(hint)}</div>` : ''}${body}</section>`,
-        post: html => `<div class="pvk-post">${html}</div>`, grid: html => `<div class="pvk-grid">${html}</div>`, row: html => `<div class="nw-row">${html}</div>`, card: (html, cls) => `<div class="pp-card pvk-card ${cls || ''}">${html}</div>`,
-        dot: c => `<i class="pp-dot" style="background:${esc(c || '#888')}"></i>`,
-        badge: (t, tone) => `<span class="pp-badge ${tone || ''}">${esc(t)}</span>`,
-        dim: t => `<div class="nw-dim">${esc(t)}</div>`,
-        empty: (t, action) => `<div class="nw-empty">${esc(t)}${action ? `<br><br>${action}` : ''}</div>`,
-        bar: (parts, label) => `<div class="pp-bar" role="img" aria-label="${esc(`${label || ''} ${parts.map(x => `${x.name} ${r1(x.v)}%`).join(', ')}`)}">${parts.filter(x => x.v > 0).map(x => `<i style="width:${x.v}%;background:${esc(x.color)}" title="${esc(x.name)} ${r1(x.v)}%"></i>`).join('')}</div>`,
-        meter: (v, label, tone) => `<div class="pvk-meter ${tone || ''}"><div><span>${esc(label)}</span><b>${r1(v)}</b></div><div class="nw-meter"><i style="width:${clamp(v)}%"></i></div></div>`,
-        stat: rows => `<div class="pvk-stats c${rows.length % 3 ? 2 : 3}">${rows.map(([l, v, d]) => `<div><span>${esc(l)}</span><b>${esc(v)}</b>${d ? `<small>${esc(d)}</small>` : ''}</div>`).join('')}</div>`,
-        table: (heads, rows) => `<div class="pvk-scroll"><table class="pp-table"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
-        log: rows => rows.map(r => `<div class="pp-hist"><small class="nw-dim">${esc(dateText(r.key))}</small><div>${esc(r.title)}${r.text ? `<div class="nw-dim">${esc(r.text)}</div>` : ''}</div>${r.actions || ''}</div>`).join(''),
-        party: p => (p ? `${H.dot(p.color)}${esc(p.name)}` : `<span class="nw-dim">${CE('noParty')}</span>`),
+        num: (path, v, a, b, step, label, unit) => HemiGameUI.nodes(
+            ['label', { class: 'pvk-f' }],
+            ['span'],
+            esc(label || ''),
+            ['/span'],
+            ['span', { class: 'pvk-u' }],
+            [
+                'input',
+                {
+                    class: 'nw-in nw-num',
+                    type: 'number',
+                    min: a,
+                    max: b,
+                    step: step || 1,
+                    value: esc(v),
+                    'data-set': esc(path),
+                    'aria-label': esc(label || ''),
+                },
+            ],
+            unit ? HemiGameUI.nodes(['small'], esc(unit), ['/small']) : '',
+            ['/span'],
+            ['/label']
+        ),
+        txt: (path, v, label, ph, extra) => HemiGameUI.nodes(
+            ['label', { class: 'pvk-f pvk-wide' }],
+            ['span'],
+            esc(label || ''),
+            ['/span'],
+            [
+                'input',
+                {
+                    class: 'nw-in',
+                    type: 'text',
+                    value: esc(v),
+                    placeholder: esc(ph || ''),
+                    'data-set': esc(path),
+                    'aria-label': esc(label || ph || ''),
+                    ...HemiGameUI.props(extra || ''),
+                },
+            ],
+            ['/label']
+        ),
+        area: (path, v, label, rows = 3) => HemiGameUI.nodes(
+            ['label', { class: 'pvk-f pvk-full' }],
+            ['span'],
+            esc(label || ''),
+            ['/span'],
+            ['textarea', { class: 'nw-in nw-body', rows: rows, 'data-set': esc(path), 'aria-label': esc(label || '') }],
+            esc(v),
+            ['/textarea'],
+            ['/label']
+        ),
+        date: (path, v, label) => HemiGameUI.nodes(
+            ['label', { class: 'pvk-f' }],
+            ['span'],
+            esc(label || ''),
+            ['/span'],
+            [
+                'input',
+                {
+                    class: 'nw-in',
+                    type: 'text',
+                    value: esc(v ? strOf(v) : ''),
+                    placeholder: esc(strOf(nowKey()) || 'YYYY-MM-DD'),
+                    'data-set': esc(path),
+                    'data-kind': 'date',
+                    'aria-label': esc(label || ''),
+                },
+            ],
+            ['/label']
+        ),
+        sel: (path, v, opts, label) => HemiGameUI.nodes(
+            ['label', { class: 'pvk-f' }],
+            ['span'],
+            esc(label || ''),
+            ['/span'],
+            ['select', { class: 'nw-in', 'data-set': esc(path), 'aria-label': esc(label || '') }],
+            opts.map(([k, l]) => opt(k, l, v)).join(''),
+            ['/select'],
+            ['/label']
+        ),
+        check: (path, v, label) => HemiGameUI.nodes(
+            ['label', { class: 'nw-check' }],
+            ['input', { type: 'checkbox', 'data-set': esc(path), ...HemiGameUI.props(v ? 'checked' : '') }],
+            ' ',
+            esc(label),
+            ['/label']
+        ),
+        slide: (path, label, v, hint, a = 0, b = 100, unit = '') => HemiGameUI.nodes(
+            ['div', { class: 'pp-slide' }],
+            ['span', { class: 'nw-lab' }],
+            esc(label),
+            ['/span'],
+            ['input', { type: 'range', min: a, max: b, value: v, 'data-set': esc(path), 'aria-label': esc(label) }],
+            ['output', { 'data-unit': esc(unit) }],
+            v,
+            esc(unit),
+            ['/output'],
+            hint ? HemiGameUI.nodes(['small', { class: 'nw-dim' }], esc(hint), ['/small']) : '',
+            ['/div']
+        ),
+        btn: (a, label, cls, v, off) => HemiGameUI.nodes(["button", {"type":"button", "class":"nw-btn "+(cls || ''), "data-a":(a), ...HemiGameUI.props((v != null ? `data-v="${esc(v)}"` : '')), ...HemiGameUI.props((off ? 'disabled' : ''))}], (esc(label)), ["/button"]),
+        x: (a, v) => HemiGameUI.nodes(
+            [
+                'button',
+                {
+                    'data-ic': '',
+                    type: 'button',
+                    class: 'nw-x',
+                    'data-a': a,
+                    'data-v': esc(v),
+                    'aria-label': CE('remove'),
+                },
+            ],
+            '✕',
+            ['/button']
+        ),
+        sec: (label, body, hint) => HemiGameUI.nodes(
+            ['section', { class: 'pvk-sec' }],
+            ['div', { class: 'nw-sec' }],
+            esc(label),
+            ['/div'],
+            hint ? HemiGameUI.nodes(['div', { class: 'nw-dim' }], esc(hint), ['/div']) : '',
+            body,
+            ['/section']
+        ),
+        post: html => HemiGameUI.nodes(["div", {"class":"pvk-post"}], (html), ["/div"]), grid: html => HemiGameUI.nodes(["div", {"class":"pvk-grid"}], (html), ["/div"]), row: html => HemiGameUI.nodes(["div", {"class":"nw-row"}], (html), ["/div"]), card: (html, cls) => HemiGameUI.nodes(['div', { class: 'pp-card pvk-card ' + (cls || '') }], html, ['/div']),
+        dot: c => HemiGameUI.nodes(['i', { class: 'pp-dot', style: 'background:' + esc(c || '#888') }], ['/i']),
+        badge: (t, tone) => HemiGameUI.nodes(['span', { class: 'pp-badge ' + (tone || '') }], esc(t), ['/span']),
+        dim: t => HemiGameUI.nodes(["div", {"class":"nw-dim"}], (esc(t)), ["/div"]),
+        empty: (t, action) => HemiGameUI.nodes(
+            ['div', { class: 'nw-empty' }],
+            esc(t),
+            action ? HemiGameUI.nodes(['br'], ['br'], action) : '',
+            ['/div']
+        ),
+        bar: (parts, label) => HemiGameUI.nodes(["div", {"class":"pp-bar", "role":"img", "aria-label":(esc(`${label || ''} ${parts.map(x => `${x.name} ${r1(x.v)}%`).join(', ')}`))}], (parts.filter(x => x.v > 0).map(x => HemiGameUI.nodes(["i", {"style":"width:"+(x.v)+"%;background:"+(esc(x.color)), "title":(esc(x.name))+" "+(r1(x.v))+"%"}], ["/i"])).join('')), ["/div"]),
+        meter: (v, label, tone) => HemiGameUI.nodes(
+            ['div', { class: 'pvk-meter ' + (tone || '') }],
+            ['div'],
+            ['span'],
+            esc(label),
+            ['/span'],
+            ['b'],
+            r1(v),
+            ['/b'],
+            ['/div'],
+            ['div', { class: 'nw-meter' }],
+            ['i', { style: 'width:' + clamp(v) + '%' }],
+            ['/i'],
+            ['/div'],
+            ['/div']
+        ),
+        stat: rows => HemiGameUI.nodes(
+            ['div', { class: 'pvk-stats c' + (rows.length % 3 ? 2 : 3) }],
+            rows
+                .map(([l, v, d]) =>
+                    HemiGameUI.nodes(
+                        ['div'],
+                        ['span'],
+                        esc(l),
+                        ['/span'],
+                        ['b'],
+                        esc(v),
+                        ['/b'],
+                        d ? HemiGameUI.nodes(['small'], esc(d), ['/small']) : '',
+                        ['/div']
+                    )
+                )
+                .join(''),
+            ['/div']
+        ),
+        table: (heads, rows) => HemiGameUI.nodes(
+            ['div', { class: 'pvk-scroll' }],
+            ['table', { class: 'pp-table' }],
+            ['thead'],
+            ['tr'],
+            heads.map((h) => HemiGameUI.nodes(['th'], esc(h), ['/th'])).join(''),
+            ['/tr'],
+            ['/thead'],
+            ['tbody'],
+            rows
+                .map((r) =>
+                    HemiGameUI.nodes(['tr'], r.map((c) => HemiGameUI.nodes(['td'], c, ['/td'])).join(''), ['/tr'])
+                )
+                .join(''),
+            ['/tbody'],
+            ['/table'],
+            ['/div']
+        ),
+        log: rows => rows.map(r => HemiGameUI.nodes(
+            ['div', { class: 'pp-hist' }],
+            ['small', { class: 'nw-dim' }],
+            esc(dateText(r.key)),
+            ['/small'],
+            ['div'],
+            esc(r.title),
+            r.text ? HemiGameUI.nodes(['div', { class: 'nw-dim' }], esc(r.text), ['/div']) : '',
+            ['/div'],
+            r.actions || '',
+            ['/div']
+        )).join(''),
+        party: p => (p ? `${H.dot(p.color)}${esc(p.name)}` : HemiGameUI.nodes(["span", {"class":"nw-dim"}], (CE('noParty')), ["/span"])),
         partyOpts: (none = true, list) => [...(none ? [['', C('noParty')]] : []), ...(list || realParties()).map(p => [p.id, p.name])],
     };
     // 이름 입력 칸에 뜨는 사람 목록 (국가 › 사람)
     const people = () => (window.HemiPeople ? window.HemiPeople.people : []);
-    const namesList = () => `<datalist id="pvNames">${[...new Set(people().map(p => p.name).filter(Boolean))].slice(0, 400).map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>`;
+    const namesList = () => HemiGameUI.nodes(
+        ['datalist', { id: 'pvNames' }],
+        [
+            ...new Set(
+                people()
+                    .map((p) => p.name)
+                    .filter(Boolean)
+            ),
+        ]
+            .slice(0, 400)
+            .map((n) => HemiGameUI.nodes(['option', { value: esc(n) }], ['/option']))
+            .join(''),
+        ['/datalist']
+    );
 
     // ---- 지도 ----
     function map(box, o) {
         if (!box) return;
-        if (!keysOf().length || typeof renderDistrictSvgInto !== 'function') { HemiGameUI.surface(box, `<div class="nw-empty">${CE('noMap')}</div>`); return; }
+        if (!keysOf().length || typeof renderDistrictSvgInto !== 'function') { HemiGameUI.surface(box, HemiGameUI.nodes(["div", {"class":"nw-empty"}], (CE('noMap')), ["/div"])); return; }
         box.classList.add('pvk-map');
         renderDistrictSvgInto(box, { chamber: 'house', getFill: k => o.fill(k) || 'transparent', title: k => o.title(k), clickable: !!o.click, onClickKey: o.click, noZoom: true });
     }
     const RAMP = ['#fde8c8', '#f9c98a', '#f2a154', '#e5762f', '#c74a1c', '#8f2b10'];
     const ramp = t => RAMP[clamp(Math.floor(t * RAMP.length), 0, RAMP.length - 1)];
-    const legend = rows => `<div class="nw-legend pvk-legend">${rows.map(([c, l]) => `<span class="nw-leg on"><i style="background:${esc(c)}"></i>${esc(l)}</span>`).join('')}</div>`;
+    const legend = rows => HemiGameUI.nodes(
+        ['div', { class: 'nw-legend pvk-legend' }],
+        rows
+            .map(([c, l]) =>
+                HemiGameUI.nodes(
+                    ['span', { class: 'nw-leg on' }],
+                    ['i', { style: 'background:' + esc(c) }],
+                    ['/i'],
+                    esc(l),
+                    ['/span']
+                )
+            )
+            .join(''),
+        ['/div']
+    );
 
     // ---- 내보내기 ----
     const fileBase = () => (NW.util.fileBase ? NW.util.fileBase() : 'hemicycle');
@@ -139,8 +352,22 @@
     const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s) && !Number.isFinite(Number(s))) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     // 그래프 선 — 바탕에 묻히는 색(아주 어둡거나 밝은 정당 색)에는 옅은 테두리를 깐다
     function line(pts, color, w = 2.2) {
-        const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(color || ''), lum = m ? .3 * parseInt(m[1], 16) + .59 * parseInt(m[2], 16) + .11 * parseInt(m[3], 16) : 128, d = `points="${pts}" fill="none" stroke-linejoin="round"`;
-        return `${lum < 45 || lum > 225 ? `<polyline ${d} stroke="currentColor" stroke-width="${w + 2}" opacity=".55"/>` : ''}<polyline ${d} stroke="${esc(color)}" stroke-width="${w}"/>`;
+        const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(color || ''), lum = m ? .3 * parseInt(m[1], 16) + .59 * parseInt(m[2], 16) + .11 * parseInt(m[3], 16) : 128;
+        const stroke = (color, width, opacity) => HemiGameUI.nodes(
+            [
+                'polyline',
+                {
+                    points: pts,
+                    fill: 'none',
+                    'stroke-linejoin': 'round',
+                    stroke: color,
+                    'stroke-width': width,
+                    opacity,
+                },
+            ],
+            ['/polyline']
+        );
+        return HemiGameUI.nodes(lum < 45 || lum > 225 ? stroke('currentColor', w + 2, 0.55) : '', stroke(esc(color), w, 1));
     }
     const csv = (name, rows) => save(`${fileBase()}_${name}.csv`, '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv;charset=utf-8');
     // 글로 된 카드 그림 — sections: [{ title, lines: [글 | { l, r, color }] }]
@@ -230,7 +457,7 @@
                     if (!def.views.includes(M.ui.view)) M.ui.view = def.views[0];
                     // 문자열 조각 사이의 React 요소는 현재 렌더에서만 보관한다.
                     const parts = [];
-                    const part = element => '<hemi-part index="' + (parts.push(element) - 1) + '"></hemi-part>';
+                    const part = element => HemiGameUI.nodes(["hemi-part", {index:parts.push(element)-1}], ["/hemi-part"]);
                     HemiGameUI.featureView(b, {
                         name: key, revision: ++revision, act, edit,
                         intro: M.ui.view === def.views[0] ? L('intro') : '',
@@ -261,10 +488,10 @@
         // 탭 만들기
         (function build() {
             const main = document.getElementById('mainContent' + cap(def.main)), bar = main && main.querySelector(':scope > .sub-tab-container'); if (!bar) return;
-            const after = document.getElementById(def.after), b = el(`<button class="sub-tab-btn" id="${btnId}">${E('tab')}</button>`);
+            const after = document.getElementById(def.after), b = el(HemiGameUI.nodes(['button', { class: 'sub-tab-btn', id: btnId }], E('tab'), ['/button']));
             b.setAttribute('onclick', isVote ? `elecSwitchSub('${def.sub}')` : `switchSubTab('${def.main}','${def.sub}')`);
             bar.insertBefore(b, after && after.parentElement === bar ? after.nextSibling : null);
-            const c = el(`<div id="${boxId}" class="sub-tab-content"></div>`); main.appendChild(c);
+            const c = el(HemiGameUI.nodes(["div", {"id":(boxId), "class":"sub-tab-content"}], ["/div"])); main.appendChild(c);
             if (!bar.querySelector('.active')) { b.classList.add('active'); c.classList.add('active'); }
         })();
         // 오른쪽 시각 화면
@@ -272,8 +499,38 @@
         if (D) {
             const tabs = document.querySelector('.disp-tab-bar') || document.getElementById('dispTabHouse').parentElement, ref = document.getElementById('dispPanelNews') || document.getElementById('dispPanelHouse');
             const add = document.getElementById('dispTabNews');
-            tabs.insertBefore(el(`<button class="disp-tab-btn" id="dispTab${cap(D)}" data-tab="${D}" onclick="switchDispTab('${D}')" style="display:none;"><span class="disp-tab-label">${E('disp')}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('${D}')">✕</span></button>`), add && add.parentElement === tabs ? add.nextSibling : null);
-            ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanel${cap(D)}"><div class="chamber-box nw-disp pvk pvk-disp" id="pvDisp${cap(key)}"></div></div>`), ref.nextSibling);
+            tabs.insertBefore(el(HemiGameUI.nodes(
+                [
+                    'button',
+                    {
+                        class: 'disp-tab-btn',
+                        id: 'dispTab' + cap(D),
+                        'data-tab': D,
+                        onclick: "switchDispTab('" + D + "')",
+                        style: 'display:none;',
+                    },
+                ],
+                ['span', { class: 'disp-tab-label' }],
+                E('disp'),
+                ['/span'],
+                [
+                    'span',
+                    {
+                        'data-ic': '',
+                        class: 'disp-tab-close',
+                        onclick: "event.stopPropagation();closeDispTab('" + D + "')",
+                    },
+                ],
+                '✕',
+                ['/span'],
+                ['/button']
+            )), add && add.parentElement === tabs ? add.nextSibling : null);
+            ref.parentElement.insertBefore(el(HemiGameUI.nodes(
+                ['div', { class: 'disp-panel', id: 'dispPanel' + cap(D) }],
+                ['div', { class: 'chamber-box nw-disp pvk pvk-disp', id: 'pvDisp' + cap(key) }],
+                ['/div'],
+                ['/div']
+            )), ref.nextSibling);
             const db = document.getElementById('pvDisp' + cap(key));
             db.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const f = def.on[a.dataset.a]; if (f && f(a.dataset.v, a) !== false) M.done(); });
             db.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.set) M.set(t.dataset.set, t.type === 'checkbox' ? t.checked : t.type === 'number' || t.type === 'range' ? +t.value : t.value, t); });
@@ -323,8 +580,17 @@
     // 새 메인 메뉴 (사법부) — 경제 메뉴와 같은 방식
     function mainMenu(key, label, afterId, first) {
         const ref = document.getElementById(afterId), cont = document.getElementById(afterId.replace('mainTab', 'mainContent')); if (!ref || !cont) return;
-        const b = el(`<button class="main-tab-btn" id="mainTab${cap(key)}" onclick="switchMainTab('${key}')">${esc(label)}</button>`); ref.parentElement.insertBefore(b, ref.nextSibling);
-        cont.parentElement.insertBefore(el(`<div id="mainContent${cap(key)}" class="main-tab-content"><div class="sub-tab-container"></div></div>`), cont.nextSibling);
+        const b = el(HemiGameUI.nodes(
+            ['button', { class: 'main-tab-btn', id: 'mainTab' + cap(key), onclick: "switchMainTab('" + key + "')" }],
+            esc(label),
+            ['/button']
+        )); ref.parentElement.insertBefore(b, ref.nextSibling);
+        cont.parentElement.insertBefore(el(HemiGameUI.nodes(
+            ['div', { id: 'mainContent' + cap(key), class: 'main-tab-content' }],
+            ['div', { class: 'sub-tab-container' }],
+            ['/div'],
+            ['/div']
+        )), cont.nextSibling);
         viewState.currentSubTab[key] = viewState.currentSubTab[key] || first;
     }
 

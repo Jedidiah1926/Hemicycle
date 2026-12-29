@@ -286,14 +286,18 @@
     }
 
     // ---- 탭: 국가 › 사람 ----
-    function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+    function el(html) { return HemiGameUI.firstNode(html); }
     (function addTab() {
         const nation = document.getElementById('mainContentNation');
         const bar = nation && nation.querySelector(':scope > .sub-tab-container');
         if (!bar) return;
         const settingsBtn = document.getElementById('subTabNationSettings');
-        bar.insertBefore(el(`<button class="sub-tab-btn" onclick="switchSubTab('nation','people')" id="subTabPeople">${esc(i18n('sim.people.20'))}</button>`), settingsBtn);
-        nation.appendChild(el(`<div id="contentPeople" class="sub-tab-content"></div>`));
+        bar.insertBefore(el(HemiGameUI.nodes(
+            ['button', { class: 'sub-tab-btn', onclick: "switchSubTab('nation','people')", id: 'subTabPeople' }],
+            esc(i18n('sim.people.20')),
+            ['/button']
+        )), settingsBtn);
+        nation.appendChild(el(HemiGameUI.nodes(['div', { id: 'contentPeople', class: 'sub-tab-content' }], ['/div'])));
     })();
     const origSwitch = window.switchSubTab;
     window.switchSubTab = function (main, sub) {
@@ -303,10 +307,19 @@
     };
 
     function ideologyOptions(cur) {
-        const opts = [`<option value="">${esc(i18n('sim.people.21'))}</option>`];
+        const opts = [HemiGameUI.nodes(['option', { value: '' }], esc(i18n('sim.people.21')), ['/option'])];
         (simState.ideologies || []).forEach(i => {
-            opts.push(`<option value="${i.id}" ${sameId(i.id, cur) ? 'selected' : ''}>${esc(i.name)}</option>`);
-            (i.subs || []).forEach(sb => opts.push(`<option value="${sb.id}" ${sameId(sb.id, cur) ? 'selected' : ''}>　└ ${esc(sb.name)}</option>`));
+            opts.push(HemiGameUI.nodes(
+                ['option', { value: i.id, ...HemiGameUI.props(sameId(i.id, cur) ? 'selected' : '') }],
+                esc(i.name),
+                ['/option']
+            ));
+            (i.subs || []).forEach(sb => opts.push(HemiGameUI.nodes(
+                ['option', { value: sb.id, ...HemiGameUI.props(sameId(sb.id, cur) ? 'selected' : '') }],
+                '　└ ',
+                esc(sb.name),
+                ['/option']
+            )));
         });
         return opts.join('');
     }
@@ -318,17 +331,40 @@
             if (['leader', 'floor'].includes(s.kind) && (partyById(s.partyId) || {}).status === 'dissolved') return; // 해산된 정당의 당직에는 새로 앉히지 않는다
             const now = holder ? holder.name : s.name();
             if (!groups.has(s.group)) groups.set(s.group, []);
-            groups.get(s.group).push(`<option value="${esc(s.key)}">${esc(s.label)}${now ? (" " + i18n('sim.people.22', { now: esc(now) })) : ''}</option>`);
+            groups.get(s.group).push(HemiGameUI.nodes(
+                ['option', { value: esc(s.key) }],
+                esc(s.label),
+                now ? ' ' + i18n('sim.people.22', { now: esc(now) }) : '',
+                ['/option']
+            ));
         });
-        return `<option value="">${esc(i18n('sim.people.23'))}</option>` + [...groups.entries()].map(([g, o]) => `<optgroup label="${esc(g)}">${o.join('')}</optgroup>`).join('')
-            + `<optgroup label="${esc(i18n('sim.people.grpCabinet'))}"><option value="__newcm">${esc(i18n('sim.people.24'))}</option></optgroup>`;
+        return HemiGameUI.nodes(['option', { value: '' }], esc(i18n('sim.people.23')), ['/option']) + [...groups.entries()].map(([g, o]) => HemiGameUI.nodes(["optgroup", {"label":(esc(g))}], (o.join('')), ["/optgroup"])).join('')
+            + HemiGameUI.nodes(
+                ['optgroup', { label: esc(i18n('sim.people.grpCabinet')) }],
+                ['option', { value: '__newcm' }],
+                esc(i18n('sim.people.24')),
+                ['/option'],
+                ['/optgroup']
+            );
     }
     function candOptions() {
-        const out = [`<option value="">${esc(i18n('sim.people.25'))}</option>`];
+        const out = [HemiGameUI.nodes(['option', { value: '' }], esc(i18n('sim.people.25')), ['/option'])];
         chs().forEach(ch => {
             const keys = typeof districtSortedKeys === 'function' ? districtSortedKeys(ch) : [];
             if (!keys.length) return;
-            out.push(`<optgroup label="${esc(chName(ch))}">${keys.map(k => `<option value="${esc(ch)}|${esc(k)}">${esc((simState.districtNames[ch] && simState.districtNames[ch][k]) || k)}</option>`).join('')}</optgroup>`);
+            out.push(HemiGameUI.nodes(
+                ['optgroup', { label: esc(chName(ch)) }],
+                keys
+                    .map((k) =>
+                        HemiGameUI.nodes(
+                            ['option', { value: esc(ch) + '|' + esc(k) }],
+                            esc((simState.districtNames[ch] && simState.districtNames[ch][k]) || k),
+                            ['/option']
+                        )
+                    )
+                    .join(''),
+                ['/optgroup']
+            ));
         });
         return out.join('');
     }
@@ -358,25 +394,16 @@
         const openAt = ui.openId ? list.findIndex(p => p.id === ui.openId) : -1;
         if (openAt >= ui.shown) ui.shown = openAt + 1; // 펼친 카드는 늘 보이게
         const shown = list.slice(0, ui.shown);
-        HemiGameUI.surface(box, `
-            <div class="people-intro">${esc(i18n('sim.people.28'))}</div>
-            <div class="people-bar">
-                <button type="button" class="people-btn people-primary" data-act="add">${esc(i18n('sim.people.29'))}</button>
-                <button type="button" class="people-btn" data-act="import" title="${esc(i18n('sim.people.26'))}">${esc(i18n('sim.people.30'))}</button>
-                <input type="text" class="people-search" data-ui="q" placeholder="${esc(i18n('sim.people.27'))}" value="${esc(ui.q)}">
-            </div>
-            ${popSummaryHtml()}
-            <div class="system-radio-group people-filter">${[['all', esc(i18n('sim.contentVote.21'))], ['seated', esc(i18n('sim.people.31'))], ['none', esc(i18n('sim.people.32'))], ['cand', esc(i18n('sim.people.33'))]].map(([k, t]) => `<button type="button" class="system-radio-btn ${ui.filter === k ? 'active' : ''}" data-filter="${k}">${t} <span class="people-n">${counts[k]}</span></button>`).join('')}</div>
-            ${le ? `<div class="people-result"><b>${esc(i18n('sim.people.34'))}${esc(le.chamber)}${le.date ? ` · ${esc(le.date)}` : ''})</b>
-                ${le.elected.length ? `<div>${esc(i18n('sim.people.35'))} ${le.elected.map(x => `${esc((personById(x.personId) || {}).name || '?')} <span class="people-dim">(${esc(x.place)})</span>`).join(', ')}</div>` : ''}
-                ${le.lost.length ? `<div>${esc(i18n('sim.people.36'))} ${le.lost.map(x => `${esc((personById(x.personId) || {}).name || '?')} <span class="people-dim">(${esc(x.place)})</span>`).join(', ')} ${esc(i18n('sim.people.37'))}</div>` : ''}
-                <button data-ic type="button" class="people-x" data-act="clearres" title="${esc(i18n('sim.main.2'))}">✕</button></div>` : ''}
-            <div id="peopleList" class="people-list">${list.length ? shown.map(p => card(p, posMap.get(p.id) || [])).join('') + moreBtn(shown.length, list.length) : `<div class="people-empty">${S.people.length ? esc(i18n('sim.people.38')) : esc(i18n('sim.people.39'))}</div>`}</div>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes("\n            ", ["div", {"class":"people-intro"}], (esc(i18n('sim.people.28'))), ["/div"], "\n            ", ["div", {"class":"people-bar"}], "\n                ", ["button", {"type":"button", "class":"people-btn people-primary", "data-act":"add"}], (esc(i18n('sim.people.29'))), ["/button"], "\n                ", ["button", {"type":"button", "class":"people-btn", "data-act":"import", "title":(esc(i18n('sim.people.26')))}], (esc(i18n('sim.people.30'))), ["/button"], "\n                ", ["input", {"type":"text", "class":"people-search", "data-ui":"q", "placeholder":(esc(i18n('sim.people.27'))), "value":(esc(ui.q))}], "\n            ", ["/div"], "\n            ", (popSummaryHtml()), "\n            ", ["div", {"class":"system-radio-group people-filter"}], ([['all', esc(i18n('sim.contentVote.21'))], ['seated', esc(i18n('sim.people.31'))], ['none', esc(i18n('sim.people.32'))], ['cand', esc(i18n('sim.people.33'))]].map(([k, t]) => HemiGameUI.nodes(["button", {"type":"button", "class":"system-radio-btn "+(ui.filter === k ? 'active' : ''), "data-filter":(k)}], (t), " ", ["span", {"class":"people-n"}], (counts[k]), ["/span"], ["/button"])).join('')), ["/div"], "\n            ", (le ? HemiGameUI.nodes(["div", {"class":"people-result"}], ["b"], (esc(i18n('sim.people.34'))), (esc(le.chamber)), (le.date ? ` · ${esc(le.date)}` : ''), ")", ["/b"], "\n                ", (le.elected.length ? HemiGameUI.nodes(["div"], (esc(i18n('sim.people.35'))), " ", (le.elected.map(x => HemiGameUI.nodes((esc((personById(x.personId) || {}).name || '?')), " ", ["span", {"class":"people-dim"}], "(", (esc(x.place)), ")", ["/span"])).join(', ')), ["/div"]) : ''), "\n                ", (le.lost.length ? HemiGameUI.nodes(["div"], (esc(i18n('sim.people.36'))), " ", (le.lost.map(x => HemiGameUI.nodes((esc((personById(x.personId) || {}).name || '?')), " ", ["span", {"class":"people-dim"}], "(", (esc(x.place)), ")", ["/span"])).join(', ')), " ", (esc(i18n('sim.people.37'))), ["/div"]) : ''), "\n                ", ["button", {"data-ic":"", "type":"button", "class":"people-x", "data-act":"clearres", "title":(esc(i18n('sim.main.2')))}], "✕", ["/button"], ["/div"]) : ''), "\n            ", ["div", {"id":"peopleList", "class":"people-list"}], (list.length ? shown.map(p => card(p, posMap.get(p.id) || [])).join('') + moreBtn(shown.length, list.length) : HemiGameUI.nodes(["div", {"class":"people-empty"}], (S.people.length ? esc(i18n('sim.people.38')) : esc(i18n('sim.people.39'))), ["/div"])), ["/div"]));
         bind(box);
         bindMore(box, list, posMap);
         box.querySelector('[data-act="migrants"]')?.addEventListener('click', () => { switchSubTab('vote', 'elecSettings'); setTimeout(() => document.getElementById('peopleMigrantCard')?.scrollIntoView({ block: 'center' }), 50); });
     }
-    const moreBtn = (n, total) => n < total ? `<button type="button" class="member-list-more people-list-more">${esc(i18n('sim.people.41', { to: n, list: total }))}</button>` : '';
+    const moreBtn = (n, total) => n < total ? HemiGameUI.nodes(
+        ['button', { type: 'button', class: 'member-list-more people-list-more' }],
+        esc(i18n('sim.people.41', { to: n, list: total })),
+        ['/button']
+    ) : '';
     // "더 보기" — 버튼을 누르거나 목록 끝이 보이면 다음 묶음을 덧붙인다 (이미 그린 카드는 그대로)
     function bindMore(box, list, posMap) {
         const btn = box.querySelector('.people-list-more');
@@ -407,30 +434,7 @@
         const facs = party ? (party.factions || []) : [];
         const cands = candidaciesOf(p.id);
         const open = ui.openId === p.id;
-        return `<div class="people-card ${open ? 'open' : ''}" data-id="${esc(p.id)}" style="--pc:${esc(color)}">
-            <div class="people-head">
-                <span class="drag-handle people-handle" title="${esc(i18n('sim.people.42'))}">⋮⋮</span>
-                <label class="leader-photo-box people-photo" title="${esc(i18n('sim.coup.74'))}">${p.photo ? `<img src="${p.photo}" alt="">` : '<div class="photo-ph">👤</div>'}<input type="file" accept="image/*" data-f="photo"></label>
-                <div class="people-main">
-                    <input type="text" class="people-name" data-f="name" value="${esc(p.name)}" placeholder="${esc(i18n('sim.contentDate.11'))}">
-                    <div class="people-sub"><i class="people-dot"></i>${esc(party ? party.name : esc(i18n('sim.people.43')))}${p.ideologyId != null && ideologyName(+p.ideologyId) ? ` · ${esc(ideologyName(+p.ideologyId))}` : ''}</div>
-                    <div class="people-chips">${pos.map(s => `<span class="people-chip">${KIND_ICON[s.kind] || '•'} ${esc(s.kind === 'district' || s.kind === 'list' || s.kind === 'independent' ? `${s.group} · ${s.label}` : s.label)}<button data-ic type="button" data-unassign="${esc(s.key)}" title="${esc(i18n('sim.people.44'))}">✕</button></span>`).join('')}
-                        ${cands.map(c => `<span class="people-chip people-cand">🎯 ${esc(placeName(c.ch, c.key))} ${esc(i18n('sim.mainContentVote.6'))}<button data-ic type="button" data-uncand="${esc(c.ch)}|${esc(c.key)}" title="${esc(i18n('sim.people.45'))}">✕</button></span>`).join('')}
-                        ${!pos.length && !cands.length ? `<span class="people-none">${esc(i18n('sim.people.32'))}</span>` : ''}</div>
-                </div>
-                <button type="button" class="people-more" data-act="toggle" title="${esc(i18n('sim.people.46'))}">${open ? '▴' : '▾'}</button>
-            </div>
-            ${open ? `<div class="people-body">
-                <div class="people-grid">
-                    <label>${esc(i18n('sim.main.26'))}<select data-f="ideologyId">${ideologyOptions(p.ideologyId)}</select></label>
-                    <label>${esc(i18n('sim.people.47'))}<select data-f="partyId"><option value="">${esc(i18n('sim.people.48'))}</option>${livingParties([p.partyId]).filter(x => x.ideologyId !== IND).map(x => `<option value="${esc(x.id)}" ${sameId(x.id, p.partyId) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
-                    <label>${esc(i18n('sim.people.13'))}<select data-f="factionId" ${facs.length ? '' : 'disabled'}><option value="">${esc(i18n('sim.people.49'))}</option>${facs.map(f => `<option value="${esc(f.id)}" ${sameId(f.id, p.factionId) ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>
-                </div>
-                <div class="people-stack"><select data-act="assign">${seatOptions(p)}</select><select data-act="cand">${candOptions()}</select></div>
-                <textarea data-f="bio" rows="2" placeholder="${esc(i18n('sim.people.50'))}">${esc(p.bio || '')}</textarea>
-                <div class="people-row people-end"><button type="button" class="people-btn people-danger" data-act="del">${esc(i18n('sim.people.51'))}</button></div>
-            </div>` : ''}
-        </div>`;
+        return HemiGameUI.nodes(["div", {"class":"people-card "+(open ? 'open' : ''), "data-id":(esc(p.id)), "style":"--pc:"+(esc(color))}], "\n            ", ["div", {"class":"people-head"}], "\n                ", ["span", {"class":"drag-handle people-handle", "title":(esc(i18n('sim.people.42')))}], "⋮⋮", ["/span"], "\n                ", ["label", {"class":"leader-photo-box people-photo", "title":(esc(i18n('sim.coup.74')))}], (p.photo ? HemiGameUI.nodes(["img", {"src":(p.photo), "alt":""}]) : HemiGameUI.nodes(["div", {"class":"photo-ph"}], "👤", ["/div"])), ["input", {"type":"file", "accept":"image/*", "data-f":"photo"}], ["/label"], "\n                ", ["div", {"class":"people-main"}], "\n                    ", ["input", {"type":"text", "class":"people-name", "data-f":"name", "value":(esc(p.name)), "placeholder":(esc(i18n('sim.contentDate.11')))}], "\n                    ", ["div", {"class":"people-sub"}], ["i", {"class":"people-dot"}], ["/i"], (esc(party ? party.name : esc(i18n('sim.people.43')))), (p.ideologyId != null && ideologyName(+p.ideologyId) ? ` · ${esc(ideologyName(+p.ideologyId))}` : ''), ["/div"], "\n                    ", ["div", {"class":"people-chips"}], (pos.map(s => HemiGameUI.nodes(["span", {"class":"people-chip"}], (KIND_ICON[s.kind] || '•'), " ", (esc(s.kind === 'district' || s.kind === 'list' || s.kind === 'independent' ? `${s.group} · ${s.label}` : s.label)), ["button", {"data-ic":"", "type":"button", "data-unassign":(esc(s.key)), "title":(esc(i18n('sim.people.44')))}], "✕", ["/button"], ["/span"])).join('')), "\n                        ", (cands.map(c => HemiGameUI.nodes(["span", {"class":"people-chip people-cand"}], "🎯 ", (esc(placeName(c.ch, c.key))), " ", (esc(i18n('sim.mainContentVote.6'))), ["button", {"data-ic":"", "type":"button", "data-uncand":(esc(c.ch))+"|"+(esc(c.key)), "title":(esc(i18n('sim.people.45')))}], "✕", ["/button"], ["/span"])).join('')), "\n                        ", (!pos.length && !cands.length ? HemiGameUI.nodes(["span", {"class":"people-none"}], (esc(i18n('sim.people.32'))), ["/span"]) : ''), ["/div"], "\n                ", ["/div"], "\n                ", ["button", {"type":"button", "class":"people-more", "data-act":"toggle", "title":(esc(i18n('sim.people.46')))}], (open ? '▴' : '▾'), ["/button"], "\n            ", ["/div"], "\n            ", (open ? HemiGameUI.nodes(["div", {"class":"people-body"}], "\n                ", ["div", {"class":"people-grid"}], "\n                    ", ["label"], (esc(i18n('sim.main.26'))), ["select", {"data-f":"ideologyId"}], (ideologyOptions(p.ideologyId)), ["/select"], ["/label"], "\n                    ", ["label"], (esc(i18n('sim.people.47'))), ["select", {"data-f":"partyId"}], ["option", {"value":""}], (esc(i18n('sim.people.48'))), ["/option"], (livingParties([p.partyId]).filter(x => x.ideologyId !== IND).map(x => HemiGameUI.nodes(["option", {"value":(esc(x.id)), ...HemiGameUI.props((sameId(x.id, p.partyId) ? 'selected' : ''))}], (esc(x.name)), ["/option"])).join('')), ["/select"], ["/label"], "\n                    ", ["label"], (esc(i18n('sim.people.13'))), ["select", {"data-f":"factionId", ...HemiGameUI.props((facs.length ? '' : 'disabled'))}], ["option", {"value":""}], (esc(i18n('sim.people.49'))), ["/option"], (facs.map(f => HemiGameUI.nodes(["option", {"value":(esc(f.id)), ...HemiGameUI.props((sameId(f.id, p.factionId) ? 'selected' : ''))}], (esc(f.name)), ["/option"])).join('')), ["/select"], ["/label"], "\n                ", ["/div"], "\n                ", ["div", {"class":"people-stack"}], ["select", {"data-act":"assign"}], (seatOptions(p)), ["/select"], ["select", {"data-act":"cand"}], (candOptions()), ["/select"], ["/div"], "\n                ", ["textarea", {"data-f":"bio", "rows":"2", "placeholder":(esc(i18n('sim.people.50')))}], (esc(p.bio || '')), ["/textarea"], "\n                ", ["div", {"class":"people-row people-end"}], ["button", {"type":"button", "class":"people-btn people-danger", "data-act":"del"}], (esc(i18n('sim.people.51'))), ["/button"], ["/div"], "\n            ", ["/div"]) : ''), "\n        ", ["/div"]);
     }
     function bind(box) {
         const on = (sel, fn) => box.querySelectorAll(sel).forEach(b => { b.onclick = e => fn(b, e); });
@@ -688,12 +692,34 @@
         window.districtPopulationInputHtml = function (ch, key, extraStyle) {
             const html = origPopHtml.apply(this, arguments);
             const pop = popRaw(ch, key);
-            return html + `<div class="people-cit-row" style="${extraStyle || ''}">
-                    <span>${esc(i18n('sim.people.57'))}</span>
-                    <input type="number" min="0" step="1" placeholder="${pop == null ? esc(i18n('sim.people.59')) : esc(i18n('sim.people.60', { pop: fmtN(pop) }))}" value="${citRaw(ch, key) ?? ''}"
-                        ${HemiGameUI.bindControl('change', field => peopleSetCitizens(ch,key,field.value))}>
-                    <span class="people-dim">${pop == null ? '' : esc(i18n('sim.people.61', { key: fmtN(migrantsOf(ch, key)) }))}</span>
-                </div>`;
+            return html + HemiGameUI.nodes(
+                ['div', { class: 'people-cit-row', style: extraStyle || '' }],
+                '\n                    ',
+                ['span'],
+                esc(i18n('sim.people.57')),
+                ['/span'],
+                '\n                    ',
+                [
+                    'input',
+                    {
+                        type: 'number',
+                        min: '0',
+                        step: '1',
+                        placeholder:
+                            pop == null ? esc(i18n('sim.people.59')) : esc(i18n('sim.people.60', { pop: fmtN(pop) })),
+                        value: citRaw(ch, key) ?? '',
+                        ...HemiGameUI.props(
+                            HemiGameUI.bindControl('change', (field) => peopleSetCitizens(ch, key, field.value))
+                        ),
+                    },
+                ],
+                '\n                    ',
+                ['span', { class: 'people-dim' }],
+                pop == null ? '' : esc(i18n('sim.people.61', { key: fmtN(migrantsOf(ch, key)) })),
+                ['/span'],
+                '\n                ',
+                ['/div']
+            );
         };
     }
 
@@ -702,11 +728,45 @@
         const t = totals('house');
         if (!t.pop) return '';
         const on = VOTE_KINDS.filter(([k]) => migrantsVote(k)).map(([, n]) => n);
-        return `<div class="people-pop">
-                <div><b>${esc(i18n('sim.people.57'))} ${fmtN(t.cit)}</b> ${esc(i18n('sim.people.62'))} ${fmtN(t.pop)} ${esc(i18n('sim.people.63'))} ${fmtN(t.mig)} <span class="people-dim">(${t.pop ? (t.mig / t.pop * 100).toFixed(1) : 0}%)</span></div>
-                <div class="people-dim">${esc(i18n('sim.people.64'))} ${on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16'))} ${esc(i18n('sim.people.65'))}</div>
-                <button type="button" class="people-btn" data-act="migrants">${esc(i18n('sim.people.66'))}</button>
-            </div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'people-pop' }],
+            '\n                ',
+            ['div'],
+            ['b'],
+            esc(i18n('sim.people.57')),
+            ' ',
+            fmtN(t.cit),
+            ['/b'],
+            ' ',
+            esc(i18n('sim.people.62')),
+            ' ',
+            fmtN(t.pop),
+            ' ',
+            esc(i18n('sim.people.63')),
+            ' ',
+            fmtN(t.mig),
+            ' ',
+            ['span', { class: 'people-dim' }],
+            '(',
+            t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0,
+            '%)',
+            ['/span'],
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'people-dim' }],
+            esc(i18n('sim.people.64')),
+            ' ',
+            on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16')),
+            ' ',
+            esc(i18n('sim.people.65')),
+            ['/div'],
+            '\n                ',
+            ['button', { type: 'button', class: 'people-btn', 'data-act': 'migrants' }],
+            esc(i18n('sim.people.66')),
+            ['/button'],
+            '\n            ',
+            ['/div']
+        );
     }
 
     // =====================================================================
@@ -767,8 +827,8 @@
         b.style.display = '';
         b.className = 'opinion-layer-banner' + (S.opinion.split ? '' : ' synced');
         HemiGameUI.surface(b, S.opinion.split
-            ? `<b>${esc(i18n(LAYER_TITLES[sub]))}</b> ${esc(i18n('sim.people.67'))}`
-            : `<b>${esc(i18n('sim.people.68'))}</b> ${esc(i18n('sim.people.69'))}`);
+            ? HemiGameUI.nodes(['b'], esc(i18n(LAYER_TITLES[sub])), ['/b'], ' ', esc(i18n('sim.people.67')))
+            : HemiGameUI.nodes(['b'], esc(i18n('sim.people.68')), ['/b'], ' ', esc(i18n('sim.people.69'))));
     };
     // 여론 밖으로 나가면 시민 성향으로 되돌린다 (선거 · 지도 등 다른 화면은 늘 시민 성향을 본다)
     const origMain = window.switchMainTab;
@@ -799,33 +859,183 @@
             // 지지율이 0인 정당도 빼지 않는다 — 목록에 없으면 정당이 사라진 것처럼 보인다
             const has = p => Number(cs[p.id]?.prob) > 0 || Number(ms[p.id]?.prob) > 0, inKey = 'in' + ch.charAt(0).toUpperCase() + ch.slice(1);
             const list = simState.parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved' && (p[inKey] || has(p)));
-            if (!list.some(has)) return `<div class="op-ch">${esc(chName(ch))}</div><div class="people-dim people-small">${esc(i18n('sim.people.70'))}</div>`;
+            if (!list.some(has)) return HemiGameUI.nodes(
+                ['div', { class: 'op-ch' }],
+                esc(chName(ch)),
+                ['/div'],
+                ['div', { class: 'people-dim people-small' }],
+                esc(i18n('sim.people.70')),
+                ['/div']
+            );
             const rows = list.map(p => {
                 const c = Number(cs[p.id]?.prob) || 0, m = Number(ms[p.id]?.prob) || 0;
                 const all = cit + mig > 0 ? (cit * c + mig * m) / (cit + mig) : c;
-                return `<tr><td><span class="people-dot" style="--pc:${esc(p.color)}"></span>${esc(p.name)}</td><td>${fmtP(c)}%</td><td class="${split && m !== c ? 'op-diff' : 'op-same'}">${fmtP(m)}%</td><td>${fmtP(all)}%</td></tr>`;
+                return HemiGameUI.nodes(
+                    ['tr'],
+                    ['td'],
+                    ['span', { class: 'people-dot', style: '--pc:' + esc(p.color) }],
+                    ['/span'],
+                    esc(p.name),
+                    ['/td'],
+                    ['td'],
+                    fmtP(c),
+                    '%',
+                    ['/td'],
+                    ['td', { class: split && m !== c ? 'op-diff' : 'op-same' }],
+                    fmtP(m),
+                    '%',
+                    ['/td'],
+                    ['td'],
+                    fmtP(all),
+                    '%',
+                    ['/td'],
+                    ['/tr']
+                );
             }).join('');
-            return `<div class="op-ch">${esc(chName(ch))}</div>
-                <table class="op-table"><thead><tr><th>${esc(i18n('sim.mainContentSetup.2'))}</th><th>${esc(i18n('sim.people.57'))}</th><th>${esc(i18n('sim.people.71'))}</th><th>${esc(i18n('sim.people.72'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+            return HemiGameUI.nodes(
+                ['div', { class: 'op-ch' }],
+                esc(chName(ch)),
+                ['/div'],
+                '\n                ',
+                ['table', { class: 'op-table' }],
+                ['thead'],
+                ['tr'],
+                ['th'],
+                esc(i18n('sim.mainContentSetup.2')),
+                ['/th'],
+                ['th'],
+                esc(i18n('sim.people.57')),
+                ['/th'],
+                ['th'],
+                esc(i18n('sim.people.71')),
+                ['/th'],
+                ['th'],
+                esc(i18n('sim.people.72')),
+                ['/th'],
+                ['/tr'],
+                ['/thead'],
+                ['tbody'],
+                rows,
+                ['/tbody'],
+                ['/table']
+            );
         }).join('');
         const NW = window.HemiNews, appr = NW ? NW.targets().map(tg => {
             const [c, m, all] = ['citizen', 'migrant', ''].map(w => NW.approval(tg.key, w));
-            return `<tr><td>${esc(tg.label)}</td><td>${fmtP(c)}%</td><td class="${m !== c ? 'op-diff' : 'op-same'}">${fmtP(m)}%</td><td>${fmtP(all)}%</td></tr>`;
+            return HemiGameUI.nodes(
+                ['tr'],
+                ['td'],
+                esc(tg.label),
+                ['/td'],
+                ['td'],
+                fmtP(c),
+                '%',
+                ['/td'],
+                ['td', { class: m !== c ? 'op-diff' : 'op-same' }],
+                fmtP(m),
+                '%',
+                ['/td'],
+                ['td'],
+                fmtP(all),
+                '%',
+                ['/td'],
+                ['/tr']
+            );
         }).join('') : '';
-        const apprTable = appr && `<div class="op-ch">${esc(i18n('sim.news.11'))}</div><table class="op-table"><thead><tr><th></th><th>${esc(i18n('sim.people.57'))}</th><th>${esc(i18n('sim.people.71'))}</th><th>${esc(i18n('sim.people.72'))}</th></tr></thead><tbody>${appr}</tbody></table>`;
-        HemiGameUI.surface(box, `
-            <div class="op-card">
-                <label class="op-toggle"><input type="checkbox" data-op="split" ${split ? 'checked' : ''}> ${esc(i18n('sim.people.73'))}</label>
-                <div class="people-dim people-small">${split
-                    ? esc(i18n('sim.people.74'))
-                    : esc(i18n('sim.people.75'))}</div>
-            </div>
-            <div class="op-card">
-                <div>${t.pop ? `<b>${esc(i18n('sim.people.57'))} ${fmtN(t.cit)}</b> ${esc(i18n('sim.people.62'))} ${fmtN(t.pop)} ${esc(i18n('sim.people.63'))} ${fmtN(t.mig)} <span class="people-dim">(${t.pop ? (t.mig / t.pop * 100).toFixed(1) : 0}%)</span>` : esc(i18n('sim.people.76'))}</div>
-                <div class="people-dim">${esc(i18n('sim.people.64'))} ${on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16'))}</div>
-                <div class="people-row"><button type="button" class="people-btn" data-op="territory">${esc(i18n('sim.people.77'))}</button><button type="button" class="people-btn" data-op="method">${esc(i18n('sim.people.78'))}</button></div>
-            </div>
-            <div class="op-card"><div class="op-title">${esc(i18n('sim.people.79'))}</div>${tables}${apprTable}</div>`);
+        const apprTable = appr && HemiGameUI.nodes(
+            ['div', { class: 'op-ch' }],
+            esc(i18n('sim.news.11')),
+            ['/div'],
+            ['table', { class: 'op-table' }],
+            ['thead'],
+            ['tr'],
+            ['th'],
+            ['/th'],
+            ['th'],
+            esc(i18n('sim.people.57')),
+            ['/th'],
+            ['th'],
+            esc(i18n('sim.people.71')),
+            ['/th'],
+            ['th'],
+            esc(i18n('sim.people.72')),
+            ['/th'],
+            ['/tr'],
+            ['/thead'],
+            ['tbody'],
+            appr,
+            ['/tbody'],
+            ['/table']
+        );
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'op-card' }],
+            '\n                ',
+            ['label', { class: 'op-toggle' }],
+            ['input', { type: 'checkbox', 'data-op': 'split', ...HemiGameUI.props(split ? 'checked' : '') }],
+            ' ',
+            esc(i18n('sim.people.73')),
+            ['/label'],
+            '\n                ',
+            ['div', { class: 'people-dim people-small' }],
+            split ? esc(i18n('sim.people.74')) : esc(i18n('sim.people.75')),
+            ['/div'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'op-card' }],
+            '\n                ',
+            ['div'],
+            t.pop
+                ? HemiGameUI.nodes(
+                      ['b'],
+                      esc(i18n('sim.people.57')),
+                      ' ',
+                      fmtN(t.cit),
+                      ['/b'],
+                      ' ',
+                      esc(i18n('sim.people.62')),
+                      ' ',
+                      fmtN(t.pop),
+                      ' ',
+                      esc(i18n('sim.people.63')),
+                      ' ',
+                      fmtN(t.mig),
+                      ' ',
+                      ['span', { class: 'people-dim' }],
+                      '(',
+                      t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0,
+                      '%)',
+                      ['/span']
+                  )
+                : esc(i18n('sim.people.76')),
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'people-dim' }],
+            esc(i18n('sim.people.64')),
+            ' ',
+            on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16')),
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'people-row' }],
+            ['button', { type: 'button', class: 'people-btn', 'data-op': 'territory' }],
+            esc(i18n('sim.people.77')),
+            ['/button'],
+            ['button', { type: 'button', class: 'people-btn', 'data-op': 'method' }],
+            esc(i18n('sim.people.78')),
+            ['/button'],
+            ['/div'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'op-card' }],
+            ['div', { class: 'op-title' }],
+            esc(i18n('sim.people.79')),
+            ['/div'],
+            tables,
+            apprTable,
+            ['/div']
+        ));
         box.querySelector('[data-op="split"]').onchange = e => setSplit(e.target.checked);
         box.querySelector('[data-op="territory"]').onclick = () => switchSubTab('nation', 'territory');
         box.querySelector('[data-op="method"]').onclick = () => switchSubTab('vote', 'elecSettings');
@@ -840,12 +1050,46 @@
         let box = document.getElementById('peopleMigrantCard');
         if (!box) { box = document.createElement('div'); box.id = 'peopleMigrantCard'; box.className = 'people-mig'; host.appendChild(box); }
         const t = totals('house');
-        HemiGameUI.surface(box, `
-            <label class="people-mig-title">${esc(i18n('sim.people.80'))} <span class="people-dim">${esc(i18n('sim.people.81'))}</span></label>
-            <div class="people-dim people-small">${t.pop ? esc(i18n('sim.people.82', { cit: fmtN(t.cit), pop: fmtN(t.pop), mig: fmtN(t.mig) })) : esc(i18n('sim.people.76'))}${t.pop && !t.mig ? esc((" " + i18n('sim.people.83'))) : ''}</div>
-            <div class="people-mig-kinds">${VOTE_KINDS.map(([k, n]) => `<label class="people-mig-kind"><input type="checkbox" data-kind="${k}" ${migrantsVote(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
-            <div class="people-dim people-small">${esc(i18n('sim.people.84'))}</div>
-            <button type="button" class="people-btn" data-act="opinion">${esc(i18n('sim.people.85'))}</button>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['label', { class: 'people-mig-title' }],
+            esc(i18n('sim.people.80')),
+            ' ',
+            ['span', { class: 'people-dim' }],
+            esc(i18n('sim.people.81')),
+            ['/span'],
+            ['/label'],
+            '\n            ',
+            ['div', { class: 'people-dim people-small' }],
+            t.pop
+                ? esc(i18n('sim.people.82', { cit: fmtN(t.cit), pop: fmtN(t.pop), mig: fmtN(t.mig) }))
+                : esc(i18n('sim.people.76')),
+            t.pop && !t.mig ? esc(' ' + i18n('sim.people.83')) : '',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'people-mig-kinds' }],
+            VOTE_KINDS.map(([k, n]) =>
+                HemiGameUI.nodes(
+                    ['label', { class: 'people-mig-kind' }],
+                    [
+                        'input',
+                        { type: 'checkbox', 'data-kind': k, ...HemiGameUI.props(migrantsVote(k) ? 'checked' : '') },
+                    ],
+                    ' ',
+                    n,
+                    ['/label']
+                )
+            ).join(''),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'people-dim people-small' }],
+            esc(i18n('sim.people.84')),
+            ['/div'],
+            '\n            ',
+            ['button', { type: 'button', class: 'people-btn', 'data-act': 'opinion' }],
+            esc(i18n('sim.people.85')),
+            ['/button']
+        ));
         box.querySelectorAll('[data-kind]').forEach(c => c.addEventListener('change', () => { S.migrantVote[c.dataset.kind] = c.checked; renderMigrantCard(); render(); }));
         box.querySelector('[data-act="opinion"]').addEventListener('click', () => { switchMainTab('election'); elecSwitchSub('overview'); });
     }

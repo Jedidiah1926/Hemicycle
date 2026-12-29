@@ -599,7 +599,7 @@ function buildStatsForeignObjectSvg(box, statsOptions = {}, headerInfo = null) {
             viewState.extraPartiesCollapsed = false;
             const expandedHtml = renderExtraPartiesSection(chamber);
             viewState.extraPartiesCollapsed = prevCollapsed;
-            header.outerHTML = expandedHtml;
+            header.replaceWith(HemiGameUI.nativeNodes(expandedHtml));
         }
     }
     // 당수/로고 사진 포함 체크가 꺼져 있으면 사진만 비우고(박스 자체는 남겨 레이아웃 유지) 내보냄

@@ -22,39 +22,170 @@ function renderChamberLeaders() {
     };
     HemiGameUI.surface(container, chambers.map(ch => {
         const deputies = simState.chamberLeaders[ch].deputies || [];
-        return `
-                <div style="margin-bottom:16px;">
-                    <div style="color:#666;font-size:0.8rem;margin-bottom:8px;letter-spacing:1px;">▌ ${chamberLabel[ch]}</div>
-                    <div class="dyn-row" style="display:flex;gap:10px;align-items:stretch;margin-bottom:8px;">
-                        <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:44px;height:55px;flex-shrink:0;" title="${escapeHtmlText(i18n('sim.contentPresident.1'))}">
-                            ${simState.chamberLeaders[ch].speaker.photo ? `<img src="${simState.chamberLeaders[ch].speaker.photo}" alt="">` : '<div class="photo-ph" style="font-size:1.3rem;">👤</div>'}
-                            <input type="file" accept="image/*" ${HemiGameUI.bindControl('change', field => uploadChamberLeaderPhoto(field,ch))}>
-                        </div>
-                        <div class="dyn-ref" style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;">
-                            <span style="color:#888;font-size:0.78rem;">${escapeHtmlText(i18n('sim.contentSystem.13'))}</span>
-                            <input type="text" value="${simState.chamberLeaders[ch].speaker.name||''}" placeholder="${escapeHtmlText(i18n('sim.contentCabinetmembers.1'))}"
-                                style="background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:4px 8px;width:100%;box-sizing:border-box;"
-                                ${HemiGameUI.bindControl('change', field => updateChamberLeader(ch,'name',field.value))}>
-                        </div>
-                    </div>
-                    ${deputies.map((d, i) => `
-                        <div class="dyn-row" style="display:flex;gap:10px;align-items:stretch;margin-bottom:8px;">
-                            <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:44px;height:55px;flex-shrink:0;" title="${escapeHtmlText(i18n('sim.contentPresident.1'))}">
-                                ${d.photo ? `<img src="${d.photo}" alt="">` : '<div class="photo-ph" style="font-size:1.3rem;">👤</div>'}
-                                <input type="file" accept="image/*" ${HemiGameUI.bindControl('change', field => uploadChamberDeputyPhoto(field,ch,d.id))}>
-                            </div>
-                            <div class="dyn-ref" style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;">
-                                <span style="color:#888;font-size:0.78rem;">${deputies.length > 1 ? escapeHtmlText(i18n('sim.center.1'))+(i+1) : escapeHtmlText(i18n('sim.center.1'))}</span>
-                                <input type="text" value="${d.name||''}" placeholder="${escapeHtmlText(i18n('sim.center.2'))}"
-                                    style="background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:4px 8px;width:100%;box-sizing:border-box;"
-                                    ${HemiGameUI.bindControl('change', field => updateChamberDeputy(ch,d.id,'name',field.value))}>
-                            </div>
-                            <button ${HemiGameUI.bindControl('click', () => removeChamberDeputy(ch,d.id))} style="align-self:center;background:transparent;border:1px solid #333;color:#a55;font-family:inherit;font-size:0.75rem;padding:4px 8px;cursor:pointer;flex-shrink:0;">${escapeHtmlText(i18n('common.delete'))}</button>
-                        </div>
-                    `).join('')}
-                    <button class="add-btn" style="margin-top:0;" ${HemiGameUI.bindControl('click', () => addChamberDeputy(ch))}>${escapeHtmlText(i18n('sim.center.3'))}</button>
-                </div>
-            `;
+        return HemiGameUI.nodes(
+            '\n                ',
+            ['div', { style: 'margin-bottom:16px;' }],
+            '\n                    ',
+            ['div', { style: 'color:#666;font-size:0.8rem;margin-bottom:8px;letter-spacing:1px;' }],
+            '▌ ',
+            chamberLabel[ch],
+            ['/div'],
+            '\n                    ',
+            ['div', { class: 'dyn-row', style: 'display:flex;gap:10px;align-items:stretch;margin-bottom:8px;' }],
+            '\n                        ',
+            [
+                'div',
+                {
+                    class: 'leader-photo-box dyn-photo',
+                    'data-ratio': '0.8',
+                    style: 'width:44px;height:55px;flex-shrink:0;',
+                    title: escapeHtmlText(i18n('sim.contentPresident.1')),
+                },
+            ],
+            '\n                            ',
+            simState.chamberLeaders[ch].speaker.photo
+                ? HemiGameUI.nodes(['img', { src: simState.chamberLeaders[ch].speaker.photo, alt: '' }])
+                : HemiGameUI.nodes(['div', { class: 'photo-ph', style: 'font-size:1.3rem;' }], '👤', ['/div']),
+            '\n                            ',
+            [
+                'input',
+                {
+                    type: 'file',
+                    accept: 'image/*',
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) => uploadChamberLeaderPhoto(field, ch))
+                    ),
+                },
+            ],
+            '\n                        ',
+            ['/div'],
+            '\n                        ',
+            ['div', { class: 'dyn-ref', style: 'flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;' }],
+            '\n                            ',
+            ['span', { style: 'color:#888;font-size:0.78rem;' }],
+            escapeHtmlText(i18n('sim.contentSystem.13')),
+            ['/span'],
+            '\n                            ',
+            [
+                'input',
+                {
+                    type: 'text',
+                    value: simState.chamberLeaders[ch].speaker.name || '',
+                    placeholder: escapeHtmlText(i18n('sim.contentCabinetmembers.1')),
+                    style: 'background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:4px 8px;width:100%;box-sizing:border-box;',
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) => updateChamberLeader(ch, 'name', field.value))
+                    ),
+                },
+            ],
+            '\n                        ',
+            ['/div'],
+            '\n                    ',
+            ['/div'],
+            '\n                    ',
+            deputies
+                .map((d, i) =>
+                    HemiGameUI.nodes(
+                        '\n                        ',
+                        [
+                            'div',
+                            { class: 'dyn-row', style: 'display:flex;gap:10px;align-items:stretch;margin-bottom:8px;' },
+                        ],
+                        '\n                            ',
+                        [
+                            'div',
+                            {
+                                class: 'leader-photo-box dyn-photo',
+                                'data-ratio': '0.8',
+                                style: 'width:44px;height:55px;flex-shrink:0;',
+                                title: escapeHtmlText(i18n('sim.contentPresident.1')),
+                            },
+                        ],
+                        '\n                                ',
+                        d.photo
+                            ? HemiGameUI.nodes(['img', { src: d.photo, alt: '' }])
+                            : HemiGameUI.nodes(['div', { class: 'photo-ph', style: 'font-size:1.3rem;' }], '👤', [
+                                  '/div',
+                              ]),
+                        '\n                                ',
+                        [
+                            'input',
+                            {
+                                type: 'file',
+                                accept: 'image/*',
+                                ...HemiGameUI.props(
+                                    HemiGameUI.bindControl('change', (field) =>
+                                        uploadChamberDeputyPhoto(field, ch, d.id)
+                                    )
+                                ),
+                            },
+                        ],
+                        '\n                            ',
+                        ['/div'],
+                        '\n                            ',
+                        [
+                            'div',
+                            {
+                                class: 'dyn-ref',
+                                style: 'flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;',
+                            },
+                        ],
+                        '\n                                ',
+                        ['span', { style: 'color:#888;font-size:0.78rem;' }],
+                        deputies.length > 1
+                            ? escapeHtmlText(i18n('sim.center.1')) + (i + 1)
+                            : escapeHtmlText(i18n('sim.center.1')),
+                        ['/span'],
+                        '\n                                ',
+                        [
+                            'input',
+                            {
+                                type: 'text',
+                                value: d.name || '',
+                                placeholder: escapeHtmlText(i18n('sim.center.2')),
+                                style: 'background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:4px 8px;width:100%;box-sizing:border-box;',
+                                ...HemiGameUI.props(
+                                    HemiGameUI.bindControl('change', (field) =>
+                                        updateChamberDeputy(ch, d.id, 'name', field.value)
+                                    )
+                                ),
+                            },
+                        ],
+                        '\n                            ',
+                        ['/div'],
+                        '\n                            ',
+                        [
+                            'button',
+                            {
+                                ...HemiGameUI.props(
+                                    HemiGameUI.bindControl('click', () => removeChamberDeputy(ch, d.id))
+                                ),
+                                style: 'align-self:center;background:transparent;border:1px solid #333;color:#a55;font-family:inherit;font-size:0.75rem;padding:4px 8px;cursor:pointer;flex-shrink:0;',
+                            },
+                        ],
+                        escapeHtmlText(i18n('common.delete')),
+                        ['/button'],
+                        '\n                        ',
+                        ['/div'],
+                        '\n                    '
+                    )
+                )
+                .join(''),
+            '\n                    ',
+            [
+                'button',
+                {
+                    class: 'add-btn',
+                    style: 'margin-top:0;',
+                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => addChamberDeputy(ch))),
+                },
+            ],
+            escapeHtmlText(i18n('sim.center.3')),
+            ['/button'],
+            '\n                ',
+            ['/div'],
+            '\n            '
+        );
     }).join(''));
     fitDynPhotos(container);
     renderAllChamberLeaderDisplays();
@@ -68,20 +199,70 @@ function renderChamberLeaderDisplay(ch) {
     const speaker = simState.chamberLeaders[ch]?.speaker || { name: '', photo: '' };
     const deputies = simState.chamberLeaders[ch]?.deputies || [];
     if(!speaker.name && !speaker.photo && deputies.length === 0) { HemiGameUI.clearView(container); return; }
-    const chip = (label, name, photo, small) => `
-                <div style="display:flex;align-items:center;gap:6px;">
-                    <div class="leader-photo-box" style="width:${small?26:32}px;height:${small?33:40}px;flex-shrink:0;pointer-events:none;">
-                        ${photo ? `<img src="${photo}" alt="">` : `<div class="photo-ph" style="font-size:${small?0.7:0.8}rem;">👤</div>`}
-                    </div>
-                    <div style="display:flex;flex-direction:column;line-height:1.25;min-width:0;">
-                        <span style="color:#555;font-size:0.62rem;">${label}</span>
-                        <span style="color:#ccc;font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">${name || i18n('sim.center.4')}</span>
-                    </div>
-                </div>`;
-    HemiGameUI.surface(container, `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px;">
-                ${chip(i18n('sim.contentSystem.13'), speaker.name, speaker.photo, false)}
-                ${deputies.map((d, i) => chip(deputies.length > 1 ? i18n('sim.center.5', { v: i+1 }) : i18n('sim.center.1'), d.name, d.photo, true)).join('')}
-            </div>`);
+    const chip = (label, name, photo, small) => HemiGameUI.nodes(
+        '\n                ',
+        ['div', { style: 'display:flex;align-items:center;gap:6px;' }],
+        '\n                    ',
+        [
+            'div',
+            {
+                class: 'leader-photo-box',
+                style:
+                    'width:' +
+                    (small ? 26 : 32) +
+                    'px;height:' +
+                    (small ? 33 : 40) +
+                    'px;flex-shrink:0;pointer-events:none;',
+            },
+        ],
+        '\n                        ',
+        photo
+            ? HemiGameUI.nodes(['img', { src: photo, alt: '' }])
+            : HemiGameUI.nodes(
+                  ['div', { class: 'photo-ph', style: 'font-size:' + (small ? 0.7 : 0.8) + 'rem;' }],
+                  '👤',
+                  ['/div']
+              ),
+        '\n                    ',
+        ['/div'],
+        '\n                    ',
+        ['div', { style: 'display:flex;flex-direction:column;line-height:1.25;min-width:0;' }],
+        '\n                        ',
+        ['span', { style: 'color:#555;font-size:0.62rem;' }],
+        label,
+        ['/span'],
+        '\n                        ',
+        [
+            'span',
+            {
+                style: 'color:#ccc;font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;',
+            },
+        ],
+        name || i18n('sim.center.4'),
+        ['/span'],
+        '\n                    ',
+        ['/div'],
+        '\n                ',
+        ['/div']
+    );
+    HemiGameUI.surface(container, HemiGameUI.nodes(
+        ['div', { style: 'display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px;' }],
+        '\n                ',
+        chip(i18n('sim.contentSystem.13'), speaker.name, speaker.photo, false),
+        '\n                ',
+        deputies
+            .map((d, i) =>
+                chip(
+                    deputies.length > 1 ? i18n('sim.center.5', { v: i + 1 }) : i18n('sim.center.1'),
+                    d.name,
+                    d.photo,
+                    true
+                )
+            )
+            .join(''),
+        '\n            ',
+        ['/div']
+    ));
 }
 
 function renderAllChamberLeaderDisplays() {
@@ -214,8 +395,15 @@ function updateChamberLogoUI(chamber) {
     const src = simState.chamberLogos[chamber];
     // 파일 input을 함께 다시 그려야 함 — 이미지/플레이스홀더만 교체하면 업로드용 input이 사라져
     // 이후 클릭해도 파일 선택창이 뜨지 않게 되는 문제가 있었음
-    if(box) HemiGameUI.surface(box, (src ? `<img src="${src}" alt="">` : '<div class="photo-ph">⚑</div>') +
-        `<input type="file" accept="image/*" ${HemiGameUI.bindControl('change', field => uploadChamberLogo(field,chamber))}>`);
+    if(box) HemiGameUI.surface(box, (src ? HemiGameUI.nodes(["img", {"src":(src), "alt":""}]) : HemiGameUI.nodes(["div", {"class":"photo-ph"}], "⚑", ["/div"])) +
+        HemiGameUI.nodes([
+            'input',
+            {
+                type: 'file',
+                accept: 'image/*',
+                ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => uploadChamberLogo(field, chamber))),
+            },
+        ]));
     if(removeBtn) removeBtn.style.display = src ? '' : 'none';
 }
 

@@ -22,7 +22,7 @@
     const toast = t => { if (typeof showKbdToast === 'function') showKbdToast(t); };
     const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
     const r1 = v => Math.round(v * 10) / 10;
-    const el = html => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+    const el = html => { return HemiGameUI.firstNode(html); };
     const tr = x => String(x); // 사진(캔버스)에 그리는 글자 — i18n()으로 이미 지금 언어
 
     const TYPES = [['politics', i18n('sim.news.1')], ['economy', i18n('sim.mainContentHelp.6')], ['society', i18n('sim.news.2')], ['world', i18n('sim.news.3')], ['editorial', i18n('sim.news.4')], ['breaking', i18n('sim.news.5')]];
@@ -277,12 +277,24 @@
         const wrap = document.getElementById('mainContentElection');
         const bar = wrap && wrap.querySelector(':scope > .sub-tab-container');
         if (!bar) return;
-        bar.appendChild(el(`<button class="sub-tab-btn" id="elecSubTabArticles" onclick="elecSwitchSub('articles')">${esc(i18n('sim.news.10'))}</button>`));
-        bar.appendChild(el(`<button class="sub-tab-btn" id="elecSubTabApproval" onclick="elecSwitchSub('approval')">${esc(i18n('sim.news.apprCit'))}</button>`));
-        bar.appendChild(el(`<button class="sub-tab-btn" id="elecSubTabMapproval" onclick="elecSwitchSub('mapproval')">${esc(i18n('sim.news.apprMig'))}</button>`));
-        wrap.appendChild(el(`<div id="elecSubArticles" class="sub-tab-content"></div>`));
-        wrap.appendChild(el(`<div id="elecSubApproval" class="sub-tab-content"></div>`));
-        wrap.appendChild(el(`<div id="elecSubMapproval" class="sub-tab-content"></div>`));
+        bar.appendChild(el(HemiGameUI.nodes(
+            ['button', { class: 'sub-tab-btn', id: 'elecSubTabArticles', onclick: "elecSwitchSub('articles')" }],
+            esc(i18n('sim.news.10')),
+            ['/button']
+        )));
+        bar.appendChild(el(HemiGameUI.nodes(
+            ['button', { class: 'sub-tab-btn', id: 'elecSubTabApproval', onclick: "elecSwitchSub('approval')" }],
+            esc(i18n('sim.news.apprCit')),
+            ['/button']
+        )));
+        bar.appendChild(el(HemiGameUI.nodes(
+            ['button', { class: 'sub-tab-btn', id: 'elecSubTabMapproval', onclick: "elecSwitchSub('mapproval')" }],
+            esc(i18n('sim.news.apprMig')),
+            ['/button']
+        )));
+        wrap.appendChild(el(HemiGameUI.nodes(['div', { id: 'elecSubArticles', class: 'sub-tab-content' }], ['/div'])));
+        wrap.appendChild(el(HemiGameUI.nodes(['div', { id: 'elecSubApproval', class: 'sub-tab-content' }], ['/div'])));
+        wrap.appendChild(el(HemiGameUI.nodes(['div', { id: 'elecSubMapproval', class: 'sub-tab-content' }], ['/div'])));
     })();
     // 하위 탭 → 그리는 함수. 언론사 · 여론조사(js/media.js)는 HemiNews.addSub로 더한다
     const SUBS = { articles: () => renderArticles(), approval: () => renderApproval(false), mapproval: () => renderApproval(true) };
@@ -290,8 +302,12 @@
     function addSub(key, label, render, view) {
         const wrap = document.getElementById('mainContentElection'), bar = wrap && wrap.querySelector(':scope > .sub-tab-container');
         if (!bar) return;
-        bar.appendChild(el(`<button class="sub-tab-btn" id="elecSubTab${cap(key)}" onclick="elecSwitchSub('${key}')">${esc(label)}</button>`));
-        wrap.appendChild(el(`<div id="elecSub${cap(key)}" class="sub-tab-content"></div>`));
+        bar.appendChild(el(HemiGameUI.nodes(
+            ['button', { class: 'sub-tab-btn', id: 'elecSubTab' + cap(key), onclick: "elecSwitchSub('" + key + "')" }],
+            esc(label),
+            ['/button']
+        )));
+        wrap.appendChild(el(HemiGameUI.nodes(['div', { id: 'elecSub' + cap(key), class: 'sub-tab-content' }], ['/div'])));
         SUBS[key] = render; MY_SUBS.push(key);
         if (view) SUB_VIEW[key] = view;
     }
@@ -360,33 +376,278 @@
             .filter(a => (ui.filter === 'all' || (ui.filter === 'published') === (a.status === 'published')) && (!ui.type || a.type === ui.type)
                 && (!q || [a.title, a.subtitle, a.body, a.outlet, a.reporter].some(v => String(v || '').toLowerCase().includes(q))));
         const pub = N.articles.filter(a => a.status === 'published').length;
-        HemiGameUI.surface(host, `<div class="nw-wrap">
-            <div class="nw-intro">${esc(i18n('sim.news.15'))}</div>
-            <div class="nw-bar">
-                <button type="button" class="nw-btn nw-primary" data-new ${HemiGameUI.bindControl('click', () => { ui.editing = {draft:blank(),isNew:true}; renderArticles(); })}>${esc(i18n('sim.news.16'))}</button>
-                <select class="nw-in" data-filter ${HemiGameUI.bindControl('change', field => { ui.filter = field.value; renderArticles(); })}><option value="all">${esc(i18n('sim.contentVote.21'))} ${N.articles.length}</option><option value="published" ${ui.filter === 'published' ? 'selected' : ''}>${esc(i18n('sim.news.17'))} ${pub}</option><option value="draft" ${ui.filter === 'draft' ? 'selected' : ''}>${esc(i18n('sim.news.18'))} ${N.articles.length - pub}</option></select>
-                <select class="nw-in" data-type ${HemiGameUI.bindControl('change', field => { ui.type = field.value; renderArticles(); })}><option value="">${esc(i18n('sim.news.19'))}</option>${TYPES.map(([k, l]) => `<option value="${k}" ${ui.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-                <input class="nw-in nw-grow" type="search" data-q ${HemiGameUI.bindControl('input', searchArticles)} placeholder="${esc(i18n('sim.news.20'))}" value="${esc(ui.q)}">
-            </div>
-            ${list.length ? list.map(a => `
-                <div class="nw-card ${a.status === 'published' ? 'pub' : 'draft'}" data-id="${esc(a.id)}">
-                    ${a.photo ? `<img class="nw-thumb" src="${esc(a.photo)}" alt="">` : ''}
-                    <div class="nw-card-main">
-                        <div class="nw-card-top"><span class="nw-type" style="--c:${TYPE_COLOR[a.type] || '#888'}">${esc(TYPE_LABEL[a.type] || esc(i18n('sim.news.10')))}</span>
-                            <span class="nw-status">${a.status === 'published' ? esc(i18n('sim.news.21')) : esc(i18n('sim.news.18'))}</span><span class="nw-dim">${esc(labelOf(keyOf(a.date)))}</span>${media() ? media().badges(a) : ''}</div>
-                        <div class="nw-card-title">${esc(a.title || esc(i18n('sim.news.8')))}</div>
-                        ${a.subtitle ? `<div class="nw-card-sub">${esc(a.subtitle)}</div>` : ''}
-                        <div class="nw-dim">${esc([a.outlet, a.reporter && a.reporter + esc((" " + i18n('sim.news.22')))].filter(Boolean).join(' · '))}</div>
-                        ${effectText(a) ? `<div class="nw-eff">📈 ${esc(effectText(a))} <span class="nw-dim">· ${esc(scopeText(a.scope))}</span></div>` : ''}
-                        <div class="nw-row">
-                            <button type="button" class="nw-btn" data-edit ${HemiGameUI.bindControl('click', () => { ui.editing = {draft:JSON.parse(JSON.stringify(a)),isNew:false}; renderArticles(); })}>${esc(i18n('sim.news.23'))}</button>
-                            ${a.status === 'published' ? `<button type="button" class="nw-btn" data-unpub ${HemiGameUI.bindControl('click', () => showCustomConfirm(i18n('sim.news.28',{title:a.title||i18n('sim.news.8')}),()=>unpublish(a)))}>${esc(i18n('sim.news.24'))}</button>` : `<button type="button" class="nw-btn nw-primary" data-pub ${HemiGameUI.bindControl('click', () => publish(a))}>${esc(i18n('sim.news.17'))}</button>${a.censored ? `<button type="button" class="nw-btn" data-exempt ${HemiGameUI.bindControl('click', () => { publish(a,false,true); media()?.log(a,'exempt'); })}>${esc(i18n('sim.media.exempt'))}</button>` : ''}`}
-                            <button type="button" class="nw-btn" data-read ${HemiGameUI.bindControl('click', () => readArticle(a))}>${esc(i18n('sim.news.25'))}</button>
-                            <button type="button" class="nw-btn nw-danger" data-del ${HemiGameUI.bindControl('click', () => deleteArticle(a))}>${esc(i18n('common.delete'))}</button>
-                        </div>
-                    </div>
-                </div>`).join('') : `<div class="nw-empty">${N.articles.length ? esc(i18n('sim.news.26')) : esc(i18n('sim.news.27'))}</div>`}
-        </div>`);
+        HemiGameUI.surface(host, HemiGameUI.nodes(
+            ['div', { class: 'nw-wrap' }],
+            '\n            ',
+            ['div', { class: 'nw-intro' }],
+            esc(i18n('sim.news.15')),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'nw-bar' }],
+            '\n                ',
+            [
+                'button',
+                {
+                    type: 'button',
+                    class: 'nw-btn nw-primary',
+                    'data-new': '',
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('click', () => {
+                            ui.editing = { draft: blank(), isNew: true };
+                            renderArticles();
+                        })
+                    ),
+                },
+            ],
+            esc(i18n('sim.news.16')),
+            ['/button'],
+            '\n                ',
+            [
+                'select',
+                {
+                    class: 'nw-in',
+                    'data-filter': '',
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) => {
+                            ui.filter = field.value;
+                            renderArticles();
+                        })
+                    ),
+                },
+            ],
+            ['option', { value: 'all' }],
+            esc(i18n('sim.contentVote.21')),
+            ' ',
+            N.articles.length,
+            ['/option'],
+            ['option', { value: 'published', ...HemiGameUI.props(ui.filter === 'published' ? 'selected' : '') }],
+            esc(i18n('sim.news.17')),
+            ' ',
+            pub,
+            ['/option'],
+            ['option', { value: 'draft', ...HemiGameUI.props(ui.filter === 'draft' ? 'selected' : '') }],
+            esc(i18n('sim.news.18')),
+            ' ',
+            N.articles.length - pub,
+            ['/option'],
+            ['/select'],
+            '\n                ',
+            [
+                'select',
+                {
+                    class: 'nw-in',
+                    'data-type': '',
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) => {
+                            ui.type = field.value;
+                            renderArticles();
+                        })
+                    ),
+                },
+            ],
+            ['option', { value: '' }],
+            esc(i18n('sim.news.19')),
+            ['/option'],
+            TYPES.map(([k, l]) =>
+                HemiGameUI.nodes(['option', { value: k, ...HemiGameUI.props(ui.type === k ? 'selected' : '') }], l, [
+                    '/option',
+                ])
+            ).join(''),
+            ['/select'],
+            '\n                ',
+            [
+                'input',
+                {
+                    class: 'nw-in nw-grow',
+                    type: 'search',
+                    'data-q': '',
+                    ...HemiGameUI.props(HemiGameUI.bindControl('input', searchArticles)),
+                    placeholder: esc(i18n('sim.news.20')),
+                    value: esc(ui.q),
+                },
+            ],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            list.length
+                ? list
+                      .map((a) =>
+                          HemiGameUI.nodes(
+                              '\n                ',
+                              [
+                                  'div',
+                                  {
+                                      class: 'nw-card ' + (a.status === 'published' ? 'pub' : 'draft'),
+                                      'data-id': esc(a.id),
+                                  },
+                              ],
+                              '\n                    ',
+                              a.photo
+                                  ? HemiGameUI.nodes(['img', { class: 'nw-thumb', src: esc(a.photo), alt: '' }])
+                                  : '',
+                              '\n                    ',
+                              ['div', { class: 'nw-card-main' }],
+                              '\n                        ',
+                              ['div', { class: 'nw-card-top' }],
+                              ['span', { class: 'nw-type', style: '--c:' + (TYPE_COLOR[a.type] || '#888') }],
+                              esc(TYPE_LABEL[a.type] || esc(i18n('sim.news.10'))),
+                              ['/span'],
+                              '\n                            ',
+                              ['span', { class: 'nw-status' }],
+                              a.status === 'published' ? esc(i18n('sim.news.21')) : esc(i18n('sim.news.18')),
+                              ['/span'],
+                              ['span', { class: 'nw-dim' }],
+                              esc(labelOf(keyOf(a.date))),
+                              ['/span'],
+                              media() ? media().badges(a) : '',
+                              ['/div'],
+                              '\n                        ',
+                              ['div', { class: 'nw-card-title' }],
+                              esc(a.title || esc(i18n('sim.news.8'))),
+                              ['/div'],
+                              '\n                        ',
+                              a.subtitle
+                                  ? HemiGameUI.nodes(['div', { class: 'nw-card-sub' }], esc(a.subtitle), ['/div'])
+                                  : '',
+                              '\n                        ',
+                              ['div', { class: 'nw-dim' }],
+                              esc(
+                                  [a.outlet, a.reporter && a.reporter + esc(' ' + i18n('sim.news.22'))]
+                                      .filter(Boolean)
+                                      .join(' · ')
+                              ),
+                              ['/div'],
+                              '\n                        ',
+                              effectText(a)
+                                  ? HemiGameUI.nodes(
+                                        ['div', { class: 'nw-eff' }],
+                                        '📈 ',
+                                        esc(effectText(a)),
+                                        ' ',
+                                        ['span', { class: 'nw-dim' }],
+                                        '· ',
+                                        esc(scopeText(a.scope)),
+                                        ['/span'],
+                                        ['/div']
+                                    )
+                                  : '',
+                              '\n                        ',
+                              ['div', { class: 'nw-row' }],
+                              '\n                            ',
+                              [
+                                  'button',
+                                  {
+                                      type: 'button',
+                                      class: 'nw-btn',
+                                      'data-edit': '',
+                                      ...HemiGameUI.props(
+                                          HemiGameUI.bindControl('click', () => {
+                                              ui.editing = { draft: JSON.parse(JSON.stringify(a)), isNew: false };
+                                              renderArticles();
+                                          })
+                                      ),
+                                  },
+                              ],
+                              esc(i18n('sim.news.23')),
+                              ['/button'],
+                              '\n                            ',
+                              a.status === 'published'
+                                  ? HemiGameUI.nodes(
+                                        [
+                                            'button',
+                                            {
+                                                type: 'button',
+                                                class: 'nw-btn',
+                                                'data-unpub': '',
+                                                ...HemiGameUI.props(
+                                                    HemiGameUI.bindControl('click', () =>
+                                                        showCustomConfirm(
+                                                            i18n('sim.news.28', {
+                                                                title: a.title || i18n('sim.news.8'),
+                                                            }),
+                                                            () => unpublish(a)
+                                                        )
+                                                    )
+                                                ),
+                                            },
+                                        ],
+                                        esc(i18n('sim.news.24')),
+                                        ['/button']
+                                    )
+                                  : HemiGameUI.nodes(
+                                        [
+                                            'button',
+                                            {
+                                                type: 'button',
+                                                class: 'nw-btn nw-primary',
+                                                'data-pub': '',
+                                                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => publish(a))),
+                                            },
+                                        ],
+                                        esc(i18n('sim.news.17')),
+                                        ['/button'],
+                                        a.censored
+                                            ? HemiGameUI.nodes(
+                                                  [
+                                                      'button',
+                                                      {
+                                                          type: 'button',
+                                                          class: 'nw-btn',
+                                                          'data-exempt': '',
+                                                          ...HemiGameUI.props(
+                                                              HemiGameUI.bindControl('click', () => {
+                                                                  publish(a, false, true);
+                                                                  media()?.log(a, 'exempt');
+                                                              })
+                                                          ),
+                                                      },
+                                                  ],
+                                                  esc(i18n('sim.media.exempt')),
+                                                  ['/button']
+                                              )
+                                            : ''
+                                    ),
+                              '\n                            ',
+                              [
+                                  'button',
+                                  {
+                                      type: 'button',
+                                      class: 'nw-btn',
+                                      'data-read': '',
+                                      ...HemiGameUI.props(HemiGameUI.bindControl('click', () => readArticle(a))),
+                                  },
+                              ],
+                              esc(i18n('sim.news.25')),
+                              ['/button'],
+                              '\n                            ',
+                              [
+                                  'button',
+                                  {
+                                      type: 'button',
+                                      class: 'nw-btn nw-danger',
+                                      'data-del': '',
+                                      ...HemiGameUI.props(HemiGameUI.bindControl('click', () => deleteArticle(a))),
+                                  },
+                              ],
+                              esc(i18n('common.delete')),
+                              ['/button'],
+                              '\n                        ',
+                              ['/div'],
+                              '\n                    ',
+                              ['/div'],
+                              '\n                ',
+                              ['/div']
+                          )
+                      )
+                      .join('')
+                : HemiGameUI.nodes(
+                      ['div', { class: 'nw-empty' }],
+                      N.articles.length ? esc(i18n('sim.news.26')) : esc(i18n('sim.news.27')),
+                      ['/div']
+                  ),
+            '\n        ',
+            ['/div']
+        ));
     }
     function searchArticles(qi) {
         ui.q = qi.value;
@@ -416,68 +677,7 @@
         const scopeItems = sc.kind === 'region' ? regionList(sc.ch || 'house') : sc.kind === 'district' ? districtList(sc.ch || 'house') : [];
         const selKeys = new Set((sc.keys || []).map(String));
         const pub = a.status === 'published';
-        HemiGameUI.surface(host, `<div class="nw-wrap nw-editor">
-            <div class="nw-bar"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.news.31'))}</button><b class="nw-grow">${ui.editing.isNew ? esc(i18n('sim.news.32')) : esc(i18n('sim.news.33'))}</b>
-                ${pub ? `<span class="nw-dim">${esc(i18n('sim.news.34'))}</span>` : ''}</div>
-            <label class="nw-lab">${esc(i18n('sim.news.35'))}</label>
-            <div class="nw-types">${TYPES.map(([k, l]) => `<button type="button" class="nw-chip ${a.type === k ? 'on' : ''}" data-type="${k}" style="--c:${TYPE_COLOR[k]}">${l}</button>`).join('')}</div>
-            <label class="nw-lab">${esc(i18n('sim.history.110'))}</label><input class="nw-in nw-title" data-f="title" maxlength="120" value="${esc(a.title)}" placeholder="${esc(i18n('sim.news.36'))}">
-            <label class="nw-lab">${esc(i18n('sim.news.37'))}</label><input class="nw-in" data-f="subtitle" maxlength="200" value="${esc(a.subtitle)}" placeholder="${esc(i18n('sim.news.38'))}">
-            <label class="nw-lab">${esc(i18n('sim.news.40'))}</label><textarea class="nw-in nw-body" data-f="body" rows="8" placeholder="${esc(i18n('sim.news.39'))}">${esc(a.body)}</textarea>
-            <div class="nw-grid3">
-                <div><label class="nw-lab">${esc(i18n('sim.news.41'))}</label><input class="nw-in" data-f="date" value="${esc(a.date)}" placeholder="YYYY-MM-DD"></div>
-                <div><label class="nw-lab">${esc(i18n('sim.news.42'))}</label><input class="nw-in" data-f="outlet" list="nwOutlets" maxlength="40" value="${esc(a.outlet)}" placeholder="${esc(i18n('sim.news.43'))}"></div>
-                <div><label class="nw-lab">${esc(i18n('sim.news.22'))}</label><input class="nw-in" data-f="reporter" list="nwReporters" maxlength="40" value="${esc(a.reporter)}"></div>
-            </div>
-            <datalist id="nwOutlets">${outlets.map(o => `<option value="${esc(o)}">`).join('')}</datalist>
-            <datalist id="nwReporters">${reporters.map(o => `<option value="${esc(o)}">`).join('')}</datalist>
-            <label class="nw-lab">${esc(i18n('sim.news.44'))}</label>
-            <div class="nw-row">${a.photo ? `<img class="nw-photo" src="${esc(a.photo)}" alt="">` : ''}
-                <button type="button" class="nw-btn" data-photo>${a.photo ? esc(i18n('sim.news.45')) : esc(i18n('sim.news.46'))}</button>${a.photo ? `<button type="button" class="nw-btn" data-photo-del>${esc(i18n('sim.news.47'))}</button>` : ''}
-                <input type="file" accept="image/*" data-photo-file hidden></div>
-
-            <div class="nw-sec">${esc(i18n('sim.news.48'))}</div>
-            <label class="nw-lab">${esc(i18n('sim.mainContentSetup.2'))}</label>
-            <div class="nw-types">${plist.map(p => `<button type="button" class="nw-chip ${a.links.parties.map(String).includes(String(p.id)) ? 'on' : ''}" data-link-party="${esc(p.id)}" style="--c:${esc(p.color || '#888')}">${esc(p.name)}</button>`).join('') || `<span class="nw-dim">${esc(i18n('sim.siege.129'))}</span>`}</div>
-            <label class="nw-check"><input type="checkbox" data-link-gov ${a.links.gov ? 'checked' : ''}> ${esc(i18n('sim.news.49'))}${esc(tg.filter(t => t.key !== 'cabinet').map(t => t.label + (t.name ? ' ' + t.name : '')).join(' · ') || esc(i18n('sim.contentSystem.9')))})</label>
-            <label class="nw-lab">${esc(i18n('sim.news.50'))}</label>
-            <div class="nw-row">${a.links.people.map(id => { const pp = people.find(x => x.id === id); return `<span class="nw-tag">${esc(pp ? pp.name : id)} <button data-ic type="button" data-unlink-person="${esc(id)}">✕</button></span>`; }).join('')}
-                <input class="nw-in" data-add-person list="nwPeople" placeholder="${esc(i18n('sim.news.51'))}" style="width:140px"></div>
-            <datalist id="nwPeople">${people.slice(0, 2000).map(pp => `<option value="${esc(pp.name)}">`).join('')}</datalist>
-            <label class="nw-lab">${esc(i18n('sim.result.7'))}</label>
-            <div class="nw-row">${a.links.bills.map(id => { const b = billList.find(x => String(x.id) === String(id)); return `<span class="nw-tag">${esc(b ? b.title : id)} <button data-ic type="button" data-unlink-bill="${esc(id)}">✕</button></span>`; }).join('')}
-                <select class="nw-in" data-add-bill><option value="">${esc(i18n('sim.news.52'))}</option>${billList.filter(b => !a.links.bills.map(String).includes(String(b.id))).map(b => `<option value="${esc(b.id)}">${esc(b.title)}</option>`).join('')}</select></div>
-
-            <div class="nw-sec">${esc(i18n('sim.news.53'))}</div>
-            <div class="nw-dim nw-small">${esc(i18n('sim.news.54'))}</div>
-            ${(a.effects || []).map((ef, i) => `<div class="nw-eff-row" data-eff="${i}">
-                <select class="nw-in nw-grow" data-eff-target>
-                    <optgroup label="${esc(i18n('sim.news.grpParty'))}">${plist.map(p => `<option value="party:${esc(p.id)}" ${ef.target === 'party' && String(ef.partyId) === String(p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>
-                    <optgroup label="${esc(i18n('sim.news.grpApproval'))}">${tg.map(t => `<option value="approval:${t.key}" ${ef.target === 'approval' && ef.which === t.key ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</optgroup>
-                </select>
-                <input class="nw-in nw-num" type="number" step="0.1" min="-30" max="30" data-eff-delta value="${esc(ef.delta)}"> <span class="nw-dim">%p</span>
-                <button data-ic type="button" class="nw-x" data-eff-del title="${esc(i18n('sim.coup.71'))}">✕</button></div>`).join('')}
-            <div class="nw-row"><button type="button" class="nw-btn" data-eff-add>${esc(i18n('sim.news.55'))}</button>
-                ${a.links.parties.length ? `<button type="button" class="nw-btn" data-eff-fromlinks>${esc(i18n('sim.news.56'))}</button>` : ''}</div>
-            <div data-media-note></div>
-            <label class="nw-lab">${esc(i18n('sim.news.57'))}</label>
-            <div class="nw-types">
-                <button type="button" class="nw-chip ${sc.kind === 'national' ? 'on' : ''}" data-scope="national">${esc(i18n('sim.news.13'))}</button>
-                <button type="button" class="nw-chip ${sc.kind === 'region' ? 'on' : ''}" data-scope="region" ${svgOn() && regionList(sc.ch || 'house').length ? '' : `disabled title="${esc(i18n('sim.news.58'))}"`}>${esc(i18n('sim.mainContentNation.3'))}</button>
-                <button type="button" class="nw-chip ${sc.kind === 'district' ? 'on' : ''}" data-scope="district" ${svgOn() && districtList(sc.ch || 'house').length ? '' : `disabled title="${esc(i18n('sim.news.59'))}"`}>${esc(i18n('sim.news.60'))}</button>
-                ${sc.kind !== 'national' && chs.length > 1 ? `<select class="nw-in" data-scope-ch>${chs.map(c => `<option value="${c}" ${(sc.ch || 'house') === c ? 'selected' : ''}>${esc(chName(c))}</option>`).join('')}</select>` : ''}
-            </div>
-            ${sc.kind !== 'national' ? `<div class="nw-pick">
-                <div class="nw-row"><input class="nw-in nw-grow" type="search" data-pick-q placeholder="${esc(i18n('sim.news.findIn', { what: sc.kind === 'region' ? i18n('sim.mainContentNation.3') : i18n('sim.contentTerritory.1') }))}"><span class="nw-dim"><b data-pick-n>${selKeys.size}</b> <span>${esc(i18n('sim.news.61'))}</span></span>
-                    <button type="button" class="nw-btn" data-pick-all>${esc(i18n('sim.news.62'))}</button><button type="button" class="nw-btn" data-pick-none>${esc(i18n('sim.news.63'))}</button></div>
-                <div class="nw-pick-list">${scopeItems.map(it => `<label class="nw-check" data-name="${esc(String(it.name).toLowerCase())}"><input type="checkbox" data-pick="${esc(it.key)}" ${selKeys.has(String(it.key)) ? 'checked' : ''}> ${esc(it.name)}</label>`).join('')}</div></div>` : ''}
-
-            <div class="nw-bar nw-foot">
-                <button type="button" class="nw-btn" data-back>${esc(i18n('common.cancel'))}</button><span class="nw-grow"></span>
-                <button type="button" class="nw-btn" data-save>${pub ? esc(i18n('sim.main.3')) : esc(i18n('sim.news.64'))}</button>
-                ${pub ? '' : `<button type="button" class="nw-btn nw-primary" data-save-pub>${esc(i18n('sim.news.65'))}</button>`}
-            </div>
-        </div>`);
+        HemiGameUI.surface(host, HemiGameUI.nodes(["div", {"class":"nw-wrap nw-editor"}], "\n            ", ["div", {"class":"nw-bar"}], ["button", {"type":"button", "class":"nw-btn", "data-back":""}], (esc(i18n('sim.news.31'))), ["/button"], ["b", {"class":"nw-grow"}], (ui.editing.isNew ? esc(i18n('sim.news.32')) : esc(i18n('sim.news.33'))), ["/b"], "\n                ", (pub ? HemiGameUI.nodes(["span", {"class":"nw-dim"}], (esc(i18n('sim.news.34'))), ["/span"]) : ''), ["/div"], "\n            ", ["label", {"class":"nw-lab"}], (esc(i18n('sim.news.35'))), ["/label"], "\n            ", ["div", {"class":"nw-types"}], (TYPES.map(([k, l]) => HemiGameUI.nodes(["button", {"type":"button", "class":"nw-chip "+(a.type === k ? 'on' : ''), "data-type":(k), "style":"--c:"+(TYPE_COLOR[k])}], (l), ["/button"])).join('')), ["/div"], "\n            ", ["label", {"class":"nw-lab"}], (esc(i18n('sim.history.110'))), ["/label"], ["input", {"class":"nw-in nw-title", "data-f":"title", "maxlength":"120", "value":(esc(a.title)), "placeholder":(esc(i18n('sim.news.36')))}], "\n            ", ["label", {"class":"nw-lab"}], (esc(i18n('sim.news.37'))), ["/label"], ["input", {"class":"nw-in", "data-f":"subtitle", "maxlength":"200", "value":(esc(a.subtitle)), "placeholder":(esc(i18n('sim.news.38')))}], "\n            ", ["label", {"class":"nw-lab"}], (esc(i18n('sim.news.40'))), ["/label"], ["textarea", {"class":"nw-in nw-body", "data-f":"body", "rows":"8", "placeholder":(esc(i18n('sim.news.39')))}], (esc(a.body)), ["/textarea"], "\n            ", ["div", {"class":"nw-grid3"}], "\n                ", ["div"], ["label", {"class":"nw-lab"}], (esc(i18n('sim.news.41'))), ["/label"], ["input", {"class":"nw-in", "data-f":"date", "value":(esc(a.date)), "placeholder":"YYYY-MM-DD"}], ["/div"], "\n                ", ["div"], ["label", {"class":"nw-lab"}], (esc(i18n('sim.news.42'))), ["/label"], ["input", {"class":"nw-in", "data-f":"outlet", "list":"nwOutlets", "maxlength":"40", "value":(esc(a.outlet)), "placeholder":(esc(i18n('sim.news.43')))}], ["/div"], "\n                ", ["div"], ["label", {"class":"nw-lab"}], (esc(i18n('sim.news.22'))), ["/label"], ["input", {"class":"nw-in", "data-f":"reporter", "list":"nwReporters", "maxlength":"40", "value":(esc(a.reporter))}], ["/div"], "\n            ", ["/div"], "\n            ", ["datalist", {"id":"nwOutlets"}], (outlets.map(o => HemiGameUI.nodes(["option", {"value":(esc(o))}])).join('')), ["/datalist"], "\n            ", ["datalist", {"id":"nwReporters"}], (reporters.map(o => HemiGameUI.nodes(["option", {"value":(esc(o))}])).join('')), ["/datalist"], "\n            ", ["label", {"class":"nw-lab"}], (esc(i18n('sim.news.44'))), ["/label"], "\n            ", ["div", {"class":"nw-row"}], (a.photo ? HemiGameUI.nodes(["img", {"class":"nw-photo", "src":(esc(a.photo)), "alt":""}]) : ''), "\n                ", ["button", {"type":"button", "class":"nw-btn", "data-photo":""}], (a.photo ? esc(i18n('sim.news.45')) : esc(i18n('sim.news.46'))), ["/button"], (a.photo ? HemiGameUI.nodes(["button", {"type":"button", "class":"nw-btn", "data-photo-del":""}], (esc(i18n('sim.news.47'))), ["/button"]) : ''), "\n                ", ["input", {"type":"file", "accept":"image/*", "data-photo-file":"", "hidden":""}], ["/div"], "\n\n            ", ["div", {"class":"nw-sec"}], (esc(i18n('sim.news.48'))), ["/div"], "\n            ", ["label", {"class":"nw-lab"}], (esc(i18n('sim.mainContentSetup.2'))), ["/label"], "\n            ", ["div", {"class":"nw-types"}], (plist.map(p => HemiGameUI.nodes(["button", {"type":"button", "class":"nw-chip "+(a.links.parties.map(String).includes(String(p.id)) ? 'on' : ''), "data-link-party":(esc(p.id)), "style":"--c:"+(esc(p.color || '#888'))}], (esc(p.name)), ["/button"])).join('') || HemiGameUI.nodes(["span", {"class":"nw-dim"}], (esc(i18n('sim.siege.129'))), ["/span"])), ["/div"], "\n            ", ["label", {"class":"nw-check"}], ["input", {"type":"checkbox", "data-link-gov":"", ...HemiGameUI.props((a.links.gov ? 'checked' : ''))}], " ", (esc(i18n('sim.news.49'))), (esc(tg.filter(t => t.key !== 'cabinet').map(t => t.label + (t.name ? ' ' + t.name : '')).join(' · ') || esc(i18n('sim.contentSystem.9')))), ")", ["/label"], "\n            ", ["label", {"class":"nw-lab"}], (esc(i18n('sim.news.50'))), ["/label"], "\n            ", ["div", {"class":"nw-row"}], (a.links.people.map(id => { const pp = people.find(x => x.id === id); return HemiGameUI.nodes(["span", {"class":"nw-tag"}], (esc(pp ? pp.name : id)), " ", ["button", {"data-ic":"", "type":"button", "data-unlink-person":(esc(id))}], "✕", ["/button"], ["/span"]); }).join('')), "\n                ", ["input", {"class":"nw-in", "data-add-person":"", "list":"nwPeople", "placeholder":(esc(i18n('sim.news.51'))), "style":"width:140px"}], ["/div"], "\n            ", ["datalist", {"id":"nwPeople"}], (people.slice(0, 2000).map(pp => HemiGameUI.nodes(["option", {"value":(esc(pp.name))}])).join('')), ["/datalist"], "\n            ", ["label", {"class":"nw-lab"}], (esc(i18n('sim.result.7'))), ["/label"], "\n            ", ["div", {"class":"nw-row"}], (a.links.bills.map(id => { const b = billList.find(x => String(x.id) === String(id)); return HemiGameUI.nodes(["span", {"class":"nw-tag"}], (esc(b ? b.title : id)), " ", ["button", {"data-ic":"", "type":"button", "data-unlink-bill":(esc(id))}], "✕", ["/button"], ["/span"]); }).join('')), "\n                ", ["select", {"class":"nw-in", "data-add-bill":""}], ["option", {"value":""}], (esc(i18n('sim.news.52'))), ["/option"], (billList.filter(b => !a.links.bills.map(String).includes(String(b.id))).map(b => HemiGameUI.nodes(["option", {"value":(esc(b.id))}], (esc(b.title)), ["/option"])).join('')), ["/select"], ["/div"], "\n\n            ", ["div", {"class":"nw-sec"}], (esc(i18n('sim.news.53'))), ["/div"], "\n            ", ["div", {"class":"nw-dim nw-small"}], (esc(i18n('sim.news.54'))), ["/div"], "\n            ", ((a.effects || []).map((ef, i) => HemiGameUI.nodes(["div", {"class":"nw-eff-row", "data-eff":(i)}], "\n                ", ["select", {"class":"nw-in nw-grow", "data-eff-target":""}], "\n                    ", ["optgroup", {"label":(esc(i18n('sim.news.grpParty')))}], (plist.map(p => HemiGameUI.nodes(["option", {"value":"party:"+(esc(p.id)), ...HemiGameUI.props((ef.target === 'party' && String(ef.partyId) === String(p.id) ? 'selected' : ''))}], (esc(p.name)), ["/option"])).join('')), ["/optgroup"], "\n                    ", ["optgroup", {"label":(esc(i18n('sim.news.grpApproval')))}], (tg.map(t => HemiGameUI.nodes(["option", {"value":"approval:"+(t.key), ...HemiGameUI.props((ef.target === 'approval' && ef.which === t.key ? 'selected' : ''))}], (esc(t.label)), ["/option"])).join('')), ["/optgroup"], "\n                ", ["/select"], "\n                ", ["input", {"class":"nw-in nw-num", "type":"number", "step":"0.1", "min":"-30", "max":"30", "data-eff-delta":"", "value":(esc(ef.delta))}], " ", ["span", {"class":"nw-dim"}], "%p", ["/span"], "\n                ", ["button", {"data-ic":"", "type":"button", "class":"nw-x", "data-eff-del":"", "title":(esc(i18n('sim.coup.71')))}], "✕", ["/button"], ["/div"])).join('')), "\n            ", ["div", {"class":"nw-row"}], ["button", {"type":"button", "class":"nw-btn", "data-eff-add":""}], (esc(i18n('sim.news.55'))), ["/button"], "\n                ", (a.links.parties.length ? HemiGameUI.nodes(["button", {"type":"button", "class":"nw-btn", "data-eff-fromlinks":""}], (esc(i18n('sim.news.56'))), ["/button"]) : ''), ["/div"], "\n            ", ["div", {"data-media-note":""}], ["/div"], "\n            ", ["label", {"class":"nw-lab"}], (esc(i18n('sim.news.57'))), ["/label"], "\n            ", ["div", {"class":"nw-types"}], "\n                ", ["button", {"type":"button", "class":"nw-chip "+(sc.kind === 'national' ? 'on' : ''), "data-scope":"national"}], (esc(i18n('sim.news.13'))), ["/button"], "\n                ", ["button", {"type":"button", "class":"nw-chip "+(sc.kind === 'region' ? 'on' : ''), "data-scope":"region", ...HemiGameUI.props((svgOn() && regionList(sc.ch || 'house').length ? '' : `disabled title="${esc(i18n('sim.news.58'))}"`))}], (esc(i18n('sim.mainContentNation.3'))), ["/button"], "\n                ", ["button", {"type":"button", "class":"nw-chip "+(sc.kind === 'district' ? 'on' : ''), "data-scope":"district", ...HemiGameUI.props((svgOn() && districtList(sc.ch || 'house').length ? '' : `disabled title="${esc(i18n('sim.news.59'))}"`))}], (esc(i18n('sim.news.60'))), ["/button"], "\n                ", (sc.kind !== 'national' && chs.length > 1 ? HemiGameUI.nodes(["select", {"class":"nw-in", "data-scope-ch":""}], (chs.map(c => HemiGameUI.nodes(["option", {"value":(c), ...HemiGameUI.props(((sc.ch || 'house') === c ? 'selected' : ''))}], (esc(chName(c))), ["/option"])).join('')), ["/select"]) : ''), "\n            ", ["/div"], "\n            ", (sc.kind !== 'national' ? HemiGameUI.nodes(["div", {"class":"nw-pick"}], "\n                ", ["div", {"class":"nw-row"}], ["input", {"class":"nw-in nw-grow", "type":"search", "data-pick-q":"", "placeholder":(esc(i18n('sim.news.findIn', { what: sc.kind === 'region' ? i18n('sim.mainContentNation.3') : i18n('sim.contentTerritory.1') })))}], ["span", {"class":"nw-dim"}], ["b", {"data-pick-n":""}], (selKeys.size), ["/b"], " ", ["span"], (esc(i18n('sim.news.61'))), ["/span"], ["/span"], "\n                    ", ["button", {"type":"button", "class":"nw-btn", "data-pick-all":""}], (esc(i18n('sim.news.62'))), ["/button"], ["button", {"type":"button", "class":"nw-btn", "data-pick-none":""}], (esc(i18n('sim.news.63'))), ["/button"], ["/div"], "\n                ", ["div", {"class":"nw-pick-list"}], (scopeItems.map(it => HemiGameUI.nodes(["label", {"class":"nw-check", "data-name":(esc(String(it.name).toLowerCase()))}], ["input", {"type":"checkbox", "data-pick":(esc(it.key)), ...HemiGameUI.props((selKeys.has(String(it.key)) ? 'checked' : ''))}], " ", (esc(it.name)), ["/label"])).join('')), ["/div"], ["/div"]) : ''), "\n\n            ", ["div", {"class":"nw-bar nw-foot"}], "\n                ", ["button", {"type":"button", "class":"nw-btn", "data-back":""}], (esc(i18n('common.cancel'))), ["/button"], ["span", {"class":"nw-grow"}], ["/span"], "\n                ", ["button", {"type":"button", "class":"nw-btn", "data-save":""}], (pub ? esc(i18n('sim.main.3')) : esc(i18n('sim.news.64'))), ["/button"], "\n                ", (pub ? '' : HemiGameUI.nodes(["button", {"type":"button", "class":"nw-btn nw-primary", "data-save-pub":""}], (esc(i18n('sim.news.65'))), ["/button"])), "\n            ", ["/div"], "\n        ", ["/div"]));
         const $ = s => host.querySelector(s), $$ = s => host.querySelectorAll(s);
         const keepScroll = fn => { const sc2 = host.closest('.controls-content') || document.scrollingElement; const top = sc2 ? sc2.scrollTop : 0; fn(); if (sc2) sc2.scrollTop = top; };
         const rer = () => keepScroll(() => renderEditor(host));
@@ -589,32 +789,237 @@
         const tg = targets(), A = N.auto;
         const last = N.history[N.history.length - 1];
         const hasEcon = !!econ();
-        HemiGameUI.surface(host, `<div class="nw-wrap">
-            <div class="nw-intro">${esc(i18n(migrant ? 'sim.news.apprMigIntro' : 'sim.news.73'))}</div>
-            ${tg.map(t => {
-                const v = val(t.key), was = last && ((last.by && last.by[migrant ? 'mig' : 'cit']) || last.appr);
-                const prev = was ? Number(was[t.key]) : null;
-                const d = prev != null ? r1(v - prev) : 0;
-                return `<div class="nw-appr" data-appr="${t.key}">
-                    <div class="nw-appr-head"><b>${esc(t.label)}</b>${t.name ? `<span class="nw-dim">${esc(t.name)}</span>` : ''}<span class="nw-grow"></span>
-                        <span class="nw-appr-v">${v.toFixed(1)}%</span>${d ? `<span class="nw-delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : ''}</div>
-                    <div class="nw-row"><input type="range" min="0" max="100" step="0.5" value="${v}" class="nw-grow" data-range><input class="nw-in nw-num" type="number" min="0" max="100" step="0.1" value="${v}" data-num></div>
-                    <div class="nw-meter"><i style="width:${v}%"></i></div>
-                    <div class="nw-dim nw-appr-all">${all(t.key)}</div>
-                </div>`;
-            }).join('')}
-            <div class="nw-row"><button type="button" class="nw-btn" data-rec>${esc(i18n('sim.news.74'))}</button><button type="button" class="nw-btn" data-trend>${esc(i18n('sim.news.75'))}</button>
-                <span class="nw-dim"><span>${esc(i18n('sim.legis.99'))}</span> ${N.history.length}</span>${N.history.length ? `<button type="button" class="nw-btn nw-danger" data-clear>${esc(i18n('sim.news.76'))}</button>` : ''}</div>
-            ${migrant ? '' : `<div class="nw-sec">${esc(i18n('sim.news.77'))}</div>
-            <label class="nw-check nw-switch"><input type="checkbox" data-auto ${A.on ? 'checked' : ''}> ${esc(i18n('sim.news.78'))}</label>
-            <div class="nw-rules ${A.on ? '' : 'off'}">
-                <div class="nw-rule"><span>${esc(i18n('sim.news.79'))}</span><input class="nw-in nw-num" type="number" min="0" max="3" step="0.1" data-rule="econ" value="${A.econ}"><span class="nw-dim">${hasEcon ? esc(i18n('sim.news.80')) : esc(i18n('sim.news.81'))}</span></div>
-                <div class="nw-rule"><span>${esc(i18n('sim.news.82'))}</span><input class="nw-in nw-num" type="number" min="0" max="50" step="0.5" data-rule="decay" value="${A.decay}"><span class="nw-dim">${esc(i18n('sim.news.83'))}</span><input class="nw-in nw-num" type="number" min="0" max="100" step="1" data-rule="base" value="${A.base}"><span class="nw-dim">%</span></div>
-                <div class="nw-rule"><span>${esc(i18n('sim.news.84'))}</span><input class="nw-in nw-num" type="number" min="0" max="100" step="5" data-rule="couple" value="${A.couple}"><span class="nw-dim">${esc(i18n('sim.news.85'))}</span></div>
-                <div class="nw-rule"><span>${esc(i18n('sim.news.86'))}</span><input class="nw-in nw-num" type="number" min="0" max="30" step="1" data-rule="honeymoon" value="${A.honeymoon}"><span class="nw-dim">${esc(i18n('sim.news.87'))}</span></div>
-                <div class="nw-dim nw-small">${esc(i18n('sim.news.88'))}</div>${['econ', 'ruling'].map(id => HemiPlay.note(id)).filter(Boolean).map(t => `<div class="nw-dim nw-small">${esc(t)}</div>`).join('')}
-            </div>`}
-        </div>`);
+        HemiGameUI.surface(host, HemiGameUI.nodes(
+            ['div', { class: 'nw-wrap' }],
+            '\n            ',
+            ['div', { class: 'nw-intro' }],
+            esc(i18n(migrant ? 'sim.news.apprMigIntro' : 'sim.news.73')),
+            ['/div'],
+            '\n            ',
+            tg
+                .map((t) => {
+                    const v = val(t.key),
+                        was = last && ((last.by && last.by[migrant ? 'mig' : 'cit']) || last.appr);
+                    const prev = was ? Number(was[t.key]) : null;
+                    const d = prev != null ? r1(v - prev) : 0;
+                    return HemiGameUI.nodes(
+                        ['div', { class: 'nw-appr', 'data-appr': t.key }],
+                        '\n                    ',
+                        ['div', { class: 'nw-appr-head' }],
+                        ['b'],
+                        esc(t.label),
+                        ['/b'],
+                        t.name ? HemiGameUI.nodes(['span', { class: 'nw-dim' }], esc(t.name), ['/span']) : '',
+                        ['span', { class: 'nw-grow' }],
+                        ['/span'],
+                        '\n                        ',
+                        ['span', { class: 'nw-appr-v' }],
+                        v.toFixed(1),
+                        '%',
+                        ['/span'],
+                        d
+                            ? HemiGameUI.nodes(
+                                  ['span', { class: 'nw-delta ' + (d > 0 ? 'up' : 'down') }],
+                                  d > 0 ? '▲' : '▼',
+                                  Math.abs(d),
+                                  ['/span']
+                              )
+                            : '',
+                        ['/div'],
+                        '\n                    ',
+                        ['div', { class: 'nw-row' }],
+                        [
+                            'input',
+                            {
+                                type: 'range',
+                                min: '0',
+                                max: '100',
+                                step: '0.5',
+                                value: v,
+                                class: 'nw-grow',
+                                'data-range': '',
+                            },
+                        ],
+                        [
+                            'input',
+                            {
+                                class: 'nw-in nw-num',
+                                type: 'number',
+                                min: '0',
+                                max: '100',
+                                step: '0.1',
+                                value: v,
+                                'data-num': '',
+                            },
+                        ],
+                        ['/div'],
+                        '\n                    ',
+                        ['div', { class: 'nw-meter' }],
+                        ['i', { style: 'width:' + v + '%' }],
+                        ['/i'],
+                        ['/div'],
+                        '\n                    ',
+                        ['div', { class: 'nw-dim nw-appr-all' }],
+                        all(t.key),
+                        ['/div'],
+                        '\n                ',
+                        ['/div']
+                    );
+                })
+                .join(''),
+            '\n            ',
+            ['div', { class: 'nw-row' }],
+            ['button', { type: 'button', class: 'nw-btn', 'data-rec': '' }],
+            esc(i18n('sim.news.74')),
+            ['/button'],
+            ['button', { type: 'button', class: 'nw-btn', 'data-trend': '' }],
+            esc(i18n('sim.news.75')),
+            ['/button'],
+            '\n                ',
+            ['span', { class: 'nw-dim' }],
+            ['span'],
+            esc(i18n('sim.legis.99')),
+            ['/span'],
+            ' ',
+            N.history.length,
+            ['/span'],
+            N.history.length
+                ? HemiGameUI.nodes(
+                      ['button', { type: 'button', class: 'nw-btn nw-danger', 'data-clear': '' }],
+                      esc(i18n('sim.news.76')),
+                      ['/button']
+                  )
+                : '',
+            ['/div'],
+            '\n            ',
+            migrant
+                ? ''
+                : HemiGameUI.nodes(
+                      ['div', { class: 'nw-sec' }],
+                      esc(i18n('sim.news.77')),
+                      ['/div'],
+                      '\n            ',
+                      ['label', { class: 'nw-check nw-switch' }],
+                      ['input', { type: 'checkbox', 'data-auto': '', ...HemiGameUI.props(A.on ? 'checked' : '') }],
+                      ' ',
+                      esc(i18n('sim.news.78')),
+                      ['/label'],
+                      '\n            ',
+                      ['div', { class: 'nw-rules ' + (A.on ? '' : 'off') }],
+                      '\n                ',
+                      ['div', { class: 'nw-rule' }],
+                      ['span'],
+                      esc(i18n('sim.news.79')),
+                      ['/span'],
+                      [
+                          'input',
+                          {
+                              class: 'nw-in nw-num',
+                              type: 'number',
+                              min: '0',
+                              max: '3',
+                              step: '0.1',
+                              'data-rule': 'econ',
+                              value: A.econ,
+                          },
+                      ],
+                      ['span', { class: 'nw-dim' }],
+                      hasEcon ? esc(i18n('sim.news.80')) : esc(i18n('sim.news.81')),
+                      ['/span'],
+                      ['/div'],
+                      '\n                ',
+                      ['div', { class: 'nw-rule' }],
+                      ['span'],
+                      esc(i18n('sim.news.82')),
+                      ['/span'],
+                      [
+                          'input',
+                          {
+                              class: 'nw-in nw-num',
+                              type: 'number',
+                              min: '0',
+                              max: '50',
+                              step: '0.5',
+                              'data-rule': 'decay',
+                              value: A.decay,
+                          },
+                      ],
+                      ['span', { class: 'nw-dim' }],
+                      esc(i18n('sim.news.83')),
+                      ['/span'],
+                      [
+                          'input',
+                          {
+                              class: 'nw-in nw-num',
+                              type: 'number',
+                              min: '0',
+                              max: '100',
+                              step: '1',
+                              'data-rule': 'base',
+                              value: A.base,
+                          },
+                      ],
+                      ['span', { class: 'nw-dim' }],
+                      '%',
+                      ['/span'],
+                      ['/div'],
+                      '\n                ',
+                      ['div', { class: 'nw-rule' }],
+                      ['span'],
+                      esc(i18n('sim.news.84')),
+                      ['/span'],
+                      [
+                          'input',
+                          {
+                              class: 'nw-in nw-num',
+                              type: 'number',
+                              min: '0',
+                              max: '100',
+                              step: '5',
+                              'data-rule': 'couple',
+                              value: A.couple,
+                          },
+                      ],
+                      ['span', { class: 'nw-dim' }],
+                      esc(i18n('sim.news.85')),
+                      ['/span'],
+                      ['/div'],
+                      '\n                ',
+                      ['div', { class: 'nw-rule' }],
+                      ['span'],
+                      esc(i18n('sim.news.86')),
+                      ['/span'],
+                      [
+                          'input',
+                          {
+                              class: 'nw-in nw-num',
+                              type: 'number',
+                              min: '0',
+                              max: '30',
+                              step: '1',
+                              'data-rule': 'honeymoon',
+                              value: A.honeymoon,
+                          },
+                      ],
+                      ['span', { class: 'nw-dim' }],
+                      esc(i18n('sim.news.87')),
+                      ['/span'],
+                      ['/div'],
+                      '\n                ',
+                      ['div', { class: 'nw-dim nw-small' }],
+                      esc(i18n('sim.news.88')),
+                      ['/div'],
+                      ['econ', 'ruling']
+                          .map((id) => HemiPlay.note(id))
+                          .filter(Boolean)
+                          .map((t) => HemiGameUI.nodes(['div', { class: 'nw-dim nw-small' }], esc(t), ['/div']))
+                          .join(''),
+                      '\n            ',
+                      ['/div']
+                  ),
+            '\n        ',
+            ['/div']
+        ));
         host.querySelectorAll('[data-appr]').forEach(box => {
             const k = box.dataset.appr, rg = box.querySelector('[data-range]'), nu = box.querySelector('[data-num]');
             const set = (v, done) => {
@@ -643,8 +1048,38 @@
         const after = document.getElementById('dispTabEconomy') || document.getElementById('dispTabTimeline') || document.getElementById('dispTabCabinet');
         const ref = document.getElementById('dispPanelEconomy') || document.getElementById('dispPanelTimeline') || document.getElementById('dispPanelCabinet');
         if (!after || !ref) return;
-        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabNews" data-tab="news" onclick="switchDispTab('news')" style="display:none;"><span class="disp-tab-label">${esc(i18n('sim.news.91'))}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('news')">✕</span></button>`), after.nextSibling);
-        ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanelNews"><div class="chamber-box nw-disp"><div class="nw-disp-bar" id="nwDispBar"></div><div id="nwDisp"></div></div></div>`), ref.nextSibling);
+        after.parentElement.insertBefore(el(HemiGameUI.nodes(
+            [
+                'button',
+                {
+                    class: 'disp-tab-btn',
+                    id: 'dispTabNews',
+                    'data-tab': 'news',
+                    onclick: "switchDispTab('news')",
+                    style: 'display:none;',
+                },
+            ],
+            ['span', { class: 'disp-tab-label' }],
+            esc(i18n('sim.news.91')),
+            ['/span'],
+            [
+                'span',
+                { 'data-ic': '', class: 'disp-tab-close', onclick: "event.stopPropagation();closeDispTab('news')" },
+            ],
+            '✕',
+            ['/span'],
+            ['/button']
+        )), after.nextSibling);
+        ref.parentElement.insertBefore(el(HemiGameUI.nodes(
+            ['div', { class: 'disp-panel', id: 'dispPanelNews' }],
+            ['div', { class: 'chamber-box nw-disp' }],
+            ['div', { class: 'nw-disp-bar', id: 'nwDispBar' }],
+            ['/div'],
+            ['div', { id: 'nwDisp' }],
+            ['/div'],
+            ['/div'],
+            ['/div']
+        )), ref.nextSibling);
         bindSite(document.getElementById('nwDisp'));
     })();
     const dispActive = () => !!document.getElementById('dispPanelNews')?.classList.contains('active');
@@ -719,74 +1154,338 @@
         return [...m].map(([id, n]) => ({ id, n, name: outletName(id) })).filter(o => o.name).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
     }
 
-    const go = (k, id, cls, html) => `<a class="nw-go ${cls || ''}" role="link" tabindex="0" data-go="${esc(k + ':' + (id || ''))}">${html}</a>`;
+    const go = (k, id, cls, html, style = "") => HemiGameUI.nodes(
+        [
+            'a',
+            {
+                style,
+                class: 'nw-go ' + (cls || ''),
+                role: 'link',
+                tabindex: '0',
+                'data-go': esc(k + ':' + (id || '')),
+            },
+        ],
+        html,
+        ['/a']
+    );
     const snippet = (s, n) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
     const titleOf = a => a.title || i18n('sim.news.8');
-    const typeTag = a => (validPage({ k: 'type', id: a.type }) ? go('type', a.type, 'nw-type', esc(TYPE_LABEL[a.type])).replace('role=', `style="--c:${TYPE_COLOR[a.type]}" role=`) : `<span class="nw-type" style="--c:${TYPE_COLOR[a.type] || '#888'}">${esc(TYPE_LABEL[a.type] || i18n('sim.news.10'))}</span>`);
-    const outletLink = a => (nk(a.outlet) && validPage({ k: 'outlet', id: nk(a.outlet) }) ? go('outlet', nk(a.outlet), 'nw-by-outlet', esc(a.outlet)) : a.outlet ? `<span>${esc(a.outlet)}</span>` : '');
-    const byline = (a, hideOutlet) => `<div class="nw-dim nw-by">${[hideOutlet ? '' : outletLink(a), a.reporter ? `<span>${esc(a.reporter)} ${esc(i18n('sim.news.22'))}</span>` : '', a.date ? `<span>${esc(labelOf(keyOf(a.date)))}</span>` : ''].filter(Boolean).join('<i>·</i>')}</div>`;
-    const cardHtml = (a, o = {}) => `<article class="nw-item">${a.photo && !o.noPhoto ? go('read', a.id, 'nw-pic', `<img src="${esc(a.photo)}" alt="">`) : ''}
-        ${o.noType ? '' : typeTag(a)}<h4>${go('read', a.id, '', esc(titleOf(a)))}</h4>${a.subtitle || a.body ? `<p>${esc(snippet(a.subtitle || a.body, 90))}</p>` : ''}${byline(a, o.noOutlet)}</article>`;
-    const rowHtml = (a, noOutlet) => `<article class="nw-line"><div>${typeTag(a)}<h4>${go('read', a.id, '', esc(titleOf(a)))}</h4>${a.subtitle ? `<div class="nw-paper-sub">${esc(a.subtitle)}</div>` : ''}${a.body ? `<p>${esc(snippet(a.body, 160))}</p>` : ''}${byline(a, noOutlet)}</div>${a.photo ? go('read', a.id, 'nw-pic', `<img src="${esc(a.photo)}" alt="">`) : ''}</article>`;
-    const leadHtml = (a, noOutlet) => `<article class="nw-lead">${a.photo ? go('read', a.id, 'nw-pic', `<img src="${esc(a.photo)}" alt="">`) : ''}<div>${typeTag(a)}
-        <h3>${go('read', a.id, '', esc(titleOf(a)))}</h3>${a.subtitle ? `<div class="nw-paper-sub">${esc(a.subtitle)}</div>` : ''}${a.body ? `<p>${esc(snippet(a.body, 180))}</p>` : ''}${byline(a, noOutlet)}</div></article>`;
-    const secHead = (label, color, more) => `<div class="nw-shead" style="--c:${color || 'currentColor'}"><b>${esc(label)}</b>${more || ''}</div>`;
+    const typeTag = a => (validPage({ k: 'type', id: a.type }) ? go('type', a.type, 'nw-type', esc(TYPE_LABEL[a.type]), '--c:'+TYPE_COLOR[a.type]) : HemiGameUI.nodes(
+        ['span', { class: 'nw-type', style: '--c:' + (TYPE_COLOR[a.type] || '#888') }],
+        esc(TYPE_LABEL[a.type] || i18n('sim.news.10')),
+        ['/span']
+    ));
+    const outletLink = a => (nk(a.outlet) && validPage({ k: 'outlet', id: nk(a.outlet) }) ? go('outlet', nk(a.outlet), 'nw-by-outlet', esc(a.outlet)) : a.outlet ? HemiGameUI.nodes(["span"], (esc(a.outlet)), ["/span"]) : '');
+    const byline = (a, hideOutlet) => HemiGameUI.nodes(
+        ['div', { class: 'nw-dim nw-by' }],
+        [
+            hideOutlet ? '' : outletLink(a),
+            a.reporter ? HemiGameUI.nodes(['span'], esc(a.reporter), ' ', esc(i18n('sim.news.22')), ['/span']) : '',
+            a.date ? HemiGameUI.nodes(['span'], esc(labelOf(keyOf(a.date))), ['/span']) : '',
+        ]
+            .filter(Boolean)
+            .join(HemiGameUI.nodes(['i'], '·', ['/i'])),
+        ['/div']
+    );
+    const cardHtml = (a, o = {}) => HemiGameUI.nodes(
+        ['article', { class: 'nw-item' }],
+        a.photo && !o.noPhoto
+            ? go('read', a.id, 'nw-pic', HemiGameUI.nodes(['img', { src: esc(a.photo), alt: '' }]))
+            : '',
+        '\n        ',
+        o.noType ? '' : typeTag(a),
+        ['h4'],
+        go('read', a.id, '', esc(titleOf(a))),
+        ['/h4'],
+        a.subtitle || a.body ? HemiGameUI.nodes(['p'], esc(snippet(a.subtitle || a.body, 90)), ['/p']) : '',
+        byline(a, o.noOutlet),
+        ['/article']
+    );
+    const rowHtml = (a, noOutlet) => HemiGameUI.nodes(
+        ['article', { class: 'nw-line' }],
+        ['div'],
+        typeTag(a),
+        ['h4'],
+        go('read', a.id, '', esc(titleOf(a))),
+        ['/h4'],
+        a.subtitle ? HemiGameUI.nodes(['div', { class: 'nw-paper-sub' }], esc(a.subtitle), ['/div']) : '',
+        a.body ? HemiGameUI.nodes(['p'], esc(snippet(a.body, 160)), ['/p']) : '',
+        byline(a, noOutlet),
+        ['/div'],
+        a.photo ? go('read', a.id, 'nw-pic', HemiGameUI.nodes(['img', { src: esc(a.photo), alt: '' }])) : '',
+        ['/article']
+    );
+    const leadHtml = (a, noOutlet) => HemiGameUI.nodes(
+        ['article', { class: 'nw-lead' }],
+        a.photo ? go('read', a.id, 'nw-pic', HemiGameUI.nodes(['img', { src: esc(a.photo), alt: '' }])) : '',
+        ['div'],
+        typeTag(a),
+        '\n        ',
+        ['h3'],
+        go('read', a.id, '', esc(titleOf(a))),
+        ['/h3'],
+        a.subtitle ? HemiGameUI.nodes(['div', { class: 'nw-paper-sub' }], esc(a.subtitle), ['/div']) : '',
+        a.body ? HemiGameUI.nodes(['p'], esc(snippet(a.body, 180)), ['/p']) : '',
+        byline(a, noOutlet),
+        ['/div'],
+        ['/article']
+    );
+    const secHead = (label, color, more) => HemiGameUI.nodes(
+        ['div', { class: 'nw-shead', style: '--c:' + (color || 'currentColor') }],
+        ['b'],
+        esc(label),
+        ['/b'],
+        more || '',
+        ['/div']
+    );
     const mastHtml = (name, n, extra) => {
         const t = today();
-        return `<header class="nw-mast">${name}${extra || ''}<div class="nw-mast-date">${t ? `<span>${esc(labelOf(t.key))}</span> · ` : ''}<span>${esc(i18n('sim.news.99'))}</span> ${n}</div>
-            <div class="nw-mast-appr"><span>${esc(i18n('sim.news.11'))}</span>${targets().map(tg => `<span>${esc(tg.label)} <b>${head(tg.key).toFixed(1)}%</b></span>`).join('')}</div></header>`;
+        return HemiGameUI.nodes(
+            ['header', { class: 'nw-mast' }],
+            name,
+            extra || '',
+            ['div', { class: 'nw-mast-date' }],
+            t ? HemiGameUI.nodes(['span'], esc(labelOf(t.key)), ['/span'], ' · ') : '',
+            ['span'],
+            esc(i18n('sim.news.99')),
+            ['/span'],
+            ' ',
+            n,
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'nw-mast-appr' }],
+            ['span'],
+            esc(i18n('sim.news.11')),
+            ['/span'],
+            targets()
+                .map((tg) =>
+                    HemiGameUI.nodes(
+                        ['span'],
+                        esc(tg.label),
+                        ' ',
+                        ['b'],
+                        head(tg.key).toFixed(1),
+                        '%',
+                        ['/b'],
+                        ['/span']
+                    )
+                )
+                .join(''),
+            ['/div'],
+            ['/header']
+        );
     };
-    const emptyHtml = (key = 'sim.news.98') => `<div class="nw-empty">${esc(i18n(key))}</div>`;
+    const emptyHtml = (key = 'sim.news.98') => HemiGameUI.nodes(["div", {"class":"nw-empty"}], (esc(i18n(key))), ["/div"]);
 
     // 맨 위 — 뒤로 · 앞으로 · 메인과 지금 있는 곳
     function webBar() {
         const p = page(), a = p.k === 'read' ? articleById(p.id) : null;
-        const ic = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-        const b = (act, label, d, on) => `<button data-ic type="button" class="nw-web-b" data-web="${act}" title="${esc(label)}" aria-label="${esc(label)}" ${on ? '' : 'disabled'}>${ic(d)}</button>`;
+        const ic = d => HemiGameUI.nodes(
+            [
+                'svg',
+                {
+                    viewBox: '0 0 24 24',
+                    width: '16',
+                    height: '16',
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    'stroke-width': '2',
+                    'stroke-linecap': 'round',
+                    'stroke-linejoin': 'round',
+                    'aria-hidden': 'true',
+                },
+            ],
+            ['path', { d: d }],
+            ['/path'],
+            ['/svg']
+        );
+        const b = (act, label, d, on) => HemiGameUI.nodes(
+            [
+                'button',
+                {
+                    'data-ic': '',
+                    type: 'button',
+                    class: 'nw-web-b',
+                    'data-web': act,
+                    title: esc(label),
+                    'aria-label': esc(label),
+                    ...HemiGameUI.props(on ? '' : 'disabled'),
+                },
+            ],
+            ic(d),
+            ['/button']
+        );
         const parts = [go('home', '', '', esc(paperName()))];
-        if (p.k === 'outlet') parts.push(`<span>${esc(outletName(p.id))}</span>`);
-        if (p.k === 'type') parts.push(`<span>${esc(TYPE_LABEL[p.id])}</span>`);
-        if (a) { parts.push(outletLink(a) || (validPage({ k: 'type', id: a.type }) ? go('type', a.type, '', esc(TYPE_LABEL[a.type])) : '')); parts.push(`<span>${esc(titleOf(a))}</span>`); }
-        return `<nav class="nw-web">${b('back', i18n('sim.news.siteBack'), 'M15 5l-7 7 7 7', canStep(nav.back))}${b('fwd', i18n('sim.news.siteFwd'), 'M9 5l7 7-7 7', canStep(nav.fwd))}${b('home', i18n('sim.news.siteHome'), 'M4 11l8-7 8 7M6 10v10h12V10', p.k !== 'home')}
-            <div class="nw-crumb">${parts.filter(Boolean).join('<i>›</i>')}</div></nav>`;
+        if (p.k === 'outlet') parts.push(HemiGameUI.nodes(["span"], (esc(outletName(p.id))), ["/span"]));
+        if (p.k === 'type') parts.push(HemiGameUI.nodes(["span"], (esc(TYPE_LABEL[p.id])), ["/span"]));
+        if (a) { parts.push(outletLink(a) || (validPage({ k: 'type', id: a.type }) ? go('type', a.type, '', esc(TYPE_LABEL[a.type])) : '')); parts.push(HemiGameUI.nodes(["span"], (esc(titleOf(a))), ["/span"])); }
+        return HemiGameUI.nodes(
+            ['nav', { class: 'nw-web' }],
+            b('back', i18n('sim.news.siteBack'), 'M15 5l-7 7 7 7', canStep(nav.back)),
+            b('fwd', i18n('sim.news.siteFwd'), 'M9 5l7 7-7 7', canStep(nav.fwd)),
+            b('home', i18n('sim.news.siteHome'), 'M4 11l8-7 8 7M6 10v10h12V10', p.k !== 'home'),
+            '\n            ',
+            ['div', { class: 'nw-crumb' }],
+            parts.filter(Boolean).join(HemiGameUI.nodes(['i'], '›', ['/i'])),
+            ['/div'],
+            ['/nav']
+        );
     }
     function homeHtml() {
         const list = pageList(), outlets = siteOutlets(), md = media();
-        const top = mastHtml(`<div class="nw-mast-name">${esc(paperName())}</div>`, list.length);
+        const top = mastHtml(HemiGameUI.nodes(['div', { class: 'nw-mast-name' }], esc(paperName()), ['/div']), list.length);
         const lead = list.find(a => a.photo) || list[0];
         const rest = list.filter(a => a !== lead), fresh4 = rest.slice(0, 4), later = rest.slice(4);
         const types = TYPES.filter(([k]) => list.some(a => a.type === k));
         const polls = md?.latestPolls ? md.latestPolls(3) : [];
-        const side = `${outlets.length ? `<section>${secHead(i18n('sim.news.siteOutlets'))}${outlets.map(o => go('outlet', o.id, 'nw-olink', `${md ? md.logoOf(o.name) : ''}<span class="nw-grow">${esc(o.name)}</span><span class="nw-dim">${o.n}</span>`)).join('')}</section>` : ''}
-            ${polls.length ? `<section>${secHead(i18n('sim.media.polls'))}${polls.map(x => `<a class="nw-go nw-plink" role="link" tabindex="0" data-poll="${esc(x.id)}"><span>${esc(x.title)}</span><span class="nw-dim">${esc([x.agency, labelOf(keyOf(x.date))].filter(Boolean).join(' · '))}</span></a>`).join('')}</section>` : ''}`;
-        return `${top}
-            ${types.length > 1 ? `<div class="nw-topics">${types.map(([k, l]) => go('type', k, '', esc(l))).join('')}</div>` : ''}
-            <div class="nw-home ${side.trim() ? '' : 'solo'}"><div class="nw-main">
-                ${lead ? leadHtml(lead) : emptyHtml()}
-                ${fresh4.length ? `<div class="nw-cols">${fresh4.map(a => cardHtml(a)).join('')}</div>` : ''}
-                ${types.map(([k, l]) => { const mine = later.filter(a => a.type === k); return mine.length ? `<section>${secHead(l, TYPE_COLOR[k], go('type', k, 'nw-more', esc(i18n('sim.news.siteMore'))))}<div class="nw-cols">${mine.slice(0, mine.length > 3 ? 4 : mine.length > 1 ? 2 : 1).map(a => cardHtml(a, { noType: true })).join('')}</div></section>` : ''; }).join('')}
-                ${later.some(a => !TYPE_LABEL[a.type]) ? `<div class="nw-cols">${later.filter(a => !TYPE_LABEL[a.type]).map(a => cardHtml(a)).join('')}</div>` : ''}
-            </div>${side.trim() ? `<aside class="nw-side">${side}</aside>` : ''}</div>`;
+        const side = `${outlets.length ? HemiGameUI.nodes(
+            ['section'],
+            secHead(i18n('sim.news.siteOutlets')),
+            outlets
+                .map((o) =>
+                    go(
+                        'outlet',
+                        o.id,
+                        'nw-olink',
+                        HemiGameUI.nodes(
+                            md ? md.logoOf(o.name) : '',
+                            ['span', { class: 'nw-grow' }],
+                            esc(o.name),
+                            ['/span'],
+                            ['span', { class: 'nw-dim' }],
+                            o.n,
+                            ['/span']
+                        )
+                    )
+                )
+                .join(''),
+            ['/section']
+        ) : ''}
+            ${polls.length ? HemiGameUI.nodes(
+                ['section'],
+                secHead(i18n('sim.media.polls')),
+                polls
+                    .map((x) =>
+                        HemiGameUI.nodes(
+                            ['a', { class: 'nw-go nw-plink', role: 'link', tabindex: '0', 'data-poll': esc(x.id) }],
+                            ['span'],
+                            esc(x.title),
+                            ['/span'],
+                            ['span', { class: 'nw-dim' }],
+                            esc([x.agency, labelOf(keyOf(x.date))].filter(Boolean).join(' · ')),
+                            ['/span'],
+                            ['/a']
+                        )
+                    )
+                    .join(''),
+                ['/section']
+            ) : ''}`;
+        return HemiGameUI.nodes(
+            top,
+            '\n            ',
+            types.length > 1
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'nw-topics' }],
+                      types.map(([k, l]) => go('type', k, '', esc(l))).join(''),
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            ['div', { class: 'nw-home ' + (side.trim() ? '' : 'solo') }],
+            ['div', { class: 'nw-main' }],
+            '\n                ',
+            lead ? leadHtml(lead) : emptyHtml(),
+            '\n                ',
+            fresh4.length
+                ? HemiGameUI.nodes(['div', { class: 'nw-cols' }], fresh4.map((a) => cardHtml(a)).join(''), ['/div'])
+                : '',
+            '\n                ',
+            types
+                .map(([k, l]) => {
+                    const mine = later.filter((a) => a.type === k);
+                    return mine.length
+                        ? HemiGameUI.nodes(
+                              ['section'],
+                              secHead(l, TYPE_COLOR[k], go('type', k, 'nw-more', esc(i18n('sim.news.siteMore')))),
+                              ['div', { class: 'nw-cols' }],
+                              mine
+                                  .slice(0, mine.length > 3 ? 4 : mine.length > 1 ? 2 : 1)
+                                  .map((a) => cardHtml(a, { noType: true }))
+                                  .join(''),
+                              ['/div'],
+                              ['/section']
+                          )
+                        : '';
+                })
+                .join(''),
+            '\n                ',
+            later.some((a) => !TYPE_LABEL[a.type])
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'nw-cols' }],
+                      later
+                          .filter((a) => !TYPE_LABEL[a.type])
+                          .map((a) => cardHtml(a))
+                          .join(''),
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            ['/div'],
+            side.trim() ? HemiGameUI.nodes(['aside', { class: 'nw-side' }], side, ['/aside']) : '',
+            ['/div']
+        );
     }
     function listHtml() { // 언론사별 · 주제별
         const p = page(), list = pageList(), isOutlet = p.k === 'outlet';
         const o = isOutlet ? media()?.outlet(p.id) : null;
         const facts = o ? [o.type, o.founded && `${i18n('sim.media.founded')} ${labelOf(keyOf(o.founded)) || o.founded}`, o.hq].filter(Boolean) : [];
-        const extra = o ? `${facts.length || o.statusText ? `<div class="nw-mast-date">${esc(facts.join(' · '))}${o.statusText ? ` <span class="md-badge bad">${esc(o.statusText)}</span>` : ''}</div>` : ''}${o.desc ? `<div class="nw-mast-desc">${esc(o.desc)}</div>` : ''}` : '';
-        const name = `<div class="nw-mast-name">${o && o.logo ? `<img class="nw-mast-logo" src="${esc(o.logo)}" alt="">` : ''}<span>${esc(isOutlet ? outletName(p.id) : TYPE_LABEL[p.id])}</span></div>`;
+        const extra = o ? `${facts.length || o.statusText ? HemiGameUI.nodes(
+            ['div', { class: 'nw-mast-date' }],
+            esc(facts.join(' · ')),
+            o.statusText
+                ? HemiGameUI.nodes(' ', ['span', { class: 'md-badge bad' }], esc(o.statusText), ['/span'])
+                : '',
+            ['/div']
+        ) : ''}${o.desc ? HemiGameUI.nodes(["div", {"class":"nw-mast-desc"}], (esc(o.desc)), ["/div"]) : ''}` : '';
+        const name = HemiGameUI.nodes(
+            ['div', { class: 'nw-mast-name' }],
+            o && o.logo ? HemiGameUI.nodes(['img', { class: 'nw-mast-logo', src: esc(o.logo), alt: '' }]) : '',
+            ['span'],
+            esc(isOutlet ? outletName(p.id) : TYPE_LABEL[p.id]),
+            ['/span'],
+            ['/div']
+        );
         return `${mastHtml(name, list.length, extra)}
             ${list.length ? leadHtml(list[0], isOutlet) + list.slice(1).map(a => rowHtml(a, isOutlet)).join('') : emptyHtml(isOutlet ? 'sim.news.siteNoOutlet' : 'sim.news.98')}
-            ${o && o.polls.length ? `<section>${secHead(i18n('sim.media.recPolls'))}${o.polls.map(x => `<a class="nw-go nw-plink" role="link" tabindex="0" data-poll="${esc(x.id)}"><span>${esc(x.title)}</span><span class="nw-dim">${esc(labelOf(keyOf(x.date)))}</span></a>`).join('')}</section>` : ''}`;
+            ${o && o.polls.length ? HemiGameUI.nodes(
+                ['section'],
+                secHead(i18n('sim.media.recPolls')),
+                o.polls
+                    .map((x) =>
+                        HemiGameUI.nodes(
+                            ['a', { class: 'nw-go nw-plink', role: 'link', tabindex: '0', 'data-poll': esc(x.id) }],
+                            ['span'],
+                            esc(x.title),
+                            ['/span'],
+                            ['span', { class: 'nw-dim' }],
+                            esc(labelOf(keyOf(x.date))),
+                            ['/span'],
+                            ['/a']
+                        )
+                    )
+                    .join(''),
+                ['/section']
+            ) : ''}`;
     }
     function storyHtml() {
         const a = articleById(page().id);
         const people = (window.HemiPeople && Array.isArray(window.HemiPeople.people) ? window.HemiPeople.people : []);
         const billList = (typeof simState.bills !== 'undefined' ? simState.bills : []);
         const links = [
-            ...a.links.parties.map(id => partyById(id)).filter(Boolean).map(p => `<span class="nw-tag" style="border-color:${esc(p.color)}">${esc(p.name)}</span>`),
-            ...(a.links.gov ? [`<span class="nw-tag">${esc(i18n('sim.coup.28'))}</span>`] : []),
-            ...a.links.people.map(id => people.find(x => x.id === id)).filter(Boolean).map(pp => `<span class="nw-tag">${esc(pp.name)}</span>`),
-            ...a.links.bills.map(id => billList.find(x => String(x.id) === String(id))).filter(Boolean).map(b => `<span class="nw-tag">📜 ${esc(b.title)}</span>`),
+            ...a.links.parties.map(id => partyById(id)).filter(Boolean).map(p => HemiGameUI.nodes(['span', { class: 'nw-tag', style: 'border-color:' + esc(p.color) }], esc(p.name), ['/span'])),
+            ...(a.links.gov ? [HemiGameUI.nodes(['span', { class: 'nw-tag' }], esc(i18n('sim.coup.28')), ['/span'])] : []),
+            ...a.links.people.map(id => people.find(x => x.id === id)).filter(Boolean).map(pp => HemiGameUI.nodes(["span", {"class":"nw-tag"}], (esc(pp.name)), ["/span"])),
+            ...a.links.bills.map(id => billList.find(x => String(x.id) === String(id))).filter(Boolean).map(b => HemiGameUI.nodes(["span", {"class":"nw-tag"}], "📜 ", (esc(b.title)), ["/span"])),
         ];
         // 관련 기사 — 같은 정당 · 인물 · 법안 · 정부를 다룬 기사
         const share = (x, y) => (x || []).filter(v => (y || []).map(String).includes(String(v))).length;
@@ -794,24 +1493,80 @@
         const related = others.map(x => ({ x, s: ['parties', 'people', 'bills'].reduce((n, k) => n + share(a.links[k], x.links?.[k]), 0) * 2 + (a.links.gov && x.links?.gov ? 1 : 0) })).filter(r => r.s).sort((p, q) => q.s - p.s).slice(0, 3).map(r => r.x);
         const same = nk(a.outlet) ? others.filter(x => nk(x.outlet) === nk(a.outlet) && !related.includes(x)).slice(0, 3) : [];
         const more = related.length || same.length ? [] : others.slice(0, 3);
-        const box = (label, list, o) => (list.length ? `<section>${secHead(label)}<div class="nw-cols">${list.map(x => cardHtml(x, o)).join('')}</div></section>` : '');
+        const box = (label, list, o) => (list.length ? HemiGameUI.nodes(
+            ['section'],
+            secHead(label),
+            ['div', { class: 'nw-cols' }],
+            list.map((x) => cardHtml(x, o)).join(''),
+            ['/div'],
+            ['/section']
+        ) : '');
         const eff = effectText(a);
-        return `<header class="nw-mini">${nk(a.outlet) ? outletLink(a) : go('home', '', '', esc(paperName()))}</header>
-            <article class="nw-story">
-                <div class="nw-card-top">${typeTag(a)}${isPub(a) ? '' : `<span class="nw-tag">${esc(i18n('sim.news.siteDraft'))}</span>`}</div>
-                <h2 class="nw-read-title">${esc(titleOf(a))}</h2>
-                ${a.subtitle ? `<div class="nw-read-sub">${esc(a.subtitle)}</div>` : ''}
-                <div class="nw-story-by">${byline(a)}<button type="button" class="nw-btn" data-web="edit">${esc(i18n('sim.news.23'))}</button></div>
-                ${a.photo ? `<img class="nw-read-photo" src="${esc(a.photo)}" alt="">` : ''}
-                <div class="nw-read-body">${esc(a.body || '').split(/\n{2,}/).map(par => `<p>${par.replace(/\n/g, '<br>')}</p>`).join('')}</div>
-                ${links.length ? `<div class="nw-row">${links.join('')}</div>` : ''}
-                ${eff ? `<div class="nw-eff">📈 ${esc(eff)} · ${esc(scopeText(a.scope))}${isPub(a) ? '' : ' ' + esc(i18n('sim.news.72'))}</div>` : ''}
-            </article>
-            ${box(i18n('sim.news.siteRelated'), related)}${box(i18n('sim.news.siteSame', { outlet: a.outlet }), same, { noOutlet: true })}${box(i18n('sim.news.siteLatest'), more)}`;
+        return HemiGameUI.nodes(
+            ['header', { class: 'nw-mini' }],
+            nk(a.outlet) ? outletLink(a) : go('home', '', '', esc(paperName())),
+            ['/header'],
+            '\n            ',
+            ['article', { class: 'nw-story' }],
+            '\n                ',
+            ['div', { class: 'nw-card-top' }],
+            typeTag(a),
+            isPub(a) ? '' : HemiGameUI.nodes(['span', { class: 'nw-tag' }], esc(i18n('sim.news.siteDraft')), ['/span']),
+            ['/div'],
+            '\n                ',
+            ['h2', { class: 'nw-read-title' }],
+            esc(titleOf(a)),
+            ['/h2'],
+            '\n                ',
+            a.subtitle ? HemiGameUI.nodes(['div', { class: 'nw-read-sub' }], esc(a.subtitle), ['/div']) : '',
+            '\n                ',
+            ['div', { class: 'nw-story-by' }],
+            byline(a),
+            ['button', { type: 'button', class: 'nw-btn', 'data-web': 'edit' }],
+            esc(i18n('sim.news.23')),
+            ['/button'],
+            ['/div'],
+            '\n                ',
+            a.photo ? HemiGameUI.nodes(['img', { class: 'nw-read-photo', src: esc(a.photo), alt: '' }]) : '',
+            '\n                ',
+            ['div', { class: 'nw-read-body' }],
+            esc(a.body || '')
+                .split(/\n{2,}/)
+                .map((par) => HemiGameUI.nodes(['p'], par.replace(/\n/g, HemiGameUI.nodes(['br'])), ['/p']))
+                .join(''),
+            ['/div'],
+            '\n                ',
+            links.length ? HemiGameUI.nodes(['div', { class: 'nw-row' }], links.join(''), ['/div']) : '',
+            '\n                ',
+            eff
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'nw-eff' }],
+                      '📈 ',
+                      esc(eff),
+                      ' · ',
+                      esc(scopeText(a.scope)),
+                      isPub(a) ? '' : ' ' + esc(i18n('sim.news.72')),
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            ['/article'],
+            '\n            ',
+            box(i18n('sim.news.siteRelated'), related),
+            box(i18n('sim.news.siteSame', { outlet: a.outlet }), same, { noOutlet: true }),
+            box(i18n('sim.news.siteLatest'), more)
+        );
     }
     function paperHtml() {
         const k = page().k;
-        return `<div class="nw-paper" data-page="${k}">${webBar()}<div class="nw-page">${k === 'home' ? homeHtml() : k === 'read' ? storyHtml() : listHtml()}</div></div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'nw-paper', 'data-page': k }],
+            webBar(),
+            ['div', { class: 'nw-page' }],
+            k === 'home' ? homeHtml() : k === 'read' ? storyHtml() : listHtml(),
+            ['/div'],
+            ['/div']
+        );
     }
     function editFromSite() {
         const a = articleById(page().id); if (!a || ui.editing?.draft.id === a.id) return;
@@ -861,26 +1616,107 @@
         ymax = Math.min(100, Math.ceil(ymax / 10) * 10);
         const Y = v => padT + ih - v / ymax * ih;
         const pal = forExport || getPal();
-        let g = `<rect x="0" y="0" width="${W}" height="${H0}" fill="${pal.bg}"/>`;
-        for (let v = 0; v <= ymax; v += ymax > 50 ? 20 : 10) g += `<line x1="${padL}" x2="${W - padR}" y1="${Y(v)}" y2="${Y(v)}" stroke="${pal.grid}" stroke-width="1"/><text x="${padL - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="${pal.dim}">${v}%</text>`;
+        let g = HemiGameUI.nodes(['rect', { x: '0', y: '0', width: W, height: H0, fill: pal.bg }], ['/rect']);
+        for (let v = 0; v <= ymax; v += ymax > 50 ? 20 : 10) g += HemiGameUI.nodes(
+            ['line', { x1: padL, x2: W - padR, y1: Y(v), y2: Y(v), stroke: pal.grid, 'stroke-width': '1' }],
+            ['/line'],
+            ['text', { x: padL - 6, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': '11', fill: pal.dim }],
+            v,
+            '%',
+            ['/text']
+        );
         // 날짜 눈금 (최대 6개)
         const nt = Math.min(6, H.length);
-        for (let i = 0; i < nt; i++) { const j = nt === 1 ? 0 : Math.round(i * (H.length - 1) / (nt - 1)); g += `<text x="${X(xs[j])}" y="${H0 - 12}" text-anchor="${i === 0 ? 'start' : i === nt - 1 ? 'end' : 'middle'}" font-size="11" fill="${pal.dim}">${esc(shortLabel(H[j]))}</text>`; }
+        for (let i = 0; i < nt; i++) { const j = nt === 1 ? 0 : Math.round(i * (H.length - 1) / (nt - 1)); g += HemiGameUI.nodes(
+            [
+                'text',
+                {
+                    x: X(xs[j]),
+                    y: H0 - 12,
+                    'text-anchor': i === 0 ? 'start' : i === nt - 1 ? 'end' : 'middle',
+                    'font-size': '11',
+                    fill: pal.dim,
+                },
+            ],
+            esc(shortLabel(H[j])),
+            ['/text']
+        ); }
         // 기사 시점
         const pubs = N.articles.filter(a => a.status === 'published' && keyOf(a.date) != null);
         pubs.forEach(a => {
             const k = keyOf(a.date), xv = H.length && H[0].key > 100000 ? dayNum(k) : null;
             if (xv == null || xv < x0 || xv > x1) return;
-            g += `<g class="nw-mark"><line x1="${X(xv)}" x2="${X(xv)}" y1="${padT}" y2="${padT + ih}" stroke="${TYPE_COLOR[a.type] || pal.dim}" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/><circle cx="${X(xv)}" cy="${padT + ih}" r="4" fill="${TYPE_COLOR[a.type] || pal.dim}"/><title>${esc(labelOf(k))} · ${esc(a.title)}</title></g>`;
+            g += HemiGameUI.nodes(
+                ['g', { class: 'nw-mark' }],
+                [
+                    'line',
+                    {
+                        x1: X(xv),
+                        x2: X(xv),
+                        y1: padT,
+                        y2: padT + ih,
+                        stroke: TYPE_COLOR[a.type] || pal.dim,
+                        'stroke-width': '1',
+                        'stroke-dasharray': '2 3',
+                        opacity: '.7',
+                    },
+                ],
+                ['/line'],
+                ['circle', { cx: X(xv), cy: padT + ih, r: '4', fill: TYPE_COLOR[a.type] || pal.dim }],
+                ['/circle'],
+                ['title'],
+                esc(labelOf(k)),
+                ' · ',
+                esc(a.title),
+                ['/title'],
+                ['/g']
+            );
         });
         shown.forEach(s => {
             let d = '', pen = false;
             s.vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; });
-            if (d) g += `<path d="${d}" fill="none" stroke="${esc(s.color)}" stroke-width="${s.dash ? 2 : 2.2}" ${s.dash ? 'stroke-dasharray="6 4"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+            if (d) g += HemiGameUI.nodes(
+                [
+                    'path',
+                    {
+                        d: d,
+                        fill: 'none',
+                        stroke: esc(s.color),
+                        'stroke-width': s.dash ? 2 : 2.2,
+                        ...HemiGameUI.props(s.dash ? 'stroke-dasharray="6 4"' : ''),
+                        'stroke-linejoin': 'round',
+                        'stroke-linecap': 'round',
+                    },
+                ],
+                ['/path']
+            );
             const li = s.vals.map((v, i) => (v == null ? -1 : i)).filter(i => i >= 0).pop();
-            if (li != null && li >= 0) g += `<circle cx="${X(xs[li])}" cy="${Y(s.vals[li])}" r="3" fill="${esc(s.color)}"><title>${esc(s.name)} ${s.vals[li]}%</title></circle>`;
+            if (li != null && li >= 0) g += HemiGameUI.nodes(
+                ['circle', { cx: X(xs[li]), cy: Y(s.vals[li]), r: '3', fill: esc(s.color) }],
+                ['title'],
+                esc(s.name),
+                ' ',
+                s.vals[li],
+                '%',
+                ['/title'],
+                ['/circle']
+            );
         });
-        return `<svg xmlns="http://www.w3.org/2000/svg" class="nw-chart" viewBox="0 0 ${W} ${H0}" width="${W}" height="${H0}" font-family="${esc(pal.font)}">${g}</svg>`;
+        return HemiGameUI.nodes(
+            [
+                'svg',
+                {
+                    xmlns: 'http://www.w3.org/2000/svg',
+                    class: 'nw-chart',
+                    viewBox: '0 0 ' + W + ' ' + H0,
+                    width: W,
+                    height: H0,
+                    'font-family': esc(pal.font),
+                },
+            ],
+            g,
+            ['/svg']
+        );
     }
     const shortLabel = h => { if (!h) return ''; if (h.key > 100000) { const y = Math.floor(h.key / 10000), m = Math.floor(h.key / 100) % 100; return `${y}.${String(m).padStart(2, '0')}`; } return h.label; };
     function getPal() {
@@ -891,21 +1727,110 @@
             : { bg: '#0b0d12', grid: '#1e252d', dim: '#7d8a90', text: '#e0e0e0', font: getComputedStyle(document.body).fontFamily };
     }
     function trendHtml() {
-        if (N.history.length < 1) return `<div class="nw-empty">${esc(i18n('sim.news.101'))}</div>`;
+        if (N.history.length < 1) return HemiGameUI.nodes(['div', { class: 'nw-empty' }], esc(i18n('sim.news.101')), ['/div']);
         const { series } = trendData();
         const last = N.history[N.history.length - 1];
-        return `<div class="nw-trend">
-            <div class="nw-trend-head"><b>${esc(i18n('sim.news.93'))}</b><span class="nw-dim"><span>${esc(N.history[0].label)}</span> ~ <span>${esc(last.label)}</span> · <span>${esc(i18n('sim.legis.99'))}</span> ${N.history.length} · <span>${esc(i18n('sim.news.102'))}</span></span></div>
-            <div class="nw-chart-wrap" id="nwChartWrap">${trendSvg(760, 340)}</div>
-            <div class="nw-legend">${series.map(s => `<button type="button" class="nw-leg ${trendSel.has(s.id) ? 'on' : ''}" data-ser="${esc(s.id)}"><i style="background:${esc(s.color)}" class="${s.dash ? 'dash' : ''}"></i>${esc(s.name)}${s.vals.length && s.vals[s.vals.length - 1] != null ? ` <span class="nw-dim">${s.vals[s.vals.length - 1]}%</span>` : ''}</button>`).join('')}</div>
-            ${N.history.length >= 2 ? changeTable() : ''}
-        </div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'nw-trend' }],
+            '\n            ',
+            ['div', { class: 'nw-trend-head' }],
+            ['b'],
+            esc(i18n('sim.news.93')),
+            ['/b'],
+            ['span', { class: 'nw-dim' }],
+            ['span'],
+            esc(N.history[0].label),
+            ['/span'],
+            ' ~ ',
+            ['span'],
+            esc(last.label),
+            ['/span'],
+            ' · ',
+            ['span'],
+            esc(i18n('sim.legis.99')),
+            ['/span'],
+            ' ',
+            N.history.length,
+            ' · ',
+            ['span'],
+            esc(i18n('sim.news.102')),
+            ['/span'],
+            ['/span'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'nw-chart-wrap', id: 'nwChartWrap' }],
+            trendSvg(760, 340),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'nw-legend' }],
+            series
+                .map((s) =>
+                    HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                class: 'nw-leg ' + (trendSel.has(s.id) ? 'on' : ''),
+                                'data-ser': esc(s.id),
+                            },
+                        ],
+                        ['i', { style: 'background:' + esc(s.color), class: s.dash ? 'dash' : '' }],
+                        ['/i'],
+                        esc(s.name),
+                        s.vals.length && s.vals[s.vals.length - 1] != null
+                            ? HemiGameUI.nodes(' ', ['span', { class: 'nw-dim' }], s.vals[s.vals.length - 1], '%', [
+                                  '/span',
+                              ])
+                            : '',
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div'],
+            '\n            ',
+            N.history.length >= 2 ? changeTable() : '',
+            '\n        ',
+            ['/div']
+        );
     }
     function changeTable() {
         const H = N.history, a = H[Math.max(0, H.length - 2)], b = H[H.length - 1];
         const rows = realParties().map(p => ({ name: p.name, color: p.color, v: Number(b.probs?.[p.id]) || 0, d: r1((Number(b.probs?.[p.id]) || 0) - (Number(a.probs?.[p.id]) || 0)) }))
             .sort((x, y) => y.v - x.v).slice(0, 10);
-        return `<div class="nw-sec">${esc(i18n('sim.news.103'))}${esc(a.label)}${esc(i18n('sim.news.104'))}</div><div class="nw-change">${rows.map(r => `<div><i class="nw-dot" style="background:${esc(r.color)}"></i>${esc(r.name)}<span class="nw-grow"></span><b>${r.v}%</b>${r.d ? `<span class="nw-delta ${r.d > 0 ? 'up' : 'down'}">${r.d > 0 ? '▲' : '▼'}${Math.abs(r.d)}</span>` : '<span class="nw-delta">–</span>'}</div>`).join('')}</div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'nw-sec' }],
+            esc(i18n('sim.news.103')),
+            esc(a.label),
+            esc(i18n('sim.news.104')),
+            ['/div'],
+            ['div', { class: 'nw-change' }],
+            rows
+                .map((r) =>
+                    HemiGameUI.nodes(
+                        ['div'],
+                        ['i', { class: 'nw-dot', style: 'background:' + esc(r.color) }],
+                        ['/i'],
+                        esc(r.name),
+                        ['span', { class: 'nw-grow' }],
+                        ['/span'],
+                        ['b'],
+                        r.v,
+                        '%',
+                        ['/b'],
+                        r.d
+                            ? HemiGameUI.nodes(
+                                  ['span', { class: 'nw-delta ' + (r.d > 0 ? 'up' : 'down') }],
+                                  r.d > 0 ? '▲' : '▼',
+                                  Math.abs(r.d),
+                                  ['/span']
+                              )
+                            : HemiGameUI.nodes(['span', { class: 'nw-delta' }], '–', ['/span']),
+                        ['/div']
+                    )
+                )
+                .join(''),
+            ['/div']
+        );
     }
     function bindTrend(box) {
         box.querySelectorAll('[data-ser]').forEach(b => { b.onclick = () => { const id = b.dataset.ser; if (trendSel.has(id)) trendSel.delete(id); else trendSel.add(id); renderDisp(); }; });
@@ -922,7 +1847,7 @@
         if (!N.history.length) { showCustomAlert(i18n('sim.news.105')); return; }
         const pal = getPal();
         const W = 1200, H0 = 560, legendH = 28 * Math.ceil(trendData().series.filter(s => trendSel.has(s.id)).length / 4) + 70;
-        const svg = trendSvg(W, H0, pal);
+        const svg = HemiGameUI.nativeNodes(trendSvg(W, H0, pal)).firstElementChild.outerHTML;
         const img = new Image();
         img.onload = () => {
             const c = document.createElement('canvas'); c.width = W * 2; c.height = (H0 + legendH) * 2;

@@ -100,9 +100,7 @@ function renderDistrictSvgInto(wrapEl, opts = {}) {
     if(opts.onClickBackground) svg.addEventListener('click', e => { if(e.target === svg) opts.onClickBackground(); });
     // 정당 동률(경합) 빗금 패턴 등, getFill이 fill="url(#...)"로 참조할 <defs>가 필요할 때 사용
     if(opts.defs) {
-        const defsWrap = document.createElementNS(svgNS, 'g');
-        defsWrap.innerHTML = opts.defs;
-        Array.from(defsWrap.childNodes).forEach(n => svg.appendChild(n));
+        svg.append(HemiGameUI.nativeNodes(opts.defs, true));
     }
     const shapeEls = [];
     let selectedOverlayEl = null;

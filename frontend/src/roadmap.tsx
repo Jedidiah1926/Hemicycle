@@ -25,13 +25,13 @@ function view(): View {
 
 function text(line: string) {
   const match = line.match(
-    /^(.*?)<a [^>]*href="(https:\/\/jedidiah1926\.github\.io\/hemicycleweb\/old2?\.html)"[^>]*>(.*?)<\/a>(.*)$/,
+    /^(.*?)\[([^\]]+)\]\((https:\/\/jedidiah1926\.github\.io\/hemicycleweb\/old2?\.html)\)(.*)$/,
   )
   return match ? (
     <>
       {match[1]}
-      <a href={match[2]} target="_blank" rel="noopener noreferrer">
-        {match[3]}
+      <a href={match[3]} target="_blank" rel="noopener noreferrer">
+        {match[2]}
       </a>
       {match[4]}
     </>

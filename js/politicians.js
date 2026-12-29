@@ -56,30 +56,203 @@
     }
 
     // ---- 화면 ----
-    const faceImg = p => (p.photo ? `<img class="pl-face" src="${esc(p.photo)}" alt="">` : `<span class="pl-face pl-none" aria-hidden="true">${esc((p.name || '?').slice(0, 1))}</span>`), pickId = () => (person(M.ui.id) ? M.ui.id : null);
-    const begin = () => H.card(`<div>${esc(L('beginT'))}</div>${H.row(H.btn('begin', L('begin'), 'nw-primary'))}`);
+    const faceImg = p => (p.photo ? HemiGameUI.nodes(["img", {"class":"pl-face", "src":(esc(p.photo)), "alt":""}]) : HemiGameUI.nodes(
+        ['span', { class: 'pl-face pl-none', 'aria-hidden': 'true' }],
+        esc((p.name || '?').slice(0, 1)),
+        ['/span']
+    )), pickId = () => (person(M.ui.id) ? M.ui.id : null);
+    const begin = () => H.card(HemiGameUI.nodes(['div'], esc(L('beginT')), ['/div'], H.row(H.btn('begin', L('begin'), 'nw-primary'))));
     const view = {
         list() {
             const all = HP.people; if (!all.length) return begin(); const m = posts(), q = (M.ui.q || '').trim().toLowerCase(), pf = M.ui.party || '', s = M.ui.sort || 'score';
             const l = all.filter(p => (!q || (p.name || '').toLowerCase().includes(q)) && (!pf || same(p.partyId, pf))).map(p => ({ p, v: s === 'name' ? 0 : s === 'score' ? score(p.id) : see(p.id)[s] })).sort((a, b) => b.v - a.v || String(a.p.name).localeCompare(String(b.p.name)));
             return (D().on ? '' : begin()) + H.grid(H.txt('u/q', M.ui.q || '', L('find')) + H.sel('u/party', pf, [['', C('all')], ...P.realParties().map(x => [x.id, x.name])], C('party')) + H.sel('u/sort', s, ['score', ...RATE, 'name'].map(k => [k, L('r_' + k)]), L('sort'))) + H.row(H.btn('rate', L('rate')))
-                + `<div class="pvk-list">${l.slice(0, 60).map(({ p }) => { const e = see(p.id), pt = P.partyById(p.partyId), t = top(m[p.id] || [])[0]; return `<button type="button" class="pl-row" data-a="open" data-v="${esc(p.id)}">${faceImg(p)}<span class="pl-main"><b>${esc(p.name || '—')}</b><small>${[pt ? H.dot(pt.color) + esc(pt.abbr || pt.name) : '', t ? esc(t.label) : '', e.status !== 'active' ? esc(L('st_' + e.status)) : ''].filter(Boolean).join(' · ')}</small></span><span class="pl-sc" title="${esc(RATE.map(k => `${L('r_' + k)} ${Math.round(e[k])}`).join(' · '))}">${score(p.id)}</span></button>`; }).join('')}</div>${l.length > 60 ? H.dim(L('more', { n: fmt(l.length - 60) })) : ''}`;
+                + HemiGameUI.nodes(["div", {"class":"pvk-list"}], (l.slice(0, 60).map(({ p }) => { const e = see(p.id), pt = P.partyById(p.partyId), t = top(m[p.id] || [])[0]; return HemiGameUI.nodes(["button", {"type":"button", "class":"pl-row", "data-a":"open", "data-v":(esc(p.id))}], (faceImg(p)), ["span", {"class":"pl-main"}], ["b"], (esc(p.name || '—')), ["/b"], ["small"], ([pt ? H.dot(pt.color) + esc(pt.abbr || pt.name) : '', t ? esc(t.label) : '', e.status !== 'active' ? esc(L('st_' + e.status)) : ''].filter(Boolean).join(' · ')), ["/small"], ["/span"], ["span", {"class":"pl-sc", "title":(esc(RATE.map(k => `${L('r_' + k)} ${Math.round(e[k])}`).join(' · ')))}], (score(p.id)), ["/span"], ["/button"]); }).join('')), ["/div"], (l.length > 60 ? H.dim(L('more', { n: fmt(l.length - 60) })) : ''));
         },
         person() {
             const id = pickId(); if (!id) return H.empty(L('pick'), H.btn('list', L('toList'), 'nw-primary')); const p = person(id), e = see(id), path = 'd/ex/' + id, m = posts()[id] || [], pt = P.partyById(p.partyId), others = HP.people.filter(x => x.id !== p.id);
-            return H.card(`<div class="pl-top">${faceImg(p)}<div><b>${esc(p.name || '—')}</b><div class="nw-dim">${H.party(pt)}</div><div class="nw-dim">${m.length ? esc(top(m).map(s => s.label).join(' · ')) : esc(L('noPost'))}</div></div></div>${H.row(H.btn('disp', L('showCard')) + (e.status === 'active' ? H.btn('st', L('do_retired'), '', id + '|retired') + H.btn('st', L('do_dead'), 'nw-danger', id + '|dead') : H.badge(L('st_' + e.status), 'bad') + H.btn('st', L('do_active'), '', id + '|active')))}`)
+            return H.card(HemiGameUI.nodes(
+                ['div', { class: 'pl-top' }],
+                faceImg(p),
+                ['div'],
+                ['b'],
+                esc(p.name || '—'),
+                ['/b'],
+                ['div', { class: 'nw-dim' }],
+                H.party(pt),
+                ['/div'],
+                ['div', { class: 'nw-dim' }],
+                m.length
+                    ? esc(
+                          top(m)
+                              .map((s) => s.label)
+                              .join(' · ')
+                      )
+                    : esc(L('noPost')),
+                ['/div'],
+                ['/div'],
+                ['/div'],
+                H.row(
+                    H.btn('disp', L('showCard')) +
+                        (e.status === 'active'
+                            ? H.btn('st', L('do_retired'), '', id + '|retired') +
+                              H.btn('st', L('do_dead'), 'nw-danger', id + '|dead')
+                            : H.badge(L('st_' + e.status), 'bad') + H.btn('st', L('do_active'), '', id + '|active'))
+                )
+            ))
                 + H.sec(L('rateT'), RATE.map(k => H.slide(`${path}/${k}`, L('r_' + k), Math.round(e[k]))).join('') + H.slide(path + '/skill', L('r_skill'), HemiAide.skillOf((p.name || '').trim()), L('skillHint')) + H.grid(H.txt(path + '/born', e.born, L('born'), '1970-05-01') + H.area(path + '/note', e.note, C('note'), 2)))
-                + H.sec(L('postT'), m.length ? m.map(s => H.row(`<span style="flex:1">${esc(s.label)}</span>${H.btn('resign', L('resign'), 'nw-danger', id + '|' + s.key)}`)).join('') : H.dim(L('noPost')))
-                + H.sec(L('caseH'), H.row(`<input class="nw-in nw-grow" type="text" id="plCase" placeholder="${esc(L('casePh'))}" aria-label="${esc(L('caseH'))}" data-enter="addCase"><select class="nw-in" id="plSev" aria-label="${esc(L('sev'))}">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === 2 ? 'selected' : ''}>${esc(L('sevN', { n }))}</option>`).join('')}</select>${H.btn('addCase', C('add'), '', id)}`) + e.cases.map(c => H.card(`${H.row(`<b>${esc(c.title)}</b>${H.badge(L('sc_' + c.status), c.status === 'guilty' ? 'bad' : c.status === 'cleared' ? 'good' : 'mid')}<span style="flex:1"></span>${H.x('delCase', id + '|' + c.id)}`)}${H.row(SC.filter(s => s !== c.status).map(s => H.btn('case', L('sc_' + s), '', `${id}|${c.id}|${s}`)).join(''))}`)).join(''))
-                + H.sec(L('relT'), H.row(`<input class="nw-in nw-grow" type="text" id="plRel" list="pvNames" placeholder="${esc(L('relPh'))}" aria-label="${esc(L('relT'))}" data-enter="addRel"><select class="nw-in" id="plRelK" aria-label="${esc(L('relKind'))}">${REL.map(k => `<option value="${k}">${esc(L('rel_' + k))}</option>`).join('')}</select>${H.btn('addRel', C('add'), '', id, !others.length)}`) + e.rel.map(r => H.row(`<span style="flex:1">${esc(nm(r.to))} ${H.badge(L('rel_' + r.kind), r.kind === 'rival' ? 'bad' : r.kind === 'ally' ? 'good' : '')}</span>${H.btn('open', L('open'), '', r.to)}${H.x('delRel', id + '|' + r.to)}`)).join(''))
-                + H.sec(L('inflT'), H.dim(L('inflHint')) + H.row(`<select class="nw-in nw-grow" id="plArea" aria-label="${esc(L('inflT'))}">${P.areas().map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select>${H.btn('addInf', C('add'), '', id)}`) + Object.entries(e.infl).map(([a, v]) => H.row(`<div style="flex:1">${H.slide(`${path}/infl/${a}`, (P.areas().find(x => x.id === a) || {}).name || a, v)}</div>${H.x('delInf', id + '|' + a)}`)).join(''))
-                + H.sec(L('carT'), H.row(`<input class="nw-in nw-grow" type="text" id="plCar" placeholder="${esc(L('carPh'))}" aria-label="${esc(L('carT'))}" data-enter="addCar"><input class="nw-in" type="text" id="plFrom" placeholder="${esc(L('from'))}" aria-label="${esc(L('from'))}"><input class="nw-in" type="text" id="plTo" placeholder="${esc(L('to'))}" aria-label="${esc(L('to'))}">${H.btn('addCar', C('add'), '', id)}`) + (e.career.length ? timeline(e, id) : H.dim(D().on ? L('noCar') : L('carOff'))));
+                + H.sec(L('postT'), m.length ? m.map(s => H.row(HemiGameUI.nodes(
+                    ['span', { style: 'flex:1' }],
+                    esc(s.label),
+                    ['/span'],
+                    H.btn('resign', L('resign'), 'nw-danger', id + '|' + s.key)
+                ))).join('') : H.dim(L('noPost')))
+                + H.sec(L('caseH'), H.row(HemiGameUI.nodes(
+                    [
+                        'input',
+                        {
+                            class: 'nw-in nw-grow',
+                            type: 'text',
+                            id: 'plCase',
+                            placeholder: esc(L('casePh')),
+                            'aria-label': esc(L('caseH')),
+                            'data-enter': 'addCase',
+                        },
+                    ],
+                    ['select', { class: 'nw-in', id: 'plSev', 'aria-label': esc(L('sev')) }],
+                    [1, 2, 3, 4, 5]
+                        .map((n) =>
+                            HemiGameUI.nodes(
+                                ['option', { value: n, ...HemiGameUI.props(n === 2 ? 'selected' : '') }],
+                                esc(L('sevN', { n })),
+                                ['/option']
+                            )
+                        )
+                        .join(''),
+                    ['/select'],
+                    H.btn('addCase', C('add'), '', id)
+                )) + e.cases.map(c => H.card(`${H.row(HemiGameUI.nodes(
+                    ['b'],
+                    esc(c.title),
+                    ['/b'],
+                    H.badge(L('sc_' + c.status), c.status === 'guilty' ? 'bad' : c.status === 'cleared' ? 'good' : 'mid'),
+                    ['span', { style: 'flex:1' }],
+                    ['/span'],
+                    H.x('delCase', id + '|' + c.id)
+                ))}${H.row(SC.filter(s => s !== c.status).map(s => H.btn('case', L('sc_' + s), '', `${id}|${c.id}|${s}`)).join(''))}`)).join(''))
+                + H.sec(L('relT'), H.row(HemiGameUI.nodes(
+                    [
+                        'input',
+                        {
+                            class: 'nw-in nw-grow',
+                            type: 'text',
+                            id: 'plRel',
+                            list: 'pvNames',
+                            placeholder: esc(L('relPh')),
+                            'aria-label': esc(L('relT')),
+                            'data-enter': 'addRel',
+                        },
+                    ],
+                    ['select', { class: 'nw-in', id: 'plRelK', 'aria-label': esc(L('relKind')) }],
+                    REL.map((k) => HemiGameUI.nodes(['option', { value: k }], esc(L('rel_' + k)), ['/option'])).join(''),
+                    ['/select'],
+                    H.btn('addRel', C('add'), '', id, !others.length)
+                )) + e.rel.map(r => H.row(HemiGameUI.nodes(
+                    ['span', { style: 'flex:1' }],
+                    esc(nm(r.to)),
+                    ' ',
+                    H.badge(L('rel_' + r.kind), r.kind === 'rival' ? 'bad' : r.kind === 'ally' ? 'good' : ''),
+                    ['/span'],
+                    H.btn('open', L('open'), '', r.to),
+                    H.x('delRel', id + '|' + r.to)
+                ))).join(''))
+                + H.sec(L('inflT'), H.dim(L('inflHint')) + H.row(HemiGameUI.nodes(
+                    ['select', { class: 'nw-in nw-grow', id: 'plArea', 'aria-label': esc(L('inflT')) }],
+                    P.areas()
+                        .map((a) => HemiGameUI.nodes(['option', { value: esc(a.id) }], esc(a.name), ['/option']))
+                        .join(''),
+                    ['/select'],
+                    H.btn('addInf', C('add'), '', id)
+                )) + Object.entries(e.infl).map(([a, v]) => H.row(HemiGameUI.nodes(["div", {"style":"flex:1"}], (H.slide(`${path}/infl/${a}`, (P.areas().find(x => x.id === a) || {}).name || a, v)), ["/div"], (H.x('delInf', id + '|' + a))))).join(''))
+                + H.sec(L('carT'), H.row(HemiGameUI.nodes(
+                    [
+                        'input',
+                        {
+                            class: 'nw-in nw-grow',
+                            type: 'text',
+                            id: 'plCar',
+                            placeholder: esc(L('carPh')),
+                            'aria-label': esc(L('carT')),
+                            'data-enter': 'addCar',
+                        },
+                    ],
+                    [
+                        'input',
+                        {
+                            class: 'nw-in',
+                            type: 'text',
+                            id: 'plFrom',
+                            placeholder: esc(L('from')),
+                            'aria-label': esc(L('from')),
+                        },
+                    ],
+                    [
+                        'input',
+                        { class: 'nw-in', type: 'text', id: 'plTo', placeholder: esc(L('to')), 'aria-label': esc(L('to')) },
+                    ],
+                    H.btn('addCar', C('add'), '', id)
+                )) + (e.career.length ? timeline(e, id) : H.dim(D().on ? L('noCar') : L('carOff'))));
         },
-        vacancy() { const l = D().vac; return l.length ? H.dim(L('vacHint')) + l.map(v => H.card(`<div>${esc(v.label)}</div><div class="nw-dim">${esc(L('was', { p: v.was, d: P.dateText(v.at) }))}</div>${H.row(`<input class="nw-in nw-grow" type="text" id="plv_${v.id}" list="pvNames" placeholder="${esc(L('nextPh'))}" aria-label="${esc(L('next'))}" data-enter="fill">${H.btn('fill', L('fill'), 'nw-primary', v.id)}${v.kind === 'district' ? H.btn('byel', L('byel'), '', v.id) : ''}${H.x('delVac', v.id)}`)}`)).join('') : H.empty(L('noVac')); },
+        vacancy() { const l = D().vac; return l.length ? H.dim(L('vacHint')) + l.map(v => H.card(HemiGameUI.nodes(
+            ['div'],
+            esc(v.label),
+            ['/div'],
+            ['div', { class: 'nw-dim' }],
+            esc(L('was', { p: v.was, d: P.dateText(v.at) })),
+            ['/div'],
+            H.row(
+                HemiGameUI.nodes(
+                    [
+                        'input',
+                        {
+                            class: 'nw-in nw-grow',
+                            type: 'text',
+                            id: 'plv_' + v.id,
+                            list: 'pvNames',
+                            placeholder: esc(L('nextPh')),
+                            'aria-label': esc(L('next')),
+                            'data-enter': 'fill',
+                        },
+                    ],
+                    H.btn('fill', L('fill'), 'nw-primary', v.id),
+                    v.kind === 'district' ? H.btn('byel', L('byel'), '', v.id) : '',
+                    H.x('delVac', v.id)
+                )
+            )
+        ))).join('') : H.empty(L('noVac')); },
         log() { const l = D().log.slice().reverse().slice(0, 150); return l.length ? H.log(l) : H.empty(L('noLog')); },
     };
     const when = k => (!k || k === 1 ? '' : P.strOf(k)), span = c => (c.from || c.to ? `${when(c.from) || '?'} – ${c.to ? when(c.to) || '?' : L('now')}` : c.to === null ? L('sinceStart') : '');
-    const timeline = (e, id) => `<div class="pl-tl">${e.career.slice(0, 40).map(c => `<div class="${c.to ? '' : 'on'}"><small>${esc(span(c))}</small><span>${esc(c.title)}</span>${id ? H.x('delCar', id + '|' + c.id) : ''}</div>`).join('')}</div>`;
+    const timeline = (e, id) => HemiGameUI.nodes(
+        ['div', { class: 'pl-tl' }],
+        e.career
+            .slice(0, 40)
+            .map((c) =>
+                HemiGameUI.nodes(
+                    ['div', { class: c.to ? '' : 'on' }],
+                    ['small'],
+                    esc(span(c)),
+                    ['/small'],
+                    ['span'],
+                    esc(c.title),
+                    ['/span'],
+                    id ? H.x('delCar', id + '|' + c.id) : '',
+                    ['/div']
+                )
+            )
+            .join(''),
+        ['/div']
+    );
     const cardData = id => { const p = person(id), e = see(id), pt = P.partyById(p.partyId); return { title: p.name || '—', sub: [pt && pt.name, e.born, L('st_' + e.status)].filter(Boolean).join(' · '), sections: [{ title: L('rateT'), lines: RATE.map(k => ({ l: L('r_' + k), r: String(Math.round(e[k])) })) }, ...(e.career.length ? [{ title: L('carT'), lines: e.career.slice(0, 30).map(c => ({ l: span(c) || '–', r: c.title })) }] : []), ...(e.rel.length ? [{ title: L('relT'), lines: e.rel.map(r => ({ l: L('rel_' + r.kind), r: nm(r.to) })) }] : []), ...(e.cases.length ? [{ title: L('caseH'), lines: e.cases.map(c => ({ l: L('sc_' + c.status), r: c.title })) }] : [])] }; };
 
     const parts = v => { const i = v.indexOf('|'); return [v.slice(0, i), v.slice(i + 1)]; };
@@ -96,7 +269,7 @@
             fill(v) { const x = D().vac.find(y => same(y.id, v)), n = document.getElementById('plv_' + v).value.trim(), t = byName(n); if (!t) { showCustomAlert(L('noSuch')); return false; } HP.assign(t.id, x.key); D().vac = D().vac.filter(y => y !== x); M.log('fill', L('lFill', { p: t.name, t: x.label }), '', { id: t.id }); sync(); }, delVac(v) { D().vac = D().vac.filter(y => !same(y.id, v)); },
             byel(v) { const x = D().vac.find(y => same(y.id, v)), [, ch, ...k] = x.key.split(':'); vacateSeat(ch, k.join(':')); switchSubTab('setup', 'members'); return false; },
         },
-        disp: { draw(box) { const id = pickId() || (HP.people[0] || {}).id; if (!id) { HemiGameUI.surface(box, H.empty(L('pick'))); return; } const p = person(id), e = see(id), pt = P.partyById(p.partyId); HemiGameUI.surface(box, `<div class="pl-top pl-big">${faceImg(p)}<div><h3>${esc(p.name || '—')}</h3><div>${H.party(pt)}</div><div class="nw-dim">${esc([e.born, L('st_' + e.status)].filter(Boolean).join(' · '))}</div></div></div>${RATE.map(k => H.meter(e[k], L('r_' + k), e[k] < 35 ? 'bad' : e[k] < 55 ? 'mid' : 'good')).join('')}${e.career.length ? H.sec(L('carT'), timeline(e)) : ''}${e.rel.length ? H.sec(L('relT'), H.row(e.rel.map(r => H.btn('open', `${nm(r.to)} · ${L('rel_' + r.kind)}`, '', r.to)).join(''))) : ''}${H.row(H.btn('png', C('png'), '', id))}`); } },
+        disp: { draw(box) { const id = pickId() || (HP.people[0] || {}).id; if (!id) { HemiGameUI.surface(box, H.empty(L('pick'))); return; } const p = person(id), e = see(id), pt = P.partyById(p.partyId); HemiGameUI.surface(box, HemiGameUI.nodes(["div", {"class":"pl-top pl-big"}], (faceImg(p)), ["div"], ["h3"], (esc(p.name || '—')), ["/h3"], ["div"], (H.party(pt)), ["/div"], ["div", {"class":"nw-dim"}], (esc([e.born, L('st_' + e.status)].filter(Boolean).join(' · '))), ["/div"], ["/div"], ["/div"], (RATE.map(k => H.meter(e[k], L('r_' + k), e[k] < 35 ? 'bad' : e[k] < 55 ? 'mid' : 'good')).join('')), (e.career.length ? H.sec(L('carT'), timeline(e)) : ''), (e.rel.length ? H.sec(L('relT'), H.row(e.rel.map(r => H.btn('open', `${nm(r.to)} · ${L('rel_' + r.kind)}`, '', r.to)).join(''))) : ''), (H.row(H.btn('png', C('png'), '', id))))); } },
     });
     const D = () => M.D, L = M.L;
     P.wrap('refreshUI', function (o, a) { const r = o.apply(this, a); sync(); return r; });

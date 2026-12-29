@@ -13,7 +13,7 @@
     const OLD_FORMAT = 'hemicycle-scenario@1';
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const toast = t => { if (typeof showKbdToast === 'function') showKbdToast(t); };
-    const el = html => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+    const el = html => { return HemiGameUI.firstNode(html); };
 
     // 세이브에 붙은 챌린지 — { data(시작 상태는 뺀 챌린지), status: 'playing'|'won'|'lost', done: { 목표 id: 날짜 }, result }
     let SC = null;
@@ -102,7 +102,7 @@
     // ---------------------------------------------------------------
     // 화면: 오른쪽 아래 목표 카드 · 브리핑 · 결과
     // ---------------------------------------------------------------
-    const box = el('<div id="scTracker" class="sc-tracker" style="display:none;"></div>');
+    const box = el(HemiGameUI.nodes(['div', { id: 'scTracker', class: 'sc-tracker', style: 'display:none;' }], ['/div']));
     document.body.appendChild(box);
     function render() {
         if (!SC) { box.style.display = 'none'; return; }
@@ -114,26 +114,7 @@
         const st = SC.status;
         box.style.display = '';
         box.className = `sc-tracker ${st} ${open ? 'open' : ''}`;
-        HemiGameUI.surface(box, `
-            <button type="button" class="sc-pill" data-toggle title="${esc(i18n('sim.challenge.6'))}">
-                <span class="sc-ico">${st === 'won' ? '🏆' : st === 'lost' ? '✖' : '🎯'}</span>
-                <span class="sc-pill-t">${esc(d.title || esc(i18n('sim.challenge.1')))}</span>
-                <span class="sc-pill-n">${st === 'playing' ? `${n}/${req.length}` : st === 'won' ? esc(i18n('sim.challenge.7')) : esc(i18n('sim.challenge.8'))}</span>
-            </button>
-            ${open ? `<div class="sc-panel">
-                ${d.author ? `<div class="sc-dim">${esc(i18n('sim.challenge.9'))} ${esc(d.author)}</div>` : ''}
-                ${dl != null ? `<div class="sc-dim">${esc(i18n('sim.challenge.10'))} ${esc(labelOf(dl))}${d.surviveToDeadline ? esc((" " + i18n('sim.challenge.11'))) : ''}</div>` : ''}
-                <div class="sc-h">${esc(i18n('sim.challenge.12'))}</div>
-                <ul class="sc-list">${goals.map(g => `<li class="${SC.done[g.id] ? 'done' : ''}"><span class="sc-chk">${SC.done[g.id] ? '✔' : '○'}</span><span>${esc(g.text || g.id)}${g.required === false ? ` <span class="sc-dim">${esc(i18n('sim.news.38'))}</span>` : ''}${g.hold ? ` <span class="sc-dim">${esc(i18n('sim.challenge.13'))}</span>` : ''}</span></li>`).join('') || `<li class="sc-dim">${esc(i18n('sim.challenge.14'))}</li>`}</ul>
-                ${(d.failures || []).length ? `<div class="sc-h">${esc(i18n('sim.challenge.15'))}</div><ul class="sc-list fail">${d.failures.map(f => `<li><span class="sc-chk">!</span><span>${esc(f.text || esc(i18n('sim.challenge.4')))}</span></li>`).join('')}</ul>` : ''}
-                ${st !== 'playing' ? `<div class="sc-result ${st}">${st === 'won' ? esc(i18n('sim.challenge.16')) : esc(i18n('sim.challenge.17'))}${SC.result && SC.result.reason ? ` — ${esc(SC.result.reason)}` : ''}</div>` : ''}
-                <div class="sc-row">
-                    <button type="button" class="sc-btn" data-brief>${esc(i18n('sim.challenge.18'))}</button>
-                    ${st === 'playing' ? `<button type="button" class="sc-btn" data-check>${esc(i18n('sim.challenge.19'))}</button>` : `<button type="button" class="sc-btn" data-result>${esc(i18n('sim.challenge.20'))}</button>`}
-                    <a class="sc-btn" href="challenge.html">${esc(i18n('sim.challenge.22'))}</a>
-                    <button type="button" class="sc-btn sc-x" data-quit title="${esc(i18n('sim.challenge.21'))}">${esc(i18n('sim.challenge.23'))}</button>
-                </div>
-            </div>` : ''}`);
+        HemiGameUI.surface(box, HemiGameUI.nodes("\n            ", ["button", {"type":"button", "class":"sc-pill", "data-toggle":"", "title":(esc(i18n('sim.challenge.6')))}], "\n                ", ["span", {"class":"sc-ico"}], (st === 'won' ? '🏆' : st === 'lost' ? '✖' : '🎯'), ["/span"], "\n                ", ["span", {"class":"sc-pill-t"}], (esc(d.title || esc(i18n('sim.challenge.1')))), ["/span"], "\n                ", ["span", {"class":"sc-pill-n"}], (st === 'playing' ? `${n}/${req.length}` : st === 'won' ? esc(i18n('sim.challenge.7')) : esc(i18n('sim.challenge.8'))), ["/span"], "\n            ", ["/button"], "\n            ", (open ? HemiGameUI.nodes(["div", {"class":"sc-panel"}], "\n                ", (d.author ? HemiGameUI.nodes(["div", {"class":"sc-dim"}], (esc(i18n('sim.challenge.9'))), " ", (esc(d.author)), ["/div"]) : ''), "\n                ", (dl != null ? HemiGameUI.nodes(["div", {"class":"sc-dim"}], (esc(i18n('sim.challenge.10'))), " ", (esc(labelOf(dl))), (d.surviveToDeadline ? esc((" " + i18n('sim.challenge.11'))) : ''), ["/div"]) : ''), "\n                ", ["div", {"class":"sc-h"}], (esc(i18n('sim.challenge.12'))), ["/div"], "\n                ", ["ul", {"class":"sc-list"}], (goals.map(g => HemiGameUI.nodes(["li", {"class":(SC.done[g.id] ? 'done' : '')}], ["span", {"class":"sc-chk"}], (SC.done[g.id] ? '✔' : '○'), ["/span"], ["span"], (esc(g.text || g.id)), (g.required === false ? HemiGameUI.nodes(" ", ["span", {"class":"sc-dim"}], (esc(i18n('sim.news.38'))), ["/span"]) : ''), (g.hold ? HemiGameUI.nodes(" ", ["span", {"class":"sc-dim"}], (esc(i18n('sim.challenge.13'))), ["/span"]) : ''), ["/span"], ["/li"])).join('') || HemiGameUI.nodes(["li", {"class":"sc-dim"}], (esc(i18n('sim.challenge.14'))), ["/li"])), ["/ul"], "\n                ", ((d.failures || []).length ? HemiGameUI.nodes(["div", {"class":"sc-h"}], (esc(i18n('sim.challenge.15'))), ["/div"], ["ul", {"class":"sc-list fail"}], (d.failures.map(f => HemiGameUI.nodes(["li"], ["span", {"class":"sc-chk"}], "!", ["/span"], ["span"], (esc(f.text || esc(i18n('sim.challenge.4')))), ["/span"], ["/li"])).join('')), ["/ul"]) : ''), "\n                ", (st !== 'playing' ? HemiGameUI.nodes(["div", {"class":"sc-result "+(st)}], (st === 'won' ? esc(i18n('sim.challenge.16')) : esc(i18n('sim.challenge.17'))), (SC.result && SC.result.reason ? ` — ${esc(SC.result.reason)}` : ''), ["/div"]) : ''), "\n                ", ["div", {"class":"sc-row"}], "\n                    ", ["button", {"type":"button", "class":"sc-btn", "data-brief":""}], (esc(i18n('sim.challenge.18'))), ["/button"], "\n                    ", (st === 'playing' ? HemiGameUI.nodes(["button", {"type":"button", "class":"sc-btn", "data-check":""}], (esc(i18n('sim.challenge.19'))), ["/button"]) : HemiGameUI.nodes(["button", {"type":"button", "class":"sc-btn", "data-result":""}], (esc(i18n('sim.challenge.20'))), ["/button"])), "\n                    ", ["a", {"class":"sc-btn", "href":"challenge.html"}], (esc(i18n('sim.challenge.22'))), ["/a"], "\n                    ", ["button", {"type":"button", "class":"sc-btn sc-x", "data-quit":"", "title":(esc(i18n('sim.challenge.21')))}], (esc(i18n('sim.challenge.23'))), ["/button"], "\n                ", ["/div"], "\n            ", ["/div"]) : '')));
         box.querySelector('[data-toggle]').onclick = () => { open = !open; if (open && SC.status === 'playing') check(true); else render(); };
         box.querySelector('[data-brief]')?.addEventListener('click', showBrief);
         box.querySelector('[data-check]')?.addEventListener('click', () => { check(false); toast(i18n('sim.challenge.24')); });
@@ -142,7 +123,24 @@
     }
 
     function modal(html, buttons) {
-        const ov = el(`<div class="sc-overlay"><div class="sc-modal" role="dialog" aria-modal="true">${html}<div class="sc-row sc-end">${buttons.map((b, i) => `<button type="button" class="sc-btn ${b.primary ? 'sc-primary' : ''}" data-i="${i}">${esc(b.text)}</button>`).join('')}</div></div></div>`);
+        const ov = el(HemiGameUI.nodes(
+            ['div', { class: 'sc-overlay' }],
+            ['div', { class: 'sc-modal', role: 'dialog', 'aria-modal': 'true' }],
+            html,
+            ['div', { class: 'sc-row sc-end' }],
+            buttons
+                .map((b, i) =>
+                    HemiGameUI.nodes(
+                        ['button', { type: 'button', class: 'sc-btn ' + (b.primary ? 'sc-primary' : ''), 'data-i': i }],
+                        esc(b.text),
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div'],
+            ['/div'],
+            ['/div']
+        ));
         const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
         const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
         ov.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { close(); const f = buttons[+b.dataset.i].on; if (f) f(); }; });
@@ -150,23 +148,99 @@
         document.body.appendChild(ov);
         ov.querySelector('.sc-primary, [data-i]')?.focus();
     }
-    const paras = t => esc(t || '').split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+    const paras = t => esc(t || '').split(/\n{2,}/).map(p => HemiGameUI.nodes(["p"], (p.replace(/\n/g, HemiGameUI.nodes(["br"]))), ["/p"])).join('');
     function showBrief() {
         if (!SC) return;
         const d = SC.data, dl = keyOf(d.deadline);
-        modal(`<div class="sc-kicker">${esc(i18n('sim.challenge.1'))}${d.author ? esc((" " + i18n('sim.challenge.26', { author: (d.author) }))) : ''}</div><h2 class="sc-title">${esc(d.title || esc(i18n('sim.challenge.1')))}</h2>
-            <div class="sc-body">${paras(d.briefing || d.description || '')}</div>
-            <div class="sc-h">${esc(i18n('sim.challenge.12'))}</div><ul class="sc-list">${(d.goals || []).filter(g => g && g.id).map(g => `<li><span class="sc-chk">○</span><span>${esc(g.text || g.id)}${g.required === false ? ` <span class="sc-dim">${esc(i18n('sim.news.38'))}</span>` : ''}</span></li>`).join('') || `<li class="sc-dim">${esc(i18n('sim.challenge.27'))}</li>`}</ul>
-            ${dl != null ? `<div class="sc-dim">${esc(i18n('sim.challenge.28'))} ${esc(labelOf(dl))}</div>` : ''}`, [{ text: i18n('sim.challenge.29'), primary: true }]);
+        modal(HemiGameUI.nodes(
+            ['div', { class: 'sc-kicker' }],
+            esc(i18n('sim.challenge.1')),
+            d.author ? esc(' ' + i18n('sim.challenge.26', { author: d.author })) : '',
+            ['/div'],
+            ['h2', { class: 'sc-title' }],
+            esc(d.title || esc(i18n('sim.challenge.1'))),
+            ['/h2'],
+            '\n            ',
+            ['div', { class: 'sc-body' }],
+            paras(d.briefing || d.description || ''),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'sc-h' }],
+            esc(i18n('sim.challenge.12')),
+            ['/div'],
+            ['ul', { class: 'sc-list' }],
+            (d.goals || [])
+                .filter((g) => g && g.id)
+                .map((g) =>
+                    HemiGameUI.nodes(
+                        ['li'],
+                        ['span', { class: 'sc-chk' }],
+                        '○',
+                        ['/span'],
+                        ['span'],
+                        esc(g.text || g.id),
+                        g.required === false
+                            ? HemiGameUI.nodes(' ', ['span', { class: 'sc-dim' }], esc(i18n('sim.news.38')), ['/span'])
+                            : '',
+                        ['/span'],
+                        ['/li']
+                    )
+                )
+                .join('') || HemiGameUI.nodes(['li', { class: 'sc-dim' }], esc(i18n('sim.challenge.27')), ['/li']),
+            ['/ul'],
+            '\n            ',
+            dl != null
+                ? HemiGameUI.nodes(['div', { class: 'sc-dim' }], esc(i18n('sim.challenge.28')), ' ', esc(labelOf(dl)), [
+                      '/div',
+                  ])
+                : ''
+        ), [{ text: i18n('sim.challenge.29'), primary: true }]);
     }
     function showResult() {
         if (!SC || SC.status === 'playing') return;
         const d = SC.data, won = SC.status === 'won';
         const goals = (d.goals || []).filter(g => g && g.id);
-        modal(`<div class="sc-kicker">${esc(d.title || i18n('sim.challenge.1'))}</div><h2 class="sc-title ${won ? 'won' : 'lost'}">${won ? i18n('sim.challenge.16') : i18n('sim.challenge.17')}</h2>
-            <div class="sc-body">${paras(won ? (d.winText || i18n('sim.challenge.30')) : (d.loseText || ''))}${!won && SC.result && SC.result.reason ? `<p class="sc-dim">${esc(SC.result.reason)}</p>` : ''}</div>
-            <ul class="sc-list">${goals.map(g => `<li class="${SC.done[g.id] ? 'done' : ''}"><span class="sc-chk">${SC.done[g.id] ? '✔' : '○'}</span><span>${esc(g.text || g.id)}${SC.done[g.id] && SC.done[g.id] > 1 ? ` <span class="sc-dim">${esc(labelOf(SC.done[g.id]))}</span>` : ''}</span></li>`).join('')}</ul>
-            ${SC.result && SC.result.at ? `<div class="sc-dim">${esc(labelOf(SC.result.at))}</div>` : ''}`,
+        modal(HemiGameUI.nodes(
+            ['div', { class: 'sc-kicker' }],
+            esc(d.title || i18n('sim.challenge.1')),
+            ['/div'],
+            ['h2', { class: 'sc-title ' + (won ? 'won' : 'lost') }],
+            won ? i18n('sim.challenge.16') : i18n('sim.challenge.17'),
+            ['/h2'],
+            '\n            ',
+            ['div', { class: 'sc-body' }],
+            paras(won ? d.winText || i18n('sim.challenge.30') : d.loseText || ''),
+            !won && SC.result && SC.result.reason
+                ? HemiGameUI.nodes(['p', { class: 'sc-dim' }], esc(SC.result.reason), ['/p'])
+                : '',
+            ['/div'],
+            '\n            ',
+            ['ul', { class: 'sc-list' }],
+            goals
+                .map((g) =>
+                    HemiGameUI.nodes(
+                        ['li', { class: SC.done[g.id] ? 'done' : '' }],
+                        ['span', { class: 'sc-chk' }],
+                        SC.done[g.id] ? '✔' : '○',
+                        ['/span'],
+                        ['span'],
+                        esc(g.text || g.id),
+                        SC.done[g.id] && SC.done[g.id] > 1
+                            ? HemiGameUI.nodes(' ', ['span', { class: 'sc-dim' }], esc(labelOf(SC.done[g.id])), [
+                                  '/span',
+                              ])
+                            : '',
+                        ['/span'],
+                        ['/li']
+                    )
+                )
+                .join(''),
+            ['/ul'],
+            '\n            ',
+            SC.result && SC.result.at
+                ? HemiGameUI.nodes(['div', { class: 'sc-dim' }], esc(labelOf(SC.result.at)), ['/div'])
+                : ''
+        ),
         [{ text: i18n('sim.challenge.31'), on: () => { location.href = 'challenge.html'; } }, { text: i18n('sim.challenge.32'), primary: true }]);
     }
 

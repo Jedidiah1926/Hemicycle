@@ -276,7 +276,7 @@ function writeLinkedSeatInfo(link, name, photo) {
 // 정당 파일에서 고른 의석 선택 드롭다운 — 해당 정당 소속 의원만 나열
 // 의석 고르기 칸 — 정당마다 수백 줄이라, 누르거나 커서가 들어올 때 채운다 (memberPickerLazy*와 같은 방식). <select data-seat-pick="정당|원">
 const seatPickAttr = (pid, ch) => `data-seat-pick="${escapeHtmlText(String(pid))}|${ch || ''}"`;
-const seatPickFirst = () => `<option value="">${escapeHtmlText(i18n('sim.party.38'))}</option>`;
+const seatPickFirst = () => HemiGameUI.nodes(['option', { value: '' }], escapeHtmlText(i18n('sim.party.38')), ['/option']);
 function fillSeatPick(el) {
     const v = el.dataset.seatPick, i = v.lastIndexOf('|'), p = simState.parties.find(x => String(x.id) === v.slice(0, i));
     delete el.dataset.seatPick;
@@ -284,7 +284,7 @@ function fillSeatPick(el) {
 }
 function partyMemberPickerOptionsHtml(partyId, onlyChamber) {
     const party = simState.parties.find(p => p.id === partyId);
-    const opts = [`<option value="">${escapeHtmlText(i18n('sim.party.38'))}</option>`];
+    const opts = [HemiGameUI.nodes(['option', { value: '' }], escapeHtmlText(i18n('sim.party.38')), ['/option'])];
     chamberList().filter(ch => !onlyChamber || ch === onlyChamber).forEach(ch => {
         const chLabel = chamberDisplayName(ch);
         districtMemberKeys(ch).forEach(key => {
@@ -294,16 +294,43 @@ function partyMemberPickerOptionsHtml(partyId, onlyChamber) {
             const isInd = party?.ideologyId === IND_IDEOLOGY_ID;
             const ind = isInd ? simState.independents.find(x => x.chamber === ch && x.districtKey === key) : null;
             const nm = isInd ? (ind?.name || '무소속') : (m.name || i18n('sim.core.7'));
-            opts.push(`<option value="district:${ch}:${key}">[${chLabel}] #${seatNo ?? '—'} ${nm}</option>`);
+            opts.push(HemiGameUI.nodes(
+                ['option', { value: 'district:' + ch + ':' + key }],
+                '[',
+                chLabel,
+                '] #',
+                seatNo ?? '—',
+                ' ',
+                nm,
+                ['/option']
+            ));
         });
         (simState.listMembers[ch]?.[partyId]||[]).forEach(m => {
             if(m.vacant) return;
-            opts.push(`<option value="list:${ch}:${partyId}:${m.id}">[${chLabel} ${escapeHtmlText(i18n('sim.core.8'))} ${m.name||escapeHtmlText(i18n('sim.core.7'))}</option>`);
+            opts.push(HemiGameUI.nodes(
+                ['option', { value: 'list:' + ch + ':' + partyId + ':' + m.id }],
+                '[',
+                chLabel,
+                ' ',
+                escapeHtmlText(i18n('sim.core.8')),
+                ' ',
+                m.name || escapeHtmlText(i18n('sim.core.7')),
+                ['/option']
+            ));
         });
         if(party?.ideologyId === IND_IDEOLOGY_ID) {
             simState.independents.filter(x => x.chamber === ch && !x.districtKey).forEach(ind => {
                 const label = ind.name || `#${independentSeatNo(ind) ?? '—'}`;
-                opts.push(`<option value="independent:${ind.id}">[${chLabel} ${escapeHtmlText(i18n('sim.core.9'))} ${label}</option>`);
+                opts.push(HemiGameUI.nodes(
+                    ['option', { value: 'independent:' + ind.id }],
+                    '[',
+                    chLabel,
+                    ' ',
+                    escapeHtmlText(i18n('sim.core.9')),
+                    ' ',
+                    label,
+                    ['/option']
+                ));
             });
         }
     });

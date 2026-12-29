@@ -29,7 +29,22 @@
         MAPS.forEach(m => add(m.author, kr ? m.ko : m.en));
         return [...map].map(([name, set]) => ({ name, what: [...set].join(' · ') }));
     }
-    const people = list => `<ul class="credits-list">${list.map(p => `<li><b>${esc(p.name)}</b>${p.what ? `<span>${esc(p.what)}</span>` : ''}</li>`).join('')}</ul>`;
+    const people = list => HemiGameUI.nodes(
+        ['ul', { class: 'credits-list' }],
+        list
+            .map((p) =>
+                HemiGameUI.nodes(
+                    ['li'],
+                    ['b'],
+                    esc(p.name),
+                    ['/b'],
+                    p.what ? HemiGameUI.nodes(['span'], esc(p.what), ['/span']) : '',
+                    ['/li']
+                )
+            )
+            .join(''),
+        ['/ul']
+    );
 
     function close() {
         if (!box) return;
@@ -51,20 +66,99 @@
         const canTemplate = typeof window.downloadLangTemplate === 'function' && !(window.HemiOfficial && HemiOfficial.playBlocked());
         box = document.createElement('div');
         box.className = 'credits-overlay';
-        HemiGameUI.surface(box, `<div class="credits-modal" role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
-            <div class="credits-head"><h2 id="creditsTitle">${T('credits.title')}</h2><button data-ic type="button" class="credits-x" data-close aria-label="${T('credits.close')}">✕</button></div>
-            <div class="credits-body">
-                <h3>${T('credits.made')}</h3>${people([{ name: 'Pilcrow1926' }])}
-                <h3>${T('credits.presets')}</h3>${people(makers)}
-                <h3>${T('credits.text')}</h3>${TEXT_CONTRIBUTORS.length ? people(TEXT_CONTRIBUTORS) : `<p class="credits-dim">${T('credits.textEmpty')}</p>`}
-                <section class="credits-join" id="creditsJoin"><h3>${T('credits.join')}</h3>
-                    <p>${T('credits.joinText')}</p>
-                    <ol><li>${T('credits.step1')}</li><li>${T('credits.step2')}</li><li>${T('credits.step3')}</li><li>${T('credits.step4')}</li></ol>
-                    <p class="credits-dim">${T('credits.terms')}</p>
-                    <div class="credits-btns">${canTemplate ? `<button type="button" data-tpl="kr">${T('credits.tplKo')}</button><button type="button" data-tpl="en">${T('credits.tplEn')}</button>` : ''}
-                        <a href="${FORM}" target="_blank" rel="noopener noreferrer">${T('credits.form')}</a></div>
-                </section>
-            </div></div>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            [
+                'div',
+                { class: 'credits-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'creditsTitle' },
+            ],
+            '\n            ',
+            ['div', { class: 'credits-head' }],
+            ['h2', { id: 'creditsTitle' }],
+            T('credits.title'),
+            ['/h2'],
+            [
+                'button',
+                {
+                    'data-ic': '',
+                    type: 'button',
+                    class: 'credits-x',
+                    'data-close': '',
+                    'aria-label': T('credits.close'),
+                },
+            ],
+            '✕',
+            ['/button'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'credits-body' }],
+            '\n                ',
+            ['h3'],
+            T('credits.made'),
+            ['/h3'],
+            people([{ name: 'Pilcrow1926' }]),
+            '\n                ',
+            ['h3'],
+            T('credits.presets'),
+            ['/h3'],
+            people(makers),
+            '\n                ',
+            ['h3'],
+            T('credits.text'),
+            ['/h3'],
+            TEXT_CONTRIBUTORS.length
+                ? people(TEXT_CONTRIBUTORS)
+                : HemiGameUI.nodes(['p', { class: 'credits-dim' }], T('credits.textEmpty'), ['/p']),
+            '\n                ',
+            ['section', { class: 'credits-join', id: 'creditsJoin' }],
+            ['h3'],
+            T('credits.join'),
+            ['/h3'],
+            '\n                    ',
+            ['p'],
+            T('credits.joinText'),
+            ['/p'],
+            '\n                    ',
+            ['ol'],
+            ['li'],
+            T('credits.step1'),
+            ['/li'],
+            ['li'],
+            T('credits.step2'),
+            ['/li'],
+            ['li'],
+            T('credits.step3'),
+            ['/li'],
+            ['li'],
+            T('credits.step4'),
+            ['/li'],
+            ['/ol'],
+            '\n                    ',
+            ['p', { class: 'credits-dim' }],
+            T('credits.terms'),
+            ['/p'],
+            '\n                    ',
+            ['div', { class: 'credits-btns' }],
+            canTemplate
+                ? HemiGameUI.nodes(
+                      ['button', { type: 'button', 'data-tpl': 'kr' }],
+                      T('credits.tplKo'),
+                      ['/button'],
+                      ['button', { type: 'button', 'data-tpl': 'en' }],
+                      T('credits.tplEn'),
+                      ['/button']
+                  )
+                : '',
+            '\n                        ',
+            ['a', { href: FORM, target: '_blank', rel: 'noopener noreferrer' }],
+            T('credits.form'),
+            ['/a'],
+            ['/div'],
+            '\n                ',
+            ['/section'],
+            '\n            ',
+            ['/div'],
+            ['/div']
+        ));
         document.body.appendChild(box);
         box.addEventListener('mousedown', e => { if (e.target === box) close(); });
         box.addEventListener('click', e => {

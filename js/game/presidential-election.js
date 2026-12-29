@@ -43,7 +43,9 @@ function renderElectionCandidatesConfig() {
     const container = document.getElementById('electionCandidatesConfig');
     if(!container) return;
     const candidates = presElectionCandidates();
-    if(candidates.length === 0) { HemiGameUI.surface(container, `<div style="color:#555;font-size:0.78rem;">${escapeHtmlText(i18n('sim.union.30'))}</div>`); return; }
+    if(candidates.length === 0) { HemiGameUI.surface(container, HemiGameUI.nodes(['div', { style: 'color:#555;font-size:0.78rem;' }], escapeHtmlText(i18n('sim.union.30')), [
+        '/div',
+    ])); return; }
     HemiGameUI.surface(container, candidates.map(p => {
         const ov = simState.presElectionCandidateOverrides[p.id] || {};
         const resolved = ov.linkedSeat ? resolveLinkedSeat(ov.linkedSeat) : null;
@@ -52,28 +54,123 @@ function renderElectionCandidatesConfig() {
         const inputVal = resolved ? resolved.name : (ov.name || '');
         const isInd = p.ideologyId === IND_IDEOLOGY_ID;
         const leaderLabel = isInd ? i18n('sim.union.31') : i18n('sim.contentParty.2');
-        return `
-                    <div style="display:flex;gap:10px;align-items:stretch;border-left:3px solid ${p.color};padding:8px;margin-bottom:8px;background:#0a0c10;">
-                        <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:44px;height:55px;flex-shrink:0;">
-                            ${effPhoto?`<img src="${escapeHtmlText(effPhoto)}" alt="">`:'<div class="photo-ph">👤</div>'}
-                            <input type="file" accept="image/*" ${resolved?'disabled':''} ${HemiGameUI.bindControl('change', field => uploadElectionCandidatePhoto(field,p.id))}>
-                        </div>
-                        <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;">
-                            <div style="color:#aaa;font-size:0.82rem;">${escapeHtmlText(p.name)}</div>
-                            <input type="text" value="${escapeHtmlText(inputVal)}" placeholder="${p.leaderName ? p.leaderName+' ('+leaderLabel+')' : i18n('sim.union.32', { label: leaderLabel })}" ${resolved?'disabled':''}
-                                style="width:100%;box-sizing:border-box;background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.85rem;padding:4px 6px;"
-                                ${HemiGameUI.bindControl('change', field => updateElectionCandidateOverride(p.id,'name',field.value))}>
-                            <select ${memberPickerLazyAttr(p.id)} ${HemiGameUI.bindControl('change', field => linkElectionCandidateToMember(p.id,field.value))}
-                                style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:#888;font-family:inherit;font-size:0.75rem;padding:3px;">
-                                ${memberPickerLazyHtml(p.id)}
-                            </select>
-                            <div style="display:flex;gap:6px;">
-                                ${resolved?`<button ${HemiGameUI.bindControl('click', () => unlinkElectionCandidate(p.id))} style="background:transparent;border:1px solid #333;color:#888;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;">${escapeHtmlText(i18n('sim.contentPresident.4'))}</button>`:''}
-                                ${(!usingDefault)?`<button ${HemiGameUI.bindControl('click', () => resetElectionCandidateToLeader(p.id))} style="background:transparent;border:1px solid #333;color:#666;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;">${escapeHtmlText(i18n('sim.union.33', { label: leaderLabel }))}</button>`:''}
-                            </div>
-                        </div>
-                    </div>
-                `;
+        return HemiGameUI.nodes(
+            '\n                    ',
+            [
+                'div',
+                {
+                    style:
+                        'display:flex;gap:10px;align-items:stretch;border-left:3px solid ' +
+                        p.color +
+                        ';padding:8px;margin-bottom:8px;background:#0a0c10;',
+                },
+            ],
+            '\n                        ',
+            [
+                'div',
+                {
+                    class: 'leader-photo-box dyn-photo',
+                    'data-ratio': '0.8',
+                    style: 'width:44px;height:55px;flex-shrink:0;',
+                },
+            ],
+            '\n                            ',
+            effPhoto
+                ? HemiGameUI.nodes(['img', { src: escapeHtmlText(effPhoto), alt: '' }])
+                : HemiGameUI.nodes(['div', { class: 'photo-ph' }], '👤', ['/div']),
+            '\n                            ',
+            [
+                'input',
+                {
+                    type: 'file',
+                    accept: 'image/*',
+                    ...HemiGameUI.props(resolved ? 'disabled' : ''),
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) => uploadElectionCandidatePhoto(field, p.id))
+                    ),
+                },
+            ],
+            '\n                        ',
+            ['/div'],
+            '\n                        ',
+            ['div', { style: 'flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;' }],
+            '\n                            ',
+            ['div', { style: 'color:#aaa;font-size:0.82rem;' }],
+            escapeHtmlText(p.name),
+            ['/div'],
+            '\n                            ',
+            [
+                'input',
+                {
+                    type: 'text',
+                    value: escapeHtmlText(inputVal),
+                    placeholder: p.leaderName
+                        ? p.leaderName + ' (' + leaderLabel + ')'
+                        : i18n('sim.union.32', { label: leaderLabel }),
+                    ...HemiGameUI.props(resolved ? 'disabled' : ''),
+                    style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.85rem;padding:4px 6px;',
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) =>
+                            updateElectionCandidateOverride(p.id, 'name', field.value)
+                        )
+                    ),
+                },
+            ],
+            '\n                            ',
+            [
+                'select',
+                {
+                    ...HemiGameUI.props(memberPickerLazyAttr(p.id)),
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) => linkElectionCandidateToMember(p.id, field.value))
+                    ),
+                    style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:#888;font-family:inherit;font-size:0.75rem;padding:3px;',
+                },
+            ],
+            '\n                                ',
+            memberPickerLazyHtml(p.id),
+            '\n                            ',
+            ['/select'],
+            '\n                            ',
+            ['div', { style: 'display:flex;gap:6px;' }],
+            '\n                                ',
+            resolved
+                ? HemiGameUI.nodes(
+                      [
+                          'button',
+                          {
+                              ...HemiGameUI.props(HemiGameUI.bindControl('click', () => unlinkElectionCandidate(p.id))),
+                              style: 'background:transparent;border:1px solid #333;color:#888;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;',
+                          },
+                      ],
+                      escapeHtmlText(i18n('sim.contentPresident.4')),
+                      ['/button']
+                  )
+                : '',
+            '\n                                ',
+            !usingDefault
+                ? HemiGameUI.nodes(
+                      [
+                          'button',
+                          {
+                              ...HemiGameUI.props(
+                                  HemiGameUI.bindControl('click', () => resetElectionCandidateToLeader(p.id))
+                              ),
+                              style: 'background:transparent;border:1px solid #333;color:#666;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;',
+                          },
+                      ],
+                      escapeHtmlText(i18n('sim.union.33', { label: leaderLabel })),
+                      ['/button']
+                  )
+                : '',
+            '\n                            ',
+            ['/div'],
+            '\n                        ',
+            ['/div'],
+            '\n                    ',
+            ['/div'],
+            '\n                '
+        );
     }).join(''));
     fitDynPhotos(container);
 }
@@ -161,27 +258,102 @@ function renderElectionResultPanel(result, panelId, applyWinner, officeLabel, re
         const party = simState.parties.find(p => p.id === c.partyId);
         const candidate = party ? resolveElectionCandidate(party) : null;
         const valLabel = isElectoral ? i18n('sim.union.35', { electors: c.electors, v: c.pct.toFixed(1) }) : `${c.pct.toFixed(1)}%`;
-        return `
-                    <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:${isWinner?'color-mix(in srgb, var(--tno-neon) 10%, transparent)':'#0a0c10'};border:1px solid ${isWinner?'var(--tno-neon)':'#222'};margin-bottom:4px;">
-                        <span style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${party?.color||'#666'};"></span>
-                        <span style="flex:1;color:${isWinner?'var(--tno-neon)':'#ccc'};font-size:0.88rem;">${candidate?.name || party?.name || i18n('sim.union.36')} <span style="color:#666;font-size:0.78rem;">(${escapeHtmlText(presUnionPartyLabel(party))})</span></span>
-                        <span style="color:${isWinner?'var(--tno-neon)':'#888'};font-size:0.85rem;">${valLabel}</span>
-                        ${isWinner?`<span style="color:var(--tno-neon);font-size:0.8rem;">${escapeHtmlText(i18n('sim.union.37'))}</span>`:''}
-                    </div>
-                `;
+        return HemiGameUI.nodes(
+            '\n                    ',
+            [
+                'div',
+                {
+                    style:
+                        'display:flex;align-items:center;gap:8px;padding:6px 8px;background:' +
+                        (isWinner ? 'color-mix(in srgb, var(--tno-neon) 10%, transparent)' : '#0a0c10') +
+                        ';border:1px solid ' +
+                        (isWinner ? 'var(--tno-neon)' : '#222') +
+                        ';margin-bottom:4px;',
+                },
+            ],
+            '\n                        ',
+            [
+                'span',
+                {
+                    style:
+                        'width:9px;height:9px;border-radius:50%;flex-shrink:0;background:' +
+                        (party?.color || '#666') +
+                        ';',
+                },
+            ],
+            ['/span'],
+            '\n                        ',
+            ['span', { style: 'flex:1;color:' + (isWinner ? 'var(--tno-neon)' : '#ccc') + ';font-size:0.88rem;' }],
+            candidate?.name || party?.name || i18n('sim.union.36'),
+            ' ',
+            ['span', { style: 'color:#666;font-size:0.78rem;' }],
+            '(',
+            escapeHtmlText(presUnionPartyLabel(party)),
+            ')',
+            ['/span'],
+            ['/span'],
+            '\n                        ',
+            ['span', { style: 'color:' + (isWinner ? 'var(--tno-neon)' : '#888') + ';font-size:0.85rem;' }],
+            valLabel,
+            ['/span'],
+            '\n                        ',
+            isWinner
+                ? HemiGameUI.nodes(
+                      ['span', { style: 'color:var(--tno-neon);font-size:0.8rem;' }],
+                      escapeHtmlText(i18n('sim.union.37')),
+                      ['/span']
+                  )
+                : '',
+            '\n                    ',
+            ['/div'],
+            '\n                '
+        );
     };
-    let html = `<div style="color:#666;font-size:0.78rem;margin-bottom:6px;">${result.round2 ? i18n('sim.union.38') : i18n('sim.union.39')}</div>`;
+    let html = HemiGameUI.nodes(
+        ['div', { style: 'color:#666;font-size:0.78rem;margin-bottom:6px;' }],
+        result.round2 ? i18n('sim.union.38') : i18n('sim.union.39'),
+        ['/div']
+    );
     html += result.round1.map(c => rowHtml(c, !result.round2 && c.partyId === result.winnerPartyId)).join('');
     if(result.round2) {
-        html += `<div style="color:#666;font-size:0.78rem;margin:10px 0 6px;">${escapeHtmlText(i18n('sim.union.40'))}</div>`;
+        html += HemiGameUI.nodes(
+            ['div', { style: 'color:#666;font-size:0.78rem;margin:10px 0 6px;' }],
+            escapeHtmlText(i18n('sim.union.40')),
+            ['/div']
+        );
         html += result.round2.map(c => rowHtml(c, c.partyId === result.winnerPartyId)).join('');
     }
     const winnerParty = simState.parties.find(p => p.id === result.winnerPartyId);
     const winnerCandidate = winnerParty ? resolveElectionCandidate(winnerParty) : null;
-    html += `
-                <button ${HemiGameUI.bindControl('click', () => applyWinner())} style="width:100%;margin-top:10px;background:var(--tno-neon);color:#000;border:none;padding:10px;font-family:inherit;font-size:0.95rem;cursor:pointer;letter-spacing:1px;">✔ ${escapeHtmlText(i18n('sim.union.42', { name: winnerCandidate?.name || winnerParty?.name || i18n('sim.union.41'), office: officeLabel }))}</button>
-                <button ${HemiGameUI.bindControl('click', () => rerun())} style="width:100%;margin-top:6px;background:transparent;border:1px solid var(--tno-neon);color:var(--tno-neon);padding:9px;font-family:inherit;font-size:0.9rem;cursor:pointer;">${escapeHtmlText(i18n('sim.contentElecGeneral.23'))}</button>
-            `;
+    html += HemiGameUI.nodes(
+        '\n                ',
+        [
+            'button',
+            {
+                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => applyWinner())),
+                style: 'width:100%;margin-top:10px;background:var(--tno-neon);color:#000;border:none;padding:10px;font-family:inherit;font-size:0.95rem;cursor:pointer;letter-spacing:1px;',
+            },
+        ],
+        '✔ ',
+        escapeHtmlText(
+            i18n('sim.union.42', {
+                name: winnerCandidate?.name || winnerParty?.name || i18n('sim.union.41'),
+                office: officeLabel,
+            })
+        ),
+        ['/button'],
+        '\n                ',
+        [
+            'button',
+            {
+                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => rerun())),
+                style: 'width:100%;margin-top:6px;background:transparent;border:1px solid var(--tno-neon);color:var(--tno-neon);padding:9px;font-family:inherit;font-size:0.9rem;cursor:pointer;',
+            },
+        ],
+        escapeHtmlText(i18n('sim.contentElecGeneral.23')),
+        ['/button'],
+        '\n            '
+    );
     HemiGameUI.surface(panel, html);
 }
 

@@ -56,57 +56,342 @@
     // 그리기 도구 — data-p: 값의 자리, data-a: 할 일
     // ---------------------------------------------------------------
     const val = p => { const v = at(p); return v == null ? '' : v; };
-    const fld = (label, inner, hint, cls = '') => `<label class="st-f ${cls}"><span>${esc(label)}</span>${inner}${hint ? `<small>${esc(hint)}</small>` : ''}</label>`;
-    const txt = (p, label, o = {}) => fld(label, `<input class="scn-in" type="text" data-p="${esc(p)}" value="${esc(val(p))}" maxlength="${o.max || 200}" placeholder="${esc(o.ph || '')}">`, o.hint, o.cls);
-    const area = (p, label, o = {}) => fld(label, `<textarea class="scn-in" data-p="${esc(p)}" rows="${o.rows || 4}" placeholder="${esc(o.ph || '')}">${esc(val(p))}</textarea>`, o.hint, 'st-wide');
-    const numb = (p, label, o = {}) => fld(label, `<input class="scn-in" type="number" data-p="${esc(p)}" data-t="num" value="${esc(val(p))}" ${o.min != null ? `min="${o.min}"` : ''} ${o.max != null ? `max="${o.max}"` : ''} step="any" placeholder="${esc(o.ph || '')}">`, o.hint, o.cls || 'st-s');
-    const pick = (p, label, opts, o = {}) => fld(label, `<select class="scn-in" data-p="${esc(p)}" ${o.redraw ? 'data-redraw' : ''} ${o.t ? `data-t="${o.t}"` : ''}>${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(o.value ?? val(p)) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`, o.hint, o.cls);
-    const tick = (p, label, o = {}) => `<label class="st-ck"><input type="checkbox" data-p="${esc(p)}" data-t="${o.t || 'bool'}" ${o.redraw ? 'data-redraw' : ''} ${(o.t === 'not' ? at(p) === false : !!at(p)) ? 'checked' : ''}><span>${esc(label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</span></label>`;
-    const btn = (a, label, o = {}) => `<button type="button" class="scn-btn ${o.cls || ''}" data-a="${a}" ${o.v != null ? `data-v="${esc(o.v)}"` : ''} ${o.off ? 'disabled' : ''} ${o.title ? `title="${esc(o.title)}"` : ''}>${esc(label)}</button>`;
-    const ico = (a, v, ch, label, off) => `<button type="button" class="scn-x" data-ic data-a="${a}" data-v="${esc(v)}" aria-label="${esc(label)}" title="${esc(label)}" ${off ? 'disabled' : ''}>${ch}</button>`;
-    const box = (title, body, hint) => `<section class="scn-card st-box">${title ? `<h2 class="st-h2">${esc(title)}</h2>` : ''}${hint ? `<p class="st-hint">${esc(hint)}</p>` : ''}${body}</section>`, grid = (...x) => `<div class="st-grid">${x.join('')}</div>`, row = (...x) => `<div class="scn-row">${x.join('')}</div>`, more = (key, title, body) => `<details class="st-more" data-more="${key}" ${open.has('m:' + key) ? 'open' : ''}><summary>${esc(title)}</summary><div class="st-morein">${body}</div></details>`;
+    const fld = (label, inner, hint, cls = '') => HemiGameUI.nodes(
+        ['label', { class: 'st-f ' + cls }],
+        ['span'],
+        esc(label),
+        ['/span'],
+        inner,
+        hint ? HemiGameUI.nodes(['small'], esc(hint), ['/small']) : '',
+        ['/label']
+    );
+    const txt = (p, label, o = {}) => fld(label, HemiGameUI.nodes([
+        'input',
+        {
+            class: 'scn-in',
+            type: 'text',
+            'data-p': esc(p),
+            value: esc(val(p)),
+            maxlength: o.max || 200,
+            placeholder: esc(o.ph || ''),
+        },
+    ]), o.hint, o.cls);
+    const area = (p, label, o = {}) => fld(label, HemiGameUI.nodes(
+        ['textarea', { class: 'scn-in', 'data-p': esc(p), rows: o.rows || 4, placeholder: esc(o.ph || '') }],
+        esc(val(p)),
+        ['/textarea']
+    ), o.hint, 'st-wide');
+    const numb = (p, label, o = {}) => fld(label, HemiGameUI.nodes(["input", {"class":"scn-in", "type":"number", "data-p":(esc(p)), "data-t":"num", "value":(esc(val(p))), ...HemiGameUI.props((o.min != null ? `min="${o.min}"` : '')), ...HemiGameUI.props((o.max != null ? `max="${o.max}"` : '')), "step":"any", "placeholder":(esc(o.ph || ''))}]), o.hint, o.cls || 'st-s');
+    const pick = (p, label, opts, o = {}) => fld(label, HemiGameUI.nodes(["select", {"class":"scn-in", "data-p":(esc(p)), ...HemiGameUI.props((o.redraw ? 'data-redraw' : '')), ...HemiGameUI.props((o.t ? `data-t="${o.t}"` : ''))}], (opts.map(([v, t]) => HemiGameUI.nodes(["option", {"value":(esc(v)), ...HemiGameUI.props((String(o.value ?? val(p)) === String(v) ? 'selected' : ''))}], (esc(t)), ["/option"])).join('')), ["/select"]), o.hint, o.cls);
+    const tick = (p, label, o = {}) => HemiGameUI.nodes(
+        ['label', { class: 'st-ck' }],
+        [
+            'input',
+            {
+                type: 'checkbox',
+                'data-p': esc(p),
+                'data-t': o.t || 'bool',
+                ...HemiGameUI.props(o.redraw ? 'data-redraw' : ''),
+                ...HemiGameUI.props((o.t === 'not' ? at(p) === false : !!at(p)) ? 'checked' : ''),
+            },
+        ],
+        ['span'],
+        esc(label),
+        o.hint ? HemiGameUI.nodes(['small'], esc(o.hint), ['/small']) : '',
+        ['/span'],
+        ['/label']
+    );
+    const btn = (a, label, o = {}) => HemiGameUI.nodes(["button", {"type":"button", "class":"scn-btn "+(o.cls || ''), "data-a":(a), ...HemiGameUI.props((o.v != null ? `data-v="${esc(o.v)}"` : '')), ...HemiGameUI.props((o.off ? 'disabled' : '')), ...HemiGameUI.props((o.title ? `title="${esc(o.title)}"` : ''))}], (esc(label)), ["/button"]);
+    const ico = (a, v, ch, label, off) => HemiGameUI.nodes(
+        [
+            'button',
+            {
+                type: 'button',
+                class: 'scn-x',
+                'data-ic': '',
+                'data-a': a,
+                'data-v': esc(v),
+                'aria-label': esc(label),
+                title: esc(label),
+                ...HemiGameUI.props(off ? 'disabled' : ''),
+            },
+        ],
+        ch,
+        ['/button']
+    );
+    const box = (title, body, hint, footer = null) => HemiGameUI.nodes(
+        ['section', { class: 'scn-card st-box' }],
+        title ? HemiGameUI.nodes(['h2', { class: 'st-h2' }], esc(title), ['/h2']) : '',
+        hint ? HemiGameUI.nodes(['p', { class: 'st-hint' }], esc(hint), ['/p']) : '',
+        body,
+        footer,
+        ['/section']
+    ), grid = (...x) => HemiGameUI.nodes(["div", {"class":"st-grid"}], (x.join('')), ["/div"]), row = (...x) => HemiGameUI.nodes(["div", {"class":"scn-row"}], (x.join('')), ["/div"]), more = (key, title, body) => HemiGameUI.nodes(
+        [
+            'details',
+            { class: 'st-more', 'data-more': key, ...HemiGameUI.props(open.has('m:' + key) ? 'open' : '') },
+        ],
+        ['summary'],
+        esc(title),
+        ['/summary'],
+        ['div', { class: 'st-morein' }],
+        body,
+        ['/div'],
+        ['/details']
+    );
 
     // ---- 문장 하나 ----
     const NEW = '~new', OTHER = '~other';
     function control(d, k, v, c, id) {
         const f = PH.fieldOf(d, k), o = PH.options(f, c), y = v[k] == null ? '' : v[k], label = f.label || PH.T('f_' + (d.f[k] ? k : k === 'n' ? 'n' : k)), a = `data-rk="${k}" aria-label="${esc(label)}" id="${id}-${k}"`;
-        if (!o) { if (f.t === 'num') return `<input class="scn-in st-n" type="number" step="any" ${a} value="${esc(y)}" ${f.min != null ? `min="${f.min}" max="${f.max}"` : ''}>`; if (f.t === 'date') return `<input class="scn-in st-d" type="date" min="0001-01-01" max="9999-12-31" ${a} value="${esc(y)}">`; if (f.t === 'color') return `<input class="st-c" type="color" ${a} value="${esc(y)}">`; return f.wide ? `<textarea class="scn-in st-w" rows="2" ${a} placeholder="${esc(label)}">${esc(y)}</textarea>` : `<input class="scn-in st-t" type="text" ${a} value="${esc(y)}" placeholder="${esc(label)}">`; }
+        if (!o) { if (f.t === 'num') return HemiGameUI.nodes(["input", {"class":"scn-in st-n", "type":"number", "step":"any", ...HemiGameUI.props((a)), "value":(esc(y)), ...HemiGameUI.props((f.min != null ? `min="${f.min}" max="${f.max}"` : ''))}]); if (f.t === 'date') return HemiGameUI.nodes([
+            'input',
+            {
+                class: 'scn-in st-d',
+                type: 'date',
+                min: '0001-01-01',
+                max: '9999-12-31',
+                ...HemiGameUI.props(a),
+                value: esc(y),
+            },
+        ]); if (f.t === 'color') return HemiGameUI.nodes(['input', { class: 'st-c', type: 'color', ...HemiGameUI.props(a), value: esc(y) }]); return f.wide ? HemiGameUI.nodes(
+            ['textarea', { class: 'scn-in st-w', rows: '2', ...HemiGameUI.props(a), placeholder: esc(label) }],
+            esc(y),
+            ['/textarea']
+        ) : HemiGameUI.nodes([
+            'input',
+            { class: 'scn-in st-t', type: 'text', ...HemiGameUI.props(a), value: esc(y), placeholder: esc(label) },
+        ]); }
         const l = o.slice(); if (y !== '' && !l.some(x => String(x[0]) === String(y))) l.push([y, String(y)]); if (y === '') l.unshift(['', L(l.length ? 'choose' : 'nothing')]); if (f.t === 'var' || f.t === 'flag') l.push([NEW, L('new_' + f.t)]); if (f.t === 'party') l.push([OTHER, L('otherParty')]);
-        return `<select class="scn-in st-sel" ${a} ${y === '' ? 'data-empty' : ''}>${l.map(([x, t]) => `<option value="${esc(x)}" ${String(x) === String(y) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+        return HemiGameUI.nodes(
+            [
+                'select',
+                { class: 'scn-in st-sel', ...HemiGameUI.props(a), ...HemiGameUI.props(y === '' ? 'data-empty' : '') },
+            ],
+            l
+                .map(([x, t]) =>
+                    HemiGameUI.nodes(
+                        ['option', { value: esc(x), ...HemiGameUI.props(String(x) === String(y) ? 'selected' : '') }],
+                        esc(t),
+                        ['/option']
+                    )
+                )
+                .join(''),
+            ['/select']
+        );
     }
     function rules(path, k, title, hint) {
         const { items, join } = PH.rows(at(path), k), c = ctx(), pid = 'r' + path.replace(/\W/g, '_');
         const line = (x, i) => {
             const r = PH.read(x, k), id = pid + i, key = path + '.' + i; let body;
-            if (r) body = PH.parts(r.def, k).map(p => (typeof p === 'string' ? `<span>${esc(p)}</span>` : control(r.def, p.k, r.v, c, id))).join('');
-            else if (full()) body = `<div class="st-raw"><span>${esc(PH.say(x, k, c))}</span><textarea class="scn-in scn-code" rows="4" spellcheck="false" data-raw="${i}" aria-label="JSON">${esc(jsonErr[key] ? jsonErr[key].text : JSON.stringify(x, null, 1))}</textarea>${jsonErr[key] ? `<em class="st-err">${esc(jsonErr[key].why)}</em>` : ''}</div>`; else body = `<span>${esc(PH.say(x, k, c))}</span><small class="scn-dim">${esc(L('rawSimple'))}</small>`;
-            return `<li class="st-rule" data-i="${i}">${k === 'cond' ? `<span class="st-dot" data-dot="${esc(path)}|${i}" role="img"></span>` : '<span class="st-arrow" aria-hidden="true">→</span>'}<div class="st-say">${body}</div>${ico('rdel', path + '|' + i, '✕', L('ruleDel'))}</li>`;
+            if (r) body = PH.parts(r.def, k).map(p => (typeof p === 'string' ? HemiGameUI.nodes(["span"], (esc(p)), ["/span"]) : control(r.def, p.k, r.v, c, id))).join('');
+            else if (full()) body = HemiGameUI.nodes(
+                ['div', { class: 'st-raw' }],
+                ['span'],
+                esc(PH.say(x, k, c)),
+                ['/span'],
+                [
+                    'textarea',
+                    { class: 'scn-in scn-code', rows: '4', spellcheck: 'false', 'data-raw': i, 'aria-label': 'JSON' },
+                ],
+                esc(jsonErr[key] ? jsonErr[key].text : JSON.stringify(x, null, 1)),
+                ['/textarea'],
+                jsonErr[key] ? HemiGameUI.nodes(['em', { class: 'st-err' }], esc(jsonErr[key].why), ['/em']) : '',
+                ['/div']
+            ); else body = HemiGameUI.nodes(
+                ['span'],
+                esc(PH.say(x, k, c)),
+                ['/span'],
+                ['small', { class: 'scn-dim' }],
+                esc(L('rawSimple')),
+                ['/small']
+            );
+            return HemiGameUI.nodes(
+                ['li', { class: 'st-rule', 'data-i': i }],
+                k === 'cond'
+                    ? HemiGameUI.nodes(
+                          ['span', { class: 'st-dot', 'data-dot': esc(path) + '|' + i, role: 'img' }],
+                          ['/span']
+                      )
+                    : HemiGameUI.nodes(['span', { class: 'st-arrow', 'aria-hidden': 'true' }], '→', ['/span']),
+                ['div', { class: 'st-say' }],
+                body,
+                ['/div'],
+                ico('rdel', path + '|' + i, '✕', L('ruleDel')),
+                ['/li']
+            );
         };
-        const add = `<select class="scn-in st-add" data-radd="${esc(path)}" aria-label="${esc(title)} — ${esc(L(k === 'cond' ? 'addCond' : 'addEff'))}"><option value="">${esc(L(k === 'cond' ? 'addCond' : 'addEff'))}</option>${PH.menu(k, full(), kind).map(([t, l]) => `<optgroup label="${esc(t)}">${l.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}${full() ? `<option value="~raw">${esc(L('addRaw'))}</option>` : ''}</select>`;
-        return `<section class="st-rules" data-rules="${esc(path)}" data-kind="${k}" aria-label="${esc(title)}"><div class="st-rh"><b>${esc(title)}</b>${k === 'cond' && items.length > 1 ? `<select class="scn-in st-join" data-join aria-label="${esc(L('join'))}"><option value="all" ${join === 'all' ? 'selected' : ''}>${esc(L('joinAll'))}</option><option value="any" ${join === 'any' ? 'selected' : ''}>${esc(L('joinAny'))}</option></select>` : ''}</div>${items.length ? `<ul>${items.map(line).join('')}</ul>` : `<p class="st-hint">${esc(hint || '')}</p>`}${add}</section>`;
+        const add = HemiGameUI.nodes(
+            [
+                'select',
+                {
+                    class: 'scn-in st-add',
+                    'data-radd': esc(path),
+                    'aria-label': esc(title) + ' — ' + esc(L(k === 'cond' ? 'addCond' : 'addEff')),
+                },
+            ],
+            ['option', { value: '' }],
+            esc(L(k === 'cond' ? 'addCond' : 'addEff')),
+            ['/option'],
+            PH.menu(k, full(), kind)
+                .map(([t, l]) =>
+                    HemiGameUI.nodes(
+                        ['optgroup', { label: esc(t) }],
+                        l
+                            .map(([v, n]) => HemiGameUI.nodes(['option', { value: esc(v) }], esc(n), ['/option']))
+                            .join(''),
+                        ['/optgroup']
+                    )
+                )
+                .join(''),
+            full() ? HemiGameUI.nodes(['option', { value: '~raw' }], esc(L('addRaw')), ['/option']) : '',
+            ['/select']
+        );
+        return HemiGameUI.nodes(
+            ['section', { class: 'st-rules', 'data-rules': esc(path), 'data-kind': k, 'aria-label': esc(title) }],
+            ['div', { class: 'st-rh' }],
+            ['b'],
+            esc(title),
+            ['/b'],
+            k === 'cond' && items.length > 1
+                ? HemiGameUI.nodes(
+                      ['select', { class: 'scn-in st-join', 'data-join': '', 'aria-label': esc(L('join')) }],
+                      ['option', { value: 'all', ...HemiGameUI.props(join === 'all' ? 'selected' : '') }],
+                      esc(L('joinAll')),
+                      ['/option'],
+                      ['option', { value: 'any', ...HemiGameUI.props(join === 'any' ? 'selected' : '') }],
+                      esc(L('joinAny')),
+                      ['/option'],
+                      ['/select']
+                  )
+                : '',
+            ['/div'],
+            items.length
+                ? HemiGameUI.nodes(['ul'], items.map(line).join(''), ['/ul'])
+                : HemiGameUI.nodes(['p', { class: 'st-hint' }], esc(hint || ''), ['/p']),
+            add,
+            ['/section']
+        );
     }
     // 고쳐 둔 조건 가운데 화면에 보이는 것 — 게임에 물어볼 것
     const shown = () => Object.fromEntries([...main.querySelectorAll('[data-rules][data-kind="cond"]')].map(e => [e.dataset.rules, PH.rows(at(e.dataset.rules), 'cond').items]));
 
     // ---- 카드 목록 — 사건 · 결정 · 목표처럼 여럿인 것 ----
     function cards(path, o) {
-        const l = arr(at(path)); return `${l.length ? `<ol class="st-cards">${l.map((x, i) => {
+        const l = arr(at(path)); return HemiGameUI.nodes((l.length ? HemiGameUI.nodes(["ol", {"class":"st-cards"}], (l.map((x, i) => {
             const p = `${path}.${i}`, id = 'c:' + path.replace(/\.\d+/g, m => m) + ':' + x.id, on = open.has(id), t = o.title(x, i) || L('untitled');
-            return `<li class="st-card ${on ? 'on' : ''}" data-card="${esc(p)}"><div class="st-ch"><button type="button" class="st-cb" data-a="open" data-v="${esc(id)}" aria-expanded="${on}"><span class="st-no" aria-hidden="true">${i + 1}</span><span class="st-ct"><b>${esc(t)}</b>${o.sub ? `<small>${esc(o.sub(x, p) || '')}</small>` : ''}</span></button>${o.badge ? `<span class="st-badge" data-badge="${o.badge}" data-id="${esc(x.id)}"></span>` : ''}<span class="st-ct2">${ico('up', p, '↑', L('up'), i === 0)}${ico('down', p, '↓', L('down'), i === l.length - 1)}${o.nodup ? '' : ico('dup', p, '⧉', L('dup'))}${ico('del', p, '✕', L('del'))}</span></div>${on ? `<div class="st-cin">${o.body(x, p, i)}</div>` : ''}</li>`;
-        }).join('')}</ol>` : `<div class="st-empty">${esc(o.empty)}</div>`}<div class="scn-row">${btn('add', o.add, { v: path, cls: 'scn-primary' })}${o.samples ? `<select class="scn-in st-add" data-sample="${path}" aria-label="${esc(L('sample'))}"><option value="">${esc(L('sample'))}</option>${o.samples.map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join('')}</select>` : ''}</div>`;
+            return HemiGameUI.nodes(["li", {"class":"st-card "+(on ? 'on' : ''), "data-card":(esc(p))}], ["div", {"class":"st-ch"}], ["button", {"type":"button", "class":"st-cb", "data-a":"open", "data-v":(esc(id)), "aria-expanded":(on)}], ["span", {"class":"st-no", "aria-hidden":"true"}], (i + 1), ["/span"], ["span", {"class":"st-ct"}], ["b"], (esc(t)), ["/b"], (o.sub ? HemiGameUI.nodes(["small"], (esc(o.sub(x, p) || '')), ["/small"]) : ''), ["/span"], ["/button"], (o.badge ? HemiGameUI.nodes(["span", {"class":"st-badge", "data-badge":(o.badge), "data-id":(esc(x.id))}], ["/span"]) : ''), ["span", {"class":"st-ct2"}], (ico('up', p, '↑', L('up'), i === 0)), (ico('down', p, '↓', L('down'), i === l.length - 1)), (o.nodup ? '' : ico('dup', p, '⧉', L('dup'))), (ico('del', p, '✕', L('del'))), ["/span"], ["/div"], (on ? HemiGameUI.nodes(["div", {"class":"st-cin"}], (o.body(x, p, i)), ["/div"]) : ''), ["/li"]);
+        }).join('')), ["/ol"]) : HemiGameUI.nodes(["div", {"class":"st-empty"}], (esc(o.empty)), ["/div"])), ["div", {"class":"scn-row"}], (btn('add', o.add, { v: path, cls: 'scn-primary' })), (o.samples ? HemiGameUI.nodes(["select", {"class":"scn-in st-add", "data-sample":(path), "aria-label":(esc(L('sample')))}], ["option", {"value":""}], (esc(L('sample'))), ["/option"], (o.samples.map(([k, t]) => HemiGameUI.nodes(["option", {"value":(esc(k))}], (esc(t)), ["/option"])).join('')), ["/select"]) : ''), ["/div"]);
     }
-    const idf = p => (full() ? txt(p + '.id', L('id'), { max: 50, hint: L('idHint'), cls: 'st-s' }) : ''), img = p => `<div class="st-f"><span>${esc(L('image'))}</span><span class="scn-row">${at(p) ? `<img class="cpe-thumb" src="${esc(val(p))}" alt="">` : ''}<label class="scn-btn st-file">${esc(L(at(p) ? 'imageOther' : 'imagePick'))}<input type="file" accept="image/*" data-img="${esc(p)}"></label>${at(p) ? ico('unset', p, '✕', L('del')) : ''}</span></div>`;
+    const idf = p => (full() ? txt(p + '.id', L('id'), { max: 50, hint: L('idHint'), cls: 'st-s' }) : ''), img = p => HemiGameUI.nodes(
+        ['div', { class: 'st-f' }],
+        ['span'],
+        esc(L('image')),
+        ['/span'],
+        ['span', { class: 'scn-row' }],
+        at(p) ? HemiGameUI.nodes(['img', { class: 'cpe-thumb', src: esc(val(p)), alt: '' }]) : '',
+        ['label', { class: 'scn-btn st-file' }],
+        esc(L(at(p) ? 'imageOther' : 'imagePick')),
+        ['input', { type: 'file', accept: 'image/*', 'data-img': esc(p) }],
+        ['/label'],
+        at(p) ? ico('unset', p, '✕', L('del')) : '',
+        ['/span'],
+        ['/div']
+    );
 
     // ---------------------------------------------------------------
     // 화면
     // ---------------------------------------------------------------
     const VIEW = {
-        about: () => box('', txt('title', L('title'), { max: 80 }) + txt('description', L('desc'), { hint: L('descHint') }) + area(kind === 'campaign' ? 'lore' : 'briefing', L(kind === 'campaign' ? 'lore' : 'briefing'), { rows: 7, hint: L('loreHint') }) + (kind === 'challenge' ? grid(area('winText', L('winText'), { rows: 3 }), area('loseText', L('loseText'), { rows: 3 })) : '') + grid(txt('author', L('author'), { max: 60 }), full() ? txt('version', L('version'), { max: 20 }) : '')) + box(L('tplT'), `<div class="st-tpls">${window.HemiStudioTemplates.list(kind).map(t => `<button type="button" class="st-tpl" data-a="tpl" data-v="${t.id}"><b>${esc(t.title)}</b><small>${esc(t.note)}</small></button>`).join('')}</div>`, L('tplHint')),
+        about: () => box('', txt('title', L('title'), { max: 80 }) + txt('description', L('desc'), { hint: L('descHint') }) + area(kind === 'campaign' ? 'lore' : 'briefing', L(kind === 'campaign' ? 'lore' : 'briefing'), { rows: 7, hint: L('loreHint') }) + (kind === 'challenge' ? grid(area('winText', L('winText'), { rows: 3 }), area('loseText', L('loseText'), { rows: 3 })) : '') + grid(txt('author', L('author'), { max: 60 }), full() ? txt('version', L('version'), { max: 20 }) : '')) + box(L('tplT'), HemiGameUI.nodes(
+            ['div', { class: 'st-tpls' }],
+            window.HemiStudioTemplates.list(kind)
+                .map((t) =>
+                    HemiGameUI.nodes(
+                        ['button', { type: 'button', class: 'st-tpl', 'data-a': 'tpl', 'data-v': t.id }],
+                        ['b'],
+                        esc(t.title),
+                        ['/b'],
+                        ['small'],
+                        esc(t.note),
+                        ['/small'],
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div']
+        ), L('tplHint')),
         start() {
-            const one = (p, s) => { const list = presets.filter(x => !x.comingSoon); return `<div class="st-seg" role="group" aria-label="${esc(L('startFrom'))}">${['preset', 'save'].map(k => `<button type="button" data-a="startKind" data-v="${p}|${k}" aria-pressed="${(s.kind || 'preset') === k}">${esc(L('from_' + k))}</button>`).join('')}</div>` + (s.kind === 'save' ? row(btn('pickSave', L(s.state ? 'saveOther' : 'savePick'), { v: p, cls: s.state ? '' : 'scn-primary' }), `<span>${esc(s.state ? s.name || L('saveOk') : L('saveNone'))}</span>`) + `<p class="st-hint">${esc(L('saveHint'))}</p>` : `<div class="st-nations">${list.map(x => `<button type="button" class="st-nation" data-a="preset" data-v="${esc(p)}|${esc(x.id)}" aria-pressed="${x.id === s.preset}"><b>${esc(x.title)}</b><small>${esc(x.date || '')}</small></button>`).join('')}</div>`); };
-            if (kind === 'challenge') return box(L('startT'), one('start', S.start), L('startHint')) + box(L('deadlineT'), grid(fld(L('deadline'), `<input class="scn-in" type="date" min="0001-01-01" max="9999-12-31" data-p="deadline" value="${esc(S.deadline)}">`, L('deadlineHint'))) + tick('surviveToDeadline', L('survive'), { hint: L('surviveHint') }));
+            const one = (p, s) => { const list = presets.filter(x => !x.comingSoon); return HemiGameUI.nodes(
+                ['div', { class: 'st-seg', role: 'group', 'aria-label': esc(L('startFrom')) }],
+                ['preset', 'save']
+                    .map((k) =>
+                        HemiGameUI.nodes(
+                            [
+                                'button',
+                                {
+                                    type: 'button',
+                                    'data-a': 'startKind',
+                                    'data-v': p + '|' + k,
+                                    'aria-pressed': (s.kind || 'preset') === k,
+                                },
+                            ],
+                            esc(L('from_' + k)),
+                            ['/button']
+                        )
+                    )
+                    .join(''),
+                ['/div']
+            ) + (s.kind === 'save' ? row(btn('pickSave', L(s.state ? 'saveOther' : 'savePick'), { v: p, cls: s.state ? '' : 'scn-primary' }), HemiGameUI.nodes(['span'], esc(s.state ? s.name || L('saveOk') : L('saveNone')), ['/span'])) + HemiGameUI.nodes(["p", {"class":"st-hint"}], (esc(L('saveHint'))), ["/p"]) : HemiGameUI.nodes(
+                ['div', { class: 'st-nations' }],
+                list
+                    .map((x) =>
+                        HemiGameUI.nodes(
+                            [
+                                'button',
+                                {
+                                    type: 'button',
+                                    class: 'st-nation',
+                                    'data-a': 'preset',
+                                    'data-v': esc(p) + '|' + esc(x.id),
+                                    'aria-pressed': x.id === s.preset,
+                                },
+                            ],
+                            ['b'],
+                            esc(x.title),
+                            ['/b'],
+                            ['small'],
+                            esc(x.date || ''),
+                            ['/small'],
+                            ['/button']
+                        )
+                    )
+                    .join(''),
+                ['/div']
+            )); };
+            if (kind === 'challenge') return box(L('startT'), one('start', S.start), L('startHint')) + box(L('deadlineT'), grid(fld(L('deadline'), HemiGameUI.nodes([
+                'input',
+                {
+                    class: 'scn-in',
+                    type: 'date',
+                    min: '0001-01-01',
+                    max: '9999-12-31',
+                    'data-p': 'deadline',
+                    value: esc(S.deadline),
+                },
+            ]), L('deadlineHint'))) + tick('surviveToDeadline', L('survive'), { hint: L('surviveHint') }));
             const t = obj(S.time); return S.starts.map((s, i) => box(S.starts.length > 1 ? L('startN', { n: i + 1 }) : L('startT'), one('starts.' + i, s) + (full() || S.starts.length > 1 ? grid(txt(`starts.${i}.name`, L('startName')), txt(`starts.${i}.desc`, L('startDesc'), { max: 300 })) + (S.starts.length > 1 ? row(btn('del', L('startDel'), { v: 'starts.' + i })) : '') : ''), i ? '' : L('startHint'))).join('') + (full() ? row(btn('add', L('startAdd'), { v: 'starts' })) : '')
-                + box(L('timeT'), grid(pick('time.mode', L('timeMode'), [['turn', L('turn')], ['realtime', L('realtime')]], { value: t.mode || 'turn', hint: L('timeHint') }), fld(L('startDate'), `<input class="scn-in" type="date" min="0001-01-01" max="9999-12-31" data-p="time.startDate" value="${esc(t.startDate || '')}">`, L('startDateHint'))));
+                + box(L('timeT'), grid(pick('time.mode', L('timeMode'), [['turn', L('turn')], ['realtime', L('realtime')]], { value: t.mode || 'turn', hint: L('timeHint') }), fld(L('startDate'), HemiGameUI.nodes([
+                    'input',
+                    {
+                        class: 'scn-in',
+                        type: 'date',
+                        min: '0001-01-01',
+                        max: '9999-12-31',
+                        'data-p': 'time.startDate',
+                        value: esc(t.startDate || ''),
+                    },
+                ]), L('startDateHint'))));
         },
         goals: () => goalView('goals'), failures: () => goalView('failures'),
         events: () => intro('events') + cards('events', { title: x => x.title, sub: x => (x.trigger_only ? L('called') : PH.sayAll(x.trigger, 'cond', ctx()) || L('always')), badge: 'event', empty: L('eventsNone'), add: L('eventAdd'), samples: window.HemiStudioTemplates.samples('events'), body: eventBody }),
@@ -114,55 +399,310 @@
         focus: () => intro('focus') + tree() + cards('focus', { title: x => `${x.icon ? x.icon + ' ' : ''}${x.title || ''}`, sub: x => [L('daysN', { n: Number(x.days) || 0 }), arr(x.prereq).length ? L('afterN', { l: x.prereq.map(focusName).join(', ') }) : L('first'), PH.sayAll(x.effects, 'eff', ctx())].filter(Boolean).join(' · '), badge: 'focus', empty: L('focusNone'), add: L('focusAdd'), body: focusBody }) + (full() ? row(btn('classic', L('classicFocus'), { v: 'focus' })) : ''),
         endings: () => intro('endings') + cards('endings', { title: x => x.title, sub: x => PH.sayAll(x.condition, 'cond', ctx()) || L('endingNoCond'), badge: 'ending', empty: L('endingsNone'), add: L('endingAdd'), body: (x, p) => txt(p + '.title', L('title')) + rules(p + '.condition', 'cond', L('endingWhen'), L('endingWhenHint')) + area(p + '.text', L('endingText'), { rows: 5 }) + (full() ? grid(idf(p), img(p + '.image')) : '') }),
         crises: () => intro('crises') + cards('crises', { title: x => x.title, sub: x => [PH.sayAll(x.trigger, 'cond', ctx()) || x.date || L('endingNoCond'), L('crisisSub', { m: arr(x.meters).length, o: arr(x.outcomes).length })].join(' · '), badge: 'crisis', empty: L('crisesNone'), add: L('crisisAdd'), body: crisisBody }) + row(btn('classic', L('classicCrisis'), { v: 'crises' })),
-        articles: () => intro('articles') + cards('articles', { title: x => x.title, sub: x => L('when_' + (x.when || 'manual')), empty: L('articlesNone'), add: L('articleAdd'), body: (x, p) => txt(p + '.title', L('title')) + grid(txt(p + '.subtitle', L('subtitle')), txt(p + '.source', L('source'))) + area(p + '.body', L('body'), { rows: 6 }) + grid(pick(p + '.when', L('articleWhen'), ['start', 'date', 'focus', 'condition', 'manual'].map(k => [k, L('when_' + k)]), { redraw: 1 }), x.when === 'date' ? fld(L('date'), `<input class="scn-in" type="date" data-p="${p}.date" value="${esc(x.date || '')}">`) : x.when === 'focus' ? pick(p + '.focus', L('sec_focus'), [['', L('choose')], ...S.focus.map(f => [f.id, f.title || f.id])]) : '') + (x.when === 'condition' ? rules(p + '.trigger', 'cond', L('when'), '') : '') + grid(idf(p), img(p + '.image')) }),
+        articles: () => intro('articles') + cards('articles', { title: x => x.title, sub: x => L('when_' + (x.when || 'manual')), empty: L('articlesNone'), add: L('articleAdd'), body: (x, p) => txt(p + '.title', L('title')) + grid(txt(p + '.subtitle', L('subtitle')), txt(p + '.source', L('source'))) + area(p + '.body', L('body'), { rows: 6 }) + grid(pick(p + '.when', L('articleWhen'), ['start', 'date', 'focus', 'condition', 'manual'].map(k => [k, L('when_' + k)]), { redraw: 1 }), x.when === 'date' ? fld(L('date'), HemiGameUI.nodes(['input', { class: 'scn-in', type: 'date', 'data-p': p + '.date', value: esc(x.date || '') }])) : x.when === 'focus' ? pick(p + '.focus', L('sec_focus'), [['', L('choose')], ...S.focus.map(f => [f.id, f.title || f.id])]) : '') + (x.when === 'condition' ? rules(p + '.trigger', 'cond', L('when'), '') : '') + grid(idf(p), img(p + '.image')) }),
         vars: varsView, rules: rulesView, scripts: scriptsView, ai: aiView, json: () => jsonView(), check: checkView,
     };
-    const intro = k => `<p class="st-lead">${esc(L('lead_' + k))}</p>`, focusName = id => { const f = arr(S.focus).find(x => x.id === id); return f ? f.title || id : id; };
+    const intro = k => HemiGameUI.nodes(["p", {"class":"st-lead"}], (esc(L('lead_' + k))), ["/p"]), focusName = id => { const f = arr(S.focus).find(x => x.id === id); return f ? f.title || id : id; };
     function goalView(k) {
         return intro(k) + cards(k, { title: x => x.text || PH.sayAll(x.condition, 'cond', ctx()) || L('goalNoCond'), sub: x => [x.text ? PH.sayAll(x.condition, 'cond', ctx()) : '', x.required === false ? L('optional') : '', x.hold ? L('hold') : ''].filter(Boolean).join(' · '), badge: k === 'goals' ? 'goal' : 'fail', empty: L(k + 'None'), add: L(k === 'goals' ? 'goalAdd' : 'failAdd'),
             body: (x, p) => rules(p + '.condition', 'cond', L(k === 'goals' ? 'goalWhen' : 'failWhen'), L('goalHint')) + txt(p + '.text', L('goalText'), { hint: L('goalTextHint') }) + (k === 'goals' ? tick(p + '.hold', L('holdT'), { hint: L('holdHint') }) + tick(p + '.required', L('optionalT'), { t: 'not', hint: L('optionalHint') }) : '') });
     }
     function eventBody(x, p) {
         const o = arr(x.options);
-        return `<div class="st-step"><span class="st-sn">1</span><div>${x.trigger_only ? `<p class="st-hint">${esc(L('calledHint'))}</p>` : rules(p + '.trigger', 'cond', L('when'), L('whenHint'))}${full() ? grid(tick(p + '.trigger_only', L('calledT'), { redraw: 1 }), tick(p + '.once', L('againT'), { t: 'not' }), numb(p + '.chance', L('chance'), { min: 0, max: 100, ph: '100' }), pick(p + '.check', L('checkAt'), [['', L('at_date')], ['election', L('at_election')], ['any', L('at_any')]])) : tick(p + '.once', L('againT'), { t: 'not', hint: L('againHint') })}</div></div>
-            <div class="st-step"><span class="st-sn">2</span><div>${txt(p + '.title', L('eventTitle'))}${area(p + '.desc', L('eventDesc'), { rows: 4, hint: L('fillHint') })}${full() ? grid(tick(p + '.super', L('superT'), { redraw: 1 }), tick(p + '.hidden', L('hiddenT')), idf(p), img(p + '.image')) + (x.super ? grid(txt(p + '.quote', L('quote')), txt(p + '.quote_author', L('quoteBy'))) : '') + rules(p + '.immediate', 'eff', L('immediate'), L('immediateHint')) : ''}</div></div>
-            <div class="st-step"><span class="st-sn">3</span><div><b class="st-lab">${esc(L('optionsT'))}</b>${o.map((y, i) => { const q = `${p}.options.${i}`; return `<div class="st-opt"><div class="scn-row">${txt(q + '.text', L('optionN', { n: i + 1 }), { cls: 'st-grow' })}${o.length > 1 ? ico('del', q, '✕', L('del')) : ''}</div>${rules(q + '.effects', 'eff', L('then'), L('thenHint'))}${full() ? more(q + 't', L('optionIf'), rules(q + '.trigger', 'cond', L('optionIf'), L('optionIfHint'))) : ''}</div>`; }).join('')}${row(btn('add', L('optionAdd'), { v: p + '.options' }), btn('fire', L('fire'), { v: x.id }), btn('peek', L('peek'), { v: p }))}</div></div>`;
+        return HemiGameUI.nodes(["div", {"class":"st-step"}], ["span", {"class":"st-sn"}], "1", ["/span"], ["div"], (x.trigger_only ? HemiGameUI.nodes(["p", {"class":"st-hint"}], (esc(L('calledHint'))), ["/p"]) : rules(p + '.trigger', 'cond', L('when'), L('whenHint'))), (full() ? grid(tick(p + '.trigger_only', L('calledT'), { redraw: 1 }), tick(p + '.once', L('againT'), { t: 'not' }), numb(p + '.chance', L('chance'), { min: 0, max: 100, ph: '100' }), pick(p + '.check', L('checkAt'), [['', L('at_date')], ['election', L('at_election')], ['any', L('at_any')]])) : tick(p + '.once', L('againT'), { t: 'not', hint: L('againHint') })), ["/div"], ["/div"], "\n            ", ["div", {"class":"st-step"}], ["span", {"class":"st-sn"}], "2", ["/span"], ["div"], (txt(p + '.title', L('eventTitle'))), (area(p + '.desc', L('eventDesc'), { rows: 4, hint: L('fillHint') })), (full() ? grid(tick(p + '.super', L('superT'), { redraw: 1 }), tick(p + '.hidden', L('hiddenT')), idf(p), img(p + '.image')) + (x.super ? grid(txt(p + '.quote', L('quote')), txt(p + '.quote_author', L('quoteBy'))) : '') + rules(p + '.immediate', 'eff', L('immediate'), L('immediateHint')) : ''), ["/div"], ["/div"], "\n            ", ["div", {"class":"st-step"}], ["span", {"class":"st-sn"}], "3", ["/span"], ["div"], ["b", {"class":"st-lab"}], (esc(L('optionsT'))), ["/b"], (o.map((y, i) => { const q = `${p}.options.${i}`; return HemiGameUI.nodes(["div", {"class":"st-opt"}], ["div", {"class":"scn-row"}], (txt(q + '.text', L('optionN', { n: i + 1 }), { cls: 'st-grow' })), (o.length > 1 ? ico('del', q, '✕', L('del')) : ''), ["/div"], (rules(q + '.effects', 'eff', L('then'), L('thenHint'))), (full() ? more(q + 't', L('optionIf'), rules(q + '.trigger', 'cond', L('optionIf'), L('optionIfHint'))) : ''), ["/div"]); }).join('')), (row(btn('add', L('optionAdd'), { v: p + '.options' }), btn('fire', L('fire'), { v: x.id }), btn('peek', L('peek'), { v: p }))), ["/div"], ["/div"]);
     }
     const decisionBody = (x, p) => txt(p + '.title', L('title')) + area(p + '.desc', L('decisionDesc'), { rows: 3 }) + rules(p + '.effects', 'eff', L('then'), L('thenHint')) + rules(p + '.available', 'cond', L('available'), L('availableHint')) + grid(numb(p + '.cooldown_days', L('cooldown'), { min: 0, hint: L('cooldownHint') }), tick(p + '.once', L('decAgain'), { t: 'not' })) + (full() ? rules(p + '.visible', 'cond', L('visible'), L('visibleHint')) + grid(txt(p + '.category', L('category')), txt(p + '.requirement_text', L('reqText')), idf(p)) : '') + row(btn('take', L('take'), { v: x.id }));
     function focusBody(x, p) {
-        const others = S.focus.filter(f => f.id !== x.id), chips = (k, label, hint) => (others.length ? `<div class="st-f st-wide"><span>${esc(label)}</span><div class="cpe-chips">${others.map(f => `<button type="button" class="cpe-chip ${arr(x[k]).includes(f.id) ? 'on' : ''}" aria-pressed="${arr(x[k]).includes(f.id)}" data-a="link" data-v="${esc(p)}|${k}|${esc(f.id)}">${esc(f.title || f.id)}</button>`).join('')}</div>${hint ? `<small>${esc(hint)}</small>` : ''}</div>` : '');
+        const others = S.focus.filter(f => f.id !== x.id), chips = (k, label, hint) => (others.length ? HemiGameUI.nodes(
+            ['div', { class: 'st-f st-wide' }],
+            ['span'],
+            esc(label),
+            ['/span'],
+            ['div', { class: 'cpe-chips' }],
+            others
+                .map((f) =>
+                    HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                class: 'cpe-chip ' + (arr(x[k]).includes(f.id) ? 'on' : ''),
+                                'aria-pressed': arr(x[k]).includes(f.id),
+                                'data-a': 'link',
+                                'data-v': esc(p) + '|' + k + '|' + esc(f.id),
+                            },
+                        ],
+                        esc(f.title || f.id),
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div'],
+            hint ? HemiGameUI.nodes(['small'], esc(hint), ['/small']) : '',
+            ['/div']
+        ) : '');
         return grid(txt(p + '.title', L('title')), numb(p + '.days', L('days'), { min: 0 }), txt(p + '.icon', L('icon'), { max: 8, cls: 'st-s' })) + area(p + '.desc', L('focusDesc'), { rows: 3 }) + chips('prereq', L('prereq'), L('prereqHint')) + chips('exclusive', L('exclusive'), L('exclusiveHint')) + rules(p + '.effects', 'eff', L('focusThen'), L('thenHint')) + (full() ? chips('any', L('anyOf')) + rules(p + '.available', 'cond', L('available'), L('availableHint')) + grid(pick(p + '.event', L('focusEvent'), [['', L('none')], ...S.events.map(e => [e.id, e.title || e.id])]), idf(p), img(p + '.iconImage')) : '') + row(btn('focusNow', L('focusNow'), { v: x.id }));
     }
     // 방향성이 어떻게 이어지는지 — 보기만 하는 작은 그림
     function tree() {
         const l = S.focus; if (l.length < 2) return ''; const W = 150, H = 62, x = f => (Number(f.x) || 0) * 88 + 8, y = f => (Number(f.y) || 0) * H + 8, w = Math.max(...l.map(x)) + W + 16, h = Math.max(...l.map(y)) + 46, by = id => l.find(f => f.id === id), done = live.state && live.state.focus ? live.state.focus.done : [];
-        const wire = (a, b, c) => (a && b ? `<path class="${c}" d="M${x(a) + W / 2},${y(a) + 36} C${x(a) + W / 2},${y(a) + 50} ${x(b) + W / 2},${y(b) - 14} ${x(b) + W / 2},${y(b)}"/>` : '');
-        return `<div class="st-tree" tabindex="0" role="group" aria-label="${esc(L('treeLabel'))}"><svg width="${w}" height="${h}" aria-hidden="true">${l.map(f => arr(f.prereq).map(id => wire(by(id), f, '')).join('') + arr(f.any).map(id => wire(by(id), f, 'any')).join('') + arr(f.exclusive).filter(id => id > f.id).map(id => { const a = by(id); return a ? `<line class="ex" x1="${x(a) + W / 2}" y1="${y(a) + 18}" x2="${x(f) + W / 2}" y2="${y(f) + 18}"/>` : ''; }).join('')).join('')}</svg>${l.map(f => `<button type="button" class="st-node ${done.includes(f.id) ? 'done' : ''} ${open.has('c:focus:' + f.id) ? 'on' : ''}" style="left:${x(f)}px;top:${y(f)}px;width:${W}px" data-a="open" data-v="c:focus:${esc(f.id)}" data-node="${esc(f.id)}">${esc(`${f.icon ? f.icon + ' ' : ''}${f.title || f.id}`)}</button>`).join('')}</div>`;
+        const wire = (a, b, c) => (a && b ? HemiGameUI.nodes(
+            [
+                'path',
+                {
+                    class: c,
+                    d:
+                        'M' +
+                        (x(a) + W / 2) +
+                        ',' +
+                        (y(a) + 36) +
+                        ' C' +
+                        (x(a) + W / 2) +
+                        ',' +
+                        (y(a) + 50) +
+                        ' ' +
+                        (x(b) + W / 2) +
+                        ',' +
+                        (y(b) - 14) +
+                        ' ' +
+                        (x(b) + W / 2) +
+                        ',' +
+                        y(b),
+                },
+            ],
+            ['/path']
+        ) : '');
+        return HemiGameUI.nodes(["div", {"class":"st-tree", "tabindex":"0", "role":"group", "aria-label":(esc(L('treeLabel')))}], ["svg", {"width":(w), "height":(h), "aria-hidden":"true"}], (l.map(f => arr(f.prereq).map(id => wire(by(id), f, '')).join('') + arr(f.any).map(id => wire(by(id), f, 'any')).join('') + arr(f.exclusive).filter(id => id > f.id).map(id => { const a = by(id); return a ? HemiGameUI.nodes(["line", {"class":"ex", "x1":(x(a) + W / 2), "y1":(y(a) + 18), "x2":(x(f) + W / 2), "y2":(y(f) + 18)}], ["/line"]) : ''; }).join('')).join('')), ["/svg"], (l.map(f => HemiGameUI.nodes(["button", {"type":"button", "class":"st-node "+(done.includes(f.id) ? 'done' : '')+" "+(open.has('c:focus:' + f.id) ? 'on' : ''), "style":"left:"+(x(f))+"px;top:"+(y(f))+"px;width:"+(W)+"px", "data-a":"open", "data-v":"c:focus:"+(esc(f.id)), "data-node":(esc(f.id))}], (esc(`${f.icon ? f.icon + ' ' : ''}${f.title || f.id}`)), ["/button"])).join('')), ["/div"]);
     }
-    const crisisBody = (x, p) => txt(p + '.title', L('title')) + area(p + '.desc', L('crisisDesc'), { rows: 4 }) + rules(p + '.trigger', 'cond', L('crisisWhen'), L('crisisWhenHint')) + `<b class="st-lab">${esc(L('metersT'))}</b><p class="st-hint">${esc(L('metersHint'))}</p>` + arr(x.meters).map((m, i) => `<div class="st-opt"><div class="st-grid">${txt(`${p}.meters.${i}.name`, L('meterName'))}${txt(`${p}.meters.${i}.id`, L('meterId'), { max: 50 })}${numb(`${p}.meters.${i}.start`, L('meterStart'))}${numb(`${p}.meters.${i}.perMonth`, L('meterMonth'))}${numb(`${p}.meters.${i}.min`, L('min'))}${numb(`${p}.meters.${i}.max`, L('max'))}</div>${row(btn('del', L('meterDel'), { v: `${p}.meters.${i}` }))}</div>`).join('') + row(btn('add', L('meterAdd'), { v: p + '.meters' }))
-        + `<b class="st-lab">${esc(L('outcomesT'))}</b>` + arr(x.outcomes).map((o, i) => `<div class="st-opt">${txt(`${p}.outcomes.${i}.title`, L('title'))}${rules(`${p}.outcomes.${i}.condition`, 'cond', L('when'), '')}${rules(`${p}.outcomes.${i}.effects`, 'eff', L('then'), L('thenHint'))}${area(`${p}.outcomes.${i}.text`, L('endingText'), { rows: 2 })}${row(btn('del', L('outcomeDel'), { v: `${p}.outcomes.${i}` }))}</div>`).join('') + row(btn('add', L('outcomeAdd'), { v: p + '.outcomes' })) + grid(idf(p), fld(L('color'), `<input class="st-c" type="color" data-p="${p}.color" value="${esc(x.color || '#e5484d')}">`), img(p + '.image'));
+    const crisisBody = (x, p) => txt(p + '.title', L('title')) + area(p + '.desc', L('crisisDesc'), { rows: 4 }) + rules(p + '.trigger', 'cond', L('crisisWhen'), L('crisisWhenHint')) + HemiGameUI.nodes(
+        ['b', { class: 'st-lab' }],
+        esc(L('metersT')),
+        ['/b'],
+        ['p', { class: 'st-hint' }],
+        esc(L('metersHint')),
+        ['/p']
+    ) + arr(x.meters).map((m, i) => HemiGameUI.nodes(["div", {"class":"st-opt"}], ["div", {"class":"st-grid"}], (txt(`${p}.meters.${i}.name`, L('meterName'))), (txt(`${p}.meters.${i}.id`, L('meterId'), { max: 50 })), (numb(`${p}.meters.${i}.start`, L('meterStart'))), (numb(`${p}.meters.${i}.perMonth`, L('meterMonth'))), (numb(`${p}.meters.${i}.min`, L('min'))), (numb(`${p}.meters.${i}.max`, L('max'))), ["/div"], (row(btn('del', L('meterDel'), { v: `${p}.meters.${i}` }))), ["/div"])).join('') + row(btn('add', L('meterAdd'), { v: p + '.meters' }))
+        + HemiGameUI.nodes(["b", {"class":"st-lab"}], (esc(L('outcomesT'))), ["/b"]) + arr(x.outcomes).map((o, i) => HemiGameUI.nodes(["div", {"class":"st-opt"}], (txt(`${p}.outcomes.${i}.title`, L('title'))), (rules(`${p}.outcomes.${i}.condition`, 'cond', L('when'), '')), (rules(`${p}.outcomes.${i}.effects`, 'eff', L('then'), L('thenHint'))), (area(`${p}.outcomes.${i}.text`, L('endingText'), { rows: 2 })), (row(btn('del', L('outcomeDel'), { v: `${p}.outcomes.${i}` }))), ["/div"])).join('') + row(btn('add', L('outcomeAdd'), { v: p + '.outcomes' })) + grid(idf(p), fld(L('color'), HemiGameUI.nodes([
+            'input',
+            { class: 'st-c', type: 'color', 'data-p': p + '.color', value: esc(x.color || '#e5484d') },
+        ])), img(p + '.image'));
     function varsView() {
         const n = names(), lv = live.state ? live.state.vars : {}, lf = live.state ? live.state.flags : [], uses = (k, name) => { let c = 0; const walk = o => { if (!o || typeof o !== 'object') return; Object.entries(o).forEach(([a, v]) => { if (a === 'state') return; if (k === 'flag' ? FL[a] && v === name : ['var', 'add_var', 'set_var'].includes(a) && isObj(v) && v.name === name) c++; walk(v); }); }; walk(S); return c; };
-        return intro('vars') + box(L('varsT'), n.vars.length ? `<div class="st-table" role="table"><div role="row" class="st-tr st-th"><span role="columnheader">${esc(L('name'))}</span><span role="columnheader">${esc(L('startValue'))}</span><span role="columnheader">${esc(L('nowValue'))}</span><span role="columnheader">${esc(L('uses'))}</span><span></span></div>${n.vars.map(k => { const own = k in S.variables; return `<div role="row" class="st-tr"><input class="scn-in" aria-label="${esc(L('name'))}" data-vname="${esc(k)}" value="${esc(k)}">${own ? `<input class="scn-in" type="number" step="any" aria-label="${esc(L('startValue'))}" data-vval="${esc(k)}" value="${esc(S.variables[k])}">` : btn('vown', L('declare'), { v: k })}<span data-lv="${esc(k)}">${lv[k] == null ? '—' : esc(lv[k])}</span><span>${uses('var', k)}</span>${own ? ico('vdel', k, '✕', L('del')) : '<span></span>'}</div>`; }).join('')}</div>` : `<div class="st-empty">${esc(L('varsNone'))}</div>`, L('varsHint')).replace('</section>', row(btn('vadd', L('varAdd'), { cls: 'scn-primary' })) + '</section>')
-            + box(L('flagsT'), n.flags.length ? `<div class="st-table">${n.flags.map(k => `<div class="st-tr"><input class="scn-in" aria-label="${esc(L('name'))}" data-fname="${esc(k)}" value="${esc(k)}"><span></span><span data-lf="${esc(k)}">${esc(L(lf.includes(k) ? 'flagOn' : 'flagOff'))}</span><span>${uses('flag', k)}</span><span></span></div>`).join('')}</div>` : `<div class="st-empty">${esc(L('flagsNone'))}</div>`, L('flagsHint'));
+        return intro('vars') + box(L('varsT'), n.vars.length ? HemiGameUI.nodes(
+            ['div', { class: 'st-table', role: 'table' }],
+            ['div', { role: 'row', class: 'st-tr st-th' }],
+            ['span', { role: 'columnheader' }],
+            esc(L('name')),
+            ['/span'],
+            ['span', { role: 'columnheader' }],
+            esc(L('startValue')),
+            ['/span'],
+            ['span', { role: 'columnheader' }],
+            esc(L('nowValue')),
+            ['/span'],
+            ['span', { role: 'columnheader' }],
+            esc(L('uses')),
+            ['/span'],
+            ['span'],
+            ['/span'],
+            ['/div'],
+            n.vars
+                .map((k) => {
+                    const own = k in S.variables;
+                    return HemiGameUI.nodes(
+                        ['div', { role: 'row', class: 'st-tr' }],
+                        [
+                            'input',
+                            { class: 'scn-in', 'aria-label': esc(L('name')), 'data-vname': esc(k), value: esc(k) },
+                        ],
+                        own
+                            ? HemiGameUI.nodes([
+                                  'input',
+                                  {
+                                      class: 'scn-in',
+                                      type: 'number',
+                                      step: 'any',
+                                      'aria-label': esc(L('startValue')),
+                                      'data-vval': esc(k),
+                                      value: esc(S.variables[k]),
+                                  },
+                              ])
+                            : btn('vown', L('declare'), { v: k }),
+                        ['span', { 'data-lv': esc(k) }],
+                        lv[k] == null ? '—' : esc(lv[k]),
+                        ['/span'],
+                        ['span'],
+                        uses('var', k),
+                        ['/span'],
+                        own ? ico('vdel', k, '✕', L('del')) : HemiGameUI.nodes(['span'], ['/span']),
+                        ['/div']
+                    );
+                })
+                .join(''),
+            ['/div']
+        ) : HemiGameUI.nodes(["div", {"class":"st-empty"}], (esc(L('varsNone'))), ["/div"]), L('varsHint'), row(btn('vadd', L('varAdd'), { cls: 'scn-primary' })))
+            + box(L('flagsT'), n.flags.length ? HemiGameUI.nodes(
+                ['div', { class: 'st-table' }],
+                n.flags
+                    .map((k) =>
+                        HemiGameUI.nodes(
+                            ['div', { class: 'st-tr' }],
+                            [
+                                'input',
+                                { class: 'scn-in', 'aria-label': esc(L('name')), 'data-fname': esc(k), value: esc(k) },
+                            ],
+                            ['span'],
+                            ['/span'],
+                            ['span', { 'data-lf': esc(k) }],
+                            esc(L(lf.includes(k) ? 'flagOn' : 'flagOff')),
+                            ['/span'],
+                            ['span'],
+                            uses('flag', k),
+                            ['/span'],
+                            ['span'],
+                            ['/span'],
+                            ['/div']
+                        )
+                    )
+                    .join(''),
+                ['/div']
+            ) : HemiGameUI.nodes(["div", {"class":"st-empty"}], (esc(L('flagsNone'))), ["/div"]), L('flagsHint'));
     }
     const LOCK_KEYS = { parties: 152, seats: 154, elections: 156, government: 158, opinion: 160, economy: 162, worldMap: 164, economicRegions: 0 };
-    function rulesView() { const k = obj(obj(S.playRules).locks); return intro('rules') + box(L('rulesT'), row(btn('locks', L('lockAll'), { v: 'all' }), btn('locks', L('lockNone'), { v: 'none' })) + Tools.LOCKS.map(x => { const n = LOCK_KEYS[x]; return `<label class="st-ck"><input type="checkbox" data-lock="${x}" ${k[x] === true ? 'checked' : ''}><span>${esc(n ? i18n('maker.campaignEditor.' + n) : i18n('sim.sidenav.2'))}<small>${esc(i18n('maker.campaignEditor.' + (n ? n + 1 : 166)))}</small></span></label>`; }).join('')) + row(btn('classic', L('classicWorld'), { v: 'starts' }), btn('classic', L('classicOps'), { v: 'ops' })); }
+    function rulesView() { const k = obj(obj(S.playRules).locks); return intro('rules') + box(L('rulesT'), row(btn('locks', L('lockAll'), { v: 'all' }), btn('locks', L('lockNone'), { v: 'none' })) + Tools.LOCKS.map(x => { const n = LOCK_KEYS[x]; return HemiGameUI.nodes(
+        ['label', { class: 'st-ck' }],
+        ['input', { type: 'checkbox', 'data-lock': x, ...HemiGameUI.props(k[x] === true ? 'checked' : '') }],
+        ['span'],
+        esc(n ? i18n('maker.campaignEditor.' + n) : i18n('sim.sidenav.2')),
+        ['small'],
+        esc(i18n('maker.campaignEditor.' + (n ? n + 1 : 166))),
+        ['/small'],
+        ['/span'],
+        ['/label']
+    ); }).join('')) + row(btn('classic', L('classicWorld'), { v: 'starts' }), btn('classic', L('classicOps'), { v: 'ops' })); }
 
     // ---- 스크립트 ----
     const HOOKS = Box.HOOKS, API = window.HemiStudioGuide.API;
     function scriptsView() {
         return intro('scripts') + cards('scripts', { title: x => x.name, sub: x => `${(Box.LANGS[x.lang] || { name: x.lang }).name}${x.off ? ' · ' + L('off') : ''}`, badge: 'script', nodup: 0, empty: L('scriptsNone'), add: L('scriptAdd'), samples: window.HemiStudioTemplates.samples('scripts'), body: (x, p) => {
-            const c = checked[x.id]; return grid(txt(p + '.name', L('name')), pick(p + '.lang', L('lang'), Object.entries(Box.LANGS).map(([k, v]) => [k, v.name]), { redraw: 1 })) + `<div class="st-f st-wide"><span>${esc(L('code'))}</span><div class="st-code"><pre class="st-ln" aria-hidden="true">${lines(x.code)}</pre><textarea class="scn-in scn-code" data-p="${p}.code" data-code="${esc(x.id)}" rows="${Math.min(30, Math.max(12, String(x.code || '').split('\n').length + 1))}" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="${esc(L('code'))}">${esc(x.code || '')}</textarea></div><small>${esc(L('codeHint'))}</small></div>`
-                + `<div class="st-out" data-out="${esc(x.id)}">${c ? verdict(c) : ''}</div>` + row(btn('codeCheck', L('codeCheck'), { v: p, cls: 'scn-primary' }), `<label class="scn-btn st-file">${esc(L('codeFile'))}<input type="file" accept=".js,.lua,.py,text/*" data-codefile="${esc(p)}"></label>`, tick(p + '.off', L('offT'), { redraw: 1 })) + `<div data-slog="${esc(x.id)}"></div>`;
-        } }) + box(L('apiT'), more('hooks', L('hooksT'), `<dl class="st-api">${HOOKS.map(h => `<dt><code>${h}</code></dt><dd>${esc(L('h_' + h))}</dd>`).join('')}</dl>`) + more('api', L('apiList'), `<dl class="st-api">${API.map(([sig, k]) => `<dt><code>game.${esc(sig)}</code></dt><dd>${esc(L('a_' + k))}</dd>`).join('')}</dl>`), L('apiHint'));
+            const c = checked[x.id]; return grid(txt(p + '.name', L('name')), pick(p + '.lang', L('lang'), Object.entries(Box.LANGS).map(([k, v]) => [k, v.name]), { redraw: 1 })) + HemiGameUI.nodes(
+                ['div', { class: 'st-f st-wide' }],
+                ['span'],
+                esc(L('code')),
+                ['/span'],
+                ['div', { class: 'st-code' }],
+                ['pre', { class: 'st-ln', 'aria-hidden': 'true' }],
+                lines(x.code),
+                ['/pre'],
+                [
+                    'textarea',
+                    {
+                        class: 'scn-in scn-code',
+                        'data-p': p + '.code',
+                        'data-code': esc(x.id),
+                        rows: Math.min(30, Math.max(12, String(x.code || '').split('\n').length + 1)),
+                        spellcheck: 'false',
+                        autocapitalize: 'off',
+                        autocomplete: 'off',
+                        wrap: 'off',
+                        'aria-label': esc(L('code')),
+                    },
+                ],
+                esc(x.code || ''),
+                ['/textarea'],
+                ['/div'],
+                ['small'],
+                esc(L('codeHint')),
+                ['/small'],
+                ['/div']
+            )
+                + HemiGameUI.nodes(['div', { class: 'st-out', 'data-out': esc(x.id) }], c ? verdict(c) : '', ['/div']) + row(btn('codeCheck', L('codeCheck'), { v: p, cls: 'scn-primary' }), HemiGameUI.nodes(
+                    ['label', { class: 'scn-btn st-file' }],
+                    esc(L('codeFile')),
+                    ['input', { type: 'file', accept: '.js,.lua,.py,text/*', 'data-codefile': esc(p) }],
+                    ['/label']
+                ), tick(p + '.off', L('offT'), { redraw: 1 })) + HemiGameUI.nodes(["div", {"data-slog":(esc(x.id))}], ["/div"]);
+        } }) + box(L('apiT'), more('hooks', L('hooksT'), HemiGameUI.nodes(
+            ['dl', { class: 'st-api' }],
+            HOOKS.map((h) =>
+                HemiGameUI.nodes(['dt'], ['code'], h, ['/code'], ['/dt'], ['dd'], esc(L('h_' + h)), ['/dd'])
+            ).join(''),
+            ['/dl']
+        )) + more('api', L('apiList'), HemiGameUI.nodes(
+            ['dl', { class: 'st-api' }],
+            API.map(([sig, k]) =>
+                HemiGameUI.nodes(['dt'], ['code'], 'game.', esc(sig), ['/code'], ['/dt'], ['dd'], esc(L('a_' + k)), [
+                    '/dd',
+                ])
+            ).join(''),
+            ['/dl']
+        )), L('apiHint'));
     }
-    const lines = t => String(t || '').split('\n').map((_, i) => i + 1).join('\n'), verdict = c => (c.ok ? `<p class="st-good">✓ ${esc(L('codeOk', { h: arr(c.hooks).join(', ') || L('codeNoHook') }))}</p>` : `<p class="st-bad">✕ ${esc(c.line ? L('codeBadLine', { n: c.line, why: c.error }) : L('codeBad', { why: c.timeout ? L('codeSlow') : c.error }))}</p>`);
+    const lines = t => String(t || '').split('\n').map((_, i) => i + 1).join('\n'), verdict = c => (c.ok ? HemiGameUI.nodes(
+        ['p', { class: 'st-good' }],
+        '✓ ',
+        esc(L('codeOk', { h: arr(c.hooks).join(', ') || L('codeNoHook') })),
+        ['/p']
+    ) : HemiGameUI.nodes(
+        ['p', { class: 'st-bad' }],
+        '✕ ',
+        esc(
+            c.line
+                ? L('codeBadLine', { n: c.line, why: c.error })
+                : L('codeBad', { why: c.timeout ? L('codeSlow') : c.error })
+        ),
+        ['/p']
+    ));
     async function codeCheck(x) { checked[x.id] = await Box.boot('check:' + x.id, x.lang, x.code).catch(e => ({ ok: false, error: e.message })); Box.stop('check:' + x.id); const o = main.querySelector(`[data-out="${CSS.escape(x.id)}"]`); if (o) HemiGameUI.surface(o, verdict(checked[x.id])); say(o ? o.textContent : ''); }
 
     // ---- AI에게 맡기기 ----
     function aiView() {
-        return intro('ai') + box(L('ai1'), `<textarea class="scn-in" id="stAsk" rows="4" aria-label="${esc(L('ai1'))}" placeholder="${esc(L('aiPh'))}">${esc(aiAsk)}</textarea>` + row(btn('aiCopy', L('aiCopy'), { cls: 'scn-primary' }), btn('aiShow', L('aiShow'))), L('ai1Hint')) + box(L('ai2'), `<textarea class="scn-in scn-code" id="stPaste" rows="8" spellcheck="false" aria-label="${esc(L('ai2'))}" placeholder="{ &quot;events&quot;: [ … ] }"></textarea>` + row(btn('aiRead', L('aiRead'), { cls: 'scn-primary' })) + (pasted ? pasted.error ? `<p class="st-bad">✕ ${esc(pasted.error)}</p>` : `<div class="st-paste"><p>${esc(L('aiFound'))}</p><ul>${pasted.say.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${pasted.issues.length ? `<details class="st-more"><summary>${esc(L('aiIssues', { n: pasted.issues.length }))}</summary><ul>${pasted.issues.slice(0, 20).map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}${row(btn('aiPut', L('aiPut'), { cls: 'scn-primary' }), btn('aiDrop', L('cancel')))}</div>` : ''), L('ai2Hint'));
+        return intro('ai') + box(L('ai1'), HemiGameUI.nodes(
+            [
+                'textarea',
+                { class: 'scn-in', id: 'stAsk', rows: '4', 'aria-label': esc(L('ai1')), placeholder: esc(L('aiPh')) },
+            ],
+            esc(aiAsk),
+            ['/textarea']
+        ) + row(btn('aiCopy', L('aiCopy'), { cls: 'scn-primary' }), btn('aiShow', L('aiShow'))), L('ai1Hint')) + box(L('ai2'), HemiGameUI.nodes(
+            [
+                'textarea',
+                {
+                    class: 'scn-in scn-code',
+                    id: 'stPaste',
+                    rows: '8',
+                    spellcheck: 'false',
+                    'aria-label': esc(L('ai2')),
+                    placeholder: '{ &quot;events&quot;: [ … ] }',
+                },
+            ],
+            ['/textarea']
+        ) + row(btn('aiRead', L('aiRead'), { cls: 'scn-primary' })) + (pasted ? pasted.error ? HemiGameUI.nodes(["p", {"class":"st-bad"}], "✕ ", (esc(pasted.error)), ["/p"]) : HemiGameUI.nodes(
+            ['div', { class: 'st-paste' }],
+            ['p'],
+            esc(L('aiFound')),
+            ['/p'],
+            ['ul'],
+            pasted.say.map((x) => HemiGameUI.nodes(['li'], esc(x), ['/li'])).join(''),
+            ['/ul'],
+            pasted.issues.length
+                ? HemiGameUI.nodes(
+                      ['details', { class: 'st-more' }],
+                      ['summary'],
+                      esc(L('aiIssues', { n: pasted.issues.length })),
+                      ['/summary'],
+                      ['ul'],
+                      pasted.issues
+                          .slice(0, 20)
+                          .map((x) => HemiGameUI.nodes(['li'], esc(x), ['/li']))
+                          .join(''),
+                      ['/ul'],
+                      ['/details']
+                  )
+                : '',
+            row(btn('aiPut', L('aiPut'), { cls: 'scn-primary' }), btn('aiDrop', L('cancel'))),
+            ['/div']
+        ) : ''), L('ai2Hint'));
     }
     const ARR = () => (kind === 'campaign' ? ['starts', 'focus', 'events', 'decisions', 'crises', 'endings', 'articles', 'scripts'] : ['goals', 'failures', 'events', 'decisions', 'scripts']);
     function readPaste(text) {
@@ -173,7 +713,22 @@
         ARR().forEach(k => { const l = arr(d[k]).filter(isObj); if (!l.length) return; let add = [], swap = []; l.forEach(x => { if (!x.id || !/^[\w.-]+$/.test(x.id)) x.id = uid(k[0]); const i = next[k].findIndex(y => y.id === x.id); if (i < 0) { next[k].push(x); add.push(x); } else if (JSON.stringify(next[k][i]) !== JSON.stringify(x)) { next[k][i] = k === 'starts' ? { ...next[k][i], ...x, state: next[k][i].state } : x; swap.push(x); } }); const nm = z => z.map(x => x.title || x.name || x.text || x.id).slice(0, 5).join(', '); if (add.length) out.push(L('aiAdd', { k: L('sec_' + (k === 'starts' ? 'start' : k)), n: add.length, l: nm(add) })); if (swap.length) out.push(L('aiSwap', { k: L('sec_' + (k === 'starts' ? 'start' : k)), n: swap.length, l: nm(swap) })); });
         if (!out.length) return { error: L('aiNothing') }; const n = normalize(next); if (kind === 'campaign' && n.data.focus.length && n.data.focus.every(f => f.x == null)) Tools.layout(n.data.focus); return { data: n.data, say: out, issues: issues(n.data).filter(x => x.level === 'error').map(x => x.text) };
     }
-    const jsonView = () => intro('json') + box('', `<textarea class="scn-in scn-code st-json" id="stJson" spellcheck="false" wrap="off" aria-label="JSON">${esc(jsonErr.all ? jsonErr.all.text : JSON.stringify(JSON.parse(packed(S)), null, 2))}</textarea>${jsonErr.all ? `<p class="st-bad">✕ ${esc(jsonErr.all.why)}</p>` : ''}${row(btn('jsonPut', L('jsonPut'), { cls: 'scn-primary' }), btn('jsonCopy', L('jsonCopy')))}`);
+    const jsonView = () => intro('json') + box('', HemiGameUI.nodes(
+        [
+            'textarea',
+            {
+                class: 'scn-in scn-code st-json',
+                id: 'stJson',
+                spellcheck: 'false',
+                wrap: 'off',
+                'aria-label': 'JSON',
+            },
+        ],
+        esc(jsonErr.all ? jsonErr.all.text : JSON.stringify(JSON.parse(packed(S)), null, 2)),
+        ['/textarea'],
+        jsonErr.all ? HemiGameUI.nodes(['p', { class: 'st-bad' }], '✕ ', esc(jsonErr.all.why), ['/p']) : '',
+        row(btn('jsonPut', L('jsonPut'), { cls: 'scn-primary' }), btn('jsonCopy', L('jsonCopy')))
+    ));
 
     // ---- 점검 — 틀린 곳 찾기 · 자동 시험 · 내보내기 ----
     function issues(d = S) {
@@ -185,14 +740,129 @@
     function whereOf(path, d) { const [r, i] = String(path).split('.'), x = arr(d[r])[+i]; return L('sec_' + rootSec(r)) + (x ? ` “${x.title || x.name || x.text || x.id}”` : ''); }
     let checkKey = ''; const issueKey = () => JSON.stringify(issues().map(x => x.text));
     function checkView() {
-        checkKey = issueKey(); const l = issues(), by = k => l.filter(x => x.level === k), list = (k, t) => (by(k).length ? `<h3 class="st-h3 st-${k}">${esc(L(t, { n: by(k).length }))}</h3><ul class="st-issues">${by(k).map(x => `<li><button type="button" data-a="goto" data-v="${esc(x.path)}"><b>${esc(x.where)}</b><span>${esc(x.message)}</span></button></li>`).join('')}</ul>` : '');
-        return intro('check') + box(L('checkT'), l.length ? list('error', 'errors') + list('warning', 'warnings') + list('check', 'maybes') : `<p class="st-good">✓ ${esc(L('checkOk'))}</p>`) + box(L('trialT'), trialHtml(), L('trialHint')) + box(L('shareT'), row(btn('export', L('export', { x: EXT[kind] }), { cls: 'scn-primary' }), btn('play', L('play'))) + (window.HemiDev.usedVer(S) ? `<p class="st-hint st-warning">${esc(L('needVer', { ver: window.HemiDev.usedVer(S) }))}</p>` : ''), L('shareHint'));
+        checkKey = issueKey(); const l = issues(), by = k => l.filter(x => x.level === k), list = (k, t) => (by(k).length ? HemiGameUI.nodes(
+            ['h3', { class: 'st-h3 st-' + k }],
+            esc(L(t, { n: by(k).length })),
+            ['/h3'],
+            ['ul', { class: 'st-issues' }],
+            by(k)
+                .map((x) =>
+                    HemiGameUI.nodes(
+                        ['li'],
+                        ['button', { type: 'button', 'data-a': 'goto', 'data-v': esc(x.path) }],
+                        ['b'],
+                        esc(x.where),
+                        ['/b'],
+                        ['span'],
+                        esc(x.message),
+                        ['/span'],
+                        ['/button'],
+                        ['/li']
+                    )
+                )
+                .join(''),
+            ['/ul']
+        ) : '');
+        return intro('check') + box(L('checkT'), l.length ? list('error', 'errors') + list('warning', 'warnings') + list('check', 'maybes') : HemiGameUI.nodes(["p", {"class":"st-good"}], "✓ ", (esc(L('checkOk'))), ["/p"])) + box(L('trialT'), trialHtml(), L('trialHint')) + box(L('shareT'), row(btn('export', L('export', { x: EXT[kind] }), { cls: 'scn-primary' }), btn('play', L('play'))) + (window.HemiDev.usedVer(S) ? HemiGameUI.nodes(
+            ['p', { class: 'st-hint st-warning' }],
+            esc(L('needVer', { ver: window.HemiDev.usedVer(S) })),
+            ['/p']
+        ) : ''), L('shareHint'));
     }
     function trialHtml() {
-        const ready = live.ready, run = trial != null, head = row(btn('trial', L('trialRun', { y: 2 }), { v: '3|24', off: !ready || run, cls: 'scn-primary' }), btn('trial', L('trialRun', { y: 5 }), { v: '3|60', off: !ready || run }), run ? btn('trialStop', L('stop')) : '') + (run ? `<div class="st-prog" role="progressbar" aria-valuenow="${Math.round(trial * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${trial * 100}%"></i></div>` : '') + (!ready ? `<p class="st-hint">${esc(L('trialNeed'))}</p>` : ''); if (!tried) return head;
+        const ready = live.ready, run = trial != null, head = row(btn('trial', L('trialRun', { y: 2 }), { v: '3|24', off: !ready || run, cls: 'scn-primary' }), btn('trial', L('trialRun', { y: 5 }), { v: '3|60', off: !ready || run }), run ? btn('trialStop', L('stop')) : '') + (run ? HemiGameUI.nodes(
+            [
+                'div',
+                {
+                    class: 'st-prog',
+                    role: 'progressbar',
+                    'aria-valuenow': Math.round(trial * 100),
+                    'aria-valuemin': '0',
+                    'aria-valuemax': '100',
+                },
+            ],
+            ['i', { style: 'width:' + trial * 100 + '%' }],
+            ['/i'],
+            ['/div']
+        ) : '') + (!ready ? HemiGameUI.nodes(["p", {"class":"st-hint"}], (esc(L('trialNeed'))), ["/p"]) : ''); if (!tried) return head;
         const n = tried.runs.length, name = id => { const e = [...S.events, ...crisisAll('events')].find(x => x.id === id); return e ? e.title || id : id; }, ends = {}; tried.runs.forEach(r => { const k = r.end || '-'; (ends[k] = ends[k] || []).push(r.at); }); const never = tried.all.filter(id => !tried.runs.some(r => r.events[id]));
         const endName = k => (k === '-' ? L('noEnd') : k === 'won' ? L('won') : k === 'lost' ? L('lost') : (arr(S.endings).find(e => e.id === k) || { title: k }).title);
-        return head + `<div class="st-res"><h3 class="st-h3">${esc(L('trialEnds', { n }))}</h3><ul>${Object.entries(ends).map(([k, v]) => `<li><b>${esc(endName(k))}</b> ${esc(L('times', { n: v.length }))}${v.filter(Boolean).length ? ` <small>${esc(v.filter(Boolean).join(', '))}</small>` : ''}</li>`).join('')}</ul>${tried.all.length ? `<h3 class="st-h3">${esc(L('trialEvents'))}</h3><ul>${tried.all.filter(id => !never.includes(id)).map(id => { const v = tried.runs.map(r => r.events[id]).filter(Boolean); return `<li><b>${esc(name(id))}</b> ${esc(L('times', { n: v.length }))} <small>${esc(v.join(', '))}</small></li>`; }).join('')}${never.map(id => `<li class="st-never"><b>${esc(name(id))}</b> ${esc(L('never'))}</li>`).join('')}</ul>` : ''}${tried.errors.length ? `<h3 class="st-h3 st-warning">${esc(L('trialErr'))}</h3><ul>${tried.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+        return head + HemiGameUI.nodes(
+            ['div', { class: 'st-res' }],
+            ['h3', { class: 'st-h3' }],
+            esc(L('trialEnds', { n })),
+            ['/h3'],
+            ['ul'],
+            Object.entries(ends)
+                .map(([k, v]) =>
+                    HemiGameUI.nodes(
+                        ['li'],
+                        ['b'],
+                        esc(endName(k)),
+                        ['/b'],
+                        ' ',
+                        esc(L('times', { n: v.length })),
+                        v.filter(Boolean).length
+                            ? HemiGameUI.nodes(' ', ['small'], esc(v.filter(Boolean).join(', ')), ['/small'])
+                            : '',
+                        ['/li']
+                    )
+                )
+                .join(''),
+            ['/ul'],
+            tried.all.length
+                ? HemiGameUI.nodes(
+                      ['h3', { class: 'st-h3' }],
+                      esc(L('trialEvents')),
+                      ['/h3'],
+                      ['ul'],
+                      tried.all
+                          .filter((id) => !never.includes(id))
+                          .map((id) => {
+                              const v = tried.runs.map((r) => r.events[id]).filter(Boolean);
+                              return HemiGameUI.nodes(
+                                  ['li'],
+                                  ['b'],
+                                  esc(name(id)),
+                                  ['/b'],
+                                  ' ',
+                                  esc(L('times', { n: v.length })),
+                                  ' ',
+                                  ['small'],
+                                  esc(v.join(', ')),
+                                  ['/small'],
+                                  ['/li']
+                              );
+                          })
+                          .join(''),
+                      never
+                          .map((id) =>
+                              HemiGameUI.nodes(
+                                  ['li', { class: 'st-never' }],
+                                  ['b'],
+                                  esc(name(id)),
+                                  ['/b'],
+                                  ' ',
+                                  esc(L('never')),
+                                  ['/li']
+                              )
+                          )
+                          .join(''),
+                      ['/ul']
+                  )
+                : '',
+            tried.errors.length
+                ? HemiGameUI.nodes(
+                      ['h3', { class: 'st-h3 st-warning' }],
+                      esc(L('trialErr')),
+                      ['/h3'],
+                      ['ul'],
+                      tried.errors.map((x) => HemiGameUI.nodes(['li'], esc(x), ['/li'])).join(''),
+                      ['/ul']
+                  )
+                : '',
+            ['/div']
+        );
     }
 
     // ---------------------------------------------------------------
@@ -203,14 +873,130 @@
     let topKey = '';
     function paintTop(force) {
         const bad = '', key = [kind, S.id, S.title, mode, past.length > 0, future.length > 0, saved, library.length, live.on, bad].join('|'); if (!force && key === topKey) return; topKey = key; const f = document.activeElement && $('stTop').contains(document.activeElement) ? document.activeElement.dataset.a || document.activeElement.id : '';
-        HemiGameUI.surface($('stTop'), `<a class="scn-back" href="maker.html" data-leave>${esc(L('back'))}</a><span class="st-kind">${esc(L('kind_' + kind))}</span><span class="st-ver">1.7.9</span><select class="scn-in st-lib" id="stLib" aria-label="${esc(L('library'))}">${library.some(x => x.id === S.id) ? '' : `<option selected value="${kind}|${esc(S.id)}">${esc(S.title || L('untitled'))}</option>`}${['campaign', 'challenge'].map(k => { const l = library.filter(x => x.kind === k); return l.length ? `<optgroup label="${esc(L('kind_' + k))}">${l.map(x => `<option value="${k}|${esc(x.id)}" ${x.id === S.id ? 'selected' : ''}>${esc(x.id === S.id ? S.title || L('untitled') : x.title)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>${btn('new', L('newOne'))}${btn('import', L('import'))}
-            <span class="scn-grow"></span><span class="st-saved ${saved}">${esc(L('save_' + saved))}</span>${ico('undo', '', '↶', L('undo'), !past.length)}${ico('redo', '', '↷', L('redo'), !future.length)}<div class="st-seg" role="group" aria-label="${esc(L('modeT'))}">${['simple', 'full'].map(k => `<button type="button" data-a="mode" data-v="${k}" aria-pressed="${mode === k}" title="${esc(L('mode_' + k + 'Hint'))}">${esc(L('mode_' + k))}</button>`).join('')}</div>${btn('liveToggle', L(live.on ? 'liveOff' : 'liveOn'), { cls: live.on ? '' : 'scn-primary' })}`);
+        HemiGameUI.surface($('stTop'), HemiGameUI.nodes(
+            ['a', { class: 'scn-back', href: 'maker.html', 'data-leave': '' }],
+            esc(L('back')),
+            ['/a'],
+            ['span', { class: 'st-kind' }],
+            esc(L('kind_' + kind)),
+            ['/span'],
+            ['span', { class: 'st-ver' }],
+            '1.7.9',
+            ['/span'],
+            ['select', { class: 'scn-in st-lib', id: 'stLib', 'aria-label': esc(L('library')) }],
+            library.some((x) => x.id === S.id)
+                ? ''
+                : HemiGameUI.nodes(
+                      ['option', { selected: '', value: kind + '|' + esc(S.id) }],
+                      esc(S.title || L('untitled')),
+                      ['/option']
+                  ),
+            ['campaign', 'challenge']
+                .map((k) => {
+                    const l = library.filter((x) => x.kind === k);
+                    return l.length
+                        ? HemiGameUI.nodes(
+                              ['optgroup', { label: esc(L('kind_' + k)) }],
+                              l
+                                  .map((x) =>
+                                      HemiGameUI.nodes(
+                                          [
+                                              'option',
+                                              {
+                                                  value: k + '|' + esc(x.id),
+                                                  ...HemiGameUI.props(x.id === S.id ? 'selected' : ''),
+                                              },
+                                          ],
+                                          esc(x.id === S.id ? S.title || L('untitled') : x.title),
+                                          ['/option']
+                                      )
+                                  )
+                                  .join(''),
+                              ['/optgroup']
+                          )
+                        : '';
+                })
+                .join(''),
+            ['/select'],
+            btn('new', L('newOne')),
+            btn('import', L('import')),
+            '\n            ',
+            ['span', { class: 'scn-grow' }],
+            ['/span'],
+            ['span', { class: 'st-saved ' + saved }],
+            esc(L('save_' + saved)),
+            ['/span'],
+            ico('undo', '', '↶', L('undo'), !past.length),
+            ico('redo', '', '↷', L('redo'), !future.length),
+            ['div', { class: 'st-seg', role: 'group', 'aria-label': esc(L('modeT')) }],
+            ['simple', 'full']
+                .map((k) =>
+                    HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                'data-a': 'mode',
+                                'data-v': k,
+                                'aria-pressed': mode === k,
+                                title: esc(L('mode_' + k + 'Hint')),
+                            },
+                        ],
+                        esc(L('mode_' + k)),
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div'],
+            btn('liveToggle', L(live.on ? 'liveOff' : 'liveOn'), { cls: live.on ? '' : 'scn-primary' })
+        ));
         if (f) { const e = $(f) || $('stTop').querySelector(`[data-a="${f}"]`); if (e) e.focus(); }
     }
     let navKey = '';
     function paintNav() {
-        const l = SEC[kind].filter(([k, f]) => !f || full() || k === sec), cnt = k => (['focus', 'events', 'decisions', 'endings', 'crises', 'articles', 'goals', 'failures', 'scripts'].includes(k) ? arr(S[k]).length : k === 'vars' ? names().vars.length : null), errs = sec === 'check' ? [] : issues().filter(x => x.level === 'error'), item = ([k]) => { const n = cnt(k), e = k === 'check' ? errs.length : errs.filter(x => rootSec(x.path.split('.')[0]) === k).length; return `<li><button type="button" data-a="sec" data-v="${k}" ${k === sec ? 'aria-current="page"' : ''}><span>${esc(L('sec_' + k))}</span>${e ? `<em class="st-errn" title="${esc(L('errors', { n: e }))}">${e}</em>` : n ? `<em>${n}</em>` : ''}</button></li>`; };
-        $('stNav').setAttribute('aria-label', L('navT')); const html = `<h2>${esc(L('navStory'))}</h2><ul>${l.filter(x => !TOOLS.includes(x[0]) && x[0] !== 'scripts').map(item).join('')}</ul><h2>${esc(L('navTools'))}</h2><ul>${l.filter(x => TOOLS.includes(x[0]) || x[0] === 'scripts').map(item).join('')}</ul>${full() ? '' : `<p>${esc(L('navMore'))}</p>`}`; if (html === navKey) return; navKey = html; const f = $('stNav').contains(document.activeElement) ? document.activeElement.dataset.v : null; HemiGameUI.surface($('stNav'), html); if (f) { const e = $('stNav').querySelector(`[data-v="${f}"]`); if (e) e.focus(); }
+        const l = SEC[kind].filter(([k, f]) => !f || full() || k === sec), cnt = k => (['focus', 'events', 'decisions', 'endings', 'crises', 'articles', 'goals', 'failures', 'scripts'].includes(k) ? arr(S[k]).length : k === 'vars' ? names().vars.length : null), errs = sec === 'check' ? [] : issues().filter(x => x.level === 'error'), item = ([k]) => { const n = cnt(k), e = k === 'check' ? errs.length : errs.filter(x => rootSec(x.path.split('.')[0]) === k).length; return HemiGameUI.nodes(
+            ['li'],
+            [
+                'button',
+                {
+                    type: 'button',
+                    'data-a': 'sec',
+                    'data-v': k,
+                    ...HemiGameUI.props(k === sec ? 'aria-current="page"' : ''),
+                },
+            ],
+            ['span'],
+            esc(L('sec_' + k)),
+            ['/span'],
+            e
+                ? HemiGameUI.nodes(['em', { class: 'st-errn', title: esc(L('errors', { n: e })) }], e, ['/em'])
+                : n
+                  ? HemiGameUI.nodes(['em'], n, ['/em'])
+                  : '',
+            ['/button'],
+            ['/li']
+        ); };
+        $('stNav').setAttribute('aria-label', L('navT')); const html = HemiGameUI.nodes(
+            ['h2'],
+            esc(L('navStory')),
+            ['/h2'],
+            ['ul'],
+            l
+                .filter((x) => !TOOLS.includes(x[0]) && x[0] !== 'scripts')
+                .map(item)
+                .join(''),
+            ['/ul'],
+            ['h2'],
+            esc(L('navTools')),
+            ['/h2'],
+            ['ul'],
+            l
+                .filter((x) => TOOLS.includes(x[0]) || x[0] === 'scripts')
+                .map(item)
+                .join(''),
+            ['/ul'],
+            full() ? '' : HemiGameUI.nodes(['p'], esc(L('navMore')), ['/p'])
+        ); const signature = HemiGameUI.viewKey(html); if (signature === navKey) return; navKey = signature; const f = $('stNav').contains(document.activeElement) ? document.activeElement.dataset.v : null; HemiGameUI.surface($('stNav'), html); if (f) { const e = $('stNav').querySelector(`[data-v="${f}"]`); if (e) e.focus(); }
     }
     // 다시 그려도 스크롤 · 커서 · 고른 글자 자리는 그대로
     const mark = e => e && main.contains(e) && ['p', 'rk', 'a', 'radd', 'raw', 'vname', 'vval', 'fname', 'sample', 'lock'].filter(k => k in e.dataset).map(k => [k, e.dataset[k], k === 'rk' || k === 'raw' ? e.closest('[data-i]').dataset.i + '|' + e.closest('[data-rules]').dataset.rules : e.dataset.v || ''])[0];
@@ -221,7 +1007,7 @@
     function draw(focusTop) {
         if (down && !focusTop) { late = true; return; } late = false;
         const top = main.scrollTop, m = mark(document.activeElement), s = m && 'selectionStart' in document.activeElement ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
-        HemiGameUI.surface(main, `<h1 class="st-h1" tabindex="-1">${esc(L('sec_' + sec))}</h1>` + VIEW[sec]()); main.scrollTop = focusTop ? 0 : top; paintNav(); paintTop(); paintLive(); sendConds();
+        HemiGameUI.surface(main, HemiGameUI.nodes(['h1', { class: 'st-h1', tabindex: '-1' }], esc(L('sec_' + sec)), ['/h1']) + VIEW[sec]()); main.scrollTop = focusTop ? 0 : top; paintNav(); paintTop(); paintLive(); sendConds();
         if (focusTop) { main.querySelector('.st-h1').focus({ preventScroll: true }); return; } if (m) { const e = [...main.querySelectorAll(`[data-${m[0]}]`)].find(x => JSON.stringify(mark(x)) === JSON.stringify(m)); if (e) { e.focus({ preventScroll: true }); if (s && s[0] != null) try { e.setSelectionRange(...s); } catch (x) { /* 숫자 칸 */ } } }
     }
     function go(k, id) { sec = k; if (id) open.add(id); draw(true); }
@@ -232,24 +1018,193 @@
     // ---------------------------------------------------------------
     // 오른쪽 — 실시간 테스트
     // ---------------------------------------------------------------
-    HemiGameUI.surface($('stLive'), `<div class="st-lh"><h2>${esc(L('liveT'))}</h2><span class="st-ls" id="stLs" role="status"></span><span class="scn-grow"></span>${btn('big', L('big'))}</div><div class="st-frame" id="stFrame"><iframe id="stGame" title="${esc(L('liveGame'))}" tabindex="0"></iframe><div class="st-cover" id="stCover"></div></div><div class="st-time" role="group" aria-label="${esc(L('timeT2'))}"><b id="stDate"></b>${['day', 'month', 'year'].map(u => btn('step', L('step_' + u), { v: u, cls: u === 'month' ? 'scn-primary' : '' })).join('')}${btn('restart', L('restart'))}</div><div class="st-lb" id="stLb"></div>`);
-    const live = window.HemiStudioLive.create({ frame: $('stGame'), work, onState: s => { paintLive(s); if (sec === 'check' && trial == null && issueKey() !== checkKey) draw(); }, onStatus: s => { app.dataset.live = s; $('stLs').textContent = L('ls_' + s); HemiGameUI.surface($('stCover'), s === 'on' ? '' : `<div>${s === 'loading' ? '<i class="st-spin" aria-hidden="true"></i>' : ''}<p>${esc(L('lc_' + s))}</p>${s === 'loading' ? '' : btn('liveBoot', L('liveOn'), { cls: 'scn-primary' })}</div>`); paintTop(); if (s === 'on' && sec === 'check') draw(); }, onTrial: p => { trial = p; const b = main.querySelector('.st-prog'); if (b) { b.setAttribute('aria-valuenow', Math.round(p * 100)); b.firstChild.style.width = p * 100 + '%'; } } });
+    HemiGameUI.surface($('stLive'), HemiGameUI.nodes(
+        ['div', { class: 'st-lh' }],
+        ['h2'],
+        esc(L('liveT')),
+        ['/h2'],
+        ['span', { class: 'st-ls', id: 'stLs', role: 'status' }],
+        ['/span'],
+        ['span', { class: 'scn-grow' }],
+        ['/span'],
+        btn('big', L('big')),
+        ['/div'],
+        ['div', { class: 'st-frame', id: 'stFrame' }],
+        ['iframe', { id: 'stGame', title: esc(L('liveGame')), tabindex: '0' }],
+        ['/iframe'],
+        ['div', { class: 'st-cover', id: 'stCover' }],
+        ['/div'],
+        ['/div'],
+        ['div', { class: 'st-time', role: 'group', 'aria-label': esc(L('timeT2')) }],
+        ['b', { id: 'stDate' }],
+        ['/b'],
+        ['day', 'month', 'year']
+            .map((u) => btn('step', L('step_' + u), { v: u, cls: u === 'month' ? 'scn-primary' : '' }))
+            .join(''),
+        btn('restart', L('restart')),
+        ['/div'],
+        ['div', { class: 'st-lb', id: 'stLb' }],
+        ['/div']
+    ));
+    const live = window.HemiStudioLive.create({ frame: $('stGame'), work, onState: s => { paintLive(s); if (sec === 'check' && trial == null && issueKey() !== checkKey) draw(); }, onStatus: s => { app.dataset.live = s; $('stLs').textContent = L('ls_' + s); HemiGameUI.surface($('stCover'), s === 'on' ? '' : HemiGameUI.nodes(
+        ['div'],
+        s === 'loading' ? HemiGameUI.nodes(['i', { class: 'st-spin', 'aria-hidden': 'true' }], ['/i']) : '',
+        ['p'],
+        esc(L('lc_' + s)),
+        ['/p'],
+        s === 'loading' ? '' : btn('liveBoot', L('liveOn'), { cls: 'scn-primary' }),
+        ['/div']
+    )); paintTop(); if (s === 'on' && sec === 'check') draw(); }, onTrial: p => { trial = p; const b = main.querySelector('.st-prog'); if (b) { b.setAttribute('aria-valuenow', Math.round(p * 100)); b.firstChild.style.width = p * 100 + '%'; } } });
     const fit = () => { const f = $('stFrame'), big = app.classList.contains('st-big'), W = big ? Math.max(1180, f.clientWidth) : 1280, H = big ? f.clientHeight / (f.clientWidth / W) : 800, k = f.clientWidth / W; if (!f.clientWidth) return; $('stGame').style.cssText = `width:${W}px;height:${H}px;transform:scale(${k})`; if (!big) f.style.height = H * k + 'px'; else f.style.height = ''; };
     new ResizeObserver(fit).observe($('stFrame'));
     const num1 = n => (n == null ? '—' : typeof n === 'number' ? String(Math.round(n * 10) / 10) : String(n));
-    let lbKey = '';
+    const logKeys = new WeakMap(); let lbKey = '';
     function paintLive(s = live.state) {
         const on = live.on && s && s.ready; main.querySelectorAll('[data-dot]').forEach(e => { const [p, i] = e.dataset.dot.split('|'), c = on && s.conds && s.conds[p] && s.conds[p][+i], k = !c ? 'x' : c.ok == null ? 'q' : c.ok ? 'y' : 'n', t = !c ? L('dot_x') : c.ok == null ? L('dot_q') : L(c.ok ? 'dot_y' : 'dot_n') + (c.now == null ? '' : ' · ' + L('nowIs', { v: num1(c.now) })); if (e.dataset.k !== k) e.dataset.k = k; if (e.getAttribute('aria-label') !== t) { e.setAttribute('aria-label', t); e.title = t; } let v = e.nextElementSibling.querySelector('.st-now'); if (c && c.now != null) { if (!v) { v = document.createElement('small'); v.className = 'st-now'; e.nextElementSibling.appendChild(v); } const w = L('nowIs', { v: num1(c.now) }); if (v.textContent !== w) v.textContent = w; } else if (v) v.remove(); });
         const find = (l, id) => arr(l).find(x => x.id === id); main.querySelectorAll('[data-badge]').forEach(e => {
             const k = e.dataset.badge, id = e.dataset.id; let t = '', c = ''; if (on) { if (k === 'event') { const x = find(s.events, id); if (x) [t, c] = x.n ? [L('happened', { n: x.n }), 'y'] : x.ok ? [L('soon'), 'q'] : [L('waiting'), '']; } if (k === 'decision') { const x = find(s.decisions, id); if (x) [t, c] = x.taken ? [L('used'), 'y'] : x.block ? [L('blocked'), ''] : [L('canUse'), 'q']; } if (k === 'goal' && s.goals) [t, c] = s.goals[id] ? [L('met'), 'y'] : [L('notMet'), '']; if (k === 'fail' && s.fails) [t, c] = s.fails[id] ? [L('failMet'), 'n'] : [L('safe'), '']; if (k === 'ending') [t, c] = s.ending === id ? [L('reached'), 'y'] : ['', '']; if (k === 'focus' && s.focus) [t, c] = s.focus.done.includes(id) ? [L('done'), 'y'] : s.focus.cur && s.focus.cur.id === id ? [L('going'), 'q'] : ['', '']; if (k === 'crisis') [t, c] = s.crises[id] === 'active' ? [L('going'), 'q'] : s.crises[id] === 'ended' ? [L('done'), 'y'] : ['', '']; if (k === 'script') { const x = obj(s.scripts)[id]; if (x) [t, c] = x.state === 'ready' ? x.error ? [L('sc_failed'), 'n'] : [L('sc_ready'), 'y'] : x.state === 'loading' ? [L('sc_loading'), 'q'] : [L(x.state === 'stopped' ? 'sc_stopped' : 'sc_failed'), 'n']; } } if (e.textContent !== t) e.textContent = t; e.className = 'st-badge ' + c;
         });
-        main.querySelectorAll('[data-lv]').forEach(e => { const v = on ? num1(s.vars[e.dataset.lv]) : '—'; if (e.textContent !== v) e.textContent = v; }); main.querySelectorAll('[data-lf]').forEach(e => { e.textContent = on ? L(s.flags.includes(e.dataset.lf) ? 'flagOn' : 'flagOff') : '—'; }); main.querySelectorAll('[data-slog]').forEach(e => { const x = on && obj(s.scripts)[e.dataset.slog], h = x ? (x.error ? `<p class="st-bad">✕ ${esc(x.line ? L('codeBadLine', { n: x.line, why: x.error }) : x.error)}</p>` : '') + (x.log.length ? `<pre class="st-print">${esc(x.log.join('\n'))}</pre>` : '') : ''; if (e.innerHTML !== h) HemiGameUI.surface(e, h); }); main.querySelectorAll('[data-node]').forEach(e => e.classList.toggle('done', !!(on && s.focus && s.focus.done.includes(e.dataset.node))));
+        main.querySelectorAll('[data-lv]').forEach(e => { const v = on ? num1(s.vars[e.dataset.lv]) : '—'; if (e.textContent !== v) e.textContent = v; }); main.querySelectorAll('[data-lf]').forEach(e => { e.textContent = on ? L(s.flags.includes(e.dataset.lf) ? 'flagOn' : 'flagOff') : '—'; }); main.querySelectorAll('[data-slog]').forEach(e => { const x = on && obj(s.scripts)[e.dataset.slog], h = x ? (x.error ? HemiGameUI.nodes(
+            ['p', { class: 'st-bad' }],
+            '✕ ',
+            esc(x.line ? L('codeBadLine', { n: x.line, why: x.error }) : x.error),
+            ['/p']
+        ) : '') + (x.log.length ? HemiGameUI.nodes(['pre', { class: 'st-print' }], esc(x.log.join('\n')), ['/pre']) : '') : ''; const key = HemiGameUI.viewKey(h); if (logKeys.get(e) !== key) { logKeys.set(e, key); HemiGameUI.surface(e, h); } }); main.querySelectorAll('[data-node]').forEach(e => e.classList.toggle('done', !!(on && s.focus && s.focus.done.includes(e.dataset.node))));
         $('stLive').querySelectorAll('[data-a="step"], [data-a="restart"]').forEach(b => { b.disabled = !on || trial != null; }); if ($('stDate').textContent !== (on ? s.date : '—')) $('stDate').textContent = on ? s.date : '—'; const lb = $('stLb'); if (!on) { HemiGameUI.clearView(lb); lbKey = ''; return; }
-        const title = (l, id) => { const x = arr(l).find(y => y.id === id); return x ? x.title || id : id; }, evs = [...S.events, ...crisisAll('events')], decs = [...S.decisions, ...crisisAll('decisions')], chip = x => { const n = x.k != null && ['event', 'decision', 'focus', 'ending'].includes(x.t) ? title({ event: evs, decision: decs, focus: S.focus, ending: S.endings }[x.t], x.k) : x.k; return `<li class="t-${x.t}">${esc(L('lg_' + x.t, { k: n, a: num1(x.a), b: num1(x.b) }))}</li>`; };
-        const html = (s.win ? `<p class="st-tip">${esc(L('winOpen'))}</p>` : '') + (s.result && s.result !== 'playing' ? `<p class="${s.result === 'won' ? 'st-good' : 'st-bad'}">${esc(L(s.result))}${s.reason ? ' — ' + esc(s.reason) : ''}</p>` : s.ending ? `<p class="st-good">${esc(L('lg_ending', { k: title(S.endings, s.ending) }))}</p>` : '')
-            + (Object.keys(s.vars).length ? `<section><h3>${esc(L('varsT'))}</h3><div class="st-lvs">${Object.entries(s.vars).map(([k, v]) => `<label><span>${esc(k)}</span><input class="scn-in" type="number" step="any" data-setvar="${esc(k)}" value="${esc(num1(v))}"></label>`).join('')}</div></section>` : '') + (names().flags.length ? `<section><h3>${esc(L('flagsT'))}</h3><div class="cpe-chips">${names().flags.map(k => `<button type="button" class="cpe-chip ${s.flags.includes(k) ? 'on' : ''}" aria-pressed="${s.flags.includes(k)}" data-a="setflag" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div></section>` : '')
-            + `<section><h3>${esc(L('logT'))}</h3>${s.log.length ? `<ol class="st-log">${s.log.map(x => `<li><time>${esc(x.at)}</time><div>${x.what === 'start' ? `<span>${esc(L('lg_start'))}</span>` : ''}${x.what === 'script' ? `<span>${esc(L('lg_script', { n: x.name, h: x.hook }))}</span>${x.error ? `<p class="st-bad">✕ ${esc(x.line ? L('codeBadLine', { n: x.line, why: x.error }) : x.error)}</p>` : ''}${arr(x.logs).length ? `<pre class="st-print">${esc(x.logs.join('\n'))}</pre>` : ''}` : ''}<ul>${x.ch.map(chip).join('')}</ul></div></li>`).join('')}</ol>` : `<p class="st-hint">${esc(L('logNone'))}</p>`}</section>${s.warn.length ? `<section><h3 class="st-warning">${esc(L('warnT'))}</h3><ul>${s.warn.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}`;
-        if (html === lbKey || (lb.contains(document.activeElement) && document.activeElement.matches('input'))) return; lbKey = html; const y = lb.scrollTop, f = lb.contains(document.activeElement) ? document.activeElement.dataset.v : null; HemiGameUI.surface(lb, html); lb.scrollTop = y; if (f) { const e = lb.querySelector(`[data-v="${CSS.escape(f)}"]`); if (e) e.focus({ preventScroll: true }); }
+        const title = (l, id) => { const x = arr(l).find(y => y.id === id); return x ? x.title || id : id; }, evs = [...S.events, ...crisisAll('events')], decs = [...S.decisions, ...crisisAll('decisions')], chip = x => { const n = x.k != null && ['event', 'decision', 'focus', 'ending'].includes(x.t) ? title({ event: evs, decision: decs, focus: S.focus, ending: S.endings }[x.t], x.k) : x.k; return HemiGameUI.nodes(['li', { class: 't-' + x.t }], esc(L('lg_' + x.t, { k: n, a: num1(x.a), b: num1(x.b) })), [
+            '/li',
+        ]); };
+        const html = (s.win ? HemiGameUI.nodes(["p", {"class":"st-tip"}], (esc(L('winOpen'))), ["/p"]) : '') + (s.result && s.result !== 'playing' ? HemiGameUI.nodes(
+            ['p', { class: s.result === 'won' ? 'st-good' : 'st-bad' }],
+            esc(L(s.result)),
+            s.reason ? ' — ' + esc(s.reason) : '',
+            ['/p']
+        ) : s.ending ? HemiGameUI.nodes(['p', { class: 'st-good' }], esc(L('lg_ending', { k: title(S.endings, s.ending) })), ['/p']) : '')
+            + (Object.keys(s.vars).length ? HemiGameUI.nodes(
+                ['section'],
+                ['h3'],
+                esc(L('varsT')),
+                ['/h3'],
+                ['div', { class: 'st-lvs' }],
+                Object.entries(s.vars)
+                    .map(([k, v]) =>
+                        HemiGameUI.nodes(
+                            ['label'],
+                            ['span'],
+                            esc(k),
+                            ['/span'],
+                            [
+                                'input',
+                                {
+                                    class: 'scn-in',
+                                    type: 'number',
+                                    step: 'any',
+                                    'data-setvar': esc(k),
+                                    value: esc(num1(v)),
+                                },
+                            ],
+                            ['/label']
+                        )
+                    )
+                    .join(''),
+                ['/div'],
+                ['/section']
+            ) : '') + (names().flags.length ? HemiGameUI.nodes(
+                ['section'],
+                ['h3'],
+                esc(L('flagsT')),
+                ['/h3'],
+                ['div', { class: 'cpe-chips' }],
+                names()
+                    .flags.map((k) =>
+                        HemiGameUI.nodes(
+                            [
+                                'button',
+                                {
+                                    type: 'button',
+                                    class: 'cpe-chip ' + (s.flags.includes(k) ? 'on' : ''),
+                                    'aria-pressed': s.flags.includes(k),
+                                    'data-a': 'setflag',
+                                    'data-v': esc(k),
+                                },
+                            ],
+                            esc(k),
+                            ['/button']
+                        )
+                    )
+                    .join(''),
+                ['/div'],
+                ['/section']
+            ) : '')
+            + HemiGameUI.nodes(
+                ['section'],
+                ['h3'],
+                esc(L('logT')),
+                ['/h3'],
+                s.log.length
+                    ? HemiGameUI.nodes(
+                          ['ol', { class: 'st-log' }],
+                          s.log
+                              .map((x) =>
+                                  HemiGameUI.nodes(
+                                      ['li'],
+                                      ['time'],
+                                      esc(x.at),
+                                      ['/time'],
+                                      ['div'],
+                                      x.what === 'start' ? HemiGameUI.nodes(['span'], esc(L('lg_start')), ['/span']) : '',
+                                      x.what === 'script'
+                                          ? HemiGameUI.nodes(
+                                                ['span'],
+                                                esc(L('lg_script', { n: x.name, h: x.hook })),
+                                                ['/span'],
+                                                x.error
+                                                    ? HemiGameUI.nodes(
+                                                          ['p', { class: 'st-bad' }],
+                                                          '✕ ',
+                                                          esc(
+                                                              x.line
+                                                                  ? L('codeBadLine', { n: x.line, why: x.error })
+                                                                  : x.error
+                                                          ),
+                                                          ['/p']
+                                                      )
+                                                    : '',
+                                                arr(x.logs).length
+                                                    ? HemiGameUI.nodes(
+                                                          ['pre', { class: 'st-print' }],
+                                                          esc(x.logs.join('\n')),
+                                                          ['/pre']
+                                                      )
+                                                    : ''
+                                            )
+                                          : '',
+                                      ['ul'],
+                                      x.ch.map(chip).join(''),
+                                      ['/ul'],
+                                      ['/div'],
+                                      ['/li']
+                                  )
+                              )
+                              .join(''),
+                          ['/ol']
+                      )
+                    : HemiGameUI.nodes(['p', { class: 'st-hint' }], esc(L('logNone')), ['/p']),
+                ['/section'],
+                s.warn.length
+                    ? HemiGameUI.nodes(
+                          ['section'],
+                          ['h3', { class: 'st-warning' }],
+                          esc(L('warnT')),
+                          ['/h3'],
+                          ['ul'],
+                          s.warn.map((x) => HemiGameUI.nodes(['li'], esc(x), ['/li'])).join(''),
+                          ['/ul'],
+                          ['/section']
+                      )
+                    : ''
+            );
+        const signature = HemiGameUI.viewKey(html); if (signature === lbKey || (lb.contains(document.activeElement) && document.activeElement.matches('input'))) return; lbKey = signature; const y = lb.scrollTop, f = lb.contains(document.activeElement) ? document.activeElement.dataset.v : null; HemiGameUI.surface(lb, html); lb.scrollTop = y; if (f) { const e = lb.querySelector(`[data-v="${CSS.escape(f)}"]`); if (e) e.focus({ preventScroll: true }); }
     }
 
     // ---------------------------------------------------------------
@@ -276,7 +1231,18 @@
         preset(v) { const [p, id] = [v.slice(0, v.indexOf('|')), v.slice(v.indexOf('|') + 1)], s = at(p); s.kind = 'preset'; s.preset = id; delete s.state; touch(); summary(); draw(); }, startKind(v) { const [p, k] = v.split('|'); at(p).kind = k; if (k === 'preset' && !at(p).preset) at(p).preset = 'builtin:tutorial'; touch(); draw(); if (k === 'save' && !at(p).state) ACT.pickSave(p); }, pickSave(p) { $('stSave').dataset.p = p; $('stSave').click(); },
         vadd() { let n = 1; while (L('varDef', { n }) in S.variables) n++; S.variables[L('varDef', { n })] = 0; touch(); draw(); const e = main.querySelector(`[data-vname="${CSS.escape(L('varDef', { n }))}"]`); if (e) { e.focus(); e.select(); } }, vown(k) { S.variables[k] = 0; touch(); draw(); }, vdel(k) { delete S.variables[k]; touch(); draw(); }, locks(v) { const r = obj(S.playRules); if (v === 'all') S.playRules = { ...r, locks: Object.fromEntries(Tools.LOCKS.map(k => [k, true])) }; else { delete r.locks; if (!Object.keys(r).length) delete S.playRules; } touch(); draw(); },
         codeCheck: v => codeCheck(at(v)), goto: goTo,
-        async aiCopy() { const t = window.HemiStudioGuide.text(kind, JSON.parse(packed(S)), aiAsk, ctx()); try { await navigator.clipboard.writeText(t); say(L('copied')); toast(L('copied')); } catch (e) { ACT.aiShow(); } }, aiShow() { const t = window.HemiStudioGuide.text(kind, JSON.parse(packed(S)), aiAsk, ctx()), d = document.createElement('dialog'); d.className = 'st-dlg'; d.setAttribute('aria-label', L('aiShow')); HemiGameUI.surface(d, `<textarea class="scn-in scn-code" readonly rows="24" aria-label="${esc(L('aiShow'))}">${esc(t)}</textarea><div class="scn-row"><span class="scn-grow"></span><button type="button" class="scn-btn scn-primary">${esc(L('close'))}</button></div>`); document.body.appendChild(d); d.querySelector('button').onclick = () => d.close(); d.onclose = () => d.remove(); d.showModal(); d.querySelector('textarea').select(); },
+        async aiCopy() { const t = window.HemiStudioGuide.text(kind, JSON.parse(packed(S)), aiAsk, ctx()); try { await navigator.clipboard.writeText(t); say(L('copied')); toast(L('copied')); } catch (e) { ACT.aiShow(); } }, aiShow() { const t = window.HemiStudioGuide.text(kind, JSON.parse(packed(S)), aiAsk, ctx()), d = document.createElement('dialog'); d.className = 'st-dlg'; d.setAttribute('aria-label', L('aiShow')); HemiGameUI.surface(d, HemiGameUI.nodes(
+            ['textarea', { class: 'scn-in scn-code', readonly: '', rows: '24', 'aria-label': esc(L('aiShow')) }],
+            esc(t),
+            ['/textarea'],
+            ['div', { class: 'scn-row' }],
+            ['span', { class: 'scn-grow' }],
+            ['/span'],
+            ['button', { type: 'button', class: 'scn-btn scn-primary' }],
+            esc(L('close')),
+            ['/button'],
+            ['/div']
+        )); document.body.appendChild(d); d.querySelector('button').onclick = () => d.close(); d.onclose = () => d.remove(); d.showModal(); d.querySelector('textarea').select(); },
         aiRead() { pasted = readPaste($('stPaste').value); draw(); say(pasted.error || L('aiFound')); }, aiPut() { S = pasted.data; pasted = null; touch(); draw(); toast(L('aiDone')); }, aiDrop() { pasted = null; draw(); },
         jsonPut() { const t = $('stJson').value; let d; try { d = JSON.parse(t, (k, v) => (k === 'state' && states.has(v) ? states.get(v) : v)); } catch (e) { jsonErr.all = { text: t, why: e.message }; draw(); return; } const n = normalize(d); if (!n || n.kind !== kind) { jsonErr.all = { text: t, why: L('jsonShape') }; draw(); return; } delete jsonErr.all; n.data.id = S.id; S = n.data; stamp++; touch(); draw(); toast(L('jsonDone')); }, async jsonCopy() { try { await navigator.clipboard.writeText($('stJson').value); toast(L('copied')); } catch (e) { $('stJson').select(); } },
         async export() { await saveNow(); const d = kind === 'challenge' ? compiled(S) : clone(S), b = await HemiFile.encode(d), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${(S.title || kind).replace(/[\\/:*?"<>|]/g, '_')}.${EXT[kind]}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }, import: () => $('stFile').click(), async classic(v) { await saveNow(); if (v) sessionStorage.setItem('hemiCampaignTab', v); location.href = Store.url(kind, S.id); },
@@ -289,7 +1255,32 @@
     const blankLike = () => ({ events: [], decisions: [], ...(kind === 'campaign' ? { focus: [], crises: [], endings: [], articles: [] } : { goals: [], failures: [] }) }), need = f => { if (live.ready) f(); else { toast(L('needLive')); if (!live.on) ACT.liveBoot(); } };
     function toast(t) { let e = $('stToast'); if (!e) { e = document.createElement('div'); e.id = 'stToast'; e.className = 'st-toast'; document.body.appendChild(e); } e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); say(t); }
     // 새로 만들기 — 시나리오 · 챌린지 중 고르기
-    const choose = () => new Promise(res => { const d = document.createElement('dialog'); d.className = 'st-dlg st-new'; d.setAttribute('aria-label', L('newOne')); HemiGameUI.surface(d, `<h2>${esc(L('newOne'))}</h2>${['campaign', 'challenge'].map(k => `<button type="button" class="st-tpl" data-k="${k}"><b>${esc(L('kind_' + k))}</b><small>${esc(L('kindNote_' + k))}</small></button>`).join('')}<div class="scn-row"><span class="scn-grow"></span><button type="button" class="scn-btn" data-k="">${esc(L('cancel'))}</button></div>`); document.body.appendChild(d); let k = ''; d.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { k = b.dataset.k; d.close(); }; }); d.onclose = () => { d.remove(); res(k); }; d.showModal(); });
+    const choose = () => new Promise(res => { const d = document.createElement('dialog'); d.className = 'st-dlg st-new'; d.setAttribute('aria-label', L('newOne')); HemiGameUI.surface(d, HemiGameUI.nodes(
+        ['h2'],
+        esc(L('newOne')),
+        ['/h2'],
+        ['campaign', 'challenge']
+            .map((k) =>
+                HemiGameUI.nodes(
+                    ['button', { type: 'button', class: 'st-tpl', 'data-k': k }],
+                    ['b'],
+                    esc(L('kind_' + k)),
+                    ['/b'],
+                    ['small'],
+                    esc(L('kindNote_' + k)),
+                    ['/small'],
+                    ['/button']
+                )
+            )
+            .join(''),
+        ['div', { class: 'scn-row' }],
+        ['span', { class: 'scn-grow' }],
+        ['/span'],
+        ['button', { type: 'button', class: 'scn-btn', 'data-k': '' }],
+        esc(L('cancel')),
+        ['/button'],
+        ['/div']
+    )); document.body.appendChild(d); let k = ''; d.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { k = b.dataset.k; d.close(); }; }); d.onclose = () => { d.remove(); res(k); }; d.showModal(); });
     const touchNew = () => { sec = 'about'; saved = 'dirty'; draw(true); saveNow().then(refreshLibrary); if (live.on) live.boot(); };
     // 실제 게임으로 — 미리보기 화면에서 새 세이브로 시작한다
     async function play() {

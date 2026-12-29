@@ -2,7 +2,7 @@
 (function () {
     'use strict';
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const paragraphs=s=>String(s).split(/\n{2,}/).map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('');
+    const paragraphs=s=>String(s).split(/\n{2,}/).map(p=>HemiGameUI.nodes(['p'], esc(p).replace(/\n/g, HemiGameUI.nodes(['br'])), ['/p'])).join('');
     let current=null;
     function show(ev,options={}) {
         current?.close();
@@ -11,14 +11,79 @@
         const choices=opts.length?opts:[{o:{text:i18n('common.ok')},i:-1}];
         const img=typeof ev.image==='string'&&/^(data:image\/|https?:\/\/|[\w./-]+\.(png|jpe?g|webp|gif|svg)$)/i.test(ev.image)?ev.image:'';
         const ov=document.createElement('div');ov.className='sm-overlay'+(sup?' sm-super-ov':'')+(narrative?' sm-narrative-ov':'');
-        HemiGameUI.surface(ov, `<article class="sm-event ${sup?'sm-super':''} ${narrative?'sm-narrative':''}" role="dialog" aria-modal="true" aria-labelledby="smEvTitle">
-        ${options.preview?`<button data-ic type="button" class="ce-preview-close" aria-label="${esc(i18n('sim.campaignEvents.1'))}">✕</button><div class="ce-preview-note">${esc(i18n('sim.campaignEvents.2'))}</div>`:''}
-        ${!narrative&&img?`<img class="sm-ev-img" src="${esc(img)}" alt="">`:''}
-        ${!narrative?`<div class="sm-ev-mod">${esc(ev.kicker||options.modName||i18n('sim.campaignEvents.3'))}</div>`:''}
-        <h1 class="sm-ev-title" id="smEvTitle">${esc(fill(ev.title||ev.id||i18n('sim.scriptmods.5')))}</h1>
-        ${sup&&ev.quote?`<blockquote class="sm-ev-quote">${esc(fill(ev.quote))}${ev.quote_author?`<cite>— ${esc(ev.quote_author)}</cite>`:''}</blockquote>`:''}
-        <div class="sm-ev-desc">${paragraphs(fill(ev.desc||ev.description||''))}</div>
-        <footer class="ce-event-footer ${img?'ce-has-image':''}">${narrative&&img?`<img class="ce-portrait" src="${esc(img)}" alt="">`:''}<div class="sm-ev-opts">${choices.map(({o,i})=>`<button type="button" class="sm-ev-opt" data-i="${i}">${esc(fill(o.text||i18n('common.ok')))}</button>`).join('')}</div></footer></article>`);
+        HemiGameUI.surface(ov, HemiGameUI.nodes(
+            [
+                'article',
+                {
+                    class: 'sm-event ' + (sup ? 'sm-super' : '') + ' ' + (narrative ? 'sm-narrative' : ''),
+                    role: 'dialog',
+                    'aria-modal': 'true',
+                    'aria-labelledby': 'smEvTitle',
+                },
+            ],
+            '\n        ',
+            options.preview
+                ? HemiGameUI.nodes(
+                      [
+                          'button',
+                          {
+                              'data-ic': '',
+                              type: 'button',
+                              class: 'ce-preview-close',
+                              'aria-label': esc(i18n('sim.campaignEvents.1')),
+                          },
+                      ],
+                      '✕',
+                      ['/button'],
+                      ['div', { class: 'ce-preview-note' }],
+                      esc(i18n('sim.campaignEvents.2')),
+                      ['/div']
+                  )
+                : '',
+            '\n        ',
+            !narrative && img ? HemiGameUI.nodes(['img', { class: 'sm-ev-img', src: esc(img), alt: '' }]) : '',
+            '\n        ',
+            !narrative
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'sm-ev-mod' }],
+                      esc(ev.kicker || options.modName || i18n('sim.campaignEvents.3')),
+                      ['/div']
+                  )
+                : '',
+            '\n        ',
+            ['h1', { class: 'sm-ev-title', id: 'smEvTitle' }],
+            esc(fill(ev.title || ev.id || i18n('sim.scriptmods.5'))),
+            ['/h1'],
+            '\n        ',
+            sup && ev.quote
+                ? HemiGameUI.nodes(
+                      ['blockquote', { class: 'sm-ev-quote' }],
+                      esc(fill(ev.quote)),
+                      ev.quote_author ? HemiGameUI.nodes(['cite'], '— ', esc(ev.quote_author), ['/cite']) : '',
+                      ['/blockquote']
+                  )
+                : '',
+            '\n        ',
+            ['div', { class: 'sm-ev-desc' }],
+            paragraphs(fill(ev.desc || ev.description || '')),
+            ['/div'],
+            '\n        ',
+            ['footer', { class: 'ce-event-footer ' + (img ? 'ce-has-image' : '') }],
+            narrative && img ? HemiGameUI.nodes(['img', { class: 'ce-portrait', src: esc(img), alt: '' }]) : '',
+            ['div', { class: 'sm-ev-opts' }],
+            choices
+                .map(({ o, i }) =>
+                    HemiGameUI.nodes(
+                        ['button', { type: 'button', class: 'sm-ev-opt', 'data-i': i }],
+                        esc(fill(o.text || i18n('common.ok'))),
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div'],
+            ['/footer'],
+            ['/article']
+        ));
         const before=document.activeElement;let closed=false;
         function close(){if(closed)return;closed=true;ov.remove();document.removeEventListener('keydown',onKey,true);if(current?.element===ov)current=null;if(before?.isConnected)before.focus();}
         function onKey(e){

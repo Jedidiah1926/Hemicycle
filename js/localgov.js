@@ -94,7 +94,39 @@
     function apply(o) { if (o.sys) D().sys = o.sys; else D().powers[o.dom] = o.level; M.log('power', o.sys ? L('lSys', { to: L('s_' + o.sys) }) : L('lPow', { dom: L('d_' + o.dom), to: L('p_' + o.level) })); M.done(); }
 
     // ---- 화면 ----
-    const who = (path, o, title) => H.post(`<span class="nw-dim">${esc(title)}</span><input class="nw-in nw-grow" type="text" list="pvNames" value="${esc(o.name)}" placeholder="${esc(L('nobody'))}" data-set="${path}/name" aria-label="${esc(title)}"><select class="nw-in" data-set="${path}/pid" aria-label="${esc(title)} ${esc(C('party'))}">${H.partyOpts().map(([k, l]) => `<option value="${esc(k)}" ${same(k, o.pid) || (!k && !o.pid) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><i style="width:26px"></i>`);
+    const who = (path, o, title) => H.post(HemiGameUI.nodes(
+        ['span', { class: 'nw-dim' }],
+        esc(title),
+        ['/span'],
+        [
+            'input',
+            {
+                class: 'nw-in nw-grow',
+                type: 'text',
+                list: 'pvNames',
+                value: esc(o.name),
+                placeholder: esc(L('nobody')),
+                'data-set': path + '/name',
+                'aria-label': esc(title),
+            },
+        ],
+        ['select', { class: 'nw-in', 'data-set': path + '/pid', 'aria-label': esc(title) + ' ' + esc(C('party')) }],
+        H.partyOpts()
+            .map(([k, l]) =>
+                HemiGameUI.nodes(
+                    [
+                        'option',
+                        { value: esc(k), ...HemiGameUI.props(same(k, o.pid) || (!k && !o.pid) ? 'selected' : '') },
+                    ],
+                    esc(l),
+                    ['/option']
+                )
+            )
+            .join(''),
+        ['/select'],
+        ['i', { style: 'width:26px' }],
+        ['/i']
+    ));
     const compBar = u => { const n = councilSeats(u) || 1; return H.bar(comp(u).map(x => ({ name: x.p.name, v: x.n / n * 100, color: x.p.color })), L('council')); };
     const pickRow = () => H.sel('u/area', M.ui.area, list().map(x => [x.a.id, x.name]), L('area'));
     const empty = () => H.empty(L('none'), H.btn('makeAll', L('makeAll'), 'nw-primary'));
@@ -103,33 +135,265 @@
             const l = list(); if (!l.length) return empty();
             const hs = heads(l.map(x => ({ head: x.u.head.pid }))), miss = areas().length - l.length, q = (M.ui.q || '').trim().toLowerCase(), shown = l.filter(x => !q || x.name.toLowerCase().includes(q));
             return H.stat([[L('nUnits'), fmt(l.length)], [L('autonomy'), r1(autoAvg())], [L('avgDebt'), r1(sum(l.map(x => x.u.budget.debt)) / l.length) + '%'], [L('system'), L('s_' + D().sys)]])
-                + H.sec(L('headsBy'), H.bar(hs.map(x => ({ name: x.p.name, v: x.n / l.length * 100, color: x.p.color }))) + `<div class="nw-row">${hs.map(x => `<span>${H.party(x.p)} <b>${x.n}</b></span>`).join('')}</div>`)
+                + H.sec(L('headsBy'), H.bar(hs.map(x => ({ name: x.p.name, v: x.n / l.length * 100, color: x.p.color }))) + HemiGameUI.nodes(
+                    ['div', { class: 'nw-row' }],
+                    hs.map((x) => HemiGameUI.nodes(['span'], H.party(x.p), ' ', ['b'], x.n, ['/b'], ['/span'])).join(''),
+                    ['/div']
+                ))
                 + H.row(H.btn('disp', L('openMap')) + (miss > 0 ? H.btn('makeAll', L('makeRest', { n: miss })) : '')) + (l.length > 12 ? H.txt('u/q', M.ui.q || '', '', L('find')) : '')
-                + shown.slice(0, 80).map(({ a, u, name }) => H.card(`${H.row(`<b>${esc(name)}</b>${u.status !== 'normal' ? H.badge(L('st_' + u.status), 'bad') : ''}<span style="flex:1"></span>${H.btn('open', L('open'), '', a.id)}`)}<div class="nw-dim">${H.party(P.partyById(u.head.pid))}${u.head.name ? ' · ' + esc(u.head.name) : ''} · ${esc(L('autonomy'))} ${r1(autonomy(u))} · ${esc(L('fav'))} ${r1(u.head.fav)}</div>${compBar(u)}`)).join('') + (shown.length > 80 ? H.dim(L('more', { n: shown.length - 80 })) : '');
+                + shown.slice(0, 80).map(({ a, u, name }) => H.card(HemiGameUI.nodes(
+                    H.row(
+                        HemiGameUI.nodes(
+                            ['b'],
+                            esc(name),
+                            ['/b'],
+                            u.status !== 'normal' ? H.badge(L('st_' + u.status), 'bad') : '',
+                            ['span', { style: 'flex:1' }],
+                            ['/span'],
+                            H.btn('open', L('open'), '', a.id)
+                        )
+                    ),
+                    ['div', { class: 'nw-dim' }],
+                    H.party(P.partyById(u.head.pid)),
+                    u.head.name ? ' · ' + esc(u.head.name) : '',
+                    ' · ',
+                    esc(L('autonomy')),
+                    ' ',
+                    r1(autonomy(u)),
+                    ' · ',
+                    esc(L('fav')),
+                    ' ',
+                    r1(u.head.fav),
+                    ['/div'],
+                    compBar(u)
+                ))).join('') + (shown.length > 80 ? H.dim(L('more', { n: shown.length - 80 })) : '');
         },
         unit() {
             if (!list().length) return empty(); if (!U(M.ui.area)) M.ui.area = list()[0].a.id;
             const id = M.ui.area, a = areas().find(x => x.id === id), u = U(id), path = 'd/units/' + id, b = u.budget, gdp = gdpOf(a), g = v => (gdp ? `${v}% · ${money(gdp * v / 100)}` : v + '%'), bal = r1(balance(u)), left = u.seats - councilSeats(u);
-            const od = o => `<div class="pp-card pvk-card">${H.row(`<b>${esc(o.title)}</b>${H.badge(L('os_' + o.status), o.status === 'law' ? 'good' : o.status === 'failed' || o.status === 'annulled' ? 'bad' : '')}<span style="flex:1"></span>${H.x('ordDel', id + '|' + o.id)}`)}${o.status === 'open' ? `<div class="pvk-list">${sides(u, o).map(x => H.row(`<span style="flex:1">${H.party(x.p)} ${x.n}</span><div class="pp-seg">${['yes', 'no', 'abs'].map(v => `<button type="button" data-a="ordVote" data-v="${id}|${o.id}|${x.p.id}|${v}" class="${x.v === v ? 'on' : ''}" aria-pressed="${x.v === v}">${esc(L(v))}</button>`).join('')}</div>`)).join('')}</div>${H.row(H.btn('ordRun', L('runVote'), 'nw-primary', id + '|' + o.id, !canWrite(u)))}` : `<div class="nw-dim">${o.key ? esc(P.dateText(o.key)) + ' · ' : ''}${esc(L('yes'))} ${o.y ?? '–'} · ${esc(L('no'))} ${o.n ?? '–'}</div>${o.status === 'law' ? H.row(H.btn('ordAmend', L('amend'), '', id + '|' + o.id) + H.btn('ordRepeal', L('repeal'), '', id + '|' + o.id) + H.btn('ordAnnul', L('annul'), 'nw-danger', id + '|' + o.id)) : ''}`}</div>`;
+            const od = o => HemiGameUI.nodes(
+                ['div', { class: 'pp-card pvk-card' }],
+                H.row(
+                    HemiGameUI.nodes(
+                        ['b'],
+                        esc(o.title),
+                        ['/b'],
+                        H.badge(
+                            L('os_' + o.status),
+                            o.status === 'law' ? 'good' : o.status === 'failed' || o.status === 'annulled' ? 'bad' : ''
+                        ),
+                        ['span', { style: 'flex:1' }],
+                        ['/span'],
+                        H.x('ordDel', id + '|' + o.id)
+                    )
+                ),
+                o.status === 'open'
+                    ? HemiGameUI.nodes(
+                          ['div', { class: 'pvk-list' }],
+                          sides(u, o)
+                              .map((x) =>
+                                  H.row(
+                                      HemiGameUI.nodes(
+                                          ['span', { style: 'flex:1' }],
+                                          H.party(x.p),
+                                          ' ',
+                                          x.n,
+                                          ['/span'],
+                                          ['div', { class: 'pp-seg' }],
+                                          ['yes', 'no', 'abs']
+                                              .map((v) =>
+                                                  HemiGameUI.nodes(
+                                                      [
+                                                          'button',
+                                                          {
+                                                              type: 'button',
+                                                              'data-a': 'ordVote',
+                                                              'data-v': id + '|' + o.id + '|' + x.p.id + '|' + v,
+                                                              class: x.v === v ? 'on' : '',
+                                                              'aria-pressed': x.v === v,
+                                                          },
+                                                      ],
+                                                      esc(L(v)),
+                                                      ['/button']
+                                                  )
+                                              )
+                                              .join(''),
+                                          ['/div']
+                                      )
+                                  )
+                              )
+                              .join(''),
+                          ['/div'],
+                          H.row(H.btn('ordRun', L('runVote'), 'nw-primary', id + '|' + o.id, !canWrite(u)))
+                      )
+                    : HemiGameUI.nodes(
+                          ['div', { class: 'nw-dim' }],
+                          o.key ? esc(P.dateText(o.key)) + ' · ' : '',
+                          esc(L('yes')),
+                          ' ',
+                          o.y ?? '–',
+                          ' · ',
+                          esc(L('no')),
+                          ' ',
+                          o.n ?? '–',
+                          ['/div'],
+                          o.status === 'law'
+                              ? H.row(
+                                    H.btn('ordAmend', L('amend'), '', id + '|' + o.id) +
+                                        H.btn('ordRepeal', L('repeal'), '', id + '|' + o.id) +
+                                        H.btn('ordAnnul', L('annul'), 'nw-danger', id + '|' + o.id)
+                                )
+                              : ''
+                      ),
+                ['/div']
+            );
             return pickRow() + H.stat([[L('autonomy'), r1(autonomy(u))], [L('fav'), r1(u.head.fav)], [L('debt'), r1(b.debt) + '%'], [L('balance'), P.signed(bal) + '%']])
-                + (u.status !== 'normal' ? H.card(H.row(`${H.badge(L('st_' + u.status), 'bad')}<span class="nw-dim" style="flex:1">${esc(L('std_' + u.status))}</span>${H.btn('restore', L('restore'), 'nw-primary', id)}${u.status === 'dissolved' ? H.btn('elOne', L('elOne'), '', id) : ''}`)) : '')
-                + H.sec(L('execT'), who(path + '/head', u.head, u.title || L('head')) + who(path + '/deputy', u.deputy, L('deputy')) + u.posts.map((x, i) => H.post(`<input class="nw-in" type="text" value="${esc(x.title)}" data-set="${path}/posts/${i}/title" aria-label="${esc(L('postName'))}"><input class="nw-in nw-grow" type="text" list="pvNames" value="${esc(x.name)}" placeholder="${esc(L('nobody'))}" data-set="${path}/posts/${i}/name" aria-label="${esc(x.title)}"><select class="nw-in" data-set="${path}/posts/${i}/pid" aria-label="${esc(x.title)} ${esc(C('party'))}">${H.partyOpts().map(([k, l]) => `<option value="${esc(k)}" ${same(k, x.pid) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${H.x('postDel', id + '|' + x.id)}`)).join('') + H.row(H.btn('postAdd', L('postAdd'), '', id)))
+                + (u.status !== 'normal' ? H.card(H.row(HemiGameUI.nodes(
+                    H.badge(L('st_' + u.status), 'bad'),
+                    ['span', { class: 'nw-dim', style: 'flex:1' }],
+                    esc(L('std_' + u.status)),
+                    ['/span'],
+                    H.btn('restore', L('restore'), 'nw-primary', id),
+                    u.status === 'dissolved' ? H.btn('elOne', L('elOne'), '', id) : ''
+                ))) : '')
+                + H.sec(L('execT'), who(path + '/head', u.head, u.title || L('head')) + who(path + '/deputy', u.deputy, L('deputy')) + u.posts.map((x, i) => H.post(HemiGameUI.nodes(
+                    [
+                        'input',
+                        {
+                            class: 'nw-in',
+                            type: 'text',
+                            value: esc(x.title),
+                            'data-set': path + '/posts/' + i + '/title',
+                            'aria-label': esc(L('postName')),
+                        },
+                    ],
+                    [
+                        'input',
+                        {
+                            class: 'nw-in nw-grow',
+                            type: 'text',
+                            list: 'pvNames',
+                            value: esc(x.name),
+                            placeholder: esc(L('nobody')),
+                            'data-set': path + '/posts/' + i + '/name',
+                            'aria-label': esc(x.title),
+                        },
+                    ],
+                    [
+                        'select',
+                        {
+                            class: 'nw-in',
+                            'data-set': path + '/posts/' + i + '/pid',
+                            'aria-label': esc(x.title) + ' ' + esc(C('party')),
+                        },
+                    ],
+                    H.partyOpts()
+                        .map(([k, l]) =>
+                            HemiGameUI.nodes(
+                                ['option', { value: esc(k), ...HemiGameUI.props(same(k, x.pid) ? 'selected' : '') }],
+                                esc(l),
+                                ['/option']
+                            )
+                        )
+                        .join(''),
+                    ['/select'],
+                    H.x('postDel', id + '|' + x.id)
+                ))).join('') + H.row(H.btn('postAdd', L('postAdd'), '', id)))
                 + H.sec(L('council') + ` · ${councilSeats(u)}/${u.seats}`, compBar(u) + who(path + '/chair', u.chair, L('chair')) + H.grid(H.num(path + '/seats', u.seats, 3, 999, 1, L('seats')) + P.realParties().filter(p => p.status !== 'dissolved').map(p => H.num(`${path}/comp/${p.id}`, u.comp[p.id] || 0, 0, 999, 1, p.name)).join('')) + (left ? H.dim(left > 0 ? L('left', { n: left }) : L('over', { n: -left })) : ''))
-                + H.sec(L('ords'), H.row(`<input class="nw-in nw-grow" type="text" id="lgOrd" placeholder="${esc(L('ordPh'))}" aria-label="${esc(L('ordName'))}" data-enter="ordAdd"><select class="nw-in" id="lgKind" aria-label="${esc(L('ordKind'))}">${ORD.map(k => `<option value="${k}">${esc(L('or_' + k))}</option>`).join('')}</select>${H.btn('ordAdd', L('ordAdd'), 'nw-primary', id, !canWrite(u))}`) + u.ords.slice().reverse().map(od).join(''))
+                + H.sec(L('ords'), H.row(HemiGameUI.nodes(
+                    [
+                        'input',
+                        {
+                            class: 'nw-in nw-grow',
+                            type: 'text',
+                            id: 'lgOrd',
+                            placeholder: esc(L('ordPh')),
+                            'aria-label': esc(L('ordName')),
+                            'data-enter': 'ordAdd',
+                        },
+                    ],
+                    ['select', { class: 'nw-in', id: 'lgKind', 'aria-label': esc(L('ordKind')) }],
+                    ORD.map((k) => HemiGameUI.nodes(['option', { value: k }], esc(L('or_' + k)), ['/option'])).join(''),
+                    ['/select'],
+                    H.btn('ordAdd', L('ordAdd'), 'nw-primary', id, !canWrite(u))
+                )) + u.ords.slice().reverse().map(od).join(''))
                 + H.sec(L('budget'), H.dim(L('budgetHint')) + H.slide(path + '/budget/tax', L('tax'), b.tax, g(b.tax), 0, 20, '%') + H.slide(path + '/budget/transfer', L('transfer'), b.transfer, g(b.transfer), 0, 20, '%') + SPEND.map(k => H.slide(`${path}/budget/spend/${k}`, L('sp_' + k), b.spend[k], '', 0, 10, '%')).join('') + H.stat([[L('balance'), P.signed(bal) + '%', bal < 0 ? L('bondsUp') : L('bondsDown')], [L('debt'), r1(b.debt) + '%', gdp ? money(gdp * b.debt / 100) : '']]) + H.row(H.num('u/aid', M.ui.aid || 1, 0, 50, .5, L('aid'), '%') + H.btn('aid', L('giveAid'), '', id)))
                 + H.sec(L('constT'), (D().sys === 'unitary' ? H.dim(L('constNo')) : H.grid(H.txt(path + '/name', u.name, L('unitName'), a.name) + H.txt(path + '/title', u.title, L('headTitle'), L('head')) + H.txt(path + '/parl', u.parl, L('parlName'), L('council')) + H.area(path + '/charter', u.charter, L('charter'), 4))))
                 + H.sec(L('centralT'), H.dim(L('centralHint')) + H.row(H.btn('suspend', L('suspend'), 'nw-danger', id, u.status === 'suspended') + H.btn('dissolve', L('dissolve'), 'nw-danger', id, u.status !== 'normal')) + H.slide(path + '/extra', L('extra'), u.extra, L('extraHint'), -30, 30));
         },
         powers() {
-            const seg = (a, k, opts, cur) => `<div class="pp-seg" role="group">${opts.map(([v, l]) => `<button type="button" data-a="${a}" data-v="${k}${v}" class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}">${esc(l)}</button>`).join('')}</div>`, wait = simState.bills.filter(b => b.pv && b.pv.mod === 'localgov' && !b.pv.done);
-            return H.dim(P.martial() || P.regime() ? L('direct') : L('byBill')) + H.sec(L('system'), seg('sys', '', Object.keys(SYS).map(k => [k, L('s_' + k)]), D().sys) + H.dim(L('sd_' + D().sys))) + H.sec(L('powers'), DOM.map(d => H.row(`<span style="flex:0 0 76px">${esc(L('d_' + d))}</span>${seg('pow', d + '|', LV.map(v => [v, L('p_' + v)]), D().powers[d])}`)).join('')) + H.meter(autoAvg(), L('autonomy'))
-                + (wait.length ? H.sec(L('waiting'), wait.map(b => H.row(`<span style="flex:1">${esc(b.title)}</span>${H.btn('goVote', C('vote'), '', b.id)}`)).join('')) : '');
+            const seg = (a, k, opts, cur) => HemiGameUI.nodes(
+                ['div', { class: 'pp-seg', role: 'group' }],
+                opts
+                    .map(([v, l]) =>
+                        HemiGameUI.nodes(
+                            [
+                                'button',
+                                {
+                                    type: 'button',
+                                    'data-a': a,
+                                    'data-v': k + v,
+                                    class: cur === v ? 'on' : '',
+                                    'aria-pressed': cur === v,
+                                },
+                            ],
+                            esc(l),
+                            ['/button']
+                        )
+                    )
+                    .join(''),
+                ['/div']
+            ), wait = simState.bills.filter(b => b.pv && b.pv.mod === 'localgov' && !b.pv.done);
+            return H.dim(P.martial() || P.regime() ? L('direct') : L('byBill')) + H.sec(L('system'), seg('sys', '', Object.keys(SYS).map(k => [k, L('s_' + k)]), D().sys) + H.dim(L('sd_' + D().sys))) + H.sec(L('powers'), DOM.map(d => H.row(HemiGameUI.nodes(
+                ['span', { style: 'flex:0 0 76px' }],
+                esc(L('d_' + d)),
+                ['/span'],
+                seg(
+                    'pow',
+                    d + '|',
+                    LV.map((v) => [v, L('p_' + v)]),
+                    D().powers[d]
+                )
+            ))).join('')) + H.meter(autoAvg(), L('autonomy'))
+                + (wait.length ? H.sec(L('waiting'), wait.map(b => H.row(HemiGameUI.nodes(['span', { style: 'flex:1' }], esc(b.title), ['/span'], H.btn('goVote', C('vote'), '', b.id)))).join('')) : '');
         },
         elect() {
             if (!list().length) return empty(); const v = D().vote;
             return H.grid(H.num('d/vote/threshold', v.threshold, 0, 30, .5, L('threshold'), '%') + H.num('d/vote/noise', v.noise, 0, 30, 1, L('noise')) + H.num('d/vote/turnout', v.turnout, 0, 100, 1, L('turnout'), '%') + H.num('d/vote/term', v.term, 1, 120, 1, L('term'), L('months')) + H.sel('d/vote/headBy', v.headBy, [['people', L('by_people')], ['council', L('by_council')]], L('headBy')))
                 + H.row(H.btn('elAll', L('elAll'), 'nw-primary') + H.btn('pull', L('pull')))
-                + (D().elections.length ? D().elections.map((r, i) => `<details class="pp-card pvk-card" data-k="e${r.id}" ${i ? '' : 'open'}><summary>${esc(r.title)} <span class="nw-dim">${esc(P.dateText(r.key))} · ${esc(L('turnout'))} ${r.turnout}%</span></summary>${H.bar(heads(r.rows).map(x => ({ name: x.p.name, v: x.n / r.rows.length * 100, color: x.p.color })))}${H.table([L('area'), L('head'), L('council')], r.rows.slice(0, 120).map(x => [esc(x.name), H.party(P.partyById(x.head)) + (!same(x.before, x.head) && x.before ? ' ' + H.badge(L('flip'), 'mid') : ''), P.realParties().filter(p => x.comp[p.id]).sort((p, q) => x.comp[q.id] - x.comp[p.id]).slice(0, 4).map(p => `<span class="pvk-nb">${H.dot(p.color)}${x.comp[p.id]}</span>`).join('')]))}</details>`).join('') : H.empty(L('noElect')));
+                + (D().elections.length ? D().elections.map((r, i) => HemiGameUI.nodes(
+                    ['details', { class: 'pp-card pvk-card', 'data-k': 'e' + r.id, ...HemiGameUI.props(i ? '' : 'open') }],
+                    ['summary'],
+                    esc(r.title),
+                    ' ',
+                    ['span', { class: 'nw-dim' }],
+                    esc(P.dateText(r.key)),
+                    ' · ',
+                    esc(L('turnout')),
+                    ' ',
+                    r.turnout,
+                    '%',
+                    ['/span'],
+                    ['/summary'],
+                    H.bar(heads(r.rows).map((x) => ({ name: x.p.name, v: (x.n / r.rows.length) * 100, color: x.p.color }))),
+                    H.table(
+                        [L('area'), L('head'), L('council')],
+                        r.rows.slice(0, 120).map((x) => [
+                            esc(x.name),
+                            H.party(P.partyById(x.head)) +
+                                (!same(x.before, x.head) && x.before ? ' ' + H.badge(L('flip'), 'mid') : ''),
+                            P.realParties()
+                                .filter((p) => x.comp[p.id])
+                                .sort((p, q) => x.comp[q.id] - x.comp[p.id])
+                                .slice(0, 4)
+                                .map((p) =>
+                                    HemiGameUI.nodes(['span', { class: 'pvk-nb' }], H.dot(p.color), x.comp[p.id], ['/span'])
+                                )
+                                .join(''),
+                        ])
+                    ),
+                    ['/details']
+                )).join('') : H.empty(L('noElect')));
         },
         log() { const l = D().log.slice().reverse().slice(0, 150); return l.length ? H.log(l) : H.empty(L('noLog')); },
     };
@@ -157,8 +421,7 @@
         disp: { draw(box) {
             const mode = M.ui.mode || 'party', by = {}; list().forEach(x => x.a.keys.forEach(k => { by[k] = x; })); const val = { autonomy: x => autonomy(x.u), debt: x => x.u.budget.debt, fav: x => x.u.head.fav }[mode], l = list(), hi = val ? Math.max(1, ...l.map(val)) : 0;
             const col = x => (mode === 'party' ? (P.partyById(x.u.head.pid) || {}).color || '#888' : P.ramp(clamp(val(x) / hi, 0, .99))), txt = x => (mode === 'party' ? (P.partyById(x.u.head.pid) || {}).name || C('noParty') : r1(val(x)) + (mode === 'debt' ? '%' : ''));
-            HemiGameUI.surface(box, `<h3>${esc(L('dispT'))}</h3><div class="pp-seg" role="group">${['party', 'autonomy', 'debt', 'fav'].map(m => `<button type="button" data-a="mode" data-v="${m}" class="${m === mode ? 'on' : ''}" aria-pressed="${m === mode}">${esc(L('m_' + m))}</button>`).join('')}</div>${l.length ? H.dim(L('dispHint')) : ''}<div data-map></div>
-                ${mode === 'party' ? P.legend(heads(l.map(x => ({ head: x.u.head.pid }))).map(x => [x.p.color, `${x.p.name} ${x.n}`])) : P.legend([[P.ramp(0), '0'], [P.ramp(.5), String(r1(hi / 2))], [P.ramp(.99), String(r1(hi))]])}${l.length ? H.table([L('area'), L('m_party'), L('autonomy'), L('debt'), L('fav')], l.slice(0, 60).map(x => [esc(x.name), H.party(P.partyById(x.u.head.pid)), r1(autonomy(x.u)), r1(x.u.budget.debt) + '%', r1(x.u.head.fav)])) : H.empty(L('none'))}`);
+            HemiGameUI.surface(box, HemiGameUI.nodes(["h3"], (esc(L('dispT'))), ["/h3"], ["div", {"class":"pp-seg", "role":"group"}], (['party', 'autonomy', 'debt', 'fav'].map(m => HemiGameUI.nodes(["button", {"type":"button", "data-a":"mode", "data-v":(m), "class":(m === mode ? 'on' : ''), "aria-pressed":(m === mode)}], (esc(L('m_' + m))), ["/button"])).join('')), ["/div"], (l.length ? H.dim(L('dispHint')) : ''), ["div", {"data-map":""}], ["/div"], "\n                ", (mode === 'party' ? P.legend(heads(l.map(x => ({ head: x.u.head.pid }))).map(x => [x.p.color, `${x.p.name} ${x.n}`])) : P.legend([[P.ramp(0), '0'], [P.ramp(.5), String(r1(hi / 2))], [P.ramp(.99), String(r1(hi))]])), (l.length ? H.table([L('area'), L('m_party'), L('autonomy'), L('debt'), L('fav')], l.slice(0, 60).map(x => [esc(x.name), H.party(P.partyById(x.u.head.pid)), r1(autonomy(x.u)), r1(x.u.budget.debt) + '%', r1(x.u.head.fav)])) : H.empty(L('none')))));
             P.map(box.querySelector('[data-map]'), { fill: k => (by[k] ? col(by[k]) : 'rgba(128,128,128,.18)'), title: k => (by[k] ? `${by[k].name} — ${txt(by[k])}` : P.nameOf(k)), click: k => { if (by[k]) { M.ui.area = by[k].a.id; M.go('unit'); } } });
         } },
     });

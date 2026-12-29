@@ -113,18 +113,60 @@ function ideologyPairHtml(currentId, setExpr, { excludeInd = true, allowNone = f
     const parentId = ideologyParentOf(currentId);
     const subs = simState.ideologies.find(i => i.id === parentId)?.subs || [];
     const tops = simState.ideologies.filter(ide => !excludeInd || ide.id !== IND_IDEOLOGY_ID || ide.id === parentId);
-    const sel1 = `<select ${attrs} title="${escapeHtmlText(i18n('sim.main.26'))}" style="flex:1;min-width:0;${selStyle}" onchange="${setExpr(allowNone ? 'this.value?parseInt(this.value):null' : 'parseInt(this.value)')}">`
-        + (allowNone ? `<option value="" ${parentId == null ? 'selected' : ''}>${escapeHtmlText(i18n('sim.auto.15'))}</option>` : '')
-        + tops.map(i => `<option value="${i.id}" ${parentId === i.id ? 'selected' : ''}>${escapeHtmlText(i.name)}</option>`).join('') + '</select>';
-    const sel2 = `<select ${attrs} title="${escapeHtmlText(i18n('sim.auto.16'))}" style="flex:1;min-width:0;${selStyle}" ${subs.length ? '' : 'disabled'} onchange="${setExpr('parseInt(this.value)')}">`
-        + `<option value="${parentId ?? ''}" ${currentId === parentId ? 'selected' : ''}>${subs.length ? i18n('sim.auto.17') : i18n('sim.auto.17')}</option>`
-        + subs.map(sb => `<option value="${sb.id}" ${currentId === sb.id ? 'selected' : ''}>${escapeHtmlText(sb.name)}</option>`).join('') + '</select>';
-    return `<div class="ideo-pair" style="display:flex;gap:5px;">${sel1}${sel2}</div>`;
+    const sel1 = HemiGameUI.nodes([
+        'select',
+        {
+            ...HemiGameUI.props(attrs),
+            title: escapeHtmlText(i18n('sim.main.26')),
+            style: 'flex:1;min-width:0;' + selStyle,
+            onchange: setExpr(allowNone ? 'this.value?parseInt(this.value):null' : 'parseInt(this.value)'),
+        },
+    ])
+        + (allowNone ? HemiGameUI.nodes(
+            ['option', { value: '', ...HemiGameUI.props(parentId == null ? 'selected' : '') }],
+            escapeHtmlText(i18n('sim.auto.15')),
+            ['/option']
+        ) : '')
+        + tops.map(i => HemiGameUI.nodes(
+            ['option', { value: i.id, ...HemiGameUI.props(parentId === i.id ? 'selected' : '') }],
+            escapeHtmlText(i.name),
+            ['/option']
+        )).join('') + HemiGameUI.nodes(["/select"]);
+    const sel2 = HemiGameUI.nodes([
+        'select',
+        {
+            ...HemiGameUI.props(attrs),
+            title: escapeHtmlText(i18n('sim.auto.16')),
+            style: 'flex:1;min-width:0;' + selStyle,
+            ...HemiGameUI.props(subs.length ? '' : 'disabled'),
+            onchange: setExpr('parseInt(this.value)'),
+        },
+    ])
+        + HemiGameUI.nodes(
+            ['option', { value: parentId ?? '', ...HemiGameUI.props(currentId === parentId ? 'selected' : '') }],
+            subs.length ? i18n('sim.auto.17') : i18n('sim.auto.17'),
+            ['/option']
+        )
+        + subs.map(sb => HemiGameUI.nodes(
+            ['option', { value: sb.id, ...HemiGameUI.props(currentId === sb.id ? 'selected' : '') }],
+            escapeHtmlText(sb.name),
+            ['/option']
+        )).join('') + HemiGameUI.nodes(["/select"]);
+    return HemiGameUI.nodes(['div', { class: 'ideo-pair', style: 'display:flex;gap:5px;' }], sel1, sel2, ['/div']);
 }
 function ideologyOptionsHtml(selectedId, { excludeInd = true } = {}) {
     return simState.ideologies.filter(ide => !excludeInd || ide.id !== IND_IDEOLOGY_ID).map(ide =>
-        `<option value="${ide.id}" ${selectedId===ide.id?'selected':''}>${ide.name}</option>` +
-        (ide.subs || []).map(sub => `<option value="${sub.id}" ${selectedId===sub.id?'selected':''}>\u00a0\u00a0└ ${sub.name}</option>`).join('')
+        HemiGameUI.nodes(
+            ['option', { value: ide.id, ...HemiGameUI.props(selectedId === ide.id ? 'selected' : '') }],
+            ide.name,
+            ['/option']
+        ) +
+        (ide.subs || []).map(sub => HemiGameUI.nodes(
+            ['option', { value: sub.id, ...HemiGameUI.props(selectedId === sub.id ? 'selected' : '') }],
+            '  └ ',
+            sub.name,
+            ['/option']
+        )).join('')
     ).join('');
 }
 

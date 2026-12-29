@@ -16,9 +16,9 @@
     const origInfoBar = window.updateDispInfoBar;
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const toast = t => { if (typeof showKbdToast === 'function') showKbdToast(t); };
-    const el = html => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+    const el = html => { return HemiGameUI.firstNode(html); };
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-    const paras = t => esc(t || '').split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+    const paras = t => esc(t || '').split(/\n{2,}/).map(p => HemiGameUI.nodes(["p"], (p.replace(/\n/g, HemiGameUI.nodes(["br"]))), ["/p"])).join('');
 
     let R = null; // 세이브에 붙은 시나리오 상태
     let ui = { view: 'focus', sel: null, treeZoom: 1 };
@@ -160,7 +160,7 @@
     // 방향성 트리
     // ---------------------------------------------------------------
     // 방향성 아이콘 — 그림(iconImage) 또는 이모지(icon)
-    const iconOf = (f, cls) => (f.iconImage ? `<img class="${cls}-img" src="${esc(f.iconImage)}" alt="">` : f.icon ? `<span class="${cls}-ico">${esc(f.icon)}</span>` : '');
+    const iconOf = (f, cls) => (f.iconImage ? HemiGameUI.nodes(['img', { class: cls + '-img', src: esc(f.iconImage), alt: '' }]) : f.icon ? HemiGameUI.nodes(["span", {"class":(cls)+"-ico"}], (esc(f.icon)), ["/span"]) : '');
     const focusList = () => (R && Array.isArray(R.data.focus) ? R.data.focus : []);
     const focusById = id => focusList().find(f => f.id === id);
     function focusState(f) {
@@ -345,14 +345,7 @@
     // 창: 슈퍼 모달 (격변 시작 · 결말 · 엔딩 · 시나리오 소개)
     // ---------------------------------------------------------------
     function superModal(o, buttons) {
-        const ov = el(`<div class="cp-overlay"><div class="cp-super" role="dialog" aria-modal="true" style="${o.color ? `--cp-c:${esc(o.color)}` : ''}">
-            ${o.image ? `<img class="cp-super-img" src="${esc(o.image)}" alt="">` : ''}
-            <div class="cp-kicker">${esc(o.kicker || '')}</div>
-            <h2 class="cp-super-title">${esc(fillT(o.title || ''))}</h2>
-            <div class="cp-super-body">${paras(fillT(o.text || ''))}</div>
-            ${o.extra || ''}
-            <div class="cp-row cp-end">${(buttons || [{ text: i18n('common.ok'), primary: true }]).map((b, i) => `<button type="button" class="cp-btn ${b.primary ? 'cp-primary' : ''}" data-i="${i}">${esc(b.text)}</button>`).join('')}</div>
-        </div></div>`);
+        const ov = el(HemiGameUI.nodes(["div", {"class":"cp-overlay"}], ["div", {"class":"cp-super", "role":"dialog", "aria-modal":"true", "style":(o.color ? `--cp-c:${esc(o.color)}` : '')}], "\n            ", (o.image ? HemiGameUI.nodes(["img", {"class":"cp-super-img", "src":(esc(o.image)), "alt":""}]) : ''), "\n            ", ["div", {"class":"cp-kicker"}], (esc(o.kicker || '')), ["/div"], "\n            ", ["h2", {"class":"cp-super-title"}], (esc(fillT(o.title || ''))), ["/h2"], "\n            ", ["div", {"class":"cp-super-body"}], (paras(fillT(o.text || ''))), ["/div"], "\n            ", (o.extra || ''), "\n            ", ["div", {"class":"cp-row cp-end"}], ((buttons || [{ text: i18n('common.ok'), primary: true }]).map((b, i) => HemiGameUI.nodes(["button", {"type":"button", "class":"cp-btn "+(b.primary ? 'cp-primary' : ''), "data-i":(i)}], (esc(b.text)), ["/button"])).join('')), ["/div"], "\n        ", ["/div"], ["/div"]));
         const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
         const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
         ov.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { close(); const f = (buttons || [])[+b.dataset.i]?.on; if (f) f(); }; });
@@ -367,7 +360,7 @@
             [{ text: i18n('sim.campaign.37'), on: () => openTab('campfocus') }, { text: i18n('sim.campaign.38'), primary: true, on: () => openTab('campaign') }]);
     }
     function showEnding(e) {
-        superModal({ kicker: i18n('sim.campaign.22', { title: R.data.title || i18n('sim.campaign.2') }), title: e.title || e.id, text: e.text, image: e.image, extra: `<div class="cp-dim">${esc(labelOf(R.ending && R.ending.at))}</div>` },
+        superModal({ kicker: i18n('sim.campaign.22', { title: R.data.title || i18n('sim.campaign.2') }), title: e.title || e.id, text: e.text, image: e.image, extra: HemiGameUI.nodes(['div', { class: 'cp-dim' }], esc(labelOf(R.ending && R.ending.at)), ['/div']) },
             [{ text: i18n('sim.campaign.39'), on: () => { location.href = 'scenario.html'; } }, { text: i18n('sim.campaign.40'), primary: true }]);
     }
 
@@ -421,10 +414,40 @@
     }
     function renderArticles(host) {
         const published = Object.entries(R.articles.published).reverse();
-        HemiGameUI.surface(host, `<div class="cp-wrap"><div class="cp-h">${esc(i18n('sim.campaign.41'))} <span class="cp-dim">${published.length}${esc(i18n('sim.campaign.42'))}</span></div><p class="cp-dim">${esc(i18n('sim.campaign.43'))}</p>${published.map(([id,record])=>{
-            const a=articleList().find(a=>a.id===id);if(!a)return '';
-            return `<button type="button" class="cp-btn" data-read-article="${esc(id)}"><b>${esc(record.content?.title||a.title||id)}</b><span class="cp-grow"></span><span class="cp-dim">${esc(labelOf(record.at))}${record.read?'':esc((" " + i18n('sim.campaign.44')))}</span></button>`;
-        }).join('')||`<div class="cp-empty">${esc(i18n('sim.campaign.45'))}</div>`}</div>`);
+        HemiGameUI.surface(host, HemiGameUI.nodes(
+            ['div', { class: 'cp-wrap' }],
+            ['div', { class: 'cp-h' }],
+            esc(i18n('sim.campaign.41')),
+            ' ',
+            ['span', { class: 'cp-dim' }],
+            published.length,
+            esc(i18n('sim.campaign.42')),
+            ['/span'],
+            ['/div'],
+            ['p', { class: 'cp-dim' }],
+            esc(i18n('sim.campaign.43')),
+            ['/p'],
+            published
+                .map(([id, record]) => {
+                    const a = articleList().find((a) => a.id === id);
+                    if (!a) return '';
+                    return HemiGameUI.nodes(
+                        ['button', { type: 'button', class: 'cp-btn', 'data-read-article': esc(id) }],
+                        ['b'],
+                        esc(record.content?.title || a.title || id),
+                        ['/b'],
+                        ['span', { class: 'cp-grow' }],
+                        ['/span'],
+                        ['span', { class: 'cp-dim' }],
+                        esc(labelOf(record.at)),
+                        record.read ? '' : esc(' ' + i18n('sim.campaign.44')),
+                        ['/span'],
+                        ['/button']
+                    );
+                })
+                .join('') || HemiGameUI.nodes(['div', { class: 'cp-empty' }], esc(i18n('sim.campaign.45')), ['/div']),
+            ['/div']
+        ));
         host.querySelectorAll('[data-read-article]').forEach(b=>b.onclick=()=>readArticle(b.dataset.readArticle));
     }
     // Modals are direct body children. Wait for introductions/events/crises to close
@@ -439,18 +462,69 @@
         const bar = document.querySelector('.main-tab-container');
         const ref = document.getElementById('mainContentSetup');
         if (!bar || !ref) return;
-        bar.insertBefore(el(`<button class="main-tab-btn" onclick="switchMainTab('campaign')" id="mainTabCampaign" style="display:none;">${esc(i18n('sim.campaign.46'))}</button>`), bar.firstChild);
-        ref.parentElement.insertBefore(el(`<div id="mainContentCampaign" class="main-tab-content"><div class="cp-time-bar" data-campaign-time hidden></div>
-            <div class="sub-tab-container" style="margin-top:10px;">
-                <button class="sub-tab-btn active" id="subTabCampaign" onclick="switchSubTab('campaign','campaign')">${esc(i18n('sim.campaign.47'))}</button>
-                <button class="sub-tab-btn" id="subTabCampfocus" onclick="switchSubTab('campaign','campfocus')">${esc(i18n('sim.campaign.48'))}</button>
-                <button class="sub-tab-btn" id="subTabCampcrisis" onclick="switchSubTab('campaign','campcrisis')">${esc(i18n('sim.campaign.49'))}</button>
-                <button class="sub-tab-btn" id="subTabCamparticles" onclick="switchSubTab('campaign','camparticles')">${esc(i18n('sim.news.10'))}</button>
-            </div>
-            <div id="contentCampaign" class="sub-tab-content active"></div>
-            <div id="contentCampfocus" class="sub-tab-content"></div>
-            <div id="contentCampcrisis" class="sub-tab-content"></div><div id="contentCamparticles" class="sub-tab-content"></div>
-        </div>`), ref);
+        bar.insertBefore(el(HemiGameUI.nodes(
+            [
+                'button',
+                {
+                    class: 'main-tab-btn',
+                    onclick: "switchMainTab('campaign')",
+                    id: 'mainTabCampaign',
+                    style: 'display:none;',
+                },
+            ],
+            esc(i18n('sim.campaign.46')),
+            ['/button']
+        )), bar.firstChild);
+        ref.parentElement.insertBefore(el(HemiGameUI.nodes(
+            ['div', { id: 'mainContentCampaign', class: 'main-tab-content' }],
+            ['div', { class: 'cp-time-bar', 'data-campaign-time': '', hidden: '' }],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'sub-tab-container', style: 'margin-top:10px;' }],
+            '\n                ',
+            [
+                'button',
+                { class: 'sub-tab-btn active', id: 'subTabCampaign', onclick: "switchSubTab('campaign','campaign')" },
+            ],
+            esc(i18n('sim.campaign.47')),
+            ['/button'],
+            '\n                ',
+            [
+                'button',
+                { class: 'sub-tab-btn', id: 'subTabCampfocus', onclick: "switchSubTab('campaign','campfocus')" },
+            ],
+            esc(i18n('sim.campaign.48')),
+            ['/button'],
+            '\n                ',
+            [
+                'button',
+                { class: 'sub-tab-btn', id: 'subTabCampcrisis', onclick: "switchSubTab('campaign','campcrisis')" },
+            ],
+            esc(i18n('sim.campaign.49')),
+            ['/button'],
+            '\n                ',
+            [
+                'button',
+                { class: 'sub-tab-btn', id: 'subTabCamparticles', onclick: "switchSubTab('campaign','camparticles')" },
+            ],
+            esc(i18n('sim.news.10')),
+            ['/button'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { id: 'contentCampaign', class: 'sub-tab-content active' }],
+            ['/div'],
+            '\n            ',
+            ['div', { id: 'contentCampfocus', class: 'sub-tab-content' }],
+            ['/div'],
+            '\n            ',
+            ['div', { id: 'contentCampcrisis', class: 'sub-tab-content' }],
+            ['/div'],
+            ['div', { id: 'contentCamparticles', class: 'sub-tab-content' }],
+            ['/div'],
+            '\n        ',
+            ['/div']
+        )), ref);
         try { if (typeof viewState.currentSubTab !== 'undefined' && !viewState.currentSubTab.campaign) viewState.currentSubTab.campaign = 'campaign'; } catch (e) { /* 없음 */ }
     })();
     const origSwitchSub = window.switchSubTab;
@@ -472,8 +546,38 @@
         const after = document.getElementById('dispTabNews') || document.getElementById('dispTabEconomy') || document.getElementById('dispTabCabinet');
         const ref = document.getElementById('dispPanelNews') || document.getElementById('dispPanelEconomy') || document.getElementById('dispPanelCabinet');
         if (!after || !ref) return;
-        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabCampaign" data-tab="campaign" onclick="switchDispTab('campaign')" style="display:none;"><span class="disp-tab-label">${esc(i18n('sim.campaign.2'))}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('campaign')">✕</span></button>`), after.nextSibling);
-        ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanelCampaign"><div class="chamber-box cp-disp"><div class="cp-disp-bar" id="cpDispBar"></div><div id="cpDisp"></div></div></div>`), ref.nextSibling);
+        after.parentElement.insertBefore(el(HemiGameUI.nodes(
+            [
+                'button',
+                {
+                    class: 'disp-tab-btn',
+                    id: 'dispTabCampaign',
+                    'data-tab': 'campaign',
+                    onclick: "switchDispTab('campaign')",
+                    style: 'display:none;',
+                },
+            ],
+            ['span', { class: 'disp-tab-label' }],
+            esc(i18n('sim.campaign.2')),
+            ['/span'],
+            [
+                'span',
+                { 'data-ic': '', class: 'disp-tab-close', onclick: "event.stopPropagation();closeDispTab('campaign')" },
+            ],
+            '✕',
+            ['/span'],
+            ['/button']
+        )), after.nextSibling);
+        ref.parentElement.insertBefore(el(HemiGameUI.nodes(
+            ['div', { class: 'disp-panel', id: 'dispPanelCampaign' }],
+            ['div', { class: 'chamber-box cp-disp' }],
+            ['div', { class: 'cp-disp-bar', id: 'cpDispBar' }],
+            ['/div'],
+            ['div', { id: 'cpDisp' }],
+            ['/div'],
+            ['/div'],
+            ['/div']
+        )), ref.nextSibling);
     })();
     const dispActive = () => !!document.getElementById('dispPanelCampaign')?.classList.contains('active');
     function showDisp() {
@@ -502,39 +606,78 @@
 
     const meterHtml = m => {
         const v = varOf(m.id), lo = m.min ?? 0, hi = m.max ?? 100, pct = hi > lo ? (v - lo) / (hi - lo) * 100 : 0;
-        return `<div class="cp-meter" title="${esc(m.desc || '')}"><div class="cp-meter-h"><span>${esc(m.name || m.id)}</span><b>${Math.round(v * 10) / 10}${hi === 100 && lo === 0 ? '%' : ` / ${hi}`}</b>${m.perMonth ? `<span class="cp-dim">${m.perMonth > 0 ? '+' : ''}${m.perMonth}${esc(i18n('sim.campaign.50'))}</span>` : ''}</div>
-            <div class="cp-bar"><i style="width:${clamp(pct, 0, 100)}%;${m.color ? `background:${esc(m.color)}` : ''}"></i></div></div>`;
+        return HemiGameUI.nodes(["div", {"class":"cp-meter", "title":(esc(m.desc || ''))}], ["div", {"class":"cp-meter-h"}], ["span"], (esc(m.name || m.id)), ["/span"], ["b"], (Math.round(v * 10) / 10), (hi === 100 && lo === 0 ? '%' : ` / ${hi}`), ["/b"], (m.perMonth ? HemiGameUI.nodes(["span", {"class":"cp-dim"}], (m.perMonth > 0 ? '+' : ''), (m.perMonth), (esc(i18n('sim.campaign.50'))), ["/span"]) : ''), ["/div"], "\n            ", ["div", {"class":"cp-bar"}], ["i", {"style":"width:"+(clamp(pct, 0, 100))+"%;"+(m.color ? `background:${esc(m.color)}` : '')}], ["/i"], ["/div"], ["/div"]);
     };
     function missionsHtml(c) {
         const st = R.crises[c.id], nd = nowDay() ?? 0;
         const list = (c.missions || []).filter(m => m && m.id && st.missions[m.id]);
         if (!list.length) return '';
-        return `<div class="cp-h">${esc(i18n('sim.campaign.51'))}</div>${list.map(m => {
-            const ms = st.missions[m.id], left = Number(m.days) ? Math.max(0, Number(m.days) - (nd - ms.started)) : null;
-            const pct = Number(m.days) ? clamp((nd - ms.started) / Number(m.days) * 100, 0, 100) : 0;
-            return `<div class="cp-mission ${ms.status}"><div class="cp-mission-h"><span class="cp-ico">${{ active: '⏳', done: '✔', failed: '✖', cancelled: '–' }[ms.status]}</span><b>${esc(fillT(m.title || m.id))}</b>
-                <span class="cp-grow"></span>${ms.status === 'active' && left != null ? `<span class="cp-days">${period(left)} ${esc(i18n('sim.campaign.15'))}</span>` : `<span class="cp-dim">${{ done: esc(i18n('sim.help.110')), failed: esc(i18n('sim.help.112')), cancelled: esc(i18n('sim.campaign.52')), active: '' }[ms.status]}</span>`}</div>
-                ${m.desc ? `<div class="cp-dim">${esc(fillT(m.desc))}</div>` : ''}
-                ${ms.status === 'active' && left != null ? `<div class="cp-bar cp-bar-thin"><i style="width:${pct}%"></i></div>` : ''}</div>`;
-        }).join('')}`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'cp-h' }],
+            esc(i18n('sim.campaign.51')),
+            ['/div'],
+            list
+                .map((m) => {
+                    const ms = st.missions[m.id],
+                        left = Number(m.days) ? Math.max(0, Number(m.days) - (nd - ms.started)) : null;
+                    const pct = Number(m.days) ? clamp(((nd - ms.started) / Number(m.days)) * 100, 0, 100) : 0;
+                    return HemiGameUI.nodes(
+                        ['div', { class: 'cp-mission ' + ms.status }],
+                        ['div', { class: 'cp-mission-h' }],
+                        ['span', { class: 'cp-ico' }],
+                        { active: '⏳', done: '✔', failed: '✖', cancelled: '–' }[ms.status],
+                        ['/span'],
+                        ['b'],
+                        esc(fillT(m.title || m.id)),
+                        ['/b'],
+                        '\n                ',
+                        ['span', { class: 'cp-grow' }],
+                        ['/span'],
+                        ms.status === 'active' && left != null
+                            ? HemiGameUI.nodes(
+                                  ['span', { class: 'cp-days' }],
+                                  period(left),
+                                  ' ',
+                                  esc(i18n('sim.campaign.15')),
+                                  ['/span']
+                              )
+                            : HemiGameUI.nodes(
+                                  ['span', { class: 'cp-dim' }],
+                                  {
+                                      done: esc(i18n('sim.help.110')),
+                                      failed: esc(i18n('sim.help.112')),
+                                      cancelled: esc(i18n('sim.campaign.52')),
+                                      active: '',
+                                  }[ms.status],
+                                  ['/span']
+                              ),
+                        ['/div'],
+                        '\n                ',
+                        m.desc ? HemiGameUI.nodes(['div', { class: 'cp-dim' }], esc(fillT(m.desc)), ['/div']) : '',
+                        '\n                ',
+                        ms.status === 'active' && left != null
+                            ? HemiGameUI.nodes(
+                                  ['div', { class: 'cp-bar cp-bar-thin' }],
+                                  ['i', { style: 'width:' + pct + '%' }],
+                                  ['/i'],
+                                  ['/div']
+                              )
+                            : '',
+                        ['/div']
+                    );
+                })
+                .join('')
+        );
     }
     function decisionsHtml(c) {
         const list = SM() ? SM().decisions(modId(), d => d._crisis === c.id) : [];
         if (!list.length) return '';
-        return `<div class="cp-h">${esc(i18n('sim.campaign.53'))}</div>${list.map(d => `<div class="cp-dec ${d.block ? 'off' : ''}"><div class="cp-grow"><b>${esc(d.title)}</b>${d.desc ? `<div class="cp-dim">${esc(d.desc)}</div>` : ''}</div>
-            ${d.cost && window.HemiOps && R && R.ops ? `<div class="cp-dim">${esc(i18n('sim.scriptmods.37'))} ${esc(HemiOps.amounts(d.cost).map(([k, v]) => `${(HemiOps.byId(R.data, 'resources', k) || {}).name || k} ${v}`).join(' · '))}</div>` : ''}
-            <button type="button" class="cp-btn ${d.block ? '' : 'cp-primary'}" data-take="${esc(d.id)}" ${d.block ? 'disabled' : ''}>${esc(d.block || esc(i18n('sim.scriptmods.38')))}</button></div>`).join('')}`;
+        return HemiGameUI.nodes(["div", {"class":"cp-h"}], (esc(i18n('sim.campaign.53'))), ["/div"], (list.map(d => HemiGameUI.nodes(["div", {"class":"cp-dec "+(d.block ? 'off' : '')}], ["div", {"class":"cp-grow"}], ["b"], (esc(d.title)), ["/b"], (d.desc ? HemiGameUI.nodes(["div", {"class":"cp-dim"}], (esc(d.desc)), ["/div"]) : ''), ["/div"], "\n            ", (d.cost && window.HemiOps && R && R.ops ? HemiGameUI.nodes(["div", {"class":"cp-dim"}], (esc(i18n('sim.scriptmods.37'))), " ", (esc(HemiOps.amounts(d.cost).map(([k, v]) => `${(HemiOps.byId(R.data, 'resources', k) || {}).name || k} ${v}`).join(' · '))), ["/div"]) : ''), "\n            ", ["button", {"type":"button", "class":"cp-btn "+(d.block ? '' : 'cp-primary'), "data-take":(esc(d.id)), ...HemiGameUI.props((d.block ? 'disabled' : ''))}], (esc(d.block || esc(i18n('sim.scriptmods.38')))), ["/button"], ["/div"])).join('')));
     }
     function crisisCard(c, big) {
         const st = R.crises[c.id];
         const o = st.outcome && (c.outcomes || []).find(x => x.id === st.outcome);
-        return `<div class="cp-crisis ${st.status} ${big ? 'big' : ''}" style="${c.color ? `--cp-c:${esc(c.color)}` : ''}">
-            <div class="cp-crisis-h"><span class="cp-tag">${{ active: i18n('sim.campaign.54'), ended: i18n('sim.campaign.55'), idle: i18n('sim.campaign.56') }[st.status]}</span><b>${esc(c.title || c.id)}</b><span class="cp-grow"></span>${st.started ? `<span class="cp-dim">${esc(labelOf(st.started))}~</span>` : ''}</div>
-            ${big && c.image ? `<img class="cp-crisis-img" src="${esc(c.image)}" alt="">` : ''}
-            ${c.desc && (big || st.status === 'active') ? `<div class="cp-crisis-desc">${big ? paras(fillT(c.desc)) : esc(fillT(c.desc)).slice(0, 160)}</div>` : ''}
-            ${st.status === 'active' ? (c.meters || []).filter(m => m && m.id).map(meterHtml).join('') + missionsHtml(c) + decisionsHtml(c) : ''}
-            ${st.status === 'ended' && o ? `<div class="cp-outcome">${esc(i18n('sim.campaign.57'))} <b>${esc(o.title || o.id)}</b></div>` : ''}
-        </div>`;
+        return HemiGameUI.nodes(["div", {"class":"cp-crisis "+(st.status)+" "+(big ? 'big' : ''), "style":(c.color ? `--cp-c:${esc(c.color)}` : '')}], "\n            ", ["div", {"class":"cp-crisis-h"}], ["span", {"class":"cp-tag"}], ({ active: i18n('sim.campaign.54'), ended: i18n('sim.campaign.55'), idle: i18n('sim.campaign.56') }[st.status]), ["/span"], ["b"], (esc(c.title || c.id)), ["/b"], ["span", {"class":"cp-grow"}], ["/span"], (st.started ? HemiGameUI.nodes(["span", {"class":"cp-dim"}], (esc(labelOf(st.started))), "~", ["/span"]) : ''), ["/div"], "\n            ", (big && c.image ? HemiGameUI.nodes(["img", {"class":"cp-crisis-img", "src":(esc(c.image)), "alt":""}]) : ''), "\n            ", (c.desc && (big || st.status === 'active') ? HemiGameUI.nodes(["div", {"class":"cp-crisis-desc"}], (big ? paras(fillT(c.desc)) : esc(fillT(c.desc)).slice(0, 160)), ["/div"]) : ''), "\n            ", (st.status === 'active' ? (c.meters || []).filter(m => m && m.id).map(meterHtml).join('') + missionsHtml(c) + decisionsHtml(c) : ''), "\n            ", (st.status === 'ended' && o ? HemiGameUI.nodes(["div", {"class":"cp-outcome"}], (esc(i18n('sim.campaign.57'))), " ", ["b"], (esc(o.title || o.id)), ["/b"], ["/div"]) : ''), "\n        ", ["/div"]);
     }
     function bindDecisions(host) {
         host.querySelectorAll('[data-take]').forEach(b => { b.onclick = () => { SM().take(modId(), b.dataset.take); setTimeout(() => { tick(); }, 50); }; });
@@ -547,28 +690,166 @@
         if (sub === 'camparticles') { const host=document.getElementById('contentCamparticles');if(host&&R)renderArticles(host);return; }
         const host = document.getElementById('contentCampaign');
         if (!host) return;
-        if (!R) { HemiGameUI.surface(host, `<div class="cp-empty">${esc(i18n('sim.campaign.58'))}</div>`); return; }
+        if (!R) { HemiGameUI.surface(host, HemiGameUI.nodes(['div', { class: 'cp-empty' }], esc(i18n('sim.campaign.58')), ['/div'])); return; }
         const d = R.data, cur = R.focus.cur, f = cur && focusById(cur.id), nd = nowDay() ?? 0;
         const left = cur ? Math.max(0, cur.days - (nd - (cur.started ?? nd))) : 0;
         const active = crisisList().filter(c => R.crises[c.id]?.status === 'active');
         const ended = crisisList().filter(c => R.crises[c.id]?.status === 'ended');
         const avail = focusList().filter(x => focusState(x) === 'available');
         const ending = R.ending && (d.endings || []).find(e => e.id === R.ending.id);
-        HemiGameUI.surface(host, `<div class="cp-wrap">
-            <div class="cp-head"><div class="cp-kicker">${esc(i18n('sim.campaign.59'))}</div><div class="cp-title">${esc(d.title || esc(i18n('sim.campaign.2')))}</div>${d.author ? `<div class="cp-dim">${esc(i18n('sim.campaign.60'))} ${esc(d.author)}</div>` : ''}
-                <div class="cp-row"><button type="button" class="cp-btn" data-intro>${esc(i18n('sim.campaign.61'))}</button><button type="button" class="cp-btn" data-tree>${esc(i18n('sim.campaign.62'))}</button><button type="button" class="cp-btn" data-crisis-view>${esc(i18n('sim.campaign.63'))}</button><button type="button" class="cp-btn" data-articles>${esc(i18n('sim.news.10'))}</button><a class="cp-btn" href="scenario.html">${esc(i18n('sim.campaign.64'))}</a></div></div>
-            ${ending ? `<div class="cp-ending">${esc(i18n('sim.campaign.65'))} <b>${esc(ending.title || ending.id)}</b> <button type="button" class="cp-btn" data-ending>${esc(i18n('sim.campaign.66'))}</button></div>` : ''}
-            <div class="cp-card"><div class="cp-h">${esc(i18n('sim.campaign.48'))}</div>
-                ${cur ? `<div class="cp-focus-cur"><b>${esc(f ? f.title : cur.id)}</b><span class="cp-grow"></span><span class="cp-days">${period(left)} ${esc(i18n('sim.campaign.15'))}</span></div>
-                    <div class="cp-bar"><i style="width:${cur.days ? clamp((cur.days - left) / cur.days * 100, 0, 100) : 100}%"></i></div>`
-                : `<div class="cp-dim">${avail.length ? esc(i18n('sim.campaign.67', { avail: avail.length })) : focusList().length ? esc(i18n('sim.campaign.68')) : esc(i18n('sim.campaign.69'))}</div>`}
-                ${!cur && avail.length ? `<div class="cp-row">${avail.slice(0, 6).map(x => `<button type="button" class="cp-btn" data-focus="${esc(x.id)}">${esc(x.title || x.id)} <span class="cp-dim">${period(Number(x.days)||0)}</span></button>`).join('')}</div>` : ''}
-                <div class="cp-dim">${esc(i18n('sim.campaign.70'))} ${Object.keys(R.focus.done).length} / ${focusList().length}</div></div>
-            <div class="cp-h2">${esc(i18n('sim.campaign.71'))} ${active.length}</div>
-            ${active.map(c => crisisCard(c, false)).join('') || `<div class="cp-dim">${esc(i18n('sim.campaign.72'))}</div>`}
-            ${ended.length ? `<div class="cp-h2">${esc(i18n('sim.campaign.73'))}</div>${ended.map(c => crisisCard(c, false)).join('')}` : ''}
-            <div class="cp-row"><button type="button" class="cp-btn" data-check>${esc(i18n('sim.campaign.74'))}</button><button type="button" class="cp-btn cp-x" data-quit>${esc(i18n('sim.campaign.75'))}</button></div>
-        </div>`);
+        HemiGameUI.surface(host, HemiGameUI.nodes(
+            ['div', { class: 'cp-wrap' }],
+            '\n            ',
+            ['div', { class: 'cp-head' }],
+            ['div', { class: 'cp-kicker' }],
+            esc(i18n('sim.campaign.59')),
+            ['/div'],
+            ['div', { class: 'cp-title' }],
+            esc(d.title || esc(i18n('sim.campaign.2'))),
+            ['/div'],
+            d.author
+                ? HemiGameUI.nodes(['div', { class: 'cp-dim' }], esc(i18n('sim.campaign.60')), ' ', esc(d.author), [
+                      '/div',
+                  ])
+                : '',
+            '\n                ',
+            ['div', { class: 'cp-row' }],
+            ['button', { type: 'button', class: 'cp-btn', 'data-intro': '' }],
+            esc(i18n('sim.campaign.61')),
+            ['/button'],
+            ['button', { type: 'button', class: 'cp-btn', 'data-tree': '' }],
+            esc(i18n('sim.campaign.62')),
+            ['/button'],
+            ['button', { type: 'button', class: 'cp-btn', 'data-crisis-view': '' }],
+            esc(i18n('sim.campaign.63')),
+            ['/button'],
+            ['button', { type: 'button', class: 'cp-btn', 'data-articles': '' }],
+            esc(i18n('sim.news.10')),
+            ['/button'],
+            ['a', { class: 'cp-btn', href: 'scenario.html' }],
+            esc(i18n('sim.campaign.64')),
+            ['/a'],
+            ['/div'],
+            ['/div'],
+            '\n            ',
+            ending
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'cp-ending' }],
+                      esc(i18n('sim.campaign.65')),
+                      ' ',
+                      ['b'],
+                      esc(ending.title || ending.id),
+                      ['/b'],
+                      ' ',
+                      ['button', { type: 'button', class: 'cp-btn', 'data-ending': '' }],
+                      esc(i18n('sim.campaign.66')),
+                      ['/button'],
+                      ['/div']
+                  )
+                : '',
+            '\n            ',
+            ['div', { class: 'cp-card' }],
+            ['div', { class: 'cp-h' }],
+            esc(i18n('sim.campaign.48')),
+            ['/div'],
+            '\n                ',
+            cur
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'cp-focus-cur' }],
+                      ['b'],
+                      esc(f ? f.title : cur.id),
+                      ['/b'],
+                      ['span', { class: 'cp-grow' }],
+                      ['/span'],
+                      ['span', { class: 'cp-days' }],
+                      period(left),
+                      ' ',
+                      esc(i18n('sim.campaign.15')),
+                      ['/span'],
+                      ['/div'],
+                      '\n                    ',
+                      ['div', { class: 'cp-bar' }],
+                      [
+                          'i',
+                          {
+                              style:
+                                  'width:' +
+                                  (cur.days ? clamp(((cur.days - left) / cur.days) * 100, 0, 100) : 100) +
+                                  '%',
+                          },
+                      ],
+                      ['/i'],
+                      ['/div']
+                  )
+                : HemiGameUI.nodes(
+                      ['div', { class: 'cp-dim' }],
+                      avail.length
+                          ? esc(i18n('sim.campaign.67', { avail: avail.length }))
+                          : focusList().length
+                            ? esc(i18n('sim.campaign.68'))
+                            : esc(i18n('sim.campaign.69')),
+                      ['/div']
+                  ),
+            '\n                ',
+            !cur && avail.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'cp-row' }],
+                      avail
+                          .slice(0, 6)
+                          .map((x) =>
+                              HemiGameUI.nodes(
+                                  ['button', { type: 'button', class: 'cp-btn', 'data-focus': esc(x.id) }],
+                                  esc(x.title || x.id),
+                                  ' ',
+                                  ['span', { class: 'cp-dim' }],
+                                  period(Number(x.days) || 0),
+                                  ['/span'],
+                                  ['/button']
+                              )
+                          )
+                          .join(''),
+                      ['/div']
+                  )
+                : '',
+            '\n                ',
+            ['div', { class: 'cp-dim' }],
+            esc(i18n('sim.campaign.70')),
+            ' ',
+            Object.keys(R.focus.done).length,
+            ' / ',
+            focusList().length,
+            ['/div'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'cp-h2' }],
+            esc(i18n('sim.campaign.71')),
+            ' ',
+            active.length,
+            ['/div'],
+            '\n            ',
+            active.map((c) => crisisCard(c, false)).join('') ||
+                HemiGameUI.nodes(['div', { class: 'cp-dim' }], esc(i18n('sim.campaign.72')), ['/div']),
+            '\n            ',
+            ended.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'cp-h2' }],
+                      esc(i18n('sim.campaign.73')),
+                      ['/div'],
+                      ended.map((c) => crisisCard(c, false)).join('')
+                  )
+                : '',
+            '\n            ',
+            ['div', { class: 'cp-row' }],
+            ['button', { type: 'button', class: 'cp-btn', 'data-check': '' }],
+            esc(i18n('sim.campaign.74')),
+            ['/button'],
+            ['button', { type: 'button', class: 'cp-btn cp-x', 'data-quit': '' }],
+            esc(i18n('sim.campaign.75')),
+            ['/button'],
+            ['/div'],
+            '\n        ',
+            ['/div']
+        ));
         host.querySelector('[data-intro]').onclick = showIntro;
         host.querySelector('[data-tree]').onclick = () => openTab('campfocus');
         host.querySelector('[data-crisis-view]').onclick = () => openTab('campcrisis');
@@ -587,15 +868,106 @@
         const cur = R.focus.cur, f = cur && focusById(cur.id), nd = nowDay() ?? 0;
         const left = cur ? Math.max(0, cur.days - (nd - (cur.started ?? nd))) : 0;
         const by = st => focusList().filter(x => focusState(x) === st);
-        const item = (x, btn) => `<div class="cp-dec">${iconOf(x, 'cp-li')}<div class="cp-grow"><b>${esc(x.title || x.id)}</b><div class="cp-dim">${period(Number(x.days)||0)}${x.desc ? ' · ' + esc(fillT(x.desc)).slice(0, 80) : ''}</div></div>${btn || ''}</div>`;
-        HemiGameUI.surface(host, `<div class="cp-wrap">
-            <div class="cp-card"><div class="cp-h">${esc(i18n('sim.campaign.54'))}</div>
-                ${cur ? `<div class="cp-focus-cur"><b>${esc(f ? f.title : cur.id)}</b><span class="cp-grow"></span><span class="cp-days">${period(left)} ${esc(i18n('sim.campaign.15'))}</span></div><div class="cp-bar"><i style="width:${cur.days ? clamp((cur.days - left) / cur.days * 100, 0, 100) : 100}%"></i></div>` : `<div class="cp-dim">${esc(i18n('sim.campaign.78'))}</div>`}</div>
-            <div class="cp-h2">${esc(i18n('sim.campaign.79'))} ${by('available').length}</div>
-            ${by('available').map(x => item(x, `<button type="button" class="cp-btn cp-primary" data-focus="${esc(x.id)}">${esc(i18n('sim.campaign.80'))}</button>`)).join('') || `<div class="cp-dim">${esc(i18n('sim.campaign.81'))}</div>`}
-            ${by('done').length ? `<div class="cp-h2">${esc(i18n('sim.campaign.82'))} ${by('done').length}</div>${by('done').map(x => item(x, `<span class="cp-dim">${esc(labelOf(R.focus.done[x.id] > 1 ? R.focus.done[x.id] : null))}</span>`)).join('')}` : ''}
-            <div class="cp-dim">${esc(i18n('sim.campaign.83'))}</div>
-        </div>`);
+        const item = (x, btn) => HemiGameUI.nodes(
+            ['div', { class: 'cp-dec' }],
+            iconOf(x, 'cp-li'),
+            ['div', { class: 'cp-grow' }],
+            ['b'],
+            esc(x.title || x.id),
+            ['/b'],
+            ['div', { class: 'cp-dim' }],
+            period(Number(x.days) || 0),
+            x.desc ? ' · ' + esc(fillT(x.desc)).slice(0, 80) : '',
+            ['/div'],
+            ['/div'],
+            btn || '',
+            ['/div']
+        );
+        HemiGameUI.surface(host, HemiGameUI.nodes(
+            ['div', { class: 'cp-wrap' }],
+            '\n            ',
+            ['div', { class: 'cp-card' }],
+            ['div', { class: 'cp-h' }],
+            esc(i18n('sim.campaign.54')),
+            ['/div'],
+            '\n                ',
+            cur
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'cp-focus-cur' }],
+                      ['b'],
+                      esc(f ? f.title : cur.id),
+                      ['/b'],
+                      ['span', { class: 'cp-grow' }],
+                      ['/span'],
+                      ['span', { class: 'cp-days' }],
+                      period(left),
+                      ' ',
+                      esc(i18n('sim.campaign.15')),
+                      ['/span'],
+                      ['/div'],
+                      ['div', { class: 'cp-bar' }],
+                      [
+                          'i',
+                          {
+                              style:
+                                  'width:' +
+                                  (cur.days ? clamp(((cur.days - left) / cur.days) * 100, 0, 100) : 100) +
+                                  '%',
+                          },
+                      ],
+                      ['/i'],
+                      ['/div']
+                  )
+                : HemiGameUI.nodes(['div', { class: 'cp-dim' }], esc(i18n('sim.campaign.78')), ['/div']),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'cp-h2' }],
+            esc(i18n('sim.campaign.79')),
+            ' ',
+            by('available').length,
+            ['/div'],
+            '\n            ',
+            by('available')
+                .map((x) =>
+                    item(
+                        x,
+                        HemiGameUI.nodes(
+                            ['button', { type: 'button', class: 'cp-btn cp-primary', 'data-focus': esc(x.id) }],
+                            esc(i18n('sim.campaign.80')),
+                            ['/button']
+                        )
+                    )
+                )
+                .join('') || HemiGameUI.nodes(['div', { class: 'cp-dim' }], esc(i18n('sim.campaign.81')), ['/div']),
+            '\n            ',
+            by('done').length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'cp-h2' }],
+                      esc(i18n('sim.campaign.82')),
+                      ' ',
+                      by('done').length,
+                      ['/div'],
+                      by('done')
+                          .map((x) =>
+                              item(
+                                  x,
+                                  HemiGameUI.nodes(
+                                      ['span', { class: 'cp-dim' }],
+                                      esc(labelOf(R.focus.done[x.id] > 1 ? R.focus.done[x.id] : null)),
+                                      ['/span']
+                                  )
+                              )
+                          )
+                          .join('')
+                  )
+                : '',
+            '\n            ',
+            ['div', { class: 'cp-dim' }],
+            esc(i18n('sim.campaign.83')),
+            ['/div'],
+            '\n        ',
+            ['/div']
+        ));
         host.querySelectorAll('[data-focus]').forEach(b => { b.onclick = () => startFocus(b.dataset.focus); });
     }
     // 시나리오 › 격변 — 진행 중인 격변은 크게, 지나간 격변은 결말과 함께
@@ -605,12 +977,42 @@
         const active = crisisList().filter(c => R.crises[c.id]?.status === 'active');
         const ended = crisisList().filter(c => R.crises[c.id]?.status === 'ended');
         const idle = crisisList().filter(c => R.crises[c.id]?.status === 'idle');
-        HemiGameUI.surface(host, `<div class="cp-wrap">
-            <div class="cp-h2">${esc(i18n('sim.campaign.54'))} ${active.length}</div>
-            ${active.map(c => crisisCard(c, false)).join('') || `<div class="cp-dim">${esc(i18n('sim.campaign.72'))}</div>`}
-            ${ended.length ? `<div class="cp-h2">${esc(i18n('sim.campaign.84'))} ${ended.length}</div>${ended.map(c => crisisCard(c, false)).join('')}` : ''}
-            ${idle.length ? `<div class="cp-dim">${esc(i18n('sim.campaign.85'))} ${idle.length}${esc(i18n('sim.campaign.86'))}</div>` : ''}
-        </div>`);
+        HemiGameUI.surface(host, HemiGameUI.nodes(
+            ['div', { class: 'cp-wrap' }],
+            '\n            ',
+            ['div', { class: 'cp-h2' }],
+            esc(i18n('sim.campaign.54')),
+            ' ',
+            active.length,
+            ['/div'],
+            '\n            ',
+            active.map((c) => crisisCard(c, false)).join('') ||
+                HemiGameUI.nodes(['div', { class: 'cp-dim' }], esc(i18n('sim.campaign.72')), ['/div']),
+            '\n            ',
+            ended.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'cp-h2' }],
+                      esc(i18n('sim.campaign.84')),
+                      ' ',
+                      ended.length,
+                      ['/div'],
+                      ended.map((c) => crisisCard(c, false)).join('')
+                  )
+                : '',
+            '\n            ',
+            idle.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'cp-dim' }],
+                      esc(i18n('sim.campaign.85')),
+                      ' ',
+                      idle.length,
+                      esc(i18n('sim.campaign.86')),
+                      ['/div']
+                  )
+                : '',
+            '\n        ',
+            ['/div']
+        ));
         bindDecisions(host);
     }
 
@@ -618,8 +1020,25 @@
         const bar = document.getElementById('cpDispBar'), box = document.getElementById('cpDisp');
         if (!bar || !box) return;
         if(!R||ui.view!=='focus'){box._treeViewport?.destroy();box._treeViewport=null;}
-        if (!R) { HemiGameUI.clearView(bar); HemiGameUI.surface(box, `<div class="cp-empty">${esc(i18n('sim.campaign.87'))}</div>`); return; }
-        HemiGameUI.surface(bar, `<div class="cp-seg"><button type="button" data-view="focus" class="${ui.view === 'focus' ? 'on' : ''}">${esc(i18n('sim.campaign.62'))}</button><button type="button" data-view="crisis" class="${ui.view === 'crisis' ? 'on' : ''}">${esc(i18n('sim.campaign.49'))}</button><button type="button" data-view="articles" class="${ui.view === 'articles' ? 'on' : ''}">${esc(i18n('sim.news.10'))}</button></div><span class="cp-grow"></span><b class="cp-disp-title">${esc(R.data.title || '')}</b>`);
+        if (!R) { HemiGameUI.clearView(bar); HemiGameUI.surface(box, HemiGameUI.nodes(['div', { class: 'cp-empty' }], esc(i18n('sim.campaign.87')), ['/div'])); return; }
+        HemiGameUI.surface(bar, HemiGameUI.nodes(
+            ['div', { class: 'cp-seg' }],
+            ['button', { type: 'button', 'data-view': 'focus', class: ui.view === 'focus' ? 'on' : '' }],
+            esc(i18n('sim.campaign.62')),
+            ['/button'],
+            ['button', { type: 'button', 'data-view': 'crisis', class: ui.view === 'crisis' ? 'on' : '' }],
+            esc(i18n('sim.campaign.49')),
+            ['/button'],
+            ['button', { type: 'button', 'data-view': 'articles', class: ui.view === 'articles' ? 'on' : '' }],
+            esc(i18n('sim.news.10')),
+            ['/button'],
+            ['/div'],
+            ['span', { class: 'cp-grow' }],
+            ['/span'],
+            ['b', { class: 'cp-disp-title' }],
+            esc(R.data.title || ''),
+            ['/b']
+        ));
         bar.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { ui.view = b.dataset.view; renderDisp(); }; });
         if (ui.view === 'crisis') renderCrisisView(box); else if(ui.view === 'articles')renderArticles(box); else renderTree(box);
     }
@@ -629,7 +1048,7 @@
         const oldWrap=box.querySelector('.cp-tree-wrap'), scroll=oldWrap?{x:oldWrap.scrollLeft,y:oldWrap.scrollTop}:{x:0,y:0};
         box._treeViewport?.destroy();box._treeViewport=null;
         const list = focusList();
-        if (!list.length) { HemiGameUI.surface(box, `<div class="cp-empty">${esc(i18n('sim.campaign.88'))}</div>`); return; }
+        if (!list.length) { HemiGameUI.surface(box, HemiGameUI.nodes(['div', { class: 'cp-empty' }], esc(i18n('sim.campaign.88')), ['/div'])); return; }
         const FV = window.HemiFocusView, st = FV ? FV.style(R.data) : { width: 150, height: 74, gapX: 30, gapY: 46 };
         const W = st.width, H = st.height, GX = st.gapX, GY = st.gapY, P = FV ? FV.padding(R.data,st) : 20;
         const pos = f => ({ x: P + (Number(f.x) || 0) * (W + GX), y: P + (Number(f.y) || 0) * (H + GY) });
@@ -638,27 +1057,33 @@
         list.forEach(f => {
             const b = pos(f);
             const link = (id, dash) => { const a = focusById(id); if (!a) return; const p = pos(a); const x1 = p.x + W / 2, y1 = p.y + H, x2 = b.x + W / 2, y2 = b.y, my = (y1 + y2) / 2;
-                lines += `<path d="M${x1},${y1} V${my} H${x2} V${y2}" class="cp-link ${R.focus.done[id] ? 'on' : ''}" ${dash ? 'stroke-dasharray="5 4"' : ''}/>`; };
+                lines += HemiGameUI.nodes(
+                    [
+                        'path',
+                        {
+                            d: 'M' + x1 + ',' + y1 + ' V' + my + ' H' + x2 + ' V' + y2,
+                            class: 'cp-link ' + (R.focus.done[id] ? 'on' : ''),
+                            ...HemiGameUI.props(dash ? 'stroke-dasharray="5 4"' : ''),
+                        },
+                    ],
+                    ['/path']
+                ); };
             (f.prereq || []).forEach(id => link(id, false));
             (f.any || []).forEach(id => link(id, true));
             (f.exclusive || []).forEach(id => { const a = focusById(id); if (!a || id < f.id) return; const p = pos(a); const y = Math.min(p.y, b.y) + H / 2;
-                if (Math.abs(p.y - b.y) < 1) { const x1 = Math.min(p.x, b.x) + W, x2 = Math.max(p.x, b.x); lines += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" class="cp-excl"/><text x="${(x1 + x2) / 2}" y="${y + 5}" text-anchor="middle" class="cp-excl-t">✕</text>`; } });
+                if (Math.abs(p.y - b.y) < 1) { const x1 = Math.min(p.x, b.x) + W, x2 = Math.max(p.x, b.x); lines += HemiGameUI.nodes(
+                    ['line', { x1: x1, y1: y, x2: x2, y2: y, class: 'cp-excl' }],
+                    ['/line'],
+                    ['text', { x: (x1 + x2) / 2, y: y + 5, 'text-anchor': 'middle', class: 'cp-excl-t' }],
+                    '✕',
+                    ['/text']
+                ); } });
         });
         const sel = ui.sel && focusById(ui.sel);
-        HemiGameUI.surface(box, `<div class="cp-row cp-tree-tools"><span class="cp-dim">${esc(i18n('sim.campaign.48'))} ${Object.keys(R.focus.done).length} / ${list.length} ${esc(i18n('sim.campaign.90'))}</span><span class="cp-grow"></span><button data-ic type="button" class="cp-btn" data-tree-zoom="out" aria-label="${esc(i18n('sim.campaign.89'))}">➖</button><span class="cp-dim" data-tree-zoom-label>${Math.round(ui.treeZoom*100)}%</span><button data-ic type="button" class="cp-btn" data-tree-zoom="in" aria-label="${esc(i18n('sim.campaign.91'))}">➕</button><button type="button" class="cp-btn" data-tree-fit>${esc(i18n('sim.campaign.92'))}</button></div><div class="cp-tree-wrap"><div style="width:${maxX*ui.treeZoom}px;height:${maxY*ui.treeZoom}px"><div class="cp-tree hf-scope" id="cpFocusTree" style="width:${maxX}px;height:${maxY}px;transform:scale(${ui.treeZoom});transform-origin:top left">${FV ? FV.styleTag(st, '#cpFocusTree') : ''}
-            <svg class="cp-tree-svg" width="${maxX}" height="${maxY}">${lines}</svg>
-            ${list.map(f => { const p = pos(f), s = focusState(f), cur = R.focus.cur && R.focus.cur.id === f.id;
+        HemiGameUI.surface(box, HemiGameUI.nodes(["div", {"class":"cp-row cp-tree-tools"}], ["span", {"class":"cp-dim"}], (esc(i18n('sim.campaign.48'))), " ", (Object.keys(R.focus.done).length), " / ", (list.length), " ", (esc(i18n('sim.campaign.90'))), ["/span"], ["span", {"class":"cp-grow"}], ["/span"], ["button", {"data-ic":"", "type":"button", "class":"cp-btn", "data-tree-zoom":"out", "aria-label":(esc(i18n('sim.campaign.89')))}], "➖", ["/button"], ["span", {"class":"cp-dim", "data-tree-zoom-label":""}], (Math.round(ui.treeZoom*100)), "%", ["/span"], ["button", {"data-ic":"", "type":"button", "class":"cp-btn", "data-tree-zoom":"in", "aria-label":(esc(i18n('sim.campaign.91')))}], "➕", ["/button"], ["button", {"type":"button", "class":"cp-btn", "data-tree-fit":""}], (esc(i18n('sim.campaign.92'))), ["/button"], ["/div"], ["div", {"class":"cp-tree-wrap"}], ["div", {"style":"width:"+(maxX*ui.treeZoom)+"px;height:"+(maxY*ui.treeZoom)+"px"}], ["div", {"class":"cp-tree hf-scope", "id":"cpFocusTree", "style":"width:"+(maxX)+"px;height:"+(maxY)+"px;transform:scale("+(ui.treeZoom)+");transform-origin:top left"}], (FV ? FV.styleTag(st, '#cpFocusTree') : ''), "\n            ", ["svg", {"class":"cp-tree-svg", "width":(maxX), "height":(maxY)}], (lines), ["/svg"], "\n            ", (list.map(f => { const p = pos(f), s = focusState(f), cur = R.focus.cur && R.focus.cur.id === f.id;
                 const nd = nowDay() ?? 0, pct = cur && R.focus.cur.days ? clamp((nd - (R.focus.cur.started ?? nd)) / R.focus.cur.days * 100, 0, 100) : 0;
                 const daysText = s === 'done' ? esc(i18n('sim.campaign.90')) : cur ? esc(i18n('sim.campaign.93', { nd: period(Math.max(0,R.focus.cur.days-(nd-(R.focus.cur.started??nd)))) })) : `${period(Number(f.days)||0)}`;
-                return `<button type="button" class="cp-node hf-node hf-${s} ${ui.sel === f.id ? 'sel' : ''}" data-node="${esc(f.id)}" style="left:${p.x}px;top:${p.y}px;width:${W}px;height:${H}px" title="${esc(f.title || f.id)}">
-                    ${FV ? FV.inner(f, { status: s, daysText, progress: pct, current: cur }, st) : esc(f.title || f.id)}</button>`; }).join('')}
-        </div></div></div>
-        ${sel ? `<div class="cp-node-detail"><div class="cp-row">${iconOf(sel, 'cp-li')}<b>${esc(sel.title || sel.id)}</b><span class="cp-grow"></span><span class="cp-dim">${period(Number(sel.days)||0)} · ${{ done: esc(i18n('sim.campaign.90')), current: esc(i18n('sim.campaign.54')), available: esc(i18n('sim.campaign.79')), locked: esc(i18n('sim.campaign.94')), blocked: esc(i18n('sim.campaign.95')) }[focusState(sel)]}</span></div>
-            ${sel.desc ? `<div class="cp-crisis-desc">${paras(fillT(sel.desc))}</div>` : ''}
-            ${(sel.prereq || []).length ? `<div class="cp-dim">${esc(i18n('sim.campaign.96'))} ${sel.prereq.map(id => esc((focusById(id) || {}).title || id)).join(', ')}</div>` : ''}
-            ${(sel.any || []).length ? `<div class="cp-dim">${esc(i18n('sim.campaign.97'))} ${sel.any.map(id => esc((focusById(id) || {}).title || id)).join(', ')}</div>` : ''}
-            ${(sel.exclusive || []).length ? `<div class="cp-dim">${esc(i18n('sim.campaign.98'))} ${sel.exclusive.map(id => esc((focusById(id) || {}).title || id)).join(', ')}</div>` : ''}
-            ${focusState(sel) === 'available' ? `<div class="cp-row"><button type="button" class="cp-btn cp-primary" data-start-focus="${esc(sel.id)}">${esc(i18n('sim.campaign.99'))}${period(Number(sel.days)||0)})</button></div>` : ''}</div>` : `<div class="cp-dim cp-hint">${esc(i18n('sim.campaign.100'))}</div>`}`);
+                return HemiGameUI.nodes(["button", {"type":"button", "class":"cp-node hf-node hf-"+(s)+" "+(ui.sel === f.id ? 'sel' : ''), "data-node":(esc(f.id)), "style":"left:"+(p.x)+"px;top:"+(p.y)+"px;width:"+(W)+"px;height:"+(H)+"px", "title":(esc(f.title || f.id))}], "\n                    ", (FV ? FV.inner(f, { status: s, daysText, progress: pct, current: cur }, st) : esc(f.title || f.id)), ["/button"]); }).join('')), "\n        ", ["/div"], ["/div"], ["/div"], "\n        ", (sel ? HemiGameUI.nodes(["div", {"class":"cp-node-detail"}], ["div", {"class":"cp-row"}], (iconOf(sel, 'cp-li')), ["b"], (esc(sel.title || sel.id)), ["/b"], ["span", {"class":"cp-grow"}], ["/span"], ["span", {"class":"cp-dim"}], (period(Number(sel.days)||0)), " · ", ({ done: esc(i18n('sim.campaign.90')), current: esc(i18n('sim.campaign.54')), available: esc(i18n('sim.campaign.79')), locked: esc(i18n('sim.campaign.94')), blocked: esc(i18n('sim.campaign.95')) }[focusState(sel)]), ["/span"], ["/div"], "\n            ", (sel.desc ? HemiGameUI.nodes(["div", {"class":"cp-crisis-desc"}], (paras(fillT(sel.desc))), ["/div"]) : ''), "\n            ", ((sel.prereq || []).length ? HemiGameUI.nodes(["div", {"class":"cp-dim"}], (esc(i18n('sim.campaign.96'))), " ", (sel.prereq.map(id => esc((focusById(id) || {}).title || id)).join(', ')), ["/div"]) : ''), "\n            ", ((sel.any || []).length ? HemiGameUI.nodes(["div", {"class":"cp-dim"}], (esc(i18n('sim.campaign.97'))), " ", (sel.any.map(id => esc((focusById(id) || {}).title || id)).join(', ')), ["/div"]) : ''), "\n            ", ((sel.exclusive || []).length ? HemiGameUI.nodes(["div", {"class":"cp-dim"}], (esc(i18n('sim.campaign.98'))), " ", (sel.exclusive.map(id => esc((focusById(id) || {}).title || id)).join(', ')), ["/div"]) : ''), "\n            ", (focusState(sel) === 'available' ? HemiGameUI.nodes(["div", {"class":"cp-row"}], ["button", {"type":"button", "class":"cp-btn cp-primary", "data-start-focus":(esc(sel.id))}], (esc(i18n('sim.campaign.99'))), (period(Number(sel.days)||0)), ")", ["/button"], ["/div"]) : ''), ["/div"]) : HemiGameUI.nodes(["div", {"class":"cp-dim cp-hint"}], (esc(i18n('sim.campaign.100'))), ["/div"]))));
         const wrap=box.querySelector('.cp-tree-wrap');
         box._treeViewport=HemiTreeViewport.mount(wrap,box.querySelector('#cpFocusTree'),{
             zoom:ui.treeZoom,left:scroll.x,top:scroll.y,
@@ -671,10 +1096,34 @@
     }
     function renderCrisisView(box) {
         const list = crisisList().filter(c => R.crises[c.id]?.status !== 'idle');
-        if (!list.length) { HemiGameUI.surface(box, `<div class="cp-empty">${esc(i18n('sim.campaign.101'))}${crisisList().length ? esc((" " + i18n('sim.campaign.102', { crisisList: crisisList().length }))) : ''}</div>`); return; }
+        if (!list.length) { HemiGameUI.surface(box, HemiGameUI.nodes(
+            ['div', { class: 'cp-empty' }],
+            esc(i18n('sim.campaign.101')),
+            crisisList().length ? esc(' ' + i18n('sim.campaign.102', { crisisList: crisisList().length })) : '',
+            ['/div']
+        )); return; }
         const active = list.filter(c => R.crises[c.id].status === 'active');
         const pick = list.find(c => c.id === ui.sel) || active[0] || list[0];
-        HemiGameUI.surface(box, `${list.length > 1 ? `<div class="cp-row">${list.map(c => `<button type="button" class="cp-chip ${c === pick ? 'on' : ''} ${R.crises[c.id].status}" data-pick="${esc(c.id)}">${esc(c.title || c.id)}</button>`).join('')}</div>` : ''}${crisisCard(pick, true)}`);
+        HemiGameUI.surface(box, `${list.length > 1 ? HemiGameUI.nodes(
+            ['div', { class: 'cp-row' }],
+            list
+                .map((c) =>
+                    HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                class: 'cp-chip ' + (c === pick ? 'on' : '') + ' ' + R.crises[c.id].status,
+                                'data-pick': esc(c.id),
+                            },
+                        ],
+                        esc(c.title || c.id),
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div']
+        ) : ''}${crisisCard(pick, true)}`);
         box.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => { ui.sel = b.dataset.pick; renderCrisisView(box); }; });
         bindDecisions(box);
     }

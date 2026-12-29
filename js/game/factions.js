@@ -121,12 +121,58 @@ function factionHomeHtml(p, f) {
     const pid = JSON.stringify(p.id).replace(/"/g, '&quot;');
     const nm = k => escapeHtmlText(simState.districtNames.house[k] || k);
     const picked = [...home].map(nm).join(', ');
-    return `<details class="faction-home" style="margin-bottom:5px;font-size:0.78rem;">
-                <summary style="cursor:pointer;color:#888;padding:3px 6px;background:#0a0c10;border:1px solid #222;">${escapeHtmlText(i18n('sim.faction.4'))} ${home.size ? `<span style="color:var(--tno-neon);">${picked}</span>` : `<span style="color:#555;">${escapeHtmlText(i18n('sim.faction.5'))}</span>`}</summary>
-                <div style="max-height:140px;overflow:auto;scrollbar-gutter:stable;display:flex;flex-wrap:wrap;gap:3px 10px;padding:5px 6px;border:1px solid #222;border-top:none;">
-                    ${keys.map(k => `<label style="display:flex;align-items:center;gap:4px;cursor:pointer;color:#999;"><input type="checkbox" ${home.has(k) ? 'checked' : ''} onchange="toggleFactionHome(${pid},'${f.id}',${JSON.stringify(k).replace(/"/g, '&quot;')},this.checked)">${nm(k)}</label>`).join('')}
-                </div>
-            </details>`;
+    return HemiGameUI.nodes(
+        ['details', { class: 'faction-home', style: 'margin-bottom:5px;font-size:0.78rem;' }],
+        '\n                ',
+        [
+            'summary',
+            { style: 'cursor:pointer;color:#888;padding:3px 6px;background:#0a0c10;border:1px solid #222;' },
+        ],
+        escapeHtmlText(i18n('sim.faction.4')),
+        ' ',
+        home.size
+            ? HemiGameUI.nodes(['span', { style: 'color:var(--tno-neon);' }], picked, ['/span'])
+            : HemiGameUI.nodes(['span', { style: 'color:#555;' }], escapeHtmlText(i18n('sim.faction.5')), [
+                  '/span',
+              ]),
+        ['/summary'],
+        '\n                ',
+        [
+            'div',
+            {
+                style: 'max-height:140px;overflow:auto;scrollbar-gutter:stable;display:flex;flex-wrap:wrap;gap:3px 10px;padding:5px 6px;border:1px solid #222;border-top:none;',
+            },
+        ],
+        '\n                    ',
+        keys
+            .map((k) =>
+                HemiGameUI.nodes(
+                    ['label', { style: 'display:flex;align-items:center;gap:4px;cursor:pointer;color:#999;' }],
+                    [
+                        'input',
+                        {
+                            type: 'checkbox',
+                            ...HemiGameUI.props(home.has(k) ? 'checked' : ''),
+                            onchange:
+                                'toggleFactionHome(' +
+                                pid +
+                                ",'" +
+                                f.id +
+                                "'," +
+                                JSON.stringify(k).replace(/"/g, '&quot;') +
+                                ',this.checked)',
+                        },
+                    ],
+                    nm(k),
+                    ['/label']
+                )
+            )
+            .join(''),
+        '\n                ',
+        ['/div'],
+        '\n            ',
+        ['/details']
+    );
 }
 // 지역구에서 정당의 득표 힘 — 성향(%) × 인구 (인구가 없으면 1)
 function factionDistrictVotes(key, ch, pid) {

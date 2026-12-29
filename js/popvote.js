@@ -188,35 +188,12 @@
         const first = levels[0] ? levelSummary(levels[0]) : null;
         const missing = Math.max(0, ...levels.map(l => l.missingPop || 0));
         const canToggle = !withMap && hasMap(rec.chamber); // 오른쪽 결과 탭은 위에 큰 지도가 따로 있다
-        HemiGameUI.surface(box, `
-            <div class="pv-result">
-                <div class="pv-result-title">${esc(rec.title)} <span class="pv-dim">— ${levels.map(l => i18n('sim.popvote.9', { office: esc(l.office), results: l.results.length })).join(' · ')}</span></div>
-                ${first ? `<div class="pv-dim pv-small">${esc(i18n('sim.popvote.10'))} ${pct(first.voters, first.electorate).toFixed(1)}${esc(i18n('sim.popvote.11'))} ${fmt(first.electorate)}${esc(i18n('sim.popvote.12'))} ${fmt(first.voters)}${esc(i18n('sim.legis.26'))}${missing ? esc((" " + i18n('sim.popvote.13', { missing, DEFAULT_POP: fmt(DEFAULT_POP) }))) : ''}</div>` : ''}
-                ${rec.applied ? `<div class="pv-applied">${esc(i18n('sim.popvote.14'))}</div>` : `<button type="button" class="pv-apply" ${HemiGameUI.bindControl('click', () => PopVote.applyLocal(rec.id))}>${esc(i18n('sim.popvote.15'))}</button>`}
-                ${withMap ? '<div class="pv-map" data-map="local"></div>' : ''}
-                ${levels.map(lv => { const sum = levelSummary(lv); const unitWord = lv.unit === 'region' ? i18n('sim.mainContentNation.3') : i18n('sim.contentTerritory.1'); return `
-                <div class="pv-level-head">${esc(lv.office)} <span class="pv-dim">(${unitWord} ${lv.results.length}${esc(i18n('sim.popvote.16'))}</span></div>
-                <table class="pv-table">
-                    <thead><tr><th>${esc(i18n('sim.mainContentSetup.2'))}</th><th>${esc(i18n('sim.revolution.120'))}</th><th>${esc(i18n('sim.popvote.17'))}</th><th>${esc(i18n('sim.popvote.18'))}</th></tr></thead>
-                    <tbody>${sum.rows.map(r => { const p = partyById(r.pid); return `
-                        <tr><td><span class="pv-dot" style="background:${p ? p.color : '#888'}"></span>${esc(p ? p.name : '?')}</td>
-                        <td>${r.won}</td><td>${fmt(r.votes)}</td><td>${pct(r.votes, sum.allVotes).toFixed(1)}%</td></tr>`; }).join('')}</tbody>
-                </table>
-                <details class="pv-details${canToggle ? ' pv-units-host' : ''}" data-level="${levels.indexOf(lv)}"><summary>${unitWord}${esc(i18n('sim.popvote.19'))}${lv.results.length})</summary>
-                    ${canToggle ? unitsToggleHtml() : ''}
-                    <div class="pv-units">${lv.results.map(r => {
+        HemiGameUI.surface(box, HemiGameUI.nodes("\n            ", ["div", {"class":"pv-result"}], "\n                ", ["div", {"class":"pv-result-title"}], (esc(rec.title)), " ", ["span", {"class":"pv-dim"}], "— ", (levels.map(l => i18n('sim.popvote.9', { office: esc(l.office), results: l.results.length })).join(' · ')), ["/span"], ["/div"], "\n                ", (first ? HemiGameUI.nodes(["div", {"class":"pv-dim pv-small"}], (esc(i18n('sim.popvote.10'))), " ", (pct(first.voters, first.electorate).toFixed(1)), (esc(i18n('sim.popvote.11'))), " ", (fmt(first.electorate)), (esc(i18n('sim.popvote.12'))), " ", (fmt(first.voters)), (esc(i18n('sim.legis.26'))), (missing ? esc((" " + i18n('sim.popvote.13', { missing, DEFAULT_POP: fmt(DEFAULT_POP) }))) : ''), ["/div"]) : ''), "\n                ", (rec.applied ? HemiGameUI.nodes(["div", {"class":"pv-applied"}], (esc(i18n('sim.popvote.14'))), ["/div"]) : HemiGameUI.nodes(["button", {"type":"button", "class":"pv-apply", ...HemiGameUI.props((HemiGameUI.bindControl('click', () => PopVote.applyLocal(rec.id))))}], (esc(i18n('sim.popvote.15'))), ["/button"])), "\n                ", (withMap ? HemiGameUI.nodes(["div", {"class":"pv-map", "data-map":"local"}], ["/div"]) : ''), "\n                ", (levels.map(lv => { const sum = levelSummary(lv); const unitWord = lv.unit === 'region' ? i18n('sim.mainContentNation.3') : i18n('sim.contentTerritory.1'); return HemiGameUI.nodes("\n                ", ["div", {"class":"pv-level-head"}], (esc(lv.office)), " ", ["span", {"class":"pv-dim"}], "(", (unitWord), " ", (lv.results.length), (esc(i18n('sim.popvote.16'))), ["/span"], ["/div"], "\n                ", ["table", {"class":"pv-table"}], "\n                    ", ["thead"], ["tr"], ["th"], (esc(i18n('sim.mainContentSetup.2'))), ["/th"], ["th"], (esc(i18n('sim.revolution.120'))), ["/th"], ["th"], (esc(i18n('sim.popvote.17'))), ["/th"], ["th"], (esc(i18n('sim.popvote.18'))), ["/th"], ["/tr"], ["/thead"], "\n                    ", ["tbody"], (sum.rows.map(r => { const p = partyById(r.pid); return HemiGameUI.nodes("\n                        ", ["tr"], ["td"], ["span", {"class":"pv-dot", "style":"background:"+(p ? p.color : '#888')}], ["/span"], (esc(p ? p.name : '?')), ["/td"], "\n                        ", ["td"], (r.won), ["/td"], ["td"], (fmt(r.votes)), ["/td"], ["td"], (pct(r.votes, sum.allVotes).toFixed(1)), "%", ["/td"], ["/tr"]); }).join('')), ["/tbody"], "\n                ", ["/table"], "\n                ", ["details", {"class":"pv-details"+(canToggle ? ' pv-units-host' : ''), "data-level":(levels.indexOf(lv))}], ["summary"], (unitWord), (esc(i18n('sim.popvote.19'))), (lv.results.length), ")", ["/summary"], "\n                    ", (canToggle ? unitsToggleHtml() : ''), "\n                    ", ["div", {"class":"pv-units"}], (lv.results.map(r => {
                         const p = partyById(r.winner);
                         const top = Object.entries(r.votes).sort((a, b) => b[1] - a[1]).slice(0, 3);
                         const all = Object.values(r.votes).reduce((a, b) => a + b, 0);
-                        return `<div class="pv-unit" style="border-left-color:${p ? p.color : '#888'}">
-                            <div><b>${esc(r.name)}</b>${r.office && r.office !== lv.office ? ` <span class="pv-dim">${esc(r.office)}</span>` : ''} — ${esc(p ? p.name : esc(i18n('sim.popvote.20')))}</div>
-                            <div class="pv-dim pv-small">${top.map(([pid, v]) => i18n('sim.popvote.21', { name: esc(partyById(pid)?.name || '?'), v: fmt(v), all: pct(v, all).toFixed(1) })).join(' · ')} ${esc(i18n('sim.popvote.22'))} ${pct(r.voters, r.electorate).toFixed(1)}%</div>
-                            ${(r.alliances || []).map(a => `<div class="pv-dim pv-small">🤝 ${esc(a.name)} ${esc(i18n('sim.popvote.23'))} <b>${esc(partyById(a.nominee)?.name || '?')}</b> — ${a.method === 'primary' ? i18n('sim.popvote.24', { name: Object.entries(a.scores).sort((x, y) => y[1] - x[1]).map(([pid, v]) => `${esc(partyById(pid)?.name || '?')} ${v}%`).join(' · ') }) : a.method === 'top' || !a.methodLabel ? esc(i18n('sim.popvote.25')) : esc(a.methodLabel)} ${esc(i18n('sim.popvote.26'))} ${a.transfer}%</div>`).join('')}
-                        </div>`;
-                    }).join('')}</div>
-                    ${canToggle ? '<div class="pv-map" data-map="local-units"></div>' : ''}
-                </details>`; }).join('')}
-            </div>`);
+                        return HemiGameUI.nodes(["div", {"class":"pv-unit", "style":"border-left-color:"+(p ? p.color : '#888')}], "\n                            ", ["div"], ["b"], (esc(r.name)), ["/b"], (r.office && r.office !== lv.office ? HemiGameUI.nodes(" ", ["span", {"class":"pv-dim"}], (esc(r.office)), ["/span"]) : ''), " — ", (esc(p ? p.name : esc(i18n('sim.popvote.20')))), ["/div"], "\n                            ", ["div", {"class":"pv-dim pv-small"}], (top.map(([pid, v]) => i18n('sim.popvote.21', { name: esc(partyById(pid)?.name || '?'), v: fmt(v), all: pct(v, all).toFixed(1) })).join(' · ')), " ", (esc(i18n('sim.popvote.22'))), " ", (pct(r.voters, r.electorate).toFixed(1)), "%", ["/div"], "\n                            ", ((r.alliances || []).map(a => HemiGameUI.nodes(["div", {"class":"pv-dim pv-small"}], "🤝 ", (esc(a.name)), " ", (esc(i18n('sim.popvote.23'))), " ", ["b"], (esc(partyById(a.nominee)?.name || '?')), ["/b"], " — ", (a.method === 'primary' ? i18n('sim.popvote.24', { name: Object.entries(a.scores).sort((x, y) => y[1] - x[1]).map(([pid, v]) => `${esc(partyById(pid)?.name || '?')} ${v}%`).join(' · ') }) : a.method === 'top' || !a.methodLabel ? esc(i18n('sim.popvote.25')) : esc(a.methodLabel)), " ", (esc(i18n('sim.popvote.26'))), " ", (a.transfer), "%", ["/div"])).join('')), "\n                        ", ["/div"]);
+                    }).join('')), ["/div"], "\n                    ", (canToggle ? HemiGameUI.nodes(["div", {"class":"pv-map", "data-map":"local-units"}], ["/div"]) : ''), "\n                ", ["/details"]); }).join('')), "\n            ", ["/div"]));
         box.querySelectorAll('.pv-units-host').forEach(host => {
             const lv = levels[+host.dataset.level];
             setupUnitsHost(host, el => drawLevelMap(el, rec, lv));
@@ -299,7 +276,7 @@
         if (card && field === 'photo') {
             const ph = card.querySelector('.pv-holder-photo');
             const input = ph && ph.querySelector('input');
-            if (ph) { HemiGameUI.surface(ph, value ? `<img src="${value}" alt="">` : '👤'); if (input) ph.appendChild(input); }
+            if (ph) { HemiGameUI.surface(ph, value ? HemiGameUI.nodes(["img", {"src":(value), "alt":""}]) : '👤'); if (input) ph.appendChild(input); }
         }
     }
     function uploadHolderPhotoQuick(input, key) {
@@ -324,26 +301,110 @@
         return groups;
     }
     function partyOptions(sel) {
-        return `<option value="">${esc(i18n('sim.popvote.27'))}</option>` + livingParties([sel]).map(p => `<option value="${p.id}" ${String(p.id) === String(sel) ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+        return HemiGameUI.nodes(['option', { value: '' }], esc(i18n('sim.popvote.27')), ['/option']) + livingParties([sel]).map(p => HemiGameUI.nodes(
+            ['option', { value: p.id, ...HemiGameUI.props(String(p.id) === String(sel) ? 'selected' : '') }],
+            esc(p.name),
+            ['/option']
+        )).join('');
     }
     const filledH = h => !!(h && h.partyId !== '' && h.partyId != null);
     function holderEditRow(key, name, h, office, big) {
         const p = h ? partyById(h.partyId) : null;
         const [unit] = String(key).split(':');
         const custom = String(S.local.offices[key] || '');
-        return `<div class="pv-holder${big ? ' pv-holder-big' : ''}" style="border-left-color:${p ? p.color : '#555'}">
-            <label class="pv-holder-photo" title="${esc(i18n('sim.coup.74'))}">${h && h.photo ? `<img src="${h.photo}" alt="">` : '👤'}
-                <input type="file" accept="image/*" data-key="${esc(key)}" ${HemiGameUI.bindControl('change', field => PopVote.uploadHolderPhoto(field, field.dataset.key))}></label>
-            <div class="pv-holder-main">
-                <div class="pv-holder-unit">${esc(name)}
-                    <span class="pv-dim pv-small">${esc(i18n('sim.popvote.28'))}</span><input type="text" class="pv-holder-office" value="${esc(custom)}" placeholder="${esc(custom ? officeOf(unit) : office)}" title="${esc(i18n('sim.popvote.29', { unit: unit === 'region' ? i18n('sim.mainContentNation.3') : i18n('sim.contentTerritory.1'), office: officeOf(unit) }))}" data-key="${esc(key)}" ${HemiGameUI.bindControl('change', field => PopVote.setOffice(field.dataset.key, field.value))}>
-                    ${h && h.since ? `<span class="pv-dim">${esc(h.since)}~</span>` : ''}</div>
-                <div class="pv-holder-fields">
-                    <input type="text" value="${esc(h ? h.name : '')}" placeholder="${esc(i18n('sim.contentDate.11'))}" data-key="${esc(key)}" ${HemiGameUI.bindControl('change', field => PopVote.setHolder(field.dataset.key,'name',field.value))}>
-                    <select data-key="${esc(key)}" ${HemiGameUI.bindControl('change', field => PopVote.setHolder(field.dataset.key,'partyId',field.value))}>${partyOptions(h ? h.partyId : '')}</select>
-                </div>
-            </div>
-        </div>`;
+        return HemiGameUI.nodes(
+            [
+                'div',
+                {
+                    class: 'pv-holder' + (big ? ' pv-holder-big' : ''),
+                    style: 'border-left-color:' + (p ? p.color : '#555'),
+                },
+            ],
+            '\n            ',
+            ['label', { class: 'pv-holder-photo', title: esc(i18n('sim.coup.74')) }],
+            h && h.photo ? HemiGameUI.nodes(['img', { src: h.photo, alt: '' }]) : '👤',
+            '\n                ',
+            [
+                'input',
+                {
+                    type: 'file',
+                    accept: 'image/*',
+                    'data-key': esc(key),
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) => PopVote.uploadHolderPhoto(field, field.dataset.key))
+                    ),
+                },
+            ],
+            ['/label'],
+            '\n            ',
+            ['div', { class: 'pv-holder-main' }],
+            '\n                ',
+            ['div', { class: 'pv-holder-unit' }],
+            esc(name),
+            '\n                    ',
+            ['span', { class: 'pv-dim pv-small' }],
+            esc(i18n('sim.popvote.28')),
+            ['/span'],
+            [
+                'input',
+                {
+                    type: 'text',
+                    class: 'pv-holder-office',
+                    value: esc(custom),
+                    placeholder: esc(custom ? officeOf(unit) : office),
+                    title: esc(
+                        i18n('sim.popvote.29', {
+                            unit: unit === 'region' ? i18n('sim.mainContentNation.3') : i18n('sim.contentTerritory.1'),
+                            office: officeOf(unit),
+                        })
+                    ),
+                    'data-key': esc(key),
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) => PopVote.setOffice(field.dataset.key, field.value))
+                    ),
+                },
+            ],
+            '\n                    ',
+            h && h.since ? HemiGameUI.nodes(['span', { class: 'pv-dim' }], esc(h.since), '~', ['/span']) : '',
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'pv-holder-fields' }],
+            '\n                    ',
+            [
+                'input',
+                {
+                    type: 'text',
+                    value: esc(h ? h.name : ''),
+                    placeholder: esc(i18n('sim.contentDate.11')),
+                    'data-key': esc(key),
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) =>
+                            PopVote.setHolder(field.dataset.key, 'name', field.value)
+                        )
+                    ),
+                },
+            ],
+            '\n                    ',
+            [
+                'select',
+                {
+                    'data-key': esc(key),
+                    ...HemiGameUI.props(
+                        HemiGameUI.bindControl('change', (field) =>
+                            PopVote.setHolder(field.dataset.key, 'partyId', field.value)
+                        )
+                    ),
+                },
+            ],
+            partyOptions(h ? h.partyId : ''),
+            ['/select'],
+            '\n                ',
+            ['/div'],
+            '\n            ',
+            ['/div'],
+            '\n        ',
+            ['/div']
+        );
     }
     function renderHolders() {
         const box = ge('pvHolders');
@@ -353,35 +414,82 @@
         if (!groups.length) { HemiGameUI.clearView(box); return; }
         const all = groups.flatMap(g => (g.region ? [g.head] : []).concat(g.districts.map(d => d.h)));
         const filled = all.filter(filledH).length;
-        HemiGameUI.surface(box, `
-            <details class="pv-details pv-holders" ${filled ? 'open' : ''}>
-                <summary>${esc(i18n('sim.popvote.30'))}${filled} / ${all.length})</summary>
-                <button type="button" class="pv-holders-map" ${HemiGameUI.bindControl('click', () => PopVote.showHolders())}>${esc(i18n('sim.popvote.31'))}</button>
-                ${groups.map(g => `
-                <div class="pv-holder-group">
-                    ${g.region ? holderEditRow(g.rKey, g.region.name, g.head, holderOffice('region', ch, g.region.id, g.head), true) : `<div class="pv-holder-nogroup">${esc(i18n('sim.popvote.32'))}</div>`}
-                    <details class="pv-holder-sub"><summary>${esc(officeOf('district'))} ${g.districts.filter(d => filledH(d.h)).length} / ${g.districts.length}</summary>
-                        <div class="pv-holder-list">${g.districts.map(d => holderEditRow(d.key, d.name, d.h, holderOffice('district', ch, d.id, d.h), false)).join('')}</div>
-                    </details>
-                </div>`).join('')}
-            </details>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['details', { class: 'pv-details pv-holders', ...HemiGameUI.props(filled ? 'open' : '') }],
+            '\n                ',
+            ['summary'],
+            esc(i18n('sim.popvote.30')),
+            filled,
+            ' / ',
+            all.length,
+            ')',
+            ['/summary'],
+            '\n                ',
+            [
+                'button',
+                {
+                    type: 'button',
+                    class: 'pv-holders-map',
+                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => PopVote.showHolders())),
+                },
+            ],
+            esc(i18n('sim.popvote.31')),
+            ['/button'],
+            '\n                ',
+            groups
+                .map((g) =>
+                    HemiGameUI.nodes(
+                        '\n                ',
+                        ['div', { class: 'pv-holder-group' }],
+                        '\n                    ',
+                        g.region
+                            ? holderEditRow(
+                                  g.rKey,
+                                  g.region.name,
+                                  g.head,
+                                  holderOffice('region', ch, g.region.id, g.head),
+                                  true
+                              )
+                            : HemiGameUI.nodes(['div', { class: 'pv-holder-nogroup' }], esc(i18n('sim.popvote.32')), [
+                                  '/div',
+                              ]),
+                        '\n                    ',
+                        ['details', { class: 'pv-holder-sub' }],
+                        ['summary'],
+                        esc(officeOf('district')),
+                        ' ',
+                        g.districts.filter((d) => filledH(d.h)).length,
+                        ' / ',
+                        g.districts.length,
+                        ['/summary'],
+                        '\n                        ',
+                        ['div', { class: 'pv-holder-list' }],
+                        g.districts
+                            .map((d) =>
+                                holderEditRow(d.key, d.name, d.h, holderOffice('district', ch, d.id, d.h), false)
+                            )
+                            .join(''),
+                        ['/div'],
+                        '\n                    ',
+                        ['/details'],
+                        '\n                ',
+                        ['/div']
+                    )
+                )
+                .join(''),
+            '\n            ',
+            ['/details']
+        ));
     }
     // 오른쪽 시각 화면: 내각 화면처럼 권역장 카드 아래에 그 권역의 지역구장 카드
     // key가 있으면 사진을 눌러 올리고 이름을 바로 적을 수 있는 카드 (현직 단체장 칸을 일일이 열지 않아도 되게)
     function holderCard(name, h, office, big, key) {
         const p = h ? partyById(h.partyId) : null;
         const k = key ? esc(key) : '';
-        return `<div class="pv-hcard${big ? ' pv-hcard-big' : ''}" style="border-left-color:${p ? p.color : '#555'}"${key ? ` data-key="${k}"` : ''}>
-            ${key ? `<label class="pv-holder-photo pv-hcard-photo${big ? '' : ' pv-holder-photo-sm'}" title="${esc(i18n('sim.popvote.33'))}">${h && h.photo ? `<img src="${h.photo}" alt="">` : '👤'}<input type="file" accept="image/*" data-key="${k}" ${HemiGameUI.bindControl('change', field => PopVote.uploadHolderPhotoQuick(field, field.dataset.key))}></label>`
-                : `<span class="pv-holder-photo${big ? '' : ' pv-holder-photo-sm'}">${h && h.photo ? `<img src="${h.photo}" alt="">` : '👤'}</span>`}
-            <span class="pv-hcard-main">
-                <span class="pv-hcard-office">${esc(name)} ${esc(office)}</span>
-                ${key ? `<input type="text" class="pv-hcard-name pv-hcard-name-input" value="${esc(h && h.name ? h.name : '')}" placeholder="${filledH(h) ? i18n('sim.popvote.34') : i18n('sim.popvote.35')}" data-key="${k}"
-                    ${HemiGameUI.bindControl('change', field => PopVote.setHolderQuick(field.dataset.key,'name',field.value.trim()))} ${HemiGameUI.bindControl('keydown', (field, event) => { if(event.key==='Enter')field.blur() })}>`
-                : `<b class="pv-hcard-name">${esc(h && h.name ? h.name : (filledH(h) ? i18n('sim.popvote.36') : i18n('sim.core.41')))}</b>`}
-                ${p ? `<span class="pv-hcard-party"><span class="pv-dot" style="background:${p.color}"></span>${esc(p.name)}</span>` : ''}
-            </span>
-        </div>`;
+        return HemiGameUI.nodes(["div", {"class":"pv-hcard"+(big ? ' pv-hcard-big' : ''), "style":"border-left-color:"+(p ? p.color : '#555'), ...HemiGameUI.props((key ? ` data-key="${k}"` : ''))}], "\n            ", (key ? HemiGameUI.nodes(["label", {"class":"pv-holder-photo pv-hcard-photo"+(big ? '' : ' pv-holder-photo-sm'), "title":(esc(i18n('sim.popvote.33')))}], (h && h.photo ? HemiGameUI.nodes(["img", {"src":(h.photo), "alt":""}]) : '👤'), ["input", {"type":"file", "accept":"image/*", "data-key":(k), ...HemiGameUI.props((HemiGameUI.bindControl('change', field => PopVote.uploadHolderPhotoQuick(field, field.dataset.key))))}], ["/label"])
+                : HemiGameUI.nodes(["span", {"class":"pv-holder-photo"+(big ? '' : ' pv-holder-photo-sm')}], (h && h.photo ? HemiGameUI.nodes(["img", {"src":(h.photo), "alt":""}]) : '👤'), ["/span"])), "\n            ", ["span", {"class":"pv-hcard-main"}], "\n                ", ["span", {"class":"pv-hcard-office"}], (esc(name)), " ", (esc(office)), ["/span"], "\n                ", (key ? HemiGameUI.nodes(["input", {"type":"text", "class":"pv-hcard-name pv-hcard-name-input", "value":(esc(h && h.name ? h.name : '')), "placeholder":(filledH(h) ? i18n('sim.popvote.34') : i18n('sim.popvote.35')), "data-key":(k), ...HemiGameUI.props((HemiGameUI.bindControl('change', field => PopVote.setHolderQuick(field.dataset.key,'name',field.value.trim())))), ...HemiGameUI.props((HemiGameUI.bindControl('keydown', (field, event) => { if(event.key==='Enter')field.blur() })))}])
+                : HemiGameUI.nodes(["b", {"class":"pv-hcard-name"}], (esc(h && h.name ? h.name : (filledH(h) ? i18n('sim.popvote.36') : i18n('sim.core.41')))), ["/b"])), "\n                ", (p ? HemiGameUI.nodes(["span", {"class":"pv-hcard-party"}], ["span", {"class":"pv-dot", "style":"background:"+(p.color)}], ["/span"], (esc(p.name)), ["/span"]) : ''), "\n            ", ["/span"], "\n        ", ["/div"]);
     }
     let holdersView = (() => { try { return localStorage.getItem('pvHoldersView') === 'region' ? 'region' : 'district'; } catch (e) { return 'district'; } })();
     function showHoldersOnDisplay(open) {
@@ -395,24 +503,106 @@
         btn.style.display = '';
         const counts = (list) => { const c = {}; list.forEach(h => { const pid = filledH(h) ? String(h.partyId) : ''; c[pid] = (c[pid] || 0) + 1; }); return c; };
         const chips = c => Object.keys(c).sort((a, b) => (a === '') - (b === '') || c[b] - c[a])
-            .map(pid => { const p = partyById(pid); return `<span class="pv-count-chip"><span class="pv-dot" style="background:${p ? p.color : '#888'}"></span>${esc(p ? p.name : i18n('sim.core.41'))} ${c[pid]}</span>`; }).join('');
+            .map(pid => { const p = partyById(pid); return HemiGameUI.nodes(
+                ['span', { class: 'pv-count-chip' }],
+                ['span', { class: 'pv-dot', style: 'background:' + (p ? p.color : '#888') }],
+                ['/span'],
+                esc(p ? p.name : i18n('sim.core.41')),
+                ' ',
+                c[pid],
+                ['/span']
+            ); }).join('');
         const heads = groups.filter(g => g.region).map(g => g.head);
         const dists = groups.flatMap(g => g.districts.map(d => d.h));
-        HemiGameUI.surface(box, `
-            <div class="pv-result">
-                <div class="pv-result-title">${esc(i18n('sim.popvote.38'))}</div>
-                <div class="pv-dim pv-small">${esc(i18n('sim.popvote.39'))}</div>
-                ${heads.length ? `<div class="pv-level-head">${esc(officeOf('region'))} ${heads.length}${esc(i18n('sim.legis.26'))}</div><div class="pv-holder-counts">${chips(counts(heads))}</div>` : ''}
-                ${dists.length ? `<div class="pv-level-head">${esc(officeOf('district'))} ${dists.length}${esc(i18n('sim.legis.26'))}</div><div class="pv-holder-counts">${chips(counts(dists))}</div>` : ''}
-                ${heads.some(filledH) && dists.some(filledH) ? `<div class="pv-view-toggle pv-holders-view" role="group">${[['region', esc(i18n('sim.district.56'))], ['district', esc(i18n('sim.district.55'))]].map(([v, t]) =>
-                    `<button type="button" data-v="${v}">${t}</button>`).join('')}</div>` : ''}
-                <div class="pv-map" data-map="holders"></div>
-                ${groups.map(g => `
-                <div class="pv-hgroup">
-                    ${g.region ? holderCard(g.region.name, g.head, holderOffice('region', ch, g.region.id, g.head), true, g.rKey) : `<div class="pv-holder-nogroup">${esc(i18n('sim.popvote.32'))}</div>`}
-                    <div class="pv-hgrid">${g.districts.map(d => holderCard(d.name, d.h, holderOffice('district', ch, d.id, d.h), false, d.key)).join('')}</div>
-                </div>`).join('')}
-            </div>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'pv-result' }],
+            '\n                ',
+            ['div', { class: 'pv-result-title' }],
+            esc(i18n('sim.popvote.38')),
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'pv-dim pv-small' }],
+            esc(i18n('sim.popvote.39')),
+            ['/div'],
+            '\n                ',
+            heads.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'pv-level-head' }],
+                      esc(officeOf('region')),
+                      ' ',
+                      heads.length,
+                      esc(i18n('sim.legis.26')),
+                      ['/div'],
+                      ['div', { class: 'pv-holder-counts' }],
+                      chips(counts(heads)),
+                      ['/div']
+                  )
+                : '',
+            '\n                ',
+            dists.length
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'pv-level-head' }],
+                      esc(officeOf('district')),
+                      ' ',
+                      dists.length,
+                      esc(i18n('sim.legis.26')),
+                      ['/div'],
+                      ['div', { class: 'pv-holder-counts' }],
+                      chips(counts(dists)),
+                      ['/div']
+                  )
+                : '',
+            '\n                ',
+            heads.some(filledH) && dists.some(filledH)
+                ? HemiGameUI.nodes(
+                      ['div', { class: 'pv-view-toggle pv-holders-view', role: 'group' }],
+                      [
+                          ['region', esc(i18n('sim.district.56'))],
+                          ['district', esc(i18n('sim.district.55'))],
+                      ]
+                          .map(([v, t]) =>
+                              HemiGameUI.nodes(['button', { type: 'button', 'data-v': v }], t, ['/button'])
+                          )
+                          .join(''),
+                      ['/div']
+                  )
+                : '',
+            '\n                ',
+            ['div', { class: 'pv-map', 'data-map': 'holders' }],
+            ['/div'],
+            '\n                ',
+            groups
+                .map((g) =>
+                    HemiGameUI.nodes(
+                        '\n                ',
+                        ['div', { class: 'pv-hgroup' }],
+                        '\n                    ',
+                        g.region
+                            ? holderCard(
+                                  g.region.name,
+                                  g.head,
+                                  holderOffice('region', ch, g.region.id, g.head),
+                                  true,
+                                  g.rKey
+                              )
+                            : HemiGameUI.nodes(['div', { class: 'pv-holder-nogroup' }], esc(i18n('sim.popvote.32')), [
+                                  '/div',
+                              ]),
+                        '\n                    ',
+                        ['div', { class: 'pv-hgrid' }],
+                        g.districts
+                            .map((d) => holderCard(d.name, d.h, holderOffice('district', ch, d.id, d.h), false, d.key))
+                            .join(''),
+                        ['/div'],
+                        '\n                ',
+                        ['/div']
+                    )
+                )
+                .join(''),
+            '\n            ',
+            ['/div']
+        ));
         // 지도: 권역별(권역장 정당 색 · 권역 안쪽 경계 없이 바깥 둘레만) / 지역구별(지역구장 정당 색 · 지역구 경계 그대로)
         // 둘 다 있으면 위 단추로 바꿔 본다 (고른 보기는 이 기기에 기억). 하나만 있으면 그 보기로
         const H = S.local.holders;
@@ -488,21 +678,136 @@
         const yesP = pct(rec.yes, rec.voters), noP = pct(rec.no, rec.voters);
         const canToggle = !withMap && hasMap(rec.chamber) && rec.parts.some(x => x.key); // 오른쪽 결과 탭은 위에 큰 지도가 따로 있다
         const verdict = rec.passed ? i18n('sim.core.73') : rec.quorumFail ? i18n('sim.popvote.42') : i18n('sim.core.74');
-        HemiGameUI.surface(box, `
-            <div class="pv-result">
-                <div class="pv-result-title">${esc(rec.question)}${rec.year ? ` <span class="pv-dim">(${esc(rec.year)})</span>` : ''}</div>
-                <div class="pv-verdict ${rec.passed ? 'pv-yes' : 'pv-no'}">${verdict}</div>
-                <div class="pv-bar"><span class="pv-bar-yes" style="width:${yesP}%"></span><span class="pv-bar-no" style="width:${noP}%"></span></div>
-                <div class="pv-ref-nums">
-                    <div><span class="pv-dim">${esc(i18n('sim.contentVote.23'))}</span> <b>${fmt(rec.yes)}</b>${esc(i18n('sim.popvote.43'))}${yesP.toFixed(1)}%)</div>
-                    <div><span class="pv-dim">${esc(i18n('sim.contentVote.24'))}</span> <b>${fmt(rec.no)}</b>${esc(i18n('sim.popvote.43'))}${noP.toFixed(1)}%)</div>
-                </div>
-                <div class="pv-dim pv-small">${esc(i18n('sim.popvote.10'))} ${pct(rec.voters, rec.electorate).toFixed(1)}% (${fmt(rec.voters)} / ${fmt(rec.electorate)}${esc(i18n('sim.revolution.122'))}${rec.quorumOn ? esc((" " + i18n('sim.popvote.44', { quorum: rec.quorum }))) : ''}${rec.missingPop ? esc((" " + i18n('sim.popvote.45', { missingPop: rec.missingPop, DEFAULT_POP: fmt(DEFAULT_POP) }))) : ''}</div>
-                ${withMap && (rec.parts.length > 1 || rec.parts[0]?.key) ? '<div class="pv-map" data-map="ref"></div>' : ''}
-                ${rec.parts.length > 1 ? `<details class="pv-details${canToggle ? ' pv-units-host' : ''}"><summary>${esc(i18n('sim.popvote.46'))}${rec.parts.length})</summary>${canToggle ? unitsToggleHtml() : ''}<div class="pv-units">${rec.parts.map(x => `
-                    <div class="pv-unit" style="border-left-color:${x.yes > x.no ? 'var(--pv-yes)' : 'var(--pv-no)'}"><div><b>${esc(x.name)}</b> ${esc(i18n('sim.popvote.47'))} ${pct(x.yes, x.voters).toFixed(1)}%</div>
-                    <div class="pv-dim pv-small">${esc(i18n('sim.contentVote.23'))} ${fmt(x.yes)} ${esc(i18n('sim.legis.20'))} ${fmt(x.no)} ${esc(i18n('sim.popvote.22'))} ${pct(x.voters, x.electorate).toFixed(1)}%</div></div>`).join('')}</div>${canToggle ? '<div class="pv-map" data-map="ref-units"></div>' : ''}</details>` : ''}
-            </div>`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'pv-result' }],
+            '\n                ',
+            ['div', { class: 'pv-result-title' }],
+            esc(rec.question),
+            rec.year ? HemiGameUI.nodes(' ', ['span', { class: 'pv-dim' }], '(', esc(rec.year), ')', ['/span']) : '',
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'pv-verdict ' + (rec.passed ? 'pv-yes' : 'pv-no') }],
+            verdict,
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'pv-bar' }],
+            ['span', { class: 'pv-bar-yes', style: 'width:' + yesP + '%' }],
+            ['/span'],
+            ['span', { class: 'pv-bar-no', style: 'width:' + noP + '%' }],
+            ['/span'],
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'pv-ref-nums' }],
+            '\n                    ',
+            ['div'],
+            ['span', { class: 'pv-dim' }],
+            esc(i18n('sim.contentVote.23')),
+            ['/span'],
+            ' ',
+            ['b'],
+            fmt(rec.yes),
+            ['/b'],
+            esc(i18n('sim.popvote.43')),
+            yesP.toFixed(1),
+            '%)',
+            ['/div'],
+            '\n                    ',
+            ['div'],
+            ['span', { class: 'pv-dim' }],
+            esc(i18n('sim.contentVote.24')),
+            ['/span'],
+            ' ',
+            ['b'],
+            fmt(rec.no),
+            ['/b'],
+            esc(i18n('sim.popvote.43')),
+            noP.toFixed(1),
+            '%)',
+            ['/div'],
+            '\n                ',
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'pv-dim pv-small' }],
+            esc(i18n('sim.popvote.10')),
+            ' ',
+            pct(rec.voters, rec.electorate).toFixed(1),
+            '% (',
+            fmt(rec.voters),
+            ' / ',
+            fmt(rec.electorate),
+            esc(i18n('sim.revolution.122')),
+            rec.quorumOn ? esc(' ' + i18n('sim.popvote.44', { quorum: rec.quorum })) : '',
+            rec.missingPop
+                ? esc(' ' + i18n('sim.popvote.45', { missingPop: rec.missingPop, DEFAULT_POP: fmt(DEFAULT_POP) }))
+                : '',
+            ['/div'],
+            '\n                ',
+            withMap && (rec.parts.length > 1 || rec.parts[0]?.key)
+                ? HemiGameUI.nodes(['div', { class: 'pv-map', 'data-map': 'ref' }], ['/div'])
+                : '',
+            '\n                ',
+            rec.parts.length > 1
+                ? HemiGameUI.nodes(
+                      ['details', { class: 'pv-details' + (canToggle ? ' pv-units-host' : '') }],
+                      ['summary'],
+                      esc(i18n('sim.popvote.46')),
+                      rec.parts.length,
+                      ')',
+                      ['/summary'],
+                      canToggle ? unitsToggleHtml() : '',
+                      ['div', { class: 'pv-units' }],
+                      rec.parts
+                          .map((x) =>
+                              HemiGameUI.nodes(
+                                  '\n                    ',
+                                  [
+                                      'div',
+                                      {
+                                          class: 'pv-unit',
+                                          style:
+                                              'border-left-color:' + (x.yes > x.no ? 'var(--pv-yes)' : 'var(--pv-no)'),
+                                      },
+                                  ],
+                                  ['div'],
+                                  ['b'],
+                                  esc(x.name),
+                                  ['/b'],
+                                  ' ',
+                                  esc(i18n('sim.popvote.47')),
+                                  ' ',
+                                  pct(x.yes, x.voters).toFixed(1),
+                                  '%',
+                                  ['/div'],
+                                  '\n                    ',
+                                  ['div', { class: 'pv-dim pv-small' }],
+                                  esc(i18n('sim.contentVote.23')),
+                                  ' ',
+                                  fmt(x.yes),
+                                  ' ',
+                                  esc(i18n('sim.legis.20')),
+                                  ' ',
+                                  fmt(x.no),
+                                  ' ',
+                                  esc(i18n('sim.popvote.22')),
+                                  ' ',
+                                  pct(x.voters, x.electorate).toFixed(1),
+                                  '%',
+                                  ['/div'],
+                                  ['/div']
+                              )
+                          )
+                          .join(''),
+                      ['/div'],
+                      canToggle
+                          ? HemiGameUI.nodes(['div', { class: 'pv-map', 'data-map': 'ref-units' }], ['/div'])
+                          : '',
+                      ['/details']
+                  )
+                : '',
+            '\n            ',
+            ['/div']
+        ));
         const host = box.querySelector('.pv-units-host');
         if (host) setupUnitsHost(host, el => drawRefMap(el, rec));
         const mapEl = box.querySelector('[data-map="ref"]');
@@ -543,8 +848,29 @@
     let unitsView = (() => { try { return localStorage.getItem('pvUnitsView') === 'map' ? 'map' : 'list'; } catch (e) { return 'list'; } })();
     const hasMap = ch => typeof districtSvgMapFor === 'function' && !!districtSvgMapFor(ch);
     function unitsToggleHtml() {
-        return `<div class="pv-view-toggle" role="group">${[['list', i18n('sim.popvote.50')], ['map', i18n('sim.popvote.51')]].map(([v, t]) =>
-            `<button type="button" data-v="${v}" ${HemiGameUI.bindControl('click', () => PopVote.setUnitsView(v))}>${t}</button>`).join('')}</div>`;
+        return HemiGameUI.nodes(
+            ['div', { class: 'pv-view-toggle', role: 'group' }],
+            [
+                ['list', i18n('sim.popvote.50')],
+                ['map', i18n('sim.popvote.51')],
+            ]
+                .map(([v, t]) =>
+                    HemiGameUI.nodes(
+                        [
+                            'button',
+                            {
+                                type: 'button',
+                                'data-v': v,
+                                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => PopVote.setUnitsView(v))),
+                            },
+                        ],
+                        t,
+                        ['/button']
+                    )
+                )
+                .join(''),
+            ['/div']
+        );
     }
     function setupUnitsHost(host, draw) {
         const mapEl = host.querySelector('.pv-map');
@@ -619,7 +945,11 @@
 
     // ===================== 화면 =====================
     function chamberOptions(sel) {
-        return chamberList().map(c => `<option value="${c}" ${c === sel ? 'selected' : ''}>${esc(chamberDisplayName(c))}</option>`).join('');
+        return chamberList().map(c => HemiGameUI.nodes(
+            ['option', { value: c, ...HemiGameUI.props(c === sel ? 'selected' : '') }],
+            esc(chamberDisplayName(c)),
+            ['/option']
+        )).join('');
     }
     function readLocalInputs() {
         const L = S.local;
@@ -661,30 +991,145 @@
         if (!box) return;
         const L = S.local;
         L.chamber = chamberOk(L.chamber);
-        HemiGameUI.surface(box, `
-            <div class="pv-grid2">
-                <div><label class="pv-label">${esc(i18n('sim.contentElecPresidential.1'))}</label><input type="text" id="pvLocalTitle" value="${esc(L.title)}" placeholder="${esc(i18n('sim.popvote.56'))}"></div>
-                <div><label class="pv-label">${esc(i18n('sim.contentElecPresidential.3'))}</label><input type="number" id="pvLocalYear" value="${esc(L.year)}" placeholder="${autoYear() ? i18n('sim.popvote.57', { autoYear: esc(autoYear()) }) : '1995'}"></div>
-            </div>
-            <label class="pv-label pv-label-block">${esc(i18n('sim.popvote.58'))}</label>
-            <div class="pv-offices">
-                <label class="pv-office"><input type="checkbox" id="pvLocalDoRegion" ${L.doRegion ? 'checked' : ''}> ${esc(i18n('sim.revolution.130'))}
-                    <input type="text" id="pvLocalOfficeRegion" value="${esc(L.officeRegion)}" placeholder="${esc(i18n('sim.popvote.59'))}"></label>
-                <label class="pv-office"><input type="checkbox" id="pvLocalDoDistrict" ${L.doDistrict ? 'checked' : ''}> ${esc(i18n('sim.revolution.131'))}
-                    <input type="text" id="pvLocalOfficeDistrict" value="${esc(L.officeDistrict)}" placeholder="${esc(i18n('sim.popvote.60'))}"></label>
-            </div>
-            <div class="pv-dim pv-small">${esc(i18n('sim.popvote.61'))}</div>
-            <div class="pv-grid3">
-                <div><label class="pv-label">${esc(i18n('sim.popvote.62'))}</label><select id="pvLocalChamber" ${HemiGameUI.bindControl('change', () => PopVote.refresh())}>${chamberOptions(L.chamber)}</select></div>
-                <div><label class="pv-label">${esc(i18n('sim.popvote.63'))}</label><input type="number" id="pvLocalTurnout" min="1" max="100" value="${L.turnout}"></div>
-                <div><label class="pv-label">${esc(i18n('sim.contentElecGeneral.16'))}</label><input type="number" id="pvLocalNoise" min="0" max="50" value="${L.noise}"></div>
-            </div>
-            <div class="pv-note">${esc(popStatus(L.chamber, 'region'))}<br>${esc(i18n('sim.popvote.64'))}</div>
-            <div id="pvLocalAlliances"></div>
-            <button type="button" class="pv-run" ${HemiGameUI.bindControl('click', () => PopVote.runLocal())} data-modern-label="${esc(i18n('sim.district.142'))}">${esc(i18n('sim.contentElecPresidential.8'))}</button>
-            <div id="pvLocalResult"></div>
-            <div id="pvHolders"></div>
-`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'pv-grid2' }],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'pv-label' }],
+            esc(i18n('sim.contentElecPresidential.1')),
+            ['/label'],
+            [
+                'input',
+                { type: 'text', id: 'pvLocalTitle', value: esc(L.title), placeholder: esc(i18n('sim.popvote.56')) },
+            ],
+            ['/div'],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'pv-label' }],
+            esc(i18n('sim.contentElecPresidential.3')),
+            ['/label'],
+            [
+                'input',
+                {
+                    type: 'number',
+                    id: 'pvLocalYear',
+                    value: esc(L.year),
+                    placeholder: autoYear() ? i18n('sim.popvote.57', { autoYear: esc(autoYear()) }) : '1995',
+                },
+            ],
+            ['/div'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['label', { class: 'pv-label pv-label-block' }],
+            esc(i18n('sim.popvote.58')),
+            ['/label'],
+            '\n            ',
+            ['div', { class: 'pv-offices' }],
+            '\n                ',
+            ['label', { class: 'pv-office' }],
+            ['input', { type: 'checkbox', id: 'pvLocalDoRegion', ...HemiGameUI.props(L.doRegion ? 'checked' : '') }],
+            ' ',
+            esc(i18n('sim.revolution.130')),
+            '\n                    ',
+            [
+                'input',
+                {
+                    type: 'text',
+                    id: 'pvLocalOfficeRegion',
+                    value: esc(L.officeRegion),
+                    placeholder: esc(i18n('sim.popvote.59')),
+                },
+            ],
+            ['/label'],
+            '\n                ',
+            ['label', { class: 'pv-office' }],
+            [
+                'input',
+                { type: 'checkbox', id: 'pvLocalDoDistrict', ...HemiGameUI.props(L.doDistrict ? 'checked' : '') },
+            ],
+            ' ',
+            esc(i18n('sim.revolution.131')),
+            '\n                    ',
+            [
+                'input',
+                {
+                    type: 'text',
+                    id: 'pvLocalOfficeDistrict',
+                    value: esc(L.officeDistrict),
+                    placeholder: esc(i18n('sim.popvote.60')),
+                },
+            ],
+            ['/label'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'pv-dim pv-small' }],
+            esc(i18n('sim.popvote.61')),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'pv-grid3' }],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'pv-label' }],
+            esc(i18n('sim.popvote.62')),
+            ['/label'],
+            [
+                'select',
+                {
+                    id: 'pvLocalChamber',
+                    ...HemiGameUI.props(HemiGameUI.bindControl('change', () => PopVote.refresh())),
+                },
+            ],
+            chamberOptions(L.chamber),
+            ['/select'],
+            ['/div'],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'pv-label' }],
+            esc(i18n('sim.popvote.63')),
+            ['/label'],
+            ['input', { type: 'number', id: 'pvLocalTurnout', min: '1', max: '100', value: L.turnout }],
+            ['/div'],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'pv-label' }],
+            esc(i18n('sim.contentElecGeneral.16')),
+            ['/label'],
+            ['input', { type: 'number', id: 'pvLocalNoise', min: '0', max: '50', value: L.noise }],
+            ['/div'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'pv-note' }],
+            esc(popStatus(L.chamber, 'region')),
+            ['br'],
+            esc(i18n('sim.popvote.64')),
+            ['/div'],
+            '\n            ',
+            ['div', { id: 'pvLocalAlliances' }],
+            ['/div'],
+            '\n            ',
+            [
+                'button',
+                {
+                    type: 'button',
+                    class: 'pv-run',
+                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => PopVote.runLocal())),
+                    'data-modern-label': esc(i18n('sim.district.142')),
+                },
+            ],
+            esc(i18n('sim.contentElecPresidential.8')),
+            ['/button'],
+            '\n            ',
+            ['div', { id: 'pvLocalResult' }],
+            ['/div'],
+            '\n            ',
+            ['div', { id: 'pvHolders' }],
+            ['/div'],
+            '\n'
+        ));
         renderLocalResult(L.last, ge('pvLocalResult'));
         renderHolders();
         if (window.HemiLocalAlliance) window.HemiLocalAlliance.render(ge('pvLocalAlliances'), L.chamber);
@@ -696,24 +1141,146 @@
         const R = S.ref;
         R.chamber = chamberOk(R.chamber);
         const list = livingParties().filter(p => p.ideologyId !== (typeof IND_IDEOLOGY_ID !== 'undefined' ? IND_IDEOLOGY_ID : '__none__'));
-        HemiGameUI.surface(box, `
-            <div class="pv-grid2">
-                <div><label class="pv-label">${esc(i18n('sim.popvote.65'))}</label><input type="text" id="pvRefQuestion" value="${esc(R.question)}" placeholder="${esc(i18n('sim.popvote.66'))}"></div>
-                <div><label class="pv-label">${esc(i18n('sim.contentElecPresidential.3'))}</label><input type="number" id="pvRefYear" value="${esc(R.year)}" placeholder="${autoYear() ? i18n('sim.popvote.57', { autoYear: esc(autoYear()) }) : '1987'}"></div>
-            </div>
-            <div class="pv-grid3">
-                <div><label class="pv-label">${esc(i18n('sim.popvote.62'))}</label><select id="pvRefChamber" ${HemiGameUI.bindControl('change', () => PopVote.refresh())}>${chamberOptions(R.chamber)}</select></div>
-                <div><label class="pv-label">${esc(i18n('sim.popvote.63'))}</label><input type="number" id="pvRefTurnout" min="1" max="100" value="${R.turnout}"></div>
-                <div><label class="pv-label"><input type="checkbox" id="pvRefQuorumOn" ${R.quorumOn ? 'checked' : ''}> ${esc(i18n('sim.popvote.67'))}</label><input type="number" id="pvRefQuorum" min="0" max="100" value="${R.quorum}"></div>
-            </div>
-            <label class="pv-label pv-label-block">${esc(i18n('sim.popvote.68'))} <span class="pv-dim">${esc(i18n('sim.popvote.69'))}</span></label>
-            <div id="pvRefStances" class="pv-stances">${list.length ? list.map(p => `
-                <div class="pv-stance"><span class="pv-dot" style="background:${p.color}"></span><span class="pv-stance-name">${esc(p.name)}</span>
-                    <select data-pid="${p.id}">${[['yes', esc(i18n('sim.contentVote.23'))], ['neutral', esc(i18n('sim.popvote.70'))], ['no', esc(i18n('sim.contentVote.24'))]].map(([v, t]) => `<option value="${v}" ${(R.stances[p.id] || 'neutral') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`).join('') : `<div class="pv-dim">${esc(i18n('sim.popvote.71'))}</div>`}</div>
-            <div class="pv-note">${esc(districtKeys(R.chamber).length ? popStatus(R.chamber, 'district') : esc(i18n('sim.popvote.72', { NATION_VOTERS: fmt(NATION_VOTERS) })))}<br>${esc(i18n('sim.popvote.73'))}</div>
-            <button type="button" class="pv-run" ${HemiGameUI.bindControl('click', () => PopVote.runRef())} data-modern-label="${esc(i18n('sim.district.142'))}">${esc(i18n('sim.contentElecPresidential.8'))}</button>
-            <div id="pvRefResult"></div>
-`);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            '\n            ',
+            ['div', { class: 'pv-grid2' }],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'pv-label' }],
+            esc(i18n('sim.popvote.65')),
+            ['/label'],
+            [
+                'input',
+                { type: 'text', id: 'pvRefQuestion', value: esc(R.question), placeholder: esc(i18n('sim.popvote.66')) },
+            ],
+            ['/div'],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'pv-label' }],
+            esc(i18n('sim.contentElecPresidential.3')),
+            ['/label'],
+            [
+                'input',
+                {
+                    type: 'number',
+                    id: 'pvRefYear',
+                    value: esc(R.year),
+                    placeholder: autoYear() ? i18n('sim.popvote.57', { autoYear: esc(autoYear()) }) : '1987',
+                },
+            ],
+            ['/div'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'pv-grid3' }],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'pv-label' }],
+            esc(i18n('sim.popvote.62')),
+            ['/label'],
+            [
+                'select',
+                { id: 'pvRefChamber', ...HemiGameUI.props(HemiGameUI.bindControl('change', () => PopVote.refresh())) },
+            ],
+            chamberOptions(R.chamber),
+            ['/select'],
+            ['/div'],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'pv-label' }],
+            esc(i18n('sim.popvote.63')),
+            ['/label'],
+            ['input', { type: 'number', id: 'pvRefTurnout', min: '1', max: '100', value: R.turnout }],
+            ['/div'],
+            '\n                ',
+            ['div'],
+            ['label', { class: 'pv-label' }],
+            ['input', { type: 'checkbox', id: 'pvRefQuorumOn', ...HemiGameUI.props(R.quorumOn ? 'checked' : '') }],
+            ' ',
+            esc(i18n('sim.popvote.67')),
+            ['/label'],
+            ['input', { type: 'number', id: 'pvRefQuorum', min: '0', max: '100', value: R.quorum }],
+            ['/div'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['label', { class: 'pv-label pv-label-block' }],
+            esc(i18n('sim.popvote.68')),
+            ' ',
+            ['span', { class: 'pv-dim' }],
+            esc(i18n('sim.popvote.69')),
+            ['/span'],
+            ['/label'],
+            '\n            ',
+            ['div', { id: 'pvRefStances', class: 'pv-stances' }],
+            list.length
+                ? list
+                      .map((p) =>
+                          HemiGameUI.nodes(
+                              '\n                ',
+                              ['div', { class: 'pv-stance' }],
+                              ['span', { class: 'pv-dot', style: 'background:' + p.color }],
+                              ['/span'],
+                              ['span', { class: 'pv-stance-name' }],
+                              esc(p.name),
+                              ['/span'],
+                              '\n                    ',
+                              ['select', { 'data-pid': p.id }],
+                              [
+                                  ['yes', esc(i18n('sim.contentVote.23'))],
+                                  ['neutral', esc(i18n('sim.popvote.70'))],
+                                  ['no', esc(i18n('sim.contentVote.24'))],
+                              ]
+                                  .map(([v, t]) =>
+                                      HemiGameUI.nodes(
+                                          [
+                                              'option',
+                                              {
+                                                  value: v,
+                                                  ...HemiGameUI.props(
+                                                      (R.stances[p.id] || 'neutral') === v ? 'selected' : ''
+                                                  ),
+                                              },
+                                          ],
+                                          t,
+                                          ['/option']
+                                      )
+                                  )
+                                  .join(''),
+                              ['/select'],
+                              ['/div']
+                          )
+                      )
+                      .join('')
+                : HemiGameUI.nodes(['div', { class: 'pv-dim' }], esc(i18n('sim.popvote.71')), ['/div']),
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'pv-note' }],
+            esc(
+                districtKeys(R.chamber).length
+                    ? popStatus(R.chamber, 'district')
+                    : esc(i18n('sim.popvote.72', { NATION_VOTERS: fmt(NATION_VOTERS) }))
+            ),
+            ['br'],
+            esc(i18n('sim.popvote.73')),
+            ['/div'],
+            '\n            ',
+            [
+                'button',
+                {
+                    type: 'button',
+                    class: 'pv-run',
+                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => PopVote.runRef())),
+                    'data-modern-label': esc(i18n('sim.district.142')),
+                },
+            ],
+            esc(i18n('sim.contentElecPresidential.8')),
+            ['/button'],
+            '\n            ',
+            ['div', { id: 'pvRefResult' }],
+            ['/div'],
+            '\n'
+        ));
         renderRefResult(R.last, ge('pvRefResult'));
     }
 

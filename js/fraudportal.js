@@ -55,37 +55,199 @@
         const opsHtml = ops.length ? ops.map(p => {
             const fa = p.fraudAttempt, risk = RISK(fa.catchChance ?? 0);
             const names = (fa.riggedDistricts || []).map(k => (typeof simState.districtNames !== 'undefined' && (simState.districtNames[fa.chamber]?.[k] || simState.districtNames.house?.[k])) || k);
-            return `<div class="fp-op">
-                <div class="fp-op-head"><span class="fp-code">${codeOf(p.id + ':' + fa.chamber)}</span><i class="fp-dot" style="--pc:${esc(p.color)}"></i><b>${esc(p.name)}</b><span class="fp-tag">${esc(chName(fa.chamber))}</span><span class="fp-status">${esc(i18n('sim.fraudportal.4'))}</span></div>
-                <div class="fp-op-body">
-                    <div><span class="fp-k">${esc(i18n('sim.fraudportal.5'))}</span><span class="fp-v">+${fa.boostPct || 0}%p</span></div>
-                    <div><span class="fp-k">${esc(i18n('sim.fraudportal.6'))}</span><span class="fp-v">${esc(i18n('sim.common.places', { count: names.length }))}</span></div>
-                    <div class="fp-risk ${risk[1]}"><span class="fp-k">${esc(i18n('sim.fraudportal.8'))}</span><span class="fp-v">${fa.catchChance ?? 0}% · ${risk[0]}</span><span class="fp-meter"><span style="width:${Math.min(100, fa.catchChance ?? 0)}%"></span></span></div>
-                </div>
-                <div class="fp-m fp-escrow"><span>${esc(i18n('sim.fraudportal.9'))}</span><span>${esc(i18n('sim.fraudportal.10'))}</span></div>
-                ${names.length ? `<div class="fp-dist">${names.slice(0, 12).map(n => `<span>${esc(n)}</span>`).join('')}${names.length > 12 ? `<span>${esc(i18n('sim.common.morePlaces', { count: names.length - 12 }))}</span>` : ''}</div>` : ''}
-            </div>`;
-        }).join('') : `<div class="fp-empty">${esc(i18n('sim.fraudportal.12'))}<span class="fp-cursor">_</span></div>`;
-        const led = ledger.length ? ledger.map(r => (r.ops || []).map(o => `<div class="fp-led ${o.caught ? 'bad' : 'ok'}">
-                <span class="fp-led-st">${o.caught ? esc(i18n('sim.fraudportal.13')) : esc(i18n('sim.fraudportal.14'))}</span>
-                <i class="fp-dot" style="--pc:${esc(o.color)}"></i><span class="fp-led-name">${esc(o.name)}</span>
-                <span class="fp-led-meta">${esc([r.title, r.year].filter(Boolean).join(' '))} · ${esc(r.chamberName || '')}${r.date ? ` · ${esc(r.date)}` : ''} · +${o.boostPct}%p · ${o.rigged}${esc(i18n('sim.fraudportal.15'))} ${o.catchChance}%</span>
-            </div>`).join('')).join('') : `<div class="fp-empty">${esc(i18n('sim.fraudportal.16'))}</div>`;
-        HemiGameUI.surface(box, `<div class="fp">
-            <div class="fp-bar"><span class="fp-onion">🧅</span><span class="fp-url">http://${esc(onion())}</span><span class="fp-sec">${esc(i18n('sim.fraudportal.17'))}</span></div>
-            <div class="fp-hero">
-                <div class="fp-logo" data-text="BLACK BALLOT">BLACK <em>BALLOT</em></div>
-                <div class="fp-sub">${esc(i18n('sim.fraudportal.18'))}</div>
-                <div class="fp-warn">${esc(i18n('sim.fraudportal.19'))}</div>
-                <div class="fp-m fp-cats"><span class="on">${esc(i18n('sim.contentVote.21'))}</span><span>${esc(i18n('sim.fraudportal.20'))}</span><span>${esc(i18n('sim.fraudportal.21'))}</span><span>${esc(i18n('sim.fraudportal.22'))}</span><span>${esc(i18n('sim.fraudportal.23'))}</span></div>
-            </div>
-            <div class="fp-sec-h"><i class="fp-br">[ </i>${esc(i18n('sim.fraudportal.24'))} <b>${ops.length}</b><i class="fp-br"> ]</i></div>
-            ${opsHtml}
-            <div id="fpMaps"></div>
-            <div class="fp-sec-h"><i class="fp-br">[ </i>${esc(i18n('sim.fraudportal.25'))}<i class="fp-br"> ]</i></div>
-            <div class="fp-ledger">${led}</div>
-            <div class="fp-foot">${esc(i18n('sim.fraudportal.26'))} ${codeOf(onion()).slice(1)} ${esc(i18n('sim.fraudportal.27'))}</div>
-        </div>`);
+            return HemiGameUI.nodes(
+                ['div', { class: 'fp-op' }],
+                '\n                ',
+                ['div', { class: 'fp-op-head' }],
+                ['span', { class: 'fp-code' }],
+                codeOf(p.id + ':' + fa.chamber),
+                ['/span'],
+                ['i', { class: 'fp-dot', style: '--pc:' + esc(p.color) }],
+                ['/i'],
+                ['b'],
+                esc(p.name),
+                ['/b'],
+                ['span', { class: 'fp-tag' }],
+                esc(chName(fa.chamber)),
+                ['/span'],
+                ['span', { class: 'fp-status' }],
+                esc(i18n('sim.fraudportal.4')),
+                ['/span'],
+                ['/div'],
+                '\n                ',
+                ['div', { class: 'fp-op-body' }],
+                '\n                    ',
+                ['div'],
+                ['span', { class: 'fp-k' }],
+                esc(i18n('sim.fraudportal.5')),
+                ['/span'],
+                ['span', { class: 'fp-v' }],
+                '+',
+                fa.boostPct || 0,
+                '%p',
+                ['/span'],
+                ['/div'],
+                '\n                    ',
+                ['div'],
+                ['span', { class: 'fp-k' }],
+                esc(i18n('sim.fraudportal.6')),
+                ['/span'],
+                ['span', { class: 'fp-v' }],
+                esc(i18n('sim.common.places', { count: names.length })),
+                ['/span'],
+                ['/div'],
+                '\n                    ',
+                ['div', { class: 'fp-risk ' + risk[1] }],
+                ['span', { class: 'fp-k' }],
+                esc(i18n('sim.fraudportal.8')),
+                ['/span'],
+                ['span', { class: 'fp-v' }],
+                fa.catchChance ?? 0,
+                '% · ',
+                risk[0],
+                ['/span'],
+                ['span', { class: 'fp-meter' }],
+                ['span', { style: 'width:' + Math.min(100, fa.catchChance ?? 0) + '%' }],
+                ['/span'],
+                ['/span'],
+                ['/div'],
+                '\n                ',
+                ['/div'],
+                '\n                ',
+                ['div', { class: 'fp-m fp-escrow' }],
+                ['span'],
+                esc(i18n('sim.fraudportal.9')),
+                ['/span'],
+                ['span'],
+                esc(i18n('sim.fraudportal.10')),
+                ['/span'],
+                ['/div'],
+                '\n                ',
+                names.length
+                    ? HemiGameUI.nodes(
+                          ['div', { class: 'fp-dist' }],
+                          names
+                              .slice(0, 12)
+                              .map((n) => HemiGameUI.nodes(['span'], esc(n), ['/span']))
+                              .join(''),
+                          names.length > 12
+                              ? HemiGameUI.nodes(
+                                    ['span'],
+                                    esc(i18n('sim.common.morePlaces', { count: names.length - 12 })),
+                                    ['/span']
+                                )
+                              : '',
+                          ['/div']
+                      )
+                    : '',
+                '\n            ',
+                ['/div']
+            );
+        }).join('') : HemiGameUI.nodes(
+            ['div', { class: 'fp-empty' }],
+            esc(i18n('sim.fraudportal.12')),
+            ['span', { class: 'fp-cursor' }],
+            '_',
+            ['/span'],
+            ['/div']
+        );
+        const led = ledger.length ? ledger.map(r => (r.ops || []).map(o => HemiGameUI.nodes(["div", {"class":"fp-led "+(o.caught ? 'bad' : 'ok')}], "\n                ", ["span", {"class":"fp-led-st"}], (o.caught ? esc(i18n('sim.fraudportal.13')) : esc(i18n('sim.fraudportal.14'))), ["/span"], "\n                ", ["i", {"class":"fp-dot", "style":"--pc:"+(esc(o.color))}], ["/i"], ["span", {"class":"fp-led-name"}], (esc(o.name)), ["/span"], "\n                ", ["span", {"class":"fp-led-meta"}], (esc([r.title, r.year].filter(Boolean).join(' '))), " · ", (esc(r.chamberName || '')), (r.date ? ` · ${esc(r.date)}` : ''), " · +", (o.boostPct), "%p · ", (o.rigged), (esc(i18n('sim.fraudportal.15'))), " ", (o.catchChance), "%", ["/span"], "\n            ", ["/div"])).join('')).join('') : HemiGameUI.nodes(['div', { class: 'fp-empty' }], esc(i18n('sim.fraudportal.16')), ['/div']);
+        HemiGameUI.surface(box, HemiGameUI.nodes(
+            ['div', { class: 'fp' }],
+            '\n            ',
+            ['div', { class: 'fp-bar' }],
+            ['span', { class: 'fp-onion' }],
+            '🧅',
+            ['/span'],
+            ['span', { class: 'fp-url' }],
+            'http://',
+            esc(onion()),
+            ['/span'],
+            ['span', { class: 'fp-sec' }],
+            esc(i18n('sim.fraudportal.17')),
+            ['/span'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'fp-hero' }],
+            '\n                ',
+            ['div', { class: 'fp-logo', 'data-text': 'BLACK BALLOT' }],
+            'BLACK ',
+            ['em'],
+            'BALLOT',
+            ['/em'],
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'fp-sub' }],
+            esc(i18n('sim.fraudportal.18')),
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'fp-warn' }],
+            esc(i18n('sim.fraudportal.19')),
+            ['/div'],
+            '\n                ',
+            ['div', { class: 'fp-m fp-cats' }],
+            ['span', { class: 'on' }],
+            esc(i18n('sim.contentVote.21')),
+            ['/span'],
+            ['span'],
+            esc(i18n('sim.fraudportal.20')),
+            ['/span'],
+            ['span'],
+            esc(i18n('sim.fraudportal.21')),
+            ['/span'],
+            ['span'],
+            esc(i18n('sim.fraudportal.22')),
+            ['/span'],
+            ['span'],
+            esc(i18n('sim.fraudportal.23')),
+            ['/span'],
+            ['/div'],
+            '\n            ',
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'fp-sec-h' }],
+            ['i', { class: 'fp-br' }],
+            '[ ',
+            ['/i'],
+            esc(i18n('sim.fraudportal.24')),
+            ' ',
+            ['b'],
+            ops.length,
+            ['/b'],
+            ['i', { class: 'fp-br' }],
+            ' ]',
+            ['/i'],
+            ['/div'],
+            '\n            ',
+            opsHtml,
+            '\n            ',
+            ['div', { id: 'fpMaps' }],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'fp-sec-h' }],
+            ['i', { class: 'fp-br' }],
+            '[ ',
+            ['/i'],
+            esc(i18n('sim.fraudportal.25')),
+            ['i', { class: 'fp-br' }],
+            ' ]',
+            ['/i'],
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'fp-ledger' }],
+            led,
+            ['/div'],
+            '\n            ',
+            ['div', { class: 'fp-foot' }],
+            esc(i18n('sim.fraudportal.26')),
+            ' ',
+            codeOf(onion()).slice(1),
+            ' ',
+            esc(i18n('sim.fraudportal.27')),
+            ['/div'],
+            '\n        ',
+            ['/div']
+        ));
         // 표적 지역구 지도 — 의뢰가 걸린 원마다 (지도 방식 지역구일 때). 조작 지역구는 의뢰한 정당 색으로 채우고,
         // 지역구를 누르면 고른 정당의 조작 지역구로 넣고 · 다시 누르면 뺀다 (왼쪽 목록과 같은 값)
         const maps = box.querySelector('#fpMaps');
@@ -104,10 +266,54 @@
             (districtSvgMapFor(ch).shapes || []).forEach(sh => { fills[sh.key] = rig[sh.key] ? rig[sh.key].color : inCh(sh.key) ? '#0b0f0c' : '#050605'; });
             const wrap = document.createElement('div');
             wrap.className = 'fp-map';
-            HemiGameUI.surface(wrap, `<div class="fp-sec-h"><i class="fp-br">[ </i>${esc(i18n('sim.fraudportal.28'))} ${esc(chName(ch))}<i class="fp-br"> ]</i></div>
-                ${opsCh.length > 1 ? `<div class="fp-pick">${opsCh.map(p => `<button type="button" class="${p.id === active.id ? 'on' : ''}" data-pid="${p.id}"><i class="fp-dot" style="--pc:${esc(p.color)}"></i>${esc(p.name)}</button>`).join('')}</div>` : ''}
-                <div class="fp-map-in"></div>
-                <div class="fp-map-legend"><span class="fp-sw" style="--pc:${esc(active.color)}"></span>${esc(i18n('sim.fraudportal.29'))} <b>${esc(active.name)}</b>${esc(i18n('sim.fraudportal.30'))}</div>`);
+            HemiGameUI.surface(wrap, HemiGameUI.nodes(
+                ['div', { class: 'fp-sec-h' }],
+                ['i', { class: 'fp-br' }],
+                '[ ',
+                ['/i'],
+                esc(i18n('sim.fraudportal.28')),
+                ' ',
+                esc(chName(ch)),
+                ['i', { class: 'fp-br' }],
+                ' ]',
+                ['/i'],
+                ['/div'],
+                '\n                ',
+                opsCh.length > 1
+                    ? HemiGameUI.nodes(
+                          ['div', { class: 'fp-pick' }],
+                          opsCh
+                              .map((p) =>
+                                  HemiGameUI.nodes(
+                                      [
+                                          'button',
+                                          { type: 'button', class: p.id === active.id ? 'on' : '', 'data-pid': p.id },
+                                      ],
+                                      ['i', { class: 'fp-dot', style: '--pc:' + esc(p.color) }],
+                                      ['/i'],
+                                      esc(p.name),
+                                      ['/button']
+                                  )
+                              )
+                              .join(''),
+                          ['/div']
+                      )
+                    : '',
+                '\n                ',
+                ['div', { class: 'fp-map-in' }],
+                ['/div'],
+                '\n                ',
+                ['div', { class: 'fp-map-legend' }],
+                ['span', { class: 'fp-sw', style: '--pc:' + esc(active.color) }],
+                ['/span'],
+                esc(i18n('sim.fraudportal.29')),
+                ' ',
+                ['b'],
+                esc(active.name),
+                ['/b'],
+                esc(i18n('sim.fraudportal.30')),
+                ['/div']
+            ));
             maps.appendChild(wrap);
             wrap.querySelectorAll('.fp-pick button').forEach(btn => btn.addEventListener('click', () => { activeBy[ch] = Number(btn.dataset.pid); render(); }));
             const inner = wrap.querySelector('.fp-map-in');

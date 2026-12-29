@@ -2,8 +2,28 @@
 (function () {
     'use strict';
     const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const select = (key, opts, value) => `<select class="scn-in" data-gf="${key}" aria-label="${key}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(value) === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-    const input = (key, value, label, type = 'text') => `<label class="cpg-field"><span>${label}</span><input class="scn-in" data-gf="${key}" type="${type}" value="${esc(value)}"></label>`;
+    const select = (key, opts, value, groups = null) => HemiGameUI.nodes(
+        ['select', { class: 'scn-in', 'data-gf': key, 'aria-label': key }],
+        opts
+            .map(([v, t]) =>
+                HemiGameUI.nodes(
+                    ['option', { value: esc(v), ...HemiGameUI.props(String(value) === v ? 'selected' : '') }],
+                    esc(t),
+                    ['/option']
+                )
+            )
+            .join(''),
+        groups,
+        ['/select']
+    );
+    const input = (key, value, label, type = 'text') => HemiGameUI.nodes(
+        ['label', { class: 'cpg-field' }],
+        ['span'],
+        label,
+        ['/span'],
+        ['input', { class: 'scn-in', 'data-gf': key, type: type, value: esc(value) }],
+        ['/label']
+    );
     const CONDITIONS = [['flag',i18n('maker.campaignGuide.1')],['not_flag',i18n('maker.campaignGuide.2')],['date_after',i18n('maker.campaignGuide.3')],['date_before',i18n('maker.campaignGuide.4')],['var',i18n('maker.campaignGuide.5')],['approval',i18n('maker.campaignGuide.6')],['ruling_seats',i18n('maker.campaignGuide.7')],['owns_regions',i18n('maker.campaignGuide.8')],['in_economic_region',i18n('maker.campaignGuide.9')]];
     const EFFECTS = [['add_var',i18n('maker.campaignGuide.10')],['set_var',i18n('maker.campaignGuide.11')],['approval',i18n('maker.campaignGuide.12')],['support',i18n('maker.campaignGuide.13')],['set_flag',i18n('maker.campaignGuide.14')],['clear_flag',i18n('maker.campaignGuide.15')],['fire_event',i18n('maker.campaignGuide.16')],['toast',i18n('maker.campaignGuide.17')],['transfer_regions',i18n('maker.campaignGuide.18')],['assign_economic_region',i18n('maker.campaignGuide.19')]];
     // 국가 운영 (js/ops-rules.js) — 어느 목록을 가리키는지, 값의 모양
@@ -12,8 +32,26 @@
     CONDITIONS.push(...OPS_C); EFFECTS.push(...OPS_E);
     // 기능별 조건 · 효과 (js/feature-rules.js — 개발자 모드가 켜져 있으면 다음 업데이트의 js/features/rules.js도). 칸은 그 표대로 그린다
     const PV = () => window.HemiFeatureRules || null, pvDef = (key, kind) => { const t = PV() && (kind === 'cond' ? PV().COND : PV().EFF); return t && Object.prototype.hasOwnProperty.call(t, key) ? t[key] : null; };
-    const typeSelect = (kind, key) => select('type', kind === 'cond' ? CONDITIONS : EFFECTS, key).replace('</select>', `${PV() ? PV().groups(kind).map(([title, list]) => `<optgroup label="${esc(title)}">${list.map(([k, l]) => `<option value="${k}" ${k === key ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('') : ''}</select>`);
-    const pvFields = (key, v, kind) => { const d = pvDef(key, kind), op = kind === 'cond' && OPS.find(([k]) => k in v)?.[0]; return d.fields.map(x => { const y = v[x.k] ?? x.def; return x.t === 'sel' ? `<label class="cpg-field"><span>${esc(x.label)}</span>${select('pf:' + x.k, x.opts, y)}</label>` : input('pf:' + x.k, y ?? '', esc(x.label), x.t === 'num' ? 'number' : 'text'); }).join('') + (op ? select('op', OPS, op) + input('number', v[op], i18n('maker.campaignGuide.35'), 'number') : ''); };
+    const typeSelect = (kind, key) => {
+        const groups = PV() ? PV().groups(kind).map(([label,list]) => HemiGameUI.nodes(
+            ['optgroup', { label: esc(label) }],
+            ...list.map(([value, title]) =>
+                HemiGameUI.nodes(['option', { value, ...(value === key ? { selected: '' } : {}) }], esc(title), [
+                    '/option',
+                ])
+            ),
+            ['/optgroup']
+        )) : [];
+        return select('type',kind === 'cond' ? CONDITIONS : EFFECTS,key,HemiGameUI.nodes(...groups));
+    };
+    const pvFields = (key, v, kind) => { const d = pvDef(key, kind), op = kind === 'cond' && OPS.find(([k]) => k in v)?.[0]; return d.fields.map(x => { const y = v[x.k] ?? x.def; return x.t === 'sel' ? HemiGameUI.nodes(
+        ['label', { class: 'cpg-field' }],
+        ['span'],
+        esc(x.label),
+        ['/span'],
+        select('pf:' + x.k, x.opts, y),
+        ['/label']
+    ) : input('pf:' + x.k, y ?? '', esc(x.label), x.t === 'num' ? 'number' : 'text'); }).join('') + (op ? select('op', OPS, op) + input('number', v[op], i18n('maker.campaignGuide.35'), 'number') : ''); };
     const OPS_REF = { resource: 'resources', facility_count: 'facilities', unit_count: 'units', tech_done: 'tech', trade_active: 'trades', add_resource: 'resources', set_resource: 'resources', add_facility: 'facilities', add_units: 'units', grant_tech: 'tech', start_trade: 'trades', end_trade: 'trades', military_strength: null };
     const OPS_STR = new Set(['tech_done', 'trade_active', 'grant_tech', 'start_trade', 'end_trade']);
     const OPS_NUMKEY = { add_resource: 'value', set_resource: 'value', add_facility: 'count', add_units: 'count' };
@@ -24,7 +62,22 @@
         if (ref) {
             const cur = OPS_STR.has(key) ? v : v && v.id, items = opsList(data, ref);
             const opts = [...items.map(x => [x.id, `${x.icon ? x.icon + ' ' : ''}${x.name || x.title || x.id}`]), ...(cur && !items.some(x => x.id === cur) ? [[cur, i18n('maker.campaignGuide.33', { cur })]] : [])];
-            out += `<label class="cpg-field"><span>${{ resources: i18n('sim.campaignOps.23'), facilities: i18n('sim.campaignOps.26'), units: i18n('sim.campaignOps.49'), tech: i18n('sim.campaignOps.6'), trades: i18n('sim.campaignOps.61') }[ref]}</span>${opts.length ? select('opsid', opts, cur ?? '') : `<span class="scn-dim">${esc(i18n('maker.campaignGuide.34'))}</span>`}</label>`;
+            out += HemiGameUI.nodes(
+                ['label', { class: 'cpg-field' }],
+                ['span'],
+                {
+                    resources: i18n('sim.campaignOps.23'),
+                    facilities: i18n('sim.campaignOps.26'),
+                    units: i18n('sim.campaignOps.49'),
+                    tech: i18n('sim.campaignOps.6'),
+                    trades: i18n('sim.campaignOps.61'),
+                }[ref],
+                ['/span'],
+                opts.length
+                    ? select('opsid', opts, cur ?? '')
+                    : HemiGameUI.nodes(['span', { class: 'scn-dim' }], esc(i18n('maker.campaignGuide.34')), ['/span']),
+                ['/label']
+            );
         }
         if (OPS_STR.has(key)) return out;
         if (kind === 'cond') { const op = OPS.find(([k]) => k in v)?.[0] || 'gte'; return out + select('op', OPS, op) + input('number', v[op], i18n('maker.campaignGuide.35'), 'number'); }
@@ -44,11 +97,97 @@
         const all = [...cat.regions, ...picked.filter(k => !known.has(k)).map(k => ({ key: k, name: i18n('maker.campaignGuide.39', { v: k }) }))];
         const summary = picked.length ? picked.map(k => known.get(k) || k).join(', ') : i18n('maker.campaignGuide.40');
         const who = idField === 'key' ? (kind === 'cond' ? i18n('maker.campaignGuide.41') : i18n('maker.campaignGuide.42')) : (kind === 'cond' ? i18n('sim.sidenav.2') : i18n('maker.campaignGuide.43'));
-        return `<label class="cpg-field"><span>${who}</span>${select('ref', options.length > 1 || idField === 'id' ? options : [['', idField === 'key' ? esc(i18n('maker.campaignGuide.44')) : ''], [NONE, esc(i18n('sim.worldMap.43'))]], cur)}</label>
-            ${kind === 'cond' ? `<label class="cpg-field"><span>${esc(i18n('sim.worldMap.48'))}</span>${select('mode', [['all',esc(i18n('sim.news.62'))],['any',esc(i18n('maker.campaignGuide.45'))]], v.mode === 'any' ? 'any' : 'all')}</label>` : ''}
-            <details class="cpg-regions"><summary><b>${esc(i18n('sim.worldMap.48'))} <span data-gregion-count>${picked.length}</span>${esc(i18n('sim.worldMap.49'))}</b> · <span data-gregion-summary>${esc(summary)}</span></summary>
-            ${all.length ? `<input class="scn-in" type="search" data-gregion-search placeholder="${esc(i18n('sim.worldMap.24'))}" aria-label="${esc(i18n('sim.worldMap.25'))}"><div class="cpg-region-list">${all.map(r => `<label class="scn-check"><input type="checkbox" data-gregion="${esc(r.key)}" ${picked.includes(r.key) ? 'checked' : ''}><span>${esc(r.name)}</span><code>${esc(r.key)}</code></label>`).join('')}</div>`
-                : `<p class="scn-dim">${esc(i18n('maker.campaignGuide.46'))}</p>`}</details>`;
+        return HemiGameUI.nodes(
+            ['label', { class: 'cpg-field' }],
+            ['span'],
+            who,
+            ['/span'],
+            select(
+                'ref',
+                options.length > 1 || idField === 'id'
+                    ? options
+                    : [
+                          ['', idField === 'key' ? esc(i18n('maker.campaignGuide.44')) : ''],
+                          [NONE, esc(i18n('sim.worldMap.43'))],
+                      ],
+                cur
+            ),
+            ['/label'],
+            '\n            ',
+            kind === 'cond'
+                ? HemiGameUI.nodes(
+                      ['label', { class: 'cpg-field' }],
+                      ['span'],
+                      esc(i18n('sim.worldMap.48')),
+                      ['/span'],
+                      select(
+                          'mode',
+                          [
+                              ['all', esc(i18n('sim.news.62'))],
+                              ['any', esc(i18n('maker.campaignGuide.45'))],
+                          ],
+                          v.mode === 'any' ? 'any' : 'all'
+                      ),
+                      ['/label']
+                  )
+                : '',
+            '\n            ',
+            ['details', { class: 'cpg-regions' }],
+            ['summary'],
+            ['b'],
+            esc(i18n('sim.worldMap.48')),
+            ' ',
+            ['span', { 'data-gregion-count': '' }],
+            picked.length,
+            ['/span'],
+            esc(i18n('sim.worldMap.49')),
+            ['/b'],
+            ' · ',
+            ['span', { 'data-gregion-summary': '' }],
+            esc(summary),
+            ['/span'],
+            ['/summary'],
+            '\n            ',
+            all.length
+                ? HemiGameUI.nodes(
+                      [
+                          'input',
+                          {
+                              class: 'scn-in',
+                              type: 'search',
+                              'data-gregion-search': '',
+                              placeholder: esc(i18n('sim.worldMap.24')),
+                              'aria-label': esc(i18n('sim.worldMap.25')),
+                          },
+                      ],
+                      ['div', { class: 'cpg-region-list' }],
+                      all
+                          .map((r) =>
+                              HemiGameUI.nodes(
+                                  ['label', { class: 'scn-check' }],
+                                  [
+                                      'input',
+                                      {
+                                          type: 'checkbox',
+                                          'data-gregion': esc(r.key),
+                                          ...HemiGameUI.props(picked.includes(r.key) ? 'checked' : ''),
+                                      },
+                                  ],
+                                  ['span'],
+                                  esc(r.name),
+                                  ['/span'],
+                                  ['code'],
+                                  esc(r.key),
+                                  ['/code'],
+                                  ['/label']
+                              )
+                          )
+                          .join(''),
+                      ['/div']
+                  )
+                : HemiGameUI.nodes(['p', { class: 'scn-dim' }], esc(i18n('maker.campaignGuide.46')), ['/p']),
+            ['/details']
+        );
     }
     const OPS = [['gte',i18n('maker.campaignGuide.47')],['lte',i18n('maker.campaignGuide.48')],['gt',i18n('maker.campaignGuide.49')],['lt',i18n('maker.campaignGuide.50')],['eq',i18n('maker.campaignGuide.51')],['ne',i18n('maker.campaignGuide.52')]];
     const defaults = (key, kind, data) => {
@@ -123,10 +262,77 @@
                     if (kind === 'cond') { const op = OPS.find(([k]) => k in v)?.[0] || 'gte'; fields += select('op', OPS, op) + input('number', v[op], i18n('maker.campaignGuide.35'), 'number'); }
                     else fields += input('number', v.value ?? v.add, i18n('maker.campaignGuide.61'), 'number');
                 }
-            } else fields = `<div class="cpg-custom"><b>${esc(i18n('maker.campaignGuide.62'))}</b><code>${esc(JSON.stringify(rule))}</code><small>${esc(i18n('maker.campaignGuide.63'))}</small></div>`;
-            return `<div class="cpg-rule" data-gr="${i}">${fields}<button data-ic type="button" class="scn-x" data-gr-remove aria-label="${esc(i18n('maker.campaignGuide.64'))}">✕</button></div>`;
+            } else fields = HemiGameUI.nodes(
+                ['div', { class: 'cpg-custom' }],
+                ['b'],
+                esc(i18n('maker.campaignGuide.62')),
+                ['/b'],
+                ['code'],
+                esc(JSON.stringify(rule)),
+                ['/code'],
+                ['small'],
+                esc(i18n('maker.campaignGuide.63')),
+                ['/small'],
+                ['/div']
+            );
+            return HemiGameUI.nodes(
+                ['div', { class: 'cpg-rule', 'data-gr': i }],
+                fields,
+                [
+                    'button',
+                    {
+                        'data-ic': '',
+                        type: 'button',
+                        class: 'scn-x',
+                        'data-gr-remove': '',
+                        'aria-label': esc(i18n('maker.campaignGuide.64')),
+                    },
+                ],
+                '✕',
+                ['/button'],
+                ['/div']
+            );
         }).join('');
-        return `<section class="cpg-rules" data-guide="${esc(path)}" data-gkind="${kind}"><div class="scn-row"><b>${esc(label)}</b><span class="scn-grow"></span>${kind === 'cond' ? select('join',[['all',esc(i18n('maker.campaignGuide.65'))],['any',esc(i18n('maker.campaignGuide.66'))]],join) : ''}</div>${html && window.HemiDev && HemiDev.usedVer(items) ? html + `<p class="scn-dim">${esc(i18n('pv.rule.note', { ver: HemiDev.usedVer(items) }))}</p>` : html || `<p class="scn-dim">${kind === 'cond' ? esc(i18n('maker.campaignGuide.67')) : esc(i18n('maker.campaignGuide.68'))}</p>`}<button type="button" class="scn-btn" data-gr-add>+ ${kind === 'cond' ? esc(i18n('maker.campaignGuide.69')) : esc(i18n('maker.campaignGuide.70'))} ${esc(i18n('sim.contentTerritory.3'))}</button></section>`;
+        return HemiGameUI.nodes(
+            ['section', { class: 'cpg-rules', 'data-guide': esc(path), 'data-gkind': kind }],
+            ['div', { class: 'scn-row' }],
+            ['b'],
+            esc(label),
+            ['/b'],
+            ['span', { class: 'scn-grow' }],
+            ['/span'],
+            kind === 'cond'
+                ? select(
+                      'join',
+                      [
+                          ['all', esc(i18n('maker.campaignGuide.65'))],
+                          ['any', esc(i18n('maker.campaignGuide.66'))],
+                      ],
+                      join
+                  )
+                : '',
+            ['/div'],
+            html && window.HemiDev && HemiDev.usedVer(items)
+                ? html +
+                      HemiGameUI.nodes(
+                          ['p', { class: 'scn-dim' }],
+                          esc(i18n('pv.rule.note', { ver: HemiDev.usedVer(items) })),
+                          ['/p']
+                      )
+                : html ||
+                      HemiGameUI.nodes(
+                          ['p', { class: 'scn-dim' }],
+                          kind === 'cond' ? esc(i18n('maker.campaignGuide.67')) : esc(i18n('maker.campaignGuide.68')),
+                          ['/p']
+                      ),
+            ['button', { type: 'button', class: 'scn-btn', 'data-gr-add': '' }],
+            '+ ',
+            kind === 'cond' ? esc(i18n('maker.campaignGuide.69')) : esc(i18n('maker.campaignGuide.70')),
+            ' ',
+            esc(i18n('sim.contentTerritory.3')),
+            ['/button'],
+            ['/section']
+        );
     }
     function bind(body, api) {
         body.querySelectorAll('[data-guide]').forEach(box => {

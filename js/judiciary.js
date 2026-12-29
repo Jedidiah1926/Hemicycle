@@ -29,7 +29,7 @@
     const view = {
         bench(_, part) {
             const js = D().judges, gap = D().size - js.length;
-            return H.stat([[L('nJudge'), `${bench().length}/${D().size}`], [L('indep'), r1(D().indep)], [L('avgLean'), js.length ? r1(sum(js.map(j => j.lean)) / js.length) : '–']]) + (js.length ? benchView(part) + `<div class="nw-dim">${esc(L('leanHint'))}</div>` : '')
+            return H.stat([[L('nJudge'), `${bench().length}/${D().size}`], [L('indep'), r1(D().indep)], [L('avgLean'), js.length ? r1(sum(js.map(j => j.lean)) / js.length) : '–']]) + (js.length ? benchView(part) + HemiGameUI.nodes(["div", {"class":"nw-dim"}], (esc(L('leanHint'))), ["/div"]) : '')
                 + (js.length ? '' : H.empty(L('noJudge'), H.btn('fill', L('fillAll'), 'nw-primary'))) + (gap > 0 && js.length ? H.card(H.dim(L('gap', { n: gap }))) : '')
                 + part(HemiGameUI.appointments({
                     label:L, remove:C('remove'), gap, confirm:D().confirm, parties:H.partyOpts(), today:P.strOf(P.nowKey()) || 'YYYY-MM-DD',
@@ -142,10 +142,44 @@
     }
     function imCard(c, part) {
         const rows = partyVotes(c.pv, false), k = count(rows), need = req(k.all, I().rule.quorum), tone = { motion: 'mid', court: 'mid', failed: '', removed: 'bad', dismissed: 'good' }[c.status], sen = I().rule.body === 'senate'; let body = '';
-        if (c.status === 'motion') body = partyRows(part, rows, 'pv', c.id) + H.row(`<span class="nw-dim" style="flex:1">${esc(LI('need', { y: k.y, need }))}</span>${H.btn('run', LI('run'), 'nw-primary', c.id)}`);
-        else if (c.status === 'court') { const s = sen ? scount(c) : null, t = sen ? s : tally(c.votes), nd = req(t.all, I().rule.bodyNeed); body = (I().rule.suspend ? H.card(H.dim(LI('suspended', { n: c.name })) + H.grid(H.txt(`d/cases/#${c.id}/acting`, c.acting, LI('acting'), '', 'list="pvNames"'))) : '') + (sen ? partyRows(part, s.r, 'sv', c.id) : bench().length ? H.slide(`d/cases/#${c.id}/merit`, LI('merit'), c.merit) + H.row(H.btn('hear', Object.keys(c.votes).length ? LR('again') : LR('hear'), '', c.id)) + (Object.keys(c.votes).length ? benchView(part, c) : '') : H.dim(LR('needJudge')) + H.row(H.btn('toBench', LR('toBench')))) + (sen || Object.keys(c.votes).length ? H.row(`<span class="nw-dim" style="flex:1">${esc(LI('need', { y: t.y, need: nd }))}</span>${H.btn('decide', LR('decide'), 'nw-primary', c.id)}`) : ''); }
+        if (c.status === 'motion') body = partyRows(part, rows, 'pv', c.id) + H.row(HemiGameUI.nodes(
+            ['span', { class: 'nw-dim', style: 'flex:1' }],
+            esc(LI('need', { y: k.y, need })),
+            ['/span'],
+            H.btn('run', LI('run'), 'nw-primary', c.id)
+        ));
+        else if (c.status === 'court') { const s = sen ? scount(c) : null, t = sen ? s : tally(c.votes), nd = req(t.all, I().rule.bodyNeed); body = (I().rule.suspend ? H.card(H.dim(LI('suspended', { n: c.name })) + H.grid(H.txt(`d/cases/#${c.id}/acting`, c.acting, LI('acting'), '', 'list="pvNames"'))) : '') + (sen ? partyRows(part, s.r, 'sv', c.id) : bench().length ? H.slide(`d/cases/#${c.id}/merit`, LI('merit'), c.merit) + H.row(H.btn('hear', Object.keys(c.votes).length ? LR('again') : LR('hear'), '', c.id)) + (Object.keys(c.votes).length ? benchView(part, c) : '') : H.dim(LR('needJudge')) + H.row(H.btn('toBench', LR('toBench')))) + (sen || Object.keys(c.votes).length ? H.row(HemiGameUI.nodes(
+            ['span', { class: 'nw-dim', style: 'flex:1' }],
+            esc(LI('need', { y: t.y, need: nd })),
+            ['/span'],
+            H.btn('decide', LR('decide'), 'nw-primary', c.id)
+        )) : ''); }
         else body = H.dim(`${P.dateText(c.done || c.at)} · ${LI('motionR', { y: c.y, n: c.n })}${c.jy != null ? ' · ' + LI('bodyR', { y: c.jy, n: c.jn }) : ''}`) + (c.status === 'removed' && (c.kind === 'president' || c.kind === 'pm') && !c.next ? H.card(H.dim(LI('nextT')) + H.grid(H.txt(`d/cases/#${c.id}/acting`, c.acting, LI('acting'), '', 'list="pvNames"')) + H.row(H.btn('succeed', LI('succeed'), 'nw-primary', c.id) + H.btn('elect', LI('elect')))) : '');
-        return `<details class="pp-card pvk-card" data-k="i${c.id}" ${['motion', 'court'].includes(c.status) || I().cases[0] === c ? 'open' : ''}><summary>${esc(c.name)} <span class="nw-dim">${esc(c.title)}</span> ${H.badge(LI('st_' + c.status), tone)}</summary><div class="pvk-quote">${esc(c.why)}</div>${body}${H.row(H.btn('news', LR('news'), '', c.id) + H.btn('delI', C('remove'), 'nw-danger', c.id))}</details>`;
+        return HemiGameUI.nodes(
+            [
+                'details',
+                {
+                    class: 'pp-card pvk-card',
+                    'data-k': 'i' + c.id,
+                    ...HemiGameUI.props(['motion', 'court'].includes(c.status) || I().cases[0] === c ? 'open' : ''),
+                },
+            ],
+            ['summary'],
+            esc(c.name),
+            ' ',
+            ['span', { class: 'nw-dim' }],
+            esc(c.title),
+            ['/span'],
+            ' ',
+            H.badge(LI('st_' + c.status), tone),
+            ['/summary'],
+            ['div', { class: 'pvk-quote' }],
+            esc(c.why),
+            ['/div'],
+            body,
+            H.row(H.btn('news', LR('news'), '', c.id) + H.btn('delI', C('remove'), 'nw-danger', c.id)),
+            ['/details']
+        );
     }
     IM.api = { propose, motion, remove, targets, cases: () => I().cases };
     P.css('.jd-op { display: flex; flex-direction: column; gap: 5px; padding: 6px 0; border-bottom: 1px solid var(--pv-line); } .jd-op .nw-in { width: 100%; box-sizing: border-box; }');
