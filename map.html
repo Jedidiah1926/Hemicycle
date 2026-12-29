@@ -229,11 +229,7 @@ function readFileAsText(file) {
   });
 }
 
-function sanitizeId(s, fallback) {
-  if(!s) return fallback;
-  return s.replace(/[^\w\-]/g, '_');
-}
-
+const sanitizeId = HemiGameUI.mapIdentifier;
 async function parseUploaded() {
   const request=++fileRevision;cancelTrace();
   const f = openedFile;
@@ -262,17 +258,14 @@ async function parseUploaded() {
   loadSvgText(text);
 }
 function loadSvgText(text) {
-  elementsList.innerHTML = '';
+  const doc = HemiGameUI.parseMapSvg(text);
+  if (!doc) { alert(i18n('map.page.11')); return false; }
+  elementsList.replaceChildren();
   shapes = [];
   lastSVGText = text;
-  // parse to DOM
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(text, 'image/svg+xml');
   svgDoc = doc;
-  const svg = doc.querySelector('svg');
-  if (!svg) return alert(i18n('map.page.11'));
-  // render inline copy (clone) to container
-  svgContainer.innerHTML = '';
+  const svg = doc.documentElement;
+  svgContainer.replaceChildren();
   const clone = svg.cloneNode(true);
   // make sure it scales to container
   clone.style.width = '100%';
@@ -294,19 +287,9 @@ function loadSvgText(text) {
   renderList();
   attachHoverHandlers();
   initPanZoom(clone);
+  return true;
 }
-
-// 도형 종류: 선(채우기 없는 path · polyline · line) / 면(채운 path · polygon) / 사각형(rect) / 원(circle · ellipse)
-// 지역구로 쓰는 건 보통 "면" — 선은 경계선 등 장식이라 대개 내보낼 필요가 없다
-function shapeKind(el, tag) {
-  if (tag === 'rect') return 'rect';
-  if (tag === 'circle' || tag === 'ellipse') return 'circle';
-  if (tag === 'polyline' || tag === 'line') return 'line';
-  const fillAttr = (el.getAttribute('fill') || '').trim().toLowerCase();
-  let fill = fillAttr;
-  if (!fill) { try { fill = (getComputedStyle(el).fill || '').toLowerCase(); } catch (e) { fill = ''; } }
-  return (fill === 'none' || fill === 'transparent') ? 'line' : 'area';
-}
+const shapeKind = HemiGameUI.mapShapeKind;
 const KIND_LABEL = { area: i18n('map.page.12'), line: i18n('map.page.13'), rect: i18n('map.page.14'), circle: i18n('sim.legis.56') };
 
 function setHighlight(s, on) {
@@ -524,8 +507,8 @@ function renderList() {
     const [ia, is, ip] = info.querySelectorAll('input');
     ia.value = s.abbr || ''; is.value = s.seats ?? 1; ip.value = s.pop ?? '';
     ia.oninput = e => { s.abbr = e.target.value.trim(); };
-    is.oninput = e => { const v = parseInt(e.target.value, 10); s.seats = Number.isFinite(v) && v >= 0 ? v : 0; updateTotals(); updateSelCount(); };
-    ip.oninput = e => { const v = parseInt(e.target.value, 10); s.pop = Number.isFinite(v) && v >= 0 ? v : ''; updateTotals(); };
+    is.oninput = e => { s.seats = HemiGameUI.mapQuantity(e.target.value, 0); updateTotals(); updateSelCount(); };
+    ip.oninput = e => { s.pop = HemiGameUI.mapQuantity(e.target.value, ''); updateTotals(); };
     div.appendChild(info);
     // 떨어진 땅이 여러 곳 묶인 도형이면 나누기 · 이 지역구만 내보내기
     const acts = document.createElement('div');
@@ -911,13 +894,13 @@ async function openPresetFile(f,request) {
   try { obj = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await readFileAsText(f)); } catch (e) { obj = null; }
   if(request!=null&&request!==fileRevision)return;
   const map = obj && obj.format === PRESET_FORMAT && obj.district && obj.district.svgMap;
-  if (!map || !Array.isArray(map.shapes) || !map.shapes.length) return alert(i18n('map.page.22'));
+  if (!HemiGameUI.validMapPreset(obj, PRESET_FORMAT)) return alert(i18n('map.page.22'));
   const d = obj.district;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${svgEsc(map.viewBox || '0 0 100 100')}">`
     + map.shapes.map(sh => `<${sh.tag || 'path'} id="${svgEsc(sh.key)}" ${Object.entries(sh.attrs || {}).filter(([k]) => SHAPE_ATTRS.includes(k)).map(([k, v]) => `${k}="${svgEsc(v)}"`).join(' ')} fill="#3a4a5c" stroke="#0a0c11" stroke-width="0.5" vector-effect="non-scaling-stroke"/>`).join('')
     + '</svg>';
   const ids = document.getElementById('toggleIds'); if (ids) ids.checked = true;
-  loadSvgText(svg);
+  if (!loadSvgText(svg)) return;
   loadedPreset = obj;
   // 도형 순서 = 파일의 도형 순서. 이름 · 약칭 · 의석 · 인구를 채운다 (지역구 키는 그대로 이어 씀)
   shapes.forEach((s, i) => {
@@ -927,9 +910,9 @@ async function openPresetFile(f,request) {
     s.id = sanitizeId(s.rawName, s.defaultId);
     s.abbr = (d.abbr && d.abbr[key]) || '';
     const sc = d.seatCounts && d.seatCounts[key];
-    s.seats = sc ? (sc.house || 0) : 1;
+    s.seats = sc ? HemiGameUI.mapQuantity(sc.house, 0) : 1;
     const pop = d.population && d.population.house && d.population.house[key];
-    s.pop = Number.isFinite(pop) ? pop : '';
+    s.pop = HemiGameUI.mapQuantity(pop, '');
   });
   renderList();
   attachHoverHandlers();

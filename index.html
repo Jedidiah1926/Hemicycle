@@ -405,7 +405,6 @@
         }
 
         // ===== 세이브 삭제 (휴지통) — 그냥 클릭은 확인창, Shift+클릭은 바로 삭제 =====
-        const TRASH_ICON = '<svg data-px="trash" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.7 10.6a1 1 0 0 0 1 .9h5.6a1 1 0 0 0 1-.9l.7-10.6M8.5 8.5v5.5M11.5 8.5v5.5"/></svg>';
         function removeSave(key, id) {
             let ok = false;
             try { ok = HemiSlotStore.removeSlot(key, id); } catch(err) { /* 아래 안내 */ }

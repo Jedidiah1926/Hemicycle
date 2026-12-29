@@ -1,3 +1,4 @@
+import { panel } from './panel'
 import { create } from 'zustand'
 import { controls } from './surface'
 import type { ReactNode, CSSProperties } from 'react'
@@ -615,3 +616,174 @@ export function PartyCoalition(props: {
     </>
   )
 }
+
+type ScriptPages = {
+  label: string
+  names: string[]
+  start: number
+  size: number
+  choose: (index: number) => void
+}
+export const scriptPages = panel(
+  ({ label, names, start, size, choose }: ScriptPages) => (
+    <div className="scn-row">
+      <button
+        type="button"
+        className="scn-btn"
+        disabled={!start}
+        onClick={() => choose(start - size)}
+      >
+        ‹
+      </button>
+      <select
+        className="scn-in"
+        aria-label={label}
+        value={start}
+        onChange={(e) => choose(Number(e.currentTarget.value))}
+      >
+        {Array.from(
+          { length: Math.ceil(names.length / size) },
+          (_, i) => i * size,
+        ).map((n) => (
+          <option key={n} value={n}>
+            {n + 1}–{Math.min(n + size, names.length)} / {names.length} ·{' '}
+            {names[n]}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        className="scn-btn"
+        disabled={start + size >= names.length}
+        onClick={() => choose(start + size)}
+      >
+        ›
+      </button>
+    </div>
+  ),
+)
+
+type StudioBar = {
+  t: (key: string) => string
+  title: string
+  status: string
+  undo: boolean
+  redo: boolean
+  pending: boolean
+  mode: string
+  move: (direction: 'undo' | 'redo') => void
+  validate: () => void
+  discard: () => void
+  setMode: (value: string) => void
+}
+export const studioBar = panel(
+  ({
+    t,
+    title,
+    status,
+    undo,
+    redo,
+    pending,
+    mode,
+    move,
+    validate,
+    discard,
+    setMode,
+  }: StudioBar) => (
+    <>
+      <div>
+        <span className="cpe-eyebrow">AUTHORING WORKSPACE</span>
+        <b>{title || t('maker.campaignEditor.95')}</b>
+      </div>
+      <span className="scn-grow" />
+      <span id="cpSaveStatus" role="status">
+        {status}
+      </span>
+      <button
+        data-ic=""
+        type="button"
+        className="scn-btn"
+        data-history="undo"
+        disabled={!undo}
+        title={t('sim.worldMap.14')}
+        onClick={() => move('undo')}
+      >
+        ↶
+      </button>
+      <button
+        data-ic=""
+        type="button"
+        className="scn-btn"
+        data-history="redo"
+        disabled={!redo}
+        title={t('sim.worldMap.15')}
+        onClick={() => move('redo')}
+      >
+        ↷
+      </button>
+      <button
+        type="button"
+        className="scn-btn"
+        id="cpValidate"
+        onClick={validate}
+      >
+        {t('maker.campaignEditor.96')}
+      </button>
+      <div className="scn-seg cpe-mode" title={t('maker.campaignEditor.10')}>
+        {['form', 'json'].map((value) => (
+          <button
+            key={value}
+            type="button"
+            data-mode={value}
+            className={value === mode ? 'on' : ''}
+            onClick={() => setMode(value)}
+          >
+            {t(
+              value === 'form'
+                ? 'maker.campaignEditor.11'
+                : 'maker.campaignEditor.12',
+            )}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="scn-btn"
+        id="cpDiscardDraft"
+        hidden={!pending}
+        onClick={discard}
+      >
+        {t('maker.campaignEditor.97')}
+      </button>
+    </>
+  ),
+)
+type StudioTabs = {
+  tabs: [string, string][]
+  current: string
+  counts: Record<string, number>
+  choose: (key: string) => void
+}
+export const studioTabs = panel(
+  ({ tabs, current, counts, choose }: StudioTabs) => (
+    <>
+      {tabs.map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          className={'cpe-tab ' + (current === key ? 'on' : '')}
+          data-tab={key}
+          onClick={() => choose(key)}
+        >
+          {label}
+          {counts[key] !== undefined && (
+            <>
+              {' '}
+              <span className="scn-n">{counts[key]}</span>
+            </>
+          )}
+        </button>
+      ))}
+    </>
+  ),
+)

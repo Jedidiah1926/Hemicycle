@@ -55,3 +55,50 @@ it('표 이동량의 양쪽 합은 반올림 후에도 일치한다', () => {
   })
   expect(transfers({ a: 0.01 }, { a: 30 })).toEqual({})
 })
+
+it('연동 강도 3단계와 월별 15개 경로의 포화, 방향, 중립값을 확인한다', () => {
+  const limits = {
+    pain: 3,
+    jobs: 0.9,
+    purse: 0.45,
+    heads: 0.15,
+    coat: 0.4,
+    slump: 1.5,
+    rift: 1.8,
+    org: 0.3,
+    charm: 0.18,
+    head: 0.3,
+    mirror: 1.2,
+    judge: 0.6,
+    unrest: 1.5,
+    camp: 0.1,
+    shaky: 0.7,
+  }
+  for (const [id, limit] of Object.entries(limits))
+    for (const k of [0.5, 1, 1.7]) {
+      const values = [-100, -3, -1, 0, 1, 3, 100].map((x) => monthly(id, x, k))
+      expect(values).toEqual([...values].sort((a, b) => a - b))
+      expect(values[3]).toBe(0)
+      expect(values[0]).toBeCloseTo(-limit * k)
+      expect(values.at(-1)).toBeCloseTo(limit * k)
+    }
+})
+it('지지율이 매우 낮거나 100%에 가까워도 반올림이 이탈·유입 한도를 넘지 않는다', () => {
+  expect(transfers({ a: 1, b: -1 }, { a: 99.994, b: 10 })).toEqual({})
+  expect(transfers({ a: 1, b: -1 }, { a: 50, b: 0.02 })).toEqual({})
+})
+it('경기 충격의 방향과 회복을 성장률, 물가, 실업률 조합별로 확인한다', () => {
+  for (const g of [-5, 0, 2, 5])
+    for (const i of [0, 4, 8, 12])
+      for (const u of [3, 6, 10]) {
+        const effect = (growth: number, infl: number, jobs: number) =>
+          monthly('purse', economicVote(growth, infl, jobs), 1)
+        const base = effect(g, i, u)
+        expect(effect(g + 1, i, u)).toBeGreaterThan(base)
+        expect(effect(g, i + 1, u)).toBeLessThanOrEqual(base)
+        expect(effect(g, i, u + 1)).toBeLessThanOrEqual(base)
+        expect(
+          Math.abs(standingEffect(standingEffect(0, base, 12), 0, 12)),
+        ).toBeLessThan(0.06)
+      }
+})

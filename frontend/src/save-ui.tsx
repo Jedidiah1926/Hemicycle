@@ -314,3 +314,231 @@ export const tabs = panel((props: Tabs) => (
     ))}
   </>
 ))
+
+type Summary = Slot & {
+  nation: string
+  tag?: string
+  flag: string
+  day: string
+  time: string
+  ago: string
+  seats: { x: number; width: number; color: string }[]
+  fav: boolean
+}
+type Resume = {
+  slots: Summary[]
+  query: string
+  t: Actions['t']
+  open: (id: string) => void
+  favorite: (id: string) => void
+  rename: (id: string) => void
+  remove: (e: React.MouseEvent, id: string) => void
+}
+export const resumeList = panel(
+  ({ slots, query, t, open, favorite, rename, remove }: Resume) => {
+    const row = (s: Summary, hero = false) => {
+      const fav = t(s.fav ? 'saveSelect.fav.remove' : 'saveSelect.fav.add')
+      return (
+        <div
+          key={s.id}
+          className={'sl-row' + (hero ? ' sl-hero' : '')}
+          data-save={s.id}
+        >
+          <button
+            type="button"
+            className="save-card-main sl-open"
+            onClick={() => open(s.id)}
+          >
+            <span className="sl-flag" aria-hidden="true">
+              {s.flag.startsWith('data:image/') ? (
+                <img src={s.flag} alt="" decoding="async" draggable={false} />
+              ) : (
+                Array.from((s.nation || s.name || '').trim())[0] || '?'
+              )}
+            </span>
+            <span className="sl-text">
+              {hero && <small>{t('saveSelect.last')}</small>}
+              <span className="sl-name">
+                <b translate="no">{s.name}</b>
+                {s.tag && <span className="sl-tag">{s.tag}</span>}
+              </span>
+              <span className="sl-meta">
+                {s.nation && !s.name.includes(s.nation) && (
+                  <span translate="no">{s.nation}</span>
+                )}
+                {s.day && <span>{t('saveSelect.gameDate', { d: s.day })}</span>}
+                <time dateTime={s.savedAt} title={s.time}>
+                  {t('saveSelect.savedAgo', { t: s.ago })}
+                </time>
+              </span>
+            </span>
+            <svg
+              className="sl-seats"
+              viewBox="0 0 100 4"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              {s.seats.map((p, i) => (
+                <rect
+                  key={i}
+                  x={p.x}
+                  width={p.width}
+                  height="4"
+                  fill={p.color}
+                />
+              ))}
+            </svg>
+            {hero && (
+              <span className="sl-go">
+                {t('saveSelect.resume')} <span aria-hidden="true">›</span>
+              </span>
+            )}
+          </button>
+          <div className="sl-tools">
+            <button
+              type="button"
+              data-ic=""
+              className={'sl-tool sl-fav' + (s.fav ? ' on' : '')}
+              onClick={() => favorite(s.id)}
+              title={fav}
+              aria-label={fav}
+              aria-pressed={s.fav}
+            >
+              {s.fav ? '★' : '☆'}
+            </button>
+            <button
+              type="button"
+              data-ic=""
+              className="sl-tool"
+              onClick={() => rename(s.id)}
+              title={t('saveSelect.rename')}
+              aria-label={t('saveSelect.rename')}
+            >
+              <svg
+                data-px="pencil"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 20l1-4L16.500 4.500a2 2 0 0 1 3 3L8 19z" />
+                <path d="M14.500 6.500l3 3" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              data-ic=""
+              className="sl-tool sl-del"
+              onClick={(e) => remove(e, s.id)}
+              title={t('saveSelect.deleteTip')}
+              aria-label={t('common.delete')}
+            >
+              <svg
+                data-px="trash"
+                viewBox="0 0 20 20"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.7 10.6a1 1 0 0 0 1 .9h5.6a1 1 0 0 0 1-.9l.7-10.6M8.5 8.5v5.5M11.5 8.5v5.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )
+    }
+    if (!slots.length)
+      return (
+        <div className="save-select-empty sl-empty">
+          {t('saveSelect.empty.first')}
+        </div>
+      )
+    if (query) {
+      const found = slots.filter((s) =>
+        (s.name + ' ' + s.nation).toLowerCase().includes(query),
+      )
+      return found.length ? (
+        <>{found.map((s) => row(s))}</>
+      ) : (
+        <div className="save-select-empty sl-empty">
+          {t('common.noResults')}
+        </div>
+      )
+    }
+    const rest = slots.slice(1),
+      favs = rest.filter((s) => s.fav)
+    const group = (title: string, list: Summary[]) =>
+      list.length ? (
+        <>
+          <h3 className="sl-title">{title}</h3>
+          {list.map((s) => row(s))}
+        </>
+      ) : null
+    return (
+      <>
+        {row(slots[0], true)}
+        {group(t('saveSelect.favorites'), favs)}
+        {group(
+          t(favs.length ? 'saveSelect.others' : 'saveSelect.saves'),
+          rest.filter((s) => !s.fav),
+        )}
+      </>
+    )
+  },
+)
+
+type Pick = {
+  items: {
+    title: string
+    note?: string
+    badge?: string
+    badgeLabel?: string
+    lock?: string
+    choose?: () => void
+  }[]
+  empty: string
+}
+export const pickSave = panel(({ items, empty }: Pick) =>
+  items.length ? (
+    <>
+      {items.map(({ title, note, badge, badgeLabel, lock, choose }, i) => (
+        <div
+          key={i}
+          className={
+            'save-tab-preset-item' + (lock ? ' save-tab-preset-soon' : '')
+          }
+          title={lock}
+          onClick={choose}
+        >
+          {title}
+          {badgeLabel && (
+            <>
+              {' '}
+              <span className={'save-tab-preset-badge ' + badge}>
+                {badgeLabel}
+              </span>
+            </>
+          )}
+          {note && (
+            <>
+              {' '}
+              <span className="save-tab-preset-date">{note}</span>
+            </>
+          )}
+        </div>
+      ))}
+    </>
+  ) : (
+    <div className="save-tab-preset-empty">{empty}</div>
+  ),
+)

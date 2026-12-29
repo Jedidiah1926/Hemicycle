@@ -3118,7 +3118,10 @@ var HemiElection = (function(exports) {
           0,
           Math.min(3, room, sign < 0 ? base * 0.4 : 100)
         );
-        return { id, amount: Math.min(Math.abs(v), limit) };
+        return {
+          id,
+          amount: Math.min(Math.abs(v), Math.floor(limit * 100 + 1e-9) / 100)
+        };
       });
       return { sign, rows, total: rows.reduce((a, x) => a + x.amount, 0) };
     });

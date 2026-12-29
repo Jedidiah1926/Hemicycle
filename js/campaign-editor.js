@@ -11,7 +11,8 @@
     const rawPending = new Set();
     let zoom = 1, linkTool = '', search = '', saveStatus = i18n('maker.campaignEditor.1'), past = [], future = [], baseline = '';
     let viewScroll = { left: 0, top: 0 }, treeViewport = null;
-    const resetHistory = () => { past = []; future = []; baseline = JSON.stringify(S); rawPending.clear(); };
+    const pageStarts = new Map(), pageSize = 8;
+    const resetHistory = () => { pageStarts.clear(); past = []; future = []; baseline = JSON.stringify(S); rawPending.clear(); };
     const blockedDraft = () => { if (!rawPending.size) return false; $('cpSaveStatus').textContent = i18n('maker.campaignEditor.2'); return true; };
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const $ = id => document.getElementById(id);
@@ -99,9 +100,26 @@
     }
     function scriptForm(path,label) {
         const events=path.endsWith('events'), items=getP(path)||[];
-        return `<section class="scn-card"><div class="scn-h">${esc(label)}</div><p class="scn-dim">${events?i18n('maker.campaignEditor.56'):i18n('maker.campaignEditor.57')}</p>${items.map((e,i)=>`<details class="cpg-script" open><summary>${esc(e.title||e.id)}</summary><div class="scn-grid2"><label class="cpg-field">${esc(i18n('sim.history.110'))}<input class="scn-in" data-script-field="${path}.${i}.title" value="${esc(e.title)}"></label><label class="cpg-field">ID<input class="scn-in" data-script-field="${path}.${i}.id" value="${esc(e.id)}"></label></div><label class="cpg-field">${esc(i18n('sim.news.40'))}<textarea class="scn-in" rows="3" data-script-field="${path}.${i}.desc">${esc(e.desc)}</textarea></label>${events?`<label class="cpg-field">${esc(i18n('maker.campaignEditor.58'))}<select class="scn-in" data-script-field="${path}.${i}.presentation"><option value="narrative" ${e.presentation!=='standard'?'selected':''}>${esc(i18n('maker.campaignEditor.59'))}</option><option value="standard" ${e.presentation==='standard'?'selected':''}>${esc(i18n('maker.campaignEditor.60'))}</option></select></label><label class="cpg-field">${esc(i18n('maker.campaignEditor.61'))}<input class="scn-in" data-script-field="${path}.${i}.image" value="${esc(e.image||'')}"></label><div class="scn-row"><label class="scn-btn">${esc(i18n('maker.campaignEditor.62'))}<input type="file" accept="image/*" data-event-image="${path}.${i}.image" hidden></label><button type="button" class="scn-btn" data-event-preview="${path}.${i}">${esc(i18n('maker.campaignEditor.63'))}</button>${e.image?`<img class="cpe-thumb" src="${esc(e.image)}" alt=""><button type="button" class="scn-btn" data-event-clear-image="${path}.${i}.image">${esc(i18n('maker.campaignEditor.64'))}</button>`:''}</div><label class="scn-check"><input type="checkbox" data-script-bool="${path}.${i}.super" ${e.super?'checked':''}>${esc(i18n('maker.campaignEditor.65'))}</label><label class="scn-check"><input type="checkbox" data-script-bool="${path}.${i}.trigger_only" ${e.trigger_only?'checked':''}>${esc(i18n('maker.campaignEditor.66'))}</label><label class="cpg-field">${esc(i18n('maker.campaignEditor.67'))}<select class="scn-in" data-script-field="${path}.${i}.check">${[['date',esc(i18n('maker.campaignEditor.68'))],['election',esc(i18n('maker.campaignEditor.69'))],['world',esc(i18n('maker.campaignEditor.70'))],['any',esc(i18n('maker.campaignEditor.71'))]].map(([v,t])=>`<option value="${v}" ${(e.check||'date')===v?'selected':''}>${t}</option>`).join('')}</select></label>${jsonField(`${path}.${i}.trigger`,esc(i18n('maker.campaignEditor.72')),'cond')}${(e.options||[]).map((o,j)=>`<div class="scn-cond"><label class="cpg-field">${esc(i18n('maker.campaignEditor.73'))} ${j+1}<input class="scn-in" data-script-field="${path}.${i}.options.${j}.text" value="${esc(o.text)}"></label>${jsonField(`${path}.${i}.options.${j}.trigger`,esc(i18n('maker.campaignEditor.74')),'cond')}${jsonField(`${path}.${i}.options.${j}.effects`,esc(i18n('maker.campaignEditor.75')),'eff')}<button type="button" class="scn-btn" data-list-remove="${path}.${i}.options" data-index="${j}">${esc(i18n('maker.campaignEditor.76'))}</button></div>`).join('')}<button type="button" class="scn-btn" data-option-add="${path}.${i}.options">${esc(i18n('maker.campaignEditor.77'))}</button>`:`<label class="cpg-field">${esc(i18n('maker.campaignEditor.78'))}<input class="scn-in" data-script-field="${path}.${i}.category" value="${esc(e.category||'')}"></label>${jsonField(`${path}.${i}.visible`,esc(i18n('maker.campaignEditor.79')),'cond')}${jsonField(`${path}.${i}.available`,esc(i18n('maker.campaignEditor.80')),'cond')}<label class="cpg-field">${esc(i18n('maker.campaignEditor.81'))}<input class="scn-in" data-script-field="${path}.${i}.requirement_text" value="${esc(e.requirement_text||'')}"></label>${window.HemiCampaignOpsEditor&&(S.resources||[]).length?window.HemiCampaignOpsEditor.amountField(opsApi(),`${path}.${i}.cost`,esc(i18n('maker.campaignEditor.82')),e.cost):''}${jsonField(`${path}.${i}.effects`,esc(i18n('maker.campaignEditor.83')),'eff')}<label class="scn-check"><input type="checkbox" data-script-bool="${path}.${i}.once" ${e.once!==false?'checked':''}>${esc(i18n('maker.campaignEditor.84'))}</label><label class="cpg-field">${esc(i18n('maker.campaignEditor.85'))}${timeUnit()})<input class="scn-in" type="number" min="0" data-script-field="${path}.${i}.cooldown_days" value="${esc(e.cooldown_days||0)}"></label>`}<button type="button" class="scn-btn scn-danger" data-list-remove="${path}" data-index="${i}">${events?esc(i18n('sim.scriptmods.5')):esc(i18n('sim.help.63'))} ${esc(i18n('common.delete'))}</button></details>`).join('')}<button type="button" class="scn-btn" data-script-add="${path}">+ ${events?i18n('sim.scriptmods.5'):i18n('sim.help.63')}</button></section>`;
+        const start = Math.floor(Math.min(pageStarts.get(path)||0, Math.max(0,items.length-1))/pageSize)*pageSize;
+        pageStarts.set(path,start);
+        const page = items.slice(start,start+pageSize);
+        const pager = items.length > pageSize ? `<div data-script-pages="${esc(path)}" data-label="${esc(label)}"></div>` : '';
+        return `<section class="scn-card"><div class="scn-h">${esc(label)}</div><p class="scn-dim">${events?i18n('maker.campaignEditor.56'):i18n('maker.campaignEditor.57')}</p>${pager}${page.map((e,offset)=>{const i=start+offset;return `<details class="cpg-script" open><summary>${esc(e.title||e.id)}</summary><div class="scn-grid2"><label class="cpg-field">${esc(i18n('sim.history.110'))}<input class="scn-in" data-script-field="${path}.${i}.title" value="${esc(e.title)}"></label><label class="cpg-field">ID<input class="scn-in" data-script-field="${path}.${i}.id" value="${esc(e.id)}"></label></div><label class="cpg-field">${esc(i18n('sim.news.40'))}<textarea class="scn-in" rows="3" data-script-field="${path}.${i}.desc">${esc(e.desc)}</textarea></label>${events?`<label class="cpg-field">${esc(i18n('maker.campaignEditor.58'))}<select class="scn-in" data-script-field="${path}.${i}.presentation"><option value="narrative" ${e.presentation!=='standard'?'selected':''}>${esc(i18n('maker.campaignEditor.59'))}</option><option value="standard" ${e.presentation==='standard'?'selected':''}>${esc(i18n('maker.campaignEditor.60'))}</option></select></label><label class="cpg-field">${esc(i18n('maker.campaignEditor.61'))}<input class="scn-in" data-script-field="${path}.${i}.image" value="${esc(e.image||'')}"></label><div class="scn-row"><label class="scn-btn">${esc(i18n('maker.campaignEditor.62'))}<input type="file" accept="image/*" data-event-image="${path}.${i}.image" hidden></label><button type="button" class="scn-btn" data-event-preview="${path}.${i}">${esc(i18n('maker.campaignEditor.63'))}</button>${e.image?`<img class="cpe-thumb" src="${esc(e.image)}" alt=""><button type="button" class="scn-btn" data-event-clear-image="${path}.${i}.image">${esc(i18n('maker.campaignEditor.64'))}</button>`:''}</div><label class="scn-check"><input type="checkbox" data-script-bool="${path}.${i}.super" ${e.super?'checked':''}>${esc(i18n('maker.campaignEditor.65'))}</label><label class="scn-check"><input type="checkbox" data-script-bool="${path}.${i}.trigger_only" ${e.trigger_only?'checked':''}>${esc(i18n('maker.campaignEditor.66'))}</label><label class="cpg-field">${esc(i18n('maker.campaignEditor.67'))}<select class="scn-in" data-script-field="${path}.${i}.check">${[['date',esc(i18n('maker.campaignEditor.68'))],['election',esc(i18n('maker.campaignEditor.69'))],['world',esc(i18n('maker.campaignEditor.70'))],['any',esc(i18n('maker.campaignEditor.71'))]].map(([v,t])=>`<option value="${v}" ${(e.check||'date')===v?'selected':''}>${t}</option>`).join('')}</select></label>${jsonField(`${path}.${i}.trigger`,esc(i18n('maker.campaignEditor.72')),'cond')}${(e.options||[]).map((o,j)=>`<div class="scn-cond"><label class="cpg-field">${esc(i18n('maker.campaignEditor.73'))} ${j+1}<input class="scn-in" data-script-field="${path}.${i}.options.${j}.text" value="${esc(o.text)}"></label>${jsonField(`${path}.${i}.options.${j}.trigger`,esc(i18n('maker.campaignEditor.74')),'cond')}${jsonField(`${path}.${i}.options.${j}.effects`,esc(i18n('maker.campaignEditor.75')),'eff')}<button type="button" class="scn-btn" data-list-remove="${path}.${i}.options" data-index="${j}">${esc(i18n('maker.campaignEditor.76'))}</button></div>`).join('')}<button type="button" class="scn-btn" data-option-add="${path}.${i}.options">${esc(i18n('maker.campaignEditor.77'))}</button>`:`<label class="cpg-field">${esc(i18n('maker.campaignEditor.78'))}<input class="scn-in" data-script-field="${path}.${i}.category" value="${esc(e.category||'')}"></label>${jsonField(`${path}.${i}.visible`,esc(i18n('maker.campaignEditor.79')),'cond')}${jsonField(`${path}.${i}.available`,esc(i18n('maker.campaignEditor.80')),'cond')}<label class="cpg-field">${esc(i18n('maker.campaignEditor.81'))}<input class="scn-in" data-script-field="${path}.${i}.requirement_text" value="${esc(e.requirement_text||'')}"></label>${window.HemiCampaignOpsEditor&&(S.resources||[]).length?window.HemiCampaignOpsEditor.amountField(opsApi(),`${path}.${i}.cost`,esc(i18n('maker.campaignEditor.82')),e.cost):''}${jsonField(`${path}.${i}.effects`,esc(i18n('maker.campaignEditor.83')),'eff')}<label class="scn-check"><input type="checkbox" data-script-bool="${path}.${i}.once" ${e.once!==false?'checked':''}>${esc(i18n('maker.campaignEditor.84'))}</label><label class="cpg-field">${esc(i18n('maker.campaignEditor.85'))}${timeUnit()})<input class="scn-in" type="number" min="0" data-script-field="${path}.${i}.cooldown_days" value="${esc(e.cooldown_days||0)}"></label>`}<button type="button" class="scn-btn scn-danger" data-list-remove="${path}" data-index="${i}">${events?esc(i18n('sim.scriptmods.5')):esc(i18n('sim.help.63'))} ${esc(i18n('common.delete'))}</button></details>`}).join('')}<button type="button" class="scn-btn" data-script-add="${path}">+ ${events?i18n('sim.scriptmods.5'):i18n('sim.help.63')}</button></section>`;
     }
     function bindScriptForms(body) {
+        body.querySelectorAll('[data-script-pages]').forEach(host=>{
+            const path=host.dataset.scriptPages;
+            HemiGameUI.scriptPages(host,{
+                label:host.dataset.label, names:getP(path).map(e=>e.title||e.id),
+                start:pageStarts.get(path),size:pageSize,
+                choose(index) {
+                    if (blockedDraft()) return;
+                    pageStarts.set(path,index);
+                    render();
+                    body.querySelector(`[data-script-pages="${CSS.escape(path)}"] select`)?.focus();
+                }
+            });
+        });
         body.querySelectorAll('[data-event-preview]').forEach(b=>b.onclick=()=>{const ev=getP(b.dataset.eventPreview);HemiCampaignEvents.show({...ev,presentation:ev.presentation||'narrative'},{preview:true,modName:S.title});});
         body.querySelectorAll('[data-event-image]').forEach(el=>el.onchange=()=>{if(el.files[0])shrink(el.files[0],1024,url=>{setP(el.dataset.eventImage,url);touch();render();});});
         body.querySelectorAll('[data-event-clear-image]').forEach(b=>b.onclick=()=>{setP(b.dataset.eventClearImage,'');touch();render();});
@@ -110,7 +128,7 @@
         body.querySelectorAll('[data-script-bool]').forEach(el=>el.onchange=()=>{setP(el.dataset.scriptBool,el.checked);touch();});
         body.querySelectorAll('[data-list-remove]').forEach(b=>b.onclick=()=>{getP(b.dataset.listRemove).splice(+b.dataset.index,1);touch();render();});
         body.querySelectorAll('[data-option-add]').forEach(b=>b.onclick=()=>{const p=b.dataset.optionAdd;setP(p,[...(getP(p)||[]),{text:i18n('maker.campaignEditor.86'),effects:[]}]);touch();render();});
-        body.querySelectorAll('[data-script-add]').forEach(b=>b.onclick=()=>{const p=b.dataset.scriptAdd, event=p.endsWith('events');setP(p,[...(getP(p)||[]),event?{id:uid('ev'),title:i18n('maker.campaignEditor.87'),desc:'',presentation:'narrative',trigger_only:true,options:[{text:i18n('maker.campaignEditor.88'),effects:[]}]}:{id:uid('dc'),title:i18n('maker.campaignEditor.89'),desc:'',cooldown_days:30,effects:[]}]);touch();render();});
+        body.querySelectorAll('[data-script-add]').forEach(b=>b.onclick=()=>{const p=b.dataset.scriptAdd, event=p.endsWith('events');pageStarts.set(p,(getP(p)||[]).length);setP(p,[...(getP(p)||[]),event?{id:uid('ev'),title:i18n('maker.campaignEditor.87'),desc:'',presentation:'narrative',trigger_only:true,options:[{text:i18n('maker.campaignEditor.88'),effects:[]}]}:{id:uid('dc'),title:i18n('maker.campaignEditor.89'),desc:'',cooldown_days:30,effects:[]}]);touch();render();});
         body.querySelectorAll('[data-variable]').forEach(row=>{
             const k=row.dataset.variable;
             row.querySelector('[data-vvalue]').oninput=e=>{if(Number.isFinite(+e.target.value)){S.variables[k]=+e.target.value;touch();}};
@@ -126,11 +144,16 @@
     // 국가 운영 탭(js/campaign-editor-ops.js)이 쓰는 편집기 기능
     const opsApi = () => ({ S, getP, setP, touch, render, esc, jsonField, detailMode, uid });
     function studioBar() {
-        HemiGameUI.surface($('cpStudioBar'), `<div><span class="cpe-eyebrow">AUTHORING WORKSPACE</span><b>${esc(S.title || esc(i18n('maker.campaignEditor.95')))}</b></div><span class="scn-grow"></span><span id="cpSaveStatus" role="status">${esc(saveStatus)}</span><button data-ic type="button" class="scn-btn" data-history="undo" ${past.length ? '' : 'disabled'} title="${esc(i18n('sim.worldMap.14'))}">↶</button><button data-ic type="button" class="scn-btn" data-history="redo" ${future.length ? '' : 'disabled'} title="${esc(i18n('sim.worldMap.15'))}">↷</button><button type="button" class="scn-btn" id="cpValidate">${esc(i18n('maker.campaignEditor.96'))}</button>${modeSeg()}<button type="button" class="scn-btn" id="cpDiscardDraft" ${rawPending.size ? '' : 'hidden'}>${esc(i18n('maker.campaignEditor.97'))}</button>`);
-        $('cpStudioBar').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { detailMode = b.dataset.mode; localStorage.setItem('hemicycleCampaignDetailMode',detailMode); render(); });
-        $('cpStudioBar').querySelectorAll('[data-history]').forEach(b => b.onclick = () => historyMove(b.dataset.history));
-        $('cpValidate').onclick = showIssues;
-        $('cpDiscardDraft').onclick = () => { rawPending.clear(); render(); };
+        HemiGameUI.studioBar($('cpStudioBar'), {
+            t: i18n, title: S.title, status: saveStatus, undo: !!past.length, redo: !!future.length,
+            pending: !!rawPending.size, mode: detailMode, move: historyMove, validate: showIssues,
+            discard() { rawPending.clear(); render(); },
+            setMode(value) {
+                detailMode = value;
+                localStorage.setItem('hemicycleCampaignDetailMode',detailMode);
+                render();
+            }
+        });
     }
     function historyMove(direction) {
         const from = direction === 'undo' ? past : future, to = direction === 'undo' ? future : past;
@@ -158,6 +181,11 @@
         if (root === 'focus' && S.focus[index]) selFocus = S.focus[index].id;
         if (root === 'crises' && S.crises[index]) selCrisis = S.crises[index].id;
         if (root === 'articles' && S.articles[index]) selArticle = S.articles[index].id;
+        parts.forEach((key,i)=>{
+            if ((key==='events'||key==='decisions') && /^\d+$/.test(parts[i+1])) {
+                pageStarts.set(parts.slice(0,i+1).join('.'), Number(parts[i+1]));
+            }
+        });
         tab = nextTab; render();
         const body = $('cpBody'), tries = [];
         for (let n = parts.length; n >= 2; n--) tries.push(parts.slice(0, n).join('.'));
@@ -176,8 +204,11 @@
         if (oldWrap) viewScroll = {left:oldWrap.scrollLeft,top:oldWrap.scrollTop};
         treeViewport?.destroy(); treeViewport=null;
         studioBar();
-        HemiGameUI.surface($('cpTabs'), TABS.map(([k, l]) => `<button type="button" class="cpe-tab ${tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'focus' ? ` <span class="scn-n">${S.focus.length}</span>` : k === 'crises' ? ` <span class="scn-n">${S.crises.length}</span>` : k === 'articles' ? ` <span class="scn-n">${S.articles.length}</span>` : k === 'endings' ? ` <span class="scn-n">${S.endings.length}</span>` : ''}</button>`).join(''));
-        $('cpTabs').querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; render(); }; });
+        HemiGameUI.studioTabs($('cpTabs'), {
+            tabs: TABS, current: tab,
+            counts: {focus:S.focus.length, crises:S.crises.length, articles:S.articles.length, endings:S.endings.length},
+            choose(key) { tab = key; render(); }
+        });
         const body = $('cpBody');
         HemiGameUI.surface(body, { info: infoHtml, starts: startsHtml, focus: focusHtml, articles: articlesHtml, events:()=>jsonField('events',i18n('maker.campaignEditor.108'),'list',10), decisions:()=>jsonField('decisions',i18n('sim.help.63'),'list',10), ops:()=>window.HemiCampaignOpsEditor?window.HemiCampaignOpsEditor.html(opsApi()):'', crises: crisesHtml, endings: endingsHtml, adv: advHtml }[tab]());
         bindCommon(body);

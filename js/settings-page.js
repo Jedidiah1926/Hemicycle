@@ -2,9 +2,13 @@
 const $id = id => document.getElementById(id);
 
 const desktopApi = window.hemicycleDesktop || null;
-const settingsTemplate = $id('settingsTemplate');
-HemiGameUI.settingsShell(settingsTemplate.parentElement, {
-    markup:settingsTemplate.innerHTML,
+const lifetime = new AbortController();
+window.addEventListener('pagehide', () => lifetime.abort(), {once:true});
+function disposeWithSettings(unsubscribe) {
+    if (typeof unsubscribe === 'function') lifetime.signal.addEventListener('abort', unsubscribe, {once:true});
+}
+HemiGameUI.settingsShell(document.querySelector('.set-shell'), {
+    submit:submitDevCode,
     actions:{
         'onThemeColorChange': field => onThemeColorChange(field.value),
         'onThemeColorHexChange': field => onThemeColorHexChange(field.value),
@@ -358,7 +362,6 @@ function renderPlayPrefs() {
 }
 HemiPlay.listen(renderPlayPrefs);
 if (newSave) document.documentElement.classList.add('settings-new-game');
-renderPlayPrefs();
 
 // ===== 자동 저장 — 게임 화면(js/main.js)이 storage 이벤트로 바로 따라온다 =====
 const AUTOSAVE_KEY = 'hemiParliamentAutosaveEnabled', AUTOSAVE_EVERY = 'hemiParliamentAutosaveIntervalSec';
@@ -461,12 +464,12 @@ function renderUpdate(st) {
 }
 async function checkUpdateNow() { if (updApi) { await updApi.checkForUpdates(); renderUpdate(await updApi.getUpdateState()); } }
 async function installUpdateNow() { if (updApi) await updApi.installUpdate(); }
-if (updApi) { updApi.onUpdateStatus(renderUpdate); updApi.getUpdateState().then(renderUpdate); }
+if (updApi) { disposeWithSettings(updApi.onUpdateStatus(renderUpdate)); updApi.getUpdateState().then(renderUpdate); }
 
 // ===== 개발자 모드 — 코드를 넣으면 티저(미리보기) 화면을 열 수 있다 (js/devmode.js). Steam 데모 빌드에는 없음 =====
 if (window.HEMI_BUILD && window.HEMI_BUILD.demo) $id('devModeGroup').hidden = true;
 function renderDevMode(msgKey) {
-    renderPlayPrefs(); // 미리보기의 연동은 개발자 모드에서만
+    renderPlayPrefs(); // 초기화 및 개발자 모드 변경 시 한 번 갱신
     const on = HemiDev.anyOn(), full = HemiDev.isOn();
     $id('devCodeForm').hidden = full;
     $id('devOnBox').hidden = !on;
@@ -549,14 +552,14 @@ if (desktopApi && desktopApi.getZoom) {
     readZoom(); window.addEventListener('resize', readZoom); // 단축키로 바꿔도 숫자가 따라온다
 }
 if (desktopApi) {
-    desktopApi.onDisplayModeChange(mode => { displayMode = mode; renderDisplayModeButtons(); setTimeout(() => renderResolution(), 300); });
+    disposeWithSettings(desktopApi.onDisplayModeChange(mode => { displayMode = mode; renderDisplayModeButtons(); setTimeout(() => renderResolution(), 300); }));
     desktopApi.getDisplayMode().then(mode => { displayMode = mode; renderDisplayModeButtons(); });
 } else {
     const bl = $id('displayModeBtnBorderless');
     bl.disabled = true;
     setKey(bl, 'settings.display.desktopOnly', null, 'title');
     if (!fsDoc.fullscreenEnabled) { $id('displayModeBtnFullscreen').disabled = true; setKey($id('displayModeHint'), 'settings.display.noFullscreen'); }
-    fsDoc.addEventListener('fullscreenchange', () => { displayMode = fsDoc.fullscreenElement ? 'fullscreen' : 'windowed'; renderDisplayModeButtons(); });
+    fsDoc.addEventListener('fullscreenchange', () => { displayMode = fsDoc.fullscreenElement ? 'fullscreen' : 'windowed'; renderDisplayModeButtons(); }, {signal:lifetime.signal});
     displayMode = fsDoc.fullscreenElement ? 'fullscreen' : 'windowed';
 }
 renderDisplayModeButtons();

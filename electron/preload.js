@@ -32,7 +32,9 @@ contextBridge.exposeInMainWorld('hemicycleDesktop', {
     setResolution: (w, h) => ipcRenderer.invoke('resolution:set', w, h),
     onDisplayModeChange: callback => {
         if (typeof callback !== 'function') return;
-        ipcRenderer.on('display-mode:changed', (event, mode) => callback(mode));
+        const handler = (event, mode) => callback(mode);
+        ipcRenderer.on('display-mode:changed', handler);
+        return () => { ipcRenderer.removeListener('display-mode:changed', handler); };
     },
     // 자동 업데이트 — 상태 { status: idle|checking|none|downloading|downloaded|available|error|off, version, latest, percent, mode: auto|notify|steam|off, autoUpdate }
     getUpdateState: () => ipcRenderer.invoke('update:get'),
@@ -43,7 +45,9 @@ contextBridge.exposeInMainWorld('hemicycleDesktop', {
     quitApp: () => ipcRenderer.invoke('update:quit'),
     onUpdateStatus: callback => {
         if (typeof callback !== 'function') return;
-        ipcRenderer.on('update:status', (event, st) => callback(st));
+        const handler = (event, st) => callback(st);
+        ipcRenderer.on('update:status', handler);
+        return () => { ipcRenderer.removeListener('update:status', handler); };
     },
     // 메이커 제작물 폴더 (electron/projects.js) — js/maker-store.js가 쓴다
     projects: {

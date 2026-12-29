@@ -33,7 +33,7 @@ function listSources() {
     for (const f of fs.readdirSync(path.join(ROOT, 'js'))) if (/\.js$/.test(f) && f !== 'lang.js' && f !== 'game-ui.js') files.push('js/' + f); // lang.js(엔진)는 주석에 예시 키가 있어 뺀다
     for (const f of fs.readdirSync(path.join(ROOT, 'js', 'game'))) if (f.endsWith('.js')) files.push('js/game/' + f);
     for (const f of fs.readdirSync(path.join(ROOT, 'js', 'features'))) if (/\.js$/.test(f)) files.push('js/features/' + f); // 미리보기 (teaserNN)
-    files.push('frontend/src/editors.tsx', 'frontend/src/chamber-ui.tsx', 'frontend/src/save-ui.tsx');
+    files.push('frontend/src/preferences.tsx', 'frontend/src/menu.tsx', 'frontend/src/editors.tsx', 'frontend/src/chamber-ui.tsx', 'frontend/src/save-ui.tsx');
     return files.sort();
 }
 
@@ -63,7 +63,10 @@ function main() {
         const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
         const add = (key, idx) => { if (!used.has(key)) used.set(key, []); used.get(key).push(`${file}:${lineOf(text, idx)}`); };
         if (file.endsWith('.tsx')) {
-            for (const m of text.matchAll(/\bt\(\s*['"]([^'"]+)['"]/g)) add(m[1], m.index);
+            for (const m of text.matchAll(/\bt\(\s*['"]([^'"]+)['"]/g)) {
+                if (/^\s*\+/.test(text.slice(m.index+m[0].length))) prefixes.add(m[1]);
+                else add(m[1],m.index);
+            }
         }
         for (const m of text.matchAll(ATTR)) add(m[1], m.index);
         for (const m of text.matchAll(CALL)) { if (m[2].endsWith('.')) prefixes.add(m[2]); else add(m[2], m.index); } // i18n('a.' + kind)는 prefix
@@ -73,7 +76,7 @@ function main() {
         for (const m of text.matchAll(/(['"`])([A-Za-z0-9_][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)+)\1/g)) mentioned.add(m[2]);
         // HTML에 적어 둔 한국어 글자 = 한국어 팩 글자 (변수가 있는 요소는 빼고)
         for (const m of text.matchAll(INLINE)) {
-            const attrs = m[2] + m[4], key = m[3], inline = decode(m[5]).trim();
+            const attrs = m[2] + m[4], key = m[3], inline = decode(file.endsWith('.tsx') ? m[5].replace(/\s*\n\s*/g, ' ') : m[5]).trim();
             if (/data-i18n-vars=/.test(attrs) || !inline || /\$\{/.test(inline)) continue;
             const v = krKeys[key];
             if (typeof v === 'string' && v.trim() !== inline) errors.push(`${file}:${lineOf(text, m.index)} — "${key}"의 HTML 글자 "${inline}"가 한국어 팩 글자 "${v}"와 다릅니다`);
