@@ -2,6 +2,57 @@
 const $id = id => document.getElementById(id);
 
 const desktopApi = window.hemicycleDesktop || null;
+const settingsTemplate = $id('settingsTemplate');
+HemiGameUI.settingsShell(settingsTemplate.parentElement, {
+    markup:settingsTemplate.innerHTML,
+    actions:{
+        'onThemeColorChange': field => onThemeColorChange(field.value),
+        'onThemeColorHexChange': field => onThemeColorHexChange(field.value),
+        'onThemeColorReset': () => onThemeColorReset(),
+        'selectTipGray-neon': () => selectTipGray('neon'),
+        'selectTipGray-gray': () => selectTipGray('gray'),
+        'downloadThemeTemplate': () => downloadThemeTemplate(),
+        'openMods': () => openMods(),
+        'pickFontFamily-modern': () => pickFontFamily('modern'),
+        'pickFontFamily-neon': () => pickFontFamily('neon'),
+        'previewFontAdjust': field => previewFontAdjust(field.value),
+        'commitFontAdjust': field => commitFontAdjust(field.value),
+        'resetFontAdjust': () => resetFontAdjust(),
+        'importFont': () => importFont(),
+        'showSystemFonts': () => showSystemFonts(),
+        'renderSystemFonts': () => renderSystemFonts(),
+        'selectDisplayMode-windowed': () => selectDisplayMode('windowed'),
+        'selectDisplayMode-fullscreen': () => selectDisplayMode('fullscreen'),
+        'selectDisplayMode-borderless': () => selectDisplayMode('borderless'),
+        'selectResolution': field => selectResolution(field.value),
+        'stepZoom--1': () => stepZoom(-1),
+        'stepZoom-1': () => stepZoom(1),
+        'setPlayScope-game': () => setPlayScope('game'),
+        'setPlayScope-base': () => setPlayScope('base'),
+        'pickPlay-time-turn': () => pickPlay('time','turn'),
+        'pickPlay-time-realtime': () => pickPlay('time','realtime'),
+        'pickMenuMode-simple': () => pickMenuMode('simple'),
+        'pickMenuMode-full': () => pickMenuMode('full'),
+        'pickPlay-vote-new': () => pickPlay('vote','new'),
+        'pickPlay-vote-classic': () => pickPlay('vote','classic'),
+        'pickPlay-count-seq': () => pickPlay('count','seq'),
+        'pickPlay-count-random': () => pickPlay('count','random'),
+        'selectExecButton': () => selectExecButton(!getExecButton()),
+        'selectSnow': () => selectSnow(!getSnow()),
+        'toggleAutosaveSetting': () => toggleAutosaveSetting(),
+        'selectAutosaveInterval': field => selectAutosaveInterval(field.value),
+        'openSaveDir': () => openSaveDir(),
+        'chooseSaveDir': () => chooseSaveDir(),
+        'resetSaveDir': () => resetSaveDir(),
+        'loadLanguage': () => document.getElementById('langPackInput').click(),
+        'importSettingsLangPack': field => importSettingsLangPack(field),
+        'installUpdateNow': () => installUpdateNow(),
+        'checkUpdateNow': () => checkUpdateNow(),
+        'openReleases': () => hemicycleDesktop.openReleases(),
+        'turnOffDevMode': () => turnOffDevMode(),
+        'selectDebugHiddenGov': () => selectDebugHiddenGov(!HemiDev.debug.hiddenGov()),
+    }
+});
 // 키 번역(js/lang.js) — data-i18n이 달린 요소의 글자를 바꿀 때는 키도 함께 바꾼다 (안 그러면 페이지를 다 읽을 때 원래 키 글자로 돌아감)
 function setKey(el, key, vars, attr) {
     if (!el) return;

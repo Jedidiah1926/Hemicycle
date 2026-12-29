@@ -431,41 +431,13 @@
 
         async function renderPresetSelectList() {
             const container = document.getElementById('presetSelectList');
-            container.innerHTML = `<div class="save-select-empty">${i18n('common.loading')}</div>`;
+            const render = items => HemiGameUI.presetList(container, {items, start:startFromPreset, t:i18n});
+            render(null);
             const list = window.HemiPresets ? await HemiPresets.list() : [];
-            if(list.length === 0) {
-                container.innerHTML = `<div class="save-select-empty">${i18n('saveSelect.presets.empty')}</div>`;
-                return;
-            }
-            container.innerHTML = list.map((p, i) => `
-                <button class="save-select-item preset-card${p.badge === 'new' ? ' preset-card-new' : p.badge === 'updated' ? ' preset-card-updated' : ''}${p.comingSoon ? ' preset-card-soon' : ''}" ${p.comingSoon ? 'disabled' : `onclick="startFromPreset(${i})"`}>
-                    <span class="preset-card-top">
-                        <span class="save-select-item-name">${escapeSaveName(p.title)}</span>
-                        ${p.badge === 'new' || p.badge === 'updated' ? `<span class="preset-badge preset-badge-${p.badge}">${i18n(p.badge === 'new' ? 'saveSelect.badge.new' : 'saveSelect.badge.updated')}</span>` : ''}
-                        ${p.comingSoon ? `<span class="preset-badge preset-badge-soon">${i18n(p.demoLocked ? 'saveSelect.badge.fullOnly' : 'saveSelect.badge.soon')}</span>` : ''}
-                        ${p.source ? `<span class="preset-badge preset-badge-soon">${i18n(p.source === 'workshop' ? 'common.source.workshop' : 'common.source.mods')}</span>` : ''}
-                    </span>
-                    ${p.description || p.date ? `<span class="preset-card-bottom">
-                        ${p.description ? `<span class="preset-card-desc">${presetDescHtml(p)}</span>` : ''}
-                        ${p.date ? `<span class="preset-card-date">${escapeSaveName(p.date)}</span>` : ''}
-                    </span>` : ''}
-                </button>`).join('');
+            render(list);
             container.dataset.count = String(list.length);
         }
 
-        // 함께 만든 프리셋(credits): 설명 속 제작자 이름에 밑줄을 긋고, 마우스를 올리면(또는 키보드 초점) 그 사람이 만든 부분을 띄움
-        function presetDescHtml(p) {
-            let html = escapeSaveName(p.description);
-            (Array.isArray(p.credits) ? p.credits : []).forEach((c, ci) => {
-                if(!c || !c.name) return;
-                const name = escapeSaveName(c.name);
-                const idx = html.indexOf(name);
-                if(idx < 0) return;
-                const tag = `<span class="preset-credit" tabindex="0" data-preset-credit="${ci}">${name}</span>`;
-                html = html.slice(0, idx) + tag + html.slice(idx + name.length);
-            });
-            return html;
-        }
         (function setupPresetCreditTips() {
             let tip = null;
             const hide = () => { if(tip) { tip.remove(); tip = null; } };
@@ -479,7 +451,7 @@
                 if(!c || !document.body.contains(el)) return;
                 tip = document.createElement('div');
                 tip.className = 'preset-credit-tip';
-                tip.innerHTML = `<div class="preset-credit-tip-name">${escapeSaveName(c.name)}</div><ul>${(c.work || []).map(w => `<li>${escapeSaveName(w)}</li>`).join('')}</ul>`;
+                HemiGameUI.presetCredits(tip, {name:c.name,work:c.work || []});
                 document.body.appendChild(tip);
                 const r = el.getBoundingClientRect(), tr = tip.getBoundingClientRect();
                 const left = Math.max(8, Math.min(window.innerWidth - tr.width - 8, r.left + r.width / 2 - tr.width / 2));
@@ -492,12 +464,6 @@
             document.addEventListener('focusout', e => { if(e.target.classList && e.target.classList.contains('preset-credit')) hide(); });
             document.addEventListener('scroll', hide, true);
         })();
-
-        function escapeSaveName(name) {
-            const div = document.createElement('div');
-            div.textContent = name == null ? '' : String(name);
-            return div.innerHTML;
-        }
 
         function openSaveSelectModal(tab) {
             if(tab === 'tutorial') { openTutorialModal(); return; }
@@ -694,17 +660,13 @@
             const list = HemiLang.list();
             const curItem = list.find(l => l.code === cur);
             if(codeEl) codeEl.textContent = (/^ko/.test(cur) ? 'KR' : /^ja/.test(cur) ? 'JP' : cur.toUpperCase());
-            menu.innerHTML = list.map(l => `
-                <button type="button" class="home-lang-item${l.code === cur ? ' active' : ''}" role="menuitemradio" aria-checked="${l.code === cur}" onclick="pickHomeLang('${l.code}')">
-                    <span>${l.name.replace(/[<>&]/g, '')}</span>${l.code === cur ? '<span class="home-lang-check">✓</span>' : ''}${l.installed ? `<span data-ic class="home-lang-remove" role="button" title="${escapeSaveName(i18n('home.lang.remove'))}" onclick="removeHomeLangPack(event, '${l.code}')">✕</span>` : ''}${l.external ? `<span class="home-lang-src">${i18n(l.external === 'workshop' ? 'common.source.workshop' : 'common.source.mods')}</span>` : ''}
-                </button>`).join('') + `
-                <div class="home-lang-tools">
-                    <button type="button" class="home-lang-more" onclick="document.getElementById('langPackFileInput').click()">${i18n('home.lang.import')}</button>
-                    ${window.HemiOfficial && window.HemiOfficial.playBlocked() ? '' : `<button type="button" class="home-lang-more" data-official-block onclick="downloadLangTemplate('kr')">${i18n('home.lang.templateKr')}</button>
-                    <button type="button" class="home-lang-more" data-official-block onclick="downloadLangTemplate('en')">${i18n('home.lang.templateEn')}</button>`}
-                    <button type="button" class="home-lang-more" onclick="HemiCredits.open('join')">${i18n('credits.joinMenu')}</button>
-                    ${window.hemicycleDesktop && window.hemicycleDesktop.openModsFolder ? `<button type="button" class="home-lang-more" onclick="window.hemicycleDesktop.openModsFolder()">${i18n('home.lang.modsFolder')}</button>` : ''}
-                </div>`;
+            HemiGameUI.homeLanguages(menu, {
+                items:list, cur, t:i18n, pick:pickHomeLang, remove:removeHomeLangPack,
+                load:()=>document.getElementById('langPackFileInput').click(),
+                download:window.HemiOfficial?.playBlocked() ? undefined : downloadLangTemplate,
+                join:()=>HemiCredits.open('join'),
+                mods:window.hemicycleDesktop?.openModsFolder ? ()=>window.hemicycleDesktop.openModsFolder() : undefined
+            });
         }
         // 불러온 언어 팩 삭제 — 쓰던 언어였다면 한국어로 돌아가 다시 불러옴
         async function removeHomeLangPack(e, code) {

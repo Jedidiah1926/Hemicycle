@@ -128,8 +128,8 @@
     const unionList = () => (typeof candidateUnions !== 'undefined' && Array.isArray(candidateUnions)) ? candidateUnions : [];
     const unionSection = () => { const el = document.getElementById('candidateUnionList'); return el ? el.parentElement : '#contentElecCandidates'; };
     const lastUnionCard = () => { const cards = document.querySelectorAll('#candidateUnionList .cand-union'); return cards.length ? cards[cards.length - 1] : null; };
-    const fraudCheckbox = () => document.querySelector('#fraudPartyList input[onchange^="toggleFraudAttempt"]');
-    const fraudBlock = () => { const on = document.querySelector('#fraudPartyList input[onchange^="toggleFraudAttempt"]:checked'); return on ? on.closest('div[style*="border:1px solid"]') || on.closest('label') : null; };
+    const fraudCheckbox = () => document.querySelector('#fraudPartyList input[data-fraud-attempt]');
+    const fraudBlock = () => { const on = document.querySelector('#fraudPartyList input[data-fraud-attempt]:checked'); return on ? on.closest('div[style*="border:1px solid"]') || on.closest('label') : null; };
 
     // 기본/심화 · 폴더 · 순서는 아래 BASIC · FOLDERS가 정한다 (여기 적힌 순서와 상관없음). since: 과정이 처음 나온 버전 — 새 과정 표시
     // id: 마친 과정 기록용 고유 이름 (순서가 바뀌거나 과정이 늘어도 완료 기록이 어긋나지 않게)
@@ -2053,31 +2053,10 @@
     function build() {
         layer = document.createElement('div');
         layer.className = 'tut-layer';
-        layer.innerHTML = `
-            <div class="tut-catcher"></div>
-            <div class="tut-spot"></div>
-            <div class="tut-bubble" role="dialog" aria-live="polite">
-                <div class="tut-step"><span class="tut-lesson"></span><span class="tut-count"></span></div>
-                <div class="tut-progress"></div>
-                <div class="tut-title"></div>
-                <div class="tut-text"></div>
-                <div class="tut-menu"></div>
-                <div class="tut-task"><span class="tut-task-icon"></span><span class="tut-task-text"></span></div>
-                <div class="tut-actions">
-                    <button type="button" class="tut-toc">${esc(i18n('tut.ui.1'))}</button>
-                    <button type="button" class="tut-skip">${esc(i18n('tut.ui.2'))}</button>
-                    <span class="tut-spacer"></span>
-                    <button type="button" class="tut-prev">${esc(i18n('tut.ui.3'))}</button>
-                    <button type="button" class="tut-next">${esc(i18n('tut.ui.4'))}</button>
-                </div>
-            </div>`;
+        HemiGameUI.tour(layer, {t:i18n, toc:showMenu, skip:stop, prev, next});
         document.body.appendChild(layer);
         spot = q('.tut-spot');
         bubble = q('.tut-bubble');
-        q('.tut-skip').addEventListener('click', stop);
-        q('.tut-toc').addEventListener('click', showMenu);
-        q('.tut-prev').addEventListener('click', prev);
-        q('.tut-next').addEventListener('click', next);
     }
 
     function next() {
@@ -2256,7 +2235,7 @@
         q('.tut-text').style.display = text ? '' : 'none';
         const menuEl = q('.tut-menu');
         menuEl.style.display = menu ? '' : 'none';
-        if (!menu) menuEl.innerHTML = '';
+        if (!menu) HemiGameUI.courseList(menuEl, {visible:false});
     }
 
     function setMode(m) {
@@ -2349,7 +2328,6 @@
         const idxOf = g => LESSONS.map((l, i) => (l.group === g ? i : -1)).filter(i => i >= 0);
         const tabs = { basic: idxOf('basic'), detail: idxOf('detail') };
         const doneIn = g => tabs[g].filter(i => done.has(i)).length;
-        const countIn = g => tabs[g].filter(isAvail).length;
         const firstTodo = nextTodo();
         if (!menuTab) menuTab = doneIn('basic') < tabs.basic.length ? 'basic' : 'detail';
         const allDone = done.size === avail.length;
@@ -2368,64 +2346,25 @@
         };
         const pct = Math.round(done.size / Math.max(1, avail.length) * 100);
         if (menuFolder === undefined) menuFolder = firstTodo >= 0 ? LESSONS[firstTodo].folder : null;
-        const card = i => (isAvail(i) ? `
-                <button type="button" class="tut-lesson-btn${done.has(i) ? ' done' : ''}${i === firstTodo ? ' next' : ''}" data-lesson="${i}">
-                    <span class="tut-lesson-no">#${noOf(i)}</span>
-                    <span class="tut-lesson-main"><span class="tut-lesson-title"></span><span class="tut-lesson-sum"></span></span>
-                    ${done.has(i) ? '' : `<span class="tut-pending" role="img" aria-label="${esc(i18n('saveSelect.tut.pending'))}"></span>`}
-                </button>` : `
-                <button type="button" class="tut-lesson-btn tut-lesson-locked" data-lesson="${i}" aria-disabled="true" title="${esc(i18n('tut.ui.32', { locked: LESSONS[i].locked }))}">
-                    <span class="tut-lesson-no">🔒</span>
-                    <span class="tut-lesson-main"><span class="tut-lesson-title"></span><span class="tut-lesson-sum"></span></span>
-                    <span class="tut-lesson-mark"></span>
-                </button>`);
-        menuEl.innerHTML = `
-            <div class="tut-menu-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>
-            ${!allDone && done.size > 0 ? `<button type="button" class="tut-continue" data-lesson="${firstTodo}"><span class="tut-continue-label">${esc(i18n('tut.ui.31'))}</span><span class="tut-continue-title"></span><span class="tut-lesson-mark">›</span></button>` : ''}
-            <div class="tut-tabs" role="tablist">
-                ${['basic', 'detail'].map(g => `
-                <button type="button" role="tab" class="tut-tab${menuTab === g ? ' active' : ''}" data-tab="${g}" aria-selected="${menuTab === g}">
-                    ${TAB_INFO[g][0]} <span class="tut-tab-count">${doneIn(g)}/${countIn(g)}</span>
-                </button>`).join('')}
-            </div>
-            <div class="tut-tab-sub">${TAB_INFO[menuTab][1]}</div>
-            ${menuTab === 'basic' ? `<div class="tut-lesson-list tut-list-basic">${tabs.basic.map(card).join('')}</div>` : `<div class="tut-folders">${FOLDERS.map(f => {
-                const list = tabs.detail.filter(i => LESSONS[i].folder === f.id), open = menuFolder === f.id;
-                return `<div class="tut-folder${open ? ' open' : ''}">
-                    <button type="button" class="tut-folder-head" data-folder="${f.id}" aria-expanded="${open}">
-                        ${FOLDER_ICON}<span class="tut-lesson-main"><span class="tut-lesson-title">${esc(f.title)}</span></span>
-                        <span class="tut-folder-count">${list.some(isAvail) ? `${list.filter(i => done.has(i)).length}/${list.filter(isAvail).length}` : '🔒'}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
-                    </button>${open ? `<div class="tut-lesson-list tut-list-detail">${list.map(card).join('')}</div>` : ''}</div>`; }).join('')}</div>`}`;
-        menuEl.querySelectorAll('.tut-lesson-btn').forEach(btn => {
-            const l = LESSONS[+btn.dataset.lesson];
-            btn.querySelector('.tut-lesson-title').textContent = l.title;
-            if (btn.classList.contains('tut-lesson-locked')) {
-                btn.querySelector('.tut-lesson-sum').textContent = i18n('tut.ui.32', { locked: l.locked });
-                return;
-            }
-            btn.querySelector('.tut-lesson-sum').textContent = i18n('tut.ui.34', { summary: l.summary, steps: l.steps.length, locked: l.locked ? (" " + i18n('tut.ui.33', { locked: l.locked })) : '' });
-            btn.addEventListener('click', () => startLesson(+btn.dataset.lesson));
+        HemiGameUI.courseList(menuEl, {
+            visible:true, pct, t:i18n, tab:menuTab, info:TAB_INFO, folders:FOLDERS, open:menuFolder,
+            next:firstTodo, resume:!allDone && done.size > 0, start:startLesson,
+            lessons:LESSONS.map((l,id) => ({
+                id, title:l.title, group:l.group, folder:l.folder, no:noOf(id), done:done.has(id), avail:isAvail(id),
+                summary:isAvail(id) ? i18n('tut.ui.34', {summary:l.summary, steps:l.steps.length, locked:l.locked ? ' '+i18n('tut.ui.33',{locked:l.locked}) : ''}) : i18n('tut.ui.32',{locked:l.locked})
+            })),
+            toggle(folder) {
+                menuFolder = menuFolder === folder ? null : folder;
+                foldSmooth(() => q('.tut-menu'), () => {
+                    const at = menuEl.scrollTop;
+                    showMenu();
+                    menuEl.scrollTop = at;
+                    const again = q(`.tut-folder-head[data-folder="${folder}"]`);
+                    if (again) { again.focus({preventScroll:true}); again.parentElement.scrollIntoView({block:'nearest'}); }
+                });
+            },
+            select(tab) { if (menuTab !== tab) { menuTab = tab; showMenu(); } }
         });
-        const cont = menuEl.querySelector('.tut-continue');
-        if (cont) {
-            cont.querySelector('.tut-continue-title').textContent = `#${noOf(firstTodo)} ${LESSONS[firstTodo].title}`;
-            cont.addEventListener('click', () => startLesson(firstTodo));
-        }
-        menuEl.querySelectorAll('.tut-folder-head').forEach(btn => btn.addEventListener('click', () => {
-            menuFolder = menuFolder === btn.dataset.folder ? null : btn.dataset.folder;
-            foldSmooth(() => q('.tut-menu'), () => {
-                const at = menuEl.scrollTop;
-                showMenu();
-                q('.tut-menu').scrollTop = at;
-                const again = q(`.tut-folder-head[data-folder="${btn.dataset.folder}"]`);
-                if (again) { again.focus({ preventScroll: true }); again.parentElement.scrollIntoView({ block: 'nearest' }); }
-            });
-        }));
-        menuEl.querySelectorAll('.tut-tab').forEach(btn => btn.addEventListener('click', () => {
-            if (menuTab === btn.dataset.tab) return;
-            menuTab = btn.dataset.tab;
-            showMenu();
-        }));
         q('.tut-prev').style.display = 'none';
         q('.tut-toc').style.display = 'none';
         q('.tut-next').style.display = 'none';

@@ -224,3 +224,111 @@ export const dialogFrame = panel(
     </div>
   ),
 )
+
+function Chevron() {
+  return (
+    <svg
+      data-px="chevron-up"
+      className="mn-chev"
+      viewBox="0 0 12 12"
+      width="12"
+      height="12"
+      aria-hidden="true"
+    >
+      <path
+        d="M3 7.5 6 4.5 9 7.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+function SidebarLabel({
+  folder = false,
+  count = false,
+}: {
+  folder?: boolean
+  count?: boolean
+}) {
+  return (
+    <>
+      <span className="mn-dot" aria-hidden="true" />
+      <span className="mn-text" />
+      {count && <span className="mn-n" hidden />}
+      {folder && (
+        <span className="mn-fold">
+          <Chevron />
+        </span>
+      )}
+    </>
+  )
+}
+export const sidebarFolder = panel(({ label }: { label: string }) => (
+  <>
+    <span className="mn-dot" aria-hidden="true" />
+    <span className="mn-text">{label}</span>
+    <span className="mn-fold">
+      <Chevron />
+    </span>
+  </>
+))
+export const sidebarGroup = panel(
+  ({
+    items,
+    toggle,
+    activate,
+  }: {
+    items: { id: string; folder: boolean }[]
+    toggle: () => void
+    activate: (index: number, fold: boolean) => void
+  }) => (
+    <>
+      <button
+        type="button"
+        className="mn-group-head"
+        data-tip-when="collapsed"
+        onClick={toggle}
+      >
+        <span className="mn-icon" />
+        <span className="mn-label" />
+        <Chevron />
+      </button>
+      <div className="mn-items">
+        {items.map(({ id, folder }, i) => (
+          <button
+            type="button"
+            key={id || i}
+            className="mn-item"
+            data-tip-when="collapsed"
+            onClick={(e) =>
+              activate(i, !!(e.target as Element).closest('.mn-fold'))
+            }
+          >
+            <SidebarLabel folder={folder} count={folder} />
+          </button>
+        ))}
+      </div>
+    </>
+  ),
+)
+export const sidebarViews = panel(
+  ({ ids, select }: { ids: string[]; select: (index: number) => void }) => (
+    <>
+      {ids.map((id, i) => (
+        <button
+          type="button"
+          key={id}
+          data-side-view={id}
+          className="mn-item mn-subitem"
+          data-tip-when="collapsed"
+          onClick={() => select(i)}
+        >
+          <SidebarLabel count />
+        </button>
+      ))}
+    </>
+  ),
+)

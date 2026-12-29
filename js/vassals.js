@@ -242,10 +242,10 @@
         if (panel && key && panel.style.display !== 'none') {
             const box = document.createElement('label');
             box.className = 'vassal-toggle';
-            box.innerHTML = isLib(key)
+            HemiGameUI.surface(box, isLib(key)
                 ? `${esc(i18n('sim.vassals.9'))} <b>${esc(libOfKey(key).name)}</b> <span class="vassal-dim">${esc(i18n('sim.vassals.10'))}</span>`
                 : `${esc(i18n('sim.vassals.11'))} ${vassalSelectHtml(key)}
-                <span class="vassal-dim">${esc(i18n('sim.vassals.12'))}</span>`;
+                <span class="vassal-dim">${esc(i18n('sim.vassals.12'))}</span>`);
             if (!isLib(key)) bindVassalSelect(box, key);
             panel.insertBefore(box, panel.children[1] || null);
         }
@@ -483,7 +483,7 @@
                 <button type="button" class="vassal-btn" data-act="detach">${esc(i18n('sim.vassals.58'))}</button>
             </div>`).join('');
         const sel = typeof viewState.selectedDistrictKey !== 'undefined' ? viewState.selectedDistrictKey : null;
-        host.innerHTML = `
+        HemiGameUI.surface(host, `
             <div class="vassal-summary">
                 <div class="vassal-row vassal-between"><span class="vassal-count">${esc(i18n('sim.vassals.11'))} ${vassals.length}${esc(i18n('sim.vassals.59'))} ${esc(i18n('sim.common.places', { count: total }))}${liberated.length ? esc((" " + i18n('sim.vassals.60', { liberated: liberated.length }))) : ''}</span></div>
                 <div class="vassal-dim vassal-small">${esc(i18n('sim.vassals.61'))}</div>
@@ -509,7 +509,7 @@
                         : esc(i18n('sim.vassals.76')))}</div>
                 ${sel && !brush && !isLib(sel) ? `<label class="vassal-toggle vassal-sel">${esc(i18n('sim.vassals.77'))} <b>${esc(nameOf(sel))}</b> ${vassalSelectHtml(sel)}</label>` : ''}
                 ${libs ? `<div class="vassal-libs"><div class="vassal-count">${esc(i18n('sim.vassals.78'))}</div>${libs}</div>` : ''}
-            </div>`;
+            </div>`);
         const kindsBox = host.querySelector('.vassal-kinds');
         kindsBox.addEventListener('toggle', () => { kindsOpen = kindsBox.open; });
         const kindInput = host.querySelector('.vassal-add-kind');
@@ -798,7 +798,7 @@
         const list = running().filter(p => p.ideologyId !== 9999);
         const used = (a, pid) => alliances.some(x => x !== a && x.partyIds.includes(String(pid)));
         const swingPct = num(simState.elecStore?.[hostCh]?.__swing__?.prob, 0);
-        host.innerHTML = `
+        HemiGameUI.surface(host, `
             <div class="la-box">
                 <div class="la-head"><span>${esc(i18n('sim.vassals.82'))}</span></div>
                 <div class="pv-dim pv-small">${esc(i18n('sim.vassals.83'))}</div>
@@ -822,7 +822,7 @@
                         : M.kind === 'top' ? esc(i18n('sim.vassals.91')) : (M.localHint || H().hint(M, a)); })()} ${esc(i18n('sim.vassals.92'))}${members(a).length < 2 ? ` <b>${esc(i18n('sim.vassals.93'))}</b>` : ''}</div>
                 </div>`).join('')}
                 <button type="button" class="la-add" data-act="add">${esc(i18n('sim.vassals.94'))}</button>
-            </div>`;
+            </div>`);
         host.querySelector('[data-act="add"]').onclick = () => { alliances.push(fresh()); render(); };
         host.querySelectorAll('.la-card').forEach(card => {
             const a = alliances.find(x => x.id === card.dataset.id);

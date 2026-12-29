@@ -125,7 +125,7 @@
     // ---- 지도 ----
     function map(box, o) {
         if (!box) return;
-        if (!keysOf().length || typeof renderDistrictSvgInto !== 'function') { box.innerHTML = `<div class="nw-empty">${CE('noMap')}</div>`; return; }
+        if (!keysOf().length || typeof renderDistrictSvgInto !== 'function') { HemiGameUI.surface(box, `<div class="nw-empty">${CE('noMap')}</div>`); return; }
         box.classList.add('pvk-map');
         renderDistrictSvgInto(box, { chamber: 'house', getFill: k => o.fill(k) || 'transparent', title: k => o.title(k), clickable: !!o.click, onClickKey: o.click, noZoom: true });
     }

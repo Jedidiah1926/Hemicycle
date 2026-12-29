@@ -24,17 +24,29 @@
     const addM = (k, m) => HemiCalendar.addMonths(k, m);
     // 의회 표결 (임명 동의 · 탄핵 소추) — 정당마다 고른다. 여당은 정부 편, 야당은 반대편이 기본
     const chamber = () => 'house', partyVotes = (votes, govYes) => P.realParties().filter(p => P.seatsOf(p, chamber()) > 0).sort((a, b) => P.seatsOf(b, chamber()) - P.seatsOf(a, chamber())).map(p => ({ p, n: P.seatsOf(p, chamber()), v: votes[p.id] || (P.isGov(p) === govYes ? 'yes' : 'no') }));
-    const partyRows = (rows, a, id) => `<div class="pvk-list">${rows.map(x => H.row(`<span style="flex:1">${H.party(x.p)} ${x.n}</span><div class="pp-seg">${['yes', 'no', 'abs'].map(k => `<button type="button" data-a="${a}" data-v="${id}|${x.p.id}|${k}" class="${x.v === k ? 'on' : ''}" aria-pressed="${x.v === k}">${esc(L('v_' + k))}</button>`).join('')}</div>`)).join('')}</div>`;
+    const partyRows = (part, rows, action, id) => part(HemiGameUI.partyBallots({rows, action, id, label:L}));
 
     const view = {
         bench(_, part) {
             const js = D().judges, gap = D().size - js.length;
             return H.stat([[L('nJudge'), `${bench().length}/${D().size}`], [L('indep'), r1(D().indep)], [L('avgLean'), js.length ? r1(sum(js.map(j => j.lean)) / js.length) : '–']]) + (js.length ? benchView(part) + `<div class="nw-dim">${esc(L('leanHint'))}</div>` : '')
                 + (js.length ? '' : H.empty(L('noJudge'), H.btn('fill', L('fillAll'), 'nw-primary'))) + (gap > 0 && js.length ? H.card(H.dim(L('gap', { n: gap }))) : '')
-                + H.sec(L('nomT'), H.row(`<input class="nw-in nw-grow" type="text" id="jdNom" list="pvNames" placeholder="${esc(L('nomPh'))}" aria-label="${esc(L('nomT'))}" data-enter="nom">${H.btn('nom', L('nom'), 'nw-primary', null, gap <= 0)}`) + D().noms.map(n => { const r = partyVotes(n.votes, true), c = count(r); return H.card(`${H.row(`<b>${esc(n.name)}</b><span style="flex:1"></span>${H.x('delNom', n.id)}`)}${H.slide(`d/noms/#${n.id}/lean`, L('lean'), n.lean)}${D().confirm ? partyRows(r, 'nomV', n.id) + H.row(`<span class="nw-dim" style="flex:1">${esc(L('yn', { y: c.y, n: c.n }))}</span>${H.btn('confirmN', L('runVote'), 'nw-primary', n.id)}`) : H.row(H.btn('confirmN', L('appointNow'), 'nw-primary', n.id))}`); }).join(''))
-                + js.map(j => `<details class="pp-card pvk-card" data-k="j${j.id}"><summary>${esc(j.name || L('noName'))} ${j.chief ? H.badge(L('chief')) : ''}${j.status !== 'on' ? H.badge(L('susp'), 'bad') : ''} <span class="nw-dim">${j.end ? esc(L('until', { d: P.dateText(j.end) })) : ''}</span></summary>${H.grid(H.txt(`d/judges/#${j.id}/name`, j.name, L('name'), '', 'list="pvNames"') + H.sel(`d/judges/#${j.id}/pid`, j.pid, H.partyOpts(), L('from')) + H.date(`d/judges/#${j.id}/start`, j.start, L('start')) + H.date(`d/judges/#${j.id}/end`, j.end, L('end')))}${H.slide(`d/judges/#${j.id}/lean`, L('lean'), j.lean)}${H.row((j.chief ? '' : H.btn('chief', L('makeChief'), '', j.id)) + H.btn('delJ', L('retire'), 'nw-danger', j.id))}</details>`).join('');
+                + part(HemiGameUI.appointments({
+                    label:L, remove:C('remove'), gap, confirm:D().confirm, parties:H.partyOpts(), today:P.strOf(P.nowKey()) || 'YYYY-MM-DD',
+                    nominations:D().noms.map(n => {
+                        const rows = partyVotes(n.votes, true), {y,n:no} = count(rows);
+                        return {...n, rows, result:L('yn', {y,n:no})};
+                    }),
+                    judges:js.map(j => ({...j, start:j.start ? P.strOf(j.start) : '', end:j.end ? P.strOf(j.end) : '',
+                        until:j.end ? L('until', {d:P.dateText(j.end)}) : ''}))
+                }));
         },
-        trials() { const l = D().trials; return l.length ? l.map(t => H.card(`${H.row(`<b>${esc(t.name)}</b>${H.badge(L('tr_' + t.status), t.status === 'guilty' ? 'bad' : t.status === 'cleared' ? 'good' : 'mid')}<span style="flex:1"></span>${H.x('delT', t.id)}`)}<div class="nw-dim">${esc(t.title)} · ${esc(P.dateText(t.key))}</div>${t.status === 'open' ? H.slide(`d/trials/#${t.id}/merit`, L('proof'), t.merit) + H.row(H.btn('tryIt', L('rule'), 'nw-primary', t.id, !bench().length)) : H.dim(L('yn', { y: t.y, n: t.n }))}`)).join('') : H.empty(L('noTrial')); },
+        trials(_, part) {
+            return D().trials.length ? part(HemiGameUI.courtTrials({
+                label:L, remove:C('remove'), enabled:bench().length > 0,
+                trials:D().trials.map(t => ({...t, date:P.dateText(t.key)}))
+            })) : H.empty(L('noTrial'));
+        },
         setup() { return H.grid(H.txt('d/name', D().name, L('courtName'), L('courtPh')) + H.num('d/size', D().size, 1, 30, 1, L('size')) + H.num('d/term', D().term, 0, 600, 1, L('term'), L('months')) + H.num('d/need', D().need, 50, 100, 1, L('need'), '%') + H.sel('d/appoint', D().appoint, APP.map(k => [k, L('ap_' + k)]), L('appoint'))) + H.check('d/confirm', D().confirm, L('confirm')) + H.slide('d/indep', L('indep'), Math.round(D().indep), L('indepHint')); },
         log() { const l = D().log.slice().reverse().slice(0, 150); return l.length ? H.log(l) : H.empty(L('noLog')); },
     };
@@ -99,7 +111,7 @@
         key: 'impeach', text: 'sim.impeach.', main: 'court', sub: 'impeach', after: 'subTabReview', fresh: () => ({ rule: { quorum: 67, body: 'court', bodyNeed: 67, suspend: true }, cases: [], log: [] }), views: ['cases', 'setup', 'log'], lock: 'government', play: p => !/rule/.test(p), head: () => P.namesList(), count: v => (v === 'cases' ? I().cases.filter(c => c.status === 'motion' || c.status === 'court').length : 0),
         view: {
             cases(_, part) {
-                const ts = targets(); return H.sec(LI('newT'), ts.length ? H.row(`<select class="nw-in nw-grow" id="imWho" aria-label="${esc(LI('who'))}">${ts.map(t => `<option value="${esc(t.kind + '|' + t.ref)}">${esc(t.title)} — ${esc(t.name || LI('vacant'))}</option>`).join('')}</select>`) + H.row(`<input class="nw-in nw-grow" type="text" id="imWhy" placeholder="${esc(LI('whyPh'))}" aria-label="${esc(LI('why'))}" data-enter="move">${H.btn('move', LI('move'), 'nw-primary')}`) : H.dim(LI('noTarget'))) + (I().cases.length ? I().cases.map(c => imCard(c, part)).join('') : H.empty(LI('none')));
+                return part(HemiGameUI.impeachmentMotion({label:LI,targets:targets()})) + (I().cases.length ? I().cases.map(c => imCard(c, part)).join('') : H.empty(LI('none')));
             },
             setup() { const r = I().rule; return H.grid(H.num('d/rule/quorum', r.quorum, 1, 100, 1, LI('quorum'), '%') + H.sel('d/rule/body', r.body, [['court', LI('b_court')], ...(P.chambers().includes('senate') ? [['senate', LI('b_senate')]] : []), ['none', LI('b_none')]], LI('body')) + H.num('d/rule/bodyNeed', r.bodyNeed, 1, 100, 1, LI('bodyNeed'), '%')) + H.check('d/rule/suspend', r.suspend, LI('suspend')) + H.dim(LI('setupHint')); },
             log() { const l = I().log.slice().reverse().slice(0, 150); return l.length ? H.log(l) : H.empty(L('noLog')); },
@@ -130,8 +142,8 @@
     }
     function imCard(c, part) {
         const rows = partyVotes(c.pv, false), k = count(rows), need = req(k.all, I().rule.quorum), tone = { motion: 'mid', court: 'mid', failed: '', removed: 'bad', dismissed: 'good' }[c.status], sen = I().rule.body === 'senate'; let body = '';
-        if (c.status === 'motion') body = partyRows(rows, 'pv', c.id) + H.row(`<span class="nw-dim" style="flex:1">${esc(LI('need', { y: k.y, need }))}</span>${H.btn('run', LI('run'), 'nw-primary', c.id)}`);
-        else if (c.status === 'court') { const s = sen ? scount(c) : null, t = sen ? s : tally(c.votes), nd = req(t.all, I().rule.bodyNeed); body = (I().rule.suspend ? H.card(H.dim(LI('suspended', { n: c.name })) + H.grid(H.txt(`d/cases/#${c.id}/acting`, c.acting, LI('acting'), '', 'list="pvNames"'))) : '') + (sen ? partyRows(s.r, 'sv', c.id) : bench().length ? H.slide(`d/cases/#${c.id}/merit`, LI('merit'), c.merit) + H.row(H.btn('hear', Object.keys(c.votes).length ? LR('again') : LR('hear'), '', c.id)) + (Object.keys(c.votes).length ? benchView(part, c) : '') : H.dim(LR('needJudge')) + H.row(H.btn('toBench', LR('toBench')))) + (sen || Object.keys(c.votes).length ? H.row(`<span class="nw-dim" style="flex:1">${esc(LI('need', { y: t.y, need: nd }))}</span>${H.btn('decide', LR('decide'), 'nw-primary', c.id)}`) : ''); }
+        if (c.status === 'motion') body = partyRows(part, rows, 'pv', c.id) + H.row(`<span class="nw-dim" style="flex:1">${esc(LI('need', { y: k.y, need }))}</span>${H.btn('run', LI('run'), 'nw-primary', c.id)}`);
+        else if (c.status === 'court') { const s = sen ? scount(c) : null, t = sen ? s : tally(c.votes), nd = req(t.all, I().rule.bodyNeed); body = (I().rule.suspend ? H.card(H.dim(LI('suspended', { n: c.name })) + H.grid(H.txt(`d/cases/#${c.id}/acting`, c.acting, LI('acting'), '', 'list="pvNames"'))) : '') + (sen ? partyRows(part, s.r, 'sv', c.id) : bench().length ? H.slide(`d/cases/#${c.id}/merit`, LI('merit'), c.merit) + H.row(H.btn('hear', Object.keys(c.votes).length ? LR('again') : LR('hear'), '', c.id)) + (Object.keys(c.votes).length ? benchView(part, c) : '') : H.dim(LR('needJudge')) + H.row(H.btn('toBench', LR('toBench')))) + (sen || Object.keys(c.votes).length ? H.row(`<span class="nw-dim" style="flex:1">${esc(LI('need', { y: t.y, need: nd }))}</span>${H.btn('decide', LR('decide'), 'nw-primary', c.id)}`) : ''); }
         else body = H.dim(`${P.dateText(c.done || c.at)} · ${LI('motionR', { y: c.y, n: c.n })}${c.jy != null ? ' · ' + LI('bodyR', { y: c.jy, n: c.jn }) : ''}`) + (c.status === 'removed' && (c.kind === 'president' || c.kind === 'pm') && !c.next ? H.card(H.dim(LI('nextT')) + H.grid(H.txt(`d/cases/#${c.id}/acting`, c.acting, LI('acting'), '', 'list="pvNames"')) + H.row(H.btn('succeed', LI('succeed'), 'nw-primary', c.id) + H.btn('elect', LI('elect')))) : '');
         return `<details class="pp-card pvk-card" data-k="i${c.id}" ${['motion', 'court'].includes(c.status) || I().cases[0] === c ? 'open' : ''}><summary>${esc(c.name)} <span class="nw-dim">${esc(c.title)}</span> ${H.badge(LI('st_' + c.status), tone)}</summary><div class="pvk-quote">${esc(c.why)}</div>${body}${H.row(H.btn('news', LR('news'), '', c.id) + H.btn('delI', C('remove'), 'nw-danger', c.id))}</details>`;
     }

@@ -288,3 +288,376 @@ function ReviewCases(m: ReviewProps) {
 }
 export const judicialBench = (props: Bench) => <JudicialBench {...props} />
 export const reviewCases = (props: ReviewProps) => <ReviewCases {...props} />
+
+type Text = (key: string, args?: Record<string, string | number>) => string
+type Ballot = {
+  p: { id: string | number; color: string; name: string }
+  n: number
+  v: string
+}
+type Choice = {
+  id: string
+  name: string
+  lean: number
+  rows: Ballot[]
+  result: string
+}
+function Slider({
+  path,
+  title,
+  value,
+}: {
+  path: string
+  title: string
+  value: number
+}) {
+  return (
+    <div className="pp-slide">
+      <span className="nw-lab">{title}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        defaultValue={value}
+        data-set={path}
+        aria-label={title}
+      />
+      <output data-unit="">{value}</output>
+    </div>
+  )
+}
+function Remove({
+  action,
+  id,
+  title,
+}: {
+  action: string
+  id: string
+  title: string
+}) {
+  return (
+    <button
+      data-ic=""
+      type="button"
+      className="nw-x"
+      data-a={action}
+      data-v={id}
+      aria-label={title}
+    >
+      ✕
+    </button>
+  )
+}
+export function partyBallots({
+  rows,
+  action,
+  id,
+  label,
+}: {
+  rows: Ballot[]
+  action: string
+  id: string
+  label: Text
+}) {
+  return (
+    <div className="pvk-list">
+      {rows.map(({ p, n, v }) => (
+        <div className="nw-row" key={p.id}>
+          <span style={{ flex: 1 }}>
+            <i className="pp-dot" style={{ background: p.color || '#888' }} />
+            {p.name} {n}
+          </span>
+          <div className="pp-seg">
+            {['yes', 'no', 'abs'].map((k) => (
+              <button
+                key={k}
+                type="button"
+                data-a={action}
+                data-v={[id, p.id, k].join('|')}
+                className={v === k ? 'on' : ''}
+                aria-pressed={v === k}
+              >
+                {label('v_' + k)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+type Appointment = {
+  label: Text
+  remove: string
+  gap: number
+  confirm: boolean
+  nominations: Choice[]
+  judges: (Judge & { pid: string; start: string; end: string; until: string })[]
+  parties: [string, string][]
+  today: string
+}
+export function appointments({
+  label: t,
+  remove,
+  gap,
+  confirm,
+  nominations,
+  judges,
+  parties,
+  today,
+}: Appointment) {
+  return (
+    <>
+      <section className="pvk-sec">
+        <div className="nw-sec">{t('nomT')}</div>
+        <div className="nw-row">
+          <input
+            className="nw-in nw-grow"
+            type="text"
+            id="jdNom"
+            list="pvNames"
+            placeholder={t('nomPh')}
+            aria-label={t('nomT')}
+            data-enter="nom"
+          />
+          <button
+            type="button"
+            className="nw-btn nw-primary"
+            data-a="nom"
+            disabled={gap <= 0}
+          >
+            {t('nom')}
+          </button>
+        </div>
+        {nominations.map((n) => (
+          <div key={n.id} className="pp-card pvk-card">
+            <div className="nw-row">
+              <b>{n.name}</b>
+              <span style={{ flex: 1 }} />
+              <Remove action="delNom" id={n.id} title={remove} />
+            </div>
+            <Slider
+              path={'d/noms/#' + n.id + '/lean'}
+              title={t('lean')}
+              value={n.lean}
+            />
+            {confirm &&
+              partyBallots({
+                rows: n.rows,
+                action: 'nomV',
+                id: n.id,
+                label: t,
+              })}
+            <div className="nw-row">
+              {confirm && (
+                <span className="nw-dim" style={{ flex: 1 }}>
+                  {n.result}
+                </span>
+              )}
+              <button
+                type="button"
+                className="nw-btn nw-primary"
+                data-a="confirmN"
+                data-v={n.id}
+              >
+                {t(confirm ? 'runVote' : 'appointNow')}
+              </button>
+            </div>
+          </div>
+        ))}
+      </section>
+      {judges.map((j) => {
+        const path = 'd/judges/#' + j.id + '/'
+        return (
+          <details key={j.id} className="pp-card pvk-card" data-k={'j' + j.id}>
+            <summary>
+              {j.name || t('noName')}{' '}
+              {j.chief && <span className="pp-badge">{t('chief')}</span>}
+              {j.status !== 'on' && (
+                <span className="pp-badge bad">{t('susp')}</span>
+              )}{' '}
+              <span className="nw-dim">{j.until}</span>
+            </summary>
+            <div className="pvk-grid">
+              <label className="pvk-f pvk-wide">
+                <span>{t('name')}</span>
+                <input
+                  type="text"
+                  className="nw-in"
+                  list="pvNames"
+                  defaultValue={j.name}
+                  data-set={path + 'name'}
+                  aria-label={t('name')}
+                />
+              </label>
+              <label className="pvk-f">
+                <span>{t('from')}</span>
+                <select
+                  className="nw-in"
+                  data-set={path + 'pid'}
+                  aria-label={t('from')}
+                  defaultValue={j.pid}
+                >
+                  {parties.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {(['start', 'end'] as const).map((k) => (
+                <label className="pvk-f" key={k}>
+                  <span>{t(k)}</span>
+                  <input
+                    className="nw-in"
+                    type="text"
+                    defaultValue={j[k]}
+                    placeholder={today}
+                    data-set={path + k}
+                    data-kind="date"
+                    aria-label={t(k)}
+                  />
+                </label>
+              ))}
+            </div>
+            <Slider path={path + 'lean'} title={t('lean')} value={j.lean} />
+            <div className="nw-row">
+              {!j.chief && (
+                <button
+                  type="button"
+                  className="nw-btn"
+                  data-a="chief"
+                  data-v={j.id}
+                >
+                  {t('makeChief')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="nw-btn nw-danger"
+                data-a="delJ"
+                data-v={j.id}
+              >
+                {t('retire')}
+              </button>
+            </div>
+          </details>
+        )
+      })}
+    </>
+  )
+}
+type Trial = {
+  id: string
+  name: string
+  title: string
+  status: string
+  date: string
+  merit: number
+  y: number
+  n: number
+}
+export function courtTrials({
+  label: t,
+  remove,
+  trials,
+  enabled,
+}: {
+  label: Text
+  remove: string
+  trials: Trial[]
+  enabled: boolean
+}) {
+  return (
+    <>
+      {trials.map((c) => (
+        <div key={c.id} className="pp-card pvk-card">
+          <div className="nw-row">
+            <b>{c.name}</b>
+            <span
+              className={
+                'pp-badge ' +
+                (c.status === 'guilty'
+                  ? 'bad'
+                  : c.status === 'cleared'
+                    ? 'good'
+                    : 'mid')
+              }
+            >
+              {t('tr_' + c.status)}
+            </span>
+            <span style={{ flex: 1 }} />
+            <Remove action="delT" id={c.id} title={remove} />
+          </div>
+          <div className="nw-dim">
+            {c.title} · {c.date}
+          </div>
+          {c.status === 'open' ? (
+            <>
+              <Slider
+                path={'d/trials/#' + c.id + '/merit'}
+                title={t('proof')}
+                value={c.merit}
+              />
+              <div className="nw-row">
+                <button
+                  type="button"
+                  className="nw-btn nw-primary"
+                  data-a="tryIt"
+                  data-v={c.id}
+                  disabled={!enabled}
+                >
+                  {t('rule')}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="nw-dim">{t('yn', { y: c.y, n: c.n })}</div>
+          )}
+        </div>
+      ))}
+    </>
+  )
+}
+type Target = { kind: string; ref: string; name: string; title: string }
+export function impeachmentMotion({
+  label: t,
+  targets,
+}: {
+  label: Text
+  targets: Target[]
+}) {
+  return (
+    <section className="pvk-sec">
+      <div className="nw-sec">{t('newT')}</div>
+      {targets.length ? (
+        <>
+          <div className="nw-row">
+            <select className="nw-in nw-grow" id="imWho" aria-label={t('who')}>
+              {targets.map((x) => (
+                <option key={x.kind + '|' + x.ref} value={x.kind + '|' + x.ref}>
+                  {x.title} — {x.name || t('vacant')}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="nw-row">
+            <input
+              className="nw-in nw-grow"
+              type="text"
+              id="imWhy"
+              placeholder={t('whyPh')}
+              aria-label={t('why')}
+              data-enter="move"
+            />
+            <button type="button" className="nw-btn nw-primary" data-a="move">
+              {t('move')}
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="nw-dim">{t('noTarget')}</div>
+      )}
+    </section>
+  )
+}

@@ -195,7 +195,7 @@ function tendencyRenderViewButtons() {
     if(viewState.tendencyView !== 'all' && viewState.tendencyView !== 'overall' && !livingParties().some(p => p.id === viewState.tendencyView)) {
         viewState.tendencyView = 'all'; // 선택돼 있던 정당이 삭제 · 해산된 경우 대비
     }
-    box.innerHTML = '';
+    HemiGameUI.surface(box, '');
     const opts = [{ key:'all', label:i18n('sim.contentVote.21') }, { key:'overall', label:i18n('sim.mainContentElection.1') }, ...livingParties().map(p => ({ key: p.id, label: p.name }))];
     opts.forEach(o => {
         const btn = document.createElement('button');
@@ -212,11 +212,11 @@ function tendencyBuildPartyWrap(p, allCvs) {
     if(!simState.tendencyData[p.id]) simState.tendencyData[p.id] = {};
     const wrap = document.createElement('div');
     wrap.style.cssText = 'margin-bottom:12px;';
-    wrap.innerHTML = `
+    HemiGameUI.surface(wrap, `
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
                     <span style="width:10px;height:10px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
                     <span style="color:#aaa;font-size:0.8rem;">${p.name}</span>
-                </div>`;
+                </div>`);
     const cvs = document.createElement('canvas');
     cvs.style.cssText = 'width:100%;display:block;background:#0a0c10;border:1px solid #222;cursor:crosshair;';
     cvs.dataset.partyId = p.id;
@@ -444,7 +444,7 @@ function tendencyRegionPanelHtml() {
     const rt = simState.regionTendency[ch]?.[r.id] || {};
     const total = simState.parties.reduce((a, p) => a + (Number(rt[p.id]) || 0), 0);
     return `
-                <select onchange="tendencySelectRegion(this.value)" style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;">
+                <select ${HemiGameUI.bindControl('change', field => tendencySelectRegion(field.value))} style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;">
                     ${regs.map(x => `<option value="${escapeHtmlText(x.id)}" ${String(x.id) === String(r.id) ? 'selected' : ''}>${escapeHtmlText(x.name)}</option>`).join('')}
                 </select>
                 <div style="color:#888;font-size:0.76rem;margin-bottom:8px;line-height:1.5;">
@@ -462,11 +462,11 @@ function tendencyRegionPanelHtml() {
                         </div>
                         <input type="number" min="0" max="100" value="${Number(rt[p.id]) || 0}"
                             style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;"
-                            onchange="regionSetTendency('${ch}','${r.id}','${p.id}',this.value); tendencyRenderMaps();">
+                            ${HemiGameUI.bindControl('change', field => { regionSetTendency(ch,r.id,p.id,field.value); tendencyRenderMaps(); })}>
                     </div>`).join('')}
-                ${undecidedRowHtml({ value: Number(simState.regionUndecided[ch]?.[r.id]) || 0, onchange: `regionSetUndecided('${ch}','${r.id}',this.value); tendencyRenderMaps();` })}
+                ${undecidedRowHtml({ value: Number(simState.regionUndecided[ch]?.[r.id]) || 0, onchange: field => { regionSetUndecided(ch,r.id,field.value); tendencyRenderMaps(); } })}
                 <div style="color:${total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0) > 0 && Math.abs(total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0) - 100) > 0.01 ? '#a07a3a' : '#555'};font-size:0.74rem;margin:2px 0 8px;">${escapeHtmlText(i18n('sim.party.10'))} ${Math.round((total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0)) * 10) / 10}%</div>
-                ${own.length ? `<button onclick="regionClearDistrictTendencies('${ch}','${r.id}')" style="width:100%;background:transparent;border:1px solid #333;color:#888;padding:5px;font-family:inherit;font-size:0.78rem;cursor:pointer;">${escapeHtmlText(i18n('sim.district.47', { count: own.length }))}</button>` : ''}
+                ${own.length ? `<button ${HemiGameUI.bindControl('click', () => regionClearDistrictTendencies(ch,r.id))} style="width:100%;background:transparent;border:1px solid #333;color:#888;padding:5px;font-family:inherit;font-size:0.78rem;cursor:pointer;">${escapeHtmlText(i18n('sim.district.47', { count: own.length }))}</button>` : ''}
                 <div style="color:#555;font-size:0.72rem;margin-top:8px;line-height:1.5;">${escapeHtmlText(i18n('sim.district.48'))}</div>`;
 }
 
@@ -482,7 +482,7 @@ function undecidedRowHtml(opts, partyTotal) {
                     </div>
                     <input type="number" min="0" max="100" value="${opts.value}" ${opts.value === '' ? `placeholder="${und}" data-region-fallback="1"` : ''}
                         style="width:100%;box-sizing:border-box;background:#000;border:1px dashed #555;color:#ccc;font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;"
-                        onchange="${opts.onchange}">
+                        ${HemiGameUI.bindControl('change', opts.onchange)}>
                 </div>
                 <div style="color:#555;font-size:0.72rem;margin-bottom:6px;line-height:1.5;">${escapeHtmlText(i18n('sim.district.50'))}${sum != null && sum > 0 ? escapeHtmlText((" " + i18n('sim.district.51', { sum: Math.round(sum * 10) / 10 }))) : ''}</div>`;
 }
@@ -520,10 +520,10 @@ function tendencySvgRenderMaps(quick) {
     if(!container) return;
     const tendencyMap = districtSvgMapFor(viewState.tendencySvgChamber);
     const reuse = !!quick && tendencyQuickRepaint();
-    if(!reuse) { container.innerHTML = ''; viewState.tendencyDrawn = null; }
+    if(!reuse) { HemiGameUI.surface(container, ''); viewState.tendencyDrawn = null; }
     if(!tendencyMap) {
-        container.innerHTML = `<div style="text-align:center;color:#444;font-size:0.85rem;padding:30px 10px;">${escapeHtmlText(i18n('sim.district.52'))}</div>`;
-        if(panel) panel.innerHTML = '';
+        HemiGameUI.surface(container, `<div style="text-align:center;color:#444;font-size:0.85rem;padding:30px 10px;">${escapeHtmlText(i18n('sim.district.52'))}</div>`);
+        if(panel) HemiGameUI.surface(panel, '');
         return;
     }
 
@@ -542,7 +542,7 @@ function tendencySvgRenderMaps(quick) {
     const overall = tendencySvgBuildOverallFill(), overallLive = { title: overall.getTitle };
     const overallWrap = document.createElement('div');
     overallWrap.style.cssText = 'margin-bottom:12px;';
-    overallWrap.innerHTML = `<div style="color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;">${escapeHtmlText(i18n('sim.district.53'))}</div>`;
+    HemiGameUI.surface(overallWrap, `<div style="color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;">${escapeHtmlText(i18n('sim.district.53'))}</div>`);
     const overallMapDiv = document.createElement('div');
     overallWrap.appendChild(overallMapDiv);
     container.appendChild(overallWrap);
@@ -568,11 +568,11 @@ function tendencySvgRenderMaps(quick) {
         const pf = tendencySvgBuildPartyFill(p), live = { title: pf.getTitle };
         const pWrap = document.createElement('div');
         pWrap.style.cssText = 'margin-bottom:12px;';
-        pWrap.innerHTML = `<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+        HemiGameUI.surface(pWrap, `<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
                     <span style="width:10px;height:10px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
                     <span style="color:#aaa;font-size:0.8rem;">${p.name}</span>
                     <span data-max style="color:#666;font-size:0.72rem;margin-left:auto;">${pf.maxVal > 0 ? `${escapeHtmlText(i18n('sim.district.54'))} ${Math.round(pf.maxVal * 10) / 10}%` : ''}</span>
-                </div>`;
+                </div>`);
         const pMapDiv = document.createElement('div');
         pWrap.appendChild(pMapDiv);
         partyGroup.appendChild(pWrap);
@@ -595,20 +595,20 @@ function tendencySvgRenderMaps(quick) {
 
     if(!panel) return;
     const modeHtml = `<div class="sub-tab-container-3" style="margin-bottom:8px;">
-                    <button class="sub-tab-btn-3 ${regionMode ? '' : 'active'}" onclick="tendencySetSvgMode('district')">${escapeHtmlText(i18n('sim.district.55'))}</button>
-                    <button class="sub-tab-btn-3 ${regionMode ? 'active' : ''}" onclick="tendencySetSvgMode('region')">${escapeHtmlText(i18n('sim.district.56'))}</button>
+                    <button class="sub-tab-btn-3 ${regionMode ? '' : 'active'}" ${HemiGameUI.bindControl('click', () => tendencySetSvgMode('district'))}>${escapeHtmlText(i18n('sim.district.55'))}</button>
+                    <button class="sub-tab-btn-3 ${regionMode ? 'active' : ''}" ${HemiGameUI.bindControl('click', () => tendencySetSvgMode('region'))}>${escapeHtmlText(i18n('sim.district.56'))}</button>
                 </div>`;
-    if(regionMode) { panel.innerHTML = modeHtml + tendencyRegionPanelHtml(); return; }
+    if(regionMode) { HemiGameUI.surface(panel, modeHtml + tendencyRegionPanelHtml()); return; }
     const key = viewState.selectedDistrictKey;
     // 지도에서 직접 클릭하는 것 외에, 이름으로 바로 찾아 바꿀 수 있는 선택 목록 — 항상 표시
     const pickerHtml = `
-                <select onchange="tendencySvgSelectDistrict(this.value)" style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;">
+                <select ${HemiGameUI.bindControl('change', field => tendencySvgSelectDistrict(field.value))} style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;">
                     <option value="">${escapeHtmlText(i18n('sim.district.57'))}</option>
                     ${tendencyMap.shapes.map(s => `<option value="${s.key}"${s.key===key?' selected':''}>${simState.districtNames.house[s.key]||s.key}</option>`).join('')}
                 </select>
             `;
     if(!key || !tendencyMap.shapes.some(s => s.key === key)) {
-        panel.innerHTML = modeHtml + pickerHtml + `<div style="color:#444;font-size:0.78rem;text-align:center;padding:14px;border:1px solid #222;background:#0a0c10;">${escapeHtmlText(i18n('sim.district.58'))}</div>`;
+        HemiGameUI.surface(panel, modeHtml + pickerHtml + `<div style="color:#444;font-size:0.78rem;text-align:center;padding:14px;border:1px solid #222;background:#0a0c10;">${escapeHtmlText(i18n('sim.district.58'))}</div>`);
         return;
     }
     const nm = simState.districtNames.house[key] || key;
@@ -623,10 +623,10 @@ function tendencySvgRenderMaps(quick) {
         ? `<div style="color:#8a8a5a;font-size:0.74rem;margin-bottom:6px;line-height:1.5;">${escapeHtmlText(i18n('sim.district.59'))} <b>${escapeHtmlText(effT.region.name)}</b>${escapeHtmlText(i18n('sim.district.60'))}</div>`
         : effT.source === 'district' && effT.region && tendencyHasAny(simState.regionTendency[viewState.tendencySvgChamber]?.[effT.region.id])
             ? `<div style="color:#666;font-size:0.74rem;margin-bottom:6px;">${escapeHtmlText(i18n('sim.district.61', { region: effT.region.name }))}</div>` : '';
-    panel.innerHTML = modeHtml + pickerHtml + `
+    HemiGameUI.surface(panel, modeHtml + pickerHtml + `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
                     <span style="color:#888;font-size:0.78rem;">${escapeHtmlText(i18n('sim.district.16'))} <span style="color:var(--tno-neon);">${nm}</span></span>
-                    <button onclick="clearSelectedDistrict()" style="background:transparent;border:1px solid #333;color:#888;padding:3px 8px;font-family:inherit;font-size:0.72rem;cursor:pointer;flex-shrink:0;">${escapeHtmlText(i18n('sim.fraud.15'))}</button>
+                    <button ${HemiGameUI.bindControl('click', () => clearSelectedDistrict())} style="background:transparent;border:1px solid #333;color:#888;padding:3px 8px;font-family:inherit;font-size:0.72rem;cursor:pointer;flex-shrink:0;">${escapeHtmlText(i18n('sim.fraud.15'))}</button>
                 </div>
                 ${seats <= 0 ? `<div style="color:#664444;font-size:0.75rem;margin-bottom:6px;">${escapeHtmlText(i18n('sim.district.63', { ch: chLabel[viewState.tendencySvgChamber] }))}</div>` : ''}
                 ${regionHint}
@@ -641,14 +641,14 @@ function tendencySvgRenderMaps(quick) {
                         </div>
                         <input type="number" min="0" max="100" value="${effT.source === 'region' ? '' : (simState.districtSvgTendency[key]?.[viewState.tendencySvgChamber]?.[p.id]||0)}" ${effT.source === 'region' ? `placeholder="${Number(effT.values[p.id]) || 0}" data-region-fallback="1"` : ''}
                             style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;"
-                            onchange="districtSvgSetTendency('${key}','${viewState.tendencySvgChamber}','${p.id}',this.value); tendencyRenderMaps(true);">
+                            ${HemiGameUI.bindControl('change', field => { districtSvgSetTendency(key,viewState.tendencySvgChamber,p.id,field.value); tendencyRenderMaps(true); })}>
                     </div>
                 `).join('')}
                 ${undecidedRowHtml(simState.districtUndecided[key]?.[viewState.tendencySvgChamber] == null && effT.source === 'region'
-            ? { value: '', placeholder: Number(simState.regionUndecided[viewState.tendencySvgChamber]?.[effT.region.id]) || 0, onchange: `districtSetUndecided('${key}','${viewState.tendencySvgChamber}',this.value); tendencyRenderMaps(true);` }
-            : { value: Number(simState.districtUndecided[key]?.[viewState.tendencySvgChamber]) || 0, onchange: `districtSetUndecided('${key}','${viewState.tendencySvgChamber}',this.value); tendencyRenderMaps(true);` },
+            ? { value: '', placeholder: Number(simState.regionUndecided[viewState.tendencySvgChamber]?.[effT.region.id]) || 0, onchange: field => { districtSetUndecided(key,viewState.tendencySvgChamber,field.value); tendencyRenderMaps(true); } }
+            : { value: Number(simState.districtUndecided[key]?.[viewState.tendencySvgChamber]) || 0, onchange: field => { districtSetUndecided(key,viewState.tendencySvgChamber,field.value); tendencyRenderMaps(true); } },
             simState.parties.reduce((a, p) => a + (Number(effT.values[p.id]) || 0), 0))}
-            `;
+            `);
 }
 
 function tendencyRenderMaps(quick) { // quick: 성향 값 · 고른 지역구만 바뀜
@@ -657,14 +657,14 @@ function tendencyRenderMaps(quick) { // quick: 성향 값 · 고른 지역구만
     tendencyRenderViewButtons();
     const container = document.getElementById('tendencyMaps');
     if(!container) return;
-    container.innerHTML = '';
+    HemiGameUI.surface(container, '');
     // 오프셋 캐시 초기화 (맵 크기가 바뀔 수 있으니)
     simState.parties.forEach(p => { p._tendOffset = { x: null, y: null }; });
 
     if(viewState.tendencyView === 'overall') {
         // 종합 지도만
         const allWrap = document.createElement('div');
-        allWrap.innerHTML = `<div style="color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;">${escapeHtmlText(i18n('sim.district.53'))}</div>`;
+        HemiGameUI.surface(allWrap, `<div style="color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;">${escapeHtmlText(i18n('sim.district.53'))}</div>`);
         const allCvs = document.createElement('canvas');
         allCvs.style.cssText = 'width:100%;display:block;background:#0a0c10;border:1px solid #222;cursor:default;';
         allWrap.appendChild(allCvs);
@@ -686,7 +686,7 @@ function tendencyRenderMaps(quick) { // quick: 성향 값 · 고른 지역구만
     // 전체 뷰: 종합(전체 너비) + 당별 지도(2열 그리드)
     const allWrap = document.createElement('div');
     allWrap.style.cssText = 'margin-bottom:12px;';
-    allWrap.innerHTML = `<div style="color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;">${escapeHtmlText(i18n('sim.district.53'))}</div>`;
+    HemiGameUI.surface(allWrap, `<div style="color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;">${escapeHtmlText(i18n('sim.district.53'))}</div>`);
     const allCvs = document.createElement('canvas');
     allCvs.style.cssText = 'width:100%;display:block;background:#0a0c10;border:1px solid #222;cursor:default;';
     allWrap.appendChild(allCvs);

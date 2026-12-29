@@ -70,12 +70,12 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
         close();
         overlay = document.createElement('div');
         overlay.className = 'hemi-mp-overlay';
-        overlay.innerHTML = `<div class="hemi-mp" role="dialog" aria-modal="true" aria-labelledby="hemiMpTitle">
+        HemiGameUI.surface(overlay, `<div class="hemi-mp" role="dialog" aria-modal="true" aria-labelledby="hemiMpTitle">
             <div class="hemi-mp-head"><div><div class="hemi-mp-title" id="hemiMpTitle">${esc(t(i18n('sim.contentTerritory.12')))}</div>
                 <div class="hemi-mp-sub">${esc(t(i18n('sim.mappresets.1')))}</div></div>
                 <button data-ic type="button" class="hemi-mp-x" aria-label="${esc(t(i18n('sim.main.2')))}">✕</button></div>
             <div class="hemi-mp-grid"><div class="hemi-mp-msg">${esc(t(i18n('sim.mappresets.2')))}</div></div>
-            <div class="hemi-mp-foot">${esc(t(i18n('sim.mappresets.3')))}</div></div>`;
+            <div class="hemi-mp-foot">${esc(t(i18n('sim.mappresets.3')))}</div></div>`);
         overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
         overlay.querySelector('.hemi-mp-x').onclick = close;
         document.addEventListener('keydown', onKey, true);
@@ -83,14 +83,14 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
         const grid = overlay.querySelector('.hemi-mp-grid');
         let maps;
         try { maps = await load(); }
-        catch (e) { grid.innerHTML = `<div class="hemi-mp-msg">${esc(t(i18n('sim.mappresets.4')))}</div>`; return; }
+        catch (e) { HemiGameUI.surface(grid, `<div class="hemi-mp-msg">${esc(t(i18n('sim.mappresets.4')))}</div>`); return; }
         if (!overlay) return;
         const en = isEn();
-        grid.innerHTML = maps.map((m, i) => `<button type="button" class="hemi-mp-card" data-i="${i}">
+        HemiGameUI.surface(grid, maps.map((m, i) => `<button type="button" class="hemi-mp-card" data-i="${i}">
             <svg class="hemi-mp-thumb" viewBox="${esc(m.viewBox)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${m.districts.map(d => `<path d="${d.d}"${Object.entries(d.attrs || {}).map(([k, v]) => ` ${k}="${esc(v)}"`).join('')}/>`).join('')}</svg>
             <span class="hemi-mp-name">${esc(en ? m.name.en : m.name.ko)}</span>
             <span class="hemi-mp-desc">${esc(en ? m.desc.en : m.desc.ko)} · ${m.count}${en ? '' : i18n('sim.mappresets.5')}</span>${m.author ? `
-            <span class="hemi-mp-author">${esc(t(i18n('sim.mappresets.6')))}: ${esc(m.author)}</span>` : ''}</button>`).join('');
+            <span class="hemi-mp-author">${esc(t(i18n('sim.mappresets.6')))}: ${esc(m.author)}</span>` : ''}</button>`).join(''));
         grid.querySelectorAll('.hemi-mp-card').forEach(b => { b.onclick = () => choose(maps[+b.dataset.i]); });
         const first = grid.querySelector('.hemi-mp-card'); if (first) first.focus();
     }

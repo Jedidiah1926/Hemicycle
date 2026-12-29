@@ -168,10 +168,10 @@
         frame = 0; if (!box.getClientRects().length && !$('contentEconblocs')?.classList.contains('active')) return;
         const z = zoneById(edit.dataset.zone || ''); drawing = true;
         try {
-            if (!z || !W.state) { box.innerHTML = ''; return; }
-            if (!ready()) { box.innerHTML = `<div class="we-edit ez-box"><h4>${T('hData')}</h4><p class="wm-dim">${T('startText')}</p><button type="button" class="wm-btn" data-ez="start">${T('start')}</button></div>`; return; }
+            if (!z || !W.state) { HemiGameUI.surface(box, ''); return; }
+            if (!ready()) { HemiGameUI.surface(box, `<div class="we-edit ez-box"><h4>${T('hData')}</h4><p class="wm-dim">${T('startText')}</p><button type="button" class="wm-btn" data-ez="start">${T('start')}</button></div>`); return; }
             const a = document.activeElement, sel = box.contains(a) ? ['data-d', 'data-i', 'data-z', 'data-rf'].filter(n => a.hasAttribute(n)).map(n => `[${n}="${a.getAttribute(n)}"]`)[0] || (a.matches('.ez-q') ? '.ez-q' : '') : '', row = sel && a.closest('[data-r],[data-k]'), top = box.querySelector('.ez-list')?.scrollTop || 0;
-            box.innerHTML = html(z);
+            HemiGameUI.surface(box, html(z));
             const list = box.querySelector('.ez-list'); if (list) list.scrollTop = top;
             if (sel) { const scope = row ? box.querySelector(row.dataset.r ? `[data-r="${CSS.escape(row.dataset.r)}"]` : `[data-k="${CSS.escape(row.dataset.k)}"]`) : box, n = scope?.querySelector(sel); if (n) { n.focus({ preventScroll: true }); if (sel === '.ez-q') n.setSelectionRange(n.value.length, n.value.length); } }
         } finally { drawing = false; }

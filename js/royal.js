@@ -459,7 +459,7 @@
             const x = monarchX();
             if (S.monarchy) {
                 if (!b) { b = el('<div id="royalBanner" class="royal-banner"></div>'); grid.parentElement.insertBefore(b, grid); }
-                b.innerHTML = `👑 ${S.monarchy.kind === 'absolute' ? i18n('sim.royal.60') : i18n('sim.contentSystem.5')} — ${esc(S.monarchy.title)} <b>${esc(x ? x.c.name : i18n('sim.export.18'))}</b>${x ? ` · ${esc(x.d.name)}` : ''}${S.monarchy.since ? (" " + i18n('sim.royal.104', { since: esc(S.monarchy.since) })) : ''}${S.dispute ? (" " + i18n('sim.royal.105')) : ''}`;
+                HemiGameUI.surface(b, `👑 ${S.monarchy.kind === 'absolute' ? i18n('sim.royal.60') : i18n('sim.contentSystem.5')} — ${esc(S.monarchy.title)} <b>${esc(x ? x.c.name : i18n('sim.export.18'))}</b>${x ? ` · ${esc(x.d.name)}` : ''}${S.monarchy.since ? (" " + i18n('sim.royal.104', { since: esc(S.monarchy.since) })) : ''}${S.dispute ? (" " + i18n('sim.royal.105')) : ''}`);
                 b.style.setProperty('--royal-c', (x && x.d.color) || '#7a1f2b');
             } else if (b) b.remove();
         }
@@ -557,13 +557,13 @@
             </div>`;
         }
         const last = S.log.find(x => x.id === ui.lastId);
-        box.innerHTML = `<div class="royal-intro">${esc(i18n('sim.royal.157'))}</div>
+        HemiGameUI.surface(box, `<div class="royal-intro">${esc(i18n('sim.royal.157'))}</div>
             ${action}
             ${last ? `<div class="royal-result ${last.success ? 'ok' : 'fail'}"><div class="royal-head">${last.success ? '✔' : '✘'} ${esc(KIND_NAME[last.kind] || last.kind)}${last.chance != null ? ` <span class="royal-dim">${esc(i18n('sim.royal.158'))} ${last.chance}%)</span>` : ''}</div><ul>${(last.effects || []).map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
             <div class="royal-sub">${esc(i18n('sim.royal.159'))}</div>
             ${dynastiesHtml()}
             <div class="royal-row"><button type="button" class="royal-add" data-act="adddyn">${esc(i18n('sim.royal.160'))}</button>${S.dynasties.length ? '' : `<button type="button" class="royal-add" data-act="seed">${esc(i18n('sim.royal.161'))}</button>`}</div>
-            ${S.log.length ? `<details class="royal-log"><summary>${esc(i18n('sim.royal.162'))}${S.log.length})</summary>${S.log.map(x => `<div class="royal-log-row"><span class="${x.success ? 'royal-plus' : 'royal-minus'}">${x.success ? '✔' : '✘'}</span><span>${esc(KIND_NAME[x.kind] || x.kind)} · ${esc(x.who || '')}${x.date ? ` · ${esc(x.date)}` : ''}${x.chance != null ? ` · ${x.chance}%` : ''}</span></div>`).join('')}</details>` : ''}`;
+            ${S.log.length ? `<details class="royal-log"><summary>${esc(i18n('sim.royal.162'))}${S.log.length})</summary>${S.log.map(x => `<div class="royal-log-row"><span class="${x.success ? 'royal-plus' : 'royal-minus'}">${x.success ? '✔' : '✘'}</span><span>${esc(KIND_NAME[x.kind] || x.kind)} · ${esc(x.who || '')}${x.date ? ` · ${esc(x.date)}` : ''}${x.chance != null ? ` · ${x.chance}%` : ''}</span></div>`).join('')}</details>` : ''}`);
         bind(box);
     }
     function bind(box) {

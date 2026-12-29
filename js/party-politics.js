@@ -349,7 +349,7 @@
         const list = simState.activeBillId ? realParties().filter(p => D.parties[p.id]?.whip[simState.activeBillId]) : [];
         if (!box || !list.length) { if (bar) bar.remove(); return r; }
         if (!bar) { bar = document.createElement('div'); bar.id = 'ppWhipBar'; bar.className = 'nw-row pp-whipbar'; box.parentElement.insertBefore(bar, box); bar.addEventListener('click', e => { const b = e.target.closest('[data-whip]'), p = b && partyById(b.dataset.whip), bill = billOf(simState.activeBillId); if (p && bill) applyWhip(p, bill); }); }
-        bar.innerHTML = `<span class="nw-dim">${E('whipBar')}</span>${list.map(p => { const w = D.parties[p.id].whip[simState.activeBillId]; return `<button type="button" class="nw-btn" data-whip="${esc(p.id)}">${esc(p.name)} · ${E(w.stance)}</button>`; }).join('')}`;
+        HemiGameUI.surface(bar, `<span class="nw-dim">${E('whipBar')}</span>${list.map(p => { const w = D.parties[p.id].whip[simState.activeBillId]; return `<button type="button" class="nw-btn" data-whip="${esc(p.id)}">${esc(p.name)} · ${E(w.stance)}</button>`; }).join('')}`);
         return r;
     };
 
@@ -631,14 +631,14 @@
     }
     function draw() {
         const box = host(); if (!box || !box.classList.contains('active') || !box.getClientRects().length) return;
-        const p = cur(); if (!p) { box.innerHTML = `<div class="nw-empty">${E('noParty')}</div>`; return; }
+        const p = cur(); if (!p) { HemiGameUI.surface(box, `<div class="nw-empty">${E('noParty')}</div>`); return; }
         ui.pid = p.id;
         const x = rec(p), open = [...box.querySelectorAll('details')].some(d => d.open);
         const names = [...new Set([...membersOf(p).map(m => m.name), ...(window.HemiPeople?.people || []).filter(h => same(h.partyId, p.id)).map(h => h.name)].filter(Boolean))];
         const f = document.activeElement, fk = box.contains(f) && (f.dataset.set || f.dataset.pick || f.dataset.fac || f.dataset.a) ? ['set', 'pick', 'fac', 'a'].map(k => f.dataset[k] != null ? `[data-${k}="${CSS.escape(f.dataset[k])}"]` : '').join('') + (f.dataset.v != null ? `[data-v="${CSS.escape(f.dataset.v)}"]` : '') : null;
-        box.innerHTML = `<div class="nw-wrap pp-wrap">${ui.view === VIEWS[0] ? `<div class="nw-intro">${E('intro')}</div>` : ''}
+        HemiGameUI.surface(box, `<div class="nw-wrap pp-wrap">${ui.view === VIEWS[0] ? `<div class="nw-intro">${E('intro')}</div>` : ''}
             <div class="nw-row">${dot(p.color)}<select class="nw-in nw-grow" data-party aria-label="${E('party')}">${realParties().map(q => opt(q.id, `${q.name} (${seatTotal(q)})`, p.id)).join('')}</select></div>
-            <datalist id="ppNames">${names.slice(0, 500).map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>${V[ui.view](p, x)}</div>`;
+            <datalist id="ppNames">${names.slice(0, 500).map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>${V[ui.view](p, x)}</div>`);
         if (open) box.querySelectorAll('details').forEach(d => { d.open = true; });
         if (fk) { const n = box.querySelector(fk); if (n) n.focus({ preventScroll: true }); }
     }

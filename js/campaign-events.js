@@ -11,14 +11,14 @@
         const choices=opts.length?opts:[{o:{text:i18n('common.ok')},i:-1}];
         const img=typeof ev.image==='string'&&/^(data:image\/|https?:\/\/|[\w./-]+\.(png|jpe?g|webp|gif|svg)$)/i.test(ev.image)?ev.image:'';
         const ov=document.createElement('div');ov.className='sm-overlay'+(sup?' sm-super-ov':'')+(narrative?' sm-narrative-ov':'');
-        ov.innerHTML=`<article class="sm-event ${sup?'sm-super':''} ${narrative?'sm-narrative':''}" role="dialog" aria-modal="true" aria-labelledby="smEvTitle">
+        HemiGameUI.surface(ov, `<article class="sm-event ${sup?'sm-super':''} ${narrative?'sm-narrative':''}" role="dialog" aria-modal="true" aria-labelledby="smEvTitle">
         ${options.preview?`<button data-ic type="button" class="ce-preview-close" aria-label="${esc(i18n('sim.campaignEvents.1'))}">✕</button><div class="ce-preview-note">${esc(i18n('sim.campaignEvents.2'))}</div>`:''}
         ${!narrative&&img?`<img class="sm-ev-img" src="${esc(img)}" alt="">`:''}
         ${!narrative?`<div class="sm-ev-mod">${esc(ev.kicker||options.modName||i18n('sim.campaignEvents.3'))}</div>`:''}
         <h1 class="sm-ev-title" id="smEvTitle">${esc(fill(ev.title||ev.id||i18n('sim.scriptmods.5')))}</h1>
         ${sup&&ev.quote?`<blockquote class="sm-ev-quote">${esc(fill(ev.quote))}${ev.quote_author?`<cite>— ${esc(ev.quote_author)}</cite>`:''}</blockquote>`:''}
         <div class="sm-ev-desc">${paragraphs(fill(ev.desc||ev.description||''))}</div>
-        <footer class="ce-event-footer ${img?'ce-has-image':''}">${narrative&&img?`<img class="ce-portrait" src="${esc(img)}" alt="">`:''}<div class="sm-ev-opts">${choices.map(({o,i})=>`<button type="button" class="sm-ev-opt" data-i="${i}">${esc(fill(o.text||i18n('common.ok')))}</button>`).join('')}</div></footer></article>`;
+        <footer class="ce-event-footer ${img?'ce-has-image':''}">${narrative&&img?`<img class="ce-portrait" src="${esc(img)}" alt="">`:''}<div class="sm-ev-opts">${choices.map(({o,i})=>`<button type="button" class="sm-ev-opt" data-i="${i}">${esc(fill(o.text||i18n('common.ok')))}</button>`).join('')}</div></footer></article>`);
         const before=document.activeElement;let closed=false;
         function close(){if(closed)return;closed=true;ov.remove();document.removeEventListener('keydown',onKey,true);if(current?.element===ov)current=null;if(before?.isConnected)before.focus();}
         function onKey(e){

@@ -38,8 +38,14 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
         await p.locator('#stNav [data-v="scripts"]').click(); await p.locator('[data-a="add"]').click(); const lang = p.locator('[data-p="scripts.3.lang"]'); await choose(lang, 'python'); assert.match(await data(p, () => HemiStudio.data.scripts[3].code), /^def on_month/); await p.locator('[data-p="scripts.3.code"]').fill('while True: pass'); await choose(lang, 'lua'); assert.equal(await data(p, () => HemiStudio.data.scripts[3].code), 'while True: pass');
         await choose(lang, 'js'); await p.locator('[data-p="scripts.3.code"]').fill('function on_day() { while (true) {} }'); await until(p, () => Object.values(HemiStudio.live.state.scripts).length === 4 && Object.values(HemiStudio.live.state.scripts).every(s => s.state !== 'loading')); const v = await data(p, () => HemiStudio.live.state.vars.a); await p.locator('[data-a="step"][data-v="month"]').click(); await until(p, v => HemiStudio.live.state.vars.a > v, v);
         await until(p, () => Object.entries(HemiStudio.live.state.scripts).some(([k, s]) => k !== 'p' && s.error)); await p.locator('[data-p="scripts.3.code"]').fill('function on_day( {'); await p.locator('[data-a="codeCheck"]').click(); await until(p, () => /✕/.test(document.querySelector('.st-out').textContent));
-        // 스크립트가 든 이야기는 미리보기가 필요하다고 안다. 세이브에 담겼다가 돌아온다
-        assert.equal(await data(p, () => HemiDev.usedVer(HemiStudio.data)), '1.7.9'); assert.equal(await game.evaluate(() => true).catch(() => true), true); await ctx.close();
+        // 정식판의 스크립트는 별도의 미리보기 버전 없이 본편에서 실행한다.
+        assert.deepEqual(await data(p, () => ({
+            version: HemiDev.usedVer(HemiStudio.data),
+            page: HemiDev.playPage(HemiStudio.data),
+            scripts: HemiStudio.data.scripts.length
+        })), {version: '', page: 'main.html', scripts: 4});
+        assert.equal(await game.evaluate(() => typeof window.HemiKit === 'object'), true);
+        await ctx.close();
     };
     // 자동 시험 · AI 답 넣기 · 내보내기
     const check = async () => {

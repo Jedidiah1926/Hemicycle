@@ -21,7 +21,7 @@ function positionTooltip(tip, text, clientX, clientY) {
 }
 
 function escapeHtmlText(text) {
-    const div = document.createElement('div');
-    div.textContent = text == null ? '' : String(text);
-    return div.innerHTML;
+    // Escaped fragments are also used in quoted input attributes.
+    return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }

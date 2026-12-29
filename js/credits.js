@@ -51,7 +51,7 @@
         const canTemplate = typeof window.downloadLangTemplate === 'function' && !(window.HemiOfficial && HemiOfficial.playBlocked());
         box = document.createElement('div');
         box.className = 'credits-overlay';
-        box.innerHTML = `<div class="credits-modal" role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
+        HemiGameUI.surface(box, `<div class="credits-modal" role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
             <div class="credits-head"><h2 id="creditsTitle">${T('credits.title')}</h2><button data-ic type="button" class="credits-x" data-close aria-label="${T('credits.close')}">✕</button></div>
             <div class="credits-body">
                 <h3>${T('credits.made')}</h3>${people([{ name: 'Pilcrow1926' }])}
@@ -64,7 +64,7 @@
                     <div class="credits-btns">${canTemplate ? `<button type="button" data-tpl="kr">${T('credits.tplKo')}</button><button type="button" data-tpl="en">${T('credits.tplEn')}</button>` : ''}
                         <a href="${FORM}" target="_blank" rel="noopener noreferrer">${T('credits.form')}</a></div>
                 </section>
-            </div></div>`;
+            </div></div>`);
         document.body.appendChild(box);
         box.addEventListener('mousedown', e => { if (e.target === box) close(); });
         box.addEventListener('click', e => {

@@ -243,9 +243,9 @@ const postHolderName = post => { const r = post.linkedSeat ? resolveLinkedSeat(p
 // 의원 연결 정보 → "의원에서 불러오기"와 같은 글자 (parseMemberPickerValue로 되돌림)
 const seatLinkValue = l => l.type === 'district' ? `district:${l.chamber}:${l.key}` : l.type === 'list' ? `list:${l.chamber}:${l.partyId}:${l.memberId}` : `independent:${l.memberId}`;
 // 의원 · 비례 탭 카드의 내각 칸 — 임명하거나 끊으면 보이는 카드의 이 칸만 고친다 (다른 의원이 맡던 자리를 넘겨받을 수 있어 모두)
-function memberCabinetHtml(link) { return linkCabinetHtml(link, `data-seat-link="${escapeHtmlText(seatLinkValue(link)).replace(/"/g, '&quot;')}"`, `appointLinkToPost(parseMemberPickerValue(this.closest('.seat-cab').dataset.seatLink),this.value)`); }
+function memberCabinetHtml(link) { return linkCabinetHtml(link, `data-seat-link="${escapeHtmlText(seatLinkValue(link)).replace(/"/g, '&quot;')}"`, field => appointLinkToPost(link,field.value)); }
 function refreshMemberCabinetChips() {
-    document.querySelectorAll('.seat-cab[data-seat-link]').forEach(el => { el.outerHTML = memberCabinetHtml(parseMemberPickerValue(el.dataset.seatLink)); });
+    HemiGameUI.refreshMemberCabinets();
 }
 function rerenderCabinetEditors() {
     refreshMemberCabinetChips();
@@ -325,7 +325,7 @@ function memberPickerLazyAttr(filterPartyId) {
 }
 function setLazyMemberPicker(picker, filterPartyId) {
     if(!picker) return;
-    picker.innerHTML = memberPickerLazyHtml();
+    HemiGameUI.surface(picker, memberPickerLazyHtml());
     picker.setAttribute('data-member-picker', filterPartyId === undefined ? '*' : String(filterPartyId));
 }
 function fillMemberPicker(sel) {
@@ -333,7 +333,7 @@ function fillMemberPicker(sel) {
     const f = sel.getAttribute('data-member-picker');
     sel.removeAttribute('data-member-picker');
     const keep = sel.value;
-    sel.innerHTML = memberPickerOptionsHtml(f === '*' ? undefined : (isNaN(+f) ? f : +f));
+    HemiGameUI.surface(sel, memberPickerOptionsHtml(f === '*' ? undefined : (isNaN(+f) ? f : +f)));
     sel.value = keep;
 }
 ['mousedown', 'focusin', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, e => {

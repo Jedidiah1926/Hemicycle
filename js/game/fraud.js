@@ -99,32 +99,32 @@ function renderFraudAttemptSection(p) {
     return `
                 <div class="fl-deal${fa ? ' on' : ''}">
                     <label class="fl-toggle">
-                        <input type="checkbox" class="chk-alert" ${fa?'checked':''} onchange="toggleFraudAttempt(${p.id},this.checked)"> <span>${fa ? escapeHtmlText(i18n('sim.fraud.4')) : escapeHtmlText(i18n('sim.fraud.5'))}<small>${escapeHtmlText(i18n('sim.fraud.6'))}</small></span>
+                        <input data-fraud-attempt type="checkbox" class="chk-alert" ${fa?'checked':''} ${HemiGameUI.bindControl('change', field => toggleFraudAttempt(p.id,field.checked))}> <span>${fa ? escapeHtmlText(i18n('sim.fraud.4')) : escapeHtmlText(i18n('sim.fraud.5'))}<small>${escapeHtmlText(i18n('sim.fraud.6'))}</small></span>
                     </label>
                     ${!fa ? '' : `
                     <div class="fl-fields">
                         <div class="fl-row">
                             <span class="fl-k">${escapeHtmlText(i18n('sim.fraud.7'))}</span>
-                            <select class="input-alert fl-in" onchange="updateFraudAttempt(${p.id},'chamber',this.value)">
+                            <select class="input-alert fl-in" ${HemiGameUI.bindControl('change', field => updateFraudAttempt(p.id,'chamber',field.value))}>
                                 ${chamberList().map(ch => `<option value="${ch}" ${fa.chamber===ch?'selected':''}>${chamberDisplayName(ch)}</option>`).join('')}
                             </select>
                         </div>
                         <div class="fl-row">
                             <span class="fl-k">${escapeHtmlText(i18n('sim.fraud.8'))}</span>
-                            <input type="number" class="input-alert fl-in" min="0" max="100" value="${fa.boostPct}" onchange="updateFraudAttempt(${p.id},'boostPct',parseFloat(this.value)||0)">
+                            <input type="number" class="input-alert fl-in" min="0" max="100" value="${fa.boostPct}" ${HemiGameUI.bindControl('change', field => updateFraudAttempt(p.id,'boostPct',parseFloat(field.value)||0))}>
                             <span class="fl-u">%p</span>
                         </div>
                         <div class="fl-row">
                             <span class="fl-k">${escapeHtmlText(i18n('sim.fraud.9'))}</span>
-                            <input type="number" class="input-alert fl-in" id="fraudCatchInput_${p.id}" min="0" max="100" value="${fa.catchChance}" ${fa.manualCatch?'':'disabled'} onchange="updateFraudAttempt(${p.id},'catchChance',parseFloat(this.value)||0)">
+                            <input type="number" class="input-alert fl-in" id="fraudCatchInput_${p.id}" min="0" max="100" value="${fa.catchChance}" ${fa.manualCatch?'':'disabled'} ${HemiGameUI.bindControl('change', field => updateFraudAttempt(p.id,'catchChance',parseFloat(field.value)||0))}>
                             <span class="fl-u">%</span>
-                            <label class="fl-manual"><input type="checkbox" class="chk-alert" ${fa.manualCatch?'checked':''} onchange="toggleFraudManualCatch(${p.id},this.checked)"> ${escapeHtmlText(i18n('sim.fraud.10'))}</label>
+                            <label class="fl-manual"><input type="checkbox" class="chk-alert" ${fa.manualCatch?'checked':''} ${HemiGameUI.bindControl('change', field => toggleFraudManualCatch(p.id,field.checked))}> ${escapeHtmlText(i18n('sim.fraud.10'))}</label>
                         </div>
                         ${!fa.manualCatch ? `<div id="fraudCatchNote_${p.id}" class="fl-note">${escapeHtmlText(i18n('sim.fraud.3', { catchChance: fa.catchChance }))}</div>` : ''}
                         <div>
                             <span class="fl-k">${escapeHtmlText(i18n('sim.fraud.12'))}</span>
-                            <div class="fl-rig-bar"><span id="fraudRigCount_${p.id}" class="fl-rig-count">${(fa.riggedDistricts || []).length ? escapeHtmlText(i18n('sim.fraud.13', { riggedDistricts: fa.riggedDistricts.length })) : escapeHtmlText(i18n('sim.fraud.2'))}</span><span class="fl-rig-hint">${escapeHtmlText(i18n('sim.fraud.14'))}</span><button type="button" class="fl-clear" onclick="clearFraudRiggedDistricts(${p.id})" ${(fa.riggedDistricts || []).length ? '' : 'disabled'}>${escapeHtmlText(i18n('sim.fraud.15'))}</button></div>
-                            <select multiple class="input-alert fl-in fl-multi" onmousedown="fraudRigOptionToggle(event)" onchange="updateFraudRiggedDistricts(${p.id},this)">
+                            <div class="fl-rig-bar"><span id="fraudRigCount_${p.id}" class="fl-rig-count">${(fa.riggedDistricts || []).length ? escapeHtmlText(i18n('sim.fraud.13', { riggedDistricts: fa.riggedDistricts.length })) : escapeHtmlText(i18n('sim.fraud.2'))}</span><span class="fl-rig-hint">${escapeHtmlText(i18n('sim.fraud.14'))}</span><button type="button" class="fl-clear" ${HemiGameUI.bindControl('click', () => clearFraudRiggedDistricts(p.id))} ${(fa.riggedDistricts || []).length ? '' : 'disabled'}>${escapeHtmlText(i18n('sim.fraud.15'))}</button></div>
+                            <select multiple class="input-alert fl-in fl-multi" ${HemiGameUI.bindControl('mousedown', (field, event) => fraudRigOptionToggle(event))} ${HemiGameUI.bindControl('change', field => updateFraudRiggedDistricts(p.id,field))}>
                                 ${fraudDistrictOptionsHtml(fa.chamber, fa.riggedDistricts)}
                             </select>
                         </div>
@@ -158,7 +158,7 @@ function fraudVeil() {
     if(!v) {
         v = document.createElement('div');
         v.id = 'fraudVeil';
-        v.innerHTML = `<div class="fraud-veil-pulse"></div><div class="fraud-veil-text">${escapeHtmlText(i18n('sim.fraud.26'))}</div>`;
+        HemiGameUI.surface(v, `<div class="fraud-veil-pulse"></div><div class="fraud-veil-text">${escapeHtmlText(i18n('sim.fraud.26'))}</div>`);
         document.body.appendChild(v);
     }
     return v;
@@ -200,8 +200,8 @@ function renderFraudTab() {
     const container = document.getElementById('fraudPartyList');
     if(!container) return;
     const list = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
-    if(list.length === 0) { container.innerHTML = `<div class="fl-empty">${escapeHtmlText(i18n('sim.fraud.27'))}</div>`; return; }
-    container.innerHTML = list.map(p => `
+    if(list.length === 0) { HemiGameUI.surface(container, `<div class="fl-empty">${escapeHtmlText(i18n('sim.fraud.27'))}</div>`); return; }
+    HemiGameUI.surface(container, list.map(p => `
                 <div class="fl-card" style="--pc:${p.color};">
                     <div class="fl-head">
                         <i class="fl-dot"></i>
@@ -210,7 +210,7 @@ function renderFraudTab() {
                     </div>
                     ${renderFraudAttemptSection(p)}
                 </div>
-            `).join('');
+            `).join(''));
 }
 
 function setAllPartyChambers(idx, checked) {

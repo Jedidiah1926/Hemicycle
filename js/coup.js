@@ -335,7 +335,7 @@
             let b = document.getElementById('coupJuntaBanner');
             if (T.junta) {
                 if (!b) { b = el('<div id="coupJuntaBanner" class="coup-banner"></div>'); grid.parentElement.insertBefore(b, grid); }
-                b.innerHTML = `${esc(i18n('sim.coup.58'))} <b>${esc(T.junta.chairRole || '')} ${esc(T.junta.chairName)}</b>${T.junta.since ? esc((" " + i18n('sim.coup.59', { since: (T.junta.since) }))) : ''}`;
+                HemiGameUI.surface(b, `${esc(i18n('sim.coup.58'))} <b>${esc(T.junta.chairRole || '')} ${esc(T.junta.chairName)}</b>${T.junta.since ? esc((" " + i18n('sim.coup.59', { since: (T.junta.since) }))) : ''}`);
             } else if (b) b.remove();
         }
         return r;
@@ -353,7 +353,7 @@
             .map(c => `<option value="${esc(c.id)}">${esc(cabinetLinkLabel(c))}</option>`).join('');
         const branchOpts = sel => `<option value="">${esc(i18n('sim.coup.62'))}</option>` + T.branches
             .map(b => `<option value="${esc(b.id)}" ${b.id === sel ? 'selected' : ''}>${esc(b.name || i18n('sim.core.7'))}</option>`).join('');
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="coup-intro">${esc(i18n('sim.coup.63'))}</div>
             <div class="coup-row coup-summary"><span>${esc(i18n('sim.coup.64', { count: T.military.length }))}${avg != null ? ` ${esc(i18n('sim.coup.66'))} <b>${avg}</b>` : ''}</span>
                 ${T.junta ? `<span class="coup-tag">${esc(i18n('sim.coup.67'))} ${esc(T.junta.chairName)}</span>` : ''}</div>
@@ -394,7 +394,7 @@
                     </div>
                 </div>`).join('')}
             <button class="add-btn" data-act="add">${esc(i18n('sim.coup.81'))}</button>
-            ${T.military.length ? '' : `<button class="add-btn" data-act="seed">${esc(i18n('sim.coup.82'))}</button>`}`;
+            ${T.military.length ? '' : `<button class="add-btn" data-act="seed">${esc(i18n('sim.coup.82'))}</button>`}`);
         box.querySelector('[data-act="add"]').onclick = () => { T.military.push({ id: uid(), role: i18n('sim.coup.83'), name: '', photo: '', partyId: '', loyalty: 60, branchId: '' }); renderMilitary(); };
         // 군 소속 · 색
         const det = box.querySelector('.coup-branches');
@@ -474,7 +474,7 @@
         const { factors, chance } = coupChance(type, { leaderId: ui.leaderId, partyId: ui.partyId });
         const last = T.log.find(x => x.id === ui.lastId);
         const typeBtn = (k, t) => `<button type="button" class="system-radio-btn ${type === k ? 'active' : ''}" data-type="${k}">${t}</button>`;
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             ${juntaHtml}
             ${T.junta ? `<div class="coup-sub">${esc(i18n('sim.coup.31'))}</div>` : `
             <div class="coup-intro">${esc(i18n('sim.coup.91'))}</div>
@@ -497,7 +497,7 @@
             </div>
             <button type="button" class="coup-go" data-act="go">⚔ ${T.junta ? esc(i18n('sim.coup.31')) : TYPE_LABEL[type]} ${esc(i18n('sim.coup.103'))}</button>
             ${last ? resultCard(last) : ''}
-            ${T.log.length ? `<details class="coup-log"><summary>${esc(i18n('sim.coup.104'))}${T.log.length})</summary>${T.log.map(logRow).join('')}</details>` : ''}`;
+            ${T.log.length ? `<details class="coup-log"><summary>${esc(i18n('sim.coup.104'))}${T.log.length})</summary>${T.log.map(logRow).join('')}</details>` : ''}`);
         box.querySelectorAll('[data-type]').forEach(b => { b.onclick = () => { ui.type = b.dataset.type; ui.lastId = null; renderCoup(); }; });
         const ls = box.querySelector('[data-pick="leader"]'); if (ls) ls.onchange = () => { ui.leaderId = ls.value; renderCoup(); };
         const ps = box.querySelector('[data-pick="party"]'); if (ps) ps.onchange = () => { ui.partyId = ps.value; renderCoup(); };

@@ -1,3 +1,5 @@
+import { cloneElement, isValidElement } from 'react'
+import parseSettings, { Element as SettingTag } from 'html-react-parser'
 import { panel } from './panel'
 export const crumbs = panel(
   ({ group, title }: { group: string; title: string }) => (
@@ -75,3 +77,41 @@ export const choices = panel(
     </>
   ),
 )
+
+type SettingsShell = {
+  markup: string
+  actions: Record<string, (field: HTMLElement) => void>
+}
+export const settingsShell = panel(({ markup, actions }: SettingsShell) => (
+  <>
+    {parseSettings(markup, {
+      transform(view, node) {
+        if (!isValidElement(view)) return typeof view === 'string' ? view : null
+        if (!(node instanceof SettingTag)) return view
+        const click = actions[node.attribs['data-ui-click']]
+        const input = actions[node.attribs['data-ui-input']]
+        const commit = actions[node.attribs['data-ui-change']]
+        if (!click && !input && !commit) return view
+        return cloneElement(view, {
+          onClick:
+            click &&
+            ((event: React.MouseEvent<HTMLElement>) =>
+              click(event.currentTarget)),
+          onInput:
+            input &&
+            ((event: React.FormEvent<HTMLElement>) =>
+              input(event.currentTarget)),
+          // Range previews run on input. Only persist once the native change commits.
+          ref:
+            commit &&
+            ((field: HTMLElement | null) => {
+              if (!field) return
+              const change = () => commit(field)
+              field.addEventListener('change', change)
+              return () => field.removeEventListener('change', change)
+            }),
+        } as React.HTMLProps<HTMLElement>)
+      },
+    })}
+  </>
+))

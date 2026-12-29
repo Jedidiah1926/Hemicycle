@@ -79,7 +79,7 @@ window.HEMI_OFFICIAL = Object.freeze({
         ov = document.createElement('div');
         ov.id = 'hemiExportModal';
         ov.className = 'hemi-off-overlay';
-        ov.innerHTML = `<div class="hemi-off-box" role="dialog" aria-label="${esc(i18n('sim.official.2'))}">
+        HemiGameUI.surface(ov, `<div class="hemi-off-box" role="dialog" aria-label="${esc(i18n('sim.official.2'))}">
             <div class="hemi-off-title">${esc(i18n('sim.official.2'))}</div>
             <div class="hemi-off-desc">${esc(i18n('sim.official.3'))}</div>
             ${slots.length ? `<label class="hemi-off-all"><input type="checkbox" data-x="all" checked> ${esc(i18n('sim.official.4'))} <span class="hemi-off-dim">(${slots.length}${esc(i18n('sim.official.5'))}</span></label>
@@ -89,7 +89,7 @@ window.HEMI_OFFICIAL = Object.freeze({
                 <label><input type="radio" name="hemiExportFmt" value="json" ${canHemi ? '' : 'checked'}> .json</label></div>`
             : `<div class="hemi-off-empty">${esc(i18n('sim.official.7'))}</div>`}
             <div class="hemi-off-btns">${slots.length ? `<button type="button" class="hemi-off-btn primary" data-x="go">${esc(i18n('sim.official.8'))}</button>` : ''}<button type="button" class="hemi-off-btn" data-x="close">${esc(i18n('sim.main.2'))}</button></div>
-        </div>`;
+        </div>`);
         document.body.appendChild(ov);
         const q = s => ov.querySelector(s);
         const boxes = () => Array.from(ov.querySelectorAll('input[data-id]'));
@@ -121,14 +121,14 @@ window.HEMI_OFFICIAL = Object.freeze({
         const getApp = web
             ? (releasesUrl() ? `<a class="hemi-off-btn primary" href="${esc(releasesUrl())}" target="_blank" rel="noopener noreferrer">${esc(i18n('sim.official.webGetApp'))}</a>` : '')
             : (url ? `<a class="hemi-off-btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(i18n('sim.official.14'))}</a>` : `<span class="hemi-off-btn disabled">${esc(i18n('sim.official.15'))}</span>`);
-        g.innerHTML = `<div class="hemi-off-box" role="alertdialog">
+        HemiGameUI.surface(g, `<div class="hemi-off-box" role="alertdialog">
             <div class="hemi-off-title">${esc(i18n(web ? 'sim.official.webTitle' : 'sim.official.12'))}</div>
             <div class="hemi-off-desc">${esc(i18n(web ? 'sim.official.webDesc' : 'sim.official.13'))}</div>
             <div class="hemi-off-btns">
                 ${getApp}
                 <button type="button" class="hemi-off-btn" data-x="export">${esc(i18n('sim.official.16'))}</button>
                 ${closable ? `<button type="button" class="hemi-off-btn" data-x="close">${esc(i18n('sim.main.2'))}</button>` : `<a class="hemi-off-btn" href="index.html">${esc(i18n('sim.official.17'))}</a>`}
-            </div></div>`;
+            </div></div>`);
         document.body.appendChild(g);
         g.querySelector('[data-x="export"]').onclick = openExport;
         if (closable) { g.querySelector('[data-x="close"]').onclick = () => g.remove(); return; }

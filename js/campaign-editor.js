@@ -126,7 +126,7 @@
     // 국가 운영 탭(js/campaign-editor-ops.js)이 쓰는 편집기 기능
     const opsApi = () => ({ S, getP, setP, touch, render, esc, jsonField, detailMode, uid });
     function studioBar() {
-        $('cpStudioBar').innerHTML = `<div><span class="cpe-eyebrow">AUTHORING WORKSPACE</span><b>${esc(S.title || esc(i18n('maker.campaignEditor.95')))}</b></div><span class="scn-grow"></span><span id="cpSaveStatus" role="status">${esc(saveStatus)}</span><button data-ic type="button" class="scn-btn" data-history="undo" ${past.length ? '' : 'disabled'} title="${esc(i18n('sim.worldMap.14'))}">↶</button><button data-ic type="button" class="scn-btn" data-history="redo" ${future.length ? '' : 'disabled'} title="${esc(i18n('sim.worldMap.15'))}">↷</button><button type="button" class="scn-btn" id="cpValidate">${esc(i18n('maker.campaignEditor.96'))}</button>${modeSeg()}<button type="button" class="scn-btn" id="cpDiscardDraft" ${rawPending.size ? '' : 'hidden'}>${esc(i18n('maker.campaignEditor.97'))}</button>`;
+        HemiGameUI.surface($('cpStudioBar'), `<div><span class="cpe-eyebrow">AUTHORING WORKSPACE</span><b>${esc(S.title || esc(i18n('maker.campaignEditor.95')))}</b></div><span class="scn-grow"></span><span id="cpSaveStatus" role="status">${esc(saveStatus)}</span><button data-ic type="button" class="scn-btn" data-history="undo" ${past.length ? '' : 'disabled'} title="${esc(i18n('sim.worldMap.14'))}">↶</button><button data-ic type="button" class="scn-btn" data-history="redo" ${future.length ? '' : 'disabled'} title="${esc(i18n('sim.worldMap.15'))}">↷</button><button type="button" class="scn-btn" id="cpValidate">${esc(i18n('maker.campaignEditor.96'))}</button>${modeSeg()}<button type="button" class="scn-btn" id="cpDiscardDraft" ${rawPending.size ? '' : 'hidden'}>${esc(i18n('maker.campaignEditor.97'))}</button>`);
         $('cpStudioBar').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { detailMode = b.dataset.mode; localStorage.setItem('hemicycleCampaignDetailMode',detailMode); render(); });
         $('cpStudioBar').querySelectorAll('[data-history]').forEach(b => b.onclick = () => historyMove(b.dataset.history));
         $('cpValidate').onclick = showIssues;
@@ -145,7 +145,7 @@
         const order = l => LEVELS.findIndex(([k]) => k === l);
         const sorted = issues.map((it, n) => [it, n]).sort((a, b) => order(a[0].level) - order(b[0].level) || a[1] - b[1]).map(([it]) => it);
         const head = !issues.length ? i18n('maker.campaignEditor.101') : !count('error') ? i18n('maker.campaignEditor.103', { count: LEVELS.filter(([l]) => count(l)).map(([l, t]) => i18n('maker.campaignEditor.102', { v: t, count: count(l) })).join(' · ') }) : i18n('maker.campaignEditor.104', { count: LEVELS.filter(([l]) => count(l)).map(([l, t]) => i18n('maker.campaignEditor.102', { v: t, count: count(l) })).join(' · ') });
-        $('cpIssues').innerHTML = `<div class="cpe-issues"><div class="scn-row"><b>${head}</b><span class="scn-grow"></span><button data-ic type="button" class="scn-x" data-close-issues aria-label="${esc(i18n('maker.campaignEditor.105'))}">✕</button></div>${sorted.map((i, n)=>{ const where = Tools.describe(S, i.path); return `<button type="button" class="cpe-issue cpe-issue-${i.level}" data-issue="${n}"><span class="cpe-issue-level">${LEVELS.find(([l]) => l === i.level)?.[1] || esc(i18n('maker.campaignEditor.99'))}</span><span class="cpe-issue-text">${where ? `<b>${esc(where)}</b>: ` : ''}${esc(i.message)}</span><code>${esc(i.path)}</code></button>`; }).join('') || `<p class="scn-dim">${esc(i18n('maker.campaignEditor.106'))}</p>`}${issues.length && !count('error') ? `<p class="scn-dim">${esc(i18n('maker.campaignEditor.107'))}</p>` : ''}</div>`;
+        HemiGameUI.surface($('cpIssues'), `<div class="cpe-issues"><div class="scn-row"><b>${head}</b><span class="scn-grow"></span><button data-ic type="button" class="scn-x" data-close-issues aria-label="${esc(i18n('maker.campaignEditor.105'))}">✕</button></div>${sorted.map((i, n)=>{ const where = Tools.describe(S, i.path); return `<button type="button" class="cpe-issue cpe-issue-${i.level}" data-issue="${n}"><span class="cpe-issue-level">${LEVELS.find(([l]) => l === i.level)?.[1] || esc(i18n('maker.campaignEditor.99'))}</span><span class="cpe-issue-text">${where ? `<b>${esc(where)}</b>: ` : ''}${esc(i.message)}</span><code>${esc(i.path)}</code></button>`; }).join('') || `<p class="scn-dim">${esc(i18n('maker.campaignEditor.106'))}</p>`}${issues.length && !count('error') ? `<p class="scn-dim">${esc(i18n('maker.campaignEditor.107'))}</p>` : ''}</div>`);
         $('cpIssues').querySelector('[data-close-issues]').onclick = () => $('cpIssues').replaceChildren();
         $('cpIssues').querySelectorAll('[data-issue]').forEach(b => { b.onclick = () => goToIssue(sorted[+b.dataset.issue].path); });
     }
@@ -176,10 +176,10 @@
         if (oldWrap) viewScroll = {left:oldWrap.scrollLeft,top:oldWrap.scrollTop};
         treeViewport?.destroy(); treeViewport=null;
         studioBar();
-        $('cpTabs').innerHTML = TABS.map(([k, l]) => `<button type="button" class="cpe-tab ${tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'focus' ? ` <span class="scn-n">${S.focus.length}</span>` : k === 'crises' ? ` <span class="scn-n">${S.crises.length}</span>` : k === 'articles' ? ` <span class="scn-n">${S.articles.length}</span>` : k === 'endings' ? ` <span class="scn-n">${S.endings.length}</span>` : ''}</button>`).join('');
+        HemiGameUI.surface($('cpTabs'), TABS.map(([k, l]) => `<button type="button" class="cpe-tab ${tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'focus' ? ` <span class="scn-n">${S.focus.length}</span>` : k === 'crises' ? ` <span class="scn-n">${S.crises.length}</span>` : k === 'articles' ? ` <span class="scn-n">${S.articles.length}</span>` : k === 'endings' ? ` <span class="scn-n">${S.endings.length}</span>` : ''}</button>`).join(''));
         $('cpTabs').querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; render(); }; });
         const body = $('cpBody');
-        body.innerHTML = { info: infoHtml, starts: startsHtml, focus: focusHtml, articles: articlesHtml, events:()=>jsonField('events',i18n('maker.campaignEditor.108'),'list',10), decisions:()=>jsonField('decisions',i18n('sim.help.63'),'list',10), ops:()=>window.HemiCampaignOpsEditor?window.HemiCampaignOpsEditor.html(opsApi()):'', crises: crisesHtml, endings: endingsHtml, adv: advHtml }[tab]();
+        HemiGameUI.surface(body, { info: infoHtml, starts: startsHtml, focus: focusHtml, articles: articlesHtml, events:()=>jsonField('events',i18n('maker.campaignEditor.108'),'list',10), decisions:()=>jsonField('decisions',i18n('sim.help.63'),'list',10), ops:()=>window.HemiCampaignOpsEditor?window.HemiCampaignOpsEditor.html(opsApi()):'', crises: crisesHtml, endings: endingsHtml, adv: advHtml }[tab]());
         bindCommon(body);
         bindScriptForms(body);
         HemiCampaignGuide.bind(body, {get:getP,set:setP,touch,render,data:()=>S});
@@ -735,7 +735,7 @@
     }
     async function refreshLibrary() {
         const all = (await dbTitles().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
-        $('cpLibrary').innerHTML = `<option value="" disabled>${esc(i18n('maker.campaignEditor.379'))}${all.length})</option>` + all.map(it => `<option value="${esc(it.id)}" ${it.id === S.id ? 'selected' : ''}>${esc(it.title)}</option>`).join('');
+        HemiGameUI.surface($('cpLibrary'), `<option value="" disabled>${esc(i18n('maker.campaignEditor.379'))}${all.length})</option>` + all.map(it => `<option value="${esc(it.id)}" ${it.id === S.id ? 'selected' : ''}>${esc(it.title)}</option>`).join(''));
     }
     function normalize(d) {
         if (!d || d.format !== FORMAT) return null;
@@ -795,7 +795,7 @@
         return new Promise(res => {
             const ov = document.createElement('div');
             ov.className = 'cpe-overlay';
-            ov.innerHTML = `<div class="scn-card cpe-pick"><div class="scn-h">${esc(i18n('maker.campaignEditor.384'))}</div>${S.starts.map((s, i) => `<button type="button" class="cpe-pick-item" data-i="${i}"><b>${esc(s.name || esc(i18n('sim.core.7')))}</b><span class="scn-dim">${esc(s.desc || '')}</span></button>`).join('')}<div class="scn-row"><button type="button" class="scn-btn" data-cancel>${esc(i18n('common.cancel'))}</button></div></div>`;
+            HemiGameUI.surface(ov, `<div class="scn-card cpe-pick"><div class="scn-h">${esc(i18n('maker.campaignEditor.384'))}</div>${S.starts.map((s, i) => `<button type="button" class="cpe-pick-item" data-i="${i}"><b>${esc(s.name || esc(i18n('sim.core.7')))}</b><span class="scn-dim">${esc(s.desc || '')}</span></button>`).join('')}<div class="scn-row"><button type="button" class="scn-btn" data-cancel>${esc(i18n('common.cancel'))}</button></div></div>`);
             const done = v => { ov.remove(); res(v); };
             ov.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => done(S.starts[+b.dataset.i]); });
             ov.querySelector('[data-cancel]').onclick = () => done(null);

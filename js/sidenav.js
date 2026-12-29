@@ -88,7 +88,7 @@
         it.title = label;
         it.dataset.hemiTipSub = i18n('sim.sidenav.9', { ver });
         it.dataset.tipWhen = 'collapsed';
-        it.innerHTML = `<span class="mn-dot" aria-hidden="true"></span><span class="mn-text">${LOCK_SVG}<span class="mn-locked-label"></span><span class="mn-lock-ver">${ver}</span></span>`;
+        HemiGameUI.surface(it, `<span class="mn-dot" aria-hidden="true"></span><span class="mn-text">${LOCK_SVG}<span class="mn-locked-label"></span><span class="mn-lock-ver">${ver}</span></span>`);
         it.querySelector('.mn-locked-label').textContent = label;
         it.addEventListener('click', () => lockedInfo(label, ver, id));
         return it;
@@ -127,7 +127,6 @@
         wrap.className = 'mn-sub' + (openSubs().has(src.id) ? '' : ' closed');
         kids.className = 'mn-subitems';
         head.classList.add('mn-sub-head');
-        head.insertAdjacentHTML('beforeend', '<span class="mn-n" hidden></span><span class="mn-fold">' + CHEV + '</span>');
         wrap.append(head, kids);
         f.closed = () => wrap.classList.contains('closed') || wrap.classList.contains('single');
         f.set = open => {
@@ -141,14 +140,11 @@
             wrap.classList.toggle('single', list.length < 2); // 화면이 하나뿐이면 보통 항목처럼
             if (f.ids !== list.map(v => v.id).join()) {
                 f.ids = list.map(v => v.id).join();
-                kids.innerHTML = '';
-                f.rows = list.map(v => {
-                    const it = document.createElement('button');
-                    it.type = 'button'; it.className = 'mn-item mn-subitem'; it.dataset.sideView = `${src.id}/${v.id}`; it.dataset.tipWhen = 'collapsed';
-                    it.innerHTML = '<span class="mn-dot" aria-hidden="true"></span><span class="mn-text"></span><span class="mn-n" hidden></span>';
-                    it.addEventListener('click', () => { f.views.go(v.id); show(); refresh(); });
-                    kids.appendChild(it); return it;
+                HemiGameUI.sidebarViews(kids, {
+                    ids:list.map(v => src.id + '/' + v.id),
+                    select(i) { f.views.go(list[i].id); show(); refresh(); }
                 });
+                f.rows = Array.from(kids.children);
             }
             const put = (el, n) => { const b = el.querySelector('.mn-n'), t = n ? String(n) : ''; b.hidden = !n; if (b.textContent !== t) b.textContent = t; };
             list.forEach((v, i) => { const it = f.rows[i], tx = it.querySelector('.mn-text'); if (tx.textContent !== v.label) tx.textContent = v.label; it.title = v.label; it.classList.toggle('active', on && !f.closed() && v.id === now); it.disabled = src.disabled; put(it, v.count); });
@@ -169,8 +165,7 @@
         const shown = m => !(m.hid ?? isHidden(m.src)) && !m.off; // m.hid: sync()가 한꺼번에 읽어 둔 값
         wrap.className = 'mn-sub mn-dir' + (openSubs().has(store) !== !!def.open ? '' : ' closed'); wrap.dataset.dir = def.id;
         head.type = 'button'; head.className = 'mn-item mn-sub-head'; head.title = label; head.dataset.tipWhen = 'collapsed';
-        head.innerHTML = '<span class="mn-dot" aria-hidden="true"></span><span class="mn-text"></span><span class="mn-fold">' + CHEV + '</span>';
-        head.querySelector('.mn-text').textContent = label;
+        HemiGameUI.sidebarFolder(head, {label});
         kids.className = 'mn-subitems';
         const at = def.after && items.find(x => x.src.id === def.after);
         const boxOf = m => (m.f ? m.f.wrap : m.el); // 화면이 여러 장인 탭은 폴더째로 들어온다 (폴더 안의 폴더)
@@ -238,7 +233,7 @@
         nav.id = 'sideNav';
         nav.setAttribute('aria-label', i18n('sim.sidenav.10'));
         // 바깥 nav가 자리(폭)를 잡고 보이는 판(.mn-panel)이 그 안을 채운다 — 접기 · 펴기는 nav의 폭을 움직인다 (applyCollapsed)
-        nav.innerHTML = `<div class="mn-panel">
+        HemiGameUI.surface(nav, `<div class="mn-panel">
             <div class="mn-head">
                 <div class="mn-brand">
                     <div class="mn-brand-title">Ministry of Interior</div>
@@ -253,7 +248,7 @@
                 <input type="search" id="mnSearchInput" placeholder="${escapeHtmlText(i18n('sim.sidenav.12'))}" autocomplete="off" spellcheck="false" aria-label="${escapeHtmlText(i18n('sim.sidenav.13'))}" aria-controls="mnSearchResults">
                 <div class="mn-search-results" id="mnSearchResults" role="listbox" hidden></div>
             </div>
-            <div class="mn-groups" id="mnGroups"></div></div>`;
+            <div class="mn-groups" id="mnGroups"></div></div>`);
         document.body.insertBefore(nav, controls);
 
         const title = document.createElement('div');
@@ -273,38 +268,28 @@
             g.className = 'mn-group' + (closed.has(key) ? ' closed' : '');
             g.dataset.main = key;
             g.dataset.tone = GROUP_TONES[key] || 'info';
-            g.innerHTML = `
-                <button type="button" class="mn-group-head">
-                    <span class="mn-icon"></span><span class="mn-label"></span>
-                    <svg data-px="chevron-up" class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-                <div class="mn-items"></div>`;
+            HemiGameUI.sidebarGroup(g, {
+                items:subBtns.map(btn => ({id:btn.id, folder:!!VIEWS[btn.id]})),
+                toggle() { if (subBtns.length) toggleGroup(g, key); else mainBtn.click(); },
+                activate(i, fold) {
+                    const {f, show} = items[i];
+                    if (!f || f.wrap.classList.contains('single')) return show();
+                    if (fold || f.on) return f.set(f.closed());
+                    show(); f.set(true);
+                }
+            });
             const head = g.querySelector('.mn-group-head');
             const itemsEl = g.querySelector('.mn-items');
-            const items = subBtns.map(subBtn => {
-                const it = document.createElement('button');
-                it.type = 'button';
-                it.className = 'mn-item';
-                it.dataset.tipWhen = 'collapsed'; // 접혀서 점일 때만 이름표
-                it.innerHTML = '<span class="mn-dot" aria-hidden="true"></span><span class="mn-text"></span>';
-                // switchSubTab은 메인 탭도 함께 연다 — 메인 탭을 먼저 누르면 마지막에 보던 화면까지 그려 두 번 그린다
+            const buttons = Array.from(itemsEl.children);
+            const items = subBtns.map((subBtn, i) => {
+                const it = buttons[i];
                 const both = /^\s*switchSubTab\(/.test(subBtn.getAttribute('onclick') || '');
                 const show = () => { if (!both && !mainBtn.classList.contains('active')) mainBtn.click(); subBtn.click(); };
-                if (!VIEWS[subBtn.id]) { it.addEventListener('click', show); itemsEl.appendChild(it); return { el: it, src: subBtn }; }
+                if (!VIEWS[subBtn.id]) return { el:it, src:subBtn, show };
+                const anchor = it.nextSibling;
                 const f = subFolder(it, subBtn, show);
-                it.addEventListener('click', e => {
-                    if (f.wrap.classList.contains('single')) { show(); return; } // 화면이 하나뿐이면 보통 항목처럼
-                    if (e.target.closest('.mn-fold') || f.on) { f.set(f.closed()); return; }
-                    show(); f.set(true);
-                });
-                itemsEl.appendChild(f.wrap);
-                return { el: it, src: subBtn, f };
-            });
-            head.dataset.tipWhen = 'collapsed'; // 접혔을 때만 묶음 이름
-            head.addEventListener('click', () => {
-                // 하위 항목이 없는 메뉴는 바로 이동. 나머지는 펼친 사이드바에선 목록을, 접힌 사이드바에선 점을 여닫는다 (같은 상태)
-                if (!items.length) { mainBtn.click(); return; }
-                toggleGroup(g, key);
+                itemsEl.insertBefore(f.wrap, anchor);
+                return { el:it, src:subBtn, f, show };
             });
             const dirs = (TAB_DIRS[key] || []).map(def => tabDir(key, def, items, itemsEl)).filter(Boolean);
             groupsEl.appendChild(g);
@@ -320,11 +305,11 @@
             g.className = 'mn-group mn-group-locked' + (!fg.items || closed.has(fg.key) ? ' closed' : '');
             g.dataset.main = fg.key;
             g.dataset.tone = GROUP_TONES[fg.key] || 'info';
-            g.innerHTML = `
+            HemiGameUI.surface(g, `
                 <button type="button" class="mn-group-head" title="${escapeHtmlText(i18n('sim.sidenav.opensIn', { label: fg.label, ver: fg.ver }))}">
                     <span class="mn-icon"></span><span class="mn-label"></span><span class="mn-lock-badge" title="${escapeHtmlText(i18n('sim.sidenav.14'))}">${LOCK_SVG}<span class="mn-lock-ver">${fg.ver}</span></span>${fg.items ? '<svg data-px="chevron-up" class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
                 </button>
-                <div class="mn-items"></div>`;
+                <div class="mn-items"></div>`);
             g.querySelector('.mn-icon').textContent = fg.icon;
             g.querySelector('.mn-label').textContent = fg.label;
             // 항목이 있는 잠긴 그룹(세계)은 다른 그룹처럼 머리를 눌러 접고 펴고, 🔒 버전 표시를 누르면 안내 — 항목이 없으면(경제) 머리를 누르면 안내
@@ -390,7 +375,7 @@
                     // ⚠(부정선거)는 글꼴마다 기호 위치가 달라 위로 뜨므로, 글자 대신 가운데 맞춘 경고 아이콘을 그린다
                     const tx = el.querySelector('.mn-text');
                     if (text.replace(/[\uFE0E\uFE0F]/g, '') === '⚠') {
-                        if (el.dataset.icon !== 'warn') { tx.innerHTML = WARN_ICON; el.dataset.icon = 'warn'; }
+                        if (el.dataset.icon !== 'warn') { HemiGameUI.surface(tx, WARN_ICON); el.dataset.icon = 'warn'; }
                     } else {
                         if (tx.textContent !== text) tx.textContent = text;
                         delete el.dataset.icon;
@@ -412,7 +397,7 @@
             });
             more.hidden = !simple || !tuckedN;
             const moreText = i18n('sim.sidenav.more', { n: tuckedN }); if (more.textContent !== moreText) more.textContent = moreText;
-            title.innerHTML = '';
+            HemiGameUI.surface(title, '');
             // 라이트/다크에서 사이드바를 접으면 머리의 국가명이 안 보이므로, 경로 맨 앞에 국가명을 붙인다 (CSS로 그때만 표시)
             const nationName = nationSrc ? nationSrc.textContent.trim() : '';
             if (nationName && activeGroup) {

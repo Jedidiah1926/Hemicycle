@@ -114,7 +114,7 @@
         const st = SC.status;
         box.style.display = '';
         box.className = `sc-tracker ${st} ${open ? 'open' : ''}`;
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <button type="button" class="sc-pill" data-toggle title="${esc(i18n('sim.challenge.6'))}">
                 <span class="sc-ico">${st === 'won' ? '🏆' : st === 'lost' ? '✖' : '🎯'}</span>
                 <span class="sc-pill-t">${esc(d.title || esc(i18n('sim.challenge.1')))}</span>
@@ -133,7 +133,7 @@
                     <a class="sc-btn" href="challenge.html">${esc(i18n('sim.challenge.22'))}</a>
                     <button type="button" class="sc-btn sc-x" data-quit title="${esc(i18n('sim.challenge.21'))}">${esc(i18n('sim.challenge.23'))}</button>
                 </div>
-            </div>` : ''}`;
+            </div>` : ''}`);
         box.querySelector('[data-toggle]').onclick = () => { open = !open; if (open && SC.status === 'playing') check(true); else render(); };
         box.querySelector('[data-brief]')?.addEventListener('click', showBrief);
         box.querySelector('[data-check]')?.addEventListener('click', () => { check(false); toast(i18n('sim.challenge.24')); });

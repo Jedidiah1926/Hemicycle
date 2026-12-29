@@ -280,7 +280,7 @@ const seatPickFirst = () => `<option value="">${escapeHtmlText(i18n('sim.party.3
 function fillSeatPick(el) {
     const v = el.dataset.seatPick, i = v.lastIndexOf('|'), p = simState.parties.find(x => String(x.id) === v.slice(0, i));
     delete el.dataset.seatPick;
-    if(p) el.innerHTML = partyMemberPickerOptionsHtml(p.id, v.slice(i + 1) || undefined);
+    if(p) HemiGameUI.surface(el, partyMemberPickerOptionsHtml(p.id, v.slice(i + 1) || undefined));
 }
 function partyMemberPickerOptionsHtml(partyId, onlyChamber) {
     const party = simState.parties.find(p => p.id === partyId);

@@ -1015,7 +1015,7 @@
             <details class="siege-fold" ${ui.openLog ? 'open' : ''} data-fold="openLog"><summary>${esc(i18n('sim.siege.134'))}${S.log.length})</summary>
                 ${S.log.length ? S.log.map(e => `<div class="siege-log-row"><span class="${e.success ? 'siege-plus' : 'siege-minus'}">${e.success ? '✔' : '✘'}</span><span class="siege-dim">${esc(e.date)}</span><span>${esc(e.title)}</span><span class="siege-dim">${e.chance}%</span></div>`).join('') : `<div class="siege-dim">${esc(i18n('sim.history.37'))}</div>`}
             </details>`;
-        box.innerHTML = html;
+        HemiGameUI.surface(box, html);
 
         const on = (sel, ev, fn) => box.querySelectorAll(sel).forEach(n => n.addEventListener(ev, () => fn(n)));
         // 슬라이더는 끌 때 숫자만 바꾸고, 놓으면 다시 계산

@@ -94,23 +94,7 @@ function Tutorial({
           aria-expanded={expanded}
           onClick={() => toggle(id)}
         >
-          <svg
-            data-px="folder"
-            className="tut-folder-icon"
-            viewBox="0 0 20 16"
-            width="20"
-            height="16"
-            aria-hidden="true"
-          >
-            <path
-              d="M1.5 3A1.5 1.5 0 0 1 3 1.5h4.2l1.8 2h8A1.5 1.5 0 0 1 18.5 5v8A1.5 1.5 0 0 1 17 14.5H3A1.5 1.5 0 0 1 1.5 13Z"
-              fill="currentColor"
-              fillOpacity=".18"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <FolderIcon />
           <span className="tut-lesson-main">
             <span className="tut-lesson-title">{title}</span>
           </span>
@@ -631,3 +615,448 @@ export const homeMenu = panel((m: HomeActions) => (
     </div>
   </>
 ))
+
+function FolderIcon() {
+  return (
+    <svg
+      data-px="folder"
+      className="tut-folder-icon"
+      viewBox="0 0 20 16"
+      width="20"
+      height="16"
+      aria-hidden="true"
+    >
+      <path
+        d="M1.5 3A1.5 1.5 0 0 1 3 1.5h4.2l1.8 2h8A1.5 1.5 0 0 1 18.5 5v8A1.5 1.5 0 0 1 17 14.5H3A1.5 1.5 0 0 1 1.5 13Z"
+        fill="currentColor"
+        fillOpacity=".18"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+export const tour = panel(
+  ({
+    t,
+    toc,
+    skip,
+    prev,
+    next,
+  }: {
+    t: T
+    toc: () => void
+    skip: () => void
+    prev: () => void
+    next: () => void
+  }) => (
+    <>
+      <div className="tut-catcher"></div>
+      <div className="tut-spot"></div>
+      <div className="tut-bubble" role="dialog" aria-live="polite">
+        <div className="tut-step">
+          <span className="tut-lesson"></span>
+          <span className="tut-count"></span>
+        </div>
+        <div className="tut-progress"></div>
+        <div className="tut-title"></div>
+        <div className="tut-text"></div>
+        <div className="tut-menu"></div>
+        <div className="tut-task">
+          <span className="tut-task-icon"></span>
+          <span className="tut-task-text"></span>
+        </div>
+        <div className="tut-actions">
+          <button type="button" className="tut-toc" onClick={toc}>
+            {t('tut.ui.1')}
+          </button>
+          <button type="button" className="tut-skip" onClick={skip}>
+            {t('tut.ui.2')}
+          </button>
+          <span className="tut-spacer"></span>
+          <button type="button" className="tut-prev" onClick={prev}>
+            {t('tut.ui.3')}
+          </button>
+          <button type="button" className="tut-next" onClick={next}>
+            {t('tut.ui.4')}
+          </button>
+        </div>
+      </div>
+    </>
+  ),
+)
+type Course = Omit<Lesson, 'id' | 'locked'> & { id: number }
+type Courses =
+  | { visible: false }
+  | {
+      visible: true
+      pct: number
+      t: T
+      tab: string
+      info: Record<string, string[]>
+      folders: Catalog['folders']
+      open: string | null
+      next: number
+      resume: boolean
+      start: (id: number) => void
+      lessons: Course[]
+      toggle: Catalog['toggle']
+      select: (tab: string) => void
+    }
+export const courseList = panel((props: Courses) => {
+  if (!props.visible) return null
+  const {
+    pct,
+    t,
+    tab,
+    info,
+    folders,
+    open,
+    next,
+    resume,
+    start,
+    lessons,
+    toggle,
+    select,
+  } = props
+  const count = (list: Course[]) =>
+    list.some((l) => l.avail)
+      ? list.filter((l) => l.done).length +
+        '/' +
+        list.filter((l) => l.avail).length
+      : '🔒'
+  const group = (key: string) => lessons.filter((l) => l.group === key)
+  const lesson = (l: Course) => (
+    <button
+      key={l.id}
+      type="button"
+      className={
+        'tut-lesson-btn' +
+        (!l.avail
+          ? ' tut-lesson-locked'
+          : l.done
+            ? ' done'
+            : l.id === next
+              ? ' next'
+              : '')
+      }
+      data-lesson={l.id}
+      aria-disabled={!l.avail || undefined}
+      title={!l.avail ? l.summary : undefined}
+      onClick={l.avail ? () => start(l.id) : undefined}
+    >
+      <span className="tut-lesson-no">{l.avail ? '#' + l.no : '🔒'}</span>
+      <span className="tut-lesson-main">
+        <span className="tut-lesson-title">{l.title}</span>
+        <span className="tut-lesson-sum">{l.summary}</span>
+      </span>
+      {!l.avail ? (
+        <span className="tut-lesson-mark" />
+      ) : (
+        !l.done && (
+          <span
+            className="tut-pending"
+            role="img"
+            aria-label={t('saveSelect.tut.pending')}
+          />
+        )
+      )}
+    </button>
+  )
+  return (
+    <>
+      <div className="tut-menu-bar" aria-hidden="true">
+        <span style={{ width: pct + '%' }} />
+      </div>
+      {resume && lessons[next] && (
+        <button
+          type="button"
+          className="tut-continue"
+          data-lesson={next}
+          onClick={() => start(next)}
+        >
+          <span className="tut-continue-label">{t('tut.ui.31')}</span>
+          <span className="tut-continue-title">
+            #{lessons[next].no} {lessons[next].title}
+          </span>
+          <span className="tut-lesson-mark">›</span>
+        </button>
+      )}
+      <div className="tut-tabs" role="tablist">
+        {Object.keys(info).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            className={'tut-tab' + (tab === k ? ' active' : '')}
+            data-tab={k}
+            aria-selected={tab === k}
+            onClick={() => select(k)}
+          >
+            {info[k][0]}{' '}
+            <span className="tut-tab-count">{count(group(k))}</span>
+          </button>
+        ))}
+      </div>
+      <div className="tut-tab-sub">{info[tab][1]}</div>
+      {tab === 'basic' ? (
+        <div className="tut-lesson-list tut-list-basic">
+          {group(tab).map(lesson)}
+        </div>
+      ) : (
+        <div className="tut-folders">
+          {folders.map(({ id, title }) => {
+            const list = group(tab).filter((l) => l.folder === id)
+            return (
+              <div
+                key={id}
+                className={'tut-folder' + (open === id ? ' open' : '')}
+              >
+                <button
+                  type="button"
+                  className="tut-folder-head"
+                  data-folder={id}
+                  aria-expanded={open === id}
+                  onClick={() => toggle(id)}
+                >
+                  <FolderIcon />
+                  <span className="tut-lesson-main">
+                    <span className="tut-lesson-title">{title}</span>
+                  </span>
+                  <span className="tut-folder-count">{count(list)}</span>
+                  <span className="tut-folder-mark" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+                {open === id && (
+                  <div className="tut-lesson-list tut-list-detail">
+                    {list.map(lesson)}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </>
+  )
+})
+
+type Credit = { name: string; work?: string[] }
+type Preset = {
+  title: string
+  description?: string
+  date?: string
+  credits?: Credit[]
+  badge?: string
+  comingSoon?: boolean
+  demoLocked?: boolean
+  source?: string
+}
+function Description({ description = '', credits }: Preset) {
+  const matches = (Array.isArray(credits) ? credits : [])
+    .flatMap((c, i) => {
+      const pos = c?.name ? description.indexOf(c.name) : -1
+      return pos < 0 ? [] : [{ pos, i, name: c.name }]
+    })
+    .sort((a, b) => a.pos - b.pos)
+  let at = 0
+  const pieces: React.ReactNode[] = []
+  for (const { pos, i, name } of matches) {
+    if (pos < at) continue
+    pieces.push(
+      description.slice(at, pos),
+      <span
+        className="preset-credit"
+        tabIndex={0}
+        data-preset-credit={i}
+        key={i}
+      >
+        {name}
+      </span>,
+    )
+    at = pos + name.length
+  }
+  return (
+    <span className="preset-card-desc">
+      {pieces}
+      {description.slice(at)}
+    </span>
+  )
+}
+export const presetCredits = panel(({ name, work = [] }: Credit) => (
+  <>
+    <div className="preset-credit-tip-name">{name}</div>
+    <ul>
+      {work.map((w, i) => (
+        <li key={i}>{w}</li>
+      ))}
+    </ul>
+  </>
+))
+export const presetList = panel(
+  ({
+    items,
+    start,
+    t,
+  }: {
+    items: Preset[] | null
+    start: (index: number) => void
+    t: T
+  }) =>
+    !items?.length ? (
+      <div className="save-select-empty">
+        {t(items ? 'saveSelect.presets.empty' : 'common.loading')}
+      </div>
+    ) : (
+      <>
+        {items.map((p, i) => {
+          const badge =
+            p.badge === 'new' || p.badge === 'updated' ? p.badge : null
+          return (
+            <button
+              key={i}
+              type="button"
+              className={
+                'save-select-item preset-card' +
+                (badge ? ' preset-card-' + badge : '') +
+                (p.comingSoon ? ' preset-card-soon' : '')
+              }
+              disabled={p.comingSoon}
+              onClick={() => start(i)}
+            >
+              <span className="preset-card-top">
+                <span className="save-select-item-name">{p.title}</span>
+                {badge && (
+                  <span className={'preset-badge preset-badge-' + badge}>
+                    {t(
+                      badge === 'new'
+                        ? 'saveSelect.badge.new'
+                        : 'saveSelect.badge.updated',
+                    )}
+                  </span>
+                )}
+                {p.comingSoon && (
+                  <span className="preset-badge preset-badge-soon">
+                    {t(
+                      p.demoLocked
+                        ? 'saveSelect.badge.fullOnly'
+                        : 'saveSelect.badge.soon',
+                    )}
+                  </span>
+                )}
+                {p.source && (
+                  <span className="preset-badge preset-badge-soon">
+                    {t(
+                      p.source === 'workshop'
+                        ? 'common.source.workshop'
+                        : 'common.source.mods',
+                    )}
+                  </span>
+                )}
+              </span>
+              {(p.description || p.date) && (
+                <span className="preset-card-bottom">
+                  {p.description && <Description {...p} />}
+                  {p.date && <span className="preset-card-date">{p.date}</span>}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </>
+    ),
+)
+type HomeLanguages = {
+  items: {
+    code: string
+    name: string
+    installed?: boolean
+    external?: string
+  }[]
+  cur: string
+  t: T
+  pick: (id: string) => void
+  remove: (event: React.MouseEvent, id: string) => void
+  load: () => void
+  download?: (code: string) => void
+  join: () => void
+  mods?: () => void
+}
+export const homeLanguages = panel(
+  ({
+    items,
+    cur,
+    t,
+    pick,
+    remove,
+    load,
+    download,
+    join,
+    mods,
+  }: HomeLanguages) => (
+    <>
+      {items.map((l) => (
+        <button
+          type="button"
+          key={l.code}
+          className={'home-lang-item' + (l.code === cur ? ' active' : '')}
+          role="menuitemradio"
+          aria-checked={l.code === cur}
+          onClick={() => pick(l.code)}
+        >
+          <span>{l.name}</span>
+          {l.code === cur && <span className="home-lang-check">✓</span>}
+          {l.installed && (
+            <span
+              data-ic=""
+              className="home-lang-remove"
+              role="button"
+              title={t('home.lang.remove')}
+              onClick={(e) => remove(e, l.code)}
+            >
+              ✕
+            </span>
+          )}
+          {l.external && (
+            <span className="home-lang-src">
+              {t(
+                l.external === 'workshop'
+                  ? 'common.source.workshop'
+                  : 'common.source.mods',
+              )}
+            </span>
+          )}
+        </button>
+      ))}
+      <div className="home-lang-tools">
+        <button type="button" className="home-lang-more" onClick={load}>
+          {t('home.lang.import')}
+        </button>
+        {download &&
+          ['kr', 'en'].map((code) => (
+            <button
+              type="button"
+              key={code}
+              className="home-lang-more"
+              data-official-block=""
+              onClick={() => download(code)}
+            >
+              {t(
+                code === 'kr' ? 'home.lang.templateKr' : 'home.lang.templateEn',
+              )}
+            </button>
+          ))}
+        <button type="button" className="home-lang-more" onClick={join}>
+          {t('credits.joinMenu')}
+        </button>
+        {mods && (
+          <button type="button" className="home-lang-more" onClick={mods}>
+            {t('home.lang.modsFolder')}
+          </button>
+        )}
+      </div>
+    </>
+  ),
+)

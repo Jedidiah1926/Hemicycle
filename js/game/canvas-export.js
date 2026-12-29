@@ -593,7 +593,7 @@ function buildStatsForeignObjectSvg(box, statsOptions = {}, headerInfo = null) {
     if(statsOptions.includeExtraParties) {
         const statsElOrig = findStatsElementIn(box);
         const chamber = statsElOrig ? inferChamberFromStatsId(statsElOrig.id) : 'house';
-        const header = clone.querySelector('[onclick="toggleExtraPartiesCollapse()"]');
+        const header = clone.querySelector('[data-extra-parties]');
         if(header) {
             const prevCollapsed = viewState.extraPartiesCollapsed;
             viewState.extraPartiesCollapsed = false;

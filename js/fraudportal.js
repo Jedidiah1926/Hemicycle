@@ -71,7 +71,7 @@
                 <i class="fp-dot" style="--pc:${esc(o.color)}"></i><span class="fp-led-name">${esc(o.name)}</span>
                 <span class="fp-led-meta">${esc([r.title, r.year].filter(Boolean).join(' '))} · ${esc(r.chamberName || '')}${r.date ? ` · ${esc(r.date)}` : ''} · +${o.boostPct}%p · ${o.rigged}${esc(i18n('sim.fraudportal.15'))} ${o.catchChance}%</span>
             </div>`).join('')).join('') : `<div class="fp-empty">${esc(i18n('sim.fraudportal.16'))}</div>`;
-        box.innerHTML = `<div class="fp">
+        HemiGameUI.surface(box, `<div class="fp">
             <div class="fp-bar"><span class="fp-onion">🧅</span><span class="fp-url">http://${esc(onion())}</span><span class="fp-sec">${esc(i18n('sim.fraudportal.17'))}</span></div>
             <div class="fp-hero">
                 <div class="fp-logo" data-text="BLACK BALLOT">BLACK <em>BALLOT</em></div>
@@ -85,7 +85,7 @@
             <div class="fp-sec-h"><i class="fp-br">[ </i>${esc(i18n('sim.fraudportal.25'))}<i class="fp-br"> ]</i></div>
             <div class="fp-ledger">${led}</div>
             <div class="fp-foot">${esc(i18n('sim.fraudportal.26'))} ${codeOf(onion()).slice(1)} ${esc(i18n('sim.fraudportal.27'))}</div>
-        </div>`;
+        </div>`);
         // 표적 지역구 지도 — 의뢰가 걸린 원마다 (지도 방식 지역구일 때). 조작 지역구는 의뢰한 정당 색으로 채우고,
         // 지역구를 누르면 고른 정당의 조작 지역구로 넣고 · 다시 누르면 뺀다 (왼쪽 목록과 같은 값)
         const maps = box.querySelector('#fpMaps');
@@ -104,10 +104,10 @@
             (districtSvgMapFor(ch).shapes || []).forEach(sh => { fills[sh.key] = rig[sh.key] ? rig[sh.key].color : inCh(sh.key) ? '#0b0f0c' : '#050605'; });
             const wrap = document.createElement('div');
             wrap.className = 'fp-map';
-            wrap.innerHTML = `<div class="fp-sec-h"><i class="fp-br">[ </i>${esc(i18n('sim.fraudportal.28'))} ${esc(chName(ch))}<i class="fp-br"> ]</i></div>
+            HemiGameUI.surface(wrap, `<div class="fp-sec-h"><i class="fp-br">[ </i>${esc(i18n('sim.fraudportal.28'))} ${esc(chName(ch))}<i class="fp-br"> ]</i></div>
                 ${opsCh.length > 1 ? `<div class="fp-pick">${opsCh.map(p => `<button type="button" class="${p.id === active.id ? 'on' : ''}" data-pid="${p.id}"><i class="fp-dot" style="--pc:${esc(p.color)}"></i>${esc(p.name)}</button>`).join('')}</div>` : ''}
                 <div class="fp-map-in"></div>
-                <div class="fp-map-legend"><span class="fp-sw" style="--pc:${esc(active.color)}"></span>${esc(i18n('sim.fraudportal.29'))} <b>${esc(active.name)}</b>${esc(i18n('sim.fraudportal.30'))}</div>`;
+                <div class="fp-map-legend"><span class="fp-sw" style="--pc:${esc(active.color)}"></span>${esc(i18n('sim.fraudportal.29'))} <b>${esc(active.name)}</b>${esc(i18n('sim.fraudportal.30'))}</div>`);
             maps.appendChild(wrap);
             wrap.querySelectorAll('.fp-pick button').forEach(btn => btn.addEventListener('click', () => { activeBy[ch] = Number(btn.dataset.pid); render(); }));
             const inner = wrap.querySelector('.fp-map-in');

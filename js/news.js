@@ -360,13 +360,13 @@
             .filter(a => (ui.filter === 'all' || (ui.filter === 'published') === (a.status === 'published')) && (!ui.type || a.type === ui.type)
                 && (!q || [a.title, a.subtitle, a.body, a.outlet, a.reporter].some(v => String(v || '').toLowerCase().includes(q))));
         const pub = N.articles.filter(a => a.status === 'published').length;
-        host.innerHTML = `<div class="nw-wrap">
+        HemiGameUI.surface(host, `<div class="nw-wrap">
             <div class="nw-intro">${esc(i18n('sim.news.15'))}</div>
             <div class="nw-bar">
-                <button type="button" class="nw-btn nw-primary" data-new>${esc(i18n('sim.news.16'))}</button>
-                <select class="nw-in" data-filter><option value="all">${esc(i18n('sim.contentVote.21'))} ${N.articles.length}</option><option value="published" ${ui.filter === 'published' ? 'selected' : ''}>${esc(i18n('sim.news.17'))} ${pub}</option><option value="draft" ${ui.filter === 'draft' ? 'selected' : ''}>${esc(i18n('sim.news.18'))} ${N.articles.length - pub}</option></select>
-                <select class="nw-in" data-type><option value="">${esc(i18n('sim.news.19'))}</option>${TYPES.map(([k, l]) => `<option value="${k}" ${ui.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-                <input class="nw-in nw-grow" type="search" data-q placeholder="${esc(i18n('sim.news.20'))}" value="${esc(ui.q)}">
+                <button type="button" class="nw-btn nw-primary" data-new ${HemiGameUI.bindControl('click', () => { ui.editing = {draft:blank(),isNew:true}; renderArticles(); })}>${esc(i18n('sim.news.16'))}</button>
+                <select class="nw-in" data-filter ${HemiGameUI.bindControl('change', field => { ui.filter = field.value; renderArticles(); })}><option value="all">${esc(i18n('sim.contentVote.21'))} ${N.articles.length}</option><option value="published" ${ui.filter === 'published' ? 'selected' : ''}>${esc(i18n('sim.news.17'))} ${pub}</option><option value="draft" ${ui.filter === 'draft' ? 'selected' : ''}>${esc(i18n('sim.news.18'))} ${N.articles.length - pub}</option></select>
+                <select class="nw-in" data-type ${HemiGameUI.bindControl('change', field => { ui.type = field.value; renderArticles(); })}><option value="">${esc(i18n('sim.news.19'))}</option>${TYPES.map(([k, l]) => `<option value="${k}" ${ui.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+                <input class="nw-in nw-grow" type="search" data-q ${HemiGameUI.bindControl('input', searchArticles)} placeholder="${esc(i18n('sim.news.20'))}" value="${esc(ui.q)}">
             </div>
             ${list.length ? list.map(a => `
                 <div class="nw-card ${a.status === 'published' ? 'pub' : 'draft'}" data-id="${esc(a.id)}">
@@ -379,32 +379,28 @@
                         <div class="nw-dim">${esc([a.outlet, a.reporter && a.reporter + esc((" " + i18n('sim.news.22')))].filter(Boolean).join(' · '))}</div>
                         ${effectText(a) ? `<div class="nw-eff">📈 ${esc(effectText(a))} <span class="nw-dim">· ${esc(scopeText(a.scope))}</span></div>` : ''}
                         <div class="nw-row">
-                            <button type="button" class="nw-btn" data-edit>${esc(i18n('sim.news.23'))}</button>
-                            ${a.status === 'published' ? `<button type="button" class="nw-btn" data-unpub>${esc(i18n('sim.news.24'))}</button>` : `<button type="button" class="nw-btn nw-primary" data-pub>${esc(i18n('sim.news.17'))}</button>${a.censored ? `<button type="button" class="nw-btn" data-exempt>${esc(i18n('sim.media.exempt'))}</button>` : ''}`}
-                            <button type="button" class="nw-btn" data-read>${esc(i18n('sim.news.25'))}</button>
-                            <button type="button" class="nw-btn nw-danger" data-del>${esc(i18n('common.delete'))}</button>
+                            <button type="button" class="nw-btn" data-edit ${HemiGameUI.bindControl('click', () => { ui.editing = {draft:JSON.parse(JSON.stringify(a)),isNew:false}; renderArticles(); })}>${esc(i18n('sim.news.23'))}</button>
+                            ${a.status === 'published' ? `<button type="button" class="nw-btn" data-unpub ${HemiGameUI.bindControl('click', () => showCustomConfirm(i18n('sim.news.28',{title:a.title||i18n('sim.news.8')}),()=>unpublish(a)))}>${esc(i18n('sim.news.24'))}</button>` : `<button type="button" class="nw-btn nw-primary" data-pub ${HemiGameUI.bindControl('click', () => publish(a))}>${esc(i18n('sim.news.17'))}</button>${a.censored ? `<button type="button" class="nw-btn" data-exempt ${HemiGameUI.bindControl('click', () => { publish(a,false,true); media()?.log(a,'exempt'); })}>${esc(i18n('sim.media.exempt'))}</button>` : ''}`}
+                            <button type="button" class="nw-btn" data-read ${HemiGameUI.bindControl('click', () => readArticle(a))}>${esc(i18n('sim.news.25'))}</button>
+                            <button type="button" class="nw-btn nw-danger" data-del ${HemiGameUI.bindControl('click', () => deleteArticle(a))}>${esc(i18n('common.delete'))}</button>
                         </div>
                     </div>
                 </div>`).join('') : `<div class="nw-empty">${N.articles.length ? esc(i18n('sim.news.26')) : esc(i18n('sim.news.27'))}</div>`}
-        </div>`;
-        host.querySelector('[data-new]').onclick = () => { const a = blank(); ui.editing = { draft: a, isNew: true }; renderArticles(); };
-        host.querySelector('[data-filter]').onchange = e => { ui.filter = e.target.value; renderArticles(); };
-        host.querySelector('[data-type]').onchange = e => { ui.type = e.target.value; renderArticles(); };
-        const qi = host.querySelector('[data-q]');
-        qi.oninput = () => { ui.q = qi.value; const pos = qi.selectionStart; renderArticles(); const n = document.querySelector('#elecSubArticles [data-q]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
-        host.querySelectorAll('.nw-card').forEach(card => {
-            const a = N.articles.find(x => x.id === card.dataset.id); if (!a) return;
-            card.querySelector('[data-edit]').onclick = () => { ui.editing = { draft: JSON.parse(JSON.stringify(a)), isNew: false }; renderArticles(); };
-            card.querySelector('[data-pub]')?.addEventListener('click', () => publish(a));
-            card.querySelector('[data-exempt]')?.addEventListener('click', () => { publish(a, false, true); media()?.log(a, 'exempt'); });
-            card.querySelector('[data-unpub]')?.addEventListener('click', () => showCustomConfirm(i18n('sim.news.28', { title: a.title || i18n('sim.news.8') }), () => unpublish(a)));
-            card.querySelector('[data-read]').onclick = () => readArticle(a);
-            card.querySelector('[data-del]').onclick = () => showCustomConfirm(i18n('sim.news.30', { title: a.title || i18n('sim.news.8'), published: a.status === 'published' ? ("\n" + i18n('sim.news.29')) : '' }), () => {
+        </div>`);
+    }
+    function searchArticles(qi) {
+        ui.q = qi.value;
+        const pos = qi.selectionStart;
+        renderArticles();
+        const next = document.querySelector('#elecSubArticles [data-q]');
+        if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+    }
+    function deleteArticle(a) {
+        showCustomConfirm(i18n('sim.news.30', { title: a.title || i18n('sim.news.8'), published: a.status === 'published' ? ("\n" + i18n('sim.news.29')) : '' }), () => {
                 if (a.status === 'published') unpublish(a);
                 N.articles = N.articles.filter(x => x !== a);
                 refresh();
             });
-        });
     }
 
     function renderEditor(host) {
@@ -420,7 +416,7 @@
         const scopeItems = sc.kind === 'region' ? regionList(sc.ch || 'house') : sc.kind === 'district' ? districtList(sc.ch || 'house') : [];
         const selKeys = new Set((sc.keys || []).map(String));
         const pub = a.status === 'published';
-        host.innerHTML = `<div class="nw-wrap nw-editor">
+        HemiGameUI.surface(host, `<div class="nw-wrap nw-editor">
             <div class="nw-bar"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.news.31'))}</button><b class="nw-grow">${ui.editing.isNew ? esc(i18n('sim.news.32')) : esc(i18n('sim.news.33'))}</b>
                 ${pub ? `<span class="nw-dim">${esc(i18n('sim.news.34'))}</span>` : ''}</div>
             <label class="nw-lab">${esc(i18n('sim.news.35'))}</label>
@@ -481,11 +477,11 @@
                 <button type="button" class="nw-btn" data-save>${pub ? esc(i18n('sim.main.3')) : esc(i18n('sim.news.64'))}</button>
                 ${pub ? '' : `<button type="button" class="nw-btn nw-primary" data-save-pub>${esc(i18n('sim.news.65'))}</button>`}
             </div>
-        </div>`;
+        </div>`);
         const $ = s => host.querySelector(s), $$ = s => host.querySelectorAll(s);
         const keepScroll = fn => { const sc2 = host.closest('.controls-content') || document.scrollingElement; const top = sc2 ? sc2.scrollTop : 0; fn(); if (sc2) sc2.scrollTop = top; };
         const rer = () => keepScroll(() => renderEditor(host));
-        const note = () => { const box = $('[data-media-note]'); if (box && media()) box.innerHTML = media().editorNote(a); };
+        const note = () => { const box = $('[data-media-note]'); if (box && media()) HemiGameUI.surface(box, media().editorNote(a)); };
         note();
         $$('[data-f]').forEach(inp => { inp.oninput = () => { a[inp.dataset.f] = inp.value; if (inp.dataset.f === 'outlet') note(); }; });
         $$('[data-type]').forEach(b => { b.onclick = () => { a.type = b.dataset.type; rer(); }; });
@@ -593,7 +589,7 @@
         const tg = targets(), A = N.auto;
         const last = N.history[N.history.length - 1];
         const hasEcon = !!econ();
-        host.innerHTML = `<div class="nw-wrap">
+        HemiGameUI.surface(host, `<div class="nw-wrap">
             <div class="nw-intro">${esc(i18n(migrant ? 'sim.news.apprMigIntro' : 'sim.news.73'))}</div>
             ${tg.map(t => {
                 const v = val(t.key), was = last && ((last.by && last.by[migrant ? 'mig' : 'cit']) || last.appr);
@@ -618,7 +614,7 @@
                 <div class="nw-rule"><span>${esc(i18n('sim.news.86'))}</span><input class="nw-in nw-num" type="number" min="0" max="30" step="1" data-rule="honeymoon" value="${A.honeymoon}"><span class="nw-dim">${esc(i18n('sim.news.87'))}</span></div>
                 <div class="nw-dim nw-small">${esc(i18n('sim.news.88'))}</div>${['econ', 'ruling'].map(id => HemiPlay.note(id)).filter(Boolean).map(t => `<div class="nw-dim nw-small">${esc(t)}</div>`).join('')}
             </div>`}
-        </div>`;
+        </div>`);
         host.querySelectorAll('[data-appr]').forEach(box => {
             const k = box.dataset.appr, rg = box.querySelector('[data-range]'), nu = box.querySelector('[data-num]');
             const set = (v, done) => {
@@ -626,7 +622,7 @@
                 rg.value = now; nu.value = now;
                 box.querySelector('.nw-appr-v').textContent = now.toFixed(1) + '%';
                 box.querySelector('.nw-meter i').style.width = now + '%';
-                box.querySelector('.nw-appr-all').innerHTML = all(k);
+                HemiGameUI.surface(box.querySelector('.nw-appr-all'), all(k));
                 if (done) { snapshot(); if (dispActive()) renderDisp(); }
             };
             rg.oninput = () => set(rg.value, false); rg.onchange = () => set(rg.value, true);
@@ -673,9 +669,9 @@
             choose(view) { ui.view = view; renderDisp(); },
             download: () => ui.view === 'trend' ? exportTrend() : ui.view === 'polls' ? media().exportPoll() : exportPaper()
         });
-        if (ui.view === 'trend') { box.innerHTML = trendHtml(); bindTrend(box); }
+        if (ui.view === 'trend') { HemiGameUI.surface(box, trendHtml()); bindTrend(box); }
         else if (ui.view === 'polls' && media()) media().renderDisp(box);
-        else box.innerHTML = paperHtml();
+        else HemiGameUI.surface(box, paperHtml());
         if (nav.top != null) { const t = nav.top; nav.top = null; sitePanel().scrollTop = t; }
     }
 

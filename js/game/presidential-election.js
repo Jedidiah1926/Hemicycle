@@ -43,8 +43,8 @@ function renderElectionCandidatesConfig() {
     const container = document.getElementById('electionCandidatesConfig');
     if(!container) return;
     const candidates = presElectionCandidates();
-    if(candidates.length === 0) { container.innerHTML = `<div style="color:#555;font-size:0.78rem;">${escapeHtmlText(i18n('sim.union.30'))}</div>`; return; }
-    container.innerHTML = candidates.map(p => {
+    if(candidates.length === 0) { HemiGameUI.surface(container, `<div style="color:#555;font-size:0.78rem;">${escapeHtmlText(i18n('sim.union.30'))}</div>`); return; }
+    HemiGameUI.surface(container, candidates.map(p => {
         const ov = simState.presElectionCandidateOverrides[p.id] || {};
         const resolved = ov.linkedSeat ? resolveLinkedSeat(ov.linkedSeat) : null;
         const usingDefault = !resolved && !ov.name && !ov.photo;
@@ -55,26 +55,26 @@ function renderElectionCandidatesConfig() {
         return `
                     <div style="display:flex;gap:10px;align-items:stretch;border-left:3px solid ${p.color};padding:8px;margin-bottom:8px;background:#0a0c10;">
                         <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:44px;height:55px;flex-shrink:0;">
-                            ${effPhoto?`<img src="${effPhoto}" alt="">`:'<div class="photo-ph">👤</div>'}
-                            <input type="file" accept="image/*" ${resolved?'disabled':''} onchange="uploadElectionCandidatePhoto(this,'${p.id}')">
+                            ${effPhoto?`<img src="${escapeHtmlText(effPhoto)}" alt="">`:'<div class="photo-ph">👤</div>'}
+                            <input type="file" accept="image/*" ${resolved?'disabled':''} ${HemiGameUI.bindControl('change', field => uploadElectionCandidatePhoto(field,p.id))}>
                         </div>
                         <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;">
-                            <div style="color:#aaa;font-size:0.82rem;">${p.name}</div>
-                            <input type="text" value="${inputVal}" placeholder="${p.leaderName ? p.leaderName+' ('+leaderLabel+')' : i18n('sim.union.32', { label: leaderLabel })}" ${resolved?'disabled':''}
+                            <div style="color:#aaa;font-size:0.82rem;">${escapeHtmlText(p.name)}</div>
+                            <input type="text" value="${escapeHtmlText(inputVal)}" placeholder="${p.leaderName ? p.leaderName+' ('+leaderLabel+')' : i18n('sim.union.32', { label: leaderLabel })}" ${resolved?'disabled':''}
                                 style="width:100%;box-sizing:border-box;background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.85rem;padding:4px 6px;"
-                                onchange="updateElectionCandidateOverride('${p.id}','name',this.value)">
-                            <select ${memberPickerLazyAttr(p.id)} onchange="linkElectionCandidateToMember('${p.id}',this.value)"
+                                ${HemiGameUI.bindControl('change', field => updateElectionCandidateOverride(p.id,'name',field.value))}>
+                            <select ${memberPickerLazyAttr(p.id)} ${HemiGameUI.bindControl('change', field => linkElectionCandidateToMember(p.id,field.value))}
                                 style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:#888;font-family:inherit;font-size:0.75rem;padding:3px;">
                                 ${memberPickerLazyHtml(p.id)}
                             </select>
                             <div style="display:flex;gap:6px;">
-                                ${resolved?`<button onclick="unlinkElectionCandidate('${p.id}')" style="background:transparent;border:1px solid #333;color:#888;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;">${escapeHtmlText(i18n('sim.contentPresident.4'))}</button>`:''}
-                                ${(!usingDefault)?`<button onclick="resetElectionCandidateToLeader('${p.id}')" style="background:transparent;border:1px solid #333;color:#666;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;">${escapeHtmlText(i18n('sim.union.33', { label: leaderLabel }))}</button>`:''}
+                                ${resolved?`<button ${HemiGameUI.bindControl('click', () => unlinkElectionCandidate(p.id))} style="background:transparent;border:1px solid #333;color:#888;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;">${escapeHtmlText(i18n('sim.contentPresident.4'))}</button>`:''}
+                                ${(!usingDefault)?`<button ${HemiGameUI.bindControl('click', () => resetElectionCandidateToLeader(p.id))} style="background:transparent;border:1px solid #333;color:#666;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;">${escapeHtmlText(i18n('sim.union.33', { label: leaderLabel }))}</button>`:''}
                             </div>
                         </div>
                     </div>
                 `;
-    }).join('');
+    }).join(''));
     fitDynPhotos(container);
 }
 
@@ -151,7 +151,7 @@ function runPmElection() {
 }
 
 // 대선/총리선거 공용 결과 패널 렌더러
-function renderElectionResultPanel(result, panelId, applyFnName, officeLabel, runFnName) {
+function renderElectionResultPanel(result, panelId, applyWinner, officeLabel, rerun) {
     const panel = document.getElementById(panelId);
     if(!panel) return;
     if(!result) { panel.style.display = 'none'; return; }
@@ -179,14 +179,14 @@ function renderElectionResultPanel(result, panelId, applyFnName, officeLabel, ru
     const winnerParty = simState.parties.find(p => p.id === result.winnerPartyId);
     const winnerCandidate = winnerParty ? resolveElectionCandidate(winnerParty) : null;
     html += `
-                <button onclick="${applyFnName}()" style="width:100%;margin-top:10px;background:var(--tno-neon);color:#000;border:none;padding:10px;font-family:inherit;font-size:0.95rem;cursor:pointer;letter-spacing:1px;">✔ ${escapeHtmlText(i18n('sim.union.42', { name: winnerCandidate?.name || winnerParty?.name || i18n('sim.union.41'), office: officeLabel }))}</button>
-                <button onclick="${runFnName}()" style="width:100%;margin-top:6px;background:transparent;border:1px solid var(--tno-neon);color:var(--tno-neon);padding:9px;font-family:inherit;font-size:0.9rem;cursor:pointer;">${escapeHtmlText(i18n('sim.contentElecGeneral.23'))}</button>
+                <button ${HemiGameUI.bindControl('click', () => applyWinner())} style="width:100%;margin-top:10px;background:var(--tno-neon);color:#000;border:none;padding:10px;font-family:inherit;font-size:0.95rem;cursor:pointer;letter-spacing:1px;">✔ ${escapeHtmlText(i18n('sim.union.42', { name: winnerCandidate?.name || winnerParty?.name || i18n('sim.union.41'), office: officeLabel }))}</button>
+                <button ${HemiGameUI.bindControl('click', () => rerun())} style="width:100%;margin-top:6px;background:transparent;border:1px solid var(--tno-neon);color:var(--tno-neon);padding:9px;font-family:inherit;font-size:0.9rem;cursor:pointer;">${escapeHtmlText(i18n('sim.contentElecGeneral.23'))}</button>
             `;
-    panel.innerHTML = html;
+    HemiGameUI.surface(panel, html);
 }
 
-function renderPresElecResultPanel() { renderElectionResultPanel(simState.presElectionLastResult, 'presElecResultPanel', 'applyPresidentialWinner', effRoleLabel('president'), 'runPresidentialElection'); }
-function renderPmElecResultPanel() { renderElectionResultPanel(simState.pmElectionLastResult, 'pmElecResultPanel', 'applyPmElectionWinner', effRoleLabel('pm'), 'runPmElection'); }
+function renderPresElecResultPanel() { renderElectionResultPanel(simState.presElectionLastResult, 'presElecResultPanel', applyPresidentialWinner, effRoleLabel('president'), runPresidentialElection); }
+function renderPmElecResultPanel() { renderElectionResultPanel(simState.pmElectionLastResult, 'pmElecResultPanel', applyPmElectionWinner, effRoleLabel('pm'), runPmElection); }
 
 function applyPresidentialWinner() {
     const r = simState.presElectionLastResult;

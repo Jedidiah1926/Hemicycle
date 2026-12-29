@@ -421,10 +421,10 @@
     }
     function renderArticles(host) {
         const published = Object.entries(R.articles.published).reverse();
-        host.innerHTML = `<div class="cp-wrap"><div class="cp-h">${esc(i18n('sim.campaign.41'))} <span class="cp-dim">${published.length}${esc(i18n('sim.campaign.42'))}</span></div><p class="cp-dim">${esc(i18n('sim.campaign.43'))}</p>${published.map(([id,record])=>{
+        HemiGameUI.surface(host, `<div class="cp-wrap"><div class="cp-h">${esc(i18n('sim.campaign.41'))} <span class="cp-dim">${published.length}${esc(i18n('sim.campaign.42'))}</span></div><p class="cp-dim">${esc(i18n('sim.campaign.43'))}</p>${published.map(([id,record])=>{
             const a=articleList().find(a=>a.id===id);if(!a)return '';
             return `<button type="button" class="cp-btn" data-read-article="${esc(id)}"><b>${esc(record.content?.title||a.title||id)}</b><span class="cp-grow"></span><span class="cp-dim">${esc(labelOf(record.at))}${record.read?'':esc((" " + i18n('sim.campaign.44')))}</span></button>`;
-        }).join('')||`<div class="cp-empty">${esc(i18n('sim.campaign.45'))}</div>`}</div>`;
+        }).join('')||`<div class="cp-empty">${esc(i18n('sim.campaign.45'))}</div>`}</div>`);
         host.querySelectorAll('[data-read-article]').forEach(b=>b.onclick=()=>readArticle(b.dataset.readArticle));
     }
     // Modals are direct body children. Wait for introductions/events/crises to close
@@ -547,14 +547,14 @@
         if (sub === 'camparticles') { const host=document.getElementById('contentCamparticles');if(host&&R)renderArticles(host);return; }
         const host = document.getElementById('contentCampaign');
         if (!host) return;
-        if (!R) { host.innerHTML = `<div class="cp-empty">${esc(i18n('sim.campaign.58'))}</div>`; return; }
+        if (!R) { HemiGameUI.surface(host, `<div class="cp-empty">${esc(i18n('sim.campaign.58'))}</div>`); return; }
         const d = R.data, cur = R.focus.cur, f = cur && focusById(cur.id), nd = nowDay() ?? 0;
         const left = cur ? Math.max(0, cur.days - (nd - (cur.started ?? nd))) : 0;
         const active = crisisList().filter(c => R.crises[c.id]?.status === 'active');
         const ended = crisisList().filter(c => R.crises[c.id]?.status === 'ended');
         const avail = focusList().filter(x => focusState(x) === 'available');
         const ending = R.ending && (d.endings || []).find(e => e.id === R.ending.id);
-        host.innerHTML = `<div class="cp-wrap">
+        HemiGameUI.surface(host, `<div class="cp-wrap">
             <div class="cp-head"><div class="cp-kicker">${esc(i18n('sim.campaign.59'))}</div><div class="cp-title">${esc(d.title || esc(i18n('sim.campaign.2')))}</div>${d.author ? `<div class="cp-dim">${esc(i18n('sim.campaign.60'))} ${esc(d.author)}</div>` : ''}
                 <div class="cp-row"><button type="button" class="cp-btn" data-intro>${esc(i18n('sim.campaign.61'))}</button><button type="button" class="cp-btn" data-tree>${esc(i18n('sim.campaign.62'))}</button><button type="button" class="cp-btn" data-crisis-view>${esc(i18n('sim.campaign.63'))}</button><button type="button" class="cp-btn" data-articles>${esc(i18n('sim.news.10'))}</button><a class="cp-btn" href="scenario.html">${esc(i18n('sim.campaign.64'))}</a></div></div>
             ${ending ? `<div class="cp-ending">${esc(i18n('sim.campaign.65'))} <b>${esc(ending.title || ending.id)}</b> <button type="button" class="cp-btn" data-ending>${esc(i18n('sim.campaign.66'))}</button></div>` : ''}
@@ -568,7 +568,7 @@
             ${active.map(c => crisisCard(c, false)).join('') || `<div class="cp-dim">${esc(i18n('sim.campaign.72'))}</div>`}
             ${ended.length ? `<div class="cp-h2">${esc(i18n('sim.campaign.73'))}</div>${ended.map(c => crisisCard(c, false)).join('')}` : ''}
             <div class="cp-row"><button type="button" class="cp-btn" data-check>${esc(i18n('sim.campaign.74'))}</button><button type="button" class="cp-btn cp-x" data-quit>${esc(i18n('sim.campaign.75'))}</button></div>
-        </div>`;
+        </div>`);
         host.querySelector('[data-intro]').onclick = showIntro;
         host.querySelector('[data-tree]').onclick = () => openTab('campfocus');
         host.querySelector('[data-crisis-view]').onclick = () => openTab('campcrisis');
@@ -588,14 +588,14 @@
         const left = cur ? Math.max(0, cur.days - (nd - (cur.started ?? nd))) : 0;
         const by = st => focusList().filter(x => focusState(x) === st);
         const item = (x, btn) => `<div class="cp-dec">${iconOf(x, 'cp-li')}<div class="cp-grow"><b>${esc(x.title || x.id)}</b><div class="cp-dim">${period(Number(x.days)||0)}${x.desc ? ' · ' + esc(fillT(x.desc)).slice(0, 80) : ''}</div></div>${btn || ''}</div>`;
-        host.innerHTML = `<div class="cp-wrap">
+        HemiGameUI.surface(host, `<div class="cp-wrap">
             <div class="cp-card"><div class="cp-h">${esc(i18n('sim.campaign.54'))}</div>
                 ${cur ? `<div class="cp-focus-cur"><b>${esc(f ? f.title : cur.id)}</b><span class="cp-grow"></span><span class="cp-days">${period(left)} ${esc(i18n('sim.campaign.15'))}</span></div><div class="cp-bar"><i style="width:${cur.days ? clamp((cur.days - left) / cur.days * 100, 0, 100) : 100}%"></i></div>` : `<div class="cp-dim">${esc(i18n('sim.campaign.78'))}</div>`}</div>
             <div class="cp-h2">${esc(i18n('sim.campaign.79'))} ${by('available').length}</div>
             ${by('available').map(x => item(x, `<button type="button" class="cp-btn cp-primary" data-focus="${esc(x.id)}">${esc(i18n('sim.campaign.80'))}</button>`)).join('') || `<div class="cp-dim">${esc(i18n('sim.campaign.81'))}</div>`}
             ${by('done').length ? `<div class="cp-h2">${esc(i18n('sim.campaign.82'))} ${by('done').length}</div>${by('done').map(x => item(x, `<span class="cp-dim">${esc(labelOf(R.focus.done[x.id] > 1 ? R.focus.done[x.id] : null))}</span>`)).join('')}` : ''}
             <div class="cp-dim">${esc(i18n('sim.campaign.83'))}</div>
-        </div>`;
+        </div>`);
         host.querySelectorAll('[data-focus]').forEach(b => { b.onclick = () => startFocus(b.dataset.focus); });
     }
     // 시나리오 › 격변 — 진행 중인 격변은 크게, 지나간 격변은 결말과 함께
@@ -605,12 +605,12 @@
         const active = crisisList().filter(c => R.crises[c.id]?.status === 'active');
         const ended = crisisList().filter(c => R.crises[c.id]?.status === 'ended');
         const idle = crisisList().filter(c => R.crises[c.id]?.status === 'idle');
-        host.innerHTML = `<div class="cp-wrap">
+        HemiGameUI.surface(host, `<div class="cp-wrap">
             <div class="cp-h2">${esc(i18n('sim.campaign.54'))} ${active.length}</div>
             ${active.map(c => crisisCard(c, false)).join('') || `<div class="cp-dim">${esc(i18n('sim.campaign.72'))}</div>`}
             ${ended.length ? `<div class="cp-h2">${esc(i18n('sim.campaign.84'))} ${ended.length}</div>${ended.map(c => crisisCard(c, false)).join('')}` : ''}
             ${idle.length ? `<div class="cp-dim">${esc(i18n('sim.campaign.85'))} ${idle.length}${esc(i18n('sim.campaign.86'))}</div>` : ''}
-        </div>`;
+        </div>`);
         bindDecisions(host);
     }
 
@@ -618,8 +618,8 @@
         const bar = document.getElementById('cpDispBar'), box = document.getElementById('cpDisp');
         if (!bar || !box) return;
         if(!R||ui.view!=='focus'){box._treeViewport?.destroy();box._treeViewport=null;}
-        if (!R) { bar.innerHTML = ''; box.innerHTML = `<div class="cp-empty">${esc(i18n('sim.campaign.87'))}</div>`; return; }
-        bar.innerHTML = `<div class="cp-seg"><button type="button" data-view="focus" class="${ui.view === 'focus' ? 'on' : ''}">${esc(i18n('sim.campaign.62'))}</button><button type="button" data-view="crisis" class="${ui.view === 'crisis' ? 'on' : ''}">${esc(i18n('sim.campaign.49'))}</button><button type="button" data-view="articles" class="${ui.view === 'articles' ? 'on' : ''}">${esc(i18n('sim.news.10'))}</button></div><span class="cp-grow"></span><b class="cp-disp-title">${esc(R.data.title || '')}</b>`;
+        if (!R) { HemiGameUI.surface(bar, ''); HemiGameUI.surface(box, `<div class="cp-empty">${esc(i18n('sim.campaign.87'))}</div>`); return; }
+        HemiGameUI.surface(bar, `<div class="cp-seg"><button type="button" data-view="focus" class="${ui.view === 'focus' ? 'on' : ''}">${esc(i18n('sim.campaign.62'))}</button><button type="button" data-view="crisis" class="${ui.view === 'crisis' ? 'on' : ''}">${esc(i18n('sim.campaign.49'))}</button><button type="button" data-view="articles" class="${ui.view === 'articles' ? 'on' : ''}">${esc(i18n('sim.news.10'))}</button></div><span class="cp-grow"></span><b class="cp-disp-title">${esc(R.data.title || '')}</b>`);
         bar.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { ui.view = b.dataset.view; renderDisp(); }; });
         if (ui.view === 'crisis') renderCrisisView(box); else if(ui.view === 'articles')renderArticles(box); else renderTree(box);
     }
@@ -629,7 +629,7 @@
         const oldWrap=box.querySelector('.cp-tree-wrap'), scroll=oldWrap?{x:oldWrap.scrollLeft,y:oldWrap.scrollTop}:{x:0,y:0};
         box._treeViewport?.destroy();box._treeViewport=null;
         const list = focusList();
-        if (!list.length) { box.innerHTML = `<div class="cp-empty">${esc(i18n('sim.campaign.88'))}</div>`; return; }
+        if (!list.length) { HemiGameUI.surface(box, `<div class="cp-empty">${esc(i18n('sim.campaign.88'))}</div>`); return; }
         const FV = window.HemiFocusView, st = FV ? FV.style(R.data) : { width: 150, height: 74, gapX: 30, gapY: 46 };
         const W = st.width, H = st.height, GX = st.gapX, GY = st.gapY, P = FV ? FV.padding(R.data,st) : 20;
         const pos = f => ({ x: P + (Number(f.x) || 0) * (W + GX), y: P + (Number(f.y) || 0) * (H + GY) });
@@ -645,7 +645,7 @@
                 if (Math.abs(p.y - b.y) < 1) { const x1 = Math.min(p.x, b.x) + W, x2 = Math.max(p.x, b.x); lines += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" class="cp-excl"/><text x="${(x1 + x2) / 2}" y="${y + 5}" text-anchor="middle" class="cp-excl-t">✕</text>`; } });
         });
         const sel = ui.sel && focusById(ui.sel);
-        box.innerHTML = `<div class="cp-row cp-tree-tools"><span class="cp-dim">${esc(i18n('sim.campaign.48'))} ${Object.keys(R.focus.done).length} / ${list.length} ${esc(i18n('sim.campaign.90'))}</span><span class="cp-grow"></span><button data-ic type="button" class="cp-btn" data-tree-zoom="out" aria-label="${esc(i18n('sim.campaign.89'))}">➖</button><span class="cp-dim" data-tree-zoom-label>${Math.round(ui.treeZoom*100)}%</span><button data-ic type="button" class="cp-btn" data-tree-zoom="in" aria-label="${esc(i18n('sim.campaign.91'))}">➕</button><button type="button" class="cp-btn" data-tree-fit>${esc(i18n('sim.campaign.92'))}</button></div><div class="cp-tree-wrap"><div style="width:${maxX*ui.treeZoom}px;height:${maxY*ui.treeZoom}px"><div class="cp-tree hf-scope" id="cpFocusTree" style="width:${maxX}px;height:${maxY}px;transform:scale(${ui.treeZoom});transform-origin:top left">${FV ? FV.styleTag(st, '#cpFocusTree') : ''}
+        HemiGameUI.surface(box, `<div class="cp-row cp-tree-tools"><span class="cp-dim">${esc(i18n('sim.campaign.48'))} ${Object.keys(R.focus.done).length} / ${list.length} ${esc(i18n('sim.campaign.90'))}</span><span class="cp-grow"></span><button data-ic type="button" class="cp-btn" data-tree-zoom="out" aria-label="${esc(i18n('sim.campaign.89'))}">➖</button><span class="cp-dim" data-tree-zoom-label>${Math.round(ui.treeZoom*100)}%</span><button data-ic type="button" class="cp-btn" data-tree-zoom="in" aria-label="${esc(i18n('sim.campaign.91'))}">➕</button><button type="button" class="cp-btn" data-tree-fit>${esc(i18n('sim.campaign.92'))}</button></div><div class="cp-tree-wrap"><div style="width:${maxX*ui.treeZoom}px;height:${maxY*ui.treeZoom}px"><div class="cp-tree hf-scope" id="cpFocusTree" style="width:${maxX}px;height:${maxY}px;transform:scale(${ui.treeZoom});transform-origin:top left">${FV ? FV.styleTag(st, '#cpFocusTree') : ''}
             <svg class="cp-tree-svg" width="${maxX}" height="${maxY}">${lines}</svg>
             ${list.map(f => { const p = pos(f), s = focusState(f), cur = R.focus.cur && R.focus.cur.id === f.id;
                 const nd = nowDay() ?? 0, pct = cur && R.focus.cur.days ? clamp((nd - (R.focus.cur.started ?? nd)) / R.focus.cur.days * 100, 0, 100) : 0;
@@ -658,7 +658,7 @@
             ${(sel.prereq || []).length ? `<div class="cp-dim">${esc(i18n('sim.campaign.96'))} ${sel.prereq.map(id => esc((focusById(id) || {}).title || id)).join(', ')}</div>` : ''}
             ${(sel.any || []).length ? `<div class="cp-dim">${esc(i18n('sim.campaign.97'))} ${sel.any.map(id => esc((focusById(id) || {}).title || id)).join(', ')}</div>` : ''}
             ${(sel.exclusive || []).length ? `<div class="cp-dim">${esc(i18n('sim.campaign.98'))} ${sel.exclusive.map(id => esc((focusById(id) || {}).title || id)).join(', ')}</div>` : ''}
-            ${focusState(sel) === 'available' ? `<div class="cp-row"><button type="button" class="cp-btn cp-primary" data-start-focus="${esc(sel.id)}">${esc(i18n('sim.campaign.99'))}${period(Number(sel.days)||0)})</button></div>` : ''}</div>` : `<div class="cp-dim cp-hint">${esc(i18n('sim.campaign.100'))}</div>`}`;
+            ${focusState(sel) === 'available' ? `<div class="cp-row"><button type="button" class="cp-btn cp-primary" data-start-focus="${esc(sel.id)}">${esc(i18n('sim.campaign.99'))}${period(Number(sel.days)||0)})</button></div>` : ''}</div>` : `<div class="cp-dim cp-hint">${esc(i18n('sim.campaign.100'))}</div>`}`);
         const wrap=box.querySelector('.cp-tree-wrap');
         box._treeViewport=HemiTreeViewport.mount(wrap,box.querySelector('#cpFocusTree'),{
             zoom:ui.treeZoom,left:scroll.x,top:scroll.y,
@@ -671,10 +671,10 @@
     }
     function renderCrisisView(box) {
         const list = crisisList().filter(c => R.crises[c.id]?.status !== 'idle');
-        if (!list.length) { box.innerHTML = `<div class="cp-empty">${esc(i18n('sim.campaign.101'))}${crisisList().length ? esc((" " + i18n('sim.campaign.102', { crisisList: crisisList().length }))) : ''}</div>`; return; }
+        if (!list.length) { HemiGameUI.surface(box, `<div class="cp-empty">${esc(i18n('sim.campaign.101'))}${crisisList().length ? esc((" " + i18n('sim.campaign.102', { crisisList: crisisList().length }))) : ''}</div>`); return; }
         const active = list.filter(c => R.crises[c.id].status === 'active');
         const pick = list.find(c => c.id === ui.sel) || active[0] || list[0];
-        box.innerHTML = `${list.length > 1 ? `<div class="cp-row">${list.map(c => `<button type="button" class="cp-chip ${c === pick ? 'on' : ''} ${R.crises[c.id].status}" data-pick="${esc(c.id)}">${esc(c.title || c.id)}</button>`).join('')}</div>` : ''}${crisisCard(pick, true)}`;
+        HemiGameUI.surface(box, `${list.length > 1 ? `<div class="cp-row">${list.map(c => `<button type="button" class="cp-chip ${c === pick ? 'on' : ''} ${R.crises[c.id].status}" data-pick="${esc(c.id)}">${esc(c.title || c.id)}</button>`).join('')}</div>` : ''}${crisisCard(pick, true)}`);
         box.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => { ui.sel = b.dataset.pick; renderCrisisView(box); }; });
         bindDecisions(box);
     }

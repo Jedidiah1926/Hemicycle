@@ -47,13 +47,13 @@
         const R = C();
         const on = !!(R && R.ops && O.uses(R.data));
         tab.style.display = on ? '' : 'none';
-        if (!on) { box.innerHTML = `<div class="cp-empty">${esc(i18n('sim.campaignOps.4'))}</div>`; return; }
+        if (!on) { HemiGameUI.surface(box, `<div class="cp-empty">${esc(i18n('sim.campaignOps.4'))}</div>`); return; }
         const d = R.data, s = R.ops;
         const views = viewsOf(d);
         if (!views.some(v => v[0] === view)) view = views[0][0];
         const body = view === 'res' ? resHtml(d, s) : view === 'tech' ? techHtml(d, s) : view === 'mil' ? milHtml(d, s) : tradeHtml(d, s);
         const log = s.log.length ? `<details class="cp-card"><summary class="cp-h">${esc(i18n('sim.campaignOps.9'))} ${s.log.length}</summary>${s.log.slice().reverse().slice(0, 12).map(t => `<div class="cp-dim">${esc(t)}</div>`).join('')}</details>` : '';
-        box.innerHTML = `<div class="cp-wrap cp-ops">${body}${log}</div>`;
+        HemiGameUI.surface(box, `<div class="cp-wrap cp-ops">${body}${log}</div>`);
         box.querySelectorAll('[data-ops]').forEach(b => { b.onclick = () => { const [kind, id, a] = b.dataset.ops.split('|'); act(kind, id, a); }; });
     }
     function resHtml(d, s) {

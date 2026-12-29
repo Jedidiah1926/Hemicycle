@@ -466,7 +466,7 @@
         if (!host) return;
         const act = activeMods();
         const seg = `<div class="sm-seg"><button type="button" data-tab="decisions" class="${ui.tab === 'decisions' ? 'on' : ''}">${esc(i18n('sim.scriptmods.6'))}</button><button type="button" data-tab="mods" class="${ui.tab === 'mods' ? 'on' : ''}">${esc(i18n('sim.scriptmods.33'))} ${mods.length ? `<span class="sm-n">${act.length}/${mods.length}</span>` : ''}</button></div>`;
-        host.innerHTML = `<div class="sm-wrap">${seg}${ui.tab === 'decisions' ? decisionsHtml(act) : modsHtml()}</div>`;
+        HemiGameUI.surface(host, `<div class="sm-wrap">${seg}${ui.tab === 'decisions' ? decisionsHtml(act) : modsHtml()}</div>`);
         host.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { ui.tab = b.dataset.tab; render(); }; });
         if (ui.tab === 'decisions') {
             host.querySelectorAll('[data-take]').forEach(b => { b.onclick = () => { const [mid, did] = b.dataset.take.split('\n'); const mod = mods.find(m => m.id === mid), d = mod && mod.decisions.find(x => x.id === did); if (d) takeDecision(mod, d); }; });

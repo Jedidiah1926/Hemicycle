@@ -975,16 +975,15 @@
         renderDisp();
     }
     // 입력 칸 묶음 바인딩 — data-path 칸이 바뀌면 setValue
-    function bindInputs(box) {
-        box.querySelectorAll('[data-path]').forEach(inp => {
-            const ev = inp.type === 'range' ? 'input' : 'change';
-            inp.addEventListener(ev, () => {
-                // 글자 칸(화폐 단위 등)은 글자 그대로 — 숫자로 바꾸면 NaN이 되었다
-                const v = inp.type === 'checkbox' ? inp.checked : (inp.tagName === 'SELECT' || inp.type === 'text') ? inp.value : Number(inp.value);
-                setValue(inp.dataset.path, v, inp.type === 'range');
-            });
-            if (inp.type === 'range') inp.addEventListener('change', () => refreshAll());
-        });
+    // Sliders update the preview while dragging and commit on native change.
+    function editValue(input) {
+        const value = input.type === 'checkbox' ? input.checked :
+            input.tagName === 'SELECT' || input.type === 'text' ? input.value : Number(input.value);
+        setValue(input.dataset.path, value, input.type === 'range');
+    }
+    function valueBindings(range = false) {
+        if (!range) return HemiGameUI.bindControl('change', editValue);
+        return HemiGameUI.bindControl('input', editValue) + ' ' + HemiGameUI.bindControl('change', () => refreshAll());
     }
     function setValue(path, v, live) {
         const [a, b, c] = path.split('.');
@@ -1035,7 +1034,7 @@
     function renderPreview(box) { viewed(() => previewHtml(box)); }
     function previewHtml(box) {
         const useDraft = box.dataset.draft === '1';
-        box.innerHTML = `<div class="econ-pv-h">${esc(i18n('econ.ui.20'))} ${UNIT_NAME[E.unit]}</div>` + forecastRows(['growth', 'infl', 'unemp', 'balance', 'mood'], useDraft);
+        HemiGameUI.surface(box, `<div class="econ-pv-h">${esc(i18n('econ.ui.20'))} ${UNIT_NAME[E.unit]}</div>` + forecastRows(['growth', 'infl', 'unemp', 'balance', 'mood'], useDraft));
     }
 
     // ---- 개요 ---- 지금 어떤지 → 왜 그런지 → 뭘 하면 되는지 (계산은 js/economy-advice.js)
@@ -1095,8 +1094,8 @@
         if (!AD.on()) return '';
         const w = AD.of(E), v = AD.skill(E), open = !!E.ui.aide;
         return `<div class="econ-aide"><span class="econ-aide-n"><b>${esc(aideName())}</b> ${esc(w.post)}</span><span class="econ-aide-t t${AD.tier(v)}">${esc(aideText(v))}</span><button type="button" class="econ-btn econ-sm" data-act="aide" aria-expanded="${open}">${esc(i18n('econ.aide.change'))}</button></div>
-            ${open ? `<div class="econ-aide-set"><label class="econ-row">${esc(i18n('econ.aide.who'))} <select data-path="root.aideId"><option value="">${esc(i18n('econ.aide.auto'))}</option>${AD.staff().map(m => `<option value="${esc(m.id)}" ${String(m.id) === String(E.aideId) ? 'selected' : ''}>${esc(`${m.name} · ${m.position || ''}`)}</option>`).join('')}</select></label>
-                <div class="econ-sys"><span>${esc(i18n('econ.aide.skill'))}</span><input type="range" min="0" max="100" step="5" value="${v}" data-path="aide.skill" aria-label="${esc(i18n('econ.aide.skill'))}"><b data-out="aide.skill">${esc(aideText(v))}</b></div><div class="econ-dim econ-small">${esc(i18n('econ.aide.hint'))}</div></div>` : ''}`;
+            ${open ? `<div class="econ-aide-set"><label class="econ-row">${esc(i18n('econ.aide.who'))} <select ${valueBindings()} data-path="root.aideId"><option value="">${esc(i18n('econ.aide.auto'))}</option>${AD.staff().map(m => `<option value="${esc(m.id)}" ${String(m.id) === String(E.aideId) ? 'selected' : ''}>${esc(`${m.name} · ${m.position || ''}`)}</option>`).join('')}</select></label>
+                <div class="econ-sys"><span>${esc(i18n('econ.aide.skill'))}</span><input type="range" min="0" max="100" step="5" value="${v}" ${valueBindings(true)} data-path="aide.skill" aria-label="${esc(i18n('econ.aide.skill'))}"><b data-out="aide.skill">${esc(aideText(v))}</b></div><div class="econ-dim econ-small">${esc(i18n('econ.aide.hint'))}</div></div>` : ''}`;
     }
     function doAction(x) {
         if (!x) return;
@@ -1137,7 +1136,7 @@
         const dim = AD.dim(E), calm = truth && !AD.tier(AD.skill(E)), told = dim && !truth ? AD.gap(E, dim) : null; // told: 감사한 날 — 장관이 뭐라고 보고했는지
         const val = { growth: pct(N.growth), infl: pct(N.infl), unemp: pct(N.unemp), balance: pct(Math.abs(N.balance)), debt: pct(N.debt, 0), mood: N.mood.toFixed(0), conf: N.conf.toFixed(0) };
         const say = r => (r.k === 'balance' ? D(N.balance < 0 ? 'say.deficit' : 'say.surplus', { v: val.balance, money: money(Math.abs(N.balance)), debt: val.debt }) : r.k === 'growth' ? D(N.growth < 0 ? 'say.shrink' : 'say.growth', { v: pct(Math.abs(N.growth)) }) : D('say.' + r.k, { v: val[r.k] }));
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="econ-top">
                 <div class="econ-rating econ-grade-${rt[0].startsWith('A') ? 'a' : rt[0].startsWith('B') ? 'b' : 'c'}" title="${esc(i18n('econ.ui.28'))}"><b>${rt[0]}</b><span>${rt[1]}</span></div>
                 <div class="econ-turninfo"><div class="econ-turn-now">${esc(turnLabel(E, E.turn))}</div><div class="econ-dim">GDP ${esc(gdpText())}</div></div>
@@ -1155,26 +1154,23 @@
             <div class="econ-card econ-todo"><div class="econ-card-h">${DE('todo')} <span class="econ-dim">${dim ? esc(i18n('econ.aide.todoHint')) : DE('todoHint')}</span></div>${aideHtml()}<div data-todo></div></div>
             <div class="econ-card econ-direction"><div class="econ-card-h">${DE('direction')} <span class="econ-dim">${billsOn() ? DE('directionBill') : DE('directionNow')}</span></div>${planHtml()}</div>
             <div class="econ-card econ-auto"><div class="econ-card-h">${DE('auto')}</div>
-                <label class="econ-check"><input type="checkbox" data-path="settings.indep" ${E.settings.indep ? 'checked' : ''}> <span><b>${DE('autoRate')}</b><small>${DE('autoRateHint')}</small></span></label>
-                <label class="econ-check"><input type="checkbox" data-path="settings.treasury" ${E.settings.treasury ? 'checked' : ''}> <span><b>${DE('autoBudget')}</b><small>${billsOn() ? DE('autoBudgetHint') : DE('autoBudgetNow')}</small></span></label></div>
+                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.indep" ${E.settings.indep ? 'checked' : ''}> <span><b>${DE('autoRate')}</b><small>${DE('autoRateHint')}</small></span></label>
+                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.treasury" ${E.settings.treasury ? 'checked' : ''}> <span><b>${DE('autoBudget')}</b><small>${billsOn() ? DE('autoBudgetHint') : DE('autoBudgetNow')}</small></span></label></div>
             <details class="econ-card econ-settings" ${E.ui.setOpen ? 'open' : ''}><summary>${esc(i18n('econ.ui.50'))}</summary>
-                <label class="econ-row">${esc(i18n('econ.ui.33'))} <select data-act="unit">${Object.entries(UNIT_NAME).map(([k, v]) => `<option value="${k}" ${E.unit === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-                <label class="econ-row">${DE('cycle')} <select data-act="cycle">${[0, 1, 2].map(v => `<option value="${v}" ${Number(E.settings.cycle ?? 1) === v ? 'selected' : ''}>${DE('cycle' + v)}</option>`).join('')}</select></label><div class="econ-dim econ-small">${DE('cycleHint')}</div>
-                <div class="econ-sys"><span>${esc(i18n('econ.ui.35'))}</span><input type="range" min="0" max="1" step="0.05" value="${E.sys}" data-path="sys" aria-label="${esc(i18n('econ.ui.36'))}"><span>${esc(i18n('econ.ui.37'))}</span><b data-out="sys">${sysText()}</b></div>
+                <label class="econ-row">${esc(i18n('econ.ui.33'))} <select data-act="unit" ${HemiGameUI.bindControl('change', field => { E.unit = field.value; E.dateBase = null; ensureDateBase(); refreshAll(); })}>${Object.entries(UNIT_NAME).map(([k, v]) => `<option value="${k}" ${E.unit === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+                <label class="econ-row">${DE('cycle')} <select data-act="cycle" ${HemiGameUI.bindControl('change', field => { E.settings.cycle = Number(field.value); refreshAll(); })}>${[0, 1, 2].map(v => `<option value="${v}" ${Number(E.settings.cycle ?? 1) === v ? 'selected' : ''}>${DE('cycle' + v)}</option>`).join('')}</select></label><div class="econ-dim econ-small">${DE('cycleHint')}</div>
+                <div class="econ-sys"><span>${esc(i18n('econ.ui.35'))}</span><input type="range" min="0" max="1" step="0.05" value="${E.sys}" ${valueBindings(true)} data-path="sys" aria-label="${esc(i18n('econ.ui.36'))}"><span>${esc(i18n('econ.ui.37'))}</span><b data-out="sys">${sysText()}</b></div>
                 <div class="econ-dim econ-small">${esc(i18n('econ.ui.38'))}</div>
-                <label class="econ-check"><input type="checkbox" data-path="settings.bills" ${E.settings.bills ? 'checked' : ''}> ${esc(i18n('econ.ui.51'))} ${regimeBypass() ? `<span class="econ-dim">${esc(i18n('econ.ui.52'))}</span>` : ''}</label>
-                <label class="econ-check"><input type="checkbox" data-path="settings.opinion" ${E.settings.opinion ? 'checked' : ''}> ${esc(i18n('econ.ui.53'))}</label>
-                <label class="econ-check"><input type="checkbox" data-path="settings.autoEvents" ${E.settings.autoEvents ? 'checked' : ''}> ${esc(i18n('econ.ui.54'))}</label>
-                <label class="econ-check"><input type="checkbox" data-path="settings.rankFollow" ${E.settings.rankFollow ? 'checked' : ''}> ${esc(i18n('econ.ui.55'))}</label>
+                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.bills" ${E.settings.bills ? 'checked' : ''}> ${esc(i18n('econ.ui.51'))} ${regimeBypass() ? `<span class="econ-dim">${esc(i18n('econ.ui.52'))}</span>` : ''}</label>
+                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.opinion" ${E.settings.opinion ? 'checked' : ''}> ${esc(i18n('econ.ui.53'))}</label>
+                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.autoEvents" ${E.settings.autoEvents ? 'checked' : ''}> ${esc(i18n('econ.ui.54'))}</label>
+                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.rankFollow" ${E.settings.rankFollow ? 'checked' : ''}> ${esc(i18n('econ.ui.55'))}</label>
                 ${['econ', 'rank', 'aide'].map(id => HemiPlay.note(id)).filter(Boolean).map(t => `<div class="econ-dim econ-small">${esc(t)}</div>`).join('')}
-                <label class="econ-row">${UNIT_NAME[E.unit]}${esc(i18n('econ.ui.56'))} <input type="number" min="1" max="9" value="${E.settings.pkgLimit}" data-path="settings.pkgLimit" class="econ-num">${esc(i18n('econ.ui.57'))}</label>
-                <label class="econ-row">${esc(i18n('econ.ui.58'))} <select data-path="settings.budgetView"><option value="hemi" ${E.settings.budgetView === 'hemi' ? 'selected' : ''}>${esc(i18n('econ.ui.59'))}</option><option value="bars" ${E.settings.budgetView === 'bars' ? 'selected' : ''}>${esc(i18n('econ.ui.60'))}</option></select></label>
-            </details>`;
-        bindInputs(box);
+                <label class="econ-row">${UNIT_NAME[E.unit]}${esc(i18n('econ.ui.56'))} <input type="number" min="1" max="9" value="${E.settings.pkgLimit}" ${valueBindings()} data-path="settings.pkgLimit" class="econ-num">${esc(i18n('econ.ui.57'))}</label>
+                <label class="econ-row">${esc(i18n('econ.ui.58'))} <select ${valueBindings()} data-path="settings.budgetView"><option value="hemi" ${E.settings.budgetView === 'hemi' ? 'selected' : ''}>${esc(i18n('econ.ui.59'))}</option><option value="bars" ${E.settings.budgetView === 'bars' ? 'selected' : ''}>${esc(i18n('econ.ui.60'))}</option></select></label>
+            </details>`);
         const on = (sel, fn) => box.querySelectorAll(sel).forEach(b => { b.onclick = () => fn(b); });
         on('[data-act="next"]', () => nextTurn());
-        box.querySelector('[data-act="unit"]').onchange = e => { E.unit = e.target.value; E.dateBase = null; ensureDateBase(); refreshAll(); };
-        box.querySelector('[data-act="cycle"]').onchange = e => { E.settings.cycle = Number(e.target.value); refreshAll(); };
         box.querySelector('.econ-settings').ontoggle = e => { E.ui.setOpen = e.target.open; };
         on('[data-why]', b => { E.ui.why = E.ui.why === b.dataset.why ? null : b.dataset.why; renderTab('overview'); contentOf('overview').querySelector(`[data-why="${b.dataset.why}"]`)?.focus({ preventScroll: true }); });
         on('[data-graph]', b => showMetric(b.dataset.graph));
@@ -1224,23 +1220,22 @@
     function renderAnalysis() {
         const box = contentOf('analysis'); if (!box) return;
         const mods = currentMods();
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="econ-intro">${esc(i18n('econ.ui.88'))}</div>
             <div class="econ-presets">${Object.entries(PRESET_MODS).map(([id, p]) => `<button type="button" class="econ-preset ${E.ui.preset === id ? 'on' : ''}" data-preset="${id}"><b>${p.name}</b><span>${p.mods.map(m => MODULES[m].split(' (')[0]).join(' · ')}</span></button>`).join('')}
                 <button type="button" class="econ-preset ${E.ui.preset === 'custom' ? 'on' : ''}" data-preset="custom"><b>${esc(i18n('econ.ui.89'))}</b><span>${esc(i18n('econ.ui.90'))}</span></button></div>
             ${E.ui.preset === 'custom' ? `<div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.91'))}</div>${Object.entries(MODULES).map(([id, l]) => `<label class="econ-check"><input type="checkbox" data-mod="${id}" ${mods.includes(id) ? 'checked' : ''}> ${l}</label>`).join('')}</div>` : ''}
             <div class="econ-card">
                 <div class="econ-row">${esc(i18n('econ.ui.92'))} <span class="econ-seg">${RANGES.map(([k, l]) => `<button type="button" data-range="${k}" class="${String(E.ui.range) === k ? 'on' : ''}">${l}</button>`).join('')}</span></div>
-                <label class="econ-check"><input type="checkbox" data-path="ui.log" ${E.ui.log ? 'checked' : ''}> ${esc(i18n('econ.ui.93'))}</label>
-                <label class="econ-row">${esc(i18n('econ.ui.94'))} <select data-path="ui.target">${Object.entries(VAR).map(([k, v]) => `<option value="${k}" ${E.ui.target === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
-                <label class="econ-row">${esc(i18n('econ.ui.95'))} <select data-path="ui.horizon">${[1, 4, 8].map(n => [n, spanLabel(n)]).map(([k, l]) => `<option value="${k}" ${Number(E.ui.horizon) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="ui.log" ${E.ui.log ? 'checked' : ''}> ${esc(i18n('econ.ui.93'))}</label>
+                <label class="econ-row">${esc(i18n('econ.ui.94'))} <select ${valueBindings()} data-path="ui.target">${Object.entries(VAR).map(([k, v]) => `<option value="${k}" ${E.ui.target === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
+                <label class="econ-row">${esc(i18n('econ.ui.95'))} <select ${valueBindings()} data-path="ui.horizon">${[1, 4, 8].map(n => [n, spanLabel(n)]).map(([k, l]) => `<option value="${k}" ${Number(E.ui.horizon) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
             </div>
             <div class="econ-actions"><button type="button" class="econ-btn econ-primary" data-act="full">${esc(i18n('econ.ui.96'))}</button><button type="button" class="econ-btn" data-act="csv">${esc(i18n('econ.ui.97'))}</button></div>
-            <div class="econ-dim econ-small">${esc(i18n('econ.ui.98'))}</div>`;
+            <div class="econ-dim econ-small">${esc(i18n('econ.ui.98'))}</div>`);
         box.querySelectorAll('[data-preset]').forEach(b => { b.onclick = () => { E.ui.preset = b.dataset.preset; if (E.ui.preset === 'custom' && !E.ui.layout) E.ui.layout = ['cycleP', 'debt']; refreshAll(); }; });
         box.querySelectorAll('[data-mod]').forEach(c => { c.onchange = () => { const s = new Set(E.ui.layout || []); if (c.checked) s.add(c.dataset.mod); else s.delete(c.dataset.mod); E.ui.layout = Object.keys(MODULES).filter(m => s.has(m)); refreshAll(); }; });
         box.querySelectorAll('[data-range]').forEach(b => { b.onclick = () => { E.ui.range = b.dataset.range; E.ui.zoom = null; refreshAll(); }; });
-        bindInputs(box);
         box.querySelector('[data-act="full"]').onclick = () => { showDisp('analysis'); toggleFull(true); };
         box.querySelector('[data-act="csv"]').onclick = () => C.csv(viewed(tableSpec));
     }
@@ -1250,18 +1245,18 @@
         const box = contentOf('monetary'); if (!box) return;
         const N = E.nat, lr = lockOf('nat.rate'), lp = lockOf('nat.print'), auto = !!E.settings.indep;
         const used = E.pkgUsed || 0, lim = E.settings.pkgLimit;
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="econ-card">
                 <div class="econ-card-h">${esc(i18n('econ.forecast.3'))} <b data-out="nat.rate">${r2(N.rate)}%</b></div>
-                <input type="range" min="0" max="${Math.max(20, Math.ceil(N.rate / 10) * 10)}" step="0.25" value="${N.rate}" data-path="nat.rate" ${lr || auto ? 'disabled' : ''} aria-label="${esc(i18n('econ.forecast.3'))}">
+                <input type="range" min="0" max="${Math.max(20, Math.ceil(N.rate / 10) * 10)}" step="0.25" value="${N.rate}" ${valueBindings(true)} data-path="nat.rate" ${lr || auto ? 'disabled' : ''} aria-label="${esc(i18n('econ.forecast.3'))}">
                 <div class="econ-ends"><span>${DE('rateLow')}</span><span>${DE('rateHigh')}</span></div>
                 ${lr ? `<div class="econ-lock">🔒 ${esc(lr)}</div>` : ''}
-                <label class="econ-check"><input type="checkbox" data-path="settings.indep" ${auto ? 'checked' : ''}> <span><b>${DE('autoRate')}</b><small>${DE('autoRateHint')}</small></span></label>
+                <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="settings.indep" ${auto ? 'checked' : ''}> <span><b>${DE('autoRate')}</b><small>${DE('autoRateHint')}</small></span></label>
                 <div class="econ-dim econ-small">${esc(i18n('econ.ui.100'))} ${(N.rate - N.inflE).toFixed(1)}${esc(i18n('econ.ui.101'))} ${N.inflE.toFixed(1)}${esc(i18n('econ.ui.102'))} ${N.yield.toFixed(1)}%</div>
             </div>
             <div class="econ-preview econ-card" data-draft="0"></div>
             ${fold('print', esc(i18n('econ.ui.104')), `<b data-out="nat.print">${r2(N.print)}${esc(i18n('econ.ui.105'))} ${printBand(N.print)}</b>`, `
-                <input type="range" min="-5" max="50" step="0.5" value="${N.print}" data-path="nat.print" ${lp ? 'disabled' : ''} aria-label="${esc(i18n('econ.ui.104'))}" class="econ-print">
+                <input type="range" min="-5" max="50" step="0.5" value="${N.print}" ${valueBindings(true)} data-path="nat.print" ${lp ? 'disabled' : ''} aria-label="${esc(i18n('econ.ui.104'))}" class="econ-print">
                 <div class="econ-bands">${PRINT_BANDS.slice(1).map(b => `<span>${b[0]}~ ${b[1]}</span>`).join('')}</div>
                 ${lp ? `<div class="econ-lock">🔒 ${esc(lp)}</div>` : ''}
                 <div class="econ-dim econ-small">${DE('printHint')} ${esc(i18n('econ.ui.106'))} ${(N.print * 4).toFixed(0)}${esc(i18n('econ.ui.107'))}</div>`, N.print > 10)}
@@ -1271,8 +1266,8 @@
                     <button type="button" class="econ-pkg" data-pkg="qt" ${used >= lim ? 'disabled' : ''}><b>${esc(i18n('econ.budget.1'))}</b><span>${spanLabel(4)} ${esc(i18n('econ.ui.111'))}</span></button>
                     <button type="button" class="econ-pkg" data-pkg="devalue" ${used >= lim ? 'disabled' : ''}><b>${esc(i18n('econ.forecast.13'))}</b><span>${esc(i18n('econ.ui.112'))}</span></button>
                 </div>
-                ${(E.temps || []).length ? `<div class="econ-dim econ-small">${esc(i18n('econ.ui.113'))} ${E.temps.map(tp => esc(i18n('econ.ui.114', { type: TEMP_NAME[tp.type], left: spanLabel(tp.left) }))).join(' · ')}</div>` : ''}`, (E.temps || []).some(t => /^q/.test(t.type)))}`;
-        bindInputs(box); bindFolds(box);
+                ${(E.temps || []).length ? `<div class="econ-dim econ-small">${esc(i18n('econ.ui.113'))} ${E.temps.map(tp => esc(i18n('econ.ui.114', { type: TEMP_NAME[tp.type], left: spanLabel(tp.left) }))).join(' · ')}</div>` : ''}`, (E.temps || []).some(t => /^q/.test(t.type)))}`);
+        bindFolds(box);
         box.querySelectorAll('[data-pkg]').forEach(b => { b.onclick = () => usePackage(b.dataset.pkg); });
         box.querySelectorAll('.econ-preview').forEach(renderPreview);
     }
@@ -1304,7 +1299,7 @@
         const changes = draftChanges(), bb = E.budgetBill, pending = budgetPending();
         const preds = (E.draft && changes.length) || pending ? predictVotes(pending ? bb.draft : E.draft) : [];
         const yea = sum(preds.filter(x => x.vote === 'yea').map(x => x.p.seatsHouse || 0)), nay = sum(preds.filter(x => x.vote === 'nay').map(x => x.p.seatsHouse || 0));
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="econ-intro econ-intro-short">${esc(i18n('econ.ui.118'))} ${billsOn() ? `${esc(i18n('econ.ui.119'))} <b>${esc(i18n('econ.ui.120'))}</b>${esc(i18n('econ.ui.121'))}` : esc(i18n('econ.ui.122'))}</div>
             <div class="econ-card econ-budgetbox">
                 <div class="econ-deficit ${E.nat.balance < 0 ? 'neg' : 'pos'}"><span>${E.nat.balance < 0 ? esc(i18n('econ.ui.123')) : esc(i18n('econ.ui.124'))}</span><b>${pct(Math.abs(E.nat.balance))}</b><span class="econ-dim">${esc(i18n('econ.ui.125'))} ${money(Math.abs(E.nat.balance))}</span></div>
@@ -1326,7 +1321,7 @@
                 return fold('g:' + g, esc(groupLabel(g)), `<b data-gsum="${esc(g)}">${pct(gs)}</b><span class="econ-dim">${money(gs)}</span>${Math.abs(gs - was) > 0.005 ? `<em class="econ-chg">${sgn(gs - was, 2)}%p</em>` : ''}`, `
                     ${items.map(d => { const lk = lockOf('spend.' + d.id); const v = V.spend[d.id] ?? d.s0; return `<div class="econ-slider">
                         <div class="econ-slider-h"><span>${esc(d.name)}${d.asset ? ` <em class="econ-dim">→ ${esc(assetDefs().find(a => a.id === d.asset)?.name || '')} ${(E.assets[d.asset] ?? 50).toFixed(0)}</em>` : ''}</span><b data-out="spend.${d.id}">${r2(v)}% · ${money(v)}</b></div>
-                        <input type="range" min="0" max="${d.max}" step="0.05" value="${v}" data-path="spend.${d.id}" ${lk ? 'disabled' : ''} aria-label="${esc(d.name)}">
+                        <input type="range" min="0" max="${d.max}" step="0.05" value="${v}" ${valueBindings(true)} data-path="spend.${d.id}" ${lk ? 'disabled' : ''} aria-label="${esc(d.name)}">
                         ${Math.abs(v - (E.spend[d.id] ?? d.s0)) > 1e-6 ? `<div class="econ-dim econ-small">${esc(i18n('econ.ui.151'))} ${r2(E.spend[d.id] ?? d.s0)}${esc(i18n('econ.ui.152'))} ${r2(v)}%</div>` : ''}${lk ? `<div class="econ-lock">🔒 ${esc(lk)}</div>` : ''}</div>`; }).join('')}
                     <div class="econ-actions"><button type="button" class="econ-btn econ-sm" data-austerity="${esc(g)}" title="${esc(i18n('econ.ui.149'))}">${esc(i18n('econ.ui.150'))}</button></div>`);
             }).join('')}
@@ -1338,17 +1333,17 @@
             ${fold('tax', esc(i18n('econ.forecast.11')), `<b>${pct(sum(taxDefs().map(t => taxRevenue(t, V.taxes[t.id] ?? t.rate0))))}</b><span class="econ-dim">${DE('taxKinds', { n: taxDefs().length })}</span>`, `<div class="econ-dim econ-small">${esc(i18n('econ.ui.158'))}</div>
                 ${taxDefs().map(t => { const lk = lockOf('taxes.' + t.id); const v = V.taxes[t.id] ?? t.rate0; return `<div class="econ-slider">
                     <div class="econ-slider-h"><span>${esc(t.name)} <em class="econ-dim">${esc(i18n('econ.ui.159'))} ${pct(taxRevenue(t, v))} · ${money(taxRevenue(t, v))}</em></span><b data-out="taxes.${t.id}">${r2(v)}%</b></div>
-                    <input type="range" min="0" max="${t.max}" step="0.5" value="${v}" data-path="taxes.${t.id}" ${lk ? 'disabled' : ''} aria-label="${esc(t.name)}">${lk ? `<div class="econ-lock">🔒 ${esc(lk)}</div>` : ''}</div>`; }).join('')}
+                    <input type="range" min="0" max="${t.max}" step="0.5" value="${v}" ${valueBindings(true)} data-path="taxes.${t.id}" ${lk ? 'disabled' : ''} aria-label="${esc(t.name)}">${lk ? `<div class="econ-lock">🔒 ${esc(lk)}</div>` : ''}</div>`; }).join('')}
                 <div class="econ-actions"><button type="button" class="econ-btn" data-pkg="taxcut">${esc(i18n('econ.ui.160'))}${spanLabel(4)})</button><button type="button" class="econ-btn" data-pkg="taxhike">${esc(i18n('econ.ui.161'))}${spanLabel(4)})</button></div>
-                ${window.HemiVassals && (window.HemiVassals.vassals || []).length ? `<label class="econ-row">${esc(i18n('econ.ui.162'))} <input type="number" class="econ-num" min="0" max="50" step="1" value="${E.tribute}" data-path="root.tribute">% <span class="econ-dim">${esc(i18n('econ.ui.126'))} ${pct(b.rev._tribute || 0, 2)}</span></label>` : ''}`)}
+                ${window.HemiVassals && (window.HemiVassals.vassals || []).length ? `<label class="econ-row">${esc(i18n('econ.ui.162'))} <input type="number" class="econ-num" min="0" max="50" step="1" value="${E.tribute}" ${valueBindings()} data-path="root.tribute">% <span class="econ-dim">${esc(i18n('econ.ui.126'))} ${pct(b.rev._tribute || 0, 2)}</span></label>` : ''}`)}
             ${fold('debt', esc(i18n('econ.ui.163')), `<b>${pct(E.nat.debt)}</b><span class="econ-dim">${money(E.nat.debt)}</span>`, `
                 <div class="econ-kv"><span>${esc(i18n('econ.ui.164'))}</span><b>${money(E.nat.reserves)} ${esc(i18n('econ.ui.165'))} ${pct(E.nat.reserves)}</b></div>
                 <div class="econ-kv"><span>${esc(i18n('econ.ui.166'))}</span><b>${money(E.nat.debt)} ${esc(i18n('econ.ui.165'))} ${pct(E.nat.debt)}</b></div>
                 <div class="econ-kv"><span>${esc(i18n('econ.ui.167'))}</span><b>${E.nat.balance < 0 ? esc((i18n('econ.ui.168') + " ")) : esc((i18n('econ.ui.169') + " "))}${money(Math.abs(E.nat.balance))} ${esc(i18n('econ.ui.165'))} ${pct(Math.abs(E.nat.balance))}</b></div>
                 <div class="econ-actions"><button type="button" class="econ-btn" data-act="repay" ${E.nat.reserves > 0 ? '' : 'disabled'}>${esc(i18n('econ.ui.170'))}</button><button type="button" class="econ-btn" data-act="invest" ${E.nat.reserves > 0 ? '' : 'disabled'}>${esc(i18n('econ.ui.171'))}</button>
-                    <label class="econ-check"><input type="checkbox" data-path="root.autoRepay" ${E.autoRepay ? 'checked' : ''}> ${esc(i18n('econ.ui.172'))}</label></div>
-                <label class="econ-row">${esc(i18n('econ.ui.173'))} <input type="number" class="econ-num" min="0" max="500" step="5" value="${E.ceiling ?? ''}" placeholder="${esc(i18n('econ.ui.174'))}" data-act="ceiling">% <span class="econ-dim">${esc(i18n('econ.ui.175'))}</span></label>`)}`;
-        bindInputs(box); bindFolds(box);
+                    <label class="econ-check"><input type="checkbox" ${valueBindings()} data-path="root.autoRepay" ${E.autoRepay ? 'checked' : ''}> ${esc(i18n('econ.ui.172'))}</label></div>
+                <label class="econ-row">${esc(i18n('econ.ui.173'))} <input type="number" class="econ-num" min="0" max="500" step="5" value="${E.ceiling ?? ''}" placeholder="${esc(i18n('econ.ui.174'))}" data-act="ceiling">% <span class="econ-dim">${esc(i18n('econ.ui.175'))}</span></label>`)}`);
+        bindFolds(box);
         box.querySelectorAll('[data-pkg]').forEach(bt => { bt.onclick = () => usePackage(bt.dataset.pkg); });
         box.querySelectorAll('[data-austerity]').forEach(bt => { bt.onclick = () => {
             const g = bt.dataset.austerity, tgt = fiscalTarget();
@@ -1371,19 +1366,18 @@
         const box = contentOf('region'); if (!box) return;
         const keys = distList();
         const P = sum(keys.map(k => E.dist[k].pop)) || 1, G = E.nat.gdp;
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="econ-intro">${esc(i18n('econ.ui.182'))}${AD.dim(E) ? ' ' + esc(i18n('econ.aide.regionNote')) : ''}</div>
             ${window.HemiEconZones?.summary() ? `<div class="econ-dim">${esc(window.HemiEconZones.summary())} <button type="button" class="econ-btn" onclick="switchMainTab('world');switchSubTab('world','econblocs')">${esc(i18n('sim.ez.goZones'))}</button></div>` : ''}
-            <label class="econ-row">${esc(i18n('econ.ui.183'))} <select data-path="ui.mapBy">${Object.entries(MAP_BY).map(([k, v]) => `<option value="${k}" ${E.ui.mapBy === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+            <label class="econ-row">${esc(i18n('econ.ui.183'))} <select ${valueBindings()} data-path="ui.mapBy">${Object.entries(MAP_BY).map(([k, v]) => `<option value="${k}" ${E.ui.mapBy === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
             ${keys[0] === '__nation' ? `<div class="econ-dim">${esc(i18n('econ.ui.184'))}</div>` : ''}
             <div class="econ-dlist">${keys.map(k => { const d = E.dist[k], pc = d.gdp / G / (d.pop / P) * 100; return `<details class="econ-dist" data-key="${esc(k)}">
                 <summary><span class="econ-dname">${esc(nameOf(k))}</span><span>${esc(i18n('econ.ui.185'))} ${pc.toFixed(0)} ${esc(i18n('econ.ui.186'))} ${d.unemp.toFixed(1)}${esc(i18n('econ.ui.187'))} ${d.mood.toFixed(0)} ${esc(i18n('econ.ui.188'))} ${d.income.toFixed(1)}</span></summary>
                 <div class="econ-dgrid">
                     <label>${esc(i18n('econ.ui.189'))} <input type="number" step="0.01" min="0" max="1" value="${d.ind[0]}" data-ind="0"></label><label>${esc(i18n('econ.ui.190'))} <input type="number" step="0.01" min="0" max="1" value="${d.ind[1]}" data-ind="1"></label><label>${esc(i18n('econ.ui.191'))} <input type="number" step="0.01" min="0" max="1" value="${d.ind[2]}" data-ind="2"></label>
                     <label>${esc(i18n('econ.ui.192'))} <input type="number" step="0.01" min="0" max="1" value="${d.age[0]}" data-age="0"></label><label>${esc(i18n('econ.ui.193'))} <input type="number" step="0.01" min="0" max="1" value="${d.age[1]}" data-age="1"></label><label>${esc(i18n('econ.ui.194'))} <input type="number" step="0.01" min="0" max="1" value="${d.age[2]}" data-age="2"></label>
-                    <label>${esc(i18n('econ.ui.180'))} <input type="number" step="0.1" min="1" max="5" value="${r1(d.income)}" data-path="dist.${esc(k)}.income"></label><label>${esc(i18n('econ.ui.195'))} <input type="number" step="0.1" min="0" max="60" value="${r1(d.unemp)}" data-path="dist.${esc(k)}.unemp"></label><label>${esc(i18n('econ.def.26'))} <input type="number" step="1" min="0" max="100" value="${Math.round(d.mood)}" data-path="dist.${esc(k)}.mood"></label>
-                </div><div class="econ-dim econ-small">${esc(i18n('econ.ui.196'))}</div></details>`; }).join('')}</div>`;
-        bindInputs(box);
+                    <label>${esc(i18n('econ.ui.180'))} <input type="number" step="0.1" min="1" max="5" value="${r1(d.income)}" ${valueBindings()} data-path="dist.${esc(k)}.income"></label><label>${esc(i18n('econ.ui.195'))} <input type="number" step="0.1" min="0" max="60" value="${r1(d.unemp)}" ${valueBindings()} data-path="dist.${esc(k)}.unemp"></label><label>${esc(i18n('econ.def.26'))} <input type="number" step="1" min="0" max="100" value="${Math.round(d.mood)}" ${valueBindings()} data-path="dist.${esc(k)}.mood"></label>
+                </div><div class="econ-dim econ-small">${esc(i18n('econ.ui.196'))}</div></details>`; }).join('')}</div>`);
         box.querySelectorAll('.econ-dist').forEach(det => {
             const k = det.dataset.key, d = E.dist[k];
             const norm = (arr, i, v) => { const out = arr.slice(); out[i] = clamp(v, 0, 1); const rest = sum(out) - out[i]; const others = out.map((x, j) => j); others.forEach(j => { if (j !== i) out[j] = rest > 0 ? out[j] / rest * (1 - out[i]) : (1 - out[i]) / 2; }); return out.map(r2); };
@@ -1400,7 +1394,7 @@
     function renderScenario() {
         const box = contentOf('scenario'); if (!box) return;
         const k = ruleK(E) + 1;
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="econ-intro">${esc(i18n('econ.ui.199'))} ${UNIT_WORD[E.unit]}${esc(i18n('econ.ui.200'))}</div>
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.201'))} <span class="econ-dim">${esc(i18n('econ.ui.202'))}</span></div>
                 <div class="econ-presets">${Object.entries(PRESETS).map(([id, p]) => `<button type="button" class="econ-preset ${E.preset === id ? 'on' : ''}" data-ps="${id}"><b>${esc(p.name)}</b><span>${esc(p.desc.replace(/(\d+)턴/g, (m, n) => spanLabel(+n)))}</span></button>`).join('')}
@@ -1420,11 +1414,10 @@
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.220'))}</div>
                 ${[['hyper', esc(i18n('econ.ui.221'))], ['default', esc(i18n('econ.ui.222'))], ['depression', esc(i18n('econ.ui.223'))], ['flight', esc(i18n('econ.ui.224'))], ['collapse', esc(i18n('econ.ui.225'))], ['revolt', esc(i18n('econ.ui.226'))]].map(([k2, l]) => `<label class="econ-row">${l} <input type="number" class="econ-num" value="${E.thresholds[k2]}" data-th="${k2}"></label>`).join('')}</div>
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.227'))}</div>
-                <label class="econ-row">${esc(i18n('econ.ui.228'))} <input type="text" value="${esc(CUR())}" data-path="settings.currency" maxlength="8" class="econ-num"></label>
-                <label class="econ-row">${esc(i18n('econ.ui.229'))} <select data-path="settings.scale">${['', '만', '억', '조'].map(s => `<option value="${s}" ${E.settings.scale === s ? 'selected' : ''}>${s ? esc(scaleLabel(s)) : esc(i18n('econ.ui.230'))}</option>`).join('')}</select></label>
+                <label class="econ-row">${esc(i18n('econ.ui.228'))} <input type="text" value="${esc(CUR())}" ${valueBindings()} data-path="settings.currency" maxlength="8" class="econ-num"></label>
+                <label class="econ-row">${esc(i18n('econ.ui.229'))} <select ${valueBindings()} data-path="settings.scale">${['', '만', '억', '조'].map(s => `<option value="${s}" ${E.settings.scale === s ? 'selected' : ''}>${s ? esc(scaleLabel(s)) : esc(i18n('econ.ui.230'))}</option>`).join('')}</select></label>
                 <label class="econ-row">GDP <input type="number" value="${Math.round(E.nat.gdp)}" data-act="gdp" class="econ-num"> <span class="econ-dim">${esc(i18n('econ.ui.231'))}</span></label></div>
-            <div class="econ-actions"><button type="button" class="econ-btn" data-act="reset">${esc(i18n('econ.ui.232'))}</button></div>`;
-        bindInputs(box);
+            <div class="econ-actions"><button type="button" class="econ-btn" data-act="reset">${esc(i18n('econ.ui.232'))}</button></div>`);
         box.querySelectorAll('[data-ps]').forEach(b => { b.onclick = () => showCustomConfirm(i18n('econ.ui.233', { v: b.querySelector('b').textContent }), () => { newEconomy(b.dataset.ps || 'none'); if (!b.dataset.ps) E.preset = ''; refreshAll(); }); });
         box.querySelectorAll('.econ-rule').forEach(row => {
             const path = row.dataset.rpath, rule = E.rules[path];
@@ -1461,7 +1454,7 @@
         const T = EVENT_TYPES[f.type] || EVENT_TYPES.depression;
         const cf = f.fx || (f.fx = { g: -3, i: 0, u: 1, conf: -10, cur: 0 });
         const list = E.sched.slice().sort((a, b) => monthOf(a.y, a.m) - monthOf(b.y, b.m));
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="econ-intro">${esc(i18n('econ.ui.242'))}</div>
             ${d ? '' : `<div class="econ-alert">${esc(i18n('econ.ui.243'))}</div>`}
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.244'))}</div>
@@ -1488,7 +1481,7 @@
                         <span class="econ-dim econ-small econ-evfx">${esc(fxText(evFx(e), e.power ?? 1))}</span>
                         <button data-ic type="button" class="econ-x" data-evdel title="${st === 'on' ? esc(i18n('econ.ui.262')) : esc(i18n('econ.ui.263'))}">✕</button></div>`;
                 }).join('') || `<div class="econ-dim">${esc(i18n('econ.ui.264'))}</div>`}
-            </div>`;
+            </div>`);
         box.querySelectorAll('[data-evt]').forEach(b => { b.onclick = () => { f.type = b.dataset.evt; renderEvents(); }; });
         box.querySelector('[data-cn]')?.addEventListener('input', e => { f.name = e.target.value; });
         box.querySelectorAll('[data-cf]').forEach(inp => inp.addEventListener('change', () => { cf[inp.dataset.cf] = Number(inp.value) || 0; }));
@@ -1636,7 +1629,7 @@
         const assets = assetDefs();
         const targets = Object.entries(EFFECT_TARGETS).concat(assets.map(a => [a.id, a.name]));
         const plist = (simState.parties || []).filter(p => p.status !== 'banned');
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="econ-intro">${esc(i18n('econ.ui.301'))} <b>${esc(i18n('econ.ui.278'))}</b>${esc(i18n('econ.ui.302'))}</div>
             ${warnings.length ? `<div class="econ-alert">${warnings.map(w => `<div>⚠ ${esc(w)}</div>`).join('')}</div>` : ''}
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.267'))}</div>
@@ -1689,7 +1682,7 @@
                     <button type="button" class="econ-btn econ-primary" data-act="add-asset">${esc(i18n('econ.ui.326'))}</button></details></div>
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.327'))}</div>
                 <div class="econ-dim">${esc(i18n('econ.ui.328'))}${TAGS.map(t => esc(tagLabel(t))).join(' · ')}${esc(i18n('econ.ui.329'))}</div>
-                <button type="button" class="econ-btn econ-primary" data-act="open-tagprefs" style="margin-top:6px;">${esc(i18n('econ.ui.330'))}</button></div>`;
+                <button type="button" class="econ-btn econ-primary" data-act="open-tagprefs" style="margin-top:6px;">${esc(i18n('econ.ui.330'))}</button></div>`);
         const nd = box.querySelector('.econ-newdef');
         nd.querySelector('[data-n="asset"]').onchange = e => { box.querySelector('.econ-newasset').hidden = e.target.value !== '__new'; };
         box.querySelector('[data-act="add-item"]').onclick = () => {
@@ -1797,14 +1790,14 @@
         const box = document.getElementById('econTagPrefs');
         if (!box) return;
         const plist = (simState.parties || []).filter(p => p.status !== 'banned' && p.ideologyId !== 9999);
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="econ-tp-head"><b>${esc(i18n('econ.ui.327'))}</b><span class="econ-dim">${esc(i18n('econ.disp.3'))}</span></div>
             <div class="econ-tp-wrap"><table class="econ-tp"><thead><tr><th>${esc(i18n('econ.ui.138'))}</th>${TAGS.map(t => `<th>${esc(tagLabel(t))}</th>`).join('')}<th></th></tr></thead><tbody>
             ${plist.map(p => { const pr = partyPrefs(p), own = E.tagPrefs[p.id] || {}; return `<tr data-pid="${esc(p.id)}"><td class="econ-tp-name"><i class="econ-pdot" style="background:${esc(p.color)}"></i>${esc(p.name)}</td>${TAGS.map(t => {
                 const v = pr[t], set = own[t] != null;
                 return `<td style="background:${prefColor(v)}"><input type="number" step="0.1" min="-2" max="2" data-tag="${esc(t)}" value="${set ? own[t] : ''}" placeholder="${v.toFixed(1)}" class="econ-tagin${set ? ' set' : ''}"></td>`;
             }).join('')}<td>${Object.keys(own).length ? `<button data-ic type="button" class="econ-x" data-tp-reset title="${esc(i18n('econ.disp.4'))}">↺</button>` : ''}</td></tr>`; }).join('')}
-            </tbody></table></div>`;
+            </tbody></table></div>`);
         box.querySelectorAll('tr[data-pid] .econ-tagin').forEach(inp => inp.addEventListener('change', () => {
             const pid = inp.closest('tr').dataset.pid, t = inp.dataset.tag, raw = inp.value.trim();
             const key = (simState.parties.find(p => String(p.id) === pid) || {}).id ?? pid;

@@ -48,7 +48,7 @@
         const body = $('scnBody');
         const st = S.start || {};
         const parties = (startInfo && startInfo.parties) || [];
-        body.innerHTML = `
+        HemiGameUI.surface(body, `
         <section class="scn-col">
             <div class="scn-card">
                 <div class="scn-h">${esc(i18n('maker.challengeEditor.2'))}</div>
@@ -95,7 +95,7 @@
                 <div class="scn-row"><button type="button" class="scn-btn scn-danger" id="scnDelete">${esc(i18n('maker.challengeEditor.34'))}</button></div>
             </div>
         </section>
-        <datalist id="scnParties"><option value="ruling">${esc(i18n('maker.challengeEditor.35'))}</option><option value="largest">${esc(i18n('maker.challengeEditor.36'))}</option><option value="opposition">${esc(i18n('maker.challengeEditor.37'))}</option>${parties.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+        <datalist id="scnParties"><option value="ruling">${esc(i18n('maker.challengeEditor.35'))}</option><option value="largest">${esc(i18n('maker.challengeEditor.36'))}</option><option value="opposition">${esc(i18n('maker.challengeEditor.37'))}</option>${parties.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`);
         bind();
     }
 
@@ -248,7 +248,7 @@
     async function refreshLibrary() {
         const sel = $('scnLibrary');
         const all = (await dbTitles().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
-        sel.innerHTML = `<option value="" disabled>${esc(i18n('maker.challengeEditor.60'))}${all.length})</option>` + all.map(it => `<option value="${esc(it.id)}" ${it.id === S.id ? 'selected' : ''}>${esc(it.title)}</option>`).join('');
+        HemiGameUI.surface(sel, `<option value="" disabled>${esc(i18n('maker.challengeEditor.60'))}${all.length})</option>` + all.map(it => `<option value="${esc(it.id)}" ${it.id === S.id ? 'selected' : ''}>${esc(it.title)}</option>`).join(''));
     }
     async function openItem(it) {
         S = normalize(it.data) || blank();

@@ -13,16 +13,16 @@ async function showSaveTabPresetList() {
     hideSaveTabAllPopups();
     const wrap = document.getElementById('saveTabPresetList');
     wrap.style.display = 'flex';
-    wrap.innerHTML = `<div class="save-tab-preset-empty">${escapeHtmlText(i18n('common.loading'))}</div>`;
+    HemiGameUI.surface(wrap, `<div class="save-tab-preset-empty">${escapeHtmlText(i18n('common.loading'))}</div>`);
     const list = await loadPresetList();
     if(wrap.style.display === 'none') return; // 로딩 중 닫혔으면 무시
     if(list.length === 0) {
-        wrap.innerHTML = `<div class="save-tab-preset-empty">${escapeHtmlText(i18n('sim.preset.1'))}</div>`;
+        HemiGameUI.surface(wrap, `<div class="save-tab-preset-empty">${escapeHtmlText(i18n('sim.preset.1'))}</div>`);
         return;
     }
-    wrap.innerHTML = list.map((p, i) => p.comingSoon
+    HemiGameUI.surface(wrap, list.map((p, i) => p.comingSoon
         ? `<div class="save-tab-preset-item save-tab-preset-soon" title="${p.demoLocked ? i18n('sim.preset.2') : i18n('sim.preset.3')}">${escapeHtmlText(p.title)} <span class="save-tab-preset-date">${p.demoLocked ? i18n('sim.preset.4') : i18n('sim.preset.3')}</span></div>`
-        : `<div class="save-tab-preset-item" onclick="selectPresetForNewTab(${i})">${escapeHtmlText(p.title)}${p.badge === 'new' || p.badge === 'updated' ? ` <span class="save-tab-preset-badge ${p.badge}">${p.badge === 'new' ? i18n('sim.preset.5') : i18n('sim.preset.6')}</span>` : ''}${p.date ? ` <span class="save-tab-preset-date">${escapeHtmlText(p.date)}</span>` : ''}</div>`).join('');
+        : `<div class="save-tab-preset-item" ${HemiGameUI.bindControl('click', () => selectPresetForNewTab(i))}>${escapeHtmlText(p.title)}${p.badge === 'new' || p.badge === 'updated' ? ` <span class="save-tab-preset-badge ${p.badge}">${p.badge === 'new' ? i18n('sim.preset.5') : i18n('sim.preset.6')}</span>` : ''}${p.date ? ` <span class="save-tab-preset-date">${escapeHtmlText(p.date)}</span>` : ''}</div>`).join(''));
 }
 
 // 닫아 둔 탭(세이브) 다시 열기 — 목록에서 고르면 그 탭을 다시 띄우고 바로 전환
@@ -33,9 +33,9 @@ function showSaveTabOpenList() {
     const openIds = new Set(loadOpenTabs(all));
     const closed = all.filter(s => !s.isAutosave && !openIds.has(s.id)).sort((a,b) => new Date(b.savedAt||0) - new Date(a.savedAt||0));
     wrap.style.display = 'flex';
-    wrap.innerHTML = closed.length
-        ? closed.map(s => `<div class="save-tab-preset-item" onclick="reopenSaveTab('${s.id}')">${escapeHtmlText(s.name)}</div>`).join('')
-        : `<div class="save-tab-preset-empty">${escapeHtmlText(i18n('sim.preset.7'))}</div>`;
+    HemiGameUI.surface(wrap, closed.length
+        ? closed.map(s => `<div class="save-tab-preset-item" ${HemiGameUI.bindControl('click', () => reopenSaveTab(s.id))}>${escapeHtmlText(s.name)}</div>`).join('')
+        : `<div class="save-tab-preset-empty">${escapeHtmlText(i18n('sim.preset.7'))}</div>`);
 }
 function reopenSaveTab(id) {
     hideSaveTabAllPopups();

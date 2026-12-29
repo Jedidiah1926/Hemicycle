@@ -83,11 +83,11 @@ function districtSelectedOverlay(s, strokeWidth) {
 function renderDistrictSvgInto(wrapEl, opts = {}) {
     if(!wrapEl) return;
     const map = districtSvgMapFor(opts.chamber || 'house');
-    wrapEl.innerHTML = '';
+    HemiGameUI.surface(wrapEl, '');
     // 확대 · 축소 상태 — 모든 지도 공용 (opts.noZoom이면 끔). 다시 그려도 같은 지도면 확대한 위치를 그대로 유지
     const pz = opts.noZoom ? null : mapZoomState(wrapEl, opts);
     if(!map || !Array.isArray(map.shapes) || map.shapes.length === 0) {
-        wrapEl.innerHTML = `<div style="text-align:center;color:#444;font-size:0.85rem;padding:30px 10px;">${escapeHtmlText(i18n('sim.union.51'))}</div>`;
+        HemiGameUI.surface(wrapEl, `<div style="text-align:center;color:#444;font-size:0.85rem;padding:30px 10px;">${escapeHtmlText(i18n('sim.union.51'))}</div>`);
         return;
     }
     const svgNS = 'http://www.w3.org/2000/svg';

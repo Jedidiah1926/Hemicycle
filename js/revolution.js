@@ -479,7 +479,7 @@
         const panel = document.getElementById(panelId);
         if (!panel || !result || result.mode !== 'electoral' || !lastEC || lastEC.round1 !== result.round1) return;
         const wrap = document.createElement('div');
-        wrap.innerHTML = ecDetailsHtml(lastEC);
+        HemiGameUI.surface(wrap, ecDetailsHtml(lastEC));
         const firstBtn = panel.querySelector('button');
         panel.insertBefore(wrap.firstElementChild, firstBtn || null);
         const mapEl = panel.querySelector('[data-ec-map]');
@@ -516,7 +516,7 @@
         const counts = ecElectorCounts(ch, units);
         const totalE = counts.reduce((a, b) => a + b, 0);
         const radio = (field, v, t) => `<button type="button" class="system-radio-btn ${e[field] === v ? 'active' : ''}" data-f="${field}" data-v="${v}">${t}</button>`;
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="rev-ecset">
                 <div class="rev-ecset-title">${esc(i18n('sim.revolution.127'))} <span class="rev-dim">— ${units.length}${esc(i18n('sim.revolution.128'))} ${totalE}${esc(i18n('sim.revolution.107'))} ${Math.floor(totalE / 2) + 1}${esc(i18n('sim.revolution.124'))}</span></div>
                 <label class="rev-dim">${esc(i18n('sim.revolution.129'))}</label>
@@ -532,7 +532,7 @@
                 <label class="rev-dim">${esc(i18n('sim.revolution.145'))}</label>
                 <div class="system-radio-group">${radio('noMajority', 'parliament', esc(i18n('sim.revolution.146')))}${radio('noMajority', 'plurality', esc(i18n('sim.revolution.147')))}</div>
                 <div class="rev-row"><span class="rev-dim">${esc(i18n('sim.revolution.148'))}</span><input type="number" min="0" max="100" step="0.5" data-n="faithless" value="${e.faithless}"><span class="rev-dim">%</span></div>
-            </div>`;
+            </div>`);
         box.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { S.ec[b.dataset.f] = b.dataset.v; renderEcPanel(); }; });
         box.querySelectorAll('[data-n]').forEach(i => { i.onchange = () => { S.ec[i.dataset.n] = Number(i.value) || 0; renderEcPanel(); }; });
         box.querySelectorAll('[data-u]').forEach(i => { i.onchange = () => { S.ec.manual[i.dataset.u] = Math.max(0, Number(i.value) || 0); renderEcPanel(); }; });
@@ -569,9 +569,9 @@
             const p = S.partyState && partyById(S.partyState.partyId);
             if (p) {
                 if (!b) { b = el('<div id="revPartyStateBanner" class="rev-banner"></div>'); grid.parentElement.insertBefore(b, grid); }
-                b.innerHTML = isCouncil()
+                HemiGameUI.surface(b, isCouncil()
                     ? `${esc(i18n('sim.revolution.150'))} ${esc(namesOf((S.partyState.bloc || []).map(partyById).filter(Boolean)))} ${esc(i18n('sim.revolution.151'))} <b>${esc(simState.president.name || '')}</b>${S.partyState.since ? esc((" " + i18n('sim.revolution.152', { since: (S.partyState.since) }))) : ''}`
-                    : `${esc(i18n('sim.revolution.153'))} ${esc(p.name)} ${esc(i18n('sim.revolution.154'))} <b>${esc(simState.president.name || '')}</b>${S.partyState.since ? esc((" " + i18n('sim.revolution.152', { since: (S.partyState.since) }))) : ''}`;
+                    : `${esc(i18n('sim.revolution.153'))} ${esc(p.name)} ${esc(i18n('sim.revolution.154'))} <b>${esc(simState.president.name || '')}</b>${S.partyState.since ? esc((" " + i18n('sim.revolution.152', { since: (S.partyState.since) }))) : ''}`);
             } else if (b) b.remove();
         }
         return r;
@@ -600,7 +600,7 @@
         const blocList = council ? (S.partyState.bloc || []).map(partyById).filter(Boolean) : [];
         const status = junta ? i18n('sim.revolution.156', { chairName: esc(junta.chairName) }) : ps ? (council ? i18n('sim.revolution.157', { blocList: esc(namesOf(blocList)) }) : i18n('sim.revolution.158', { name: esc(ps.name) })) : simState.emergencyPowers?.martialLaw?.active ? i18n('sim.revolution.159') : i18n('sim.revolution.160');
         const partnerPick = cands.filter(x => x !== p);
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="rev-intro">${esc(i18n('sim.revolution.161'))}</div>
             <div class="rev-status">${esc(i18n('sim.revolution.162'))} <b>${status}</b></div>
             ${ps && council ? `<div class="rev-ps">
@@ -652,7 +652,7 @@
                 <div class="rev-result-head">${last.kind === 'yesno' ? esc(i18n('sim.revolution.198')) : last.success ? esc(i18n('sim.revolution.199')) : esc(i18n('sim.revolution.200'))} — ${esc(kindName(last.kind))}${last.chance != null ? ` <span class="rev-dim">${esc(i18n('sim.revolution.201'))} ${last.chance}%)</span>` : ''}</div>
                 <div class="rev-dim">${last.party ? esc((i18n('sim.revolution.202', { party: (last.party) }) + " ")) : ''}${esc(last.date || '')}</div>
                 <ul>${(last.effects || []).map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
-            ${S.log.length ? `<details class="rev-log"><summary>${esc(i18n('sim.revolution.203'))}${S.log.length})</summary>${S.log.map(x => `<div class="rev-log-row"><span class="${x.kind === 'yesno' ? '' : x.success ? 'rev-plus' : 'rev-minus'}">${x.kind === 'yesno' ? '🗳' : x.success ? '✔' : '✘'}</span><span>${esc(kindName(x.kind))}${x.party ? ` · ${esc(x.party)}` : ''}${x.date ? ` · ${esc(x.date)}` : ''}${x.chance != null ? ` · ${x.chance}%` : ''}</span></div>`).join('')}</details>` : ''}`;
+            ${S.log.length ? `<details class="rev-log"><summary>${esc(i18n('sim.revolution.203'))}${S.log.length})</summary>${S.log.map(x => `<div class="rev-log-row"><span class="${x.kind === 'yesno' ? '' : x.success ? 'rev-plus' : 'rev-minus'}">${x.kind === 'yesno' ? '🗳' : x.success ? '✔' : '✘'}</span><span>${esc(kindName(x.kind))}${x.party ? ` · ${esc(x.party)}` : ''}${x.date ? ` · ${esc(x.date)}` : ''}${x.chance != null ? ` · ${x.chance}%` : ''}</span></div>`).join('')}</details>` : ''}`);
         box.querySelectorAll('[data-kind]').forEach(b => { b.onclick = () => { ui.kind = b.dataset.kind; ui.partyId = ''; ui.lastId = null; renderRevolution(); }; });
         const sel = box.querySelector('[data-pick="party"]'); if (sel) sel.onchange = () => { ui.partyId = sel.value; renderRevolution(); };
         box.querySelectorAll('[data-ally]').forEach(c => { c.onchange = () => { ui.allies[c.dataset.ally] = c.checked; }; });

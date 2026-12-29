@@ -80,7 +80,7 @@ function renderListMemberList() {
     });
 
     if(raw.length === 0) {
-        container.innerHTML = `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.list.1'))}</div>`;
+        HemiGameUI.surface(container, `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.list.1'))}</div>`);
         return;
     }
 
@@ -94,7 +94,7 @@ function renderListMemberList() {
 
     const filtered = applyMemberFilters('list', entries, ch);
     if(filtered.length === 0) {
-        container.innerHTML = `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.member.2'))}</div>`;
+        HemiGameUI.surface(container, `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.member.2'))}</div>`);
         return;
     }
 
@@ -163,7 +163,7 @@ function queueMemberCard(cards, node, party, member, id, seat, link, actions) {
         ...actions, node, seat, color, vacant, t:i18n, name:member.name || '', photo:member.photo,
         party:id, factions:party?.factions || [], faction:member.factionId,
         leader: vacant || isPartyLeaderMatch(id, member.name, member.photo) ? undefined : actions.leader,
-        cabinet: host => { host.innerHTML = memberCabinetHtml(link); }
+        cabinet: () => memberCabinetHtml(link)
     });
 }
 function clearMemberCards(container) {

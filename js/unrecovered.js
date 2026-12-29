@@ -198,8 +198,8 @@
         if (panel && key && panel.style.display !== 'none') {
             const box = document.createElement('label');
             box.className = 'teaser-unrec-toggle';
-            box.innerHTML = `${esc(i18n('sim.unrecovered.2'))} ${kindSelectHtml(key)}
-                <span class="teaser-dim">${esc(i18n('sim.unrecovered.8'))}</span>`;
+            HemiGameUI.surface(box, `${esc(i18n('sim.unrecovered.2'))} ${kindSelectHtml(key)}
+                <span class="teaser-dim">${esc(i18n('sim.unrecovered.8'))}</span>`);
             bindKindSelect(box, key);
             panel.insertBefore(box, panel.children[1] || null);
         }
@@ -313,8 +313,8 @@
         const box = document.getElementById('teaserUnrecLink');
         if (!box) return;
         const total = Object.keys(unrecovered).filter(isUnrec).length;
-        box.innerHTML = `<span>${esc(i18n('sim.unrecovered.2'))} ${esc(i18n('sim.common.places', { count: total }))}${territories.length ? esc((" " + i18n('sim.unrecovered.15', { territories: territories.length }))) : ''}</span>
-            <button type="button" class="teaser-btn">${esc(i18n('sim.unrecovered.16'))}</button>`;
+        HemiGameUI.surface(box, `<span>${esc(i18n('sim.unrecovered.2'))} ${esc(i18n('sim.common.places', { count: total }))}${territories.length ? esc((" " + i18n('sim.unrecovered.15', { territories: territories.length }))) : ''}</span>
+            <button type="button" class="teaser-btn">${esc(i18n('sim.unrecovered.16'))}</button>`);
         box.querySelector('button').addEventListener('click', () => window.switchSubTab('nation', 'unrecovered'));
     }
 
@@ -341,7 +341,7 @@
             </div>`;
         }).join('');
         const sel = typeof viewState.selectedDistrictKey !== 'undefined' ? viewState.selectedDistrictKey : null;
-        host.innerHTML = `
+        HemiGameUI.surface(host, `
             <div class="teaser-unrec-summary">
                 <div class="teaser-unrec-row">
                     <span class="teaser-unrec-count">${esc(i18n('sim.unrecovered.2'))} ${territories.length}${esc(i18n('sim.unrecovered.25'))} ${esc(i18n('sim.common.places', { count: total }))}</span>
@@ -369,7 +369,7 @@
                     : (territories.length ? esc(i18n('sim.unrecovered.37'))
                         : esc(i18n('sim.unrecovered.38')))}</div>
                 ${sel && !brush ? `<label class="teaser-unrec-toggle teaser-sel">${esc(i18n('sim.unrecovered.39'))} <b>${esc(nameOf(sel))}</b> ${kindSelectHtml(sel)}</label>` : ''}
-            </div>`;
+            </div>`);
         host.querySelector('.teaser-unify').addEventListener('click', unifyAll);
         host.querySelectorAll('[data-lcolor]').forEach(b => b.addEventListener('click', () => { labelColor = b.dataset.lcolor; refreshUI(); }));
         const nameInput = host.querySelector('.teaser-add-name');

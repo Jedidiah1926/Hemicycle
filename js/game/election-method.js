@@ -101,7 +101,7 @@ function elecUpdateDistrictInfo() {
         const distSeats = Math.min(dist, total);
         const regSeats = Math.min(regionReservedSeats(ch), Math.max(0, total - distSeats));
         const propSeats = Math.max(0, total - distSeats - regSeats);
-        el.innerHTML = `<span style="color:${chColors[ch]}">${chNames[ch]}</span> ${escapeHtmlText(i18n('sim.contentTerritory.1'))} <b>${distSeats}</b>${escapeHtmlText(i18n('sim.party.11'))}${regSeats ? ` ${escapeHtmlText(i18n('sim.district.121'))} <b>${regSeats}</b>${escapeHtmlText(i18n('sim.party.11'))}` : ''} ${escapeHtmlText(i18n('sim.district.122'))} <b>${propSeats}</b>${escapeHtmlText(i18n('sim.party.11'))}`;
+        HemiGameUI.surface(el, `<span style="color:${chColors[ch]}">${chNames[ch]}</span> ${escapeHtmlText(i18n('sim.contentTerritory.1'))} <b>${distSeats}</b>${escapeHtmlText(i18n('sim.party.11'))}${regSeats ? ` ${escapeHtmlText(i18n('sim.district.121'))} <b>${regSeats}</b>${escapeHtmlText(i18n('sim.party.11'))}` : ''} ${escapeHtmlText(i18n('sim.district.122'))} <b>${propSeats}</b>${escapeHtmlText(i18n('sim.party.11'))}`);
         el.style.display = '';
     });
 }

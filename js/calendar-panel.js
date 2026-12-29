@@ -33,12 +33,12 @@
         if (window.HemiCampaign?.state) { showCustomAlert(L('campaign')); return; } // 시나리오의 기간 · 임무는 그 시나리오의 달력으로 센다
         back = document.activeElement; custom = C.custom; draft = C.get() || TEMPLATES.earth();
         ov = document.createElement('div'); ov.className = 'hemi-dialog-overlay cal-overlay';
-        ov.innerHTML = `<div class="hemi-dialog cal-win" role="dialog" aria-modal="true" aria-label="${esc(L('open'))}">
+        HemiGameUI.surface(ov, `<div class="hemi-dialog cal-win" role="dialog" aria-modal="true" aria-label="${esc(L('open'))}">
             <div class="hemi-dialog-title">${esc(L('open'))}</div>
             <div class="nw-seg cal-kind"><button type="button" data-kind="real">${esc(L('real'))}</button><button type="button" data-kind="custom">${esc(L('custom'))}</button></div>
             <div class="cal-body"></div>
             <div class="cal-sum" aria-live="polite"></div>
-            <div class="hemi-dialog-actions"><button type="button" class="hemi-dialog-btn cancel" data-act="cancel">${esc(L('cancel'))}</button><button type="button" class="hemi-dialog-btn" data-act="apply">${esc(L('apply'))}</button></div></div>`;
+            <div class="hemi-dialog-actions"><button type="button" class="hemi-dialog-btn cancel" data-act="cancel">${esc(L('cancel'))}</button><button type="button" class="hemi-dialog-btn" data-act="apply">${esc(L('apply'))}</button></div></div>`);
         document.body.appendChild(ov);
         ov.addEventListener('click', onClick); ov.addEventListener('change', onChange); ov.addEventListener('input', onInput);
         document.addEventListener('keydown', onKey, true);
@@ -47,12 +47,12 @@
     function draw() {
         ov.querySelectorAll('[data-kind]').forEach(b => { const on = (b.dataset.kind === 'custom') === custom; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
         const body = ov.querySelector('.cal-body'), at = body.scrollTop, M = C.MAX, lp = draft.leap;
-        body.innerHTML = !custom ? `<p class="cal-note">${esc(L('realNote'))}</p>` : `
+        HemiGameUI.surface(body, !custom ? `<p class="cal-note">${esc(L('realNote'))}</p>` : `
             <div class="cal-row"><span class="cal-label">${esc(L('template'))}</span><select data-k="template"><option value="">${esc(L('templatePick'))}</option>${Object.keys(TEMPLATES).map(k => `<option value="${k}">${esc(L('t_' + k))}</option>`).join('')}</select></div>
             <div class="cal-row"><span class="cal-label">${esc(L('months'))}</span>${inp('count', draft.months.length, 1, M.months)}<span class="cal-label cal-gap">${esc(L('all'))}</span>${inp('all', Math.max(...draft.months.map(x => x.days)), 1, M.days)}<button type="button" class="add-btn cal-small" data-act="all">${esc(L('allDo'))}</button></div>
             <div class="cal-months">${draft.months.map((x, i) => `<div class="cal-month"><b>${i + 1}</b><input type="text" data-k="name" data-i="${i}" maxlength="20" value="${esc(x.name)}" placeholder="${esc(i18n('sim.calendar.monthNo', { n: i + 1 }))}" aria-label="${esc(L('nameOf', { n: i + 1 }))}"><input type="number" data-k="days" data-i="${i}" value="${x.days}" min="1" max="${M.days}" aria-label="${esc(L('daysOf', { n: i + 1 }))}"><span>${esc(L('day'))}</span></div>`).join('')}</div>
             <div class="cal-row"><label class="cal-check"><input type="checkbox" data-k="leap" ${lp ? 'checked' : ''}> ${esc(L('leap'))}</label>${lp ? `${inp('every', lp.every, 1, M.every)}<span>${esc(L('every'))}</span><select data-k="leapMonth">${draft.months.map((x, i) => `<option value="${i + 1}" ${lp.month === i + 1 ? 'selected' : ''}>${esc(monthLabel(i))}</option>`).join('')}</select>${inp('leapDays', lp.days, 1, M.days)}<span>${esc(L('leapDays'))}</span>` : ''}</div>
-            <div class="cal-row cal-units"><span class="cal-label">${esc(L('hours'))}</span>${inp('hours', draft.hours, 1, M.hours)}<span class="cal-label cal-gap">${esc(L('minutes'))}</span>${inp('minutes', draft.minutes, 1, M.minutes)}<span class="cal-label cal-gap">${esc(L('week'))}</span>${inp('week', draft.week, 1, M.week)}</div>`;
+            <div class="cal-row cal-units"><span class="cal-label">${esc(L('hours'))}</span>${inp('hours', draft.hours, 1, M.hours)}<span class="cal-label cal-gap">${esc(L('minutes'))}</span>${inp('minutes', draft.minutes, 1, M.minutes)}<span class="cal-label cal-gap">${esc(L('week'))}</span>${inp('week', draft.week, 1, M.week)}</div>`);
         body.scrollTop = at; summary();
     }
     // 이 달력으로 바꾸면 한 해가 며칠이고 지금 날짜가 어떻게 되는지

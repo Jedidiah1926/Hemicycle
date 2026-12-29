@@ -107,7 +107,7 @@
         const solo = min > 0 ? live.filter(p => seatsIn(p, ch0) >= min && !inValid.has(String(p.id))) : live.filter(p => !inValid.has(String(p.id)));
         const minor = min > 0 ? live.filter(p => seatsIn(p, ch0) < min && !inValid.has(String(p.id))) : [];
         const dot = c => `<span class="jg-dot" style="background:${esc(c)}"></span>`;
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="jg-head"><span>${esc(i18n('sim.politics.13'))}</span></div>
             <div class="jg-dim">${esc(i18n('sim.politics.14'))}</div>
             <div class="jg-row"><span class="jg-dim">${esc(i18n('sim.history.117'))}</span><input type="number" min="0" class="jg-num" data-act="min" value="${min}"><span class="jg-dim">${esc(i18n('sim.party.11'))} ${min ? '' : esc(i18n('sim.politics.15'))}</span>
@@ -131,7 +131,7 @@
                 ${solo.map(p => `<div class="jg-line">${dot(p.color)}${esc(p.name)} <span class="jg-dim">${seatsIn(p, ch0)}${esc(i18n('sim.party.11'))}</span></div>`).join('')}
                 ${groups.filter(g => isValid(g, ch0)).map(g => `<div class="jg-line">${membersOf(g).map(p => dot(p.color)).join('')}${esc(groupName(g))} <span class="jg-dim">${esc(i18n('sim.politics.24'))} ${groupSeats(g, ch0)}${esc(i18n('sim.party.11'))}</span></div>`).join('')}
                 ${minor.length ? `<div class="jg-line jg-dim">${esc(i18n('sim.politics.25'))} ${minor.map(p => i18n('sim.politics.26', { name: esc(p.name), ch0: seatsIn(p, ch0) })).join(', ')}</div>` : ''}
-            </div>`;
+            </div>`);
         const minIn = box.querySelector('[data-act="min"]');
         const setMin = v => { if (window.HemiHistory && window.HemiHistory.wiki) window.HemiHistory.wiki.groupMin = Math.max(0, Number(v) || 0); render(); };
         minIn.onchange = () => setMin(minIn.value);
@@ -282,11 +282,11 @@
         if (!box) { box = el('<div id="econFraudRegime" class="fr-box"></div>'); host.insertBefore(box, document.getElementById('fraudPartyList')); }
         const r = regime(), R = RULES[r];
         const tries = simState.parties.filter(p => p.fraudAttempt);
-        box.innerHTML = !R
+        HemiGameUI.surface(box, !R
             ? `<div class="fr-head">${esc(i18n('sim.politics.37'))}</div><div class="fr-dim">${esc(i18n('sim.politics.38'))}</div>`
             : `<div class="fr-head">${esc(i18n('sim.politics.39'))} ${esc(R.name)}</div>
                <div class="fr-dim">${esc(R.sideLabel)} ${esc(i18n('sim.politics.40'))}${R.side} ${esc(i18n('sim.politics.41'))} ${esc(R.sideText)}<br>${esc(i18n('sim.politics.42'))}${R.opp} ${esc(i18n('sim.politics.41'))} ${esc(OPP_TEXT[r])}</div>
-               ${tries.length ? `<div class="fr-list">${tries.map(p => { const base = p.fraudAttempt.catchChance ?? 0, eff = window.HemiFraudRegime.catchChance(p, base); return `<div>${esc(p.name)} <span class="fr-dim">${onSide(p, r) ? esc(R.sideLabel) : esc(i18n('sim.district.164'))}</span> ${esc(i18n('sim.politics.43'))} <b>${eff}%</b> <span class="fr-dim">${esc(i18n('sim.politics.44'))} ${base}%)</span></div>`; }).join('')}</div>` : ''}`;
+               ${tries.length ? `<div class="fr-list">${tries.map(p => { const base = p.fraudAttempt.catchChance ?? 0, eff = window.HemiFraudRegime.catchChance(p, base); return `<div>${esc(p.name)} <span class="fr-dim">${onSide(p, r) ? esc(R.sideLabel) : esc(i18n('sim.district.164'))}</span> ${esc(i18n('sim.politics.43'))} <b>${eff}%</b> <span class="fr-dim">${esc(i18n('sim.politics.44'))} ${base}%)</span></div>`; }).join('')}</div>` : ''}`);
     }
     const origRF = window.renderFraudTab;
     if (typeof origRF === 'function') window.renderFraudTab = function () { const res = origRF.apply(this, arguments); try { renderBanner(); } catch (e) { /* 화면 준비 전 */ } return res; };
@@ -297,8 +297,8 @@
         let box = document.getElementById('econManaged');
         if (!(window.HemiCoup && window.HemiCoup.junta)) { if (box) box.remove(); return; }
         if (!box) { box = el('<div id="econManaged" class="fr-box"></div>'); host.insertBefore(box, host.firstChild); }
-        box.innerHTML = `<label class="fr-row"><input type="checkbox" ${managed ? 'checked' : ''}> ${esc(i18n('sim.politics.45'))}</label>
-            <div class="fr-dim">${esc(i18n('sim.politics.46'))}</div>`;
+        HemiGameUI.surface(box, `<label class="fr-row"><input type="checkbox" ${managed ? 'checked' : ''}> ${esc(i18n('sim.politics.45'))}</label>
+            <div class="fr-dim">${esc(i18n('sim.politics.46'))}</div>`);
         box.querySelector('input').onchange = e => { managed = e.target.checked; };
     }
     const origSwitch = window.switchSubTab;

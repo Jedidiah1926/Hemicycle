@@ -126,7 +126,7 @@
             nc() { submitNoConfidenceBill(); return false; }, snap() { switchMainTab('election'); elecSwitchSub('overview'); return false; }, reshuffle() { switchSubTab('cabinet', 'cabinetmembers'); return false; }, doc(v) { M.ui.doc = v; M.showDisp(); return false; },
             html(v) { const x = pact(v); P.save(`${P.fileBase()}_${x.title}.html`, page(x), 'text/html;charset=utf-8'); return false; }, png(v) { const x = pact(v); P.cardImage(`${x.title}.png`, docRows(x)); return false; }, pick(v) { M.ui.doc = v; M.drawDisp(); return false; },
         },
-        disp: { draw(box) { const x = pact(M.ui.doc) || D().pacts[0]; box.innerHTML = x ? `${D().pacts.length > 1 ? `<div class="pp-seg">${D().pacts.slice(0, 12).map(p => `<button type="button" data-a="pick" data-v="${p.id}" class="${p === x ? 'on' : ''}">${esc(p.title)}</button>`).join('')}</div>` : ''}${docHtml(x)}${H.row(H.btn('html', C('html'), '', x.id) + H.btn('png', C('png'), '', x.id))}` : H.empty(L('noPact')); } },
+        disp: { draw(box) { const x = pact(M.ui.doc) || D().pacts[0]; HemiGameUI.surface(box, x ? `${D().pacts.length > 1 ? `<div class="pp-seg">${D().pacts.slice(0, 12).map(p => `<button type="button" data-a="pick" data-v="${p.id}" class="${p === x ? 'on' : ''}">${esc(p.title)}</button>`).join('')}</div>` : ''}${docHtml(x)}${H.row(H.btn('html', C('html'), '', x.id) + H.btn('png', C('png'), '', x.id))}` : H.empty(L('noPact'))); } },
     });
     const D = () => M.D, L = M.L;
     P.wrap('refreshUI', function (o, a) { const r = o.apply(this, a); watch(); return r; });

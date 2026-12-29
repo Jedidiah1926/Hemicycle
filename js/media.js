@@ -333,7 +333,7 @@
         if (ui.edit) { renderOutletEditor(h); return; }
         if (ui.rec && outletById(ui.rec)) { renderRecord(h, outletById(ui.rec)); return; }
         const top = `<div class="nw-intro">${esc(i18n('sim.media.intro'))}</div>${seg(ui.view, [['outlets', i18n('sim.media.vOutlets')], ['press', i18n('sim.media.vPress')]], 'data-v')}`;
-        h.innerHTML = `<div class="nw-wrap">${top}${ui.view === 'press' ? pressHtml() : listHtml()}</div>`;
+        HemiGameUI.surface(h, `<div class="nw-wrap">${top}${ui.view === 'press' ? pressHtml() : listHtml()}</div>`);
         h.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => { ui.view = b.dataset.v; renderOutlets(); }; });
         if (ui.view === 'press') bindPress(h); else bindList(h);
     }
@@ -387,7 +387,7 @@
     }
     function renderOutletEditor(h) {
         const o = ui.edit.o, ps = realParties();
-        h.innerHTML = `<div class="nw-wrap nw-editor md-editor">
+        HemiGameUI.surface(h, `<div class="nw-wrap nw-editor md-editor">
             <div class="nw-bar"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.back'))}</button><b class="nw-grow">${ui.edit.isNew ? esc(i18n('sim.media.newOutletH')) : esc(i18n('sim.media.editOutletH'))}</b></div>
             ${field('name', i18n('sim.media.name'), o.name, i18n('sim.media.namePh'), 40)}
             <label class="nw-lab">${esc(i18n('sim.media.type'))}</label><div class="nw-types">${OUTLET_TYPES.map(([k, l]) => `<button type="button" class="nw-chip ${o.type === k ? 'on' : ''}" data-t="${k}">${esc(l)}</button>`).join('')}</div>
@@ -403,7 +403,7 @@
             <div class="nw-dim nw-small" data-power></div>
             <label class="nw-lab">${esc(i18n('sim.media.ages'))}</label><div class="nw-types">${AGES.map(([k, l]) => `<button type="button" class="nw-chip ${o.ages.includes(k) ? 'on' : ''}" data-age="${k}">${esc(l)}</button>`).join('')}</div>
             ${field('readers', i18n('sim.media.readers'), o.readers, i18n('sim.media.readersPh'), 80)}
-            <div class="nw-bar nw-foot"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.cancel'))}</button><span class="nw-grow"></span><button type="button" class="nw-btn nw-primary" data-save>${esc(i18n('sim.media.save'))}</button></div></div>`;
+            <div class="nw-bar nw-foot"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.cancel'))}</button><span class="nw-grow"></span><button type="button" class="nw-btn nw-primary" data-save>${esc(i18n('sim.media.save'))}</button></div></div>`);
         const rer = () => keep(h, () => renderOutletEditor(h));
         const showPower = () => { h.querySelector('[data-power]').textContent = i18n('sim.media.powerNow', { power: power(o).toFixed(2) }); };
         showPower();
@@ -438,7 +438,7 @@
         pub.forEach(a => (a.adj || a.effects || []).forEach(ef => { const k = ef.target === 'approval' ? 'a:' + ef.which : 'p:' + ef.partyId; sum[k] = r1((sum[k] || 0) + (Number(ef.delta) || 0)); }));
         const sums = Object.entries(sum).filter(x => x[1]).map(([k, v]) => { const n = k[0] === 'p' ? partyById(k.slice(2))?.name : targets().find(t => t.key === k.slice(2))?.label; return n ? `<span class="md-tone ${v > 0 ? 'good' : 'bad'}">${esc(n)} ${signed(v)}</span>` : ''; }).join(' ');
         const polls = M.polls.filter(p => p.clientId === o.id && p.status === 'published').sort(pollSort);
-        h.innerHTML = `<div class="nw-wrap"><div class="nw-bar"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.back'))}</button>${logo(o)}<b class="nw-grow">${esc(o.name)}</b>${o.status === 'active' ? `<button type="button" class="nw-btn nw-primary" data-write>${esc(i18n('sim.media.write'))}</button>` : `<span class="md-badge bad">${esc(statusLabel(o.status))}</span>`}</div>
+        HemiGameUI.surface(h, `<div class="nw-wrap"><div class="nw-bar"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.back'))}</button>${logo(o)}<b class="nw-grow">${esc(o.name)}</b>${o.status === 'active' ? `<button type="button" class="nw-btn nw-primary" data-write>${esc(i18n('sim.media.write'))}</button>` : `<span class="md-badge bad">${esc(statusLabel(o.status))}</span>`}</div>
             ${o.desc ? `<div class="nw-intro">${esc(o.desc)}</div>` : ''}
             <div class="md-stats"><span>${esc(i18n('sim.media.recPub'))} <b>${pub.length}</b></span><span>${esc(i18n('sim.media.recDraft'))} <b>${all.length - pub.length}</b></span><span>${esc(i18n('sim.media.recCensored'))} <b>${all.filter(a => a.censored && a.status !== 'published').length}</b></span>${TYPES.map(([k, l]) => { const n = pub.filter(a => a.type === k).length; return n ? `<span>${esc(l)} <b>${n}</b></span>` : ''; }).join('')}</div>
             ${sums ? `<label class="nw-lab">${esc(i18n('sim.media.recSum'))}</label><div class="nw-row">${sums}</div>` : ''}
@@ -447,7 +447,7 @@
             ${list.map(a => `<button type="button" class="md-row" data-read="${esc(a.id)}"><span class="nw-dim">${esc(labelOf(keyOf(a.date)))}</span><span class="nw-grow">${esc(a.title || '—')}${a.status === 'published' ? '' : ` <span class="md-badge">${a.censored ? esc(i18n('sim.media.bCensored')) : esc(i18n('sim.media.draft'))}</span>`}${effectText(a) ? `<br><span class="nw-eff">${esc(effectText(a))}</span>` : ''}</span></button>`).join('') || `<div class="nw-empty">${esc(i18n('sim.media.noArticles'))}</div>`}
             ${polls.length ? `<div class="nw-sec">${esc(i18n('sim.media.recPolls'))}</div>${polls.map(p => `<button type="button" class="md-row" data-poll="${esc(p.id)}"><span class="nw-dim">${esc(labelOf(keyOf(p.date)))}</span><span class="nw-grow">${esc(pollTitle(p))}</span></button>`).join('')}` : ''}
             <div class="nw-sec">${esc(i18n('sim.media.recLog'))}</div>
-            ${o.log.slice().reverse().map(l => `<div class="md-log"><span class="nw-dim">${esc(l.key ? labelOf(l.key) : '—')}</span><span>${esc(logText(l))}</span></div>`).join('') || `<div class="nw-empty">${esc(i18n('sim.media.noLog'))}</div>`}</div>`;
+            ${o.log.slice().reverse().map(l => `<div class="md-log"><span class="nw-dim">${esc(l.key ? labelOf(l.key) : '—')}</span><span>${esc(logText(l))}</span></div>`).join('') || `<div class="nw-empty">${esc(i18n('sim.media.noLog'))}</div>`}</div>`);
         h.querySelector('[data-back]').onclick = () => { ui.rec = null; renderOutlets(); };
         h.querySelector('[data-write]')?.addEventListener('click', () => NW.compose({ outlet: o.name }));
         h.querySelector('[data-type]')?.addEventListener('change', e => { ui.recType = e.target.value; renderRecord(h, o); });
@@ -507,7 +507,7 @@
         const h = host('Polls'); if (!h) return;
         if (ui.poll) { renderPollEditor(h); return; }
         if (ui.agency) { renderAgencyEditor(h); return; }
-        h.innerHTML = `<div class="nw-wrap"><div class="nw-intro">${esc(i18n('sim.media.pollIntro'))}</div>${seg(ui.pview, [['polls', i18n('sim.media.vPolls')], ['agencies', i18n('sim.media.vAgencies')]], 'data-v')}${ui.pview === 'agencies' ? agencyListHtml() : pollListHtml()}</div>`;
+        HemiGameUI.surface(h, `<div class="nw-wrap"><div class="nw-intro">${esc(i18n('sim.media.pollIntro'))}</div>${seg(ui.pview, [['polls', i18n('sim.media.vPolls')], ['agencies', i18n('sim.media.vAgencies')]], 'data-v')}${ui.pview === 'agencies' ? agencyListHtml() : pollListHtml()}</div>`);
         h.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => { ui.pview = b.dataset.v; renderPolls(); }; });
         if (ui.pview === 'agencies') bindAgencies(h); else bindPolls(h);
     }
@@ -539,7 +539,7 @@
     function renderPollEditor(h) {
         const p = ui.poll.p, sum = r1(p.rows.reduce((s, r) => s + (Number(r.value) || 0), 0));
         const ags = M.agencies.filter(a => !a.closed || a.id === p.agencyId), races = p.kind === 'candidate' ? raceList() : [];
-        h.innerHTML = `<div class="nw-wrap nw-editor md-editor">
+        HemiGameUI.surface(h, `<div class="nw-wrap nw-editor md-editor">
             <div class="nw-bar"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.back'))}</button><b class="nw-grow">${ui.poll.isNew ? esc(i18n('sim.media.newPollH')) : esc(i18n('sim.media.editPollH'))}</b></div>
             <label class="nw-lab">${esc(i18n('sim.media.kind'))}</label><div class="nw-types">${KINDS.map(([k, l]) => `<button type="button" class="nw-chip ${p.kind === k ? 'on' : ''}" data-k="${k}">${esc(l)}</button>`).join('')}</div>
             ${p.kind === 'party' && chambers().length > 1 ? `<label class="nw-lab">${esc(i18n('sim.media.chamber'))}</label><select class="nw-in" data-re="ch" aria-label="${esc(i18n('sim.media.chamber'))}">${opts(chambers().map(c => [c, chName(c)]), p.ch)}</select>` : ''}
@@ -559,7 +559,7 @@
                 ${p.rows.map((r, i) => `<div class="md-tr" role="row" data-r="${i}"><span><i class="nw-dot" style="background:${esc(r.color)}"></i><input class="nw-in" data-rn value="${esc(r.name)}" maxlength="60" aria-label="${esc(i18n('sim.media.item'))}"></span>${M.hideActual ? '' : `<span class="nw-dim">${r.actual == null ? '—' : r.actual + '%'}</span>`}<span><input class="nw-in nw-num" type="number" min="0" max="100" step="0.1" data-rv value="${r.value}" aria-label="${esc(i18n('sim.media.shown'))}"></span>${M.hideActual ? '' : `<span class="nw-dim" data-rd>${r.actual == null ? '' : signed(r1(r.value - r.actual))}</span>`}<button data-ic type="button" class="nw-x" data-rx title="${esc(i18n('sim.media.del'))}" aria-label="${esc(i18n('sim.media.del'))}">✕</button></div>`).join('')}</div>
             <div class="nw-row"><button type="button" class="nw-btn" data-add>${esc(i18n('sim.media.addRow'))}</button><button type="button" class="nw-btn" data-fit>${esc(i18n('sim.media.fit'))}</button><span class="nw-dim">${esc(i18n('sim.media.total'))} <b data-sum>${sum}</b>%</span></div>
             <label class="nw-lab">${esc(i18n('sim.media.note'))}</label><textarea class="nw-in" data-f="note" rows="2" maxlength="400">${esc(p.note)}</textarea>
-            <div class="nw-bar nw-foot"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.cancel'))}</button><span class="nw-grow"></span><button type="button" class="nw-btn" data-save>${p.status === 'published' ? esc(i18n('sim.media.save')) : esc(i18n('sim.media.saveDraft'))}</button>${p.status === 'published' ? '' : `<button type="button" class="nw-btn nw-primary" data-save-pub>${esc(i18n('sim.media.savePub'))}</button>`}</div></div>`;
+            <div class="nw-bar nw-foot"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.cancel'))}</button><span class="nw-grow"></span><button type="button" class="nw-btn" data-save>${p.status === 'published' ? esc(i18n('sim.media.save')) : esc(i18n('sim.media.saveDraft'))}</button>${p.status === 'published' ? '' : `<button type="button" class="nw-btn nw-primary" data-save-pub>${esc(i18n('sim.media.savePub'))}</button>`}</div></div>`);
         const $ = s => h.querySelector(s), rer = () => keep(h, () => renderPollEditor(h));
         const reload = () => { p.rows = actualRows(p); sample(p); };
         h.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { if (p.kind !== b.dataset.k) { p.kind = b.dataset.k; if (p.kind === 'approval' && !targets().some(t => t.key === p.target)) p.target = targets()[0].key; reload(); rer(); } }; });
@@ -618,7 +618,7 @@
     }
     function renderAgencyEditor(h) {
         const a = ui.agency.a, bias = [['gov', i18n('sim.media.biasGov'), '#c9a227'], ...realParties().map(p => [String(p.id), p.name, p.color])];
-        h.innerHTML = `<div class="nw-wrap nw-editor md-editor">
+        HemiGameUI.surface(h, `<div class="nw-wrap nw-editor md-editor">
             <div class="nw-bar"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.back'))}</button><b class="nw-grow">${ui.agency.isNew ? esc(i18n('sim.media.newAgencyH')) : esc(i18n('sim.media.editAgencyH'))}</b></div>
             ${field('name', i18n('sim.media.name'), a.name, i18n('sim.media.agencyPh'), 40)}${logoField(a)}
             <div class="md-grid2">${field('founded', i18n('sim.media.foundedAg'), a.founded, 'YYYY-MM-DD', 12)}${field('hq', i18n('sim.media.hq'), a.hq, i18n('sim.media.hqPh'), 60)}
@@ -627,7 +627,7 @@
             <label class="nw-lab">${esc(i18n('sim.media.desc'))}</label><textarea class="nw-in" data-f="desc" rows="2" maxlength="400">${esc(a.desc)}</textarea>
             <div class="nw-sec">${esc(i18n('sim.media.bias'))}</div><div class="nw-dim nw-small">${esc(i18n('sim.media.biasHint'))}</div>
             ${bias.map(([k, l, c]) => `<div class="md-pref"><span><i class="nw-dot" style="background:${esc(c)}"></i> ${esc(l)}</span><input type="range" min="-10" max="10" step="0.5" value="${num(a.bias[k], 0, -10, 10)}" data-s="${esc(k)}" aria-label="${esc(l)}"><input class="nw-in nw-num" type="number" min="-10" max="10" step="0.5" value="${num(a.bias[k], 0, -10, 10)}" data-sn="${esc(k)}" aria-label="${esc(l)}"></div>`).join('')}
-            <div class="nw-bar nw-foot"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.cancel'))}</button><span class="nw-grow"></span><button type="button" class="nw-btn nw-primary" data-save>${esc(i18n('sim.media.save'))}</button></div></div>`;
+            <div class="nw-bar nw-foot"><button type="button" class="nw-btn" data-back>${esc(i18n('sim.media.cancel'))}</button><span class="nw-grow"></span><button type="button" class="nw-btn nw-primary" data-save>${esc(i18n('sim.media.save'))}</button></div></div>`);
         const rer = () => keep(h, () => renderAgencyEditor(h));
         h.querySelectorAll('[data-f]').forEach(x => { x.oninput = () => { a[x.dataset.f] = x.dataset.f === 'n' ? Math.round(num(x.value, a.n, 1, 1e7)) : x.value; }; });
         bindSliders(h, (k, v) => { a.bias[k] = v; });
@@ -674,12 +674,12 @@
     }
     function renderDisp(box) {
         const p = selPoll(), list = published();
-        if (!p) { box.innerHTML = `<div class="nw-empty">${esc(i18n('sim.media.noPollDisp'))}</div>`; return; }
-        box.innerHTML = `<div class="nw-trend"><div class="nw-row"><select class="nw-in nw-grow" data-sel aria-label="${esc(i18n('sim.media.vPolls'))}">${opts((list.includes(p) ? list : [p, ...list]).map(x => [x.id, `${labelOf(keyOf(x.date))} · ${agencyById(x.agencyId)?.name || i18n('sim.media.agencyNone')} · ${pollTitle(x)}`]), p.id)}</select></div>
+        if (!p) { HemiGameUI.surface(box, `<div class="nw-empty">${esc(i18n('sim.media.noPollDisp'))}</div>`); return; }
+        HemiGameUI.surface(box, `<div class="nw-trend"><div class="nw-row"><select class="nw-in nw-grow" data-sel aria-label="${esc(i18n('sim.media.vPolls'))}">${opts((list.includes(p) ? list : [p, ...list]).map(x => [x.id, `${labelOf(keyOf(x.date))} · ${agencyById(x.agencyId)?.name || i18n('sim.media.agencyNone')} · ${pollTitle(x)}`]), p.id)}</select></div>
             <div><b class="md-name">${esc(pollTitle(p))}</b><div class="nw-dim">${esc(metaText(p))}</div></div>
             <div class="nw-chart-wrap">${pollSvg(p, 760, getPal()).svg}</div>
             <div class="nw-dim">${M.hideActual ? '' : `<span class="md-key"></span> ${esc(i18n('sim.media.actualKey'))} · `}${esc(i18n('sim.media.moeKey'))}</div>
-            ${leadText(p) ? `<div>${esc(leadText(p))}</div>` : ''}${p.note ? `<div class="nw-intro">${esc(p.note)}</div>` : ''}${averageHtml(p.kind === 'party' ? p.ch : chambers()[0])}</div>`;
+            ${leadText(p) ? `<div>${esc(leadText(p))}</div>` : ''}${p.note ? `<div class="nw-intro">${esc(p.note)}</div>` : ''}${averageHtml(p.kind === 'party' ? p.ch : chambers()[0])}</div>`);
         box.querySelector('[data-sel]').onchange = e => { ui.sel = e.target.value; renderDisp(box); };
     }
     function exportPoll() {

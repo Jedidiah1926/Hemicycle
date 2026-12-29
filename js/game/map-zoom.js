@@ -65,8 +65,8 @@ function mapZoomAttach(wrapEl, pz, opts) {
     const ctl = document.createElement('div');
     ctl.className = 'map-zoom';
     ctl.title = i18n('sim.union.52');
-    ctl.innerHTML = `<button data-ic type="button" data-z="in" aria-label="${escapeHtmlText(i18n('sim.union.53'))}">➕</button><span class="map-zoom-level">100%</span>`
-        + `<button data-ic type="button" data-z="out" aria-label="${escapeHtmlText(i18n('sim.union.54'))}">➖</button><button data-ic type="button" data-z="reset" aria-label="${escapeHtmlText(i18n('sim.union.55'))}">⟲</button>`;
+    HemiGameUI.surface(ctl, `<button data-ic type="button" data-z="in" aria-label="${escapeHtmlText(i18n('sim.union.53'))}">➕</button><span class="map-zoom-level">100%</span>`
+        + `<button data-ic type="button" data-z="out" aria-label="${escapeHtmlText(i18n('sim.union.54'))}">➖</button><button data-ic type="button" data-z="reset" aria-label="${escapeHtmlText(i18n('sim.union.55'))}">⟲</button>`);
     ctl.addEventListener('click', e => {
         e.stopPropagation();
         const z = e.target.closest('button')?.dataset.z;

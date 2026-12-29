@@ -20,7 +20,7 @@ function renderChamberLeaders() {
         senate: document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6'),
         third:  document.getElementById('thirdNameInput')?.value  || i18n('sim.contentSettings.7'),
     };
-    container.innerHTML = chambers.map(ch => {
+    HemiGameUI.surface(container, chambers.map(ch => {
         const deputies = simState.chamberLeaders[ch].deputies || [];
         return `
                 <div style="margin-bottom:16px;">
@@ -28,34 +28,34 @@ function renderChamberLeaders() {
                     <div class="dyn-row" style="display:flex;gap:10px;align-items:stretch;margin-bottom:8px;">
                         <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:44px;height:55px;flex-shrink:0;" title="${escapeHtmlText(i18n('sim.contentPresident.1'))}">
                             ${simState.chamberLeaders[ch].speaker.photo ? `<img src="${simState.chamberLeaders[ch].speaker.photo}" alt="">` : '<div class="photo-ph" style="font-size:1.3rem;">👤</div>'}
-                            <input type="file" accept="image/*" onchange="uploadChamberLeaderPhoto(this,'${ch}')">
+                            <input type="file" accept="image/*" ${HemiGameUI.bindControl('change', field => uploadChamberLeaderPhoto(field,ch))}>
                         </div>
                         <div class="dyn-ref" style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;">
                             <span style="color:#888;font-size:0.78rem;">${escapeHtmlText(i18n('sim.contentSystem.13'))}</span>
                             <input type="text" value="${simState.chamberLeaders[ch].speaker.name||''}" placeholder="${escapeHtmlText(i18n('sim.contentCabinetmembers.1'))}"
                                 style="background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:4px 8px;width:100%;box-sizing:border-box;"
-                                onchange="updateChamberLeader('${ch}','name',this.value)">
+                                ${HemiGameUI.bindControl('change', field => updateChamberLeader(ch,'name',field.value))}>
                         </div>
                     </div>
                     ${deputies.map((d, i) => `
                         <div class="dyn-row" style="display:flex;gap:10px;align-items:stretch;margin-bottom:8px;">
                             <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:44px;height:55px;flex-shrink:0;" title="${escapeHtmlText(i18n('sim.contentPresident.1'))}">
                                 ${d.photo ? `<img src="${d.photo}" alt="">` : '<div class="photo-ph" style="font-size:1.3rem;">👤</div>'}
-                                <input type="file" accept="image/*" onchange="uploadChamberDeputyPhoto(this,'${ch}','${d.id}')">
+                                <input type="file" accept="image/*" ${HemiGameUI.bindControl('change', field => uploadChamberDeputyPhoto(field,ch,d.id))}>
                             </div>
                             <div class="dyn-ref" style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;">
                                 <span style="color:#888;font-size:0.78rem;">${deputies.length > 1 ? escapeHtmlText(i18n('sim.center.1'))+(i+1) : escapeHtmlText(i18n('sim.center.1'))}</span>
                                 <input type="text" value="${d.name||''}" placeholder="${escapeHtmlText(i18n('sim.center.2'))}"
                                     style="background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.9rem;padding:4px 8px;width:100%;box-sizing:border-box;"
-                                    onchange="updateChamberDeputy('${ch}','${d.id}','name',this.value)">
+                                    ${HemiGameUI.bindControl('change', field => updateChamberDeputy(ch,d.id,'name',field.value))}>
                             </div>
-                            <button onclick="removeChamberDeputy('${ch}','${d.id}')" style="align-self:center;background:transparent;border:1px solid #333;color:#a55;font-family:inherit;font-size:0.75rem;padding:4px 8px;cursor:pointer;flex-shrink:0;">${escapeHtmlText(i18n('common.delete'))}</button>
+                            <button ${HemiGameUI.bindControl('click', () => removeChamberDeputy(ch,d.id))} style="align-self:center;background:transparent;border:1px solid #333;color:#a55;font-family:inherit;font-size:0.75rem;padding:4px 8px;cursor:pointer;flex-shrink:0;">${escapeHtmlText(i18n('common.delete'))}</button>
                         </div>
                     `).join('')}
-                    <button class="add-btn" style="margin-top:0;" onclick="addChamberDeputy('${ch}')">${escapeHtmlText(i18n('sim.center.3'))}</button>
+                    <button class="add-btn" style="margin-top:0;" ${HemiGameUI.bindControl('click', () => addChamberDeputy(ch))}>${escapeHtmlText(i18n('sim.center.3'))}</button>
                 </div>
             `;
-    }).join('');
+    }).join(''));
     fitDynPhotos(container);
     renderAllChamberLeaderDisplays();
 }
@@ -67,7 +67,7 @@ function renderChamberLeaderDisplay(ch) {
     if(!container) return;
     const speaker = simState.chamberLeaders[ch]?.speaker || { name: '', photo: '' };
     const deputies = simState.chamberLeaders[ch]?.deputies || [];
-    if(!speaker.name && !speaker.photo && deputies.length === 0) { container.innerHTML = ''; return; }
+    if(!speaker.name && !speaker.photo && deputies.length === 0) { HemiGameUI.surface(container, ''); return; }
     const chip = (label, name, photo, small) => `
                 <div style="display:flex;align-items:center;gap:6px;">
                     <div class="leader-photo-box" style="width:${small?26:32}px;height:${small?33:40}px;flex-shrink:0;pointer-events:none;">
@@ -78,10 +78,10 @@ function renderChamberLeaderDisplay(ch) {
                         <span style="color:#ccc;font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">${name || i18n('sim.center.4')}</span>
                     </div>
                 </div>`;
-    container.innerHTML = `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px;">
+    HemiGameUI.surface(container, `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px;">
                 ${chip(i18n('sim.contentSystem.13'), speaker.name, speaker.photo, false)}
                 ${deputies.map((d, i) => chip(deputies.length > 1 ? i18n('sim.center.5', { v: i+1 }) : i18n('sim.center.1'), d.name, d.photo, true)).join('')}
-            </div>`;
+            </div>`);
 }
 
 function renderAllChamberLeaderDisplays() {
@@ -214,8 +214,8 @@ function updateChamberLogoUI(chamber) {
     const src = simState.chamberLogos[chamber];
     // 파일 input을 함께 다시 그려야 함 — 이미지/플레이스홀더만 교체하면 업로드용 input이 사라져
     // 이후 클릭해도 파일 선택창이 뜨지 않게 되는 문제가 있었음
-    if(box) box.innerHTML = (src ? `<img src="${src}" alt="">` : '<div class="photo-ph">⚑</div>') +
-        `<input type="file" accept="image/*" onchange="uploadChamberLogo(this,'${chamber}')">`;
+    if(box) HemiGameUI.surface(box, (src ? `<img src="${src}" alt="">` : '<div class="photo-ph">⚑</div>') +
+        `<input type="file" accept="image/*" ${HemiGameUI.bindControl('change', field => uploadChamberLogo(field,chamber))}>`);
     if(removeBtn) removeBtn.style.display = src ? '' : 'none';
 }
 

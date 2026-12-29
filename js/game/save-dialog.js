@@ -169,38 +169,38 @@ function renderSaveTabBar() {
     const all = loadSaveMetas();
     const openIds = loadOpenTabs(all);
     const cur = localState.noOpenTab ? null : currentTabId();
-    if(!bar.querySelector('.save-tab-list')) bar.innerHTML = `
-                <a class="save-tab-home" href="index.html" onclick="return goHomeScreen()" title="${escapeHtmlText(i18n('sim.tabBar.2'))}" aria-label="${escapeHtmlText(i18n('sim.tabBar.2'))}">
+    if(!bar.querySelector('.save-tab-list')) HemiGameUI.surface(bar, `
+                <a class="save-tab-home" href="index.html" ${HemiGameUI.bindControl('click', () => { return goHomeScreen() })} title="${escapeHtmlText(i18n('sim.tabBar.2'))}" aria-label="${escapeHtmlText(i18n('sim.tabBar.2'))}">
                     <svg data-px="home" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M2.8 9.6 10 3.4l7.2 6.2"/><path d="M4.9 8v8.6h3.6v-4.7h3v4.7h3.6V8"/>
                     </svg>
                 </a>
                 <div class="save-tab-list"></div>
                 <div class="save-tab-new-wrap">
-                <div data-ic class="save-tab-new" id="saveTabNewBtn" onclick="showSaveTabNewMenu()" title="${escapeHtmlText(i18n('sim.tabBar.3'))}">➕</div>
+                <div data-ic class="save-tab-new" id="saveTabNewBtn" ${HemiGameUI.bindControl('click', () => showSaveTabNewMenu())} title="${escapeHtmlText(i18n('sim.tabBar.3'))}">➕</div>
                 <div class="save-tab-new-menu" id="saveTabNewMenu" style="display:none;">
-                    <div class="save-tab-new-menu-item" onclick="pendingPresetId=null;showSaveTabNewInput();">${escapeHtmlText(i18n('sim.tabBar.7'))}</div>
-                    <div class="save-tab-new-menu-item" onclick="showSaveTabPresetList()">${escapeHtmlText(i18n('sim.tabBar.8'))}</div>
-                    <div class="save-tab-new-menu-item" onclick="showSaveTabOpenList()">${escapeHtmlText(i18n('sim.tabBar.9'))}</div>
+                    <div class="save-tab-new-menu-item" ${HemiGameUI.bindControl('click', () => { pendingPresetId=null;showSaveTabNewInput(); })}>${escapeHtmlText(i18n('sim.tabBar.7'))}</div>
+                    <div class="save-tab-new-menu-item" ${HemiGameUI.bindControl('click', () => showSaveTabPresetList())}>${escapeHtmlText(i18n('sim.tabBar.8'))}</div>
+                    <div class="save-tab-new-menu-item" ${HemiGameUI.bindControl('click', () => showSaveTabOpenList())}>${escapeHtmlText(i18n('sim.tabBar.9'))}</div>
                 </div>
                 <div class="save-tab-preset-list" id="saveTabPresetList" style="display:none;"></div>
                 <div class="save-tab-new-input-wrap" id="saveTabNewInputWrap" style="display:none;">
                     <input type="text" id="saveTabNewInput" maxlength="40" placeholder="${escapeHtmlText(i18n('sim.tabBar.4'))}"
-                        onkeydown="if(event.key==='Enter'){confirmSaveTabNew();}else if(event.key==='Escape'){hideSaveTabNewInput();}">
-                    <button data-ic onclick="confirmSaveTabNew()">✓</button>
-                    <button data-ic onclick="hideSaveTabNewInput()">✕</button>
+                        ${HemiGameUI.bindControl('keydown', (field, event) => { if(event.key==='Enter'){confirmSaveTabNew();}else if(event.key==='Escape'){hideSaveTabNewInput();} })}>
+                    <button data-ic ${HemiGameUI.bindControl('click', () => confirmSaveTabNew())}>✓</button>
+                    <button data-ic ${HemiGameUI.bindControl('click', () => hideSaveTabNewInput())}>✕</button>
                 </div>
                 </div>
                 <div class="save-tab-spacer"></div>
-                <button type="button" class="save-tab-save" id="saveTabSaveBtn" onclick="event.stopPropagation();toggleSavePanel()" title="${escapeHtmlText(i18n('sim.tabBar.5'))}" aria-haspopup="dialog">
+                <button type="button" class="save-tab-save" id="saveTabSaveBtn" ${HemiGameUI.bindControl('click', (field, event) => { event.stopPropagation();toggleSavePanel() })} title="${escapeHtmlText(i18n('sim.tabBar.5'))}" aria-haspopup="dialog">
                     <svg data-px="save" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 4.5a1 1 0 0 1 1-1h9l3 3v9a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/><path d="M6.5 3.5v4h6v-4M6 16.5v-5h8v5"/></svg>
                     <span>${escapeHtmlText(i18n('sim.main.3'))}</span>
                 </button>
-                <button type="button" class="save-tab-save" id="saveTabSettingsBtn" onclick="event.stopPropagation();openSettingsPanel()" title="${escapeHtmlText(i18n('sim.tabBar.6'))}" aria-haspopup="dialog">
+                <button type="button" class="save-tab-save" id="saveTabSettingsBtn" ${HemiGameUI.bindControl('click', (field, event) => { event.stopPropagation();openSettingsPanel() })} title="${escapeHtmlText(i18n('sim.tabBar.6'))}" aria-haspopup="dialog">
                     <svg data-px="gear" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
                     <span>${escapeHtmlText(i18n('sim.tabBar.10'))}</span>
                 </button>
-            `;
+            `);
     // 다시 그려도 스크롤한 자리는 그대로, 보고 있는 세이브가 바뀌었을 때만 그 탭이 보이게 옮긴다
     const list = bar.querySelector('.save-tab-list');
     const byId = new Map(all.map(slot => [slot.id, slot]));

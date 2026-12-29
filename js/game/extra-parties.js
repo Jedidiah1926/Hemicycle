@@ -15,7 +15,7 @@ function extraParliamentaryPartyList(chamber) {
 
 function renderExtraPartiesSection(chamber) {
     const list = extraParliamentaryPartyList(chamber);
-    let h = `<div onclick="toggleExtraPartiesCollapse()" style="display:flex;align-items:center;gap:8px;margin:10px 0 6px;cursor:pointer;user-select:none;">
+    let h = `<div data-extra-parties ${HemiGameUI.bindControl('click', () => toggleExtraPartiesCollapse())} style="display:flex;align-items:center;gap:8px;margin:10px 0 6px;cursor:pointer;user-select:none;">
                 <div style="flex:1;height:1px;background:#333;"></div>
                 <span style="color:#666;font-size:0.78rem;letter-spacing:2px;white-space:nowrap;">${viewState.extraPartiesCollapsed?'▶':'▼'} ${escapeHtmlText(i18n('sim.extraParl.1'))}${list.length})</span>
                 <div style="flex:1;height:1px;background:#333;"></div>

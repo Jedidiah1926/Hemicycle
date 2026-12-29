@@ -26,7 +26,6 @@
         try { const f = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }); return s < 60 ? i18n('saveSelect.justNow') : s < 3600 ? f.format(-Math.floor(s / 60), 'minute') : s < 86400 ? f.format(-Math.floor(s / 3600), 'hour') : f.format(-Math.floor(s / 86400), 'day'); } catch (e) { return saveRealTime(iso); }
     }
     const nation = s => ((s.state && s.state.config) || {}).nationName || '';
-    const args = s => `'${esc(s.id)}'`;
     function tags(s) {
         const st = s.state || {}, out = [];
         if (st.campaign && st.campaign.def) out.push(i18n('saveSelect.stories.campaigns')); else if (st.challenge && (st.challenge.def || st.challenge.id)) out.push(i18n('saveSelect.stories.challenges'));
@@ -38,21 +37,21 @@
     }
     function tools(s, on) {
         const fav = i18n(on ? 'saveSelect.fav.remove' : 'saveSelect.fav.add');
-        return `<div class="sl-tools"><button type="button" data-ic class="sl-tool sl-fav${on ? ' on' : ''}" onclick="toggleFavorite('${esc(s.id)}')" title="${esc(fav)}" aria-label="${esc(fav)}" aria-pressed="${on}">${on ? '★' : '☆'}</button>`
-            + `<button type="button" data-ic class="sl-tool" onclick="HemiSaveList.rename(${args(s)})" title="${esc(i18n('saveSelect.rename'))}" aria-label="${esc(i18n('saveSelect.rename'))}">${PEN}</button>`
-            + `<button type="button" data-ic class="sl-tool sl-del" onclick="deleteSaveFromMenu(event, ${args(s)})" title="${esc(i18n('saveSelect.deleteTip'))}" aria-label="${esc(i18n('common.delete'))}">${TRASH_ICON}</button></div>`;
+        return `<div class="sl-tools"><button type="button" data-ic class="sl-tool sl-fav${on ? ' on' : ''}" ${HemiGameUI.bindControl('click', () => toggleFavorite(s.id))} title="${esc(fav)}" aria-label="${esc(fav)}" aria-pressed="${on}">${on ? '★' : '☆'}</button>`
+            + `<button type="button" data-ic class="sl-tool" ${HemiGameUI.bindControl('click', () => HemiSaveList.rename(s.id))} title="${esc(i18n('saveSelect.rename'))}" aria-label="${esc(i18n('saveSelect.rename'))}">${PEN}</button>`
+            + `<button type="button" data-ic class="sl-tool sl-del" ${HemiGameUI.bindControl('click', (field, event) => deleteSaveFromMenu(event, s.id))} title="${esc(i18n('saveSelect.deleteTip'))}" aria-label="${esc(i18n('common.delete'))}">${TRASH_ICON}</button></div>`;
     }
-    const row = (s, on) => `<div class="sl-row" data-save="${esc(s.id)}"><button type="button" class="save-card-main sl-open" onclick="continueSave(${args(s)})">${flag(s)}<span class="sl-text"><span class="sl-name"><b translate="no">${esc(s.name)}</b>${tags(s)}</span><span class="sl-meta">${meta(s)}</span></span>${seats(s.state)}</button>${tools(s, on)}</div>`;
-    const hero = (s, on) => `<div class="sl-row sl-hero" data-save="${esc(s.id)}"><button type="button" class="save-card-main sl-open" onclick="continueSave(${args(s)})">${flag(s)}<span class="sl-text"><small>${esc(i18n('saveSelect.last'))}</small><span class="sl-name"><b translate="no">${esc(s.name)}</b>${tags(s)}</span><span class="sl-meta">${meta(s)}</span></span>${seats(s.state)}<span class="sl-go">${esc(i18n('saveSelect.resume'))} <span aria-hidden="true">›</span></span></button>${tools(s, on)}</div>`;
+    const row = (s, on) => `<div class="sl-row" data-save="${esc(s.id)}"><button type="button" class="save-card-main sl-open" ${HemiGameUI.bindControl('click', () => continueSave(s.id))}>${flag(s)}<span class="sl-text"><span class="sl-name"><b translate="no">${esc(s.name)}</b>${tags(s)}</span><span class="sl-meta">${meta(s)}</span></span>${seats(s.state)}</button>${tools(s, on)}</div>`;
+    const hero = (s, on) => `<div class="sl-row sl-hero" data-save="${esc(s.id)}"><button type="button" class="save-card-main sl-open" ${HemiGameUI.bindControl('click', () => continueSave(s.id))}>${flag(s)}<span class="sl-text"><small>${esc(i18n('saveSelect.last'))}</small><span class="sl-name"><b translate="no">${esc(s.name)}</b>${tags(s)}</span><span class="sl-meta">${meta(s)}</span></span>${seats(s.state)}<span class="sl-go">${esc(i18n('saveSelect.resume'))} <span aria-hidden="true">›</span></span></button>${tools(s, on)}</div>`;
 
     function render() {
         const box = document.getElementById('saveSelectList'); if (!box) return;
         const all = loadSaveSlotsForMenu().sort((a, b) => new Date(b.savedAt || 0) - new Date(a.savedAt || 0)), fav = loadFavorites();
         const q = (document.getElementById('saveSearchInput')?.value || '').trim().toLowerCase(), hit = s => `${s.name} ${nation(s)}`.toLowerCase().includes(q);
-        if (!all.length) { box.innerHTML = `<div class="save-select-empty sl-empty">${esc(i18n('saveSelect.empty.first'))}</div>`; return; }
+        if (!all.length) { HemiGameUI.surface(box, `<div class="save-select-empty sl-empty">${esc(i18n('saveSelect.empty.first'))}</div>`); return; }
         const list = q ? all.filter(hit) : all.slice(1), favs = list.filter(s => fav.has(s.id)), rest = list.filter(s => !fav.has(s.id));
         const part = (title, l) => (l.length ? `<h3 class="sl-title">${esc(title)}</h3>${l.map(s => row(s, fav.has(s.id))).join('')}` : '');
-        box.innerHTML = (q ? '' : hero(all[0], fav.has(all[0].id))) + (q ? (list.length ? list.map(s => row(s, fav.has(s.id))).join('') : `<div class="save-select-empty sl-empty">${esc(i18n('common.noResults'))}</div>`) : part(i18n('saveSelect.favorites'), favs) + part(i18n(favs.length ? 'saveSelect.others' : 'saveSelect.saves'), rest));
+        HemiGameUI.surface(box, (q ? '' : hero(all[0], fav.has(all[0].id))) + (q ? (list.length ? list.map(s => row(s, fav.has(s.id))).join('') : `<div class="save-select-empty sl-empty">${esc(i18n('common.noResults'))}</div>`) : part(i18n('saveSelect.favorites'), favs) + part(i18n(favs.length ? 'saveSelect.others' : 'saveSelect.saves'), rest)));
     }
 
     // 이름 바꾸기 — 같은 이름은 안 된다 (저장 폴더의 파일 이름이 된다)

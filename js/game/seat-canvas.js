@@ -109,7 +109,7 @@ function showSeatInfoCard(chamber, hit, clientX, clientY) {
     else if(d.externalSupport) rows.push(`${escapeHtmlText(i18n('sim.export.13'))} <span style="color:var(--tno-gold);font-weight:bold;border-bottom:2px dashed var(--tno-gold);" title="${escapeHtmlText(i18n('sim.export.12'))}">${d.externalSupport} (C&S)</span>`);
     if(d.partyStatus === 'dissolved') rows.push(`${escapeHtmlText(i18n('sim.export.14'))} <span class="party-status-badge status-dissolved">${escapeHtmlText(i18n('sim.export.3'))}</span>`);
     if(d.partyStatus === 'banned') rows.push(`${escapeHtmlText(i18n('sim.export.14'))} <span class="party-status-badge status-banned">${escapeHtmlText(i18n('sim.vote.32'))}</span>`);
-    body.innerHTML = rows.map(r => `<div>${r}</div>`).join('') + seatCabinetHtml(chamber, hit);
+    HemiGameUI.surface(body, rows.map(r => `<div>${r}</div>`).join('') + seatCabinetHtml(chamber, hit));
 
     viewState.lastSeatCardPos = { x: clientX, y: clientY };
     const prevTarget = viewState.seatInfoCardTarget;
@@ -127,15 +127,15 @@ function redrawSeatChambers(chs) {
 
 // 좌석 정보 카드 아래 — 이 의원이 맡은 내각 자리 (끊기 ×) · "내각에 임명" 고르기
 function seatCabinetHtml(chamber, hit) {
-    return linkCabinetHtml(seatLinkFromSeat(chamber, hit), '', `appointSeatToPost('${chamber}',${hit},this.value)`);
+    return linkCabinetHtml(seatLinkFromSeat(chamber, hit), '', field => appointSeatToPost(chamber,hit,field.value));
 }
 function linkCabinetHtml(link, attrs, appointCall) {
     if(!link || !resolveLinkedSeat(link)) return '';
     const posts = cabinetPostList();
     const held = posts.filter(x => sameSeatLink(x.post.linkedSeat, link));
     const esc = escapeHtmlText;
-    const heldHtml = held.length ? `<div class="seat-cab-held">${escapeHtmlText(i18n('sim.export.15'))} ${held.map(x => `<span class="seat-cab-chip">${esc(x.label)}<button data-ic type="button" title="${escapeHtmlText(i18n('sim.export.16'))}" onclick="unlinkPostFromSeat('${esc(x.id)}')">✕</button></span>`).join(' ')}</div>` : '';
-    return `<div class="seat-cab" ${attrs}>${heldHtml}<select data-cab-link="${esc(seatLinkValue(link)).replace(/"/g, '&quot;')}" onchange="${appointCall}"><option value="">${escapeHtmlText(i18n('sim.export.20'))}</option></select></div>`;
+    const heldHtml = held.length ? `<div class="seat-cab-held">${escapeHtmlText(i18n('sim.export.15'))} ${held.map(x => `<span class="seat-cab-chip">${esc(x.label)}<button data-ic type="button" title="${escapeHtmlText(i18n('sim.export.16'))}" ${HemiGameUI.bindControl('click', () => unlinkPostFromSeat(x.id))}>✕</button></span>`).join(' ')}</div>` : '';
+    return `<div class="seat-cab" ${attrs}>${heldHtml}<select data-cab-link="${esc(seatLinkValue(link)).replace(/"/g, '&quot;')}" ${HemiGameUI.bindControl('change', appointCall)}><option value="">${escapeHtmlText(i18n('sim.export.20'))}</option></select></div>`;
 }
 // 내각 자리 목록은 누를 때 채운다 (fillMemberPicker와 같은 때) — 의원 카드마다 자리 수십 개를 미리 만들면 의원 탭이 느려진다
 function fillCabinetPicker(sel) {

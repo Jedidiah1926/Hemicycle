@@ -1,3 +1,5 @@
+import { create } from 'zustand'
+import { controls } from './surface'
 import type { ReactNode, CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createPortal, flushSync } from 'react-dom'
@@ -256,7 +258,7 @@ type Member = {
   upload: (input: HTMLInputElement) => void
   remove: () => void
   leader?: () => void
-  cabinet: (node: HTMLElement) => void
+  cabinet: () => string
 }
 const select: CSSProperties = {
   width: '100%',
@@ -341,6 +343,21 @@ function IndependentFields({
     </>
   )
 }
+// An appointment can move a post between members. Refresh only visible
+// cabinet pickers without rebuilding cards or losing an unrelated text edit.
+const useCabinetRevision = create<number>(() => 0)
+export function refreshMemberCabinets() {
+  useCabinetRevision.setState((n) => n + 1)
+}
+function MemberCabinet({ render }: { render: Member['cabinet'] }) {
+  const revision = useCabinetRevision()
+  return (
+    <div key={revision} style={{ display: 'contents' }}>
+      {controls(render())}
+    </div>
+  )
+}
+
 function MemberBody(m: Member) {
   const { district: d, vacant: v, t } = m
   return (
@@ -478,12 +495,7 @@ function MemberBody(m: Member) {
             {t('sim.indep.9')}
           </button>
         )}
-        <div
-          style={{ display: 'contents' }}
-          ref={(node) => {
-            if (node) m.cabinet(node)
-          }}
-        />
+        <MemberCabinet render={m.cabinet} />
         {d && (
           <button
             style={{

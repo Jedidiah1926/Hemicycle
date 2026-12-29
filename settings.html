@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="css/scrollbars.css">
     <link rel="stylesheet" href="css/controls.css">
     <link rel="stylesheet" href="css/modern.css">
+    <script src="js/game-ui.js"></script>
     <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
     <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
     <link rel="stylesheet" href="css/icons.css">
@@ -49,7 +50,7 @@
 </head>
 <body class="settings-page has-side-nav">
 
-    <div class="set-shell">
+    <div class="set-shell"><template id="settingsTemplate">
         <nav class="side-nav" id="settingsNav" data-i18n-aria-label="settings.nav" aria-label="설정 분류">
             <div class="mn-panel">
                 <div class="mn-search">
@@ -96,11 +97,11 @@
                     <div class="set-card">
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.theme.color">강조 색</div><div class="set-desc" data-i18n="settings.theme.colorHint">테두리 · 글자 · 마우스 커서의 색입니다</div></div>
-                            <div class="set-ctl"><input type="color" id="themeColorInput" onchange="onThemeColorChange(this.value)" data-i18n-aria-label="settings.theme.color" aria-label="강조 색"><input type="text" class="set-input set-hex" id="themeColorHexInput" maxlength="7" placeholder="#00ffff" spellcheck="false" onchange="onThemeColorHexChange(this.value)" data-i18n-aria-label="settings.theme.color" aria-label="강조 색"><button type="button" class="set-btn" id="themeColorResetBtn" onclick="onThemeColorReset()" data-i18n="settings.theme.colorReset">기본값</button></div>
+                            <div class="set-ctl"><input type="color" id="themeColorInput" data-ui-change="onThemeColorChange" data-i18n-aria-label="settings.theme.color" aria-label="강조 색"><input type="text" class="set-input set-hex" id="themeColorHexInput" maxlength="7" placeholder="#00ffff" spellcheck="false" data-ui-change="onThemeColorHexChange" data-i18n-aria-label="settings.theme.color" aria-label="강조 색"><button type="button" class="set-btn" id="themeColorResetBtn" data-ui-click="onThemeColorReset" data-i18n="settings.theme.colorReset">기본값</button></div>
                         </div>
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.display.tooltip">말풍선 색</div><div class="set-desc" data-i18n="settings.display.tipHint">회색 버튼 · 글자에 마우스를 올렸을 때 뜨는 말풍선입니다. 색이 있는 버튼의 말풍선은 그 버튼 색을 따릅니다</div></div>
-                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="tipGrayNeon" onclick="selectTipGray('neon')" data-i18n="settings.display.tipNeon">강조 색</button><button type="button" id="tipGrayGray" onclick="selectTipGray('gray')" data-i18n="settings.display.tipGray">회색</button></div></div>
+                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="tipGrayNeon" data-ui-click="selectTipGray-neon" data-i18n="settings.display.tipNeon">강조 색</button><button type="button" id="tipGrayGray" data-ui-click="selectTipGray-gray" data-i18n="settings.display.tipGray">회색</button></div></div>
                         </div>
                     </div>
                     </div>
@@ -108,20 +109,20 @@
                     <div class="set-card">
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.theme.template">테마 만들기</div><div class="set-desc" data-i18n="settings.theme.templateHint">지금 테마의 색이 채워진 파일을 받아 이름과 색을 바꾼 뒤, 새 폴더에 담아 모드 폴더에 넣으면 "모드 테마"에 나타납니다</div></div>
-                            <div class="set-ctl"><button type="button" class="set-btn" onclick="downloadThemeTemplate()" data-i18n="settings.theme.templateBtn">템플릿 받기</button><button type="button" class="set-btn" data-desktop onclick="openMods()" data-i18n="home.lang.modsFolder">모드 폴더 열기</button></div>
+                            <div class="set-ctl"><button type="button" class="set-btn" data-ui-click="downloadThemeTemplate" data-i18n="settings.theme.templateBtn">템플릿 받기</button><button type="button" class="set-btn" data-desktop data-ui-click="openMods" data-i18n="home.lang.modsFolder">모드 폴더 열기</button></div>
                         </div>
                     </div>
                     </div>
                 </section>
 
                 <section class="set-section" data-section="font">
-                    <div class="font-top"><div class="set-seg" role="group"><button type="button" id="fontForModern" onclick="pickFontFamily('modern')" data-i18n="settings.font.modern">라이트 · 다크</button><button type="button" id="fontForNeon" onclick="pickFontFamily('neon')" data-i18n="settings.font.neon">네온</button></div><div class="set-desc" data-i18n="settings.font.desc">라이트 · 다크와 네온의 폰트를 따로 고릅니다</div></div>
+                    <div class="font-top"><div class="set-seg" role="group"><button type="button" id="fontForModern" data-ui-click="pickFontFamily-modern" data-i18n="settings.font.modern">라이트 · 다크</button><button type="button" id="fontForNeon" data-ui-click="pickFontFamily-neon" data-i18n="settings.font.neon">네온</button></div><div class="set-desc" data-i18n="settings.font.desc">라이트 · 다크와 네온의 폰트를 따로 고릅니다</div></div>
                     <div class="font-preview" id="fontPreview" aria-hidden="true"><b id="fontPreviewName"></b><p data-i18n="settings.font.sample">제22대 국회 재적 300석, 과반 151석</p><small>Hemicycle ABCabc 0123456789</small></div>
                     <div class="set-block" id="fontAdjustGroup">
                     <div class="set-card">
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.font.size">글자 크기</div><div class="set-desc" data-i18n="settings.font.sizeHint">화면의 글자를 키우거나 줄입니다. 폰트를 바꾸면 그 폰트의 기본 크기로 돌아갑니다</div></div>
-                            <div class="set-ctl"><input type="range" id="fontAdjust" min="80" max="130" step="1" oninput="previewFontAdjust(this.value)" onchange="commitFontAdjust(this.value)" data-i18n-aria-label="settings.font.size" aria-label="글자 크기"><output class="set-num" id="fontAdjustNum">100%</output><button type="button" class="set-btn" id="fontAdjustReset" onclick="resetFontAdjust()" data-i18n="settings.font.sizeReset">기본 크기</button></div>
+                            <div class="set-ctl"><input type="range" id="fontAdjust" min="80" max="130" step="1" data-ui-input="previewFontAdjust" data-ui-change="commitFontAdjust" data-i18n-aria-label="settings.font.size" aria-label="글자 크기"><output class="set-num" id="fontAdjustNum">100%</output><button type="button" class="set-btn" id="fontAdjustReset" data-ui-click="resetFontAdjust" data-i18n="settings.font.sizeReset">기본 크기</button></div>
                         </div>
                     </div>
                     </div>
@@ -131,16 +132,16 @@
                     <div class="set-card">
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.font.file">폰트 파일 넣기</div><div class="set-desc" id="fontFileMsg" data-i18n="settings.font.fileHint">.ttf · .otf · .woff · .woff2 — 굵기별 파일은 한꺼번에 고르면 하나로 묶입니다</div></div>
-                            <div class="set-ctl"><button type="button" class="set-btn" id="fontImportBtn" onclick="importFont()" data-i18n="settings.font.fileBtn">파일 고르기…</button></div>
+                            <div class="set-ctl"><button type="button" class="set-btn" id="fontImportBtn" data-ui-click="importFont" data-i18n="settings.font.fileBtn">파일 고르기…</button></div>
                         </div>
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.font.system">PC에 깔린 폰트</div><div class="set-desc" id="fontSystemMsg" data-i18n="settings.font.systemHint">이 컴퓨터에 설치된 폰트를 그대로 씁니다</div></div>
-                            <div class="set-ctl"><button type="button" class="set-btn" id="fontSystemBtn" onclick="showSystemFonts()" data-i18n="settings.font.systemBtn">목록에서 고르기…</button></div>
+                            <div class="set-ctl"><button type="button" class="set-btn" id="fontSystemBtn" data-ui-click="showSystemFonts" data-i18n="settings.font.systemBtn">목록에서 고르기…</button></div>
                         </div>
-                        <div class="font-system" id="fontSystemBox" hidden><input type="search" class="set-input" id="fontSystemSearch" data-i18n-placeholder="settings.font.search" placeholder="폰트 이름 찾기" oninput="renderSystemFonts()"><div class="font-list" id="fontSystemList"></div></div>
+                        <div class="font-system" id="fontSystemBox" hidden><input type="search" class="set-input" id="fontSystemSearch" data-i18n-placeholder="settings.font.search" placeholder="폰트 이름 찾기" data-ui-input="renderSystemFonts"><div class="font-list" id="fontSystemList"></div></div>
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.font.workshop">창작마당 폰트</div><div class="set-desc" data-i18n="settings.font.workshopHint">구독한 폰트는 위 목록에 바로 나옵니다. 직접 넣은 폰트의 폴더는 그대로 창작마당에 올릴 수 있습니다 (다시 배포해도 되는 폰트만)</div></div>
-                            <div class="set-ctl"><button type="button" class="set-btn" data-desktop onclick="openMods()" data-i18n="home.lang.modsFolder">모드 폴더 열기</button></div>
+                            <div class="set-ctl"><button type="button" class="set-btn" data-desktop data-ui-click="openMods" data-i18n="home.lang.modsFolder">모드 폴더 열기</button></div>
                         </div>
                     </div>
                     </div>
@@ -151,15 +152,15 @@
                     <div class="set-card">
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.display.window">창 표시</div><div class="set-desc" id="displayModeHint" data-i18n="settings.display.f11">F11 키로 전체 화면과 창 모드를 오갈 수 있습니다</div></div>
-                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="displayModeBtnWindowed" onclick="selectDisplayMode('windowed')" data-i18n="settings.display.windowed">창 모드</button><button type="button" id="displayModeBtnFullscreen" onclick="selectDisplayMode('fullscreen')" data-i18n="settings.display.fullscreen">전체 화면</button><button type="button" id="displayModeBtnBorderless" onclick="selectDisplayMode('borderless')" data-i18n="settings.display.borderless">테두리 없음</button></div></div>
+                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="displayModeBtnWindowed" data-ui-click="selectDisplayMode-windowed" data-i18n="settings.display.windowed">창 모드</button><button type="button" id="displayModeBtnFullscreen" data-ui-click="selectDisplayMode-fullscreen" data-i18n="settings.display.fullscreen">전체 화면</button><button type="button" id="displayModeBtnBorderless" data-ui-click="selectDisplayMode-borderless" data-i18n="settings.display.borderless">테두리 없음</button></div></div>
                         </div>
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.display.resolution">해상도</div><div class="set-desc" id="resolutionHint"></div></div>
-                            <div class="set-ctl"><select id="resolutionSelect" class="set-input" onchange="selectResolution(this.value)" data-i18n-aria-label="settings.display.resolution" aria-label="해상도"></select></div>
+                            <div class="set-ctl"><select id="resolutionSelect" class="set-input" data-ui-change="selectResolution" data-i18n-aria-label="settings.display.resolution" aria-label="해상도"></select></div>
                         </div>
                         <div class="set-row" id="zoomRow" hidden>
                             <div class="set-text"><div class="set-name" data-i18n="settings.display.zoom">화면 배율</div><div class="set-desc" data-i18n="settings.display.zoomHint">글자와 버튼을 모두 키우거나 줄입니다 (Ctrl + · Ctrl − · Ctrl 0)</div></div>
-                            <div class="set-ctl"><div class="set-step"><button data-ic type="button" onclick="stepZoom(-1)" data-i18n-aria-label="settings.display.zoomOut" aria-label="작게">➖</button><output id="zoomValue">100%</output><button data-ic type="button" onclick="stepZoom(1)" data-i18n-aria-label="settings.display.zoomIn" aria-label="크게">➕</button></div></div>
+                            <div class="set-ctl"><div class="set-step"><button data-ic type="button" data-ui-click="stepZoom--1" data-i18n-aria-label="settings.display.zoomOut" aria-label="작게">➖</button><output id="zoomValue">100%</output><button data-ic type="button" data-ui-click="stepZoom-1" data-i18n-aria-label="settings.display.zoomIn" aria-label="크게">➕</button></div></div>
                         </div>
                     </div>
                     </div>
@@ -168,7 +169,7 @@
                 <section class="set-section" data-section="play">
                     <!-- 게임 안에서 열면 이 게임만 다르게 정할 수 있다 (js/play-prefs.js) -->
                     <div class="set-block" id="playScopeBlock" hidden>
-                        <div class="set-seg" id="playScope" role="group" data-i18n-aria-label="settings.scope" aria-label="어디에 쓸지"><button type="button" id="playScopeGame" onclick="setPlayScope('game')" data-i18n="settings.scope.game">이 게임</button><button type="button" id="playScopeBase" onclick="setPlayScope('base')" data-i18n="settings.scope.base">모든 게임의 기본값</button></div>
+                        <div class="set-seg" id="playScope" role="group" data-i18n-aria-label="settings.scope" aria-label="어디에 쓸지"><button type="button" id="playScopeGame" data-ui-click="setPlayScope-game" data-i18n="settings.scope.game">이 게임</button><button type="button" id="playScopeBase" data-ui-click="setPlayScope-base" data-i18n="settings.scope.base">모든 게임의 기본값</button></div>
                         <div class="set-scope-hint" id="playScopeHint"></div>
                     </div>
                     <div class="set-block">
@@ -176,7 +177,7 @@
                     <div class="set-card">
                         <div class="set-row">
                             <div class="set-text"><div class="set-name"><span data-i18n="settings.etc.timeMode">진행 방식</span><span data-own="time"></span></div><div class="set-desc" data-i18n="settings.etc.timeModeHint">턴제는 날짜 줄의 버튼으로 날짜를 넘기고, 실시간은 진행 · 일시정지(Space)와 1~5단계 속도로 흐릅니다. 시나리오는 제작자가 정한 방식을 따릅니다</div></div>
-                            <div class="set-ctl"><div class="set-seg" id="timeModeGroup" role="group"><button type="button" id="timeModeTurnBtn" onclick="pickPlay('time','turn')" data-i18n="settings.etc.turn">턴제</button><button type="button" id="timeModeRealtimeBtn" onclick="pickPlay('time','realtime')" data-i18n="settings.etc.realtime">실시간</button></div></div>
+                            <div class="set-ctl"><div class="set-seg" id="timeModeGroup" role="group"><button type="button" id="timeModeTurnBtn" data-ui-click="pickPlay-time-turn" data-i18n="settings.etc.turn">턴제</button><button type="button" id="timeModeRealtimeBtn" data-ui-click="pickPlay-time-realtime" data-i18n="settings.etc.realtime">실시간</button></div></div>
                         </div>
                     </div>
                     </div>
@@ -186,7 +187,7 @@
                     <div class="set-card">
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="sim.sidenav.mode">메뉴 보기</div><div class="set-desc" data-i18n="settings.play.menuHint">간단은 자주 쓰는 화면만 보입니다. 숨긴 기능도 그대로 작동하고 기능 검색으로 열 수 있습니다</div></div>
-                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="menuModeSimple" onclick="pickMenuMode('simple')" data-i18n="sim.sidenav.modeSimple">간단</button><button type="button" id="menuModeFull" onclick="pickMenuMode('full')" data-i18n="sim.sidenav.modeFull">전체</button></div></div>
+                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="menuModeSimple" data-ui-click="pickMenuMode-simple" data-i18n="sim.sidenav.modeSimple">간단</button><button type="button" id="menuModeFull" data-ui-click="pickMenuMode-full" data-i18n="sim.sidenav.modeFull">전체</button></div></div>
                         </div>
                     </div>
                     </div>
@@ -195,19 +196,19 @@
                     <div class="set-card">
                         <div class="set-row">
                             <div class="set-text"><div class="set-name"><span data-i18n="settings.display.vote">표결 연출</span><span data-own="vote"></span></div><div class="set-desc" data-i18n="settings.display.voteHint">한 명씩 투표: 예정 표를 정해 두고 "표결 시작"을 누르면 의원들이 차례로 투표합니다. 바로 표시: 좌석에 찬성 · 반대 · 기권을 바로 찍습니다</div></div>
-                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="voteStyleNew" onclick="pickPlay('vote','new')" data-i18n="settings.display.voteNew">한 명씩 투표</button><button type="button" id="voteStyleClassic" onclick="pickPlay('vote','classic')" data-i18n="settings.display.voteClassic">바로 표시</button></div></div>
+                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="voteStyleNew" data-ui-click="pickPlay-vote-new" data-i18n="settings.display.voteNew">한 명씩 투표</button><button type="button" id="voteStyleClassic" data-ui-click="pickPlay-vote-classic" data-i18n="settings.display.voteClassic">바로 표시</button></div></div>
                         </div>
                         <div class="set-row">
                             <div class="set-text"><div class="set-name"><span data-i18n="settings.display.count">개표 연출</span><span data-own="count"></span></div><div class="set-desc" data-i18n="settings.display.countHint">개표하는 동안 반원의 의석이 켜지는 순서입니다 (선거 › 설정에서도 바꿀 수 있습니다)</div></div>
-                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="seatFillSeq" onclick="pickPlay('count','seq')" data-i18n="settings.display.countSeq">왼쪽부터</button><button type="button" id="seatFillRandom" onclick="pickPlay('count','random')" data-i18n="settings.display.countRandom">무작위</button></div></div>
+                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="seatFillSeq" data-ui-click="pickPlay-count-seq" data-i18n="settings.display.countSeq">왼쪽부터</button><button type="button" id="seatFillRandom" data-ui-click="pickPlay-count-random" data-i18n="settings.display.countRandom">무작위</button></div></div>
                         </div>
                         <div class="set-row" data-base-only>
                             <div class="set-text"><div class="set-name" data-i18n="settings.display.exec">실행 버튼 보이기</div><div class="set-desc" data-i18n="settings.display.execHint">편집 패널 아래의 "PROTOCOL EXECUTE" 버튼입니다. 의석 화면은 저절로 다시 그려지고, 입력 칸 밖에서 Enter를 눌러도 다시 그립니다</div></div>
-                            <div class="set-ctl"><button type="button" class="set-switch" id="execSwitch" role="switch" aria-checked="false" onclick="selectExecButton(!getExecButton())"><i></i></button></div>
+                            <div class="set-ctl"><button type="button" class="set-switch" id="execSwitch" role="switch" aria-checked="false" data-ui-click="selectExecButton"><i></i></button></div>
                         </div>
                         <div class="set-row" data-base-only>
                             <div class="set-text"><div class="set-name" data-i18n="settings.display.snow">연말의 눈</div><div class="set-desc" data-i18n="settings.display.snowHint">12월 24일부터 1월 1일까지 메인 화면에 눈이 내립니다</div></div>
-                            <div class="set-ctl"><button type="button" class="set-switch" id="snowSwitch" role="switch" aria-checked="false" onclick="selectSnow(!getSnow())"><i></i></button></div>
+                            <div class="set-ctl"><button type="button" class="set-switch" id="snowSwitch" role="switch" aria-checked="false" data-ui-click="selectSnow"><i></i></button></div>
                         </div>
                     </div>
                     </div>
@@ -222,11 +223,11 @@
                     <div class="set-card">
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.save.auto">자동 저장</div><div class="set-desc" data-i18n="settings.save.autoHint">열어 둔 세이브를 정한 간격마다 저장합니다</div></div>
-                            <div class="set-ctl"><button type="button" class="set-switch" id="autosaveSwitch" role="switch" aria-checked="false" onclick="toggleAutosaveSetting()"><i></i></button></div>
+                            <div class="set-ctl"><button type="button" class="set-switch" id="autosaveSwitch" role="switch" aria-checked="false" data-ui-click="toggleAutosaveSetting"><i></i></button></div>
                         </div>
                         <div class="set-row" id="autosaveIntervalRow">
                             <div class="set-text"><div class="set-name" data-i18n="settings.save.interval">저장 간격</div></div>
-                            <div class="set-ctl"><select id="autosaveInterval" class="set-input" onchange="selectAutosaveInterval(this.value)" data-i18n-aria-label="settings.save.interval" aria-label="저장 간격"></select></div>
+                            <div class="set-ctl"><select id="autosaveInterval" class="set-input" data-ui-change="selectAutosaveInterval" data-i18n-aria-label="settings.save.interval" aria-label="저장 간격"></select></div>
                         </div>
                     </div>
                     </div>
@@ -234,7 +235,7 @@
                     <h3 class="set-card-title" data-i18n="settings.etc.saveDir">저장 위치</h3>
                     <div class="set-card">
                         <div class="save-dir-path" id="saveDirPath" translate="no"></div>
-                        <div class="set-actions"><button type="button" class="set-btn" onclick="openSaveDir()" data-i18n="settings.etc.openFolder">폴더 열기</button><button type="button" class="set-btn" onclick="chooseSaveDir()" data-i18n="settings.etc.chooseFolder">위치 바꾸기…</button><button type="button" class="set-btn" id="saveDirResetBtn" onclick="resetSaveDir()" data-i18n="settings.etc.resetFolder">기본 위치로</button></div>
+                        <div class="set-actions"><button type="button" class="set-btn" data-ui-click="openSaveDir" data-i18n="settings.etc.openFolder">폴더 열기</button><button type="button" class="set-btn" data-ui-click="chooseSaveDir" data-i18n="settings.etc.chooseFolder">위치 바꾸기…</button><button type="button" class="set-btn" id="saveDirResetBtn" data-ui-click="resetSaveDir" data-i18n="settings.etc.resetFolder">기본 위치로</button></div>
                         <div class="set-desc set-msg" id="saveDirMsg"></div>
                         <div class="set-desc" data-i18n="settings.etc.saveDirHint">세이브마다 폴더 하나로 저장되고, 사진 · 로고(assets)와 시나리오 · 스크립트(scenario · scripts)는 그 안에 원래 파일로 들어갑니다. 파일을 바꾸면 다음에 열 때 게임에 보입니다. 공유할 때는 폴더째 보내고, 받은 폴더나 .hemi 파일을 여기에 넣으면 다음에 시작 화면을 열 때 세이브로 보입니다. 게임에서 지운 세이브는 휴지통으로 갑니다. 위치를 바꾸면 지금 세이브도 새 폴더로 옮겨집니다 (Program Files처럼 관리자 권한이 필요한 폴더는 쓸 수 없습니다) 메이커에서 만든 시나리오와 챌린지는 이 위치의 "메이커" 폴더에 있습니다.</div>
                     </div>
@@ -247,7 +248,7 @@
                     <div class="set-card">
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.lang.pack">언어 팩 더하기</div><div class="set-desc" data-i18n="settings.lang.packHint">창작마당에서 구독한 언어 팩은 목록에 바로 나옵니다. 번역 템플릿은 메인 화면의 🌐에서 받습니다</div></div>
-                            <div class="set-ctl"><button type="button" class="set-btn" onclick="document.getElementById('langPackInput').click()" data-i18n="settings.lang.packBtn">파일 불러오기…</button><button type="button" class="set-btn" data-desktop onclick="openMods()" data-i18n="home.lang.modsFolder">모드 폴더 열기</button><input type="file" id="langPackInput" accept=".json,application/json" hidden onchange="importSettingsLangPack(this)"></div>
+                            <div class="set-ctl"><button type="button" class="set-btn" data-ui-click="loadLanguage" data-i18n="settings.lang.packBtn">파일 불러오기…</button><button type="button" class="set-btn" data-desktop data-ui-click="openMods" data-i18n="home.lang.modsFolder">모드 폴더 열기</button><input type="file" id="langPackInput" accept=".json,application/json" hidden data-ui-change="importSettingsLangPack"></div>
                         </div>
                     </div>
                     </div>
@@ -258,7 +259,7 @@
                     <div class="set-card">
                         <div class="update-head"><div class="set-name" id="updateVersion"></div><div class="set-desc" id="updateStatus"></div></div>
                         <div class="update-bar" id="updateBarWrap" hidden><div class="update-bar-fill" id="updateBar"></div></div>
-                        <div class="set-actions"><button type="button" class="set-btn primary" id="updateInstallBtn" hidden onclick="installUpdateNow()" data-i18n="settings.etc.installUpdate">지금 다시 시작해 설치</button><button type="button" class="set-btn" id="updateCheckBtn" onclick="checkUpdateNow()" data-i18n="settings.etc.checkUpdate">업데이트 확인</button><button type="button" class="set-btn" onclick="hemicycleDesktop.openReleases()" data-i18n="settings.etc.releases">릴리스 페이지</button></div>
+                        <div class="set-actions"><button type="button" class="set-btn primary" id="updateInstallBtn" hidden data-ui-click="installUpdateNow" data-i18n="settings.etc.installUpdate">지금 다시 시작해 설치</button><button type="button" class="set-btn" id="updateCheckBtn" data-ui-click="checkUpdateNow" data-i18n="settings.etc.checkUpdate">업데이트 확인</button><button type="button" class="set-btn" data-ui-click="openReleases" data-i18n="settings.etc.releases">릴리스 페이지</button></div>
                         <div class="set-desc" data-i18n="settings.etc.updateHint">새 버전이 나오면 반드시 업데이트해야 합니다. 설치판은 자동으로 받아 저장한 뒤 다시 시작해 설치하고, 업데이트 전까지는 앱을 쓸 수 없습니다</div>
                     </div>
                     </div>
@@ -274,7 +275,7 @@
                             <div class="set-ctl"><input type="password" id="devCodeInput" class="set-input" data-i18n-aria-label="settings.etc.devCode" aria-label="개발자 코드" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit" class="set-btn" data-i18n="common.ok">확인</button></div>
                         </form>
                         <div class="set-desc" id="devCodeMsg"></div>
-                        <div id="devOnBox" hidden><button type="button" class="set-btn" onclick="turnOffDevMode()" data-i18n="settings.etc.devOff">개발자 모드 끄기</button></div>
+                        <div id="devOnBox" hidden><button type="button" class="set-btn" data-ui-click="turnOffDevMode" data-i18n="settings.etc.devOff">개발자 모드 끄기</button></div>
                     </div>
                     </div>
                     <div class="set-block" id="debugModeGroup">
@@ -282,7 +283,7 @@
                     <div class="set-card">
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.etc.hiddenGov">숨겨진 정부 형태 보이기</div><div class="set-desc" data-i18n="settings.etc.hiddenGovHint">쿠데타 · 혁명 · 왕정복고로만 들어가던 정부 형태(군정 · 당-국가 체제 · 전제군주정)를 내각 › 정부 형태 · 권한에서 바로 고를 수 있습니다</div></div>
-                            <div class="set-ctl"><button type="button" class="set-switch" id="debugHiddenGovSwitch" role="switch" aria-checked="false" onclick="selectDebugHiddenGov(!HemiDev.debug.hiddenGov())"><i></i></button></div>
+                            <div class="set-ctl"><button type="button" class="set-switch" id="debugHiddenGovSwitch" role="switch" aria-checked="false" data-ui-click="selectDebugHiddenGov"><i></i></button></div>
                         </div>
                     </div>
                     </div>
@@ -290,9 +291,8 @@
 
             </div>
         </main>
-    </div>
+    </template></div>
 
-    <script src="js/game-ui.js"></script>
     <script src="js/settings-page.js"></script>
 </body>
 </html>

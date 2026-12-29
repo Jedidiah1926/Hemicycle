@@ -8,7 +8,7 @@ function inferChamberFromStatsId(id) {
 
 function updateStats(id, map, total) {
     const el = document.getElementById(id);
-    if(total===0){ el.innerHTML=""; return; }
+    if(total===0){ HemiGameUI.surface(el, ""); return; }
     let stats = {};
     const vac = map.filter(x=>isVacantSeat(x)).length;
     // 활동 금지된 정당은 표결에 참여할 수 없으므로 과반 기준 유효 의석에서 제외
@@ -154,7 +154,7 @@ function updateStats(id, map, total) {
             const chamber = inferChamberFromStatsId(id);
             const listItems = simState.independents.filter(x=>x.chamber===chamber).sort((a,b)=>a.seatIndex-b.seatIndex);
             const panelId = `indPanel_${id}_${chamber}`;
-            independentToggleHtml = `<span onclick="event.stopPropagation();toggleIndependentPanel('${panelId}')" style="cursor:pointer;color:#888;font-size:0.85rem;user-select:none;flex-shrink:0;" id="${panelId}_arrow">▶</span>`;
+            independentToggleHtml = `<span ${HemiGameUI.bindControl('click', (field, event) => { event.stopPropagation();toggleIndependentPanel(panelId) })} style="cursor:pointer;color:#888;font-size:0.85rem;user-select:none;flex-shrink:0;" id="${panelId}_arrow">▶</span>`;
             independentListHtml = `<div id="${panelId}" style="display:none;margin-top:6px;border-top:1px dashed #333;padding-top:6px;">
                         ${listItems.length===0 ? `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.district.162'))}</div>` : listItems.map(ind => {
                     const indIdeo = ind.ideologyId ? ideologyName(ind.ideologyId) : null;
@@ -218,7 +218,7 @@ function updateStats(id, map, total) {
         oppArr.forEach(s => html += renderCard(s));
     }
     html += renderExtraPartiesSection(inferChamberFromStatsId(id));
-    el.innerHTML = html;
+    HemiGameUI.surface(el, html);
     fitDynPhotos(el);
 }
 

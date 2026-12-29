@@ -358,7 +358,7 @@
         const openAt = ui.openId ? list.findIndex(p => p.id === ui.openId) : -1;
         if (openAt >= ui.shown) ui.shown = openAt + 1; // 펼친 카드는 늘 보이게
         const shown = list.slice(0, ui.shown);
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="people-intro">${esc(i18n('sim.people.28'))}</div>
             <div class="people-bar">
                 <button type="button" class="people-btn people-primary" data-act="add">${esc(i18n('sim.people.29'))}</button>
@@ -371,7 +371,7 @@
                 ${le.elected.length ? `<div>${esc(i18n('sim.people.35'))} ${le.elected.map(x => `${esc((personById(x.personId) || {}).name || '?')} <span class="people-dim">(${esc(x.place)})</span>`).join(', ')}</div>` : ''}
                 ${le.lost.length ? `<div>${esc(i18n('sim.people.36'))} ${le.lost.map(x => `${esc((personById(x.personId) || {}).name || '?')} <span class="people-dim">(${esc(x.place)})</span>`).join(', ')} ${esc(i18n('sim.people.37'))}</div>` : ''}
                 <button data-ic type="button" class="people-x" data-act="clearres" title="${esc(i18n('sim.main.2'))}">✕</button></div>` : ''}
-            <div id="peopleList" class="people-list">${list.length ? shown.map(p => card(p, posMap.get(p.id) || [])).join('') + moreBtn(shown.length, list.length) : `<div class="people-empty">${S.people.length ? esc(i18n('sim.people.38')) : esc(i18n('sim.people.39'))}</div>`}</div>`;
+            <div id="peopleList" class="people-list">${list.length ? shown.map(p => card(p, posMap.get(p.id) || [])).join('') + moreBtn(shown.length, list.length) : `<div class="people-empty">${S.people.length ? esc(i18n('sim.people.38')) : esc(i18n('sim.people.39'))}</div>`}</div>`);
         bind(box);
         bindMore(box, list, posMap);
         box.querySelector('[data-act="migrants"]')?.addEventListener('click', () => { switchSubTab('vote', 'elecSettings'); setTimeout(() => document.getElementById('peopleMigrantCard')?.scrollIntoView({ block: 'center' }), 50); });
@@ -387,7 +387,7 @@
             const from = Math.min(ui.shown, list.length), to = Math.min(list.length, from + PEOPLE_PAGE);
             if (to <= from) return;
             const tmp = document.createElement('div');
-            tmp.innerHTML = list.slice(from, to).map(p => card(p, posMap.get(p.id) || [])).join('');
+            HemiGameUI.surface(tmp, list.slice(from, to).map(p => card(p, posMap.get(p.id) || [])).join(''));
             const added = Array.from(tmp.children);
             added.forEach(c => btn.parentNode.insertBefore(c, btn));
             added.forEach(bindCard);
@@ -648,7 +648,6 @@
         renderMigrantCard();
     }
     window.peopleSetCitizens = setCitizens;
-    const jsArg = v => JSON.stringify(String(v)).replace(/"/g, '&quot;');
     const citTitle = (ch, k) => {
         const pop = popRaw(ch, k);
         return pop == null ? i18n('sim.people.55') : i18n('sim.people.56', { ch: fmtN(migrantsOf(ch, k)) });
@@ -660,9 +659,8 @@
             const panel = document.getElementById('districtListPanel');
             if (!panel) return r;
             panel.querySelectorAll('.drag-card-district input[type="number"]:not(.people-cit)').forEach(inp => {
-                const m = /districtSetPopulation\('([^']*)','([^']*)'/.exec(inp.getAttribute('onchange') || '');
-                if (!m || inp.previousElementSibling?.classList.contains('people-cit-sep')) return;
-                const [, ch, key] = m;
+                const {ch,key} = inp.dataset;
+                if (!ch || key == null || inp.previousElementSibling?.classList.contains('people-cit-sep')) return;
                 inp.placeholder = i18n('sim.district.29');
                 const c = document.createElement('input');
                 c.type = 'number'; c.min = '0'; c.step = '1'; c.className = 'people-cit'; c.placeholder = i18n('sim.people.57');
@@ -677,7 +675,7 @@
             });
             // 합계 줄: 총 인구 → 시민 · 이민자
             const sum = panel.firstElementChild;
-            const ch = (panel.querySelector('.drag-card-district input[type="number"]:not(.people-cit)')?.getAttribute('onchange') || '').match(/districtSetPopulation\('([^']*)'/)?.[1];
+            const ch = panel.querySelector('.drag-card-district input[data-ch]')?.dataset.ch;
             if (sum && ch && /^총 인구/.test(sum.textContent)) {
                 const t = totals(ch);
                 sum.textContent = i18n('sim.people.58', { cit: fmtN(t.cit), pop: fmtN(t.pop), mig: fmtN(t.mig) });
@@ -693,7 +691,7 @@
             return html + `<div class="people-cit-row" style="${extraStyle || ''}">
                     <span>${esc(i18n('sim.people.57'))}</span>
                     <input type="number" min="0" step="1" placeholder="${pop == null ? esc(i18n('sim.people.59')) : esc(i18n('sim.people.60', { pop: fmtN(pop) }))}" value="${citRaw(ch, key) ?? ''}"
-                        onchange="peopleSetCitizens(${jsArg(ch)},${jsArg(key)},this.value)">
+                        ${HemiGameUI.bindControl('change', field => peopleSetCitizens(ch,key,field.value))}>
                     <span class="people-dim">${pop == null ? '' : esc(i18n('sim.people.61', { key: fmtN(migrantsOf(ch, key)) }))}</span>
                 </div>`;
         };
@@ -768,9 +766,9 @@
         if (!LAYER_TITLES[sub]) { b.style.display = 'none'; return; }
         b.style.display = '';
         b.className = 'opinion-layer-banner' + (S.opinion.split ? '' : ' synced');
-        b.innerHTML = S.opinion.split
+        HemiGameUI.surface(b, S.opinion.split
             ? `<b>${esc(i18n(LAYER_TITLES[sub]))}</b> ${esc(i18n('sim.people.67'))}`
-            : `<b>${esc(i18n('sim.people.68'))}</b> ${esc(i18n('sim.people.69'))}`;
+            : `<b>${esc(i18n('sim.people.68'))}</b> ${esc(i18n('sim.people.69'))}`);
     };
     // 여론 밖으로 나가면 시민 성향으로 되돌린다 (선거 · 지도 등 다른 화면은 늘 시민 성향을 본다)
     const origMain = window.switchMainTab;
@@ -815,7 +813,7 @@
             return `<tr><td>${esc(tg.label)}</td><td>${fmtP(c)}%</td><td class="${m !== c ? 'op-diff' : 'op-same'}">${fmtP(m)}%</td><td>${fmtP(all)}%</td></tr>`;
         }).join('') : '';
         const apprTable = appr && `<div class="op-ch">${esc(i18n('sim.news.11'))}</div><table class="op-table"><thead><tr><th></th><th>${esc(i18n('sim.people.57'))}</th><th>${esc(i18n('sim.people.71'))}</th><th>${esc(i18n('sim.people.72'))}</th></tr></thead><tbody>${appr}</tbody></table>`;
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <div class="op-card">
                 <label class="op-toggle"><input type="checkbox" data-op="split" ${split ? 'checked' : ''}> ${esc(i18n('sim.people.73'))}</label>
                 <div class="people-dim people-small">${split
@@ -827,7 +825,7 @@
                 <div class="people-dim">${esc(i18n('sim.people.64'))} ${on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16'))}</div>
                 <div class="people-row"><button type="button" class="people-btn" data-op="territory">${esc(i18n('sim.people.77'))}</button><button type="button" class="people-btn" data-op="method">${esc(i18n('sim.people.78'))}</button></div>
             </div>
-            <div class="op-card"><div class="op-title">${esc(i18n('sim.people.79'))}</div>${tables}${apprTable}</div>`;
+            <div class="op-card"><div class="op-title">${esc(i18n('sim.people.79'))}</div>${tables}${apprTable}</div>`);
         box.querySelector('[data-op="split"]').onchange = e => setSplit(e.target.checked);
         box.querySelector('[data-op="territory"]').onclick = () => switchSubTab('nation', 'territory');
         box.querySelector('[data-op="method"]').onclick = () => switchSubTab('vote', 'elecSettings');
@@ -842,12 +840,12 @@
         let box = document.getElementById('peopleMigrantCard');
         if (!box) { box = document.createElement('div'); box.id = 'peopleMigrantCard'; box.className = 'people-mig'; host.appendChild(box); }
         const t = totals('house');
-        box.innerHTML = `
+        HemiGameUI.surface(box, `
             <label class="people-mig-title">${esc(i18n('sim.people.80'))} <span class="people-dim">${esc(i18n('sim.people.81'))}</span></label>
             <div class="people-dim people-small">${t.pop ? esc(i18n('sim.people.82', { cit: fmtN(t.cit), pop: fmtN(t.pop), mig: fmtN(t.mig) })) : esc(i18n('sim.people.76'))}${t.pop && !t.mig ? esc((" " + i18n('sim.people.83'))) : ''}</div>
             <div class="people-mig-kinds">${VOTE_KINDS.map(([k, n]) => `<label class="people-mig-kind"><input type="checkbox" data-kind="${k}" ${migrantsVote(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
             <div class="people-dim people-small">${esc(i18n('sim.people.84'))}</div>
-            <button type="button" class="people-btn" data-act="opinion">${esc(i18n('sim.people.85'))}</button>`;
+            <button type="button" class="people-btn" data-act="opinion">${esc(i18n('sim.people.85'))}</button>`);
         box.querySelectorAll('[data-kind]').forEach(c => c.addEventListener('change', () => { S.migrantVote[c.dataset.kind] = c.checked; renderMigrantCard(); render(); }));
         box.querySelector('[data-act="opinion"]').addEventListener('click', () => { switchMainTab('election'); elecSwitchSub('overview'); });
     }
