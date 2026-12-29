@@ -80,7 +80,7 @@ function renderListMemberList() {
     });
 
     if(raw.length === 0) {
-        HemiGameUI.surface(container, `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.list.1'))}</div>`);
+        HemiGameUI.emptyNotice(container, i18n('sim.list.1'));
         return;
     }
 
@@ -94,7 +94,7 @@ function renderListMemberList() {
 
     const filtered = applyMemberFilters('list', entries, ch);
     if(filtered.length === 0) {
-        HemiGameUI.surface(container, `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.member.2'))}</div>`);
+        HemiGameUI.emptyNotice(container, i18n('sim.member.2'));
         return;
     }
 

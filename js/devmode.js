@@ -57,8 +57,7 @@
             box.style.marginTop = '10px';
             group.parentElement.insertBefore(box, group.nextSibling);
         }
-        HemiGameUI.surface(box, `<label style="color:#888;font-size:0.8rem;margin-bottom:6px;display:block;">${escapeHtmlText(i18n('sim.devmode.1'))}</label>`
-            + '<div class="system-radio-group" style="flex-direction:column;"></div>');
+        HemiGameUI.devSettings(box, i18n);
         const list = box.lastChild;
         hiddenGovDefs.slice().sort((a, b) => String(a.version).localeCompare(String(b.version), undefined, { numeric: true })).forEach(d => {
             const b = document.createElement('button');

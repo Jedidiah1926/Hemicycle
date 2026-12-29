@@ -128,7 +128,7 @@ html[data-theme-family="modern"] .hemi-dialog-btn.cancel:hover, html[data-theme-
     function ensureTip() {
         if (tipEl) return tipEl;
         tipEl = document.createElement('div'); tipEl.className = 'hemi-tip'; tipEl.setAttribute('role', 'tooltip'); tipEl.id = 'hemiTip';
-        HemiGameUI.surface(tipEl, '<span class="hemi-tip-title"></span><span class="hemi-tip-sub"></span>');
+        HemiGameUI.tipLabels(tipEl);
         document.body.appendChild(tipEl);
         return tipEl;
     }

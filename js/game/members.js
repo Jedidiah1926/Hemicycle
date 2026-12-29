@@ -208,7 +208,7 @@ function renderMembersList() {
     const rawEntries = getDistrictMemberEntries(ch);
 
     if(rawEntries.length === 0) {
-        HemiGameUI.surface(container, `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.member.1'))}</div>`);
+        HemiGameUI.emptyNotice(container, i18n('sim.member.1'));
         return;
     }
 
@@ -222,7 +222,7 @@ function renderMembersList() {
 
     const filtered = applyMemberFilters('members', entries, ch);
     if(filtered.length === 0) {
-        HemiGameUI.surface(container, `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.member.2'))}</div>`);
+        HemiGameUI.emptyNotice(container, i18n('sim.member.2'));
         return;
     }
 

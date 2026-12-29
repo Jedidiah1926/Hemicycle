@@ -397,7 +397,7 @@
             });
             more.hidden = !simple || !tuckedN;
             const moreText = i18n('sim.sidenav.more', { n: tuckedN }); if (more.textContent !== moreText) more.textContent = moreText;
-            HemiGameUI.surface(title, '');
+            HemiGameUI.clearView(title);
             // 라이트/다크에서 사이드바를 접으면 머리의 국가명이 안 보이므로, 경로 맨 앞에 국가명을 붙인다 (CSS로 그때만 표시)
             const nationName = nationSrc ? nationSrc.textContent.trim() : '';
             if (nationName && activeGroup) {

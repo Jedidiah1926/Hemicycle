@@ -124,8 +124,8 @@ function renderRegionMap() {
     if(!wrap) return;
     const ch = viewState.regionPaintChamber;
     if(simState.districtMapMode === 'svg') {
-        if(!districtSvgMapFor(ch)) { HemiGameUI.surface(wrap, `<div style="text-align:center;color:#444;font-size:0.85rem;padding:30px 10px;">${escapeHtmlText(i18n('sim.district.52'))}</div>`); return; }
-        HemiGameUI.surface(wrap, '');
+        if(!districtSvgMapFor(ch)) { HemiGameUI.emptyNotice(wrap, i18n('sim.district.52'), true); return; }
+        HemiGameUI.clearView(wrap);
         renderDistrictSvgInto(wrap, {
             chamber: ch,
             clickable: true,
@@ -163,7 +163,7 @@ function renderRegionMap() {
         return;
     }
     // 육각형 그리드 모드
-    HemiGameUI.surface(wrap, '<canvas id="regionHexCanvas" style="width:100%;display:block;background:#0a0c10;border:1px solid #222;cursor:crosshair;"></canvas>');
+    HemiGameUI.regionCanvas(wrap);
     const cvs = document.getElementById('regionHexCanvas');
     regionDrawHexMap(cvs, ch);
     regionBindHexMapEvents(cvs, ch);

@@ -67,7 +67,7 @@ function renderChamberLeaderDisplay(ch) {
     if(!container) return;
     const speaker = simState.chamberLeaders[ch]?.speaker || { name: '', photo: '' };
     const deputies = simState.chamberLeaders[ch]?.deputies || [];
-    if(!speaker.name && !speaker.photo && deputies.length === 0) { HemiGameUI.surface(container, ''); return; }
+    if(!speaker.name && !speaker.photo && deputies.length === 0) { HemiGameUI.clearView(container); return; }
     const chip = (label, name, photo, small) => `
                 <div style="display:flex;align-items:center;gap:6px;">
                     <div class="leader-photo-box" style="width:${small?26:32}px;height:${small?33:40}px;flex-shrink:0;pointer-events:none;">

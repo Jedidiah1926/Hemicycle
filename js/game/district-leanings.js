@@ -195,7 +195,7 @@ function tendencyRenderViewButtons() {
     if(viewState.tendencyView !== 'all' && viewState.tendencyView !== 'overall' && !livingParties().some(p => p.id === viewState.tendencyView)) {
         viewState.tendencyView = 'all'; // 선택돼 있던 정당이 삭제 · 해산된 경우 대비
     }
-    HemiGameUI.surface(box, '');
+    HemiGameUI.clearView(box);
     const opts = [{ key:'all', label:i18n('sim.contentVote.21') }, { key:'overall', label:i18n('sim.mainContentElection.1') }, ...livingParties().map(p => ({ key: p.id, label: p.name }))];
     opts.forEach(o => {
         const btn = document.createElement('button');
@@ -520,10 +520,10 @@ function tendencySvgRenderMaps(quick) {
     if(!container) return;
     const tendencyMap = districtSvgMapFor(viewState.tendencySvgChamber);
     const reuse = !!quick && tendencyQuickRepaint();
-    if(!reuse) { HemiGameUI.surface(container, ''); viewState.tendencyDrawn = null; }
+    if(!reuse) { HemiGameUI.clearView(container); viewState.tendencyDrawn = null; }
     if(!tendencyMap) {
-        HemiGameUI.surface(container, `<div style="text-align:center;color:#444;font-size:0.85rem;padding:30px 10px;">${escapeHtmlText(i18n('sim.district.52'))}</div>`);
-        if(panel) HemiGameUI.surface(panel, '');
+        HemiGameUI.emptyNotice(container, i18n('sim.district.52'), true);
+        if(panel) HemiGameUI.clearView(panel);
         return;
     }
 
@@ -657,7 +657,7 @@ function tendencyRenderMaps(quick) { // quick: 성향 값 · 고른 지역구만
     tendencyRenderViewButtons();
     const container = document.getElementById('tendencyMaps');
     if(!container) return;
-    HemiGameUI.surface(container, '');
+    HemiGameUI.clearView(container);
     // 오프셋 캐시 초기화 (맵 크기가 바뀔 수 있으니)
     simState.parties.forEach(p => { p._tendOffset = { x: null, y: null }; });
 

@@ -3,7 +3,6 @@
     'use strict';
     const storage = window.HemiMakerStore;
     const stores = {campaign:storage.types.campaign,challenge:storage.types.challenge};
-    const esc = x => String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const alertBox = msg => window.HemiUI?.alert ? HemiUI.alert(msg) : Promise.resolve(alert(msg));
     const list = storage.list, remove = storage.remove;
     const i18n = window.i18n || (key => key); // 키 번역 (js/lang.js, lang/kr.js)
@@ -36,7 +35,7 @@
     }
     function chooseStart(item) {
         const box=document.createElement('div');box.className='story-start-overlay';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',i18n('stories.chooseStart.label'));
-        HemiGameUI.surface(box, `<section class="story-start-dialog"><h2>${esc(i18n('stories.chooseStart.title'))}</h2>${item.data.starts.map((s,i)=>`<button type="button" data-start="${i}"><b>${esc(s.name||s.id)}</b><span>${esc(s.desc||'')}</span></button>`).join('')}<button type="button" data-cancel>${esc(i18n('common.cancel'))}</button></section>`);
+        HemiGameUI.storyStarts(box, i18n, item.data.starts);
         const before=document.activeElement;
         const close=()=>{box.remove();before?.focus();};
         box.querySelector('[data-cancel]').onclick=close;
@@ -52,7 +51,7 @@
             try{
                 const all=(await list(kind,{light:true})).sort((a,b)=>b.updatedAt-a.updatedAt);if(turn!==epoch)return;
                 const rows=all.filter(it=>`${it.title} ${it.data?.description||''}`.toLowerCase().includes(query));
-                HemiGameUI.surface(container, rows.length?rows.map((it,i)=>`<article class="story-library-card"><div><b>${esc(it.title||i18n('stories.untitled'))}</b><p>${esc(it.data?.description||i18n('stories.noDescription'))}</p><small>${esc(it.data?.author||i18n('stories.noAuthor'))} · ${esc(i18n('stories.kind.'+kind))}</small></div><div class="story-actions"><button type="button" data-play="${i}">${esc(i18n('stories.play'))}</button><button type="button" data-edit="${i}">${esc(i18n('common.edit'))}</button><button type="button" data-delete="${i}" aria-label="${esc(i18n('stories.deleteLabel',{title:it.title}))}">${esc(i18n('common.delete'))}</button></div></article>`).join(''):`<div class="save-select-empty">${esc(i18n(all.length?'common.noResults':'stories.empty.'+kind))}</div>`);
+                HemiGameUI.storyCards(container, i18n, rows, kind, all.length);
                 container.querySelectorAll('[data-play]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const it=await storage.get(kind,rows[+b.dataset.play].id);if(!it)throw Error(i18n('stories.listFailed'));await launch(kind,it);}catch(e){await alertBox(e.message);}finally{b.disabled=false;}});
                 container.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{localStorage.setItem(meta.last,rows[+b.dataset.edit].id);location.href=storage.url(kind,rows[+b.dataset.edit].id);});
                 container.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{

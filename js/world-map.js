@@ -135,7 +135,7 @@
     }
     function renderZoneEdit(){
         const box=$('weEdit'),z=zoneById(zone),zw=lockWhy('economicRegions');box.dataset.zone=z?z.id:'';box.dataset.locked=String(!!zw);
-        if(!z){HemiGameUI.surface(box, '');return;}
+        if(!z){HemiGameUI.clearView(box);return;}
         HemiGameUI.surface(box, `<div class="we-edit"><div class="wm-row"><input type="text" id="weName" value="${esc(z.name)}" placeholder="${esc(i18n('sim.contentDate.11'))}" aria-label="${esc(i18n('sim.worldMap.54'))}" maxlength="80"><input type="text" id="weAbbr" value="${esc(z.abbr)}" placeholder="${esc(i18n('sim.main.23'))}" aria-label="${esc(i18n('sim.worldMap.55'))}" maxlength="12"><input type="color" id="weColor" value="${zoneColor(z)}" aria-label="${esc(i18n('sim.worldMap.56'))}"></div>
         <textarea id="weDesc" rows="2" placeholder="${esc(i18n('sim.worldMap.57'))}" aria-label="${esc(i18n('sim.worldMap.58'))}" maxlength="2000">${esc(z.desc)}</textarea>
         <div class="wm-row"><label class="we-id">ID<input type="text" id="weId" value="${esc(z.id)}" aria-label="${esc(i18n('sim.worldMap.59'))}" maxlength="64"></label><span class="wm-dim">${esc(i18n('sim.worldMap.60'))}</span></div>
@@ -157,7 +157,7 @@
     function retitle(){for(const k of nodes.keys())if(zoneOf(k)===zone)styleRegion(k);}
     function renderFound(){
         const q=$('weSearch').value.trim().toLowerCase(),free=$('weOnlyFree').checked,box=$('weFound');
-        if(!S||(!q&&!free)){HemiGameUI.surface(box, '');return;}
+        if(!S||(!q&&!free)){HemiGameUI.clearView(box);return;}
         const hits=S.preset.district.svgMap.shapes.filter(sh=>(!free||!zoneById(zoneOf(sh.key)))&&(!q||regionName(sh.key).toLowerCase().includes(q)||sh.key.toLowerCase().includes(q)));
         HemiGameUI.surface(box, hits.length?`<div class="we-found">${hits.slice(0,60).map(sh=>{const z=zoneById(zoneOf(sh.key));return `<button type="button" class="wm-country ${sh.key===selected?'on':''}" data-we-find="${esc(sh.key)}"><i style="background:${z?zoneColor(z):'#35404b'}"></i><span>${esc(regionName(sh.key))}</span><b>${z?esc(zoneLabel(z)):i18n('sim.worldMap.43')}</b></button>`;}).join('')}</div>${hits.length>60?`<p class="wm-dim">${esc(i18n('sim.worldMap.64', { count: hits.length }))}</p>`:''}`:`<p class="wm-dim">${esc(i18n('sim.worldMap.65'))}</p>`);
         box.querySelectorAll('[data-we-find]').forEach(b=>b.onclick=()=>{const key=b.dataset.weFind,previous=selected;selected=key;styleRegion(previous);styleRegion(key);

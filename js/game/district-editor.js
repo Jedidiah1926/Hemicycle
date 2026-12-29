@@ -84,7 +84,7 @@ function switchDistrictListInnerTab(ch) {
 function renderDistrictListPanel() {
     const container = document.getElementById('districtListPanel');
     if(!container || drawMapLater('districtListPanel')) return;
-    HemiGameUI.surface(container, '');
+    HemiGameUI.clearView(container);
 
     const chambers = chamberList();
     ['house','senate','third'].forEach(c => {
@@ -100,7 +100,7 @@ function renderDistrictListPanel() {
     const keys = districtSortedKeys(ch);
 
     if(keys.length === 0) {
-        HemiGameUI.surface(container, `<div style="text-align:center;color:#555;padding:16px;font-size:0.85rem;">${escapeHtmlText(i18n('sim.district.27'))}</div>`);
+        HemiGameUI.emptyNotice(container, i18n('sim.district.27'));
         return;
     }
 

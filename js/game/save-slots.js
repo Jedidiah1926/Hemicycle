@@ -136,9 +136,7 @@ function renderEmptyWorkspace() {
     let box = document.getElementById('emptyWorkspace');
     if(!box) { box = document.createElement('div'); box.id = 'emptyWorkspace'; document.body.appendChild(box); }
     const full = localState.storageFull;
-    HemiGameUI.surface(box, `<div class="empty-ws-box"><div class="empty-ws-title">${escapeHtmlText(full ? i18n('sim.emptyWs.fullTitle') : i18n('sim.emptyWs.title'))}</div>
-                <p>${escapeHtmlText(full ? i18n('sim.emptyWs.fullText') : i18n('sim.emptyWs.text'))}</p>
-                <div class="empty-ws-btns"><button type="button" class="empty-ws-btn" data-ws="saves">${escapeHtmlText(full ? i18n('sim.emptyWs.clean') : i18n('sim.emptyWs.open'))}</button><button type="button" class="empty-ws-btn" data-ws="home">${escapeHtmlText(i18n('sim.emptyWs.home'))}</button></div></div>`);
+    HemiGameUI.emptyWorkspace(box, i18n, full);
     box.querySelector('[data-ws="saves"]').addEventListener('click', () => HemiLoad.home(full ? 'index.html#saves-continue' : 'index.html#saves'));
     box.querySelector('[data-ws="home"]').addEventListener('click', () => HemiLoad.home());
 }

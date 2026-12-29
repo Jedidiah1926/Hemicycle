@@ -17,15 +17,13 @@
         state.articles.queue.push(article.id);
         return true;
     }
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const paragraphs = text => esc(text).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g,'<br>')}</p>`).join('');
     let current = null;
     function show(article, options = {}) {
         if (current) current.close(false);
         const fill = options.fill || (v => v || '');
         const overlay = document.createElement('div');
         overlay.className = 'ca-overlay';
-        HemiGameUI.surface(overlay, `<article class="ca-paper" role="dialog" aria-modal="true" aria-labelledby="caHeadline"><header class="ca-masthead"><span>${esc(fill(article.source || esc(i18n('sim.campaignArticles.1'))))}</span><button data-ic type="button" class="ca-close" aria-label="${esc(i18n('sim.campaignArticles.2'))}">✕</button></header><div class="ca-meta"><span>${esc(i18n('sim.campaign.41'))}${options.preview ? esc((" " + i18n('sim.campaignArticles.3'))) : ''}</span><time>${esc(options.date || '')}</time></div><h1 id="caHeadline">${esc(fill(article.title || esc(i18n('sim.campaignArticles.4'))))}</h1>${article.subtitle ? `<p class="ca-subtitle">${esc(fill(article.subtitle))}</p>` : ''}${article.image ? `<img class="ca-image" src="${esc(article.image)}" alt="">` : ''}<div class="ca-body">${paragraphs(fill(article.body || ''))}</div><footer><button type="button" class="ca-confirm">${esc(i18n('common.ok'))}</button></footer></article>`);
+        HemiGameUI.campaignPaper(overlay, i18n, article, options, fill);
         const before = document.activeElement;
         let closed = false;
         const close = (notify = true) => {

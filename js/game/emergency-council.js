@@ -334,7 +334,7 @@ function renderEmergencyPowers() {
         const container = document.getElementById(containerIdFor[office]);
         if(!container) return;
         const keys = Object.keys(EMERGENCY_POWERS).filter(k => simState.emergencyPowers[k].holder === office);
-        if(keys.length === 0) { HemiGameUI.surface(container, ''); return; }
+        if(keys.length === 0) { HemiGameUI.clearView(container); return; }
         HemiGameUI.surface(container, `<div style="color:#666;font-size:0.8rem;margin:16px 0 8px;letter-spacing:1px;border-top:1px solid #222;padding-top:10px;">${escapeHtmlText(i18n('sim.core.78'))}</div>` +
             keys.map(key => {
                 const cfg = EMERGENCY_POWERS[key];

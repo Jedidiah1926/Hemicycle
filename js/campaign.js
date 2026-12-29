@@ -618,7 +618,7 @@
         const bar = document.getElementById('cpDispBar'), box = document.getElementById('cpDisp');
         if (!bar || !box) return;
         if(!R||ui.view!=='focus'){box._treeViewport?.destroy();box._treeViewport=null;}
-        if (!R) { HemiGameUI.surface(bar, ''); HemiGameUI.surface(box, `<div class="cp-empty">${esc(i18n('sim.campaign.87'))}</div>`); return; }
+        if (!R) { HemiGameUI.clearView(bar); HemiGameUI.surface(box, `<div class="cp-empty">${esc(i18n('sim.campaign.87'))}</div>`); return; }
         HemiGameUI.surface(bar, `<div class="cp-seg"><button type="button" data-view="focus" class="${ui.view === 'focus' ? 'on' : ''}">${esc(i18n('sim.campaign.62'))}</button><button type="button" data-view="crisis" class="${ui.view === 'crisis' ? 'on' : ''}">${esc(i18n('sim.campaign.49'))}</button><button type="button" data-view="articles" class="${ui.view === 'articles' ? 'on' : ''}">${esc(i18n('sim.news.10'))}</button></div><span class="cp-grow"></span><b class="cp-disp-title">${esc(R.data.title || '')}</b>`);
         bar.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { ui.view = b.dataset.view; renderDisp(); }; });
         if (ui.view === 'crisis') renderCrisisView(box); else if(ui.view === 'articles')renderArticles(box); else renderTree(box);

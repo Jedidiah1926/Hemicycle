@@ -183,7 +183,7 @@
     }
 
     function renderLocalResult(rec, box, withMap) {
-        if (!rec) { HemiGameUI.surface(box, ''); return; }
+        if (!rec) { HemiGameUI.clearView(box); return; }
         const levels = levelsOf(rec);
         const first = levels[0] ? levelSummary(levels[0]) : null;
         const missing = Math.max(0, ...levels.map(l => l.missingPop || 0));
@@ -350,7 +350,7 @@
         if (!box) return;
         const ch = chamberOk(S.local.chamber);
         const groups = holderTree(ch);
-        if (!groups.length) { HemiGameUI.surface(box, ''); return; }
+        if (!groups.length) { HemiGameUI.clearView(box); return; }
         const all = groups.flatMap(g => (g.region ? [g.head] : []).concat(g.districts.map(d => d.h)));
         const filled = all.filter(filledH).length;
         HemiGameUI.surface(box, `
@@ -484,7 +484,7 @@
     }
 
     function renderRefResult(rec, box, withMap) {
-        if (!rec) { HemiGameUI.surface(box, ''); return; }
+        if (!rec) { HemiGameUI.clearView(box); return; }
         const yesP = pct(rec.yes, rec.voters), noP = pct(rec.no, rec.voters);
         const canToggle = !withMap && hasMap(rec.chamber) && rec.parts.some(x => x.key); // 오른쪽 결과 탭은 위에 큰 지도가 따로 있다
         const verdict = rec.passed ? i18n('sim.core.73') : rec.quorumFail ? i18n('sim.popvote.42') : i18n('sim.core.74');

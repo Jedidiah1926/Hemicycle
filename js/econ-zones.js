@@ -168,7 +168,7 @@
         frame = 0; if (!box.getClientRects().length && !$('contentEconblocs')?.classList.contains('active')) return;
         const z = zoneById(edit.dataset.zone || ''); drawing = true;
         try {
-            if (!z || !W.state) { HemiGameUI.surface(box, ''); return; }
+            if (!z || !W.state) { HemiGameUI.clearView(box); return; }
             if (!ready()) { HemiGameUI.surface(box, `<div class="we-edit ez-box"><h4>${T('hData')}</h4><p class="wm-dim">${T('startText')}</p><button type="button" class="wm-btn" data-ez="start">${T('start')}</button></div>`); return; }
             const a = document.activeElement, sel = box.contains(a) ? ['data-d', 'data-i', 'data-z', 'data-rf'].filter(n => a.hasAttribute(n)).map(n => `[${n}="${a.getAttribute(n)}"]`)[0] || (a.matches('.ez-q') ? '.ez-q' : '') : '', row = sel && a.closest('[data-r],[data-k]'), top = box.querySelector('.ez-list')?.scrollTop || 0;
             HemiGameUI.surface(box, html(z));

@@ -87,9 +87,7 @@
             anchor.parentElement.insertBefore(box, anchor.nextSibling);
         }
         const modes = hasAnim() ? MODES : [['always', i18n('sim.podium.1')], ['anim', i18n('sim.podium.4')]];
-        HemiGameUI.surface(box, `<label style="color:#888;font-size:0.8rem;margin-bottom:6px;display:block;">${escapeHtmlText(i18n('sim.podium.5'))}</label>
-            <div class="system-radio-group" style="margin-bottom:6px;">${modes.map(([k, t]) => `<button type="button" class="system-radio-btn ${mode === k || (k === 'anim' && !hasAnim() && mode === 'occupy') ? 'active' : ''}" data-podium="${k}">${t}</button>`).join('')}</div>
-            <div style="color:#666;font-size:0.72rem;">${hasAnim() ? escapeHtmlText(i18n('sim.podium.6')) : escapeHtmlText(i18n('sim.podium.7'))}</div>`);
+        HemiGameUI.podiumSettings(box, i18n, modes, mode, hasAnim());
         box.querySelectorAll('[data-podium]').forEach(b => {
             b.onclick = () => {
                 mode = b.dataset.podium;

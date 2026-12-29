@@ -133,7 +133,7 @@ function renderNoConfidenceSection() {
     if(sel) {
         const prev = sel.value;
         const eligible = simState.parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p.status !== 'dissolved' && p.status !== 'banned');
-        HemiGameUI.surface(sel, `<option value="">${escapeHtmlText(i18n('sim.core.33', { pmLabel }))}</option>` + eligible.map(p => `<option value="${p.id}">${escapeHtmlText(p.name)}</option>`).join(''));
+        HemiGameUI.confidenceOptions(sel, i18n('sim.core.33', { pmLabel }), eligible);
         if(eligible.some(p => String(p.id) === prev)) sel.value = prev;
     }
     const nameEl = document.getElementById('ncSuccessorName');
