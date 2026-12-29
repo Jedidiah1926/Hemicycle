@@ -3081,6 +3081,36 @@ var HemiElection = (function(exports) {
     risk,
     step: step$1
   }, Symbol.toStringTag, { value: "Module" }));
+  function externalSources(rows = []) {
+    const sources = {
+      suzerain: [],
+      ally: [],
+      enemy: [],
+      org: [],
+      capital: []
+    };
+    if (!Array.isArray(rows)) return sources;
+    const home = rows.find((r) => r?.self);
+    if (!home) return sources;
+    if (typeof home.memberships === "string")
+      sources.org = [
+        ...new Set(
+          home.memberships.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean)
+        )
+      ];
+    for (const r of rows) {
+      if (!r || r.self || r.id == null || String(r.id) === String(home.id))
+        continue;
+      const name = typeof r.name === "string" && r.name.trim() || String(r.id);
+      if (r.relation === "overlord") sources.suzerain.push(name);
+      else if (r.relation === "war" || r.relation === "hostile")
+        sources.enemy.push(name);
+      else if (r.relation === "ally" || !r.relation && home.bloc && home.defenseBloc === home.bloc && r.bloc === home.bloc)
+        sources.ally.push(name);
+      if (r.investor === true) sources.capital.push(name);
+    }
+    return sources;
+  }
   const duration = {
     deal: 90,
     partial: 45,
@@ -3228,10 +3258,12 @@ var HemiElection = (function(exports) {
       insiders: 80,
       ally: 65
     };
+    const external = externalSources(x.countries);
     const groups = profiles.map(
       ([id, category, primary, secondary, link, weight2]) => {
         const fixed = category === "base" || id === "royal" && monarchy;
-        const active2 = fixed || x.active?.[id] === true;
+        const sources = external[id] ?? [];
+        const active2 = fixed || sources.length > 0 || x.active?.[id] === true;
         const t = x.traits?.[id] ?? {};
         const politics = readPolitics(x.politics?.[id]);
         const effect2 = politicalEffects(politics);
@@ -3261,6 +3293,7 @@ var HemiElection = (function(exports) {
           id,
           category,
           fixed,
+          sources,
           active: active2,
           satisfaction: satisfaction2,
           loyalty,
@@ -3406,6 +3439,7 @@ var HemiElection = (function(exports) {
     consequence,
     economicVote,
     eventWeight,
+    externalSources,
     governance,
     hazard,
     monthly,

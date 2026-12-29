@@ -1,3 +1,4 @@
+import { externalSources, type Country } from './international-relations'
 import { readPolitics, politicalEffects, type Politics } from './group-politics'
 import { clamp } from './simulation-math'
 import type { Inputs } from './governance'
@@ -47,6 +48,7 @@ type Traits = Partial<
 >
 export type GroupContext = {
   politics?: Partial<Record<Id, Politics>>
+  countries?: Country[]
   monarchy?: boolean
   growth?: number
   inflation?: number
@@ -94,10 +96,12 @@ export function powerGroups(x: Inputs) {
     insiders: 80,
     ally: 65,
   }
+  const external = externalSources(x.countries)
   const groups = profiles.map(
     ([id, category, primary, secondary, link, weight]) => {
       const fixed = category === 'base' || (id === 'royal' && monarchy)
-      const active = fixed || x.active?.[id] === true
+      const sources = external[id] ?? []
+      const active = fixed || sources.length > 0 || x.active?.[id] === true
       const t = x.traits?.[id] ?? {}
       const politics = readPolitics(x.politics?.[id])
       const effect = politicalEffects(politics)
@@ -133,6 +137,7 @@ export function powerGroups(x: Inputs) {
         id,
         category,
         fixed,
+        sources,
         active,
         satisfaction,
         loyalty,

@@ -50,3 +50,35 @@ test('invalid save values stay bounded and inactive actors have no effect', () =
   expect(result.control).toBe(governance(base).control)
   expect(Math.abs(result.groupImpact)).toBeLessThanOrEqual(10)
 })
+
+test('no bloc inference without a defense treaty and no inversion of dependency', () => {
+  const home = { id: 1, self: true, bloc: 'west' }
+  const peer = { id: 2, name: 'B', bloc: 'west' }
+  expect(get('ally', { countries: [home, peer] }).active).toBe(false)
+  const treaty = { ...home, defenseBloc: 'west' }
+  expect(get('ally', { countries: [treaty, peer] }).sources).toEqual(['B'])
+  const countries = [treaty, { ...peer, relation: 'subject' as const }]
+  expect(get('ally', { countries }).active).toBe(false)
+  expect(get('suzerain', { countries }).active).toBe(false)
+  expect(get('ally', { countries, active: { ally: true } }).active).toBe(true)
+})
+
+test('multiple partners count once and the last departure removes influence', () => {
+  const home = { id: 'a', self: true, memberships: 'UN, UN; WTO' }
+  const partner = {
+    id: 'b',
+    relation: 'hostile' as const,
+    name: 'B',
+    investor: true,
+  }
+  const other = { ...partner, id: 'c', name: 'C' }
+  const countries = [home, partner, other]
+  expect(get('org', { countries }).sources).toEqual(['UN', 'WTO'])
+  expect(get('enemy', { countries }).sources).toEqual(['B', 'C'])
+  expect(get('enemy', { countries }).impact).toBe(
+    get('enemy', { countries: [home, partner] }).impact,
+  )
+  expect(get('capital', { countries: [home, other] }).active).toBe(true)
+  expect(get('capital', { countries: [home] }).active).toBe(false)
+  expect(get('enemy', { countries: [partner] }).active).toBe(false)
+})

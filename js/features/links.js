@@ -933,6 +933,13 @@
             },
         },
     ];
+    function syncRelations() {
+        const sources = weights.externalSources(window.HemiHistory?.ranking?.rows);
+        for (const [id, names] of Object.entries(sources)) {
+            if (!names.length && D().groups[id] !== true)
+                delete D().politics[id];
+        }
+    }
     function governance() {
         if (!M.D || !awake())
             return null;
@@ -950,6 +957,7 @@
             growth: economy?.growth,
             inflation: economy?.infl,
             unemployment: economy?.unemp,
+            countries: window.HemiHistory?.ranking?.rows,
             active: D().groups,
             traits: D().groupTraits,
             politics: D().politics,
@@ -1062,9 +1070,14 @@
             H.dim(label('hint')),
             ['base', 'conditional', 'external'].map(category => (HemiGameUI.jsx("section", { key: category },
                 HemiGameUI.jsx("h4", null, label(category)),
+                category === 'external' && H.dim(label('autoHint')),
                 category === 'conditional' && H.dim(label('enable')),
                 g.groups.filter(a => a.category === category).map(a => (HemiGameUI.jsx("div", { key: a.id, style: { padding: '6px 0', borderTop: '1px solid currentColor' } },
-                    a.fixed ? HemiGameUI.jsx("b", null, label(a.id)) : H.check('d/groups/' + a.id, a.active, label(a.id)),
+                    a.fixed ? HemiGameUI.jsx("b", null, label(a.id)) : H.check('d/groups/' + a.id, D().groups[a.id] === true, label(a.id) + (category === 'external' ? ' · ' + label('pin') : '')),
+                    a.sources.length > 0 && HemiGameUI.jsx("div", { className: "nw-dim" },
+                        label('auto'),
+                        " \u00B7 ",
+                        a.sources.join(', ')),
                     a.active && HemiGameUI.jsx("details", null,
                         HemiGameUI.jsx("summary", { style: { cursor: 'pointer' } },
                             label(a.position),
@@ -1338,6 +1351,7 @@
         return { id, delta: rate * months };
     }
     function day(c) {
+        syncRelations();
         if (!awake())
             return;
         for (const a of governance()?.groups || []) {
@@ -1604,6 +1618,8 @@
             }, 0);
         },
         changed(path, val, old, elm) {
+            if (path.startsWith('d/groups/'))
+                syncRelations();
             if (path !== 'u/tick')
                 return;
             const id = elm.dataset.link;
@@ -1677,5 +1693,5 @@
         .lk-src { font-size: .72rem; color: var(--pv-dim); border: 1px solid var(--pv-line); padding: 1px 6px; margin-right: 4px; } .lk-tree, .lk-tree ul { list-style: none; margin: 0; padding: 0; } .lk-tree ul { margin: 6px 0 0 4px; padding-left: 14px; border-left: 2px solid var(--pv-line); } .lk-tree li { padding: 6px 0; } .lk-tree .lk-v { margin-left: 10px; } .lk-said { font-size: .78rem; color: var(--pv-text); }
         .lk-svg { width: 100%; height: auto; flex: 0 0 auto; display: block; } .lk-e { fill: none; stroke: var(--pv-dim); opacity: .28; } .lk-e.hot { stroke: #3987e5; opacity: .9; } .lk-e.off { opacity: .06; } .lk-mN { fill: var(--pv-dim); } .lk-mH { fill: #3987e5; } .lk-n { cursor: pointer; } .lk-n rect { fill: var(--lk-bg, #14181d); stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .lk-n rect { fill: var(--m-surface); rx: 6px; } .lk-n text { fill: var(--pv-text); font-size: 13px; font-family: inherit; } .lk-n.on rect { stroke: #3987e5; stroke-width: 2.5; } .lk-n.off { opacity: .35; } .lk-n:hover rect, .lk-n:focus-visible rect { stroke: var(--pv-text); } .lk-n:focus { outline: none; }
         .lk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 24px; }`);
-    M.api = { governance, LINKS, live, emit, scan, act, feed: () => D().feed, many };
+    M.api = { governance, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
 })();

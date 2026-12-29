@@ -3187,9 +3187,11 @@
                         S.ranking.rows.forEach((r) => {
                             if (r.bloc === b.id) {
                                 r.bloc = '';
+                                if (r.self) r.defenseBloc = '';
                                 r.ideo = '';
                             }
                         });
+                        relationsChanged();
                         renderBlocs();
                         renderRanking();
                     }
@@ -3600,6 +3602,10 @@
     // 왼쪽 세계 › 국가 순위 — 고치는 화면. 입력하는 동안은 오른쪽 순위표만 바로 다시 그리고,
     // 왼쪽 목록은 입력을 마쳤을 때(또는 ± 연타가 멈췄을 때) 순위대로 다시 줄 세운다 (쓰는 중에 줄이 움직이지 않게)
     let rankResort = 0;
+    function relationsChanged() {
+        window.HemiKit?.mods.links?.api?.syncRelations?.();
+        if (typeof noteStateTouched === 'function') noteStateTouched();
+    }
     function renderRanking() {
         const box = document.getElementById('contentRanking');
         renderRankBoard();
@@ -3813,6 +3819,31 @@
                                     >
                                         {ideoOpts(r)}
                                     </select>
+                                    {r.self ? <>
+                                        <label>
+                                            <input type="checkbox" data-rf="defenseBloc" data-id={r.id}
+                                                disabled={!r.bloc} defaultChecked={!!r.bloc && r.defenseBloc === r.bloc}
+                                                key={String(r.id) + ':' + r.bloc} />
+                                            {i18n('sim.groups.pact')}
+                                        </label>
+                                        <label>{i18n('sim.groups.members')}
+                                            <input type="text" data-rf="memberships" data-id={r.id}
+                                                defaultValue={r.memberships || ''} key={r.id}
+                                                placeholder={i18n('sim.groups.separate')} style={{width:'100%'}} />
+                                        </label>
+                                    </> : <>
+                                        <select data-rf="relation" data-id={r.id} key={r.id + ':' + (r.relation || '')}
+                                            aria-label={rowName(r) + ' · ' + i18n('sim.groups.relation')}
+                                            defaultValue={r.relation || ''}>
+                                            {['', 'neutral', 'ally', 'hostile', 'war', 'overlord', 'subject'].map(value =>
+                                                <option key={value} value={value}>{i18n('sim.groups.' + (value === 'neutral' ? 'neutralState' : value || 'inherit'))}</option>)}
+                                        </select>
+                                        <label>
+                                            <input type="checkbox" data-id={r.id} data-rf="investor"
+                                                key={r.id} defaultChecked={r.investor === true} />
+                                            {i18n('sim.groups.investor')}
+                                        </label>
+                                    </>}
                                     {'\n                    '}
                                 </span>
                                 {'\n                '}
@@ -3823,7 +3854,7 @@
                 </div>
             </>
         );
-        const at = (id) => S.ranking.rows.find((x) => x.id === id);
+        const at = (id) => S.ranking.rows.find((x) => String(x.id) === String(id));
         const resortSoon = () => {
             clearTimeout(rankResort);
             rankResort = setTimeout(renderRanking, 900);
@@ -3834,7 +3865,9 @@
                 const r = at(i.dataset.id);
                 if (!r) return false;
                 if (f === 'name' && !r.flagKey && FLAG_BY_NAME[r.name]) r.flagKey = FLAG_BY_NAME[r.name]; // 이름을 바꿔도 기본 국기는 그대로
-                r[f] = f === 'score' ? Math.max(0, Math.min(999, Number(i.value) || 0)) : i.value.trim();
+                if (f === 'investor') r.investor = i.checked;
+                else if (f === 'defenseBloc') r.defenseBloc = i.checked ? r.bloc : '';
+                else r[f] = f === 'score' ? Math.max(0, Math.min(999, Number(i.value) || 0)) : i.value.trim();
                 return r;
             };
             // 이름 · 점수는 치는 대로 오른쪽 순위표에 반영
@@ -3845,7 +3878,11 @@
             i.onchange = () => {
                 const r = apply();
                 if (!r) return;
-                if (f === 'bloc') r.ideo = '';
+                if (f === 'bloc') {
+                    r.ideo = '';
+                    if (r.self) r.defenseBloc = '';
+                }
+                if (['relation','investor','defenseBloc','memberships','bloc'].includes(f)) relationsChanged();
                 renderRanking();
                 if (f === 'bloc') renderBlocs();
             };
@@ -3909,6 +3946,7 @@
                 }
                 showCustomConfirm(i18n('sim.history.193', { r: rowName(r) }), () => {
                     S.ranking.rows = S.ranking.rows.filter((x) => x.id !== r.id);
+                    relationsChanged();
                     renderRanking();
                     renderBlocs();
                 });
@@ -3947,6 +3985,7 @@
         box.querySelector('[data-act="reset"]').onclick = () =>
             showCustomConfirm(i18n('sim.history.195'), () => {
                 S.ranking = defaultRanking(nationName());
+                relationsChanged();
                 renderRanking();
                 renderBlocs();
             });
