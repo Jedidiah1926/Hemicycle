@@ -1,3 +1,4 @@
+import { readPolitics, politicalEffects, type Politics } from './group-politics'
 import { clamp } from './simulation-math'
 import type { Inputs } from './governance'
 
@@ -45,6 +46,7 @@ type Traits = Partial<
   >
 >
 export type GroupContext = {
+  politics?: Partial<Record<Id, Politics>>
   monarchy?: boolean
   growth?: number
   inflation?: number
@@ -97,11 +99,18 @@ export function powerGroups(x: Inputs) {
       const fixed = category === 'base' || (id === 'royal' && monarchy)
       const active = fixed || x.active?.[id] === true
       const t = x.traits?.[id] ?? {}
-      const satisfaction = Math.round(
-        0.65 * index(t.priority, read(primary)) +
-          0.35 * index(t.secondary, read(secondary)),
+      const politics = readPolitics(x.politics?.[id])
+      const effect = politicalEffects(politics)
+      const satisfaction = clamp(
+        effect.relief +
+          Math.round(
+            0.65 * index(t.priority, read(primary)) +
+              0.35 * index(t.secondary, read(secondary)),
+          ),
       )
-      const loyalty = index(t.loyalty, index(loyalties[id]))
+      const loyalty = clamp(
+        index(t.loyalty, index(loyalties[id])) + effect.loyalty,
+      )
       const organization = index(
         t.organization,
         id === 'citizens' ? 30 : Math.round(weight * 0.85),
@@ -127,8 +136,9 @@ export function powerGroups(x: Inputs) {
         active,
         satisfaction,
         loyalty,
-        organization,
-        autonomy,
+        politics,
+        organization: clamp(organization + effect.organization),
+        autonomy: clamp(autonomy + effect.autonomy),
         legitimacy,
         influence,
         link,
@@ -147,7 +157,9 @@ export function powerGroups(x: Inputs) {
       stance >= 10 ? 'support' : stance <= -10 ? 'resist' : 'neutral'
     const leverage =
       ((g.influence / 100) * (g.organization + g.legitimacy + g.autonomy)) / 300
-    const impact = g.active ? (stance * leverage) / 20 : 0
+    const impact = g.active
+      ? (stance * leverage) / 20 + politicalEffects(g.politics).control
+      : 0
     pressure += impact
     return { ...g, stance, position, impact }
   })

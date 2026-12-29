@@ -53,6 +53,8 @@
         uncertain: false,
         groups: {},
         groupTraits: {},
+        politics: {},
+        groupHistory: [],
         on: true,
         power: 1,
         off: {},
@@ -977,6 +979,7 @@
             unemployment: economy?.unemp,
             active: D().groups,
             traits: D().groupTraits,
+            politics: D().politics,
             regime,
             martial: P.martial(),
             approval: P.appr(),
@@ -989,6 +992,65 @@
             independence: indep() ?? undefined,
             uncertain: D().uncertain === true,
         });
+    }
+    const groupLabel = key => i18n('sim.groups.' + key);
+    function recordPolitics(id, kind) {
+        const history = D().groupHistory;
+        history.unshift({id, kind, key:P.nowKey()});
+        history.length = Math.min(history.length, 40);
+    }
+    function applyPolitics(a, next) {
+        const prev = a.politics;
+        D().politics[a.id] = next;
+        if ((prev.hard >= 50) !== (next.hard >= 50)) {
+            recordPolitics(a.id, next.hard >= 50 ? 'hardWin' : 'moderateWin');
+        }
+        if (next.waiting && !prev.waiting) recordPolitics(a.id, 'demand');
+        if (next.counter && !prev.counter) recordPolitics(a.id, 'counter');
+        if (!next.waiting && prev.waiting && !next.result) recordPolitics(a.id, 'withdrawn');
+        if (!next.result || prev.result) return;
+        recordPolitics(a.id, next.result);
+        const state = mod('civil')?.D;
+        if (next.result === 'strike') {
+            const union = arr(state?.orgs).find(o => o.kind === 'union');
+            civil()?.start({
+                kind:'strike', orgId:a.id === 'labor' && union ? union.id : '',
+                name:groupLabel(a.id) + ' · ' + groupLabel('strike'),
+                demand:groupLabel(a.id + 'Demand'), goal:'policy', mood:70,
+            });
+            act.mood(-2);
+        } else if (next.result === 'revolt') {
+            act.loyal(-5);
+            if (state) state.tension = clamp(num(state.tension) + 12);
+            act.anger(8);
+        } else if (next.result === 'purge') {
+            if (lead()) act.cohesion(-4,lead().id);
+        }
+    }
+    function politicsPanel(g) {
+        const l = groupLabel;
+        const pending = g.groups.filter(a => a.active && a.politics.waiting);
+        return <>
+            {pending.length > 0 && <section className="nw-card">
+                <h4>{l('demand')} · {pending.length}</h4>
+                {H.dim(l('terms'))}
+                {pending.map(a => {
+                    const s = a.politics;
+                    return <div key={a.id} style={{marginBlock:'12px'}}>
+                        <b>{l(a.id)} · {s.counter ? l('counter') : l('demand')} · {s.waiting}{l('days')}</b>
+                        <p>{l(a.id + 'Demand')}</p>
+                        {H.dim(l(s.hard >= 50 ? 'hard' : 'moderate') + ' · ' + l('risk') + ' ' + l(s.hard >= 50 ? weights.consequence(a.id) : 'walkout'))}
+                        {H.btn('bargain',l('accept'),'nw-primary',a.id + ':accept')}
+                        {!s.counter && H.btn('bargain',l('offer'),'',a.id + ':offer')}
+                        {H.btn('bargain',l('reject'),'',a.id + ':reject')}
+                    </div>;
+                })}
+            </section>}
+            {!!D().groupHistory.length && <details className="nw-card">
+                <summary>{l('history')} · {l(D().groupHistory[0].id)} · {l(D().groupHistory[0].kind)}</summary>
+                {D().groupHistory.map((e,i) => <p key={i}>{P.dateText(e.key)} · {l(e.id)} · {l(e.kind)}</p>)}
+            </details>}
+        </>;
     }
     function groupReport(g) {
         const label = (key) => i18n('sim.groups.' + key);
@@ -1010,6 +1072,8 @@
                                     <summary style={{ cursor: 'pointer' }}>
                                         {label(a.position)} · {label('satisfaction')} {a.satisfaction} · {label(a.id + 'Goal')}
                                     </summary>
+                                    <p>{label('moderate')} {100 - Math.floor(a.politics.hard)}% · {label('hard')} {Math.floor(a.politics.hard)}%</p>
+                                    {a.politics.result && <p>{label(a.politics.result)} · {a.politics.remaining}{label('days')} · {label(a.politics.result + 'Effect')}</p>}
                                     {H.stat(metrics.map(k => [label(k), Math.round(a[k])]))}
                                     {g.groups.some(b => b.id === a.link && b.active) && H.dim(label('partner') + ' · ' + label(a.link))}
                                 </details>}
@@ -1042,6 +1106,7 @@
                 )}
                 {HemiGameUI.content(H.check('d/uncertain', !!D().uncertain, i18n('sim.power.uncertain')))}
                 {HemiGameUI.content(H.dim(i18n('sim.power.note')))}
+                {politicsPanel(g)}
                 {groupReport(g)}
             </>
         );
@@ -1273,6 +1338,9 @@
     }
     function day(c) {
         if (!awake()) return;
+        for (const a of governance()?.groups || []) {
+            if (a.active) applyPolitics(a, weights.advanceGroup(a, a.politics, c.days));
+        }
         const f = Math.min(c.days, 366) / 30.4,
             k = power();
         LINKS.forEach((l) => {
@@ -1678,13 +1746,19 @@
         view,
         day,
         lock: 'opinion',
-        count: (v) => (v === 'spread' ? D().feed.filter((n) => P.between(n.key, P.nowKey()) < 31).length : 0),
+        count(v) {
+            if (v === 'now' && Object.values(D().politics).some(s => s?.waiting)) {
+                return governance()?.groups.filter(a => a.active && a.politics.waiting).length || 0;
+            }
+            return v === 'spread' ? D().feed.filter(n => P.between(n.key, P.nowKey()) < 31).length : 0;
+        },
         clean(d) {
             d.on = d.on !== false;
             d.power = clamp(Math.round(num(d.power, 1)), 0, 2);
-            ['off', 'flow', 'pend', 'groups', 'groupTraits'].forEach((k) => {
+            ['off', 'flow', 'pend', 'groups', 'groupTraits', 'politics'].forEach((k) => {
                 d[k] = obj(d[k]);
             });
+            d.groupHistory = arr(d.groupHistory).filter(e => e && typeof e.id === 'string' && typeof e.kind === 'string' && Number.isFinite(e.key)).slice(0,40);
             d.past = arr(d.past).filter((x) => x && x.v);
             const ok = (l) =>
                 arr(l)
@@ -1711,6 +1785,14 @@
             if (typeof noteStateTouched === 'function') noteStateTouched();
         }, // eslint-disable-line no-undef
         on: {
+            bargain(value) {
+                if (M.blocked('d/politics')) return false;
+                const [id, choice] = value.split(':');
+                const a = governance()?.groups.find(x => x.id === id && x.active);
+                const next = a && weights.negotiate(a, a.politics, choice);
+                if (!next) return false;
+                applyPolitics(a, next);
+            },
             turn() {
                 D().on = true;
                 HemiPlay.setOwn('flow', true);

@@ -2335,7 +2335,7 @@ var HemiElection = (function(exports) {
     }
     return clamp$2(score2);
   }
-  function negotiate(t, seats2, random = Math.random) {
+  function negotiate$1(t, seats2, random = Math.random) {
     const events = [];
     t.round++;
     for (const i of t.items) {
@@ -2391,7 +2391,7 @@ var HemiElection = (function(exports) {
     __proto__: null,
     distribute,
     monthlyTrust,
-    negotiate,
+    negotiate: negotiate$1,
     promise,
     satisfaction
   }, Symbol.toStringTag, { value: "Module" }));
@@ -3081,6 +3081,89 @@ var HemiElection = (function(exports) {
     risk,
     step: step$1
   }, Symbol.toStringTag, { value: "Module" }));
+  const duration = {
+    deal: 90,
+    partial: 45,
+    walkout: 60,
+    strike: 30,
+    purge: 90,
+    revolt: 90
+  };
+  const days = (v, max) => Number.isFinite(v) ? Math.trunc(clamp(v, 0, max)) : 0;
+  function readPolitics(s) {
+    const result = s?.result && Object.hasOwn(duration, s.result) ? s.result : void 0;
+    const remaining = result ? days(s.remaining, duration[result]) : 0;
+    const waiting = remaining ? 0 : days(s?.waiting ?? 0, 14);
+    return {
+      hard: Number.isFinite(s?.hard) ? clamp(s.hard, 5, 95) : 40,
+      waiting,
+      counter: !!waiting && s?.counter === true,
+      remaining,
+      result: remaining ? result : void 0
+    };
+  }
+  function politicalEffects(s) {
+    const win = s.result === "deal" ? 1 : s.result === "partial" ? 0.5 : 0;
+    const exit = s.result === "walkout", revolt = s.result === "revolt", purge = s.result === "purge";
+    return {
+      relief: 30 * win,
+      loyalty: (40 - s.hard) * 0.4 + 12 * win - (exit || revolt ? 45 : s.result === "strike" ? 15 : 0),
+      autonomy: 15 * win,
+      organization: purge ? -35 : 0,
+      control: win ? win === 1 ? -0.8 : -0.2 : exit ? -2 : revolt ? -5 : purge ? -2 : s.result === "strike" ? -1 : 0
+    };
+  }
+  function consequence(id) {
+    if (["labor", "bureau", "academia"].includes(id)) return "strike";
+    if (["army", "militia", "underground"].includes(id)) return "revolt";
+    if (["intel", "ruling", "insiders", "royal"].includes(id)) return "purge";
+    return "walkout";
+  }
+  function finish(a, s, accepted) {
+    const result = accepted ?? (s.hard >= 50 ? consequence(a.id) : "walkout");
+    const shift2 = result === "purge" ? -40 : accepted ? -15 : 15;
+    return {
+      ...s,
+      hard: clamp(s.hard + shift2, 5, 95),
+      waiting: 0,
+      counter: false,
+      result,
+      remaining: duration[result]
+    };
+  }
+  function negotiate(a, saved, choice) {
+    const s = readPolitics(saved);
+    if (!a.active || !s.waiting) return;
+    if (choice === "accept") return finish(a, s, "deal");
+    if (choice === "reject") return finish(a, s);
+    if (choice !== "offer" || s.counter) return;
+    if (s.hard < 50) return finish(a, s, "partial");
+    return { ...s, counter: true, waiting: Math.min(s.waiting, 7) };
+  }
+  function advanceGroup(a, saved, elapsed) {
+    const s = readPolitics(saved);
+    const n = days(elapsed, 366);
+    if (!a.active || !n) return s;
+    const target = clamp(
+      40 + (50 - a.satisfaction) * 0.8 + (50 - a.loyalty) * 0.4 + (a.organization + a.autonomy - 100) * 0.15,
+      5,
+      95
+    );
+    s.hard += (target - s.hard) * (1 - Math.exp(-n / 21));
+    if (s.remaining) {
+      s.remaining = Math.max(0, s.remaining - n);
+      if (!s.remaining) s.result = void 0;
+      else return s;
+    }
+    if (s.waiting) {
+      if (a.satisfaction >= 60) return { ...s, waiting: 0, counter: false };
+      if (n >= s.waiting) return finish(a, s);
+      s.waiting -= n;
+    } else if (a.satisfaction < 40 && s.hard >= 45) {
+      s.waiting = 14;
+    }
+    return s;
+  }
   const profiles = [
     ["ruling", "base", "cohesion", "approval", "bureau", 85],
     ["opposition", "base", "speech", "independence", "press", 65],
@@ -3150,10 +3233,16 @@ var HemiElection = (function(exports) {
         const fixed = category === "base" || id === "royal" && monarchy;
         const active2 = fixed || x.active?.[id] === true;
         const t = x.traits?.[id] ?? {};
-        const satisfaction2 = Math.round(
-          0.65 * index(t.priority, read(primary)) + 0.35 * index(t.secondary, read(secondary))
+        const politics = readPolitics(x.politics?.[id]);
+        const effect2 = politicalEffects(politics);
+        const satisfaction2 = clamp(
+          effect2.relief + Math.round(
+            0.65 * index(t.priority, read(primary)) + 0.35 * index(t.secondary, read(secondary))
+          )
         );
-        const loyalty = index(t.loyalty, index(loyalties[id]));
+        const loyalty = clamp(
+          index(t.loyalty, index(loyalties[id])) + effect2.loyalty
+        );
         const organization = index(
           t.organization,
           id === "citizens" ? 30 : Math.round(weight2 * 0.85)
@@ -3175,8 +3264,9 @@ var HemiElection = (function(exports) {
           active: active2,
           satisfaction: satisfaction2,
           loyalty,
-          organization,
-          autonomy,
+          politics,
+          organization: clamp(organization + effect2.organization),
+          autonomy: clamp(autonomy + effect2.autonomy),
           legitimacy,
           influence,
           link,
@@ -3192,7 +3282,7 @@ var HemiElection = (function(exports) {
       const stance = g.stance + 0.15 * (positions.get(g.link) ?? 0);
       const position = stance >= 10 ? "support" : stance <= -10 ? "resist" : "neutral";
       const leverage = g.influence / 100 * (g.organization + g.legitimacy + g.autonomy) / 300;
-      const impact = g.active ? stance * leverage / 20 : 0;
+      const impact = g.active ? stance * leverage / 20 + politicalEffects(g.politics).control : 0;
       pressure += impact;
       return { ...g, stance, position, impact };
     });
@@ -3312,11 +3402,15 @@ var HemiElection = (function(exports) {
   }
   const spillovers = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
+    advanceGroup,
+    consequence,
     economicVote,
     eventWeight,
     governance,
     hazard,
     monthly,
+    negotiate,
+    readPolitics,
     standingEffect,
     transfers
   }, Symbol.toStringTag, { value: "Module" }));

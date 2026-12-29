@@ -53,6 +53,8 @@
         uncertain: false,
         groups: {},
         groupTraits: {},
+        politics: {},
+        groupHistory: [],
         on: true,
         power: 1,
         off: {},
@@ -950,6 +952,7 @@
             unemployment: economy?.unemp,
             active: D().groups,
             traits: D().groupTraits,
+            politics: D().politics,
             regime,
             martial: P.martial(),
             approval: P.appr(),
@@ -962,6 +965,88 @@
             independence: indep() ?? undefined,
             uncertain: D().uncertain === true,
         });
+    }
+    const groupLabel = key => i18n('sim.groups.' + key);
+    function recordPolitics(id, kind) {
+        const history = D().groupHistory;
+        history.unshift({ id, kind, key: P.nowKey() });
+        history.length = Math.min(history.length, 40);
+    }
+    function applyPolitics(a, next) {
+        const prev = a.politics;
+        D().politics[a.id] = next;
+        if ((prev.hard >= 50) !== (next.hard >= 50)) {
+            recordPolitics(a.id, next.hard >= 50 ? 'hardWin' : 'moderateWin');
+        }
+        if (next.waiting && !prev.waiting)
+            recordPolitics(a.id, 'demand');
+        if (next.counter && !prev.counter)
+            recordPolitics(a.id, 'counter');
+        if (!next.waiting && prev.waiting && !next.result)
+            recordPolitics(a.id, 'withdrawn');
+        if (!next.result || prev.result)
+            return;
+        recordPolitics(a.id, next.result);
+        const state = mod('civil')?.D;
+        if (next.result === 'strike') {
+            const union = arr(state?.orgs).find(o => o.kind === 'union');
+            civil()?.start({
+                kind: 'strike', orgId: a.id === 'labor' && union ? union.id : '',
+                name: groupLabel(a.id) + ' · ' + groupLabel('strike'),
+                demand: groupLabel(a.id + 'Demand'), goal: 'policy', mood: 70,
+            });
+            act.mood(-2);
+        }
+        else if (next.result === 'revolt') {
+            act.loyal(-5);
+            if (state)
+                state.tension = clamp(num(state.tension) + 12);
+            act.anger(8);
+        }
+        else if (next.result === 'purge') {
+            if (lead())
+                act.cohesion(-4, lead().id);
+        }
+    }
+    function politicsPanel(g) {
+        const l = groupLabel;
+        const pending = g.groups.filter(a => a.active && a.politics.waiting);
+        return HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            pending.length > 0 && HemiGameUI.jsx("section", { className: "nw-card" },
+                HemiGameUI.jsx("h4", null,
+                    l('demand'),
+                    " \u00B7 ",
+                    pending.length),
+                H.dim(l('terms')),
+                pending.map(a => {
+                    const s = a.politics;
+                    return HemiGameUI.jsx("div", { key: a.id, style: { marginBlock: '12px' } },
+                        HemiGameUI.jsx("b", null,
+                            l(a.id),
+                            " \u00B7 ",
+                            s.counter ? l('counter') : l('demand'),
+                            " \u00B7 ",
+                            s.waiting,
+                            l('days')),
+                        HemiGameUI.jsx("p", null, l(a.id + 'Demand')),
+                        H.dim(l(s.hard >= 50 ? 'hard' : 'moderate') + ' · ' + l('risk') + ' ' + l(s.hard >= 50 ? weights.consequence(a.id) : 'walkout')),
+                        H.btn('bargain', l('accept'), 'nw-primary', a.id + ':accept'),
+                        !s.counter && H.btn('bargain', l('offer'), '', a.id + ':offer'),
+                        H.btn('bargain', l('reject'), '', a.id + ':reject'));
+                })),
+            !!D().groupHistory.length && HemiGameUI.jsx("details", { className: "nw-card" },
+                HemiGameUI.jsx("summary", null,
+                    l('history'),
+                    " \u00B7 ",
+                    l(D().groupHistory[0].id),
+                    " \u00B7 ",
+                    l(D().groupHistory[0].kind)),
+                D().groupHistory.map((e, i) => HemiGameUI.jsx("p", { key: i },
+                    P.dateText(e.key),
+                    " \u00B7 ",
+                    l(e.id),
+                    " \u00B7 ",
+                    l(e.kind)))));
     }
     function groupReport(g) {
         const label = (key) => i18n('sim.groups.' + key);
@@ -989,6 +1074,22 @@
                             a.satisfaction,
                             " \u00B7 ",
                             label(a.id + 'Goal')),
+                        HemiGameUI.jsx("p", null,
+                            label('moderate'),
+                            " ",
+                            100 - Math.floor(a.politics.hard),
+                            "% \u00B7 ",
+                            label('hard'),
+                            " ",
+                            Math.floor(a.politics.hard),
+                            "%"),
+                        a.politics.result && HemiGameUI.jsx("p", null,
+                            label(a.politics.result),
+                            " \u00B7 ",
+                            a.politics.remaining,
+                            label('days'),
+                            " \u00B7 ",
+                            label(a.politics.result + 'Effect')),
                         H.stat(metrics.map(k => [label(k), Math.round(a[k])])),
                         g.groups.some(b => b.id === a.link && b.active) && H.dim(label('partner') + ' · ' + label(a.link)))))))))));
     }
@@ -1011,6 +1112,7 @@
             HemiGameUI.content(H.stat(rows.map(([label, v]) => [label, typeof v === 'number' ? Math.round(v) : v]))),
             HemiGameUI.content(H.check('d/uncertain', !!D().uncertain, i18n('sim.power.uncertain'))),
             HemiGameUI.content(H.dim(i18n('sim.power.note'))),
+            politicsPanel(g),
             groupReport(g)));
     }
     const linkOf = Object.fromEntries(LINKS.map((l) => [l.id, l])), awake = () => D().on && HemiPlay.on('flow'), isOn = (l) => awake() && !D().off[l.id], power = () => POWER[D().power] || 1;
@@ -1238,6 +1340,10 @@
     function day(c) {
         if (!awake())
             return;
+        for (const a of governance()?.groups || []) {
+            if (a.active)
+                applyPolitics(a, weights.advanceGroup(a, a.politics, c.days));
+        }
         const f = Math.min(c.days, 366) / 30.4, k = power();
         LINKS.forEach((l) => {
             if (!isOn(l))
@@ -1469,13 +1575,19 @@
         view,
         day,
         lock: 'opinion',
-        count: (v) => (v === 'spread' ? D().feed.filter((n) => P.between(n.key, P.nowKey()) < 31).length : 0),
+        count(v) {
+            if (v === 'now' && Object.values(D().politics).some(s => s?.waiting)) {
+                return governance()?.groups.filter(a => a.active && a.politics.waiting).length || 0;
+            }
+            return v === 'spread' ? D().feed.filter(n => P.between(n.key, P.nowKey()) < 31).length : 0;
+        },
         clean(d) {
             d.on = d.on !== false;
             d.power = clamp(Math.round(num(d.power, 1)), 0, 2);
-            ['off', 'flow', 'pend', 'groups', 'groupTraits'].forEach((k) => {
+            ['off', 'flow', 'pend', 'groups', 'groupTraits', 'politics'].forEach((k) => {
                 d[k] = obj(d[k]);
             });
+            d.groupHistory = arr(d.groupHistory).filter(e => e && typeof e.id === 'string' && typeof e.kind === 'string' && Number.isFinite(e.key)).slice(0, 40);
             d.past = arr(d.past).filter((x) => x && x.v);
             const ok = (l) => arr(l)
                 .filter((k) => k && linkOf[k.link])
@@ -1506,6 +1618,16 @@
                 noteStateTouched();
         }, // eslint-disable-line no-undef
         on: {
+            bargain(value) {
+                if (M.blocked('d/politics'))
+                    return false;
+                const [id, choice] = value.split(':');
+                const a = governance()?.groups.find(x => x.id === id && x.active);
+                const next = a && weights.negotiate(a, a.politics, choice);
+                if (!next)
+                    return false;
+                applyPolitics(a, next);
+            },
             turn() {
                 D().on = true;
                 HemiPlay.setOwn('flow', true);
