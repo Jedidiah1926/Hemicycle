@@ -51,6 +51,8 @@
     ];
     const fresh = () => ({
         uncertain: false,
+        groups: {},
+        groupTraits: {},
         on: true,
         power: 1,
         off: {},
@@ -967,7 +969,14 @@
               : window.HemiRoyal?.monarchy?.kind === 'absolute'
                 ? 'absolute'
                 : 'civil';
+        const economy = window.HemiEconomy?.state?.nat;
         return weights.governance({
+            monarchy: !!window.HemiRoyal?.monarchy,
+            growth: economy?.growth,
+            inflation: economy?.infl,
+            unemployment: economy?.unemp,
+            active: D().groups,
+            traits: D().groupTraits,
             regime,
             martial: P.martial(),
             approval: P.appr(),
@@ -980,6 +989,36 @@
             independence: indep() ?? undefined,
             uncertain: D().uncertain === true,
         });
+    }
+    function groupReport(g) {
+        const label = (key) => i18n('sim.groups.' + key);
+        const metrics = ['satisfaction', 'loyalty', 'influence', 'organization', 'autonomy', 'legitimacy'];
+        return (
+            <details className="nw-card">
+                <summary style={{ cursor: 'pointer' }}>
+                    {label('heading')} · {label('impact')} {g.groupImpact > 0 ? '+' : ''}{g.groupImpact}
+                </summary>
+                {H.dim(label('hint'))}
+                {['base', 'conditional', 'external'].map(category => (
+                    <section key={category}>
+                        <h4>{label(category)}</h4>
+                        {category === 'conditional' && H.dim(label('enable'))}
+                        {g.groups.filter(a => a.category === category).map(a => (
+                            <div key={a.id} style={{ padding: '6px 0', borderTop: '1px solid currentColor' }}>
+                                {a.fixed ? <b>{label(a.id)}</b> : H.check('d/groups/' + a.id, a.active, label(a.id))}
+                                {a.active && <details>
+                                    <summary style={{ cursor: 'pointer' }}>
+                                        {label(a.position)} · {label('satisfaction')} {a.satisfaction} · {label(a.id + 'Goal')}
+                                    </summary>
+                                    {H.stat(metrics.map(k => [label(k), Math.round(a[k])]))}
+                                    {g.groups.some(b => b.id === a.link && b.active) && H.dim(label('partner') + ' · ' + label(a.link))}
+                                </details>}
+                            </div>
+                        ))}
+                    </section>
+                ))}
+            </details>
+        );
     }
     function powerReport() {
         const g = governance();
@@ -1003,6 +1042,7 @@
                 )}
                 {HemiGameUI.content(H.check('d/uncertain', !!D().uncertain, i18n('sim.power.uncertain')))}
                 {HemiGameUI.content(H.dim(i18n('sim.power.note')))}
+                {groupReport(g)}
             </>
         );
     }
@@ -1642,7 +1682,7 @@
         clean(d) {
             d.on = d.on !== false;
             d.power = clamp(Math.round(num(d.power, 1)), 0, 2);
-            ['off', 'flow', 'pend'].forEach((k) => {
+            ['off', 'flow', 'pend', 'groups', 'groupTraits'].forEach((k) => {
                 d[k] = obj(d[k]);
             });
             d.past = arr(d.past).filter((x) => x && x.v);

@@ -31,6 +31,22 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
         assert.deepEqual(r.rumour, ['caseInner', 'caseTrust']); assert.ok(r.trust && r.coh); assert.ok(r.guilty.includes('caseFed')); assert.equal(r.resign, 1);
         assert.deepEqual(r.voided, [['voidPact', ['wordMan', 'wordParty']]]); assert.equal(r.broken, 'broken'); assert.equal(r.lines, 1); assert.equal(r.times, 3); assert.ok(r.sum > -9 && r.sum < -3, String(r.sum));
         assert.ok(!r.fall.includes('fallEcon') && r.fall.includes('fallInner')); assert.ok(r.mood && r.off && r.keep);
+        await p.evaluate(() => {
+            document.querySelectorAll('.hemi-dialog-overlay button').forEach(b => b.click());
+            HemiKit.mods.links.go('now');
+        });
+        const ally = p.locator('#contentLinks [data-set="d/groups/ally"]');
+        await ally.waitFor({ state: 'attached', timeout: 5000 });
+        await ally.evaluate(el => el.closest('details').open = true);
+        await ally.check({ timeout: 5000 });
+        assert.deepEqual(await p.evaluate(() => {
+            const m = HemiKit.mods.links, saved = m.dump();
+            const active = () => m.api.governance().groups.find(g => g.id === 'ally').active;
+            m.load({ ...saved, groups: {} });
+            const initial = active();
+            m.load(saved);
+            return [initial, active(), document.querySelector('#contentLinks').textContent.includes('sim.groups.')];
+        }), [false, true, false]);
         // 그림 — 분야를 누르면 그곳만, 키보드로도
         await p.evaluate(() => { document.querySelectorAll('.hemi-dialog-overlay button').forEach(b => b.click()); HemiKit.mods.links.go('now'); }); await p.locator('#contentLinks [data-a="disp"]').click(); await p.locator('#pvDispLinks .lk-n[data-v="pact"]').focus(); await p.keyboard.press('Enter');
         assert.deepEqual(await p.evaluate(() => [HemiKit.mods.links.ui.node, document.activeElement.dataset.v, document.querySelector('.lk-svg').getBoundingClientRect().height > 200, document.querySelectorAll('#pvDispLinks .lk-row').length > 8]), ['pact', 'pact', true, true]);

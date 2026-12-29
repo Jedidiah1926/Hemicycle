@@ -450,14 +450,14 @@ var HemiElection = (function(exports) {
         capture("baseline");
       },
       list() {
-        return frames.map(({ index, label, events: events2 }) => ({
-          index,
+        return frames.map(({ index: index2, label, events: events2 }) => ({
+          index: index2,
           label,
           events: structuredClone(events2)
         }));
       },
-      replay(index) {
-        const frame = frames.find((f) => f.index === index);
+      replay(index2) {
+        const frame = frames.find((f) => f.index === index2);
         if (!frame) throw Error("Unknown checkpoint");
         const before = JSON.stringify(snapshot());
         try {
@@ -629,8 +629,8 @@ var HemiElection = (function(exports) {
       spare.districtKey = key;
       return spare;
     }
-    const index = seats2.reduce((max, x) => Math.max(max, x.seatIndex || 0), 0) + 1;
-    const member = newIndependent(ch, index, stamp, key);
+    const index2 = seats2.reduce((max, x) => Math.max(max, x.seatIndex || 0), 0) + 1;
+    const member = newIndependent(ch, index2, stamp, key);
     s.independents.push(member);
     return member;
   }
@@ -1423,9 +1423,9 @@ var HemiElection = (function(exports) {
       }
       case "remove": {
         const posts = list(s, a.group);
-        const index = posts.findIndex((p) => String(p.id) === a.id);
-        if (index < 0) throw Error("unknown-office");
-        posts.splice(index, 1);
+        const index2 = posts.findIndex((p) => String(p.id) === a.id);
+        if (index2 < 0) throw Error("unknown-office");
+        posts.splice(index2, 1);
         delete s.cabinetCouncilVote[(a.group === "cm" ? "cm_" : "deputyPm_") + a.id];
         break;
       }
@@ -1943,9 +1943,9 @@ var HemiElection = (function(exports) {
         break;
       }
       case "party.moved": {
-        const { index, target } = e;
-        const party2 = s.parties[index];
-        s.parties[index] = s.parties[target];
+        const { index: index2, target } = e;
+        const party2 = s.parties[index2];
+        s.parties[index2] = s.parties[target];
         s.parties[target] = party2;
         s.manualSort = true;
         break;
@@ -2178,10 +2178,10 @@ var HemiElection = (function(exports) {
       const wins = counts[base];
       if (!wins) continue;
       const ranked = Object.keys(wins).sort((a, b) => wins[b] - wins[a]).flatMap((id) => Array(wins[id]).fill(id));
-      let index = 0;
+      let index2 = 0;
       for (const key of keys) {
         if (!districts[key]?.vacant) continue;
-        const id = ranked[index++ % ranked.length];
+        const id = ranked[index2++ % ranked.length];
         const party2 = state.parties.find((p) => String(p.id) === id);
         if (!party2) continue;
         party2[seats2] = (party2[seats2] || 0) + 1;
@@ -2599,13 +2599,13 @@ var HemiElection = (function(exports) {
       if (row && Object.hasOwn(row, l.pid)) row[l.pid] = r1$1(clamp$1((Number(row[l.pid]) || 0) - l.d));
     }
   }
-  function economicEffect(e, scale) {
+  function economicEffect(e, scale2) {
     const g = Number(e.growth), u = Number(e.unemp), i = Number(e.infl);
     let change = 0;
     if (Number.isFinite(g)) change += (g - 2) * 0.3;
     if (Number.isFinite(u)) change -= (u - 5) * 0.2;
     if (Number.isFinite(i)) change -= Math.max(0, i - 3) * 0.25;
-    return change * (Number(scale) || 0);
+    return change * (Number(scale2) || 0);
   }
   const opinion = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
@@ -3081,6 +3081,126 @@ var HemiElection = (function(exports) {
     risk,
     step: step$1
   }, Symbol.toStringTag, { value: "Module" }));
+  const profiles = [
+    ["ruling", "base", "cohesion", "approval", "bureau", 85],
+    ["opposition", "base", "speech", "independence", "press", 65],
+    ["army", "base", "military", "order", "police", 90],
+    ["police", "base", "order", "local", "army", 70],
+    ["intel", "base", "-speech", "emergency", "police", 60],
+    ["bureau", "base", "independence", "local", "court", 75],
+    ["court", "base", "independence", "-emergency", "bureau", 70],
+    ["business", "base", "growth", "prices", "capital", 75],
+    ["labor", "base", "jobs", "prices", "citizens", 65],
+    ["religion", "base", "speech", "order", "local", 45],
+    ["press", "base", "speech", "independence", "court", 65],
+    ["local", "base", "local", "-emergency", "bureau", 70],
+    ["citizens", "base", "jobs", "order", "labor", 90],
+    ["royal", "conditional", "crown", "military", "army", 65],
+    ["ethnic", "conditional", "local", "speech", "local", 55],
+    ["militia", "conditional", "-military", "local", "local", 60],
+    ["crime", "conditional", "-independence", "-order", "insiders", 40],
+    ["insiders", "conditional", "emergency", "-independence", "intel", 65],
+    ["academia", "conditional", "speech", "-emergency", "press", 40],
+    ["civic", "conditional", "speech", "local", "citizens", 50],
+    ["underground", "conditional", "-emergency", "speech", "opposition", 50],
+    ["suzerain", "external", "dependence", "cohesion", "ruling", 85],
+    ["ally", "external", "cooperation", "military", "army", 60],
+    ["enemy", "external", "concession", "-military", "opposition", 65],
+    ["org", "external", "independence", "speech", "court", 50],
+    ["capital", "external", "growth", "independence", "business", 65]
+  ];
+  const index = (value, fallback = 50) => typeof value === "number" && Number.isFinite(value) ? clamp(value) : fallback;
+  const scale = (n, base, slope) => typeof n === "number" ? index(50 + (n - base) * slope) : 50;
+  function powerGroups(x) {
+    const monarchy = !!x.monarchy || x.regime === "absolute";
+    const signals = {
+      approval: index(x.approval),
+      cohesion: index(x.cohesion),
+      local: index(x.local),
+      military: index(x.military),
+      order: 100 - index(x.tension),
+      independence: index(x.independence),
+      speech: clamp(index(x.freedom) - (x.censorship ? 30 : 0)),
+      emergency: x.martial ? 100 : 0,
+      crown: monarchy ? 100 : 0,
+      growth: scale(x.growth, 2, 8),
+      jobs: scale(x.unemployment, 5, -6),
+      prices: scale(x.inflation, 2, -6)
+    };
+    const read = (k) => k.startsWith("-") ? 100 - index(signals[k.slice(1)]) : index(signals[k]);
+    const pillar = {
+      junta: "army",
+      party: "ruling",
+      absolute: "royal",
+      civil: "citizens"
+    }[x.regime];
+    const loyalties = {
+      army: x.military,
+      ruling: x.cohesion,
+      local: x.local,
+      citizens: x.approval,
+      opposition: 30,
+      underground: 15,
+      enemy: 10,
+      insiders: 80,
+      ally: 65
+    };
+    const groups = profiles.map(
+      ([id, category, primary, secondary, link, weight2]) => {
+        const fixed = category === "base" || id === "royal" && monarchy;
+        const active2 = fixed || x.active?.[id] === true;
+        const t = x.traits?.[id] ?? {};
+        const satisfaction2 = Math.round(
+          0.65 * index(t.priority, read(primary)) + 0.35 * index(t.secondary, read(secondary))
+        );
+        const loyalty = index(t.loyalty, index(loyalties[id]));
+        const organization = index(
+          t.organization,
+          id === "citizens" ? 30 : Math.round(weight2 * 0.85)
+        );
+        const autonomy = index(
+          t.autonomy,
+          category === "external" ? 95 : id === "court" ? index(x.independence) : 50
+        );
+        const legitimacy = index(t.legitimacy, id === "crime" ? 10 : 50);
+        const influence = index(
+          t.influence,
+          clamp(weight2 + (pillar === id ? 25 : 0))
+        );
+        const stance = 0.7 * satisfaction2 + 0.3 * loyalty - 50;
+        return {
+          id,
+          category,
+          fixed,
+          active: active2,
+          satisfaction: satisfaction2,
+          loyalty,
+          organization,
+          autonomy,
+          legitimacy,
+          influence,
+          link,
+          stance
+        };
+      }
+    );
+    const positions = new Map(
+      groups.filter((g) => g.active).map((g) => [g.id, g.stance])
+    );
+    let pressure = 0;
+    const actors = groups.map((g) => {
+      const stance = g.stance + 0.15 * (positions.get(g.link) ?? 0);
+      const position = stance >= 10 ? "support" : stance <= -10 ? "resist" : "neutral";
+      const leverage = g.influence / 100 * (g.organization + g.legitimacy + g.autonomy) / 300;
+      const impact = g.active ? stance * leverage / 20 : 0;
+      pressure += impact;
+      return { ...g, stance, position, impact };
+    });
+    return {
+      groups: actors,
+      groupImpact: Math.round(clamp(pressure, -10, 10) * 10) / 10
+    };
+  }
   const score = (v = 50) => Number.isFinite(v) ? clamp(v) : 50;
   function governance(x) {
     const military = score(x.military), party2 = score(x.cohesion);
@@ -3100,11 +3220,15 @@ var HemiElection = (function(exports) {
     );
     const administration = 0.45 * local + 0.35 * information + 0.2 * (100 - tension);
     const coercion = 0.7 * military + 0.3 * administration;
-    const control = 0.45 * loyalty + 0.3 * administration + 0.25 * legitimacy;
+    const groups = powerGroups(x);
+    const control = clamp(
+      0.45 * loyalty + 0.3 * administration + 0.25 * legitimacy + groups.groupImpact
+    );
     const delivery = 0.45 * control + 0.35 * coercion + 0.2 * administration;
     const crowdFactor = x.martial ? 1 - 0.75 * delivery / 100 : 1;
     const error = x.uncertain ? Math.round((100 - information) * 0.2) : 0;
     return {
+      ...groups,
       authority,
       control,
       legitimacy,

@@ -51,6 +51,8 @@
     ];
     const fresh = () => ({
         uncertain: false,
+        groups: {},
+        groupTraits: {},
         on: true,
         power: 1,
         off: {},
@@ -940,7 +942,14 @@
                 : window.HemiRoyal?.monarchy?.kind === 'absolute'
                     ? 'absolute'
                     : 'civil';
+        const economy = window.HemiEconomy?.state?.nat;
         return weights.governance({
+            monarchy: !!window.HemiRoyal?.monarchy,
+            growth: economy?.growth,
+            inflation: economy?.infl,
+            unemployment: economy?.unemp,
+            active: D().groups,
+            traits: D().groupTraits,
             regime,
             martial: P.martial(),
             approval: P.appr(),
@@ -953,6 +962,35 @@
             independence: indep() ?? undefined,
             uncertain: D().uncertain === true,
         });
+    }
+    function groupReport(g) {
+        const label = (key) => i18n('sim.groups.' + key);
+        const metrics = ['satisfaction', 'loyalty', 'influence', 'organization', 'autonomy', 'legitimacy'];
+        return (HemiGameUI.jsx("details", { className: "nw-card" },
+            HemiGameUI.jsx("summary", { style: { cursor: 'pointer' } },
+                label('heading'),
+                " \u00B7 ",
+                label('impact'),
+                " ",
+                g.groupImpact > 0 ? '+' : '',
+                g.groupImpact),
+            H.dim(label('hint')),
+            ['base', 'conditional', 'external'].map(category => (HemiGameUI.jsx("section", { key: category },
+                HemiGameUI.jsx("h4", null, label(category)),
+                category === 'conditional' && H.dim(label('enable')),
+                g.groups.filter(a => a.category === category).map(a => (HemiGameUI.jsx("div", { key: a.id, style: { padding: '6px 0', borderTop: '1px solid currentColor' } },
+                    a.fixed ? HemiGameUI.jsx("b", null, label(a.id)) : H.check('d/groups/' + a.id, a.active, label(a.id)),
+                    a.active && HemiGameUI.jsx("details", null,
+                        HemiGameUI.jsx("summary", { style: { cursor: 'pointer' } },
+                            label(a.position),
+                            " \u00B7 ",
+                            label('satisfaction'),
+                            " ",
+                            a.satisfaction,
+                            " \u00B7 ",
+                            label(a.id + 'Goal')),
+                        H.stat(metrics.map(k => [label(k), Math.round(a[k])])),
+                        g.groups.some(b => b.id === a.link && b.active) && H.dim(label('partner') + ' · ' + label(a.link)))))))))));
     }
     function powerReport() {
         const g = governance();
@@ -972,7 +1010,8 @@
         return H.sec(i18n('sim.power.title'), HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.content(H.stat(rows.map(([label, v]) => [label, typeof v === 'number' ? Math.round(v) : v]))),
             HemiGameUI.content(H.check('d/uncertain', !!D().uncertain, i18n('sim.power.uncertain'))),
-            HemiGameUI.content(H.dim(i18n('sim.power.note')))));
+            HemiGameUI.content(H.dim(i18n('sim.power.note'))),
+            groupReport(g)));
     }
     const linkOf = Object.fromEntries(LINKS.map((l) => [l.id, l])), awake = () => D().on && HemiPlay.on('flow'), isOn = (l) => awake() && !D().off[l.id], power = () => POWER[D().power] || 1;
     // 사건의 크기 — 심각도에 수사 · 재판 · 유죄를 곱한다. 무혐의면 되돌린다
@@ -1434,7 +1473,7 @@
         clean(d) {
             d.on = d.on !== false;
             d.power = clamp(Math.round(num(d.power, 1)), 0, 2);
-            ['off', 'flow', 'pend'].forEach((k) => {
+            ['off', 'flow', 'pend', 'groups', 'groupTraits'].forEach((k) => {
                 d[k] = obj(d[k]);
             });
             d.past = arr(d.past).filter((x) => x && x.v);
