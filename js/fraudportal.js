@@ -1,3 +1,4 @@
+// Generated from frontend/screens/fraudportal.jsx by npm run build.
 // ===== 부정선거 시각 탭 — "검은 투표함" 뒷세계 포털 =====
 // 선거 › 부정선거(⚠) 탭을 열면 오른쪽 시각 화면에 나타난다. 모든 테마에서 같은 어두운 화면 — 음지 사이트처럼.
 //   - 진행 중인 의뢰: 정당마다 부정선거 시도(대상 원 · 득표 부풀리기 · 조작 지역구 · 발각 위험) — 다음 총선 개표 1회에 실행
@@ -6,376 +7,347 @@
 /* global parties, chamberDisplayName, districtSvgMapFor, renderDistrictSvgInto, districtNames, escapeHtmlText, getAppState, setAppState, switchSubTab, switchDispTab */
 (function () {
     'use strict';
-
-    const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])));
-    const chName = ch => (typeof chamberDisplayName === 'function' ? chamberDisplayName(ch) : ch);
+    const esc = (s) => typeof escapeHtmlText === 'function'
+        ? escapeHtmlText(String(s ?? ''))
+        : String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const chName = (ch) => (typeof chamberDisplayName === 'function' ? chamberDisplayName(ch) : ch);
     let ledger = []; // [{ id, date, title, year, chamberName, ops: [{ name, color, boostPct, rigged, catchChance, caught }] }]
-
     // ---- 저장 ----
     const origGet = window.getAppState;
     window.getAppState = function () {
         const st = origGet.apply(this, arguments);
-        if (st && typeof st === 'object') st.fraudLedger = JSON.parse(JSON.stringify(ledger));
+        if (st && typeof st === 'object')
+            st.fraudLedger = JSON.parse(JSON.stringify(ledger));
         return st;
     };
     const origSet = window.setAppState;
     window.setAppState = function (state) {
         const r = origSet.apply(this, arguments);
-        ledger = Array.isArray(state && state.fraudLedger) ? JSON.parse(JSON.stringify(state.fraudLedger)).slice(0, 50) : [];
+        ledger = Array.isArray(state && state.fraudLedger)
+            ? JSON.parse(JSON.stringify(state.fraudLedger)).slice(0, 50)
+            : [];
         render();
         return r;
     };
-    window.HemiFraudOutcome = rec => {
+    window.HemiFraudOutcome = (rec) => {
         ledger.unshift({ id: 'f' + Date.now().toString(36), ...rec });
         ledger = ledger.slice(0, 50);
         render();
     };
-
     // 의뢰 번호 — 정당 · 원으로 늘 같은 암호 같은 이름
     function codeOf(s) {
         let h = 2166136261;
-        for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+        for (const c of String(s)) {
+            h ^= c.charCodeAt(0);
+            h = Math.imul(h, 16777619);
+        }
         const x = (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
         return `#${x.slice(0, 3)}-${x.slice(3, 5)}`;
     }
-    const RISK = v => (v < 20 ? [i18n('sim.fraudportal.1'), 'lo'] : v < 45 ? [i18n('sim.siege.63'), 'mid'] : v < 70 ? [i18n('sim.fraudportal.2'), 'hi'] : [i18n('sim.fraudportal.3'), 'crit']);
+    const RISK = (v) => v < 20
+        ? [i18n('sim.fraudportal.1'), 'lo']
+        : v < 45
+            ? [i18n('sim.siege.63'), 'mid']
+            : v < 70
+                ? [i18n('sim.fraudportal.2'), 'hi']
+                : [i18n('sim.fraudportal.3'), 'crit'];
     // 가짜 주소 — 세이브마다 달라 보이게 국가명으로
     function onion() {
         const nation = document.getElementById('nationNameInput')?.value || 'state';
-        let h = 0; for (const c of nation) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+        let h = 0;
+        for (const c of nation)
+            h = (h * 31 + c.charCodeAt(0)) >>> 0;
         const abc = 'abcdefghijklmnopqrstuvwxyz234567';
-        let s = ''; for (let i = 0; i < 16; i++) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; s += abc[h >>> 27]; }
+        let s = '';
+        for (let i = 0; i < 16; i++) {
+            h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+            s += abc[h >>> 27];
+        }
         return `${s}.onion/ballot`;
     }
-
     function render() {
         const box = document.getElementById('fraudPortal');
-        if (!box) return;
-        const ops = (typeof simState.parties !== 'undefined' ? simState.parties : []).filter(p => p.fraudAttempt);
-        const opsHtml = ops.length ? ops.map(p => {
+        if (!box)
+            return;
+        const ops = (typeof simState.parties !== 'undefined' ? simState.parties : []).filter((p) => p.fraudAttempt);
+        const opsHtml = ops.length ? (ops.map((p) => {
             const fa = p.fraudAttempt, risk = RISK(fa.catchChance ?? 0);
-            const names = (fa.riggedDistricts || []).map(k => (typeof simState.districtNames !== 'undefined' && (simState.districtNames[fa.chamber]?.[k] || simState.districtNames.house?.[k])) || k);
-            return HemiGameUI.nodes(
-                ['div', { class: 'fp-op' }],
+            const names = (fa.riggedDistricts || []).map((k) => (typeof simState.districtNames !== 'undefined' &&
+                (simState.districtNames[fa.chamber]?.[k] || simState.districtNames.house?.[k])) ||
+                k);
+            return (HemiGameUI.jsx("div", { className: 'fp-op' },
                 '\n                ',
-                ['div', { class: 'fp-op-head' }],
-                ['span', { class: 'fp-code' }],
-                codeOf(p.id + ':' + fa.chamber),
-                ['/span'],
-                ['i', { class: 'fp-dot', style: '--pc:' + esc(p.color) }],
-                ['/i'],
-                ['b'],
-                esc(p.name),
-                ['/b'],
-                ['span', { class: 'fp-tag' }],
-                esc(chName(fa.chamber)),
-                ['/span'],
-                ['span', { class: 'fp-status' }],
-                esc(i18n('sim.fraudportal.4')),
-                ['/span'],
-                ['/div'],
+                HemiGameUI.jsx("div", { className: 'fp-op-head' },
+                    HemiGameUI.jsx("span", { className: 'fp-code' }, HemiGameUI.content(codeOf(p.id + ':' + fa.chamber))),
+                    HemiGameUI.jsx("i", { className: 'fp-dot', style: HemiGameUI.style('--pc:' + esc(p.color)) }),
+                    HemiGameUI.jsx("b", null, p.name),
+                    HemiGameUI.jsx("span", { className: 'fp-tag' }, chName(fa.chamber)),
+                    HemiGameUI.jsx("span", { className: 'fp-status' }, i18n('sim.fraudportal.4'))),
                 '\n                ',
-                ['div', { class: 'fp-op-body' }],
-                '\n                    ',
-                ['div'],
-                ['span', { class: 'fp-k' }],
-                esc(i18n('sim.fraudportal.5')),
-                ['/span'],
-                ['span', { class: 'fp-v' }],
-                '+',
-                fa.boostPct || 0,
-                '%p',
-                ['/span'],
-                ['/div'],
-                '\n                    ',
-                ['div'],
-                ['span', { class: 'fp-k' }],
-                esc(i18n('sim.fraudportal.6')),
-                ['/span'],
-                ['span', { class: 'fp-v' }],
-                esc(i18n('sim.common.places', { count: names.length })),
-                ['/span'],
-                ['/div'],
-                '\n                    ',
-                ['div', { class: 'fp-risk ' + risk[1] }],
-                ['span', { class: 'fp-k' }],
-                esc(i18n('sim.fraudportal.8')),
-                ['/span'],
-                ['span', { class: 'fp-v' }],
-                fa.catchChance ?? 0,
-                '% · ',
-                risk[0],
-                ['/span'],
-                ['span', { class: 'fp-meter' }],
-                ['span', { style: 'width:' + Math.min(100, fa.catchChance ?? 0) + '%' }],
-                ['/span'],
-                ['/span'],
-                ['/div'],
+                HemiGameUI.jsx("div", { className: 'fp-op-body' },
+                    '\n                    ',
+                    HemiGameUI.jsx("div", null,
+                        HemiGameUI.jsx("span", { className: 'fp-k' }, i18n('sim.fraudportal.5')),
+                        HemiGameUI.jsx("span", { className: 'fp-v' },
+                            "+",
+                            HemiGameUI.content(fa.boostPct || 0),
+                            "%p")),
+                    '\n                    ',
+                    HemiGameUI.jsx("div", null,
+                        HemiGameUI.jsx("span", { className: 'fp-k' }, i18n('sim.fraudportal.6')),
+                        HemiGameUI.jsx("span", { className: 'fp-v' }, i18n('sim.common.places', { count: names.length }))),
+                    '\n                    ',
+                    HemiGameUI.jsx("div", { className: HemiGameUI.label('fp-risk ' + risk[1]) },
+                        HemiGameUI.jsx("span", { className: 'fp-k' }, i18n('sim.fraudportal.8')),
+                        HemiGameUI.jsx("span", { className: 'fp-v' },
+                            HemiGameUI.content(fa.catchChance ?? 0),
+                            '% · ',
+                            HemiGameUI.content(risk[0])),
+                        HemiGameUI.jsx("span", { className: 'fp-meter' },
+                            HemiGameUI.jsx("span", { style: HemiGameUI.style('width:' + Math.min(100, fa.catchChance ?? 0) + '%') }))),
+                    '\n                '),
                 '\n                ',
-                ['/div'],
+                HemiGameUI.jsx("div", { className: 'fp-m fp-escrow' },
+                    HemiGameUI.jsx("span", null, i18n('sim.fraudportal.9')),
+                    HemiGameUI.jsx("span", null, i18n('sim.fraudportal.10'))),
                 '\n                ',
-                ['div', { class: 'fp-m fp-escrow' }],
-                ['span'],
-                esc(i18n('sim.fraudportal.9')),
-                ['/span'],
-                ['span'],
-                esc(i18n('sim.fraudportal.10')),
-                ['/span'],
-                ['/div'],
-                '\n                ',
-                names.length
-                    ? HemiGameUI.nodes(
-                          ['div', { class: 'fp-dist' }],
-                          names
-                              .slice(0, 12)
-                              .map((n) => HemiGameUI.nodes(['span'], esc(n), ['/span']))
-                              .join(''),
-                          names.length > 12
-                              ? HemiGameUI.nodes(
-                                    ['span'],
-                                    esc(i18n('sim.common.morePlaces', { count: names.length - 12 })),
-                                    ['/span']
-                                )
-                              : '',
-                          ['/div']
-                      )
-                    : '',
-                '\n            ',
-                ['/div']
-            );
-        }).join('') : HemiGameUI.nodes(
-            ['div', { class: 'fp-empty' }],
-            esc(i18n('sim.fraudportal.12')),
-            ['span', { class: 'fp-cursor' }],
-            '_',
-            ['/span'],
-            ['/div']
-        );
-        const led = ledger.length ? ledger.map(r => (r.ops || []).map(o => HemiGameUI.nodes(["div", {"class":"fp-led "+(o.caught ? 'bad' : 'ok')}], "\n                ", ["span", {"class":"fp-led-st"}], (o.caught ? esc(i18n('sim.fraudportal.13')) : esc(i18n('sim.fraudportal.14'))), ["/span"], "\n                ", ["i", {"class":"fp-dot", "style":"--pc:"+(esc(o.color))}], ["/i"], ["span", {"class":"fp-led-name"}], (esc(o.name)), ["/span"], "\n                ", ["span", {"class":"fp-led-meta"}], (esc([r.title, r.year].filter(Boolean).join(' '))), " · ", (esc(r.chamberName || '')), (r.date ? ` · ${esc(r.date)}` : ''), " · +", (o.boostPct), "%p · ", (o.rigged), (esc(i18n('sim.fraudportal.15'))), " ", (o.catchChance), "%", ["/span"], "\n            ", ["/div"])).join('')).join('') : HemiGameUI.nodes(['div', { class: 'fp-empty' }], esc(i18n('sim.fraudportal.16')), ['/div']);
-        HemiGameUI.surface(box, HemiGameUI.nodes(
-            ['div', { class: 'fp' }],
-            '\n            ',
-            ['div', { class: 'fp-bar' }],
-            ['span', { class: 'fp-onion' }],
-            '🧅',
-            ['/span'],
-            ['span', { class: 'fp-url' }],
-            'http://',
-            esc(onion()),
-            ['/span'],
-            ['span', { class: 'fp-sec' }],
-            esc(i18n('sim.fraudportal.17')),
-            ['/span'],
-            ['/div'],
-            '\n            ',
-            ['div', { class: 'fp-hero' }],
+                names.length ? (HemiGameUI.jsx("div", { className: 'fp-dist' },
+                    names.slice(0, 12).map((n) => (HemiGameUI.jsx("span", null, n))),
+                    names.length > 12 ? (HemiGameUI.jsx("span", null, i18n('sim.common.morePlaces', { count: names.length - 12 }))) : (''))) : (''),
+                '\n            '));
+        })) : (HemiGameUI.jsx("div", { className: 'fp-empty' },
+            i18n('sim.fraudportal.12'),
+            HemiGameUI.jsx("span", { className: 'fp-cursor' }, "_")));
+        const led = ledger.length ? (ledger.map((r) => (r.ops || []).map((o) => (HemiGameUI.jsx("div", { className: HemiGameUI.label('fp-led ' + (o.caught ? 'bad' : 'ok')) },
             '\n                ',
-            ['div', { class: 'fp-logo', 'data-text': 'BLACK BALLOT' }],
-            'BLACK ',
-            ['em'],
-            'BALLOT',
-            ['/em'],
-            ['/div'],
+            HemiGameUI.jsx("span", { className: 'fp-led-st' }, HemiGameUI.content(o.caught ? esc(i18n('sim.fraudportal.13')) : esc(i18n('sim.fraudportal.14')))),
             '\n                ',
-            ['div', { class: 'fp-sub' }],
-            esc(i18n('sim.fraudportal.18')),
-            ['/div'],
+            HemiGameUI.jsx("i", { className: 'fp-dot', style: HemiGameUI.style('--pc:' + esc(o.color)) }),
+            HemiGameUI.jsx("span", { className: 'fp-led-name' }, o.name),
             '\n                ',
-            ['div', { class: 'fp-warn' }],
-            esc(i18n('sim.fraudportal.19')),
-            ['/div'],
-            '\n                ',
-            ['div', { class: 'fp-m fp-cats' }],
-            ['span', { class: 'on' }],
-            esc(i18n('sim.contentVote.21')),
-            ['/span'],
-            ['span'],
-            esc(i18n('sim.fraudportal.20')),
-            ['/span'],
-            ['span'],
-            esc(i18n('sim.fraudportal.21')),
-            ['/span'],
-            ['span'],
-            esc(i18n('sim.fraudportal.22')),
-            ['/span'],
-            ['span'],
-            esc(i18n('sim.fraudportal.23')),
-            ['/span'],
-            ['/div'],
+            HemiGameUI.jsx("span", { className: 'fp-led-meta' },
+                [r.title, r.year].filter(Boolean).join(' '),
+                ' · ',
+                r.chamberName || '',
+                HemiGameUI.content(r.date ? ` · ${esc(r.date)}` : ''),
+                ' · +',
+                HemiGameUI.content(o.boostPct),
+                '%p · ',
+                HemiGameUI.content(o.rigged),
+                i18n('sim.fraudportal.15'),
+                " ",
+                HemiGameUI.content(o.catchChance),
+                "%"),
+            '\n            '))))) : (HemiGameUI.jsx("div", { className: 'fp-empty' }, i18n('sim.fraudportal.16')));
+        HemiGameUI.surface(box, HemiGameUI.jsx("div", { className: 'fp' },
             '\n            ',
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'fp-bar' },
+                HemiGameUI.jsx("span", { className: 'fp-onion' }, "\uD83E\uDDC5"),
+                HemiGameUI.jsx("span", { className: 'fp-url' },
+                    "http://",
+                    onion()),
+                HemiGameUI.jsx("span", { className: 'fp-sec' }, i18n('sim.fraudportal.17'))),
             '\n            ',
-            ['div', { class: 'fp-sec-h' }],
-            ['i', { class: 'fp-br' }],
-            '[ ',
-            ['/i'],
-            esc(i18n('sim.fraudportal.24')),
-            ' ',
-            ['b'],
-            ops.length,
-            ['/b'],
-            ['i', { class: 'fp-br' }],
-            ' ]',
-            ['/i'],
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'fp-hero' },
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'fp-logo', "data-text": 'BLACK BALLOT' },
+                    'BLACK ',
+                    HemiGameUI.jsx("em", null, "BALLOT")),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'fp-sub' }, i18n('sim.fraudportal.18')),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'fp-warn' }, i18n('sim.fraudportal.19')),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'fp-m fp-cats' },
+                    HemiGameUI.jsx("span", { className: 'on' }, i18n('sim.contentVote.21')),
+                    HemiGameUI.jsx("span", null, i18n('sim.fraudportal.20')),
+                    HemiGameUI.jsx("span", null, i18n('sim.fraudportal.21')),
+                    HemiGameUI.jsx("span", null, i18n('sim.fraudportal.22')),
+                    HemiGameUI.jsx("span", null, i18n('sim.fraudportal.23'))),
+                '\n            '),
+            '\n            ',
+            HemiGameUI.jsx("div", { className: 'fp-sec-h' },
+                HemiGameUI.jsx("i", { className: 'fp-br' }, '[ '),
+                i18n('sim.fraudportal.24'),
+                " ",
+                HemiGameUI.jsx("b", null, HemiGameUI.content(ops.length)),
+                HemiGameUI.jsx("i", { className: 'fp-br' }, ' ]')),
             '\n            ',
             opsHtml,
             '\n            ',
-            ['div', { id: 'fpMaps' }],
-            ['/div'],
+            HemiGameUI.jsx("div", { id: 'fpMaps' }),
             '\n            ',
-            ['div', { class: 'fp-sec-h' }],
-            ['i', { class: 'fp-br' }],
-            '[ ',
-            ['/i'],
-            esc(i18n('sim.fraudportal.25')),
-            ['i', { class: 'fp-br' }],
-            ' ]',
-            ['/i'],
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'fp-sec-h' },
+                HemiGameUI.jsx("i", { className: 'fp-br' }, '[ '),
+                i18n('sim.fraudportal.25'),
+                HemiGameUI.jsx("i", { className: 'fp-br' }, ' ]')),
             '\n            ',
-            ['div', { class: 'fp-ledger' }],
-            led,
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'fp-ledger' }, led),
             '\n            ',
-            ['div', { class: 'fp-foot' }],
-            esc(i18n('sim.fraudportal.26')),
-            ' ',
-            codeOf(onion()).slice(1),
-            ' ',
-            esc(i18n('sim.fraudportal.27')),
-            ['/div'],
-            '\n        ',
-            ['/div']
-        ));
+            HemiGameUI.jsx("div", { className: 'fp-foot' },
+                i18n('sim.fraudportal.26'),
+                " ",
+                HemiGameUI.content(codeOf(onion()).slice(1)),
+                ' ',
+                i18n('sim.fraudportal.27')),
+            '\n        '));
         // 표적 지역구 지도 — 의뢰가 걸린 원마다 (지도 방식 지역구일 때). 조작 지역구는 의뢰한 정당 색으로 채우고,
         // 지역구를 누르면 고른 정당의 조작 지역구로 넣고 · 다시 누르면 뺀다 (왼쪽 목록과 같은 값)
         const maps = box.querySelector('#fpMaps');
-        const chs = [...new Set(ops.map(p => p.fraudAttempt.chamber))];
-        chs.forEach(ch => {
-            if (typeof simState.districtMapMode !== 'undefined' && simState.districtMapMode !== 'svg') return;
-            if (typeof districtSvgMapFor !== 'function' || !districtSvgMapFor(ch) || typeof renderDistrictSvgInto !== 'function') return;
-            const opsCh = ops.filter(p => p.fraudAttempt.chamber === ch);
-            if (!opsCh.some(p => p.id === activeBy[ch])) activeBy[ch] = opsCh[0].id;
+        const chs = [...new Set(ops.map((p) => p.fraudAttempt.chamber))];
+        chs.forEach((ch) => {
+            if (typeof simState.districtMapMode !== 'undefined' && simState.districtMapMode !== 'svg')
+                return;
+            if (typeof districtSvgMapFor !== 'function' ||
+                !districtSvgMapFor(ch) ||
+                typeof renderDistrictSvgInto !== 'function')
+                return;
+            const opsCh = ops.filter((p) => p.fraudAttempt.chamber === ch);
+            if (!opsCh.some((p) => p.id === activeBy[ch]))
+                activeBy[ch] = opsCh[0].id;
             const rig = {};
-            opsCh.forEach(p => (p.fraudAttempt.riggedDistricts || []).forEach(k => { rig[k] = p; }));
-            const inCh = k => canRig(ch, k);
-            const nameOf = k => (simState.districtNames[ch]?.[k] || simState.districtNames.house?.[k] || k);
-            const active = opsCh.find(p => p.id === activeBy[ch]);
+            opsCh.forEach((p) => (p.fraudAttempt.riggedDistricts || []).forEach((k) => {
+                rig[k] = p;
+            }));
+            const inCh = (k) => canRig(ch, k);
+            const nameOf = (k) => simState.districtNames[ch]?.[k] || simState.districtNames.house?.[k] || k;
+            const active = opsCh.find((p) => p.id === activeBy[ch]);
             const fills = {};
-            (districtSvgMapFor(ch).shapes || []).forEach(sh => { fills[sh.key] = rig[sh.key] ? rig[sh.key].color : inCh(sh.key) ? '#0b0f0c' : '#050605'; });
+            (districtSvgMapFor(ch).shapes || []).forEach((sh) => {
+                fills[sh.key] = rig[sh.key] ? rig[sh.key].color : inCh(sh.key) ? '#0b0f0c' : '#050605';
+            });
             const wrap = document.createElement('div');
             wrap.className = 'fp-map';
-            HemiGameUI.surface(wrap, HemiGameUI.nodes(
-                ['div', { class: 'fp-sec-h' }],
-                ['i', { class: 'fp-br' }],
-                '[ ',
-                ['/i'],
-                esc(i18n('sim.fraudportal.28')),
-                ' ',
-                esc(chName(ch)),
-                ['i', { class: 'fp-br' }],
-                ' ]',
-                ['/i'],
-                ['/div'],
+            HemiGameUI.surface(wrap, HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                HemiGameUI.jsx("div", { className: 'fp-sec-h' },
+                    HemiGameUI.jsx("i", { className: 'fp-br' }, '[ '),
+                    i18n('sim.fraudportal.28'),
+                    " ",
+                    chName(ch),
+                    HemiGameUI.jsx("i", { className: 'fp-br' }, ' ]')),
                 '\n                ',
-                opsCh.length > 1
-                    ? HemiGameUI.nodes(
-                          ['div', { class: 'fp-pick' }],
-                          opsCh
-                              .map((p) =>
-                                  HemiGameUI.nodes(
-                                      [
-                                          'button',
-                                          { type: 'button', class: p.id === active.id ? 'on' : '', 'data-pid': p.id },
-                                      ],
-                                      ['i', { class: 'fp-dot', style: '--pc:' + esc(p.color) }],
-                                      ['/i'],
-                                      esc(p.name),
-                                      ['/button']
-                                  )
-                              )
-                              .join(''),
-                          ['/div']
-                      )
-                    : '',
+                opsCh.length > 1 ? (HemiGameUI.jsx("div", { className: 'fp-pick' }, opsCh.map((p) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label(p.id === active.id ? 'on' : ''), "data-pid": HemiGameUI.label(p.id) },
+                    HemiGameUI.jsx("i", { className: 'fp-dot', style: HemiGameUI.style('--pc:' + esc(p.color)) }),
+                    p.name))))) : (''),
                 '\n                ',
-                ['div', { class: 'fp-map-in' }],
-                ['/div'],
+                HemiGameUI.jsx("div", { className: 'fp-map-in' }),
                 '\n                ',
-                ['div', { class: 'fp-map-legend' }],
-                ['span', { class: 'fp-sw', style: '--pc:' + esc(active.color) }],
-                ['/span'],
-                esc(i18n('sim.fraudportal.29')),
-                ' ',
-                ['b'],
-                esc(active.name),
-                ['/b'],
-                esc(i18n('sim.fraudportal.30')),
-                ['/div']
-            ));
+                HemiGameUI.jsx("div", { className: 'fp-map-legend' },
+                    HemiGameUI.jsx("span", { className: 'fp-sw', style: HemiGameUI.style('--pc:' + esc(active.color)) }),
+                    i18n('sim.fraudportal.29'),
+                    " ",
+                    HemiGameUI.jsx("b", null, active.name),
+                    i18n('sim.fraudportal.30'))));
             maps.appendChild(wrap);
-            wrap.querySelectorAll('.fp-pick button').forEach(btn => btn.addEventListener('click', () => { activeBy[ch] = Number(btn.dataset.pid); render(); }));
+            wrap.querySelectorAll('.fp-pick button').forEach((btn) => btn.addEventListener('click', () => {
+                activeBy[ch] = Number(btn.dataset.pid);
+                render();
+            }));
             const inner = wrap.querySelector('.fp-map-in');
             // 지도 위 툴팁은 부정선거 화면에서만 포털 모양으로
             const tip = () => document.getElementById('tooltipBox');
             inner.addEventListener('mouseenter', () => tip()?.classList.add('fp-tip'));
             inner.addEventListener('mouseleave', () => tip()?.classList.remove('fp-tip'));
             renderDistrictSvgInto(inner, {
-                chamber: ch, zoomKey: 'fraud:' + ch, hideAbbr: true, clickable: true,
-                getFill: k => fills[k] || '#050605',
-                title: k => !inCh(k) ? i18n('sim.fraudportal.31', { nameOf: nameOf(k) }) : rig[k] ? i18n('sim.fraudportal.32', { nameOf: nameOf(k), name: rig[k].name }) : i18n('sim.fraudportal.33', { nameOf: nameOf(k) }),
-                onClickKey: k => toggleRig(ch, k),
+                chamber: ch,
+                zoomKey: 'fraud:' + ch,
+                hideAbbr: true,
+                clickable: true,
+                getFill: (k) => fills[k] || '#050605',
+                title: (k) => !inCh(k)
+                    ? i18n('sim.fraudportal.31', { nameOf: nameOf(k) })
+                    : rig[k]
+                        ? i18n('sim.fraudportal.32', { nameOf: nameOf(k), name: rig[k].name })
+                        : i18n('sim.fraudportal.33', { nameOf: nameOf(k) }),
+                onClickKey: (k) => toggleRig(ch, k),
             });
         });
     }
-
     // 지도에서 지역구를 눌렀을 때 — 고른 정당의 표적으로 넣기 · 빼기 (다른 정당이 이미 조작 중이면 넘겨받는다)
     const activeBy = {};
     // 조작할 수 있는 지역구 — 의석 없는 곳 · 미수복 지역 · 종속국 땅은 빼고 (왼쪽 목록과 같은 기준, js/main.js)
     const canRig = (ch, k) => (typeof fraudCanRigDistrict === 'function' ? fraudCanRigDistrict(ch, k) : false);
     function toggleRig(ch, key) {
-        if (!canRig(ch, key)) return;
-        const opsCh = simState.parties.filter(p => p.fraudAttempt && p.fraudAttempt.chamber === ch);
-        const me = opsCh.find(p => p.id === activeBy[ch]) || opsCh[0];
-        if (!me) return;
-        const owner = opsCh.find(p => (p.fraudAttempt.riggedDistricts || []).includes(key));
-        if (owner) owner.fraudAttempt.riggedDistricts = owner.fraudAttempt.riggedDistricts.filter(k => k !== key);
-        if (owner !== me) me.fraudAttempt.riggedDistricts = [...(me.fraudAttempt.riggedDistricts || []), key];
-        [owner, me].forEach(p => { if (p && !p.fraudAttempt.manualCatch && typeof computeAutoFraudCatchChance === 'function') p.fraudAttempt.catchChance = computeAutoFraudCatchChance(p.fraudAttempt); });
+        if (!canRig(ch, key))
+            return;
+        const opsCh = simState.parties.filter((p) => p.fraudAttempt && p.fraudAttempt.chamber === ch);
+        const me = opsCh.find((p) => p.id === activeBy[ch]) || opsCh[0];
+        if (!me)
+            return;
+        const owner = opsCh.find((p) => (p.fraudAttempt.riggedDistricts || []).includes(key));
+        if (owner)
+            owner.fraudAttempt.riggedDistricts = owner.fraudAttempt.riggedDistricts.filter((k) => k !== key);
+        if (owner !== me)
+            me.fraudAttempt.riggedDistricts = [...(me.fraudAttempt.riggedDistricts || []), key];
+        [owner, me].forEach((p) => {
+            if (p && !p.fraudAttempt.manualCatch && typeof computeAutoFraudCatchChance === 'function')
+                p.fraudAttempt.catchChance = computeAutoFraudCatchChance(p.fraudAttempt);
+        });
         document.getElementById('tooltipBox')?.classList.remove('fp-tip');
-        if (typeof window.renderFraudTab === 'function') window.renderFraudTab(); else render();
+        if (typeof window.renderFraudTab === 'function')
+            window.renderFraudTab();
+        else
+            render();
     }
-
     // 부정선거 탭을 열면 포털을 띄운다
     const origSub = window.switchSubTab;
     if (typeof origSub === 'function') {
         // 이 화면을 보는 동안 국기 배너를 숨긴다 — CSS의 :has()로 하면 화면이 바뀔 때마다 조작 패널 전체를 훑어 메뉴가 느려진다
         const vote = document.getElementById('mainContentVote'), fraud = document.getElementById('contentFraud');
         if (vote && fraud) {
-            const mark = () => vote.closest('.controls')?.classList.toggle('fraud-open', vote.classList.contains('active') && fraud.classList.contains('active'));
-            const watch = new MutationObserver(mark); [vote, fraud].forEach(el => watch.observe(el, { attributes: true, attributeFilter: ['class'] })); mark();
+            const mark = () => vote
+                .closest('.controls')
+                ?.classList.toggle('fraud-open', vote.classList.contains('active') && fraud.classList.contains('active'));
+            const watch = new MutationObserver(mark);
+            [vote, fraud].forEach((el) => watch.observe(el, { attributes: true, attributeFilter: ['class'] }));
+            mark();
         }
         window.switchSubTab = function (main, sub) {
             const r = origSub.apply(this, arguments);
             if ((main === 'vote' || main === 'nation') && sub === 'fraud') {
                 const btn = document.getElementById('dispTabFraud');
-                if (btn) btn.style.display = '';
-                try { switchDispTab('fraud'); } catch (e) { /* 시각 화면 없음 */ }
+                if (btn)
+                    btn.style.display = '';
+                try {
+                    switchDispTab('fraud');
+                }
+                catch (e) {
+                    /* 시각 화면 없음 */
+                }
                 render();
             }
             return r;
         };
     }
     const origFraud = window.renderFraudTab;
-    if (typeof origFraud === 'function') window.renderFraudTab = function () { const r = origFraud.apply(this, arguments); render(); return r; };
+    if (typeof origFraud === 'function')
+        window.renderFraudTab = function () {
+            const r = origFraud.apply(this, arguments);
+            render();
+            return r;
+        };
     const origDisp = window.switchDispTab;
-    if (typeof origDisp === 'function') window.switchDispTab = function (tab) { const r = origDisp.apply(this, arguments); if (tab === 'fraud') render(); return r; };
+    if (typeof origDisp === 'function')
+        window.switchDispTab = function (tab) {
+            const r = origDisp.apply(this, arguments);
+            if (tab === 'fraud')
+                render();
+            return r;
+        };
     // 지역구 선택은 왼쪽 목록을 다시 그리지 않으므로 포털만 따로 갱신
     const origRig = window.updateFraudRiggedDistricts;
-    if (typeof origRig === 'function') window.updateFraudRiggedDistricts = function () { const r = origRig.apply(this, arguments); render(); return r; };
-    window.HemiFraudPortal = { render, get ledger() { return ledger; } };
-
+    if (typeof origRig === 'function')
+        window.updateFraudRiggedDistricts = function () {
+            const r = origRig.apply(this, arguments);
+            render();
+            return r;
+        };
+    window.HemiFraudPortal = {
+        render,
+        get ledger() {
+            return ledger;
+        },
+    };
     const style = document.createElement('style');
     style.textContent = `
         #dispPanelFraud.active { background: #050706; }

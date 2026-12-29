@@ -1,3 +1,4 @@
+// Generated from frontend/screens/coup.jsx by npm run build.
 // ===== 1.6.2 — 주사위는 던져졌다 "Alea iacta est" (군부 · 쿠데타 · 군정) =====
 // 1.6.2 미리보기(예전 teaser62)에서 본 게임으로 옮겨 왔다 — 본 게임 · 모든 미리보기 화면에서 돈다.
 //
@@ -17,13 +18,16 @@
 (function () {
     'use strict';
     // 1.6.3 혁명(js/revolution.js)은 아래 window.HemiCoup로 군정 등을 다룬다
-
-    const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
+    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const uid = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const partyById = id => simState.parties.find(p => String(p.id) === String(id)) || null;
+    const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
     const DEFAULT_ROSTER = [
-        [i18n('sim.coup.1'), 55, 'mnd'], [i18n('sim.coup.2'), 60, 'jcs'], [i18n('sim.coup.3'), 60, 'army'], [i18n('sim.coup.4'), 65, 'navy'], [i18n('sim.coup.5'), 65, 'air'],
+        [i18n('sim.coup.1'), 55, 'mnd'],
+        [i18n('sim.coup.2'), 60, 'jcs'],
+        [i18n('sim.coup.3'), 60, 'army'],
+        [i18n('sim.coup.4'), 65, 'navy'],
+        [i18n('sim.coup.5'), 65, 'air'],
     ];
     // 군 소속(육군 · 해군 · 공군 …) 기본값 — 이름 · 색은 내각 › 군부에서 바꾸고 더할 수 있다. keys는 직책 이름으로 소속을 짐작할 때 쓴다
     const DEFAULT_BRANCHES = [
@@ -37,7 +41,6 @@
     ];
     const OFFICER_COLOR = '#6b7d4a'; // 소속이 없는 지휘관 카드 색
     const TYPE_LABEL = { military: i18n('sim.coup.6'), party: i18n('sim.coup.7'), self: i18n('sim.coup.8') };
-
     // ---- 상태 (세이브의 coup 칸 — 1.6.2 미리보기 세이브는 teaser62 칸) ----
     //   military: [{ id, role, name, photo, partyId, loyalty, branchId, cabinetId }]
     //     cabinetId: 내각 › 내각 구성원(main.js cabinetMembers)의 id — 연결하면 직책 · 이름 · 사진 · 당적을 그 자리에서 가져온다
@@ -46,45 +49,59 @@
     //   coupBanned: [pid] — 쿠데타 성공으로 활동 금지된 정당 (민정 이양 · 복권 대상)
     //   log: [{ at, date, type, leader, target, chance, success, effects }]
     let T = fresh();
-    function fresh() { return { military: [], branches: defaultBranches(), junta: null, coupBanned: [], log: [] }; }
+    function fresh() {
+        return { military: [], branches: defaultBranches(), junta: null, coupBanned: [], log: [] };
+    }
     function defaultBranches() {
         // 기본 소속 이름은 지금 화면 언어로 (세이브에 든 이름은 그대로)
-        return DEFAULT_BRANCHES.map(b => ({ id: b.id, name: i18n('sim.coup.branch.' + b.id), color: b.color }));
+        return DEFAULT_BRANCHES.map((b) => ({ id: b.id, name: i18n('sim.coup.branch.' + b.id), color: b.color }));
     }
     function guessBranch(role) {
-        const d = DEFAULT_BRANCHES.find(b => b.keys.some(k => String(role || '').includes(k)));
-        return d && T.branches.some(b => b.id === d.id) ? d.id : '';
+        const d = DEFAULT_BRANCHES.find((b) => b.keys.some((k) => String(role || '').includes(k)));
+        return d && T.branches.some((b) => b.id === d.id) ? d.id : '';
     }
-    const branchById = id => T.branches.find(b => b.id === id) || null;
-    const officerColor = m => (branchById(m.branchId) || {}).color || OFFICER_COLOR;
-
+    const branchById = (id) => T.branches.find((b) => b.id === id) || null;
+    const officerColor = (m) => (branchById(m.branchId) || {}).color || OFFICER_COLOR;
     // ---- 내각 연결 (예: 군부의 국방부 장관 ↔ 내각 › 내각 구성원의 국방부 장관) ----
-    const cabinetList = () => (typeof simState.cabinetMembers !== 'undefined' && Array.isArray(simState.cabinetMembers) ? simState.cabinetMembers : []);
-    const cabinetById = id => (id ? cabinetList().find(c => c.id === id) || null : null);
+    const cabinetList = () => typeof simState.cabinetMembers !== 'undefined' && Array.isArray(simState.cabinetMembers)
+        ? simState.cabinetMembers
+        : [];
+    const cabinetById = (id) => (id ? cabinetList().find((c) => c.id === id) || null : null);
     // 내각 자리의 실제 값 — 그 자리가 의원과 연결돼 있으면 의원 값 (main.js 내각 구성원 목록과 같은 규칙)
     function cabinetEffective(c) {
         const r = c.linkedSeat && typeof resolveLinkedSeat === 'function' ? resolveLinkedSeat(c.linkedSeat) : null;
-        return { name: (r ? r.name : c.name) || '', photo: (r ? r.photo : c.photo) || '', partyId: r ? r.partyId : c.partyId, position: c.position || '' };
+        return {
+            name: (r ? r.name : c.name) || '',
+            photo: (r ? r.photo : c.photo) || '',
+            partyId: r ? r.partyId : c.partyId,
+            position: c.position || '',
+        };
     }
     // 연결된 지휘관에 내각 자리 값을 옮겨 둔다 (쿠데타 계산 · 군정 의장 등은 지휘관 값을 그대로 쓰므로)
     function syncCabinetLinks() {
-        T.military.forEach(m => {
-            if (!m.cabinetId) return;
+        T.military.forEach((m) => {
+            if (!m.cabinetId)
+                return;
             const c = cabinetById(m.cabinetId);
-            if (!c) { m.cabinetId = ''; return; } // 내각에서 그 자리를 지웠으면 연결만 풀고 값은 남김
+            if (!c) {
+                m.cabinetId = '';
+                return;
+            } // 내각에서 그 자리를 지웠으면 연결만 풀고 값은 남김
             const e = cabinetEffective(c);
-            if (e.position) m.role = e.position;
-            m.name = e.name; m.photo = e.photo;
+            if (e.position)
+                m.role = e.position;
+            m.name = e.name;
+            m.photo = e.photo;
             m.partyId = e.partyId == null ? '' : String(e.partyId);
         });
     }
-    const cabinetLinkLabel = c => `${c.position || i18n('sim.coup.9')}${cabinetEffective(c).name ? ` · ${cabinetEffective(c).name}` : ''}`;
+    const cabinetLinkLabel = (c) => `${c.position || i18n('sim.coup.9')}${cabinetEffective(c).name ? ` · ${cabinetEffective(c).name}` : ''}`;
     let ui = { type: 'military', leaderId: '', partyId: '', lastId: null };
-
     const origGet = window.getAppState;
     window.getAppState = function () {
         const st = origGet.apply(this, arguments);
-        if (st && typeof st === 'object') st.coup = JSON.parse(JSON.stringify(T));
+        if (st && typeof st === 'object')
+            st.coup = JSON.parse(JSON.stringify(T));
         return st;
     };
     const origSet = window.setAppState;
@@ -92,49 +109,74 @@
         const r = origSet.apply(this, arguments);
         const src = state && (state.coup || state.teaser62);
         T = { ...fresh(), ...(src && typeof src === 'object' ? JSON.parse(JSON.stringify(src)) : {}) };
-        if (!Array.isArray(T.military)) T.military = [];
-        if (!Array.isArray(T.branches)) T.branches = defaultBranches();
-        T.military.forEach(m => { if (m.branchId === undefined) m.branchId = guessBranch(m.role); });
-        if (!Array.isArray(T.log)) T.log = [];
-        if (!Array.isArray(T.coupBanned)) T.coupBanned = [];
+        if (!Array.isArray(T.military))
+            T.military = [];
+        if (!Array.isArray(T.branches))
+            T.branches = defaultBranches();
+        T.military.forEach((m) => {
+            if (m.branchId === undefined)
+                m.branchId = guessBranch(m.role);
+        });
+        if (!Array.isArray(T.log))
+            T.log = [];
+        if (!Array.isArray(T.coupBanned))
+            T.coupBanned = [];
         refresh();
         return r;
     };
-
     // ---- 계산에 쓰는 값 ----
-    const isGovParty = p => !!p && (p.isRuling || simState.coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id))));
+    const isGovParty = (p) => !!p &&
+        (p.isRuling ||
+            simState.coalitions.some((c) => c.isRuling && (c.members || []).some((id) => String(id) === String(p.id))));
     function seatShare(filter) {
         const key = seatKeyFor('house');
         const total = simState.parties.reduce((a, p) => a + (p[key] || 0), 0);
-        if (!total) return 0;
+        if (!total)
+            return 0;
         return simState.parties.filter(filter).reduce((a, p) => a + (p[key] || 0), 0) / total;
     }
-    const support = pid => Math.max(0, Number(simState.elecStore?.house?.[pid]?.prob) || 0); // 하원 지지율(%)
-    const militaryDisloyalty = exceptId => HemiElection.unrest.disloyalty(T.military, exceptId);
+    const support = (pid) => Math.max(0, Number(simState.elecStore?.house?.[pid]?.prob) || 0); // 하원 지지율(%)
+    const militaryDisloyalty = (exceptId) => HemiElection.unrest.disloyalty(T.military, exceptId);
     function coupChance(type, opts) {
         syncCabinetLinks();
         return HemiElection.unrest.coupChance(type, opts, {
             governanceModifier: window.HemiKit?.mods.links?.api?.governance?.()?.coupModifier,
-            military: T.military, president: simState.president, seatShare, martial: simState.emergencyPowers?.martialLaw?.active,
-            i18n, partyById, isGovParty, support
+            military: T.military,
+            president: simState.president,
+            seatShare,
+            martial: simState.emergencyPowers?.martialLaw?.active,
+            i18n,
+            partyById,
+            isGovParty,
+            support,
         });
     }
-
     // ---- 쿠데타 일으키기 ----
-    function snapshotPerson(o) { return { name: o.name || '', photo: o.photo || '', partyId: o.partyId ?? null, linkedSeat: o.linkedSeat || null }; }
+    function snapshotPerson(o) {
+        return {
+            name: o.name || '',
+            photo: o.photo || '',
+            partyId: o.partyId ?? null,
+            linkedSeat: o.linkedSeat || null,
+        };
+    }
     function declareMartialLaw() {
         simState.emergencyPowers.martialLaw.holder = 'president';
         simState.emergencyPowers.martialLaw.suspendParliament = true;
         simState.emergencyPowers.martialLaw.active = true;
-        if (typeof renderEmergencyPowers === 'function') renderEmergencyPowers();
-        if (typeof applyMartialLawEffects === 'function') applyMartialLawEffects();
+        if (typeof renderEmergencyPowers === 'function')
+            renderEmergencyPowers();
+        if (typeof applyMartialLawEffects === 'function')
+            applyMartialLawEffects();
     }
     function banOpposition(keepIds) {
         const keep = new Set(keepIds.map(String));
         const banned = [];
-        simState.parties.forEach(p => {
-            if (keep.has(String(p.id)) || p.status === 'banned' || p.status === 'dissolved') return;
-            if (/무소속/.test(p.name) && p.ideologyId === 9999) return; // 무소속은 정당이 아니므로 그대로
+        simState.parties.forEach((p) => {
+            if (keep.has(String(p.id)) || p.status === 'banned' || p.status === 'dissolved')
+                return;
+            if (/무소속/.test(p.name) && p.ideologyId === 9999)
+                return; // 무소속은 정당이 아니므로 그대로
             p.status = 'banned';
             banned.push(p.id);
         });
@@ -142,198 +184,326 @@
         return banned;
     }
     function cutSupport(pid, factor) {
-        chamberList().forEach(ch => { const st = simState.elecStore?.[ch]?.[pid]; if (st) st.prob = Math.round((Number(st.prob) || 0) * factor * 10) / 10; });
+        chamberList().forEach((ch) => {
+            const st = simState.elecStore?.[ch]?.[pid];
+            if (st)
+                st.prob = Math.round((Number(st.prob) || 0) * factor * 10) / 10;
+        });
     }
     function rerenderGov() {
-        ['renderPresidentSection', 'renderPmSection', 'renderCabinetDisplay'].forEach(fn => { try { window[fn] && window[fn](); } catch (e) { /* 화면 준비 전 */ } });
-        try { simulate(); refreshUI(); } catch (e) { /* 화면 준비 전 */ }
+        ['renderPresidentSection', 'renderPmSection', 'renderCabinetDisplay'].forEach((fn) => {
+            try {
+                window[fn] && window[fn]();
+            }
+            catch (e) {
+                /* 화면 준비 전 */
+            }
+        });
+        try {
+            simulate();
+            refreshUI();
+        }
+        catch (e) {
+            /* 화면 준비 전 */
+        }
     }
-
     function attempt() {
         syncCabinetLinks();
         const type = ui.type;
-        if (T.junta && type !== 'counter') { showCustomAlert(i18n('sim.coup.24')); return; }
+        if (T.junta && type !== 'counter') {
+            showCustomAlert(i18n('sim.coup.24'));
+            return;
+        }
         let leaderName = '', target = '';
         if (type === 'military' || type === 'counter') {
-            const m = T.military.find(x => x.id === ui.leaderId);
-            if (!m) { showCustomAlert(i18n('sim.coup.25')); return; }
-            if (type === 'counter' && T.junta && m.id === T.junta.chairId) { showCustomAlert(i18n('sim.coup.26')); return; }
+            const m = T.military.find((x) => x.id === ui.leaderId);
+            if (!m) {
+                showCustomAlert(i18n('sim.coup.25'));
+                return;
+            }
+            if (type === 'counter' && T.junta && m.id === T.junta.chairId) {
+                showCustomAlert(i18n('sim.coup.26'));
+                return;
+            }
             leaderName = `${m.role} ${m.name || ''}`.trim();
             target = type === 'counter' ? i18n('sim.coup.27') : i18n('sim.coup.28');
-        } else if (type === 'party') {
+        }
+        else if (type === 'party') {
             const p = partyById(ui.partyId);
-            if (!p || p.status === 'banned' || p.status === 'dissolved') { showCustomAlert(i18n('sim.coup.29')); return; }
-            leaderName = p.name; target = i18n('sim.coup.28');
-        } else {
-            if (!simState.president.name && simState.president.partyId == null) { showCustomAlert(i18n('sim.coup.30', { president: effRoleLabel('president') })); return; }
-            leaderName = `${effRoleLabel('president')} ${simState.president.name || ''}`.trim(); target = i18n('sim.mainContentHelp.1');
+            if (!p || p.status === 'banned' || p.status === 'dissolved') {
+                showCustomAlert(i18n('sim.coup.29'));
+                return;
+            }
+            leaderName = p.name;
+            target = i18n('sim.coup.28');
+        }
+        else {
+            if (!simState.president.name && simState.president.partyId == null) {
+                showCustomAlert(i18n('sim.coup.30', { president: effRoleLabel('president') }));
+                return;
+            }
+            leaderName = `${effRoleLabel('president')} ${simState.president.name || ''}`.trim();
+            target = i18n('sim.mainContentHelp.1');
         }
         const { chance } = coupChance(type, { leaderId: ui.leaderId, partyId: ui.partyId });
         showCustomConfirm(i18n('sim.coup.32', { type: TYPE_LABEL[type] || i18n('sim.coup.31'), leaderName, chance }), () => {
             const success = gameSession.random() * 100 < chance;
             const effects = success ? applySuccess(type) : applyFailure(type);
-            const entry = { id: uid(), at: Date.now(), date: (typeof formatNationDate === 'function' ? formatNationDate() : ''), type: type === 'counter' ? 'counter' : type,
-                leader: leaderName, target, chance, success, effects };
+            const entry = {
+                id: uid(),
+                at: Date.now(),
+                date: typeof formatNationDate === 'function' ? formatNationDate() : '',
+                type: type === 'counter' ? 'counter' : type,
+                leader: leaderName,
+                target,
+                chance,
+                success,
+                effects,
+            };
             T.log.unshift(entry);
             ui.lastId = entry.id;
             rerenderGov();
             refresh();
         });
     }
-
     function applySuccess(type) {
         const fx = [];
         if (type === 'military' || type === 'counter') {
-            const m = T.military.find(x => x.id === ui.leaderId);
+            const m = T.military.find((x) => x.id === ui.leaderId);
             if (!T.junta) {
-                T.junta = { prevPresident: snapshotPerson(simState.president), prevPm: snapshotPerson(simState.pm),
-                    prevRuling: Object.fromEntries(simState.parties.map(p => [p.id, !!p.isRuling])), since: formatNationDate() };
-                simState.parties.forEach(p => { p.isRuling = false; });
-                simState.coalitions.forEach(c => { c._wasRuling = !!c.isRuling; c.isRuling = false; });
+                T.junta = {
+                    prevPresident: snapshotPerson(simState.president),
+                    prevPm: snapshotPerson(simState.pm),
+                    prevRuling: Object.fromEntries(simState.parties.map((p) => [p.id, !!p.isRuling])),
+                    since: formatNationDate(),
+                };
+                simState.parties.forEach((p) => {
+                    p.isRuling = false;
+                });
+                simState.coalitions.forEach((c) => {
+                    c._wasRuling = !!c.isRuling;
+                    c.isRuling = false;
+                });
                 fx.push(i18n('sim.coup.33'));
-            } else fx.push(i18n('sim.coup.34', { chairName: T.junta.chairName, role: m.name || m.role }));
-            HemiElection.regime.installJunta(T.junta,m,simState.president,simState.pm,simState.emergencyPowers);
+            }
+            else
+                fx.push(i18n('sim.coup.34', { chairName: T.junta.chairName, role: m.name || m.role }));
+            HemiElection.regime.installJunta(T.junta, m, simState.president, simState.pm, simState.emergencyPowers);
             declareMartialLaw();
             fx.push(i18n('sim.coup.35'), i18n('sim.coup.36', { role: m.name || m.role }));
-        } else if (type === 'party') {
+        }
+        else if (type === 'party') {
             const p = partyById(ui.partyId);
             HemiElection.regime.setGovernment(simState.parties, simState.coalitions, p);
             const leader = p.leaderName || i18n('sim.coup.37', { name: p.name }); // 당수 이름을 안 적은 정당은 "OO 대표"로
-            Object.assign(simState.president, { name: leader, photo: p.leaderPhoto || '', partyId: p.id, linkedSeat: null });
+            Object.assign(simState.president, {
+                name: leader,
+                photo: p.leaderPhoto || '',
+                partyId: p.id,
+                linkedSeat: null,
+            });
             declareMartialLaw();
             const banned = banOpposition([p.id]);
             fx.push(i18n('sim.coup.38', { name: p.name, president: effRoleLabel('president'), leader }), i18n('sim.coup.39'), i18n('sim.coup.40', { banned: banned.length }));
-        } else {
+        }
+        else {
             declareMartialLaw();
-            const keep = simState.parties.filter(isGovParty).map(p => p.id);
-            if (simState.president.partyId != null) keep.push(simState.president.partyId);
+            const keep = simState.parties.filter(isGovParty).map((p) => p.id);
+            if (simState.president.partyId != null)
+                keep.push(simState.president.partyId);
             const banned = banOpposition(keep);
             fx.push(i18n('sim.coup.39'), i18n('sim.coup.40', { banned: banned.length }));
         }
         return fx;
     }
-
     function applyFailure(type) {
         const fx = [];
         if (type === 'military' || type === 'counter') {
-            const m = T.military.find(x => x.id === ui.leaderId);
-            T.military = T.military.filter(x => x !== m);
-            T.military.forEach(x => { x.loyalty = clamp((Number(x.loyalty) || 0) + 10, 0, 100); }); // 숙청 뒤 남은 지휘부는 몸을 사린다
+            const m = T.military.find((x) => x.id === ui.leaderId);
+            T.military = T.military.filter((x) => x !== m);
+            T.military.forEach((x) => {
+                x.loyalty = clamp((Number(x.loyalty) || 0) + 10, 0, 100);
+            }); // 숙청 뒤 남은 지휘부는 몸을 사린다
             fx.push(i18n('sim.coup.41', { role: m.role, name: m.name || '' }).trim(), i18n('sim.coup.42'));
-        } else if (type === 'party') {
+        }
+        else if (type === 'party') {
             const p = partyById(ui.partyId);
             p.status = 'banned';
             cutSupport(p.id, 0.5);
             fx.push(i18n('sim.coup.43', { name: p.name }));
-        } else {
+        }
+        else {
             const pp = partyById(simState.president.partyId);
             const name = simState.president.name;
             Object.assign(simState.president, { name: '', photo: '', partyId: null, linkedSeat: null });
-            if (pp) { cutSupport(pp.id, 0.7); fx.push(i18n('sim.coup.44', { name: pp.name })); }
+            if (pp) {
+                cutSupport(pp.id, 0.7);
+                fx.push(i18n('sim.coup.44', { name: pp.name }));
+            }
             fx.unshift(i18n('sim.coup.45', { president: effRoleLabel('president'), name: name || '' }).trim());
         }
         return fx;
     }
-
     // ---- 군정에서 벗어나기 ----
     function transferToCivilians() {
-        if (!T.junta) return;
+        if (!T.junta)
+            return;
         showCustomConfirm(i18n('sim.coup.46'), () => endJunta('transfer'));
     }
     // 군정을 끝낸다 — 민정 이양(transfer)과 1.6.3 민주 혁명(revolution)이 함께 쓴다
     function endJunta(how) {
-        if (!T.junta) return;
+        if (!T.junta)
+            return;
         {
             simState.emergencyPowers.martialLaw.active = false;
             simState.emergencyPowers.martialLaw.suspendParliament = false;
-            if (typeof renderEmergencyPowers === 'function') renderEmergencyPowers();
-            if (typeof applyMartialLawEffects === 'function') applyMartialLawEffects();
+            if (typeof renderEmergencyPowers === 'function')
+                renderEmergencyPowers();
+            if (typeof applyMartialLawEffects === 'function')
+                applyMartialLawEffects();
             restoreBanned();
             HemiElection.regime.clearOffices(simState.president, simState.pm);
-            simState.coalitions.forEach(c => { delete c._wasRuling; });
-            if (how !== 'revolution') T.log.unshift({ id: uid(), at: Date.now(), date: formatNationDate(), type: 'transfer', leader: T.junta.chairName, target: '', chance: null, success: true,
-                effects: [i18n('sim.coup.47'), i18n('sim.coup.48')] });
+            simState.coalitions.forEach((c) => {
+                delete c._wasRuling;
+            });
+            if (how !== 'revolution')
+                T.log.unshift({
+                    id: uid(),
+                    at: Date.now(),
+                    date: formatNationDate(),
+                    type: 'transfer',
+                    leader: T.junta.chairName,
+                    target: '',
+                    chance: null,
+                    success: true,
+                    effects: [i18n('sim.coup.47'), i18n('sim.coup.48')],
+                });
             T.junta = null;
             rerenderGov();
             refresh();
         }
     }
     function restoreBanned() {
-        (T.coupBanned || []).forEach(id => { const p = partyById(id); if (p && p.status === 'banned') p.status = 'active'; });
+        (T.coupBanned || []).forEach((id) => {
+            const p = partyById(id);
+            if (p && p.status === 'banned')
+                p.status = 'active';
+        });
         T.coupBanned = [];
     }
-
     // ---- 디버그 모드: 쿠데타 없이 바로 군정 (설정 › 기타 설정 › 숨겨진 정부 형태 보이기, js/devmode.js) ----
     function debugJunta() {
         syncCabinetLinks();
-        if (T.junta) { showCustomAlert(i18n('sim.coup.49')); return; }
-        const m = T.military.find(x => x.id === ui.leaderId) || T.military[0];
-        if (!m) { showCustomAlert(i18n('sim.coup.50')); return; }
+        if (T.junta) {
+            showCustomAlert(i18n('sim.coup.49'));
+            return;
+        }
+        const m = T.military.find((x) => x.id === ui.leaderId) || T.military[0];
+        if (!m) {
+            showCustomAlert(i18n('sim.coup.50'));
+            return;
+        }
         const leaderName = `${m.role} ${m.name || ''}`.trim();
         showCustomConfirm(i18n('sim.coup.51', { leaderName }), () => {
             ui.leaderId = m.id;
             const effects = [i18n('sim.coup.52'), ...applySuccess('military')];
-            const entry = { id: uid(), at: Date.now(), date: formatNationDate(), type: 'military', leader: leaderName, target: i18n('sim.coup.28'), chance: null, success: true, effects };
+            const entry = {
+                id: uid(),
+                at: Date.now(),
+                date: formatNationDate(),
+                type: 'military',
+                leader: leaderName,
+                target: i18n('sim.coup.28'),
+                chance: null,
+                success: true,
+                effects,
+            };
             T.log.unshift(entry);
             ui.lastId = entry.id;
             rerenderGov();
             refresh();
         });
     }
-    if (window.HemiDev && HemiDev.hiddenGov) HemiDev.hiddenGov.register({ id: 'junta', label: i18n('sim.coup.53'), version: '1.6.2', isActive: () => !!T.junta, enter: debugJunta });
-
+    if (window.HemiDev && HemiDev.hiddenGov)
+        HemiDev.hiddenGov.register({
+            id: 'junta',
+            label: i18n('sim.coup.53'),
+            version: '1.6.2',
+            isActive: () => !!T.junta,
+            enter: debugJunta,
+        });
     // ---- 군정: 직책 이름 · 선거 중단 ----
     const origRole = window.effRoleLabel;
     window.effRoleLabel = function (key) {
-        if (T.junta && (key === 'president' || key === 'pm')) return i18n('sim.coup.54');
+        if (T.junta && (key === 'president' || key === 'pm'))
+            return i18n('sim.coup.54');
         return origRole.apply(this, arguments);
     };
     // 다수당 방식 총리 자동 반영을 끈다 — 군정에서는 의장이 총리를 겸하므로 다수당 대표 · 당적이 끼어들면 안 됨
     const origPmAuto = window.pmAutoSource;
-    if (typeof origPmAuto === 'function') window.pmAutoSource = function () {
-        if (T.junta && !simState.pm.linkedSeat) return null;
-        return origPmAuto.apply(this, arguments);
-    };
+    if (typeof origPmAuto === 'function')
+        window.pmAutoSource = function () {
+            if (T.junta && !simState.pm.linkedSeat)
+                return null;
+            return origPmAuto.apply(this, arguments);
+        };
     const origPmSection = window.renderPmSection;
-    if (typeof origPmSection === 'function') window.renderPmSection = function () {
-        const r = origPmSection.apply(this, arguments);
-        const lock = document.getElementById('pmMajorityLockSection');
-        if (lock && T.junta) lock.style.display = 'none'; // 군정에는 다수당이 없으니 "현재 총리로 고정"도 숨김
-        return r;
-    };
-    const blockIfJunta = fn => function () {
+    if (typeof origPmSection === 'function')
+        window.renderPmSection = function () {
+            const r = origPmSection.apply(this, arguments);
+            const lock = document.getElementById('pmMajorityLockSection');
+            if (lock && T.junta)
+                lock.style.display = 'none'; // 군정에는 다수당이 없으니 "현재 총리로 고정"도 숨김
+            return r;
+        };
+    const blockIfJunta = (fn) => function () {
         // 관제 선거를 허용했으면(1.6.9 — js/politics.js) 군정에서도 선거를 치른다
-        const managed = window.HemiFraudRegime && window.HemiFraudRegime.managedElections && window.HemiFraudRegime.managedElections();
-        if (T.junta && !managed) { showCustomAlert(i18n('sim.coup.55')); return; }
+        const managed = window.HemiFraudRegime &&
+            window.HemiFraudRegime.managedElections &&
+            window.HemiFraudRegime.managedElections();
+        if (T.junta && !managed) {
+            showCustomAlert(i18n('sim.coup.55'));
+            return;
+        }
         return fn.apply(this, arguments);
     };
-    ['elecRun', 'elecRunByElection', 'runPresidentialElection'].forEach(n => { if (typeof window[n] === 'function') window[n] = blockIfJunta(window[n]); });
-    if (window.PopVote) ['runLocal', 'runRef'].forEach(n => { if (typeof window.PopVote[n] === 'function') window.PopVote[n] = blockIfJunta(window.PopVote[n]); });
-
+    ['elecRun', 'elecRunByElection', 'runPresidentialElection'].forEach((n) => {
+        if (typeof window[n] === 'function')
+            window[n] = blockIfJunta(window[n]);
+    });
+    if (window.PopVote)
+        ['runLocal', 'runRef'].forEach((n) => {
+            if (typeof window.PopVote[n] === 'function')
+                window.PopVote[n] = blockIfJunta(window.PopVote[n]);
+        });
     // ---- 탭: 내각 › 군부 · 쿠데타 (사이드바는 js/sidenav.js가 나중에 버튼을 보고 만든다) ----
-    function el(html) { return HemiGameUI.firstNode(html); }
+    function el(html) {
+        return HemiGameUI.firstNode(html);
+    }
     (function addTabs() {
         const cab = document.getElementById('mainContentCabinet');
         const bar = cab && cab.querySelector(':scope > .sub-tab-container');
-        if (!bar) return;
+        if (!bar)
+            return;
         const before = document.getElementById('subTabCouncil');
-        bar.insertBefore(el(HemiGameUI.nodes(
-            ['button', { class: 'sub-tab-btn', onclick: "switchSubTab('cabinet','military')", id: 'subTabMilitary' }],
-            esc(i18n('sim.coup.56')),
-            ['/button']
-        )), before);
-        bar.insertBefore(el(HemiGameUI.nodes(
-            ['button', { class: 'sub-tab-btn', onclick: "switchSubTab('cabinet','coup')", id: 'subTabCoup' }],
-            esc(i18n('sim.coup.57')),
-            ['/button']
-        )), before);
-        cab.appendChild(el(HemiGameUI.nodes(['div', { id: 'contentMilitary', class: 'sub-tab-content' }], ['/div'])));
-        cab.appendChild(el(HemiGameUI.nodes(['div', { id: 'contentCoup', class: 'sub-tab-content' }], ['/div'])));
+        bar.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
+                class: 'sub-tab-btn',
+                onclick: "switchSubTab('cabinet','military')",
+                id: 'subTabMilitary',
+            }) }, i18n('sim.coup.56'))), before);
+        bar.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
+                class: 'sub-tab-btn',
+                onclick: "switchSubTab('cabinet','coup')",
+                id: 'subTabCoup',
+            }) }, i18n('sim.coup.57'))), before);
+        cab.appendChild(el(HemiGameUI.jsx("div", { id: 'contentMilitary', className: 'sub-tab-content' })));
+        cab.appendChild(el(HemiGameUI.jsx("div", { id: 'contentCoup', className: 'sub-tab-content' })));
     })();
     const origSwitch = window.switchSubTab;
     window.switchSubTab = function (main, sub) {
         const r = origSwitch.apply(this, arguments);
-        if (main === 'cabinet' && (sub === 'military' || sub === 'coup')) refresh();
+        if (main === 'cabinet' && (sub === 'military' || sub === 'coup'))
+            refresh();
         return r;
     };
     const origCab = window.renderCabinetDisplay;
@@ -343,450 +513,551 @@
         if (grid) {
             let b = document.getElementById('coupJuntaBanner');
             if (T.junta) {
-                if (!b) { b = el(HemiGameUI.nodes(['div', { id: 'coupJuntaBanner', class: 'coup-banner' }], ['/div'])); grid.parentElement.insertBefore(b, grid); }
-                HemiGameUI.surface(b, HemiGameUI.nodes(
-                    esc(i18n('sim.coup.58')),
+                if (!b) {
+                    b = el(HemiGameUI.jsx("div", { id: 'coupJuntaBanner', className: 'coup-banner' }));
+                    grid.parentElement.insertBefore(b, grid);
+                }
+                HemiGameUI.surface(b, HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    i18n('sim.coup.58'),
                     ' ',
-                    ['b'],
-                    esc(T.junta.chairRole || ''),
-                    ' ',
-                    esc(T.junta.chairName),
-                    ['/b'],
-                    T.junta.since ? esc(' ' + i18n('sim.coup.59', { since: T.junta.since })) : ''
-                ));
-            } else if (b) b.remove();
+                    HemiGameUI.jsx("b", null,
+                        T.junta.chairRole || '',
+                        " ",
+                        T.junta.chairName),
+                    HemiGameUI.content(T.junta.since ? esc(' ' + i18n('sim.coup.59', { since: T.junta.since })) : '')));
+            }
+            else if (b)
+                b.remove();
         }
         return r;
     };
-
     // ---- 화면: 군부 ----
     function renderMilitary() {
         const box = document.getElementById('contentMilitary');
-        if (!box) return;
+        if (!box)
+            return;
         syncCabinetLinks();
-        const avg = T.military.length ? Math.round(T.military.reduce((a, m) => a + (Number(m.loyalty) || 0), 0) / T.military.length) : null;
-        const partyOpts = sel => HemiGameUI.nodes(['option', { value: '' }], esc(i18n('sim.coup.60')), ['/option']) + simState.parties.filter(p => p.status !== 'dissolved')
-            .map(p => HemiGameUI.nodes(
-                ['option', { value: esc(p.id), ...HemiGameUI.props(String(p.id) === String(sel) ? 'selected' : '') }],
-                esc(p.name),
-                ['/option']
-            )).join('');
-        const cabinetOpts = () => HemiGameUI.nodes(['option', { value: '' }], esc(i18n('sim.coup.61')), ['/option']) + cabinetList()
-            .map(c => HemiGameUI.nodes(['option', { value: esc(c.id) }], esc(cabinetLinkLabel(c)), ['/option'])).join('');
-        const branchOpts = sel => HemiGameUI.nodes(['option', { value: '' }], esc(i18n('sim.coup.62')), ['/option']) + T.branches
-            .map(b => HemiGameUI.nodes(
-                ['option', { value: esc(b.id), ...HemiGameUI.props(b.id === sel ? 'selected' : '') }],
-                esc(b.name || i18n('sim.core.7')),
-                ['/option']
-            )).join('');
-        HemiGameUI.surface(box, HemiGameUI.nodes(
+        const avg = T.military.length
+            ? Math.round(T.military.reduce((a, m) => a + (Number(m.loyalty) || 0), 0) / T.military.length)
+            : null;
+        const partyOpts = (sel) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            HemiGameUI.content(HemiGameUI.jsx("option", { value: '' }, i18n('sim.coup.60'))),
+            HemiGameUI.content(simState.parties
+                .filter((p) => p.status !== 'dissolved')
+                .map((p) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                    value: esc(p.id),
+                    ...HemiGameUI.props(String(p.id) === String(sel) ? 'selected' : ''),
+                }) }, p.name))))));
+        const cabinetOpts = () => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            HemiGameUI.content(HemiGameUI.jsx("option", { value: '' }, i18n('sim.coup.61'))),
+            HemiGameUI.content(cabinetList().map((c) => HemiGameUI.jsx("option", { value: c.id }, cabinetLinkLabel(c))))));
+        const branchOpts = (sel) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            HemiGameUI.content(HemiGameUI.jsx("option", { value: '' }, i18n('sim.coup.62'))),
+            HemiGameUI.content(T.branches.map((b) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                    value: esc(b.id),
+                    ...HemiGameUI.props(b.id === sel ? 'selected' : ''),
+                }) }, b.name || i18n('sim.core.7')))))));
+        HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
             '\n            ',
-            ['div', { class: 'coup-intro' }],
-            esc(i18n('sim.coup.63')),
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'coup-intro' }, i18n('sim.coup.63')),
             '\n            ',
-            ['div', { class: 'coup-row coup-summary' }],
-            ['span'],
-            esc(i18n('sim.coup.64', { count: T.military.length })),
-            avg != null ? HemiGameUI.nodes(' ', esc(i18n('sim.coup.66')), ' ', ['b'], avg, ['/b']) : '',
-            ['/span'],
-            '\n                ',
-            T.junta
-                ? HemiGameUI.nodes(
-                      ['span', { class: 'coup-tag' }],
-                      esc(i18n('sim.coup.67')),
-                      ' ',
-                      esc(T.junta.chairName),
-                      ['/span']
-                  )
-                : '',
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'coup-row coup-summary' },
+                HemiGameUI.jsx("span", null,
+                    i18n('sim.coup.64', { count: T.military.length }),
+                    avg != null ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        ' ',
+                        i18n('sim.coup.66'),
+                        " ",
+                        HemiGameUI.jsx("b", null, HemiGameUI.content(avg)))) : ('')),
+                '\n                ',
+                T.junta ? (HemiGameUI.jsx("span", { className: 'coup-tag' },
+                    i18n('sim.coup.67'),
+                    " ",
+                    T.junta.chairName)) : ('')),
             '\n            ',
-            ['details', { class: 'coup-branches', ...HemiGameUI.props(ui.branchesOpen ? 'open' : '') }],
-            '\n                ',
-            ['summary'],
-            esc(i18n('sim.coup.68')),
-            T.branches.length,
-            ')',
-            ['/summary'],
-            '\n                ',
-            ['div', { class: 'coup-dim coup-small' }],
-            esc(i18n('sim.coup.69')),
-            ['/div'],
-            '\n                ',
-            T.branches
-                .map((b) =>
-                    HemiGameUI.nodes(
-                        '\n                    ',
-                        ['div', { class: 'coup-row coup-branch-row', 'data-bid': esc(b.id) }],
+            HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', {
+                    class: 'coup-branches',
+                    ...HemiGameUI.props(ui.branchesOpen ? 'open' : ''),
+                }) },
+                '\n                ',
+                HemiGameUI.jsx("summary", null,
+                    i18n('sim.coup.68'),
+                    HemiGameUI.content(T.branches.length),
+                    ")"),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'coup-dim coup-small' }, i18n('sim.coup.69')),
+                '\n                ',
+                T.branches.map((b) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    '\n                    ',
+                    HemiGameUI.jsx("div", { className: 'coup-row coup-branch-row', "data-bid": b.id },
                         '\n                        ',
-                        [
-                            'input',
-                            {
-                                type: 'color',
-                                'data-bf': 'color',
-                                value: esc(b.color || OFFICER_COLOR),
-                                title: esc(i18n('sim.main.25')),
-                            },
-                        ],
+                        HemiGameUI.jsx("input", { type: 'color', "data-bf": 'color', defaultValue: b.color || OFFICER_COLOR, title: i18n('sim.main.25') }),
                         '\n                        ',
-                        [
-                            'input',
-                            {
-                                type: 'text',
-                                'data-bf': 'name',
-                                value: esc(b.name),
-                                placeholder: esc(i18n('sim.coup.70')),
-                            },
-                        ],
+                        HemiGameUI.jsx("input", { type: 'text', "data-bf": 'name', defaultValue: b.name, placeholder: i18n('sim.coup.70') }),
                         '\n                        ',
-                        ['span', { class: 'coup-dim coup-small' }],
-                        esc(i18n('sim.common.people', { count: T.military.filter((m) => m.branchId === b.id).length })),
-                        ['/span'],
+                        HemiGameUI.jsx("span", { className: 'coup-dim coup-small' }, i18n('sim.common.people', {
+                            count: T.military.filter((m) => m.branchId === b.id).length,
+                        })),
                         '\n                        ',
-                        [
-                            'button',
-                            {
-                                'data-ic': '',
-                                type: 'button',
-                                class: 'coup-x',
-                                'data-bact': 'del',
-                                title: esc(i18n('sim.coup.71')),
-                            },
-                        ],
-                        '✕',
-                        ['/button'],
-                        '\n                    ',
-                        ['/div']
-                    )
-                )
-                .join(''),
-            '\n                ',
-            ['div', { class: 'coup-row' }],
-            '\n                    ',
-            ['button', { class: 'add-btn', 'data-bact': 'add', style: 'flex:1;' }],
-            esc(i18n('sim.coup.72')),
-            ['/button'],
-            '\n                    ',
-            ['button', { class: 'add-btn', 'data-bact': 'reset', style: 'flex:1;' }],
-            esc(i18n('sim.coup.73')),
-            ['/button'],
-            '\n                ',
-            ['/div'],
+                        HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'coup-x', "data-bact": 'del', title: i18n('sim.coup.71') }, "\u2715"),
+                        '\n                    ')))),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'coup-row' },
+                    '\n                    ',
+                    HemiGameUI.jsx("button", { className: 'add-btn', "data-bact": 'add', style: HemiGameUI.style('flex:1;') }, i18n('sim.coup.72')),
+                    '\n                    ',
+                    HemiGameUI.jsx("button", { className: 'add-btn', "data-bact": 'reset', style: HemiGameUI.style('flex:1;') }, i18n('sim.coup.73')),
+                    '\n                '),
+                '\n            '),
             '\n            ',
-            ['/details'],
-            '\n            ',
-            T.military
-                .map((m) =>
-                    HemiGameUI.nodes(
-                        '\n                ',
-                        [
-                            'div',
-                            {
-                                class:
-                                    'card-item coup-officer ' +
-                                    (T.junta && T.junta.chairId === m.id ? 'coup-chair' : ''),
-                                'data-id': esc(m.id),
-                                style: '--coup-branch:' + esc(officerColor(m)),
-                            },
-                        ],
-                        '\n                    ',
-                        ['div', { class: 'coup-photo-col' }],
+            T.military.map((m) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                '\n                ',
+                HemiGameUI.jsx("div", { className: HemiGameUI.label('card-item coup-officer ' +
+                        (T.junta && T.junta.chairId === m.id ? 'coup-chair' : '')), "data-id": m.id, style: HemiGameUI.style('--coup-branch:' + esc(officerColor(m))) },
+                    '\n                    ',
+                    HemiGameUI.jsx("div", { className: 'coup-photo-col' },
                         '\n                        ',
-                        ['label', { class: 'leader-photo-box coup-photo', title: esc(i18n('sim.coup.74')) }],
-                        m.photo
-                            ? HemiGameUI.nodes(['img', { src: m.photo, alt: '' }])
-                            : HemiGameUI.nodes(['div', { class: 'photo-ph' }], '🎖', ['/div']),
-                        [
-                            'input',
-                            {
-                                type: 'file',
-                                accept: 'image/*',
-                                'data-f': 'photo',
-                                ...HemiGameUI.props(m.cabinetId ? 'disabled' : ''),
-                            },
-                        ],
-                        ['/label'],
+                        HemiGameUI.jsx("label", { className: 'leader-photo-box coup-photo', title: i18n('sim.coup.74') },
+                            m.photo ? (HemiGameUI.jsx("img", { src: HemiGameUI.label(m.photo), alt: '' })) : (HemiGameUI.jsx("div", { className: 'photo-ph' }, "\uD83C\uDF96")),
+                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
+                                    type: 'file',
+                                    accept: 'image/*',
+                                    'data-f': 'photo',
+                                    ...HemiGameUI.props(m.cabinetId ? 'disabled' : ''),
+                                }) })),
                         '\n                        ',
-                        branchById(m.branchId)
-                            ? HemiGameUI.nodes(
-                                  ['span', { class: 'coup-branch-tag' }],
-                                  esc(branchById(m.branchId).name),
-                                  ['/span']
-                              )
-                            : '',
-                        '\n                    ',
-                        ['/div'],
-                        '\n                    ',
-                        ['div', { class: 'coup-officer-main' }],
+                        branchById(m.branchId) ? (HemiGameUI.jsx("span", { className: 'coup-branch-tag' }, branchById(m.branchId).name)) : (''),
+                        '\n                    '),
+                    '\n                    ',
+                    HemiGameUI.jsx("div", { className: 'coup-officer-main' },
                         '\n                        ',
-                        ['div', { class: 'coup-row' }],
-                        '\n                            ',
-                        [
-                            'input',
-                            {
-                                type: 'text',
-                                'data-f': 'role',
-                                value: esc(m.role),
-                                placeholder: esc(i18n('sim.coup.75')),
-                                class: 'coup-role',
-                                ...HemiGameUI.props(m.cabinetId ? 'disabled' : ''),
-                            },
-                        ],
-                        '\n                            ',
-                        [
-                            'button',
-                            {
-                                'data-ic': '',
-                                type: 'button',
-                                class: 'coup-x',
-                                'data-act': 'del',
-                                title: esc(i18n('sim.coup.71')),
-                            },
-                        ],
-                        '✕',
-                        ['/button'],
+                        HemiGameUI.jsx("div", { className: 'coup-row' },
+                            '\n                            ',
+                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
+                                    type: 'text',
+                                    'data-f': 'role',
+                                    value: esc(m.role),
+                                    placeholder: esc(i18n('sim.coup.75')),
+                                    class: 'coup-role',
+                                    ...HemiGameUI.props(m.cabinetId ? 'disabled' : ''),
+                                }) }),
+                            '\n                            ',
+                            HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'coup-x', "data-act": 'del', title: i18n('sim.coup.71') }, "\u2715"),
+                            '\n                        '),
                         '\n                        ',
-                        ['/div'],
-                        '\n                        ',
-                        [
-                            'input',
-                            {
+                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
                                 type: 'text',
                                 'data-f': 'name',
                                 value: esc(m.name),
                                 placeholder: esc(i18n('sim.contentDate.11')),
                                 ...HemiGameUI.props(m.cabinetId ? 'disabled' : ''),
-                            },
-                        ],
+                            }) }),
                         '\n                        ',
-                        ['div', { class: 'coup-row coup-field' }],
-                        ['span'],
-                        esc(i18n('sim.coup.76')),
-                        ['/span'],
-                        ['select', { 'data-f': 'branchId' }],
-                        branchOpts(m.branchId),
-                        ['/select'],
-                        ['/div'],
+                        HemiGameUI.jsx("div", { className: 'coup-row coup-field' },
+                            HemiGameUI.jsx("span", null, i18n('sim.coup.76')),
+                            HemiGameUI.jsx("select", { "data-f": 'branchId' }, branchOpts(m.branchId))),
                         '\n                        ',
-                        ['div', { class: 'coup-row coup-field' }],
-                        ['span'],
-                        esc(i18n('sim.mainContentSetup.2')),
-                        ['/span'],
-                        ['select', { 'data-f': 'partyId', ...HemiGameUI.props(m.cabinetId ? 'disabled' : '') }],
-                        partyOpts(m.partyId),
-                        ['/select'],
-                        ['/div'],
+                        HemiGameUI.jsx("div", { className: 'coup-row coup-field' },
+                            HemiGameUI.jsx("span", null, i18n('sim.mainContentSetup.2')),
+                            HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
+                                    'data-f': 'partyId',
+                                    ...HemiGameUI.props(m.cabinetId ? 'disabled' : ''),
+                                }) }, partyOpts(m.partyId))),
                         '\n                        ',
-                        m.cabinetId && cabinetById(m.cabinetId)
-                            ? HemiGameUI.nodes(
-                                  '\n                        ',
-                                  ['div', { class: 'coup-row coup-linked' }],
-                                  esc(i18n('sim.coup.77')),
-                                  esc(cabinetById(m.cabinetId).position || esc(i18n('sim.coup.78'))),
-                                  esc(i18n('sim.coup.79')),
-                                  '\n                            ',
-                                  ['button', { type: 'button', class: 'coup-x', 'data-act': 'unlinkCab' }],
-                                  esc(i18n('sim.contentPresident.4')),
-                                  ['/button'],
-                                  ['/div']
-                              )
-                            : HemiGameUI.nodes(
-                                  ['div', { class: 'coup-row coup-field' }],
-                                  ['span'],
-                                  esc(i18n('sim.contentSystem.9')),
-                                  ['/span'],
-                                  ['select', { 'data-f': 'cabinetId' }],
-                                  cabinetOpts(),
-                                  ['/select'],
-                                  ['/div']
-                              ),
+                        m.cabinetId && cabinetById(m.cabinetId) ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                            '\n                        ',
+                            HemiGameUI.jsx("div", { className: 'coup-row coup-linked' },
+                                i18n('sim.coup.77'),
+                                cabinetById(m.cabinetId).position || esc(i18n('sim.coup.78')),
+                                i18n('sim.coup.79'),
+                                '\n                            ',
+                                HemiGameUI.jsx("button", { type: 'button', className: 'coup-x', "data-act": 'unlinkCab' }, i18n('sim.contentPresident.4'))))) : (HemiGameUI.jsx("div", { className: 'coup-row coup-field' },
+                            HemiGameUI.jsx("span", null, i18n('sim.contentSystem.9')),
+                            HemiGameUI.jsx("select", { "data-f": 'cabinetId' }, cabinetOpts()))),
                         '\n                        ',
-                        ['div', { class: 'coup-row coup-loyal' }],
-                        ['span'],
-                        esc(i18n('sim.coup.80')),
-                        ['/span'],
-                        [
-                            'input',
-                            {
-                                type: 'range',
-                                min: '0',
-                                max: '100',
-                                step: '5',
-                                'data-f': 'loyalty',
-                                value: Number(m.loyalty) || 0,
-                            },
-                        ],
-                        ['b'],
-                        Number(m.loyalty) || 0,
-                        ['/b'],
-                        ['/div'],
-                        '\n                    ',
-                        ['/div'],
-                        '\n                ',
-                        ['/div']
-                    )
-                )
-                .join(''),
+                        HemiGameUI.jsx("div", { className: 'coup-row coup-loyal' },
+                            HemiGameUI.jsx("span", null, i18n('sim.coup.80')),
+                            HemiGameUI.jsx("input", { type: 'range', min: '0', max: '100', step: '5', "data-f": 'loyalty', defaultValue: HemiGameUI.label(Number(m.loyalty) || 0) }),
+                            HemiGameUI.jsx("b", null, HemiGameUI.content(Number(m.loyalty) || 0))),
+                        '\n                    '),
+                    '\n                ')))),
             '\n            ',
-            ['button', { class: 'add-btn', 'data-act': 'add' }],
-            esc(i18n('sim.coup.81')),
-            ['/button'],
+            HemiGameUI.jsx("button", { className: 'add-btn', "data-act": 'add' }, i18n('sim.coup.81')),
             '\n            ',
-            T.military.length
-                ? ''
-                : HemiGameUI.nodes(['button', { class: 'add-btn', 'data-act': 'seed' }], esc(i18n('sim.coup.82')), [
-                      '/button',
-                  ])
-        ));
-        box.querySelector('[data-act="add"]').onclick = () => { T.military.push({ id: uid(), role: i18n('sim.coup.83'), name: '', photo: '', partyId: '', loyalty: 60, branchId: '' }); renderMilitary(); };
+            T.military.length ? ('') : (HemiGameUI.jsx("button", { className: 'add-btn', "data-act": 'seed' }, i18n('sim.coup.82')))));
+        box.querySelector('[data-act="add"]').onclick = () => {
+            T.military.push({
+                id: uid(),
+                role: i18n('sim.coup.83'),
+                name: '',
+                photo: '',
+                partyId: '',
+                loyalty: 60,
+                branchId: '',
+            });
+            renderMilitary();
+        };
         // 군 소속 · 색
         const det = box.querySelector('.coup-branches');
-        det.ontoggle = () => { ui.branchesOpen = det.open; };
-        det.querySelectorAll('.coup-branch-row').forEach(row => {
+        det.ontoggle = () => {
+            ui.branchesOpen = det.open;
+        };
+        det.querySelectorAll('.coup-branch-row').forEach((row) => {
             const b = branchById(row.dataset.bid);
-            row.querySelector('[data-bf="color"]').oninput = e => { b.color = e.target.value; box.querySelectorAll('.coup-officer').forEach(c => { const m = T.military.find(x => x.id === c.dataset.id); if (m) c.style.setProperty('--coup-branch', officerColor(m)); }); };
-            row.querySelector('[data-bf="name"]').onchange = e => { b.name = e.target.value.trim(); renderMilitary(); };
+            row.querySelector('[data-bf="color"]').oninput = (e) => {
+                b.color = e.target.value;
+                box.querySelectorAll('.coup-officer').forEach((c) => {
+                    const m = T.military.find((x) => x.id === c.dataset.id);
+                    if (m)
+                        c.style.setProperty('--coup-branch', officerColor(m));
+                });
+            };
+            row.querySelector('[data-bf="name"]').onchange = (e) => {
+                b.name = e.target.value.trim();
+                renderMilitary();
+            };
             row.querySelector('[data-bact="del"]').onclick = () => {
-                T.branches = T.branches.filter(x => x !== b);
-                T.military.forEach(m => { if (m.branchId === b.id) m.branchId = ''; });
+                T.branches = T.branches.filter((x) => x !== b);
+                T.military.forEach((m) => {
+                    if (m.branchId === b.id)
+                        m.branchId = '';
+                });
                 renderMilitary();
             };
         });
-        det.querySelector('[data-bact="add"]').onclick = () => { T.branches.push({ id: uid(), name: '', color: '#888888' }); renderMilitary(); };
+        det.querySelector('[data-bact="add"]').onclick = () => {
+            T.branches.push({ id: uid(), name: '', color: '#888888' });
+            renderMilitary();
+        };
         det.querySelector('[data-bact="reset"]').onclick = () => showCustomConfirm(i18n('sim.coup.84'), () => {
             T.branches = defaultBranches();
-            T.military.forEach(m => { m.branchId = guessBranch(m.role); });
+            T.military.forEach((m) => {
+                m.branchId = guessBranch(m.role);
+            });
             renderMilitary();
         });
         const seed = box.querySelector('[data-act="seed"]');
         // 기본 직책 이름은 DEFAULT_ROSTER에서 이미 지금 화면 언어(i18n)
-        if (seed) seed.onclick = () => {
-            // 내각에 국방 장관 자리가 있으면 기본 지휘부의 국방부 장관을 그 자리와 바로 연결
-            const defense = cabinetList().find(c => /국방/.test(c.position || ''));
-            DEFAULT_ROSTER.forEach(([role, loyalty, branchId]) => T.military.push({ id: uid(), role, name: '', photo: '', partyId: '', loyalty, branchId: branchById(branchId) ? branchId : '',
-                cabinetId: branchId === 'mnd' && defense ? defense.id : '' }));
-            renderMilitary();
-        };
-        box.querySelectorAll('.coup-officer').forEach(card => {
-            const m = T.military.find(x => x.id === card.dataset.id);
-            card.querySelector('[data-act="del"]').onclick = () => { T.military = T.military.filter(x => x !== m); renderMilitary(); };
+        if (seed)
+            seed.onclick = () => {
+                // 내각에 국방 장관 자리가 있으면 기본 지휘부의 국방부 장관을 그 자리와 바로 연결
+                const defense = cabinetList().find((c) => /국방/.test(c.position || ''));
+                DEFAULT_ROSTER.forEach(([role, loyalty, branchId]) => T.military.push({
+                    id: uid(),
+                    role,
+                    name: '',
+                    photo: '',
+                    partyId: '',
+                    loyalty,
+                    branchId: branchById(branchId) ? branchId : '',
+                    cabinetId: branchId === 'mnd' && defense ? defense.id : '',
+                }));
+                renderMilitary();
+            };
+        box.querySelectorAll('.coup-officer').forEach((card) => {
+            const m = T.military.find((x) => x.id === card.dataset.id);
+            card.querySelector('[data-act="del"]').onclick = () => {
+                T.military = T.military.filter((x) => x !== m);
+                renderMilitary();
+            };
             const unlink = card.querySelector('[data-act="unlinkCab"]');
-            if (unlink) unlink.onclick = () => { m.cabinetId = ''; renderMilitary(); }; // 값은 남기고 연결만 푼다
-            card.querySelectorAll('[data-f]').forEach(inp => {
+            if (unlink)
+                unlink.onclick = () => {
+                    m.cabinetId = '';
+                    renderMilitary();
+                }; // 값은 남기고 연결만 푼다
+            card.querySelectorAll('[data-f]').forEach((inp) => {
                 const f = inp.dataset.f;
                 if (f === 'photo') {
-                    inp.onchange = () => { const file = inp.files && inp.files[0]; if (!file) return; const rd = new FileReader(); rd.onload = e => { m.photo = e.target.result; renderMilitary(); }; rd.readAsDataURL(file); };
-                } else if (f === 'loyalty') {
-                    inp.oninput = () => { m.loyalty = +inp.value; inp.nextElementSibling.textContent = inp.value; };
+                    inp.onchange = () => {
+                        const file = inp.files && inp.files[0];
+                        if (!file)
+                            return;
+                        const rd = new FileReader();
+                        rd.onload = (e) => {
+                            m.photo = e.target.result;
+                            renderMilitary();
+                        };
+                        rd.readAsDataURL(file);
+                    };
+                }
+                else if (f === 'loyalty') {
+                    inp.oninput = () => {
+                        m.loyalty = +inp.value;
+                        inp.nextElementSibling.textContent = inp.value;
+                    };
                     inp.onchange = () => renderMilitary();
-                } else {
-                    inp.onchange = () => { m[f] = inp.value; if (f !== 'name' && f !== 'role') renderMilitary(); };
+                }
+                else {
+                    inp.onchange = () => {
+                        m[f] = inp.value;
+                        if (f !== 'name' && f !== 'role')
+                            renderMilitary();
+                    };
                 }
             });
         });
     }
-
     // ---- 화면: 쿠데타 ----
     function renderCoup() {
         const box = document.getElementById('contentCoup');
-        if (!box) return;
-        const juntaHtml = T.junta ? HemiGameUI.nodes(
+        if (!box)
+            return;
+        const juntaHtml = T.junta ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             '\n            ',
-            ['div', { class: 'coup-junta' }],
-            '\n                ',
-            ['div', { class: 'coup-junta-title' }],
-            esc(i18n('sim.coup.85')),
-            ['/div'],
-            '\n                ',
-            ['div', { class: 'coup-dim' }],
-            esc(i18n('sim.contentSystem.13')),
-            ' ',
-            esc(T.junta.chairRole || ''),
-            ' ',
-            ['b'],
-            esc(T.junta.chairName),
-            ['/b'],
-            T.junta.since ? esc(' ' + i18n('sim.coup.59', { since: T.junta.since })) : '',
-            ' ',
-            esc(i18n('sim.coup.86')),
-            ['/div'],
-            '\n                ',
-            ['div', { class: 'coup-sub' }],
-            esc(i18n('sim.coup.87')),
-            ['/div'],
-            '\n                ',
-            ['div', { class: 'coup-row coup-wrap' }],
-            '\n                    ',
-            ['button', { type: 'button', class: 'coup-btn', 'data-act': 'transfer' }],
-            esc(i18n('sim.coup.88')),
-            ['/button'],
-            '\n                    ',
-            ['button', { type: 'button', class: 'coup-btn', 'data-act': 'counter' }],
-            esc(i18n('sim.coup.89')),
-            ['/button'],
-            '\n                    ',
-            ['button', { type: 'button', class: 'coup-btn', onclick: "switchSubTab('cabinet','revolution')" }],
-            esc(i18n('sim.coup.90')),
-            ['/button'],
-            '\n                ',
-            ['/div'],
-            '\n            ',
-            ['/div']
-        ) : '';
-        if (T.junta && ui.type !== 'counter') ui.type = 'counter';
-        if (!T.junta && ui.type === 'counter') ui.type = 'military';
+            HemiGameUI.jsx("div", { className: 'coup-junta' },
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'coup-junta-title' }, i18n('sim.coup.85')),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'coup-dim' },
+                    i18n('sim.contentSystem.13'),
+                    " ",
+                    T.junta.chairRole || '',
+                    " ",
+                    HemiGameUI.jsx("b", null, T.junta.chairName),
+                    HemiGameUI.content(T.junta.since ? esc(' ' + i18n('sim.coup.59', { since: T.junta.since })) : ''),
+                    ' ',
+                    i18n('sim.coup.86')),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'coup-sub' }, i18n('sim.coup.87')),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'coup-row coup-wrap' },
+                    '\n                    ',
+                    HemiGameUI.jsx("button", { type: 'button', className: 'coup-btn', "data-act": 'transfer' }, i18n('sim.coup.88')),
+                    '\n                    ',
+                    HemiGameUI.jsx("button", { type: 'button', className: 'coup-btn', "data-act": 'counter' }, i18n('sim.coup.89')),
+                    '\n                    ',
+                    HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
+                            type: 'button',
+                            class: 'coup-btn',
+                            onclick: "switchSubTab('cabinet','revolution')",
+                        }) }, i18n('sim.coup.90')),
+                    '\n                '),
+                '\n            '))) : ('');
+        if (T.junta && ui.type !== 'counter')
+            ui.type = 'counter';
+        if (!T.junta && ui.type === 'counter')
+            ui.type = 'military';
         const type = ui.type;
-        const officers = T.military.filter(m => !(T.junta && m.id === T.junta.chairId));
-        if ((type === 'military' || type === 'counter') && !officers.some(m => m.id === ui.leaderId)) {
+        const officers = T.military.filter((m) => !(T.junta && m.id === T.junta.chairId));
+        if ((type === 'military' || type === 'counter') && !officers.some((m) => m.id === ui.leaderId)) {
             const pick = officers.slice().sort((a, b) => (a.loyalty || 0) - (b.loyalty || 0))[0];
             ui.leaderId = pick ? pick.id : '';
         }
-        const activeParties = simState.parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved' && !(p.ideologyId === 9999));
-        if (type === 'party' && !activeParties.some(p => String(p.id) === String(ui.partyId))) {
-            const pick = activeParties.filter(p => !isGovParty(p)).sort((a, b) => support(b.id) - support(a.id))[0] || activeParties[0];
+        const activeParties = simState.parties.filter((p) => p.status !== 'banned' && p.status !== 'dissolved' && !(p.ideologyId === 9999));
+        if (type === 'party' && !activeParties.some((p) => String(p.id) === String(ui.partyId))) {
+            const pick = activeParties.filter((p) => !isGovParty(p)).sort((a, b) => support(b.id) - support(a.id))[0] ||
+                activeParties[0];
             ui.partyId = pick ? pick.id : '';
         }
         const { factors, chance } = coupChance(type, { leaderId: ui.leaderId, partyId: ui.partyId });
-        const last = T.log.find(x => x.id === ui.lastId);
-        const typeBtn = (k, t) => HemiGameUI.nodes(
-            ['button', { type: 'button', class: 'system-radio-btn ' + (type === k ? 'active' : ''), 'data-type': k }],
-            t,
-            ['/button']
-        );
-        HemiGameUI.surface(box, HemiGameUI.nodes("\n            ", (juntaHtml), "\n            ", (T.junta ? HemiGameUI.nodes(["div", {"class":"coup-sub"}], (esc(i18n('sim.coup.31'))), ["/div"]) : HemiGameUI.nodes("\n            ", ["div", {"class":"coup-intro"}], (esc(i18n('sim.coup.91'))), ["/div"], "\n            ", ["div", {"class":"system-radio-group"}], (typeBtn('military', esc(i18n('sim.coup.56')))), (typeBtn('party', esc(i18n('sim.mainContentSetup.2')))), (typeBtn('self', esc(i18n('sim.coup.92', { president: effRoleLabel('president') })))), ["/div"])), "\n            ", ["div", {"class":"coup-pick"}], "\n                ", (type === 'military' || type === 'counter' ? (officers.length ? HemiGameUI.nodes("\n                    ", ["label", {"class":"coup-dim"}], (esc(i18n('sim.coup.93'))), ["/label"], "\n                    ", ["select", {"data-pick":"leader"}], (officers.map(m => HemiGameUI.nodes(["option", {"value":(esc(m.id)), ...HemiGameUI.props((m.id === ui.leaderId ? 'selected' : ''))}], (branchById(m.branchId) ? `[${esc(branchById(m.branchId).name)}] ` : ''), (esc(m.role)), " ", (esc(m.name || esc(i18n('sim.core.7')))), " ", (esc(i18n('sim.coup.94'))), " ", (m.loyalty), ["/option"])).join('')), ["/select"])
-                    : HemiGameUI.nodes(["div", {"class":"coup-dim"}], (esc(i18n('sim.coup.95'))), ["/div"])) : ''), "\n                ", (type === 'party' ? HemiGameUI.nodes("\n                    ", ["label", {"class":"coup-dim"}], (esc(i18n('sim.coup.96'))), ["/label"], "\n                    ", ["select", {"data-pick":"party"}], (activeParties.map(p => HemiGameUI.nodes(["option", {"value":(esc(p.id)), ...HemiGameUI.props((String(p.id) === String(ui.partyId) ? 'selected' : ''))}], (esc(p.name)), " ", (esc(i18n('sim.coup.97'))), " ", (support(p.id)), "%", (isGovParty(p) ? esc((" " + i18n('sim.coup.98'))) : ''), ["/option"])).join('')), ["/select"]) : ''), "\n                ", (type === 'self' ? HemiGameUI.nodes(["div", {"class":"coup-dim"}], (esc(i18n('sim.coup.99'))), " ", (esc(effRoleLabel('president'))), " ", (esc(simState.president.name || esc(i18n('sim.export.18')))), (partyById(simState.president.partyId) ? ` · ${esc(partyById(simState.president.partyId).name)}` : ''), " ", (esc(i18n('sim.coup.100'))), ["/div"]) : ''), "\n            ", ["/div"], "\n            ", ["div", {"class":"coup-chance"}], "\n                ", ["div", {"class":"coup-chance-head"}], ["span"], (esc(i18n('sim.coup.101'))), ["/span"], ["b"], (chance), "%", ["/b"], ["/div"], "\n                ", ["div", {"class":"coup-bar"}], ["span", {"style":"width:"+(chance)+"%"}], ["/span"], ["/div"], "\n                ", (factors.map(x => HemiGameUI.nodes(["div", {"class":"coup-factor"}], ["span"], (esc(x.label)), ["/span"], ["span", {"class":(x.v >= 0 ? 'coup-plus' : 'coup-minus')}], (x.v >= 0 ? '+' : ''), (x.v), "%p", ["/span"], ["/div"])).join('')), "\n                ", ["div", {"class":"coup-dim coup-small"}], (esc(i18n('sim.coup.102'))), ["/div"], "\n            ", ["/div"], "\n            ", ["button", {"type":"button", "class":"coup-go", "data-act":"go"}], "⚔ ", (T.junta ? esc(i18n('sim.coup.31')) : TYPE_LABEL[type]), " ", (esc(i18n('sim.coup.103'))), ["/button"], "\n            ", (last ? resultCard(last) : ''), "\n            ", (T.log.length ? HemiGameUI.nodes(["details", {"class":"coup-log"}], ["summary"], (esc(i18n('sim.coup.104'))), (T.log.length), ")", ["/summary"], (T.log.map(logRow).join('')), ["/details"]) : '')));
-        box.querySelectorAll('[data-type]').forEach(b => { b.onclick = () => { ui.type = b.dataset.type; ui.lastId = null; renderCoup(); }; });
-        const ls = box.querySelector('[data-pick="leader"]'); if (ls) ls.onchange = () => { ui.leaderId = ls.value; renderCoup(); };
-        const ps = box.querySelector('[data-pick="party"]'); if (ps) ps.onchange = () => { ui.partyId = ps.value; renderCoup(); };
+        const last = T.log.find((x) => x.id === ui.lastId);
+        const typeBtn = (k, t) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (type === k ? 'active' : '')), "data-type": HemiGameUI.label(k) }, HemiGameUI.content(t)));
+        HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            '\n            ',
+            juntaHtml,
+            '\n            ',
+            T.junta ? (HemiGameUI.jsx("div", { className: 'coup-sub' }, i18n('sim.coup.31'))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                '\n            ',
+                HemiGameUI.jsx("div", { className: 'coup-intro' }, i18n('sim.coup.91')),
+                '\n            ',
+                HemiGameUI.jsx("div", { className: 'system-radio-group' },
+                    typeBtn('military', esc(i18n('sim.coup.56'))),
+                    typeBtn('party', esc(i18n('sim.mainContentSetup.2'))),
+                    typeBtn('self', esc(i18n('sim.coup.92', { president: effRoleLabel('president') })))))),
+            '\n            ',
+            HemiGameUI.jsx("div", { className: 'coup-pick' },
+                '\n                ',
+                type === 'military' || type === 'counter' ? (officers.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    '\n                    ',
+                    HemiGameUI.jsx("label", { className: 'coup-dim' }, i18n('sim.coup.93')),
+                    '\n                    ',
+                    HemiGameUI.jsx("select", { "data-pick": 'leader' }, officers.map((m) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                            value: esc(m.id),
+                            ...HemiGameUI.props(m.id === ui.leaderId ? 'selected' : ''),
+                        }) },
+                        HemiGameUI.content(branchById(m.branchId)
+                            ? `[${esc(branchById(m.branchId).name)}] `
+                            : ''),
+                        m.role,
+                        " ",
+                        m.name || esc(i18n('sim.core.7')),
+                        " ",
+                        i18n('sim.coup.94'),
+                        ' ',
+                        HemiGameUI.content(m.loyalty))))))) : (HemiGameUI.jsx("div", { className: 'coup-dim' }, i18n('sim.coup.95')))) : (''),
+                '\n                ',
+                type === 'party' ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    '\n                    ',
+                    HemiGameUI.jsx("label", { className: 'coup-dim' }, i18n('sim.coup.96')),
+                    '\n                    ',
+                    HemiGameUI.jsx("select", { "data-pick": 'party' }, activeParties.map((p) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                            value: esc(p.id),
+                            ...HemiGameUI.props(String(p.id) === String(ui.partyId) ? 'selected' : ''),
+                        }) },
+                        p.name,
+                        " ",
+                        i18n('sim.coup.97'),
+                        " ",
+                        HemiGameUI.content(support(p.id)),
+                        "%",
+                        HemiGameUI.content(isGovParty(p) ? esc(' ' + i18n('sim.coup.98')) : ''))))))) : (''),
+                '\n                ',
+                type === 'self' ? (HemiGameUI.jsx("div", { className: 'coup-dim' },
+                    i18n('sim.coup.99'),
+                    " ",
+                    effRoleLabel('president'),
+                    ' ',
+                    simState.president.name || esc(i18n('sim.export.18')),
+                    HemiGameUI.content(partyById(simState.president.partyId)
+                        ? ` · ${esc(partyById(simState.president.partyId).name)}`
+                        : ''),
+                    ' ',
+                    i18n('sim.coup.100'))) : (''),
+                '\n            '),
+            '\n            ',
+            HemiGameUI.jsx("div", { className: 'coup-chance' },
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'coup-chance-head' },
+                    HemiGameUI.jsx("span", null, i18n('sim.coup.101')),
+                    HemiGameUI.jsx("b", null,
+                        HemiGameUI.content(chance),
+                        "%")),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'coup-bar' },
+                    HemiGameUI.jsx("span", { style: HemiGameUI.style('width:' + chance + '%') })),
+                '\n                ',
+                factors.map((x) => (HemiGameUI.jsx("div", { className: 'coup-factor' },
+                    HemiGameUI.jsx("span", null, x.label),
+                    HemiGameUI.jsx("span", { className: HemiGameUI.label(x.v >= 0 ? 'coup-plus' : 'coup-minus') },
+                        HemiGameUI.content(x.v >= 0 ? '+' : ''),
+                        HemiGameUI.content(x.v),
+                        "%p")))),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'coup-dim coup-small' }, i18n('sim.coup.102')),
+                '\n            '),
+            '\n            ',
+            HemiGameUI.jsx("button", { type: 'button', className: 'coup-go', "data-act": 'go' },
+                '⚔ ',
+                HemiGameUI.content(T.junta ? esc(i18n('sim.coup.31')) : TYPE_LABEL[type]),
+                ' ',
+                i18n('sim.coup.103')),
+            '\n            ',
+            last ? resultCard(last) : '',
+            '\n            ',
+            T.log.length ? (HemiGameUI.jsx("details", { className: 'coup-log' },
+                HemiGameUI.jsx("summary", null,
+                    i18n('sim.coup.104'),
+                    HemiGameUI.content(T.log.length),
+                    ")"),
+                HemiGameUI.content(HemiGameUI.joinViews(T.log.map(logRow), '')))) : ('')));
+        box.querySelectorAll('[data-type]').forEach((b) => {
+            b.onclick = () => {
+                ui.type = b.dataset.type;
+                ui.lastId = null;
+                renderCoup();
+            };
+        });
+        const ls = box.querySelector('[data-pick="leader"]');
+        if (ls)
+            ls.onchange = () => {
+                ui.leaderId = ls.value;
+                renderCoup();
+            };
+        const ps = box.querySelector('[data-pick="party"]');
+        if (ps)
+            ps.onchange = () => {
+                ui.partyId = ps.value;
+                renderCoup();
+            };
         box.querySelector('[data-act="go"]').onclick = attempt;
-        const tr = box.querySelector('[data-act="transfer"]'); if (tr) tr.onclick = transferToCivilians;
-        const ct = box.querySelector('[data-act="counter"]'); if (ct) ct.onclick = () => { box.querySelector('[data-act="go"]').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+        const tr = box.querySelector('[data-act="transfer"]');
+        if (tr)
+            tr.onclick = transferToCivilians;
+        const ct = box.querySelector('[data-act="counter"]');
+        if (ct)
+            ct.onclick = () => {
+                box.querySelector('[data-act="go"]').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            };
     }
-    const typeName = t => ({ military: i18n('sim.coup.6'), party: i18n('sim.coup.7'), self: i18n('sim.coup.8'), counter: i18n('sim.coup.31'), transfer: i18n('sim.coup.88') }[t] || t);
+    const typeName = (t) => ({
+        military: i18n('sim.coup.6'),
+        party: i18n('sim.coup.7'),
+        self: i18n('sim.coup.8'),
+        counter: i18n('sim.coup.31'),
+        transfer: i18n('sim.coup.88'),
+    })[t] || t;
     function resultCard(x) {
-        return HemiGameUI.nodes(["div", {"class":"coup-result "+(x.success ? 'ok' : 'fail')}], "\n            ", ["div", {"class":"coup-result-head"}], (x.type === 'transfer' ? esc(i18n('sim.coup.105')) : x.success ? esc(i18n('sim.coup.106')) : esc(i18n('sim.coup.107'))), " — ", (esc(typeName(x.type))), (x.chance != null ? HemiGameUI.nodes(" ", ["span", {"class":"coup-dim"}], (esc(i18n('sim.coup.108'))), " ", (x.chance), "%)", ["/span"]) : ''), ["/div"], "\n            ", ["div", {"class":"coup-dim"}], (esc(i18n('sim.coup.99'))), " ", (esc(x.leader)), (x.date ? ` · ${esc(x.date)}` : ''), ["/div"], "\n            ", ["ul"], ((x.effects || []).map(e => HemiGameUI.nodes(["li"], (esc(e)), ["/li"])).join('')), ["/ul"], "\n        ", ["/div"]);
+        return (HemiGameUI.jsx("div", { className: HemiGameUI.label('coup-result ' + (x.success ? 'ok' : 'fail')) },
+            '\n            ',
+            HemiGameUI.jsx("div", { className: 'coup-result-head' },
+                HemiGameUI.content(x.type === 'transfer'
+                    ? esc(i18n('sim.coup.105'))
+                    : x.success
+                        ? esc(i18n('sim.coup.106'))
+                        : esc(i18n('sim.coup.107'))),
+                ' — ',
+                typeName(x.type),
+                x.chance != null ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    ' ',
+                    HemiGameUI.jsx("span", { className: 'coup-dim' },
+                        i18n('sim.coup.108'),
+                        " ",
+                        HemiGameUI.content(x.chance),
+                        "%)"))) : ('')),
+            '\n            ',
+            HemiGameUI.jsx("div", { className: 'coup-dim' },
+                i18n('sim.coup.99'),
+                " ",
+                x.leader,
+                HemiGameUI.content(x.date ? ` · ${esc(x.date)}` : '')),
+            '\n            ',
+            HemiGameUI.jsx("ul", null, (x.effects || []).map((e) => (HemiGameUI.jsx("li", null, e)))),
+            '\n        '));
     }
     function logRow(x) {
-        return HemiGameUI.nodes(["div", {"class":"coup-log-row"}], ["span", {"class":(x.type === 'transfer' ? '' : x.success ? 'coup-plus' : 'coup-minus')}], (x.type === 'transfer' ? '🕊' : x.success ? '✔' : '✘'), ["/span"], "\n            ", ["span"], (esc(typeName(x.type))), " · ", (esc(x.leader)), (x.date ? ` · ${esc(x.date)}` : ''), (x.chance != null ? ` · ${x.chance}%` : ''), ["/span"], ["/div"]);
+        return (HemiGameUI.jsx("div", { className: 'coup-log-row' },
+            HemiGameUI.jsx("span", { className: HemiGameUI.label(x.type === 'transfer' ? '' : x.success ? 'coup-plus' : 'coup-minus') }, HemiGameUI.content(x.type === 'transfer' ? '🕊' : x.success ? '✔' : '✘')),
+            '\n            ',
+            HemiGameUI.jsx("span", null,
+                typeName(x.type),
+                ' · ',
+                x.leader,
+                HemiGameUI.content(x.date ? ` · ${esc(x.date)}` : ''),
+                HemiGameUI.content(x.chance != null ? ` · ${x.chance}%` : ''))));
     }
-
     // 1.6.3 티저가 쓰는 창구
     window.HemiCoup = {
-        get junta() { return T.junta; },
-        get military() { return T.military; },
-        get log() { return T.log; },
-        endJunta, restoreBanned, declareMartialLaw, cutSupport, isGovParty, support, militaryDisloyalty,
+        get junta() {
+            return T.junta;
+        },
+        get military() {
+            return T.military;
+        },
+        get log() {
+            return T.log;
+        },
+        endJunta,
+        restoreBanned,
+        declareMartialLaw,
+        cutSupport,
+        isGovParty,
+        support,
+        militaryDisloyalty,
         refresh: () => refresh(),
     };
-
     function refresh() {
         renderMilitary();
         renderCoup();
-        if (window.HemiDev && HemiDev.hiddenGov) HemiDev.hiddenGov.render();
-        try { window.renderCabinetDisplay && window.renderCabinetDisplay(); } catch (e) { /* 화면 준비 전 */ }
+        if (window.HemiDev && HemiDev.hiddenGov)
+            HemiDev.hiddenGov.render();
+        try {
+            window.renderCabinetDisplay && window.renderCabinetDisplay();
+        }
+        catch (e) {
+            /* 화면 준비 전 */
+        }
     }
-
     const style = document.createElement('style');
     style.textContent = `
         .coup-intro { color: #777; font-size: .78rem; line-height: 1.6; margin: 8px 0 10px; }

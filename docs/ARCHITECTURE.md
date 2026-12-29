@@ -182,7 +182,7 @@ gameSession.timeline.start(42)로 기록을 시작한다. list()의 index를 rep
 - [x] 설정 창과 이어하기·프리셋 목록의 HTML 문자열 렌더링을 JSX로 교체
 - [x] 데스크톱 설정 창의 한국어·영어 및 네온·라이트·다크 조합 회귀 검사
 - [x] 내장 화면의 HTML 문자열 템플릿 제거
-- [ ] 노드 배열 기반 화면을 기능별 JSX 컴포넌트로 전환
+- [x] 노드 배열 기반 화면을 JSX로 전환
 - [ ] 장시간 플레이와 저장 전환을 포함한 전체 성능·메모리 검사
 - [ ] 국가별 실측 자료를 사용한 전체 연동 가중치 검증
 - [ ] 외교 조약·국제기구와 전쟁 규칙 추가
@@ -193,9 +193,9 @@ gameSession.timeline.start(42)로 기록을 시작한다. list()의 index를 rep
 
 법원 양식, 사이드바 그룹, 튜토리얼, 프리셋·언어 목록은 TSX 컴포넌트가 그린다. 설정은 preferences.tsx의 settingsShell이 화면과 동작을 관리한다. 설정 창을 닫으면 부모 문서의 전체 화면 이벤트와 Electron IPC 구독을 해제한다. 범위 조절은 input으로 미리 보고 브라우저의 change에서 저장한다.
 
-경제·선거·뉴스 등 기존 모듈은 frontend/src/nodes.ts의 nodes에 태그와 속성, 자식 항목을 전달한다. surface는 이 구조를 React 요소로 그린다. 텍스트는 태그로 해석하지 않는다. 로딩 표시와 지도 편집기 등 브라우저 요소가 필요한 곳은 nativeNodes로 DOM을 만든다.
+경제·선거·뉴스 등의 화면은 `frontend/screens`에서 JSX로 작성한다. 지도 편집기 입력란은 `frontend/src/map-fields.tsx`에서 관리한다. `frontend`에서 `npm run build`를 실행하면 기존 전역 함수와 로드 순서를 유지하는 브라우저 스크립트를 `js/`에 생성한다. 생성된 파일은 직접 수정하지 않는다.
 
-기존 목록의 join과 덧셈은 동기 실행 중에만 유효한 노드 참조를 사용한다. bindControl의 이벤트 참조도 같은 시점에 해제한다. 비동기 경계를 넘어서는 데이터는 원본 값으로 저장하고, 표시할 때 노드를 생성한다. 화면 변경 비교에는 viewKey를 사용한다.
+surface는 React 요소를 직접 렌더링한다. `frontend/src/screen-props.tsx`에서 입력 속성과 이벤트를 연결한다. 기존 DOM API가 필요한 곳에서는 nativeNodes로 DOM을 만들며, 편집기에서 화면 변경을 비교할 때는 viewKey를 사용한다.
 
 node tools/check-view-templates.cjs로 화면 스크립트의 HTML 리터럴과 직접 삽입을 검사한다. 다운로드용 연감 문서와 SVG 내보내기는 별도 직렬화 대상이다. 시나리오 작성자가 입력한 디자인은 저장 파일 호환성을 위해 텍스트로 보존하고 허용한 태그와 속성만 노드로 변환한다.
 

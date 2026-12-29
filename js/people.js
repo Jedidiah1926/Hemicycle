@@ -1,3 +1,4 @@
+// Generated from frontend/screens/people.jsx by npm run build.
 // ===== 1.6.1 — 인간은 자유롭게 태어났다 "L'homme est né libre." (사람 · 시민 · 이민자) =====
 // 1.6.1 미리보기(예전 teaser61)에서 본 게임으로 옮겨 왔다 — 본 게임 · 모든 미리보기 화면에서 돈다.
 // 국가 › 사람 탭: 인물을 미리 만들어 두고(이름 · 사진 · 이념 · 소속 정당 · 파벌), 의석 · 당직 · 내각 자리에 배정한다.
@@ -17,15 +18,13 @@
    selectedDistrictKey, districtChamber */
 (function () {
     'use strict';
-
-    const esc = s => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
+    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const uid = () => 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const partyById = id => simState.parties.find(p => String(p.id) === String(id)) || null;
+    const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
     const sameId = (a, b) => a != null && b != null && String(a) === String(b);
     const IND = 9999;
     const chs = () => (typeof chamberList === 'function' ? chamberList() : ['house']);
-    const chName = ch => (typeof chamberDisplayName === 'function' ? chamberDisplayName(ch) : ch);
-
+    const chName = (ch) => (typeof chamberDisplayName === 'function' ? chamberDisplayName(ch) : ch);
     // ---- 상태 (세이브의 people 칸 — 1.6.1 미리보기 세이브는 teaser61 칸) ----
     //   people: [{ id, name, photo, ideologyId, partyId, factionId, bio }]
     //   candidates: { [chamber]: { [지역구 키]: [personId] } }
@@ -36,21 +35,31 @@
     //     split: 시민 / 이민자 성향 따로 정하기 (기본 켬) · migrant: 이민자 성향 { svgTendency, regionTendency, tendencyData, prob } | null(아직 시민과 같음)
     //   migrantLean: 예전(전국 % 하나) 이민자 성향 — 불러올 때 opinion.migrant의 지지율로 옮긴다
     let S = fresh();
-    function fresh() { return { people: [], candidates: {}, lastElection: null, citizens: { house: {}, senate: {}, third: {} }, migrantVote: { presidential: false, general: false, local: false, referendum: false }, opinion: { split: true, migrant: null } }; }
+    function fresh() {
+        return {
+            people: [],
+            candidates: {},
+            lastElection: null,
+            citizens: { house: {}, senate: {}, third: {} },
+            migrantVote: { presidential: false, general: false, local: false, referendum: false },
+            opinion: { split: true, migrant: null },
+        };
+    }
     const ui = { q: '', filter: 'all', openId: null, shown: 0, viewKey: '' };
     // 사람이 수백 명이면 카드 요소가 만 개를 넘어 탭을 열 때마다 0.3~0.4초씩 멈췄다 — 처음엔 일부만 그리고 내려가면 더 그린다
     const PEOPLE_PAGE = 60;
     // 여론의 이민자 탭을 보는 동안에는 본 게임 성향 · 지지율 변수에 이민자 성향이 들어가 있다 ('migrant')
     let layer = 'citizen';
     const CHS3 = ['house', 'senate', 'third'];
-
     const origGet = window.getAppState;
     window.getAppState = function () {
         const was = layer;
         swapOut(); // 이민자 탭을 보는 중이어도 시민 성향은 시민 칸에, 이민자 성향은 people.opinion에
         const st = origGet.apply(this, arguments);
-        if (st && typeof st === 'object') st.people = JSON.parse(JSON.stringify(S));
-        if (was === 'migrant') swapIn();
+        if (st && typeof st === 'object')
+            st.people = JSON.parse(JSON.stringify(S));
+        if (was === 'migrant')
+            swapIn();
         return st;
     };
     const origSet = window.setAppState;
@@ -59,106 +68,278 @@
         const r = origSet.apply(this, arguments);
         const src = state && (state.people || state.teaser61);
         S = { ...fresh(), ...(src && typeof src === 'object' ? JSON.parse(JSON.stringify(src)) : {}) };
-        if (!Array.isArray(S.people)) S.people = [];
-        if (!S.candidates || typeof S.candidates !== 'object') S.candidates = {};
+        if (!Array.isArray(S.people))
+            S.people = [];
+        if (!S.candidates || typeof S.candidates !== 'object')
+            S.candidates = {};
         const f = fresh();
         S.citizens = { ...f.citizens, ...(S.citizens && typeof S.citizens === 'object' ? S.citizens : {}) };
-        S.migrantVote = { ...f.migrantVote, ...(S.migrantVote && typeof S.migrantVote === 'object' ? S.migrantVote : {}) };
+        S.migrantVote = {
+            ...f.migrantVote,
+            ...(S.migrantVote && typeof S.migrantVote === 'object' ? S.migrantVote : {}),
+        };
         const op = S.opinion && typeof S.opinion === 'object' ? S.opinion : {};
         S.opinion = { split: op.split !== false, migrant: op.migrant ? normMig(op.migrant) : null };
         // 예전 세이브: 전국 % 하나로 정한 이민자 성향 → 이민자 지지율 (원마다 같은 값, 지역구 성향은 시민 것에서 출발)
         const old = S.migrantLean;
-        if (!op.migrant && old && old.on && old.values && Object.values(old.values).some(v => Number(v) > 0)) {
+        if (!op.migrant && old && old.on && old.values && Object.values(old.values).some((v) => Number(v) > 0)) {
             const m = citizenSnapshot();
-            CHS3.forEach(ch => { m.prob[ch] = Object.fromEntries(Object.entries(old.values).map(([id, v]) => [id, { prob: Number(v) || 0, err: 0 }])); });
+            CHS3.forEach((ch) => {
+                m.prob[ch] = Object.fromEntries(Object.entries(old.values).map(([id, v]) => [id, { prob: Number(v) || 0, err: 0 }]));
+            });
             S.opinion.migrant = m;
         }
         delete S.migrantLean;
         refresh();
         renderMigrantCard();
         renderOverview();
-        if (document.getElementById('mainContentElection')?.classList.contains('active') && /^elecSubTabM/.test(document.querySelector('#mainContentElection > .sub-tab-container .sub-tab-btn.active')?.id || '')) {
-            try { elecSwitchSub(elecActiveSub()); } catch (e) { /* 화면 준비 전 */ }
+        if (document.getElementById('mainContentElection')?.classList.contains('active') &&
+            /^elecSubTabM/.test(document.querySelector('#mainContentElection > .sub-tab-container .sub-tab-btn.active')?.id || '')) {
+            try {
+                elecSwitchSub(elecActiveSub());
+            }
+            catch (e) {
+                /* 화면 준비 전 */
+            }
         }
         return r;
     };
-    const personById = id => S.people.find(p => p.id === id) || null;
-
+    const personById = (id) => S.people.find((p) => p.id === id) || null;
     // ---- 자리 목록 — 인물을 앉힐 수 있는 모든 자리 { key, kind, label, group, get(), set(name, photo, personId) } ----
     function seats() {
         const out = [];
-        chs().forEach(ch => {
+        chs().forEach((ch) => {
             const cn = chName(ch);
-            districtMemberKeys(ch).forEach(key => {
+            districtMemberKeys(ch).forEach((key) => {
                 const m = simState.districtMembers[ch][key];
-                if (!m || m.vacant) return;
+                if (!m || m.vacant)
+                    return;
                 const party = partyById(m.partyId);
-                const ind = party && party.ideologyId === IND ? simState.independents.find(x => x.chamber === ch && x.districtKey === key) : null;
+                const ind = party && party.ideologyId === IND
+                    ? simState.independents.find((x) => x.chamber === ch && x.districtKey === key)
+                    : null;
                 out.push({
-                    key: `d:${ch}:${key}`, kind: 'district', group: i18n('sim.people.1', { cn }), partyId: m.partyId,
+                    key: `d:${ch}:${key}`,
+                    kind: 'district',
+                    group: i18n('sim.people.1', { cn }),
+                    partyId: m.partyId,
                     label: `${districtMemberLabel(ch, key)} (${party ? party.name : '?'})`,
-                    obj: m, ind,
+                    obj: m,
+                    ind,
                     name: () => (ind ? ind.name : m.name) || '',
                 });
             });
-            simState.parties.forEach(p => (simState.listMembers[ch]?.[p.id] || []).forEach((m, i) => {
-                if (!m || m.vacant) return;
-                out.push({ key: `l:${ch}:${p.id}:${m.id}`, kind: 'list', group: i18n('sim.people.2', { cn }), partyId: p.id, label: i18n('sim.people.3', { name: p.name, v: i + 1 }), obj: m, name: () => m.name || '' });
+            simState.parties.forEach((p) => (simState.listMembers[ch]?.[p.id] || []).forEach((m, i) => {
+                if (!m || m.vacant)
+                    return;
+                out.push({
+                    key: `l:${ch}:${p.id}:${m.id}`,
+                    kind: 'list',
+                    group: i18n('sim.people.2', { cn }),
+                    partyId: p.id,
+                    label: i18n('sim.people.3', { name: p.name, v: i + 1 }),
+                    obj: m,
+                    name: () => m.name || '',
+                });
             }));
-            simState.independents.filter(x => x.chamber === ch && !x.districtKey).forEach((x, i) => {
-                out.push({ key: `i:${x.id}`, kind: 'independent', group: i18n('sim.people.4', { cn }), partyId: (simState.parties.find(p => p.ideologyId === IND) || {}).id, label: i18n('sim.people.5', { v: i + 1 }), obj: x, name: () => x.name || '' });
+            simState.independents
+                .filter((x) => x.chamber === ch && !x.districtKey)
+                .forEach((x, i) => {
+                out.push({
+                    key: `i:${x.id}`,
+                    kind: 'independent',
+                    group: i18n('sim.people.4', { cn }),
+                    partyId: (simState.parties.find((p) => p.ideologyId === IND) || {}).id,
+                    label: i18n('sim.people.5', { v: i + 1 }),
+                    obj: x,
+                    name: () => x.name || '',
+                });
             });
         });
-        simState.parties.filter(p => p.ideologyId !== IND).forEach(p => {
-            out.push({ key: `pl:${p.id}`, kind: 'leader', group: i18n('sim.people.6'), partyId: p.id, label: i18n('sim.people.7', { name: p.name }), obj: p, nameKey: 'leaderName', photoKey: 'leaderPhoto', pidKey: 'leaderPersonId', name: () => p.leaderName || '' });
+        simState.parties
+            .filter((p) => p.ideologyId !== IND)
+            .forEach((p) => {
+            out.push({
+                key: `pl:${p.id}`,
+                kind: 'leader',
+                group: i18n('sim.people.6'),
+                partyId: p.id,
+                label: i18n('sim.people.7', { name: p.name }),
+                obj: p,
+                nameKey: 'leaderName',
+                photoKey: 'leaderPhoto',
+                pidKey: 'leaderPersonId',
+                name: () => p.leaderName || '',
+            });
             // 원내대표는 원마다 (양원제 · 삼원제) — 하원은 예전 칸(floorLeaderName …), 상원 · 삼원은 p.floorLeaders[원]
             const flChs = typeof floorLeaderChambers === 'function' ? floorLeaderChambers(p) : ['house'];
             const multi = chs().length > 1;
-            flChs.forEach(ch => {
+            flChs.forEach((ch) => {
                 if (ch === 'house' || !multi) {
-                    out.push({ key: `pf:${p.id}`, kind: 'floor', group: i18n('sim.people.6'), partyId: p.id, label: i18n('sim.people.8', { name: p.name, house: multi ? ` (${chName('house')})` : '' }), obj: p, nameKey: 'floorLeaderName', photoKey: 'floorLeaderPhoto', pidKey: 'floorLeaderPersonId', name: () => p.floorLeaderName || '' });
-                } else {
+                    out.push({
+                        key: `pf:${p.id}`,
+                        kind: 'floor',
+                        group: i18n('sim.people.6'),
+                        partyId: p.id,
+                        label: i18n('sim.people.8', {
+                            name: p.name,
+                            house: multi ? ` (${chName('house')})` : '',
+                        }),
+                        obj: p,
+                        nameKey: 'floorLeaderName',
+                        photoKey: 'floorLeaderPhoto',
+                        pidKey: 'floorLeaderPersonId',
+                        name: () => p.floorLeaderName || '',
+                    });
+                }
+                else {
                     p.floorLeaders = p.floorLeaders || {};
-                    const f = p.floorLeaders[ch] = p.floorLeaders[ch] || { name: '', photo: '' };
-                    out.push({ key: `pf:${p.id}:${ch}`, kind: 'floor', group: i18n('sim.people.6'), partyId: p.id, label: i18n('sim.people.9', { name: p.name, ch: chName(ch) }), obj: f, nameKey: 'name', photoKey: 'photo', pidKey: 'personId', name: () => f.name || '' });
+                    const f = (p.floorLeaders[ch] = p.floorLeaders[ch] || { name: '', photo: '' });
+                    out.push({
+                        key: `pf:${p.id}:${ch}`,
+                        kind: 'floor',
+                        group: i18n('sim.people.6'),
+                        partyId: p.id,
+                        label: i18n('sim.people.9', { name: p.name, ch: chName(ch) }),
+                        obj: f,
+                        nameKey: 'name',
+                        photoKey: 'photo',
+                        pidKey: 'personId',
+                        name: () => f.name || '',
+                    });
                 }
             });
         });
-        const role = k => { try { return effRoleLabel(k); } catch (e) { return k; } };
-        out.push({ key: 'c:president', kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: role('president'), obj: simState.president, name: () => simState.president.name || '' });
-        out.push({ key: 'c:pm', kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: role('pm'), obj: simState.pm, name: () => simState.pm.name || '' });
-        if (typeof simState.collectiveChair !== 'undefined' && simState.collectiveChair) out.push({ key: 'c:chair', kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: i18n('sim.people.10'), obj: simState.collectiveChair, name: () => simState.collectiveChair.name || '' });
-        (simState.deputyPms || []).forEach(d => out.push({ key: `c:dpm:${d.id}`, kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: d.position || i18n('sim.contentSystem.11'), obj: d, name: () => d.name || '' }));
-        (simState.cabinetMembers || []).forEach(c => out.push({ key: `c:cm:${c.id}`, kind: 'cabinet', group: i18n('sim.contentSystem.9'), label: c.position || i18n('sim.mainContentCabinet.4'), obj: c, name: () => c.name || '' }));
-        // 의장 · 부의장 (원마다)
-        if (typeof simState.chamberLeaders !== 'undefined' && simState.chamberLeaders) chs().forEach(ch => {
-            const L = simState.chamberLeaders[ch];
-            if (!L) return;
-            if (L.speaker) out.push({ key: `sp:${ch}`, kind: 'speaker', group: i18n('sim.contentAssembly.2'), label: i18n('sim.people.11', { ch: chName(ch) }), obj: L.speaker, name: () => L.speaker.name || '' });
-            const deps = L.deputies || [];
-            deps.forEach((d, i) => out.push({ key: `dp:${ch}:${d.id}`, kind: 'speaker', group: i18n('sim.contentAssembly.2'), label: i18n('sim.people.12', { ch: chName(ch), deps: deps.length > 1 ? i + 1 : '' }), obj: d, name: () => d.name || '' }));
+        const role = (k) => {
+            try {
+                return effRoleLabel(k);
+            }
+            catch (e) {
+                return k;
+            }
+        };
+        out.push({
+            key: 'c:president',
+            kind: 'cabinet',
+            group: i18n('sim.contentSystem.9'),
+            label: role('president'),
+            obj: simState.president,
+            name: () => simState.president.name || '',
         });
+        out.push({
+            key: 'c:pm',
+            kind: 'cabinet',
+            group: i18n('sim.contentSystem.9'),
+            label: role('pm'),
+            obj: simState.pm,
+            name: () => simState.pm.name || '',
+        });
+        if (typeof simState.collectiveChair !== 'undefined' && simState.collectiveChair)
+            out.push({
+                key: 'c:chair',
+                kind: 'cabinet',
+                group: i18n('sim.contentSystem.9'),
+                label: i18n('sim.people.10'),
+                obj: simState.collectiveChair,
+                name: () => simState.collectiveChair.name || '',
+            });
+        (simState.deputyPms || []).forEach((d) => out.push({
+            key: `c:dpm:${d.id}`,
+            kind: 'cabinet',
+            group: i18n('sim.contentSystem.9'),
+            label: d.position || i18n('sim.contentSystem.11'),
+            obj: d,
+            name: () => d.name || '',
+        }));
+        (simState.cabinetMembers || []).forEach((c) => out.push({
+            key: `c:cm:${c.id}`,
+            kind: 'cabinet',
+            group: i18n('sim.contentSystem.9'),
+            label: c.position || i18n('sim.mainContentCabinet.4'),
+            obj: c,
+            name: () => c.name || '',
+        }));
+        // 의장 · 부의장 (원마다)
+        if (typeof simState.chamberLeaders !== 'undefined' && simState.chamberLeaders)
+            chs().forEach((ch) => {
+                const L = simState.chamberLeaders[ch];
+                if (!L)
+                    return;
+                if (L.speaker)
+                    out.push({
+                        key: `sp:${ch}`,
+                        kind: 'speaker',
+                        group: i18n('sim.contentAssembly.2'),
+                        label: i18n('sim.people.11', { ch: chName(ch) }),
+                        obj: L.speaker,
+                        name: () => L.speaker.name || '',
+                    });
+                const deps = L.deputies || [];
+                deps.forEach((d, i) => out.push({
+                    key: `dp:${ch}:${d.id}`,
+                    kind: 'speaker',
+                    group: i18n('sim.contentAssembly.2'),
+                    label: i18n('sim.people.12', { ch: chName(ch), deps: deps.length > 1 ? i + 1 : '' }),
+                    obj: d,
+                    name: () => d.name || '',
+                }));
+            });
         // 파벌 대표
-        simState.parties.forEach(p => (p.factions || []).forEach(f => out.push({ key: `fl:${p.id}:${f.id}`, kind: 'leader', group: i18n('sim.people.6'), partyId: p.id, label: i18n('sim.people.14', { name: p.name, name2: f.name || i18n('sim.people.13') }), obj: f, nameKey: 'leaderName', photoKey: 'leaderPhoto', pidKey: 'leaderPersonId', name: () => f.leaderName || '' })));
+        simState.parties.forEach((p) => (p.factions || []).forEach((f) => out.push({
+            key: `fl:${p.id}:${f.id}`,
+            kind: 'leader',
+            group: i18n('sim.people.6'),
+            partyId: p.id,
+            label: i18n('sim.people.14', { name: p.name, name2: f.name || i18n('sim.people.13') }),
+            obj: f,
+            nameKey: 'leaderName',
+            photoKey: 'leaderPhoto',
+            pidKey: 'leaderPersonId',
+            name: () => f.leaderName || '',
+        })));
         // 현직 지방 단체장 (선거 › 지방선거 — js/popvote.js)
         if (window.PopVote && typeof PopVote.peopleSeats === 'function') {
-            try { PopVote.peopleSeats().forEach(h => out.push({ key: `lh:${h.key}`, kind: 'local', group: i18n('sim.people.15'), partyId: h.partyId, label: h.label, obj: h.obj, name: () => h.obj.name || '' })); } catch (e) { /* 지방선거 준비 전 */ }
+            try {
+                PopVote.peopleSeats().forEach((h) => out.push({
+                    key: `lh:${h.key}`,
+                    kind: 'local',
+                    group: i18n('sim.people.15'),
+                    partyId: h.partyId,
+                    label: h.label,
+                    obj: h.obj,
+                    name: () => h.obj.name || '',
+                }));
+            }
+            catch (e) {
+                /* 지방선거 준비 전 */
+            }
         }
         // 다른 화면이 더하는 자리 (미리보기의 왕실 등): window.HemiPeopleSeats = [{ seats: () => [{ key, group, label, obj, … }], refresh }]
-        (window.HemiPeopleSeats || []).forEach(src => { try { (src.seats() || []).forEach(x => out.push({ kind: 'extra', name: () => x.obj[x.nameKey || 'name'] || '', ...x })); } catch (e) { /* 그 화면 준비 전 */ } });
+        (window.HemiPeopleSeats || []).forEach((src) => {
+            try {
+                (src.seats() || []).forEach((x) => out.push({ kind: 'extra', name: () => x.obj[x.nameKey || 'name'] || '', ...x }));
+            }
+            catch (e) {
+                /* 그 화면 준비 전 */
+            }
+        });
         return out;
     }
-    const pidOf = s => s.obj[s.pidKey || 'personId'];
+    const pidOf = (s) => s.obj[s.pidKey || 'personId'];
     // 의석의 원 — 한 사람은 한 원에 의석 하나만 (지역구에 당선되면 같은 원의 비례 자리는 비운다)
     function seatChamber(s) {
-        if (s.kind === 'district' || s.kind === 'list') return s.key.split(':')[1];
-        if (s.kind === 'independent') return s.obj.chamber;
+        if (s.kind === 'district' || s.kind === 'list')
+            return s.key.split(':')[1];
+        if (s.kind === 'independent')
+            return s.obj.chamber;
         return null;
     }
     function seatPerson(s, person) {
         const ch = seatChamber(s);
-        if (ch) HemiElection.careers.conflicts(seats(), s.key, ch, person.id, seatChamber, pidOf)
-            .forEach(o => write(o, null));
+        if (ch)
+            HemiElection.careers
+                .conflicts(seats(), s.key, ch, person.id, seatChamber, pidOf)
+                .forEach((o) => write(o, null));
         write(s, person);
     }
     function write(s, person) {
@@ -167,47 +348,108 @@
             s.obj[nk] = person.name || '';
             s.obj[pk] = person.photo || '';
             s.obj[ik] = person.id;
-            if (s.ind) { s.ind.name = person.name || ''; s.ind.photo = person.photo || ''; s.ind.personId = person.id; }
+            if (s.ind) {
+                s.ind.name = person.name || '';
+                s.ind.photo = person.photo || '';
+                s.ind.personId = person.id;
+            }
             if (s.kind === 'cabinet') {
                 s.obj.linkedSeat = null; // 사람 탭에서 정한 인물이 우선 — 의원 연결은 풀어 둔다
-                if (person.partyId != null) s.obj.partyId = partyById(person.partyId) ? partyById(person.partyId).id : s.obj.partyId;
+                if (person.partyId != null)
+                    s.obj.partyId = partyById(person.partyId) ? partyById(person.partyId).id : s.obj.partyId;
             }
-        } else {
-            s.obj[nk] = ''; s.obj[pk] = ''; delete s.obj[ik];
-            if (s.ind) { s.ind.name = ''; s.ind.photo = ''; delete s.ind.personId; }
+        }
+        else {
+            s.obj[nk] = '';
+            s.obj[pk] = '';
+            delete s.obj[ik];
+            if (s.ind) {
+                s.ind.name = '';
+                s.ind.photo = '';
+                delete s.ind.personId;
+            }
         }
     }
-    const positionsOf = id => seats().filter(s => pidOf(s) === id);
+    const positionsOf = (id) => seats().filter((s) => pidOf(s) === id);
     // 이름 · 사진을 고치면 연결된 모든 자리에 반영
-    function push(person) { positionsOf(person.id).forEach(s => write(s, person)); }
+    function push(person) {
+        positionsOf(person.id).forEach((s) => write(s, person));
+    }
     function rerender() {
-        try { simulate(); } catch (e) { /* 화면 준비 전 */ }
-        try { refreshUI(); } catch (e) { /* 화면 준비 전 */ }
-        ['renderMembersList', 'renderCabinetDisplay', 'renderCabinetMembersList', 'renderPartyInfoList', 'renderPresidentCard', 'renderPmCard', 'renderChamberLeaders'].forEach(f => { try { if (typeof window[f] === 'function') window[f](); } catch (e) { /* 없음 */ } });
-        try { if (window.PopVote) PopVote.refresh(); } catch (e) { /* 지방선거 준비 전 */ }
-        (window.HemiPeopleSeats || []).forEach(src => { try { if (typeof src.refresh === 'function') src.refresh(); } catch (e) { /* 없음 */ } });
+        try {
+            simulate();
+        }
+        catch (e) {
+            /* 화면 준비 전 */
+        }
+        try {
+            refreshUI();
+        }
+        catch (e) {
+            /* 화면 준비 전 */
+        }
+        [
+            'renderMembersList',
+            'renderCabinetDisplay',
+            'renderCabinetMembersList',
+            'renderPartyInfoList',
+            'renderPresidentCard',
+            'renderPmCard',
+            'renderChamberLeaders',
+        ].forEach((f) => {
+            try {
+                if (typeof window[f] === 'function')
+                    window[f]();
+            }
+            catch (e) {
+                /* 없음 */
+            }
+        });
+        try {
+            if (window.PopVote)
+                PopVote.refresh();
+        }
+        catch (e) {
+            /* 지방선거 준비 전 */
+        }
+        (window.HemiPeopleSeats || []).forEach((src) => {
+            try {
+                if (typeof src.refresh === 'function')
+                    src.refresh();
+            }
+            catch (e) {
+                /* 없음 */
+            }
+        });
     }
     function assign(personId, seatKey) {
         const person = personById(personId);
-        const s = seats().find(x => x.key === seatKey);
-        if (!person || !s) return;
+        const s = seats().find((x) => x.key === seatKey);
+        if (!person || !s)
+            return;
         const prev = pidOf(s) && pidOf(s) !== personId ? personById(pidOf(s)) : null;
         seatPerson(s, person);
-        rerender(); render();
-        if (prev) showCustomAlert(i18n('sim.people.16', { label: s.label, name: prev.name || i18n('sim.core.7') }));
+        rerender();
+        render();
+        if (prev)
+            showCustomAlert(i18n('sim.people.16', { label: s.label, name: prev.name || i18n('sim.core.7') }));
     }
     function unassign(seatKey) {
-        const s = seats().find(x => x.key === seatKey);
-        if (!s) return;
+        const s = seats().find((x) => x.key === seatKey);
+        if (!s)
+            return;
         write(s, null);
-        rerender(); render();
+        rerender();
+        render();
     }
-
     // ---- 지역구 후보 ----
-    const candOf = ch => S.candidates[ch] || (S.candidates[ch] = {});
+    const candOf = (ch) => S.candidates[ch] || (S.candidates[ch] = {});
     function candidaciesOf(id) {
         const out = [];
-        Object.entries(S.candidates).forEach(([ch, m]) => Object.entries(m || {}).forEach(([key, ids]) => { if ((ids || []).includes(id)) out.push({ ch, key }); }));
+        Object.entries(S.candidates).forEach(([ch, m]) => Object.entries(m || {}).forEach(([key, ids]) => {
+            if ((ids || []).includes(id))
+                out.push({ ch, key });
+        }));
         return out;
     }
     const placeName = (ch, key) => `${chName(ch)} · ${(simState.districtNames[ch] && simState.districtNames[ch][key]) || key}`;
@@ -215,39 +457,73 @@
     function placeAfterElection(ch, incumbents, onlyBases) {
         const elected = [], lost = [];
         const dm = simState.districtMembers[ch] || {};
-        const bases = onlyBases || Array.from(new Set([...Object.keys(candOf(ch)), ...incumbents.map(x => x.base)]));
-        bases.forEach(base => {
-            const keys = districtMemberKeysOf(ch, base).filter(k => dm[k] && !dm[k].vacant);
+        const bases = onlyBases || Array.from(new Set([...Object.keys(candOf(ch)), ...incumbents.map((x) => x.base)]));
+        bases.forEach((base) => {
+            const keys = districtMemberKeysOf(ch, base).filter((k) => dm[k] && !dm[k].vacant);
             const cands = (candOf(ch)[base] || []).map(personById).filter(Boolean);
             const used = new Set();
-            keys.forEach(k => {
+            keys.forEach((k) => {
                 const m = dm[k];
-                if (m.personId && personById(m.personId)) return;
-                const pick = cands.find(p => !used.has(p.id) && sameId(p.partyId, m.partyId))
-                    || incumbents.map(x => x.base === base && sameId(x.partyId, m.partyId) ? personById(x.personId) : null).find(p => p && !used.has(p.id) && !cands.some(c => sameId(c.partyId, p.partyId) && c.id !== p.id));
-                if (!pick) return;
+                if (m.personId && personById(m.personId))
+                    return;
+                const pick = cands.find((p) => !used.has(p.id) && sameId(p.partyId, m.partyId)) ||
+                    incumbents
+                        .map((x) => x.base === base && sameId(x.partyId, m.partyId) ? personById(x.personId) : null)
+                        .find((p) => p &&
+                        !used.has(p.id) &&
+                        !cands.some((c) => sameId(c.partyId, p.partyId) && c.id !== p.id));
+                if (!pick)
+                    return;
                 used.add(pick.id);
-                const s = seats().find(x => x.key === `d:${ch}:${k}`);
-                if (s) { seatPerson(s, pick); elected.push({ personId: pick.id, place: placeName(ch, base) }); }
+                const s = seats().find((x) => x.key === `d:${ch}:${k}`);
+                if (s) {
+                    seatPerson(s, pick);
+                    elected.push({ personId: pick.id, place: placeName(ch, base) });
+                }
             });
-            cands.forEach(p => { if (!used.has(p.id)) lost.push({ personId: p.id, place: placeName(ch, base) }); });
+            cands.forEach((p) => {
+                if (!used.has(p.id))
+                    lost.push({ personId: p.id, place: placeName(ch, base) });
+            });
             delete candOf(ch)[base]; // 이번 선거에 쓴 후보 명단은 비운다
         });
         return { elected, lost };
     }
-    const incumbentsOf = ch => districtMemberKeys(ch).map(k => { const m = simState.districtMembers[ch][k]; return m && m.personId ? { base: districtBaseKey(ch, k), personId: m.personId, partyId: m.partyId } : null; }).filter(Boolean);
+    const incumbentsOf = (ch) => districtMemberKeys(ch)
+        .map((k) => {
+        const m = simState.districtMembers[ch][k];
+        return m && m.personId
+            ? { base: districtBaseKey(ch, k), personId: m.personId, partyId: m.partyId }
+            : null;
+    })
+        .filter(Boolean);
     const origApply = window.elecApplyToParliament;
     if (typeof origApply === 'function') {
         window.elecApplyToParliament = function () {
             const pending = Object.keys(typeof simState.elecLastResults !== 'undefined' ? simState.elecLastResults : {});
-            if (!pending.length && typeof simState.elecLastResult !== 'undefined' && simState.elecLastResult && !simState.elecLastResult.applied) pending.push(simState.elecLastResult.chamber || (simState.elecLastResult.isSenate ? 'senate' : 'house'));
-            const inc = Object.fromEntries(pending.map(ch => [ch, incumbentsOf(ch)]));
+            if (!pending.length &&
+                typeof simState.elecLastResult !== 'undefined' &&
+                simState.elecLastResult &&
+                !simState.elecLastResult.applied)
+                pending.push(simState.elecLastResult.chamber || (simState.elecLastResult.isSenate ? 'senate' : 'house'));
+            const inc = Object.fromEntries(pending.map((ch) => [ch, incumbentsOf(ch)]));
             const r = origApply.apply(this, arguments);
             if (pending.length) {
-                const res = { date: formatNationDate(), chamber: pending.map(chName).join(' · '), elected: [], lost: [] };
-                pending.forEach(ch => { const x = placeAfterElection(ch, inc[ch] || []); res.elected.push(...x.elected); res.lost.push(...x.lost); });
-                if (res.elected.length || res.lost.length) S.lastElection = res;
-                rerender(); refresh();
+                const res = {
+                    date: formatNationDate(),
+                    chamber: pending.map(chName).join(' · '),
+                    elected: [],
+                    lost: [],
+                };
+                pending.forEach((ch) => {
+                    const x = placeAfterElection(ch, inc[ch] || []);
+                    res.elected.push(...x.elected);
+                    res.lost.push(...x.lost);
+                });
+                if (res.elected.length || res.lost.length)
+                    S.lastElection = res;
+                rerender();
+                refresh();
             }
             return r;
         };
@@ -255,340 +531,658 @@
     const origBy = window.elecRunByElection;
     if (typeof origBy === 'function') {
         window.elecRunByElection = async function (chamber, vacantKeys) {
-            const bases = Array.from(new Set((vacantKeys || []).map(k => districtBaseKey(chamber, k))));
+            const bases = Array.from(new Set((vacantKeys || []).map((k) => districtBaseKey(chamber, k))));
             const r = await origBy.apply(this, arguments);
             const x = placeAfterElection(chamber, [], bases);
-            if (x.elected.length || x.lost.length) S.lastElection = { date: formatNationDate(), chamber: chName(chamber) + (" " + i18n('sim.people.17')), ...x };
-            rerender(); refresh();
+            if (x.elected.length || x.lost.length)
+                S.lastElection = {
+                    date: formatNationDate(),
+                    chamber: chName(chamber) + (' ' + i18n('sim.people.17')),
+                    ...x,
+                };
+            rerender();
+            refresh();
             return r;
         };
     }
-
     // ---- 지금 자리(의원 · 당직 · 파벌 대표 · 의장단 · 대통령 · 내각 · 지방 단체장 · 왕실 …)에 적힌 이름으로 인물 만들기 (같은 이름은 한 사람으로) ----
     function importFromSeats() {
-        const byName = new Map(S.people.map(p => [p.name.trim(), p]));
+        const byName = new Map(S.people.map((p) => [p.name.trim(), p]));
         let made = 0, linked = 0;
-        seats().forEach(s => {
-            if (pidOf(s) && personById(pidOf(s))) return;
+        seats().forEach((s) => {
+            if (pidOf(s) && personById(pidOf(s)))
+                return;
             const nm = s.name().trim();
-            if (!nm) return;
+            if (!nm)
+                return;
             let p = byName.get(nm);
             if (!p) {
                 const party = partyById(s.partyId != null ? s.partyId : s.obj.partyId);
                 const photo = s.ind ? s.ind.photo : s.obj[s.photoKey || 'photo'];
-                p = { id: uid(), name: nm, photo: photo || '', ideologyId: party ? party.ideologyId : null, partyId: party && party.ideologyId !== IND ? party.id : null, factionId: s.obj.factionId || null, bio: '' };
-                S.people.push(p); byName.set(nm, p); made++;
+                p = {
+                    id: uid(),
+                    name: nm,
+                    photo: photo || '',
+                    ideologyId: party ? party.ideologyId : null,
+                    partyId: party && party.ideologyId !== IND ? party.id : null,
+                    factionId: s.obj.factionId || null,
+                    bio: '',
+                };
+                S.people.push(p);
+                byName.set(nm, p);
+                made++;
             }
-            write(s, p); linked++;
+            write(s, p);
+            linked++;
         });
-        rerender(); render();
+        rerender();
+        render();
         showCustomAlert(made || linked ? i18n('sim.people.18', { made, linked }) : i18n('sim.people.19'));
     }
-
     // ---- 탭: 국가 › 사람 ----
-    function el(html) { return HemiGameUI.firstNode(html); }
+    function el(html) {
+        return HemiGameUI.firstNode(html);
+    }
     (function addTab() {
         const nation = document.getElementById('mainContentNation');
         const bar = nation && nation.querySelector(':scope > .sub-tab-container');
-        if (!bar) return;
+        if (!bar)
+            return;
         const settingsBtn = document.getElementById('subTabNationSettings');
-        bar.insertBefore(el(HemiGameUI.nodes(
-            ['button', { class: 'sub-tab-btn', onclick: "switchSubTab('nation','people')", id: 'subTabPeople' }],
-            esc(i18n('sim.people.20')),
-            ['/button']
-        )), settingsBtn);
-        nation.appendChild(el(HemiGameUI.nodes(['div', { id: 'contentPeople', class: 'sub-tab-content' }], ['/div'])));
+        bar.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
+                class: 'sub-tab-btn',
+                onclick: "switchSubTab('nation','people')",
+                id: 'subTabPeople',
+            }) }, i18n('sim.people.20'))), settingsBtn);
+        nation.appendChild(el(HemiGameUI.jsx("div", { id: 'contentPeople', className: 'sub-tab-content' })));
     })();
     const origSwitch = window.switchSubTab;
     window.switchSubTab = function (main, sub) {
         const r = origSwitch.apply(this, arguments);
-        if (main === 'nation' && sub === 'people') render();
+        if (main === 'nation' && sub === 'people')
+            render();
         return r;
     };
-
     function ideologyOptions(cur) {
-        const opts = [HemiGameUI.nodes(['option', { value: '' }], esc(i18n('sim.people.21')), ['/option'])];
-        (simState.ideologies || []).forEach(i => {
-            opts.push(HemiGameUI.nodes(
-                ['option', { value: i.id, ...HemiGameUI.props(sameId(i.id, cur) ? 'selected' : '') }],
-                esc(i.name),
-                ['/option']
-            ));
-            (i.subs || []).forEach(sb => opts.push(HemiGameUI.nodes(
-                ['option', { value: sb.id, ...HemiGameUI.props(sameId(sb.id, cur) ? 'selected' : '') }],
+        const opts = [HemiGameUI.jsx("option", { value: '' }, i18n('sim.people.21'))];
+        (simState.ideologies || []).forEach((i) => {
+            opts.push(HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                    value: i.id,
+                    ...HemiGameUI.props(sameId(i.id, cur) ? 'selected' : ''),
+                }) }, i.name));
+            (i.subs || []).forEach((sb) => opts.push(HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                    value: sb.id,
+                    ...HemiGameUI.props(sameId(sb.id, cur) ? 'selected' : ''),
+                }) },
                 '　└ ',
-                esc(sb.name),
-                ['/option']
-            )));
+                sb.name)));
         });
-        return opts.join('');
+        return HemiGameUI.joinViews(opts, '');
     }
     function seatOptions(person) {
         const groups = new Map();
-        seats().forEach(s => {
+        seats().forEach((s) => {
             const holder = pidOf(s) ? personById(pidOf(s)) : null;
-            if (holder && holder.id === person.id) return;
-            if (['leader', 'floor'].includes(s.kind) && (partyById(s.partyId) || {}).status === 'dissolved') return; // 해산된 정당의 당직에는 새로 앉히지 않는다
+            if (holder && holder.id === person.id)
+                return;
+            if (['leader', 'floor'].includes(s.kind) && (partyById(s.partyId) || {}).status === 'dissolved')
+                return; // 해산된 정당의 당직에는 새로 앉히지 않는다
             const now = holder ? holder.name : s.name();
-            if (!groups.has(s.group)) groups.set(s.group, []);
-            groups.get(s.group).push(HemiGameUI.nodes(
-                ['option', { value: esc(s.key) }],
-                esc(s.label),
-                now ? ' ' + i18n('sim.people.22', { now: esc(now) }) : '',
-                ['/option']
-            ));
+            if (!groups.has(s.group))
+                groups.set(s.group, []);
+            groups.get(s.group).push(HemiGameUI.jsx("option", { value: s.key },
+                s.label,
+                HemiGameUI.content(now ? ' ' + i18n('sim.people.22', { now: esc(now) }) : '')));
         });
-        return HemiGameUI.nodes(['option', { value: '' }], esc(i18n('sim.people.23')), ['/option']) + [...groups.entries()].map(([g, o]) => HemiGameUI.nodes(["optgroup", {"label":(esc(g))}], (o.join('')), ["/optgroup"])).join('')
-            + HemiGameUI.nodes(
-                ['optgroup', { label: esc(i18n('sim.people.grpCabinet')) }],
-                ['option', { value: '__newcm' }],
-                esc(i18n('sim.people.24')),
-                ['/option'],
-                ['/optgroup']
-            );
+        return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                HemiGameUI.content(HemiGameUI.jsx("option", { value: '' }, i18n('sim.people.23'))),
+                HemiGameUI.content([...groups.entries()].map(([g, o]) => (HemiGameUI.jsx("optgroup", { ...HemiGameUI.fields('optgroup', { label: esc(g) }) }, HemiGameUI.content(HemiGameUI.joinViews(o, '')))))))),
+            HemiGameUI.content(HemiGameUI.jsx("optgroup", { ...HemiGameUI.fields('optgroup', { label: esc(i18n('sim.people.grpCabinet')) }) },
+                HemiGameUI.jsx("option", { value: '__newcm' }, i18n('sim.people.24'))))));
     }
     function candOptions() {
-        const out = [HemiGameUI.nodes(['option', { value: '' }], esc(i18n('sim.people.25')), ['/option'])];
-        chs().forEach(ch => {
+        const out = [HemiGameUI.jsx("option", { value: '' }, i18n('sim.people.25'))];
+        chs().forEach((ch) => {
             const keys = typeof districtSortedKeys === 'function' ? districtSortedKeys(ch) : [];
-            if (!keys.length) return;
-            out.push(HemiGameUI.nodes(
-                ['optgroup', { label: esc(chName(ch)) }],
-                keys
-                    .map((k) =>
-                        HemiGameUI.nodes(
-                            ['option', { value: esc(ch) + '|' + esc(k) }],
-                            esc((simState.districtNames[ch] && simState.districtNames[ch][k]) || k),
-                            ['/option']
-                        )
-                    )
-                    .join(''),
-                ['/optgroup']
-            ));
+            if (!keys.length)
+                return;
+            out.push(HemiGameUI.jsx("optgroup", { ...HemiGameUI.fields('optgroup', { label: esc(chName(ch)) }) }, keys.map((k) => (HemiGameUI.jsx("option", { value: HemiGameUI.label(esc(ch) + '|' + esc(k)) }, (simState.districtNames[ch] && simState.districtNames[ch][k]) || k)))));
         });
-        return out.join('');
+        return HemiGameUI.joinViews(out, '');
     }
     const KIND_ICON = { district: '🗳', list: '📜', independent: '🗳', leader: '★', floor: '☆', cabinet: '🏛' };
-
     function render() {
         const box = document.getElementById('contentPeople');
-        if (!box || !box.classList.contains('active')) return;
+        if (!box || !box.classList.contains('active'))
+            return;
         const all = seats();
         const posMap = new Map();
-        all.forEach(s => { const id = pidOf(s); if (id) { if (!posMap.has(id)) posMap.set(id, []); posMap.get(id).push(s); } });
+        all.forEach((s) => {
+            const id = pidOf(s);
+            if (id) {
+                if (!posMap.has(id))
+                    posMap.set(id, []);
+                posMap.get(id).push(s);
+            }
+        });
         const q = ui.q.trim().toLowerCase();
-        const list = S.people.filter(p => {
-            if (q && !(p.name || '').toLowerCase().includes(q)) return false;
+        const list = S.people.filter((p) => {
+            if (q && !(p.name || '').toLowerCase().includes(q))
+                return false;
             const n = (posMap.get(p.id) || []).length;
-            if (ui.filter === 'seated' && !n) return false;
-            if (ui.filter === 'none' && n) return false;
-            if (ui.filter === 'cand' && !candidaciesOf(p.id).length) return false;
+            if (ui.filter === 'seated' && !n)
+                return false;
+            if (ui.filter === 'none' && n)
+                return false;
+            if (ui.filter === 'cand' && !candidaciesOf(p.id).length)
+                return false;
             return true;
         });
-        const counts = { all: S.people.length, seated: S.people.filter(p => posMap.has(p.id)).length };
+        const counts = { all: S.people.length, seated: S.people.filter((p) => posMap.has(p.id)).length };
         counts.none = counts.all - counts.seated;
-        counts.cand = S.people.filter(p => candidaciesOf(p.id).length).length;
+        counts.cand = S.people.filter((p) => candidaciesOf(p.id).length).length;
         const le = S.lastElection;
         const viewKey = ui.filter + '|' + q;
-        if (ui.viewKey !== viewKey || !ui.shown) { ui.viewKey = viewKey; ui.shown = PEOPLE_PAGE; }
-        const openAt = ui.openId ? list.findIndex(p => p.id === ui.openId) : -1;
-        if (openAt >= ui.shown) ui.shown = openAt + 1; // 펼친 카드는 늘 보이게
+        if (ui.viewKey !== viewKey || !ui.shown) {
+            ui.viewKey = viewKey;
+            ui.shown = PEOPLE_PAGE;
+        }
+        const openAt = ui.openId ? list.findIndex((p) => p.id === ui.openId) : -1;
+        if (openAt >= ui.shown)
+            ui.shown = openAt + 1; // 펼친 카드는 늘 보이게
         const shown = list.slice(0, ui.shown);
-        HemiGameUI.surface(box, HemiGameUI.nodes("\n            ", ["div", {"class":"people-intro"}], (esc(i18n('sim.people.28'))), ["/div"], "\n            ", ["div", {"class":"people-bar"}], "\n                ", ["button", {"type":"button", "class":"people-btn people-primary", "data-act":"add"}], (esc(i18n('sim.people.29'))), ["/button"], "\n                ", ["button", {"type":"button", "class":"people-btn", "data-act":"import", "title":(esc(i18n('sim.people.26')))}], (esc(i18n('sim.people.30'))), ["/button"], "\n                ", ["input", {"type":"text", "class":"people-search", "data-ui":"q", "placeholder":(esc(i18n('sim.people.27'))), "value":(esc(ui.q))}], "\n            ", ["/div"], "\n            ", (popSummaryHtml()), "\n            ", ["div", {"class":"system-radio-group people-filter"}], ([['all', esc(i18n('sim.contentVote.21'))], ['seated', esc(i18n('sim.people.31'))], ['none', esc(i18n('sim.people.32'))], ['cand', esc(i18n('sim.people.33'))]].map(([k, t]) => HemiGameUI.nodes(["button", {"type":"button", "class":"system-radio-btn "+(ui.filter === k ? 'active' : ''), "data-filter":(k)}], (t), " ", ["span", {"class":"people-n"}], (counts[k]), ["/span"], ["/button"])).join('')), ["/div"], "\n            ", (le ? HemiGameUI.nodes(["div", {"class":"people-result"}], ["b"], (esc(i18n('sim.people.34'))), (esc(le.chamber)), (le.date ? ` · ${esc(le.date)}` : ''), ")", ["/b"], "\n                ", (le.elected.length ? HemiGameUI.nodes(["div"], (esc(i18n('sim.people.35'))), " ", (le.elected.map(x => HemiGameUI.nodes((esc((personById(x.personId) || {}).name || '?')), " ", ["span", {"class":"people-dim"}], "(", (esc(x.place)), ")", ["/span"])).join(', ')), ["/div"]) : ''), "\n                ", (le.lost.length ? HemiGameUI.nodes(["div"], (esc(i18n('sim.people.36'))), " ", (le.lost.map(x => HemiGameUI.nodes((esc((personById(x.personId) || {}).name || '?')), " ", ["span", {"class":"people-dim"}], "(", (esc(x.place)), ")", ["/span"])).join(', ')), " ", (esc(i18n('sim.people.37'))), ["/div"]) : ''), "\n                ", ["button", {"data-ic":"", "type":"button", "class":"people-x", "data-act":"clearres", "title":(esc(i18n('sim.main.2')))}], "✕", ["/button"], ["/div"]) : ''), "\n            ", ["div", {"id":"peopleList", "class":"people-list"}], (list.length ? shown.map(p => card(p, posMap.get(p.id) || [])).join('') + moreBtn(shown.length, list.length) : HemiGameUI.nodes(["div", {"class":"people-empty"}], (S.people.length ? esc(i18n('sim.people.38')) : esc(i18n('sim.people.39'))), ["/div"])), ["/div"]));
+        HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            '\n            ',
+            HemiGameUI.jsx("div", { className: 'people-intro' }, i18n('sim.people.28')),
+            '\n            ',
+            HemiGameUI.jsx("div", { className: 'people-bar' },
+                '\n                ',
+                HemiGameUI.jsx("button", { type: 'button', className: 'people-btn people-primary', "data-act": 'add' }, i18n('sim.people.29')),
+                '\n                ',
+                HemiGameUI.jsx("button", { type: 'button', className: 'people-btn', "data-act": 'import', title: i18n('sim.people.26') }, i18n('sim.people.30')),
+                '\n                ',
+                HemiGameUI.jsx("input", { type: 'text', className: 'people-search', "data-ui": 'q', placeholder: i18n('sim.people.27'), defaultValue: ui.q }),
+                '\n            '),
+            '\n            ',
+            popSummaryHtml(),
+            '\n            ',
+            HemiGameUI.jsx("div", { className: 'system-radio-group people-filter' }, [
+                ['all', esc(i18n('sim.contentVote.21'))],
+                ['seated', esc(i18n('sim.people.31'))],
+                ['none', esc(i18n('sim.people.32'))],
+                ['cand', esc(i18n('sim.people.33'))],
+            ].map(([k, t]) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (ui.filter === k ? 'active' : '')), "data-filter": HemiGameUI.label(k) },
+                HemiGameUI.content(t),
+                ' ',
+                HemiGameUI.jsx("span", { className: 'people-n' }, HemiGameUI.content(counts[k])))))),
+            '\n            ',
+            le ? (HemiGameUI.jsx("div", { className: 'people-result' },
+                HemiGameUI.jsx("b", null,
+                    i18n('sim.people.34'),
+                    le.chamber,
+                    HemiGameUI.content(le.date ? ` · ${esc(le.date)}` : ''),
+                    ")"),
+                '\n                ',
+                le.elected.length ? (HemiGameUI.jsx("div", null,
+                    i18n('sim.people.35'),
+                    ' ',
+                    HemiGameUI.joinViews(le.elected.map((x) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        (personById(x.personId) || {}).name || '?',
+                        ' ',
+                        HemiGameUI.jsx("span", { className: 'people-dim' },
+                            "(",
+                            x.place,
+                            ")")))), ', '))) : (''),
+                '\n                ',
+                le.lost.length ? (HemiGameUI.jsx("div", null,
+                    i18n('sim.people.36'),
+                    ' ',
+                    HemiGameUI.joinViews(le.lost.map((x) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        (personById(x.personId) || {}).name || '?',
+                        ' ',
+                        HemiGameUI.jsx("span", { className: 'people-dim' },
+                            "(",
+                            x.place,
+                            ")")))), ', '),
+                    ' ',
+                    i18n('sim.people.37'))) : (''),
+                '\n                ',
+                HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'people-x', "data-act": 'clearres', title: i18n('sim.main.2') }, "\u2715"))) : (''),
+            '\n            ',
+            HemiGameUI.jsx("div", { id: 'peopleList', className: 'people-list' }, list.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                HemiGameUI.content(HemiGameUI.joinViews(shown.map((p) => card(p, posMap.get(p.id) || [])), '')),
+                HemiGameUI.content(moreBtn(shown.length, list.length)))) : (HemiGameUI.jsx("div", { className: 'people-empty' }, HemiGameUI.content(S.people.length ? esc(i18n('sim.people.38')) : esc(i18n('sim.people.39'))))))));
         bind(box);
         bindMore(box, list, posMap);
-        box.querySelector('[data-act="migrants"]')?.addEventListener('click', () => { switchSubTab('vote', 'elecSettings'); setTimeout(() => document.getElementById('peopleMigrantCard')?.scrollIntoView({ block: 'center' }), 50); });
+        box.querySelector('[data-act="migrants"]')?.addEventListener('click', () => {
+            switchSubTab('vote', 'elecSettings');
+            setTimeout(() => document.getElementById('peopleMigrantCard')?.scrollIntoView({ block: 'center' }), 50);
+        });
     }
-    const moreBtn = (n, total) => n < total ? HemiGameUI.nodes(
-        ['button', { type: 'button', class: 'member-list-more people-list-more' }],
-        esc(i18n('sim.people.41', { to: n, list: total })),
-        ['/button']
-    ) : '';
+    const moreBtn = (n, total) => n < total ? (HemiGameUI.jsx("button", { type: 'button', className: 'member-list-more people-list-more' }, i18n('sim.people.41', { to: n, list: total }))) : ('');
     // "더 보기" — 버튼을 누르거나 목록 끝이 보이면 다음 묶음을 덧붙인다 (이미 그린 카드는 그대로)
     function bindMore(box, list, posMap) {
         const btn = box.querySelector('.people-list-more');
-        if (!btn) return;
+        if (!btn)
+            return;
         let io = null;
         const more = () => {
-            if (!btn.isConnected) { if (io) io.disconnect(); return; }
+            if (!btn.isConnected) {
+                if (io)
+                    io.disconnect();
+                return;
+            }
             const from = Math.min(ui.shown, list.length), to = Math.min(list.length, from + PEOPLE_PAGE);
-            if (to <= from) return;
+            if (to <= from)
+                return;
             const tmp = document.createElement('div');
-            HemiGameUI.surface(tmp, list.slice(from, to).map(p => card(p, posMap.get(p.id) || [])).join(''));
+            HemiGameUI.surface(tmp, HemiGameUI.joinViews(list.slice(from, to).map((p) => card(p, posMap.get(p.id) || [])), ''));
             const added = Array.from(tmp.children);
-            added.forEach(c => btn.parentNode.insertBefore(c, btn));
+            added.forEach((c) => btn.parentNode.insertBefore(c, btn));
             added.forEach(bindCard);
             ui.shown = to;
-            if (to >= list.length) { btn.remove(); if (io) io.disconnect(); }
-            else btn.textContent = i18n('sim.people.41', { to, list: list.length });
+            if (to >= list.length) {
+                btn.remove();
+                if (io)
+                    io.disconnect();
+            }
+            else
+                btn.textContent = i18n('sim.people.41', { to, list: list.length });
         };
         btn.onclick = more;
         if (typeof IntersectionObserver === 'function') {
-            io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { rootMargin: '0px 0px 600px 0px' });
+            io = new IntersectionObserver((es) => {
+                if (es.some((e) => e.isIntersecting))
+                    more();
+            }, { rootMargin: '0px 0px 600px 0px' });
             io.observe(btn);
         }
     }
     function card(p, pos) {
         const party = partyById(p.partyId);
         const color = party ? party.color : '#777';
-        const facs = party ? (party.factions || []) : [];
+        const facs = party ? party.factions || [] : [];
         const cands = candidaciesOf(p.id);
         const open = ui.openId === p.id;
-        return HemiGameUI.nodes(["div", {"class":"people-card "+(open ? 'open' : ''), "data-id":(esc(p.id)), "style":"--pc:"+(esc(color))}], "\n            ", ["div", {"class":"people-head"}], "\n                ", ["span", {"class":"drag-handle people-handle", "title":(esc(i18n('sim.people.42')))}], "⋮⋮", ["/span"], "\n                ", ["label", {"class":"leader-photo-box people-photo", "title":(esc(i18n('sim.coup.74')))}], (p.photo ? HemiGameUI.nodes(["img", {"src":(p.photo), "alt":""}]) : HemiGameUI.nodes(["div", {"class":"photo-ph"}], "👤", ["/div"])), ["input", {"type":"file", "accept":"image/*", "data-f":"photo"}], ["/label"], "\n                ", ["div", {"class":"people-main"}], "\n                    ", ["input", {"type":"text", "class":"people-name", "data-f":"name", "value":(esc(p.name)), "placeholder":(esc(i18n('sim.contentDate.11')))}], "\n                    ", ["div", {"class":"people-sub"}], ["i", {"class":"people-dot"}], ["/i"], (esc(party ? party.name : esc(i18n('sim.people.43')))), (p.ideologyId != null && ideologyName(+p.ideologyId) ? ` · ${esc(ideologyName(+p.ideologyId))}` : ''), ["/div"], "\n                    ", ["div", {"class":"people-chips"}], (pos.map(s => HemiGameUI.nodes(["span", {"class":"people-chip"}], (KIND_ICON[s.kind] || '•'), " ", (esc(s.kind === 'district' || s.kind === 'list' || s.kind === 'independent' ? `${s.group} · ${s.label}` : s.label)), ["button", {"data-ic":"", "type":"button", "data-unassign":(esc(s.key)), "title":(esc(i18n('sim.people.44')))}], "✕", ["/button"], ["/span"])).join('')), "\n                        ", (cands.map(c => HemiGameUI.nodes(["span", {"class":"people-chip people-cand"}], "🎯 ", (esc(placeName(c.ch, c.key))), " ", (esc(i18n('sim.mainContentVote.6'))), ["button", {"data-ic":"", "type":"button", "data-uncand":(esc(c.ch))+"|"+(esc(c.key)), "title":(esc(i18n('sim.people.45')))}], "✕", ["/button"], ["/span"])).join('')), "\n                        ", (!pos.length && !cands.length ? HemiGameUI.nodes(["span", {"class":"people-none"}], (esc(i18n('sim.people.32'))), ["/span"]) : ''), ["/div"], "\n                ", ["/div"], "\n                ", ["button", {"type":"button", "class":"people-more", "data-act":"toggle", "title":(esc(i18n('sim.people.46')))}], (open ? '▴' : '▾'), ["/button"], "\n            ", ["/div"], "\n            ", (open ? HemiGameUI.nodes(["div", {"class":"people-body"}], "\n                ", ["div", {"class":"people-grid"}], "\n                    ", ["label"], (esc(i18n('sim.main.26'))), ["select", {"data-f":"ideologyId"}], (ideologyOptions(p.ideologyId)), ["/select"], ["/label"], "\n                    ", ["label"], (esc(i18n('sim.people.47'))), ["select", {"data-f":"partyId"}], ["option", {"value":""}], (esc(i18n('sim.people.48'))), ["/option"], (livingParties([p.partyId]).filter(x => x.ideologyId !== IND).map(x => HemiGameUI.nodes(["option", {"value":(esc(x.id)), ...HemiGameUI.props((sameId(x.id, p.partyId) ? 'selected' : ''))}], (esc(x.name)), ["/option"])).join('')), ["/select"], ["/label"], "\n                    ", ["label"], (esc(i18n('sim.people.13'))), ["select", {"data-f":"factionId", ...HemiGameUI.props((facs.length ? '' : 'disabled'))}], ["option", {"value":""}], (esc(i18n('sim.people.49'))), ["/option"], (facs.map(f => HemiGameUI.nodes(["option", {"value":(esc(f.id)), ...HemiGameUI.props((sameId(f.id, p.factionId) ? 'selected' : ''))}], (esc(f.name)), ["/option"])).join('')), ["/select"], ["/label"], "\n                ", ["/div"], "\n                ", ["div", {"class":"people-stack"}], ["select", {"data-act":"assign"}], (seatOptions(p)), ["/select"], ["select", {"data-act":"cand"}], (candOptions()), ["/select"], ["/div"], "\n                ", ["textarea", {"data-f":"bio", "rows":"2", "placeholder":(esc(i18n('sim.people.50')))}], (esc(p.bio || '')), ["/textarea"], "\n                ", ["div", {"class":"people-row people-end"}], ["button", {"type":"button", "class":"people-btn people-danger", "data-act":"del"}], (esc(i18n('sim.people.51'))), ["/button"], ["/div"], "\n            ", ["/div"]) : ''), "\n        ", ["/div"]);
+        return (HemiGameUI.jsx("div", { className: HemiGameUI.label('people-card ' + (open ? 'open' : '')), "data-id": p.id, style: HemiGameUI.style('--pc:' + esc(color)) },
+            '\n            ',
+            HemiGameUI.jsx("div", { className: 'people-head' },
+                '\n                ',
+                HemiGameUI.jsx("span", { className: 'drag-handle people-handle', title: i18n('sim.people.42') }, "\u22EE\u22EE"),
+                '\n                ',
+                HemiGameUI.jsx("label", { className: 'leader-photo-box people-photo', title: i18n('sim.coup.74') },
+                    p.photo ? (HemiGameUI.jsx("img", { src: HemiGameUI.label(p.photo), alt: '' })) : (HemiGameUI.jsx("div", { className: 'photo-ph' }, "\uD83D\uDC64")),
+                    HemiGameUI.jsx("input", { type: 'file', accept: 'image/*', "data-f": 'photo' })),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'people-main' },
+                    '\n                    ',
+                    HemiGameUI.jsx("input", { type: 'text', className: 'people-name', "data-f": 'name', defaultValue: p.name, placeholder: i18n('sim.contentDate.11') }),
+                    '\n                    ',
+                    HemiGameUI.jsx("div", { className: 'people-sub' },
+                        HemiGameUI.jsx("i", { className: 'people-dot' }),
+                        party ? party.name : esc(i18n('sim.people.43')),
+                        HemiGameUI.content(p.ideologyId != null && ideologyName(+p.ideologyId)
+                            ? ` · ${esc(ideologyName(+p.ideologyId))}`
+                            : '')),
+                    '\n                    ',
+                    HemiGameUI.jsx("div", { className: 'people-chips' },
+                        pos.map((s) => (HemiGameUI.jsx("span", { className: 'people-chip' },
+                            HemiGameUI.content(KIND_ICON[s.kind] || '•'),
+                            ' ',
+                            s.kind === 'district' || s.kind === 'list' || s.kind === 'independent'
+                                ? `${s.group} · ${s.label}`
+                                : s.label,
+                            HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-unassign": s.key, title: i18n('sim.people.44') }, "\u2715")))),
+                        '\n                        ',
+                        cands.map((c) => (HemiGameUI.jsx("span", { className: 'people-chip people-cand' },
+                            '🎯 ',
+                            placeName(c.ch, c.key),
+                            " ",
+                            i18n('sim.mainContentVote.6'),
+                            HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-uncand": HemiGameUI.label(esc(c.ch) + '|' + esc(c.key)), title: i18n('sim.people.45') }, "\u2715")))),
+                        '\n                        ',
+                        !pos.length && !cands.length ? (HemiGameUI.jsx("span", { className: 'people-none' }, i18n('sim.people.32'))) : ('')),
+                    '\n                '),
+                '\n                ',
+                HemiGameUI.jsx("button", { type: 'button', className: 'people-more', "data-act": 'toggle', title: i18n('sim.people.46') }, HemiGameUI.content(open ? '▴' : '▾')),
+                '\n            '),
+            '\n            ',
+            open ? (HemiGameUI.jsx("div", { className: 'people-body' },
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'people-grid' },
+                    '\n                    ',
+                    HemiGameUI.jsx("label", null,
+                        i18n('sim.main.26'),
+                        HemiGameUI.jsx("select", { "data-f": 'ideologyId' }, ideologyOptions(p.ideologyId))),
+                    '\n                    ',
+                    HemiGameUI.jsx("label", null,
+                        i18n('sim.people.47'),
+                        HemiGameUI.jsx("select", { "data-f": 'partyId' },
+                            HemiGameUI.jsx("option", { value: '' }, i18n('sim.people.48')),
+                            livingParties([p.partyId])
+                                .filter((x) => x.ideologyId !== IND)
+                                .map((x) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                                    value: esc(x.id),
+                                    ...HemiGameUI.props(sameId(x.id, p.partyId) ? 'selected' : ''),
+                                }) }, x.name))))),
+                    '\n                    ',
+                    HemiGameUI.jsx("label", null,
+                        i18n('sim.people.13'),
+                        HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
+                                'data-f': 'factionId',
+                                ...HemiGameUI.props(facs.length ? '' : 'disabled'),
+                            }) },
+                            HemiGameUI.jsx("option", { value: '' }, i18n('sim.people.49')),
+                            facs.map((f) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                                    value: esc(f.id),
+                                    ...HemiGameUI.props(sameId(f.id, p.factionId) ? 'selected' : ''),
+                                }) }, f.name))))),
+                    '\n                '),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'people-stack' },
+                    HemiGameUI.jsx("select", { "data-act": 'assign' }, seatOptions(p)),
+                    HemiGameUI.jsx("select", { "data-act": 'cand' }, candOptions())),
+                '\n                ',
+                HemiGameUI.jsx("textarea", { "data-f": 'bio', rows: '2', placeholder: i18n('sim.people.50') }, p.bio || ''),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'people-row people-end' },
+                    HemiGameUI.jsx("button", { type: 'button', className: 'people-btn people-danger', "data-act": 'del' }, i18n('sim.people.51'))),
+                '\n            ')) : (''),
+            '\n        '));
     }
     function bind(box) {
-        const on = (sel, fn) => box.querySelectorAll(sel).forEach(b => { b.onclick = e => fn(b, e); });
-        on('[data-act="add"]', () => { const p = { id: uid(), name: '', photo: '', ideologyId: null, partyId: null, factionId: null, bio: '' }; S.people.unshift(p); ui.openId = p.id; ui.filter = 'all'; ui.q = ''; render(); const n = box.querySelector(`.people-card[data-id="${p.id}"] .people-name`); if (n) n.focus(); });
+        const on = (sel, fn) => box.querySelectorAll(sel).forEach((b) => {
+            b.onclick = (e) => fn(b, e);
+        });
+        on('[data-act="add"]', () => {
+            const p = {
+                id: uid(),
+                name: '',
+                photo: '',
+                ideologyId: null,
+                partyId: null,
+                factionId: null,
+                bio: '',
+            };
+            S.people.unshift(p);
+            ui.openId = p.id;
+            ui.filter = 'all';
+            ui.q = '';
+            render();
+            const n = box.querySelector(`.people-card[data-id="${p.id}"] .people-name`);
+            if (n)
+                n.focus();
+        });
         on('[data-act="import"]', importFromSeats);
-        on('[data-act="clearres"]', () => { S.lastElection = null; render(); });
-        on('[data-filter]', b => { ui.filter = b.dataset.filter; render(); });
+        on('[data-act="clearres"]', () => {
+            S.lastElection = null;
+            render();
+        });
+        on('[data-filter]', (b) => {
+            ui.filter = b.dataset.filter;
+            render();
+        });
         const q = box.querySelector('[data-ui="q"]');
-        if (q) q.oninput = () => { ui.q = q.value; const pos = q.selectionStart; render(); const q2 = box.querySelector('[data-ui="q"]'); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } };
+        if (q)
+            q.oninput = () => {
+                ui.q = q.value;
+                const pos = q.selectionStart;
+                render();
+                const q2 = box.querySelector('[data-ui="q"]');
+                if (q2) {
+                    q2.focus();
+                    q2.setSelectionRange(pos, pos);
+                }
+            };
         box.querySelectorAll('.people-card').forEach(bindCard);
     }
     function bindCard(c) {
         {
-            const p = personById(c.dataset.id); if (!p) return;
-            const q1 = s => c.querySelector(s);
-            q1('[data-act="toggle"]').onclick = () => { ui.openId = ui.openId === p.id ? null : p.id; render(); };
-            c.querySelectorAll('[data-f]').forEach(i => {
+            const p = personById(c.dataset.id);
+            if (!p)
+                return;
+            const q1 = (s) => c.querySelector(s);
+            q1('[data-act="toggle"]').onclick = () => {
+                ui.openId = ui.openId === p.id ? null : p.id;
+                render();
+            };
+            c.querySelectorAll('[data-f]').forEach((i) => {
                 const f = i.dataset.f;
-                if (f === 'photo') i.onchange = () => { const file = i.files && i.files[0]; if (!file) return; const rd = new FileReader(); rd.onload = e => { p.photo = e.target.result; push(p); rerender(); render(); }; rd.readAsDataURL(file); };
-                else if (f === 'name') { i.oninput = () => { p.name = i.value; }; i.onchange = () => { push(p); rerender(); render(); }; }
-                else if (f === 'bio') i.oninput = () => { p.bio = i.value; };
-                else i.onchange = () => {
-                    const v = i.value === '' ? null : i.value;
-                    if (f === 'partyId') { const party = partyById(v); p.partyId = party ? party.id : null; p.factionId = null; if (party && p.ideologyId == null) p.ideologyId = party.ideologyId; }
-                    else if (f === 'ideologyId') p.ideologyId = v == null ? null : +v;
-                    else p[f] = v;
+                if (f === 'photo')
+                    i.onchange = () => {
+                        const file = i.files && i.files[0];
+                        if (!file)
+                            return;
+                        const rd = new FileReader();
+                        rd.onload = (e) => {
+                            p.photo = e.target.result;
+                            push(p);
+                            rerender();
+                            render();
+                        };
+                        rd.readAsDataURL(file);
+                    };
+                else if (f === 'name') {
+                    i.oninput = () => {
+                        p.name = i.value;
+                    };
+                    i.onchange = () => {
+                        push(p);
+                        rerender();
+                        render();
+                    };
+                }
+                else if (f === 'bio')
+                    i.oninput = () => {
+                        p.bio = i.value;
+                    };
+                else
+                    i.onchange = () => {
+                        const v = i.value === '' ? null : i.value;
+                        if (f === 'partyId') {
+                            const party = partyById(v);
+                            p.partyId = party ? party.id : null;
+                            p.factionId = null;
+                            if (party && p.ideologyId == null)
+                                p.ideologyId = party.ideologyId;
+                        }
+                        else if (f === 'ideologyId')
+                            p.ideologyId = v == null ? null : +v;
+                        else
+                            p[f] = v;
+                        render();
+                    };
+            });
+            const as = q1('[data-act="assign"]');
+            if (as)
+                as.onchange = () => {
+                    if (as.value === '__newcm') {
+                        const cm = {
+                            id: Date.now(),
+                            name: '',
+                            position: i18n('sim.core.1'),
+                            photo: '',
+                            partyId: null,
+                            linkedSeat: null,
+                        };
+                        simState.cabinetMembers.push(cm);
+                        assign(p.id, `c:cm:${cm.id}`);
+                    }
+                    else if (as.value)
+                        assign(p.id, as.value);
+                };
+            const cs = q1('[data-act="cand"]');
+            if (cs)
+                cs.onchange = () => {
+                    if (!cs.value)
+                        return;
+                    const [ch, key] = cs.value.split('|');
+                    const list = candOf(ch)[key] || (candOf(ch)[key] = []);
+                    if (!list.includes(p.id))
+                        list.push(p.id);
+                    if (!p.partyId)
+                        showCustomAlert(i18n('sim.people.52'));
+                    render();
+                };
+            c.querySelectorAll('[data-unassign]').forEach((b) => {
+                b.onclick = () => unassign(b.dataset.unassign);
+            });
+            c.querySelectorAll('[data-uncand]').forEach((b) => {
+                b.onclick = () => {
+                    const [ch, key] = b.dataset.uncand.split('|');
+                    candOf(ch)[key] = (candOf(ch)[key] || []).filter((x) => x !== p.id);
+                    if (!candOf(ch)[key].length)
+                        delete candOf(ch)[key];
                     render();
                 };
             });
-            const as = q1('[data-act="assign"]');
-            if (as) as.onchange = () => {
-                if (as.value === '__newcm') {
-                    const cm = { id: Date.now(), name: '', position: i18n('sim.core.1'), photo: '', partyId: null, linkedSeat: null };
-                    simState.cabinetMembers.push(cm);
-                    assign(p.id, `c:cm:${cm.id}`);
-                } else if (as.value) assign(p.id, as.value);
-            };
-            const cs = q1('[data-act="cand"]');
-            if (cs) cs.onchange = () => {
-                if (!cs.value) return;
-                const [ch, key] = cs.value.split('|');
-                const list = candOf(ch)[key] || (candOf(ch)[key] = []);
-                if (!list.includes(p.id)) list.push(p.id);
-                if (!p.partyId) showCustomAlert(i18n('sim.people.52'));
-                render();
-            };
-            c.querySelectorAll('[data-unassign]').forEach(b => { b.onclick = () => unassign(b.dataset.unassign); });
-            c.querySelectorAll('[data-uncand]').forEach(b => { b.onclick = () => { const [ch, key] = b.dataset.uncand.split('|'); candOf(ch)[key] = (candOf(ch)[key] || []).filter(x => x !== p.id); if (!candOf(ch)[key].length) delete candOf(ch)[key]; render(); }; });
             const del = q1('[data-act="del"]');
-            if (del) del.onclick = () => showCustomConfirm(i18n('sim.people.53', { name: p.name || i18n('sim.core.7') }), () => {
-                positionsOf(p.id).forEach(s => write(s, null));
-                Object.keys(S.candidates).forEach(ch => Object.keys(S.candidates[ch]).forEach(k => { S.candidates[ch][k] = S.candidates[ch][k].filter(x => x !== p.id); if (!S.candidates[ch][k].length) delete S.candidates[ch][k]; }));
-                S.people = S.people.filter(x => x !== p);
-                rerender(); render();
-            });
+            if (del)
+                del.onclick = () => showCustomConfirm(i18n('sim.people.53', { name: p.name || i18n('sim.core.7') }), () => {
+                    positionsOf(p.id).forEach((s) => write(s, null));
+                    Object.keys(S.candidates).forEach((ch) => Object.keys(S.candidates[ch]).forEach((k) => {
+                        S.candidates[ch][k] = S.candidates[ch][k].filter((x) => x !== p.id);
+                        if (!S.candidates[ch][k].length)
+                            delete S.candidates[ch][k];
+                    }));
+                    S.people = S.people.filter((x) => x !== p);
+                    rerender();
+                    render();
+                });
             const h = q1('.people-handle');
-            if (h && typeof startDragReorder === 'function' && !ui.q && ui.filter === 'all') startDragReorder(h, 'peopleList', '.people-card', S.people, render);
+            if (h && typeof startDragReorder === 'function' && !ui.q && ui.filter === 'all')
+                startDragReorder(h, 'peopleList', '.people-card', S.people, render);
         }
     }
-    function refresh() { render(); }
-
+    function refresh() {
+        render();
+    }
     // =====================================================================
     // ---- 시민 · 이민자 — 지역구 인구 = 시민권자 + 이민자, 선거마다 이민자 투표권 ----
     // =====================================================================
-    const VOTE_KINDS = [['presidential', i18n('sim.people.54')], ['general', i18n('sim.mainContentVote.2')], ['local', i18n('sim.mainContentVote.3')], ['referendum', i18n('sim.mainContentVote.4')]];
-    const fmtN = n => Math.round(n).toLocaleString();
-    const excludedKey = k => (typeof window.isDistrictUnrecovered === 'function' && window.isDistrictUnrecovered(k))
-        || (typeof window.isDistrictVassal === 'function' && window.isDistrictVassal(k));
+    const VOTE_KINDS = [
+        ['presidential', i18n('sim.people.54')],
+        ['general', i18n('sim.mainContentVote.2')],
+        ['local', i18n('sim.mainContentVote.3')],
+        ['referendum', i18n('sim.mainContentVote.4')],
+    ];
+    const fmtN = (n) => Math.round(n).toLocaleString();
+    const excludedKey = (k) => (typeof window.isDistrictUnrecovered === 'function' && window.isDistrictUnrecovered(k)) ||
+        (typeof window.isDistrictVassal === 'function' && window.isDistrictVassal(k));
     function popRaw(ch, k) {
         const v = simState.districtPopulation[ch]?.[k] ?? simState.districtPopulation.house?.[k];
         return Number.isFinite(v) && v > 0 ? v : null;
     }
-    const citRaw = (ch, k) => { const v = S.citizens[ch]?.[k] ?? S.citizens.house?.[k]; return Number.isFinite(v) && v >= 0 ? v : null; };
+    const citRaw = (ch, k) => {
+        const v = S.citizens[ch]?.[k] ?? S.citizens.house?.[k];
+        return Number.isFinite(v) && v >= 0 ? v : null;
+    };
     // 시민권자 수 — 따로 적지 않았으면 인구 전체, 인구보다 많이 적었으면 인구까지
     function citizensOf(ch, k) {
         const pop = popRaw(ch, k), c = citRaw(ch, k);
-        if (c == null) return pop;
+        if (c == null)
+            return pop;
         return pop == null ? c : Math.min(c, pop);
     }
     function migrantsOf(ch, k) {
         const pop = popRaw(ch, k);
         return pop == null ? 0 : Math.max(0, pop - (citizensOf(ch, k) || 0));
     }
-    const migrantsVote = kind => !!S.migrantVote[kind];
+    const migrantsVote = (kind) => !!S.migrantVote[kind];
     function totals(ch) {
         let pop = 0, cit = 0, mig = 0;
-        Object.keys(simState.districtGrid[ch] || {}).filter(k => simState.districtGrid[ch][k] && !excludedKey(k)).forEach(k => {
+        Object.keys(simState.districtGrid[ch] || {})
+            .filter((k) => simState.districtGrid[ch][k] && !excludedKey(k))
+            .forEach((k) => {
             const p = popRaw(ch, k);
-            if (p == null) return;
-            pop += p; cit += citizensOf(ch, k) || 0; mig += migrantsOf(ch, k);
+            if (p == null)
+                return;
+            pop += p;
+            cit += citizensOf(ch, k) || 0;
+            mig += migrantsOf(ch, k);
         });
         return { pop, cit, mig };
     }
-    const votingParties = () => simState.parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved');
+    const votingParties = () => simState.parties.filter((p) => p.status !== 'banned' && p.status !== 'dissolved');
     // 정당별 값 → 몫(합 1), 투표할 수 있는 정당만. 비어 있으면 null
     function sharesOf(vals) {
-        if (!vals) return null;
-        const list = votingParties().map(p => [String(p.id), Math.max(0, Number(vals[p.id]) || 0)]);
+        if (!vals)
+            return null;
+        const list = votingParties().map((p) => [String(p.id), Math.max(0, Number(vals[p.id]) || 0)]);
         const t = list.reduce((a, [, v]) => a + v, 0);
         return t > 0 ? Object.fromEntries(list.map(([id, v]) => [id, v / t])) : null;
     }
     // 따로 정한 이민자 성향이 있을 때만 (끄면 · 아직 안 정했으면 이민자도 시민과 같은 성향)
     const splitOn = () => !!(S.opinion.split && S.opinion.migrant);
-    const probVals = store => Object.fromEntries(Object.entries(store || {}).filter(([id]) => id !== '__swing__').map(([id, v]) => [id, Number(v && v.prob) || 0]));
+    const probVals = (store) => Object.fromEntries(Object.entries(store || {})
+        .filter(([id]) => id !== '__swing__')
+        .map(([id, v]) => [id, Number(v && v.prob) || 0]));
     // 이민자 전국 지지율 몫
-    function migNationalShares(ch) { swapOut(); return splitOn() ? sharesOf(probVals(S.opinion.migrant.prob[ch])) : null; }
+    function migNationalShares(ch) {
+        swapOut();
+        return splitOn() ? sharesOf(probVals(S.opinion.migrant.prob[ch])) : null;
+    }
     // 이민자 지역구 몫: 지역구 성향 → 권역 성향 → 이민자 전국 지지율
     function migDistrictShares(key, ch) {
         swapOut();
-        if (!splitOn()) return null;
+        if (!splitOn())
+            return null;
         const M = S.opinion.migrant;
         const own = sharesOf(M.svgTendency[key] && M.svgTendency[key][ch]);
-        if (own) return own;
+        if (own)
+            return own;
         const rid = typeof simState.districtRegionMap !== 'undefined' ? simState.districtRegionMap[ch]?.[key] : null;
         const reg = rid != null ? sharesOf(M.regionTendency[ch] && M.regionTendency[ch][rid]) : null;
         return reg || sharesOf(probVals(M.prob[ch]));
     }
     // 시민 몫(shares, 합 1)과 이민자 몫(lean, 합 1)을 유권자 수로 섞는다
     function mixShares(shares, c, m, lean) {
-        if (!(m > 0) || !(c + m > 0)) return shares;
-        if (!lean) return shares;
-        const ids = new Set([...Object.keys(shares), ...Object.keys(lean).filter(id => lean[id] > 0)]);
+        if (!(m > 0) || !(c + m > 0))
+            return shares;
+        if (!lean)
+            return shares;
+        const ids = new Set([...Object.keys(shares), ...Object.keys(lean).filter((id) => lean[id] > 0)]);
         const out = {};
-        ids.forEach(id => { out[id] = (c * (shares[id] || 0) + m * (lean[id] || 0)) / (c + m); });
+        ids.forEach((id) => {
+            out[id] = (c * (shares[id] || 0) + m * (lean[id] || 0)) / (c + m);
+        });
         return out;
     }
-
     // ---- 지방선거 · 국민투표 (js/popvote.js가 이걸 보고 유권자 수 · 득표율을 바꾼다) ----
     window.HemiVoters = {
         electorate(ch, k, kind, pop) {
-            if (popRaw(ch, k) == null) return pop; // 인구를 적지 않은 지역구는 그대로 (모두 시민)
+            if (popRaw(ch, k) == null)
+                return pop; // 인구를 적지 않은 지역구는 그대로 (모두 시민)
             return (citizensOf(ch, k) || 0) + (migrantsVote(kind) ? migrantsOf(ch, k) : 0);
         },
         shares(ch, k, kind, shares) {
-            if (!migrantsVote(kind)) return shares;
+            if (!migrantsVote(kind))
+                return shares;
             return mixShares(shares, citizensOf(ch, k) || 0, migrantsOf(ch, k), migDistrictShares(k, ch));
         },
-        citizensOf, migrantsOf, totals,
+        citizensOf,
+        migrantsOf,
+        totals,
     };
-
     // ---- 총선 · 대선: 이민자가 투표하면 지역구 성향과 전국 지지율에 이민자 성향을 섞어 개표한다 ----
     let ctx = null; // 지금 치르는 선거 — 'general' | 'presidential'
     const origTend = window.districtTendencyFor;
     if (typeof origTend === 'function') {
         window.districtTendencyFor = function (key, chamber) {
             const r = origTend.apply(this, arguments);
-            if (!ctx || !migrantsVote(ctx) || !r || !r.values) return r;
+            if (!ctx || !migrantsVote(ctx) || !r || !r.values)
+                return r;
             const m = migrantsOf(chamber, key);
-            if (!(m > 0)) return r;
+            if (!(m > 0))
+                return r;
             const T = Object.values(r.values).reduce((a, v) => a + (Number(v) || 0), 0);
-            if (T <= 0) return r;
+            if (T <= 0)
+                return r;
             const base = Object.fromEntries(Object.entries(r.values).map(([id, v]) => [id, (Number(v) || 0) / T]));
             const mixed = mixShares(base, citizensOf(chamber, key) || 0, m, migDistrictShares(key, chamber));
-            if (mixed === base) return r;
+            if (mixed === base)
+                return r;
             return { ...r, values: Object.fromEntries(Object.entries(mixed).map(([id, v]) => [id, v * T])) };
         };
     }
@@ -597,58 +1191,92 @@
         const saved = {};
         swapOut();
         if (migrantsVote(kind) && typeof simState.elecStore === 'object') {
-            chambers.forEach(ch => {
+            chambers.forEach((ch) => {
                 const lean = migNationalShares(ch);
                 const { cit, mig } = totals(ch);
                 const store = simState.elecStore[ch];
-                if (!lean || !(mig > 0) || !store) return;
+                if (!lean || !(mig > 0) || !store)
+                    return;
                 const sumP = simState.parties.reduce((a, p) => a + (Number(store[p.id]?.prob) || 0), 0);
-                if (sumP <= 0) return;
+                if (sumP <= 0)
+                    return;
                 saved[ch] = JSON.parse(JSON.stringify(store));
-                simState.parties.forEach(p => {
+                simState.parties.forEach((p) => {
                     const P = Number(store[p.id]?.prob) || 0, l = lean[String(p.id)] || 0;
-                    const np = sumP * (cit * P / sumP + mig * l) / (cit + mig);
-                    if (np > 0 || store[p.id]) store[p.id] = { err: 0, ...(store[p.id] || {}), prob: Math.round(np * 100) / 100 };
+                    const np = (sumP * ((cit * P) / sumP + mig * l)) / (cit + mig);
+                    if (np > 0 || store[p.id])
+                        store[p.id] = { err: 0, ...(store[p.id] || {}), prob: Math.round(np * 100) / 100 };
                 });
             });
         }
-        const restore = () => Object.entries(saved).forEach(([ch, snap]) => { simState.elecStore[ch] = snap; });
+        const restore = () => Object.entries(saved).forEach(([ch, snap]) => {
+            simState.elecStore[ch] = snap;
+        });
         const prevCtx = ctx;
         ctx = kind;
         let r;
-        try { r = fn(); } catch (e) { ctx = prevCtx; restore(); throw e; }
-        if (r && typeof r.then === 'function') return r.finally(() => { ctx = prevCtx; restore(); });
-        ctx = prevCtx; restore();
+        try {
+            r = fn();
+        }
+        catch (e) {
+            ctx = prevCtx;
+            restore();
+            throw e;
+        }
+        if (r && typeof r.then === 'function')
+            return r.finally(() => {
+                ctx = prevCtx;
+                restore();
+            });
+        ctx = prevCtx;
+        restore();
         return r;
     }
     const origRun = window.elecRun;
     if (typeof origRun === 'function') {
         window.elecRun = function () {
-            if (ctx) return origRun.apply(this, arguments); // 여러 원을 차례로 치를 때 안쪽 호출
+            if (ctx)
+                return origRun.apply(this, arguments); // 여러 원을 차례로 치를 때 안쪽 호출
             const targets = typeof getElecTargets === 'function' ? getElecTargets() : ['house'];
             return withNationalMix('general', targets, () => origRun.apply(this, arguments));
         };
     }
-    ['runPresidentialElection', 'runPmElection'].forEach(n => {
+    ['runPresidentialElection', 'runPmElection'].forEach((n) => {
         const orig = window[n];
-        if (typeof orig !== 'function') return;
+        if (typeof orig !== 'function')
+            return;
         window[n] = function () {
-            const basis = typeof simState.presElectionChamberBasis !== 'undefined' ? simState.presElectionChamberBasis : 'house'; // eslint-disable-line no-undef
+            const basis = typeof simState.presElectionChamberBasis !== 'undefined'
+                ? simState.presElectionChamberBasis
+                : 'house'; // eslint-disable-line no-undef
             return withNationalMix('presidential', [basis], () => orig.apply(this, arguments));
         };
     });
-
     // ---- 지역구별 시민 수 입력 (국가 › 지역구 지도의 지역구 목록 · 편집 칸) — 칸에는 "시민 / 인구" ----
     function setCitizens(ch, key, value) {
         const raw = String(value).replace(/,/g, '').trim();
         const n = Math.max(0, Math.floor(Number(raw)));
         const list = simState.districtMapMode === 'svg' ? ['house', 'senate', 'third'] : [ch];
-        list.forEach(c => {
+        list.forEach((c) => {
             S.citizens[c] = S.citizens[c] || {};
-            if (raw === '' || !isFinite(n)) delete S.citizens[c][key]; else S.citizens[c][key] = n;
+            if (raw === '' || !isFinite(n))
+                delete S.citizens[c][key];
+            else
+                S.citizens[c][key] = n;
         });
-        try { renderDistrictListPanel(); } catch (e) { /* 화면 전 */ }
-        if (key === viewState.selectedDistrictKey) try { districtRenderNamePanel(); } catch (e) { /* 화면 전 */ }
+        try {
+            renderDistrictListPanel();
+        }
+        catch (e) {
+            /* 화면 전 */
+        }
+        if (key === viewState.selectedDistrictKey)
+            try {
+                districtRenderNamePanel();
+            }
+            catch (e) {
+                /* 화면 전 */
+            }
         renderMigrantCard();
     }
     window.peopleSetCitizens = setCitizens;
@@ -661,20 +1289,28 @@
         window.renderDistrictListPanel = function () {
             const r = origList.apply(this, arguments);
             const panel = document.getElementById('districtListPanel');
-            if (!panel) return r;
-            panel.querySelectorAll('.drag-card-district input[type="number"]:not(.people-cit)').forEach(inp => {
-                const {ch,key} = inp.dataset;
-                if (!ch || key == null || inp.previousElementSibling?.classList.contains('people-cit-sep')) return;
+            if (!panel)
+                return r;
+            panel.querySelectorAll('.drag-card-district input[type="number"]:not(.people-cit)').forEach((inp) => {
+                const { ch, key } = inp.dataset;
+                if (!ch || key == null || inp.previousElementSibling?.classList.contains('people-cit-sep'))
+                    return;
                 inp.placeholder = i18n('sim.district.29');
                 const c = document.createElement('input');
-                c.type = 'number'; c.min = '0'; c.step = '1'; c.className = 'people-cit'; c.placeholder = i18n('sim.people.57');
+                c.type = 'number';
+                c.min = '0';
+                c.step = '1';
+                c.className = 'people-cit';
+                c.placeholder = i18n('sim.people.57');
                 c.value = citRaw(ch, key) ?? '';
                 c.title = citTitle(ch, key);
                 c.style.cssText = inp.style.cssText.replace(/width:\s*\d+px/, 'width:74px');
-                inp.style.width = '84px'; inp.style.padding = c.style.padding = '4px 3px'; // 이름 칸이 너무 좁아지지 않게 두 숫자 칸을 줄인다
+                inp.style.width = '84px';
+                inp.style.padding = c.style.padding = '4px 3px'; // 이름 칸이 너무 좁아지지 않게 두 숫자 칸을 줄인다
                 c.addEventListener('change', () => setCitizens(ch, key, c.value));
                 const sep = document.createElement('span');
-                sep.className = 'people-cit-sep'; sep.textContent = '/';
+                sep.className = 'people-cit-sep';
+                sep.textContent = '/';
                 inp.before(c, sep);
             });
             // 합계 줄: 총 인구 → 시민 · 이민자
@@ -692,83 +1328,66 @@
         window.districtPopulationInputHtml = function (ch, key, extraStyle) {
             const html = origPopHtml.apply(this, arguments);
             const pop = popRaw(ch, key);
-            return html + HemiGameUI.nodes(
-                ['div', { class: 'people-cit-row', style: extraStyle || '' }],
-                '\n                    ',
-                ['span'],
-                esc(i18n('sim.people.57')),
-                ['/span'],
-                '\n                    ',
-                [
-                    'input',
-                    {
-                        type: 'number',
-                        min: '0',
-                        step: '1',
-                        placeholder:
-                            pop == null ? esc(i18n('sim.people.59')) : esc(i18n('sim.people.60', { pop: fmtN(pop) })),
-                        value: citRaw(ch, key) ?? '',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('change', (field) => peopleSetCitizens(ch, key, field.value))
-                        ),
-                    },
-                ],
-                '\n                    ',
-                ['span', { class: 'people-dim' }],
-                pop == null ? '' : esc(i18n('sim.people.61', { key: fmtN(migrantsOf(ch, key)) })),
-                ['/span'],
-                '\n                ',
-                ['/div']
-            );
+            return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                HemiGameUI.content(html),
+                HemiGameUI.content(HemiGameUI.jsx("div", { className: 'people-cit-row', style: HemiGameUI.style(extraStyle || '') },
+                    '\n                    ',
+                    HemiGameUI.jsx("span", null, i18n('sim.people.57')),
+                    '\n                    ',
+                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
+                            type: 'number',
+                            min: '0',
+                            step: '1',
+                            placeholder: pop == null
+                                ? esc(i18n('sim.people.59'))
+                                : esc(i18n('sim.people.60', { pop: fmtN(pop) })),
+                            value: citRaw(ch, key) ?? '',
+                            ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => peopleSetCitizens(ch, key, field.value))),
+                        }) }),
+                    '\n                    ',
+                    HemiGameUI.jsx("span", { className: 'people-dim' }, HemiGameUI.content(pop == null
+                        ? ''
+                        : esc(i18n('sim.people.61', { key: fmtN(migrantsOf(ch, key)) })))),
+                    '\n                '))));
         };
     }
-
     // ---- 사람 탭 위쪽 요약 ----
     function popSummaryHtml() {
         const t = totals('house');
-        if (!t.pop) return '';
+        if (!t.pop)
+            return '';
         const on = VOTE_KINDS.filter(([k]) => migrantsVote(k)).map(([, n]) => n);
-        return HemiGameUI.nodes(
-            ['div', { class: 'people-pop' }],
+        return (HemiGameUI.jsx("div", { className: 'people-pop' },
             '\n                ',
-            ['div'],
-            ['b'],
-            esc(i18n('sim.people.57')),
-            ' ',
-            fmtN(t.cit),
-            ['/b'],
-            ' ',
-            esc(i18n('sim.people.62')),
-            ' ',
-            fmtN(t.pop),
-            ' ',
-            esc(i18n('sim.people.63')),
-            ' ',
-            fmtN(t.mig),
-            ' ',
-            ['span', { class: 'people-dim' }],
-            '(',
-            t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0,
-            '%)',
-            ['/span'],
-            ['/div'],
+            HemiGameUI.jsx("div", null,
+                HemiGameUI.jsx("b", null,
+                    i18n('sim.people.57'),
+                    " ",
+                    HemiGameUI.content(fmtN(t.cit))),
+                ' ',
+                i18n('sim.people.62'),
+                " ",
+                HemiGameUI.content(fmtN(t.pop)),
+                " ",
+                i18n('sim.people.63'),
+                ' ',
+                HemiGameUI.content(fmtN(t.mig)),
+                ' ',
+                HemiGameUI.jsx("span", { className: 'people-dim' },
+                    "(",
+                    HemiGameUI.content(t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0),
+                    "%)")),
             '\n                ',
-            ['div', { class: 'people-dim' }],
-            esc(i18n('sim.people.64')),
-            ' ',
-            on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16')),
-            ' ',
-            esc(i18n('sim.people.65')),
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'people-dim' },
+                i18n('sim.people.64'),
+                ' ',
+                HemiGameUI.content(on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16'))),
+                ' ',
+                i18n('sim.people.65')),
             '\n                ',
-            ['button', { type: 'button', class: 'people-btn', 'data-act': 'migrants' }],
-            esc(i18n('sim.people.66')),
-            ['/button'],
-            '\n            ',
-            ['/div']
-        );
+            HemiGameUI.jsx("button", { type: 'button', className: 'people-btn', "data-act": 'migrants' }, i18n('sim.people.66')),
+            '\n            '));
     }
-
     // =====================================================================
     // ---- 여론: 시민 / 이민자 성향 (여론 › 종합 · 이민자 성향 · 이민자 지지율) ----
     // 이민자 성향은 시민 성향과 같은 모양의 데이터로 따로 둔다 (S.opinion.migrant). 이민자 탭을 열면 그 데이터를 본 게임 변수
@@ -776,334 +1395,357 @@
     // 다른 탭 · 메뉴로 가거나 저장할 때 되돌린다. "따로 정하기"를 끄면 이민자 탭은 시민 데이터를 그대로 고치고(동기화),
     // 개표에서도 이민자가 시민과 같은 성향으로 투표한다 — 시민 · 인구 수는 따로 (국가 › 지역구 지도).
     // =====================================================================
-    const clone = o => JSON.parse(JSON.stringify(o == null ? {} : o));
+    const clone = (o) => JSON.parse(JSON.stringify(o == null ? {} : o));
     function normMig(m) {
         m = m && typeof m === 'object' ? m : {};
-        return { svgTendency: m.svgTendency || {}, regionTendency: { house: {}, senate: {}, third: {}, ...(m.regionTendency || {}) },
-            tendencyData: m.tendencyData || {}, prob: { house: {}, senate: {}, third: {}, ...(m.prob || {}) } };
+        return {
+            svgTendency: m.svgTendency || {},
+            regionTendency: { house: {}, senate: {}, third: {}, ...(m.regionTendency || {}) },
+            tendencyData: m.tendencyData || {},
+            prob: { house: {}, senate: {}, third: {}, ...(m.prob || {}) },
+        };
     }
     // 지금 시민 성향 그대로 (시민 데이터가 변수에 있을 때 부른다)
     function citizenSnapshot() {
-        return { svgTendency: clone(simState.districtSvgTendency), regionTendency: { house: {}, senate: {}, third: {}, ...clone(simState.regionTendency) },
-            tendencyData: clone(simState.tendencyData), prob: Object.fromEntries(CHS3.map(ch => [ch, clone(simState.elecStore[ch])])) };
+        return {
+            svgTendency: clone(simState.districtSvgTendency),
+            regionTendency: { house: {}, senate: {}, third: {}, ...clone(simState.regionTendency) },
+            tendencyData: clone(simState.tendencyData),
+            prob: Object.fromEntries(CHS3.map((ch) => [ch, clone(simState.elecStore[ch])])),
+        };
     }
     function exchange() {
         const M = S.opinion.migrant;
         let t;
-        t = simState.districtSvgTendency; simState.districtSvgTendency = M.svgTendency; M.svgTendency = t;
-        t = simState.regionTendency; simState.regionTendency = M.regionTendency; M.regionTendency = t;
-        t = simState.tendencyData; simState.tendencyData = M.tendencyData; M.tendencyData = t;
-        CHS3.forEach(ch => { t = simState.elecStore[ch]; simState.elecStore[ch] = M.prob[ch] || {}; M.prob[ch] = t || {}; });
+        t = simState.districtSvgTendency;
+        simState.districtSvgTendency = M.svgTendency;
+        M.svgTendency = t;
+        t = simState.regionTendency;
+        simState.regionTendency = M.regionTendency;
+        M.regionTendency = t;
+        t = simState.tendencyData;
+        simState.tendencyData = M.tendencyData;
+        M.tendencyData = t;
+        CHS3.forEach((ch) => {
+            t = simState.elecStore[ch];
+            simState.elecStore[ch] = M.prob[ch] || {};
+            M.prob[ch] = t || {};
+        });
     }
     function swapIn() {
-        if (layer === 'migrant') return;
-        if (!S.opinion.migrant) S.opinion.migrant = citizenSnapshot(); // 처음 열 때 — 시민 성향에서 출발
-        exchange(); layer = 'migrant';
+        if (layer === 'migrant')
+            return;
+        if (!S.opinion.migrant)
+            S.opinion.migrant = citizenSnapshot(); // 처음 열 때 — 시민 성향에서 출발
+        exchange();
+        layer = 'migrant';
     }
-    function swapOut() { if (layer !== 'migrant') return; exchange(); layer = 'citizen'; }
+    function swapOut() {
+        if (layer !== 'migrant')
+            return;
+        exchange();
+        layer = 'citizen';
+    }
     // 이민자 화면을 보는 중에도 시민 값으로 해야 하는 일 (기사 효과 · 기록 · 날짜 넘기기) — 끝나면 보던 화면의 값으로 되돌린다
     function asCitizen(fn) {
-        if (layer !== 'migrant') return fn();
+        if (layer !== 'migrant')
+            return fn();
         swapOut();
-        try { return fn(); } finally { swapIn(); }
+        try {
+            return fn();
+        }
+        finally {
+            swapIn();
+        }
     }
     // 다른 파일이 덧씌운 것까지 모두 시민 값으로 돌도록 맨 바깥에서 감싼다
     window.addEventListener('load', () => {
         const adv = window.advanceNationDate;
-        if (typeof adv === 'function') window.advanceNationDate = function () {
-            const was = layer, r = asCitizen(() => adv.apply(this, arguments));
-            if (was === 'migrant' && layer === 'migrant') { if (elecActiveSub() === 'mprob') elecRenderList(); else tendencyRenderMaps(); }
-            return r;
-        };
+        if (typeof adv === 'function')
+            window.advanceNationDate = function () {
+                const was = layer, r = asCitizen(() => adv.apply(this, arguments));
+                if (was === 'migrant' && layer === 'migrant') {
+                    if (elecActiveSub() === 'mprob')
+                        elecRenderList();
+                    else
+                        tendencyRenderMaps();
+                }
+                return r;
+            };
     });
     // 여론 하위 탭을 바꿀 때 js/main.js elecSwitchSub가 부른다
     // 국정 지지율(js/news.js)은 바꿔 끼울 데이터가 없어 안내만 — 시민 값인 채로 둔다
-    const LAYER_TITLES = { mtendency: 'sim.mainContentElection.4', mprob: 'sim.mainContentElection.5', mapproval: 'sim.news.apprMig' };
+    const LAYER_TITLES = {
+        mtendency: 'sim.mainContentElection.4',
+        mprob: 'sim.mainContentElection.5',
+        mapproval: 'sim.news.apprMig',
+    };
     window.HemiOpinionLayer = function (want, sub) {
-        if (want === 'migrant' && S.opinion.split) swapIn(); else swapOut();
+        if (want === 'migrant' && S.opinion.split)
+            swapIn();
+        else
+            swapOut();
         const b = document.getElementById('elecLayerBanner');
-        if (!b) return;
-        if (!LAYER_TITLES[sub]) { b.style.display = 'none'; return; }
+        if (!b)
+            return;
+        if (!LAYER_TITLES[sub]) {
+            b.style.display = 'none';
+            return;
+        }
         b.style.display = '';
         b.className = 'opinion-layer-banner' + (S.opinion.split ? '' : ' synced');
-        HemiGameUI.surface(b, S.opinion.split
-            ? HemiGameUI.nodes(['b'], esc(i18n(LAYER_TITLES[sub])), ['/b'], ' ', esc(i18n('sim.people.67')))
-            : HemiGameUI.nodes(['b'], esc(i18n('sim.people.68')), ['/b'], ' ', esc(i18n('sim.people.69'))));
+        HemiGameUI.surface(b, S.opinion.split ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            HemiGameUI.jsx("b", null, i18n(LAYER_TITLES[sub])),
+            " ",
+            i18n('sim.people.67'))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            HemiGameUI.jsx("b", null, i18n('sim.people.68')),
+            " ",
+            i18n('sim.people.69'))));
     };
     // 여론 밖으로 나가면 시민 성향으로 되돌린다 (선거 · 지도 등 다른 화면은 늘 시민 성향을 본다)
     const origMain = window.switchMainTab;
-    if (typeof origMain === 'function') window.switchMainTab = function (main) { if (main !== 'election') swapOut(); return origMain.apply(this, arguments); };
+    if (typeof origMain === 'function')
+        window.switchMainTab = function (main) {
+            if (main !== 'election')
+                swapOut();
+            return origMain.apply(this, arguments);
+        };
     const origSub = window.switchSubTab;
-    if (typeof origSub === 'function') window.switchSubTab = function (main) { if (main !== 'election') swapOut(); return origSub.apply(this, arguments); };
+    if (typeof origSub === 'function')
+        window.switchSubTab = function (main) {
+            if (main !== 'election')
+                swapOut();
+            return origSub.apply(this, arguments);
+        };
     function setSplit(on) {
         swapOut();
         // 켜든 끄든 지금 시민 성향에서 출발 — 끄면 그대로 동기화, 켜면 거기서부터 따로 고친다
         S.opinion.migrant = citizenSnapshot();
         S.opinion.split = !!on;
-        if (window.HemiNews) window.HemiNews.syncMigrants();
+        if (window.HemiNews)
+            window.HemiNews.syncMigrants();
         renderOverview();
     }
-    const fmtP = v => (Math.round(v * 10) / 10).toFixed(1);
+    const fmtP = (v) => (Math.round(v * 10) / 10).toFixed(1);
     function renderOverview() {
         const box = document.getElementById('elecSubOverview');
-        if (!box) return;
+        if (!box)
+            return;
         const was = layer;
         swapOut();
         const split = S.opinion.split;
         const t = totals('house');
         const on = VOTE_KINDS.filter(([k]) => migrantsVote(k)).map(([, n]) => n);
         const M = S.opinion.migrant;
-        const tables = chs().map(ch => {
+        const tables = chs().map((ch) => {
             const { cit, mig } = totals(ch);
-            const cs = simState.elecStore[ch] || {}, ms = split && M ? (M.prob[ch] || {}) : cs;
+            const cs = simState.elecStore[ch] || {}, ms = split && M ? M.prob[ch] || {} : cs;
             // 지지율이 0인 정당도 빼지 않는다 — 목록에 없으면 정당이 사라진 것처럼 보인다
-            const has = p => Number(cs[p.id]?.prob) > 0 || Number(ms[p.id]?.prob) > 0, inKey = 'in' + ch.charAt(0).toUpperCase() + ch.slice(1);
-            const list = simState.parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved' && (p[inKey] || has(p)));
-            if (!list.some(has)) return HemiGameUI.nodes(
-                ['div', { class: 'op-ch' }],
-                esc(chName(ch)),
-                ['/div'],
-                ['div', { class: 'people-dim people-small' }],
-                esc(i18n('sim.people.70')),
-                ['/div']
-            );
-            const rows = list.map(p => {
+            const has = (p) => Number(cs[p.id]?.prob) > 0 || Number(ms[p.id]?.prob) > 0, inKey = 'in' + ch.charAt(0).toUpperCase() + ch.slice(1);
+            const list = simState.parties.filter((p) => p.status !== 'banned' && p.status !== 'dissolved' && (p[inKey] || has(p)));
+            if (!list.some(has))
+                return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx("div", { className: 'op-ch' }, chName(ch)),
+                    HemiGameUI.jsx("div", { className: 'people-dim people-small' }, i18n('sim.people.70'))));
+            const rows = list.map((p) => {
                 const c = Number(cs[p.id]?.prob) || 0, m = Number(ms[p.id]?.prob) || 0;
                 const all = cit + mig > 0 ? (cit * c + mig * m) / (cit + mig) : c;
-                return HemiGameUI.nodes(
-                    ['tr'],
-                    ['td'],
-                    ['span', { class: 'people-dot', style: '--pc:' + esc(p.color) }],
-                    ['/span'],
-                    esc(p.name),
-                    ['/td'],
-                    ['td'],
-                    fmtP(c),
-                    '%',
-                    ['/td'],
-                    ['td', { class: split && m !== c ? 'op-diff' : 'op-same' }],
-                    fmtP(m),
-                    '%',
-                    ['/td'],
-                    ['td'],
-                    fmtP(all),
-                    '%',
-                    ['/td'],
-                    ['/tr']
-                );
-            }).join('');
-            return HemiGameUI.nodes(
-                ['div', { class: 'op-ch' }],
-                esc(chName(ch)),
-                ['/div'],
+                return (HemiGameUI.jsx("tr", null,
+                    HemiGameUI.jsx("td", null,
+                        HemiGameUI.jsx("span", { className: 'people-dot', style: HemiGameUI.style('--pc:' + esc(p.color)) }),
+                        p.name),
+                    HemiGameUI.jsx("td", null,
+                        HemiGameUI.content(fmtP(c)),
+                        "%"),
+                    HemiGameUI.jsx("td", { className: HemiGameUI.label(split && m !== c ? 'op-diff' : 'op-same') },
+                        HemiGameUI.content(fmtP(m)),
+                        "%"),
+                    HemiGameUI.jsx("td", null,
+                        HemiGameUI.content(fmtP(all)),
+                        "%")));
+            });
+            return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                HemiGameUI.jsx("div", { className: 'op-ch' }, chName(ch)),
                 '\n                ',
-                ['table', { class: 'op-table' }],
-                ['thead'],
-                ['tr'],
-                ['th'],
-                esc(i18n('sim.mainContentSetup.2')),
-                ['/th'],
-                ['th'],
-                esc(i18n('sim.people.57')),
-                ['/th'],
-                ['th'],
-                esc(i18n('sim.people.71')),
-                ['/th'],
-                ['th'],
-                esc(i18n('sim.people.72')),
-                ['/th'],
-                ['/tr'],
-                ['/thead'],
-                ['tbody'],
-                rows,
-                ['/tbody'],
-                ['/table']
-            );
-        }).join('');
-        const NW = window.HemiNews, appr = NW ? NW.targets().map(tg => {
-            const [c, m, all] = ['citizen', 'migrant', ''].map(w => NW.approval(tg.key, w));
-            return HemiGameUI.nodes(
-                ['tr'],
-                ['td'],
-                esc(tg.label),
-                ['/td'],
-                ['td'],
-                fmtP(c),
-                '%',
-                ['/td'],
-                ['td', { class: m !== c ? 'op-diff' : 'op-same' }],
-                fmtP(m),
-                '%',
-                ['/td'],
-                ['td'],
-                fmtP(all),
-                '%',
-                ['/td'],
-                ['/tr']
-            );
-        }).join('') : '';
-        const apprTable = appr && HemiGameUI.nodes(
-            ['div', { class: 'op-ch' }],
-            esc(i18n('sim.news.11')),
-            ['/div'],
-            ['table', { class: 'op-table' }],
-            ['thead'],
-            ['tr'],
-            ['th'],
-            ['/th'],
-            ['th'],
-            esc(i18n('sim.people.57')),
-            ['/th'],
-            ['th'],
-            esc(i18n('sim.people.71')),
-            ['/th'],
-            ['th'],
-            esc(i18n('sim.people.72')),
-            ['/th'],
-            ['/tr'],
-            ['/thead'],
-            ['tbody'],
-            appr,
-            ['/tbody'],
-            ['/table']
-        );
-        HemiGameUI.surface(box, HemiGameUI.nodes(
+                HemiGameUI.jsx("table", { className: 'op-table' },
+                    HemiGameUI.jsx("thead", null,
+                        HemiGameUI.jsx("tr", null,
+                            HemiGameUI.jsx("th", null, i18n('sim.mainContentSetup.2')),
+                            HemiGameUI.jsx("th", null, i18n('sim.people.57')),
+                            HemiGameUI.jsx("th", null, i18n('sim.people.71')),
+                            HemiGameUI.jsx("th", null, i18n('sim.people.72')))),
+                    HemiGameUI.jsx("tbody", null, rows))));
+        });
+        const NW = window.HemiNews, appr = NW
+            ? NW.targets().map((tg) => {
+                const [c, m, all] = ['citizen', 'migrant', ''].map((w) => NW.approval(tg.key, w));
+                return (HemiGameUI.jsx("tr", null,
+                    HemiGameUI.jsx("td", null, tg.label),
+                    HemiGameUI.jsx("td", null,
+                        HemiGameUI.content(fmtP(c)),
+                        "%"),
+                    HemiGameUI.jsx("td", { className: HemiGameUI.label(m !== c ? 'op-diff' : 'op-same') },
+                        HemiGameUI.content(fmtP(m)),
+                        "%"),
+                    HemiGameUI.jsx("td", null,
+                        HemiGameUI.content(fmtP(all)),
+                        "%")));
+            })
+            : '';
+        const apprTable = appr && (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            HemiGameUI.jsx("div", { className: 'op-ch' }, i18n('sim.news.11')),
+            HemiGameUI.jsx("table", { className: 'op-table' },
+                HemiGameUI.jsx("thead", null,
+                    HemiGameUI.jsx("tr", null,
+                        HemiGameUI.jsx("th", null),
+                        HemiGameUI.jsx("th", null, i18n('sim.people.57')),
+                        HemiGameUI.jsx("th", null, i18n('sim.people.71')),
+                        HemiGameUI.jsx("th", null, i18n('sim.people.72')))),
+                HemiGameUI.jsx("tbody", null, appr))));
+        HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
             '\n            ',
-            ['div', { class: 'op-card' }],
-            '\n                ',
-            ['label', { class: 'op-toggle' }],
-            ['input', { type: 'checkbox', 'data-op': 'split', ...HemiGameUI.props(split ? 'checked' : '') }],
-            ' ',
-            esc(i18n('sim.people.73')),
-            ['/label'],
-            '\n                ',
-            ['div', { class: 'people-dim people-small' }],
-            split ? esc(i18n('sim.people.74')) : esc(i18n('sim.people.75')),
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'op-card' },
+                '\n                ',
+                HemiGameUI.jsx("label", { className: 'op-toggle' },
+                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
+                            type: 'checkbox',
+                            'data-op': 'split',
+                            ...HemiGameUI.props(split ? 'checked' : ''),
+                        }) }),
+                    ' ',
+                    i18n('sim.people.73')),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'people-dim people-small' }, HemiGameUI.content(split ? esc(i18n('sim.people.74')) : esc(i18n('sim.people.75')))),
+                '\n            '),
             '\n            ',
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'op-card' },
+                '\n                ',
+                HemiGameUI.jsx("div", null, t.pop ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx("b", null,
+                        i18n('sim.people.57'),
+                        " ",
+                        HemiGameUI.content(fmtN(t.cit))),
+                    ' ',
+                    i18n('sim.people.62'),
+                    " ",
+                    HemiGameUI.content(fmtN(t.pop)),
+                    " ",
+                    i18n('sim.people.63'),
+                    ' ',
+                    HemiGameUI.content(fmtN(t.mig)),
+                    ' ',
+                    HemiGameUI.jsx("span", { className: 'people-dim' },
+                        "(",
+                        HemiGameUI.content(t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0),
+                        "%)"))) : (esc(i18n('sim.people.76')))),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'people-dim' },
+                    i18n('sim.people.64'),
+                    ' ',
+                    HemiGameUI.content(on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16')))),
+                '\n                ',
+                HemiGameUI.jsx("div", { className: 'people-row' },
+                    HemiGameUI.jsx("button", { type: 'button', className: 'people-btn', "data-op": 'territory' }, i18n('sim.people.77')),
+                    HemiGameUI.jsx("button", { type: 'button', className: 'people-btn', "data-op": 'method' }, i18n('sim.people.78'))),
+                '\n            '),
             '\n            ',
-            ['div', { class: 'op-card' }],
-            '\n                ',
-            ['div'],
-            t.pop
-                ? HemiGameUI.nodes(
-                      ['b'],
-                      esc(i18n('sim.people.57')),
-                      ' ',
-                      fmtN(t.cit),
-                      ['/b'],
-                      ' ',
-                      esc(i18n('sim.people.62')),
-                      ' ',
-                      fmtN(t.pop),
-                      ' ',
-                      esc(i18n('sim.people.63')),
-                      ' ',
-                      fmtN(t.mig),
-                      ' ',
-                      ['span', { class: 'people-dim' }],
-                      '(',
-                      t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0,
-                      '%)',
-                      ['/span']
-                  )
-                : esc(i18n('sim.people.76')),
-            ['/div'],
-            '\n                ',
-            ['div', { class: 'people-dim' }],
-            esc(i18n('sim.people.64')),
-            ' ',
-            on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16')),
-            ['/div'],
-            '\n                ',
-            ['div', { class: 'people-row' }],
-            ['button', { type: 'button', class: 'people-btn', 'data-op': 'territory' }],
-            esc(i18n('sim.people.77')),
-            ['/button'],
-            ['button', { type: 'button', class: 'people-btn', 'data-op': 'method' }],
-            esc(i18n('sim.people.78')),
-            ['/button'],
-            ['/div'],
-            '\n            ',
-            ['/div'],
-            '\n            ',
-            ['div', { class: 'op-card' }],
-            ['div', { class: 'op-title' }],
-            esc(i18n('sim.people.79')),
-            ['/div'],
-            tables,
-            apprTable,
-            ['/div']
-        ));
-        box.querySelector('[data-op="split"]').onchange = e => setSplit(e.target.checked);
+            HemiGameUI.jsx("div", { className: 'op-card' },
+                HemiGameUI.jsx("div", { className: 'op-title' }, i18n('sim.people.79')),
+                tables,
+                HemiGameUI.content(apprTable))));
+        box.querySelector('[data-op="split"]').onchange = (e) => setSplit(e.target.checked);
         box.querySelector('[data-op="territory"]').onclick = () => switchSubTab('nation', 'territory');
         box.querySelector('[data-op="method"]').onclick = () => switchSubTab('vote', 'elecSettings');
-        if (was === 'migrant') swapIn();
+        if (was === 'migrant')
+            swapIn();
     }
     window.HemiOpinionOverview = renderOverview;
-
     // ---- 선거 › 선거 제도: 이민자 투표권 카드 ----
     function renderMigrantCard() {
         const host = document.getElementById('contentElecSettings');
-        if (!host) return;
+        if (!host)
+            return;
         let box = document.getElementById('peopleMigrantCard');
-        if (!box) { box = document.createElement('div'); box.id = 'peopleMigrantCard'; box.className = 'people-mig'; host.appendChild(box); }
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'peopleMigrantCard';
+            box.className = 'people-mig';
+            host.appendChild(box);
+        }
         const t = totals('house');
-        HemiGameUI.surface(box, HemiGameUI.nodes(
+        HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
             '\n            ',
-            ['label', { class: 'people-mig-title' }],
-            esc(i18n('sim.people.80')),
-            ' ',
-            ['span', { class: 'people-dim' }],
-            esc(i18n('sim.people.81')),
-            ['/span'],
-            ['/label'],
+            HemiGameUI.jsx("label", { className: 'people-mig-title' },
+                i18n('sim.people.80'),
+                " ",
+                HemiGameUI.jsx("span", { className: 'people-dim' }, i18n('sim.people.81'))),
             '\n            ',
-            ['div', { class: 'people-dim people-small' }],
-            t.pop
-                ? esc(i18n('sim.people.82', { cit: fmtN(t.cit), pop: fmtN(t.pop), mig: fmtN(t.mig) }))
-                : esc(i18n('sim.people.76')),
-            t.pop && !t.mig ? esc(' ' + i18n('sim.people.83')) : '',
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'people-dim people-small' },
+                HemiGameUI.content(t.pop
+                    ? esc(i18n('sim.people.82', { cit: fmtN(t.cit), pop: fmtN(t.pop), mig: fmtN(t.mig) }))
+                    : esc(i18n('sim.people.76'))),
+                HemiGameUI.content(t.pop && !t.mig ? esc(' ' + i18n('sim.people.83')) : '')),
             '\n            ',
-            ['div', { class: 'people-mig-kinds' }],
-            VOTE_KINDS.map(([k, n]) =>
-                HemiGameUI.nodes(
-                    ['label', { class: 'people-mig-kind' }],
-                    [
-                        'input',
-                        { type: 'checkbox', 'data-kind': k, ...HemiGameUI.props(migrantsVote(k) ? 'checked' : '') },
-                    ],
-                    ' ',
-                    n,
-                    ['/label']
-                )
-            ).join(''),
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'people-mig-kinds' }, VOTE_KINDS.map(([k, n]) => (HemiGameUI.jsx("label", { className: 'people-mig-kind' },
+                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
+                        type: 'checkbox',
+                        'data-kind': k,
+                        ...HemiGameUI.props(migrantsVote(k) ? 'checked' : ''),
+                    }) }),
+                ' ',
+                HemiGameUI.content(n))))),
             '\n            ',
-            ['div', { class: 'people-dim people-small' }],
-            esc(i18n('sim.people.84')),
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'people-dim people-small' }, i18n('sim.people.84')),
             '\n            ',
-            ['button', { type: 'button', class: 'people-btn', 'data-act': 'opinion' }],
-            esc(i18n('sim.people.85')),
-            ['/button']
-        ));
-        box.querySelectorAll('[data-kind]').forEach(c => c.addEventListener('change', () => { S.migrantVote[c.dataset.kind] = c.checked; renderMigrantCard(); render(); }));
-        box.querySelector('[data-act="opinion"]').addEventListener('click', () => { switchMainTab('election'); elecSwitchSub('overview'); });
+            HemiGameUI.jsx("button", { type: 'button', className: 'people-btn', "data-act": 'opinion' }, i18n('sim.people.85'))));
+        box.querySelectorAll('[data-kind]').forEach((c) => c.addEventListener('change', () => {
+            S.migrantVote[c.dataset.kind] = c.checked;
+            renderMigrantCard();
+            render();
+        }));
+        box.querySelector('[data-act="opinion"]').addEventListener('click', () => {
+            switchMainTab('election');
+            elecSwitchSub('overview');
+        });
     }
     const origSwitch2 = window.switchSubTab;
     window.switchSubTab = function (main, sub) {
         const r = origSwitch2.apply(this, arguments);
-        if (main === 'vote' && sub === 'elecSettings') renderMigrantCard();
+        if (main === 'vote' && sub === 'elecSettings')
+            renderMigrantCard();
         return r;
     };
     window.addEventListener('load', () => setTimeout(renderMigrantCard, 0));
-
-    window.HemiPeople = { get people() { return S.people; }, get candidates() { return S.candidates; }, get lastElection() { return S.lastElection; }, seats, assign, unassign, importFromSeats, positionsOf,
-        get citizens() { return S.citizens; }, get migrantVote() { return S.migrantVote; }, get opinion() { return S.opinion; }, setCitizens, totals, setSplit, swapOut, asCitizen };
-
+    window.HemiPeople = {
+        get people() {
+            return S.people;
+        },
+        get candidates() {
+            return S.candidates;
+        },
+        get lastElection() {
+            return S.lastElection;
+        },
+        seats,
+        assign,
+        unassign,
+        importFromSeats,
+        positionsOf,
+        get citizens() {
+            return S.citizens;
+        },
+        get migrantVote() {
+            return S.migrantVote;
+        },
+        get opinion() {
+            return S.opinion;
+        },
+        setCitizens,
+        totals,
+        setSplit,
+        swapOut,
+        asCitizen,
+    };
     const css = document.createElement('style');
     css.textContent = `
         .people-intro { font-size: .8rem; color: #8a94a3; margin-bottom: 8px; line-height: 1.5; }

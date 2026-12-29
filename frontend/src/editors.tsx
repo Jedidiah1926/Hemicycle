@@ -1,6 +1,5 @@
 import { panel } from './panel'
 import { create } from 'zustand'
-import { controls } from './surface'
 import type { ReactNode, CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createPortal, flushSync } from 'react-dom'
@@ -259,7 +258,7 @@ type Member = {
   upload: (input: HTMLInputElement) => void
   remove: () => void
   leader?: () => void
-  cabinet: () => string
+  cabinet: () => ReactNode
 }
 const select: CSSProperties = {
   width: '100%',
@@ -354,7 +353,7 @@ function MemberCabinet({ render }: { render: Member['cabinet'] }) {
   const revision = useCabinetRevision()
   return (
     <div key={revision} style={{ display: 'contents' }}>
-      {controls(render())}
+      {render()}
     </div>
   )
 }

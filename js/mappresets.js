@@ -1,3 +1,4 @@
+// Generated from frontend/screens/mappresets.jsx by npm run build.
 // ===== 맵 프리셋 — 국가 › 지역구 지도에서 지역구 지도를 고르는 창 (presets/maps.js — tools/build-map-presets.js,
 //       커뮤니티 지도 presets/maps-community.js — tools/import-map-preset.js) =====
 // 맵 메이커 없이 나라 지도 하나를 골라 바로 지역구 지도로 쓴다 (Steam 데모에서는 지도 올리기 대신 이것만).
@@ -5,14 +6,14 @@
 // districtConfirmReplaceMap) 지역구 이름 · 약칭을 함께 넣는다 (화면 언어가 영어면 영어 이름).
 (function () {
     'use strict';
-    const t = s => s; // 글자는 i18n()으로 이미 지금 언어
+    const t = (s) => s; // 글자는 i18n()으로 이미 지금 언어
     const isEn = () => (typeof window.getLang === 'function' ? window.getLang() : 'kr') === 'en';
-    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     let loading = null, overlay = null;
-
     // 내장 지도(presets/maps.js) 뒤에 커뮤니티 지도(presets/maps-community.js, 제작자 표시)를 붙인다
     function loadScript(src, key) {
-        if (window[key]) return Promise.resolve(window[key]);
+        if (window[key])
+            return Promise.resolve(window[key]);
         return new Promise((resolve, reject) => {
             const s = document.createElement('script');
             s.src = src;
@@ -22,13 +23,18 @@
         });
     }
     function load() {
-        if (!loading) loading = Promise.all([
-            loadScript('presets/maps.js', 'HemiMapPresets'),
-            loadScript('presets/maps-community.js', 'HemiMapPresetsCommunity').catch(() => []), // 커뮤니티 지도가 없어도 내장 지도는 보이게
-        ]).then(([base, extra]) => base.concat(extra || [])).catch(e => { loading = null; throw e; });
+        if (!loading)
+            loading = Promise.all([
+                loadScript('presets/maps.js', 'HemiMapPresets'),
+                loadScript('presets/maps-community.js', 'HemiMapPresetsCommunity').catch(() => []), // 커뮤니티 지도가 없어도 내장 지도는 보이게
+            ])
+                .then(([base, extra]) => base.concat(extra || []))
+                .catch((e) => {
+                loading = null;
+                throw e;
+            });
         return loading;
     }
-
     const css = `
 .hemi-mp-overlay { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.72); }
 .hemi-mp { --c: var(--tno-neon, #00ffff); width: 920px; max-width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: #0a0c10; color: #ddd; border: 1px solid var(--c); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 30%, transparent); font-family: 'NeoDunggeunmo', 'VT323', monospace; }
@@ -55,79 +61,116 @@ html[data-theme-family="modern"] .hemi-mp-card:hover, html[data-theme-family="mo
 html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); font-weight: 600; }
 `;
     function injectStyle() {
-        if (document.getElementById('hemiMapPresetStyle')) return;
-        const st = document.createElement('style'); st.id = 'hemiMapPresetStyle'; st.textContent = css; document.head.appendChild(st);
+        if (document.getElementById('hemiMapPresetStyle'))
+            return;
+        const st = document.createElement('style');
+        st.id = 'hemiMapPresetStyle';
+        st.textContent = css;
+        document.head.appendChild(st);
     }
-
     function close() {
-        if (overlay) { overlay.remove(); overlay = null; }
+        if (overlay) {
+            overlay.remove();
+            overlay = null;
+        }
         document.removeEventListener('keydown', onKey, true);
     }
-    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
-
+    function onKey(e) {
+        if (e.key === 'Escape') {
+            e.stopPropagation();
+            close();
+        }
+    }
     async function open() {
         injectStyle();
         close();
         overlay = document.createElement('div');
         overlay.className = 'hemi-mp-overlay';
-        HemiGameUI.surface(overlay, HemiGameUI.nodes(
-            ['div', { class: 'hemi-mp', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'hemiMpTitle' }],
+        HemiGameUI.surface(overlay, HemiGameUI.jsx("div", { className: 'hemi-mp', role: 'dialog', "aria-modal": 'true', "aria-labelledby": 'hemiMpTitle' },
             '\n            ',
-            ['div', { class: 'hemi-mp-head' }],
-            ['div'],
-            ['div', { class: 'hemi-mp-title', id: 'hemiMpTitle' }],
-            esc(t(i18n('sim.contentTerritory.12'))),
-            ['/div'],
-            '\n                ',
-            ['div', { class: 'hemi-mp-sub' }],
-            esc(t(i18n('sim.mappresets.1'))),
-            ['/div'],
-            ['/div'],
-            '\n                ',
-            ['button', { 'data-ic': '', type: 'button', class: 'hemi-mp-x', 'aria-label': esc(t(i18n('sim.main.2'))) }],
-            '✕',
-            ['/button'],
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'hemi-mp-head' },
+                HemiGameUI.jsx("div", null,
+                    HemiGameUI.jsx("div", { className: 'hemi-mp-title', id: 'hemiMpTitle' }, t(i18n('sim.contentTerritory.12'))),
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'hemi-mp-sub' }, t(i18n('sim.mappresets.1')))),
+                '\n                ',
+                HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'hemi-mp-x', "aria-label": t(i18n('sim.main.2')) }, "\u2715")),
             '\n            ',
-            ['div', { class: 'hemi-mp-grid' }],
-            ['div', { class: 'hemi-mp-msg' }],
-            esc(t(i18n('sim.mappresets.2'))),
-            ['/div'],
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'hemi-mp-grid' },
+                HemiGameUI.jsx("div", { className: 'hemi-mp-msg' }, t(i18n('sim.mappresets.2')))),
             '\n            ',
-            ['div', { class: 'hemi-mp-foot' }],
-            esc(t(i18n('sim.mappresets.3'))),
-            ['/div'],
-            ['/div']
-        ));
-        overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+            HemiGameUI.jsx("div", { className: 'hemi-mp-foot' }, t(i18n('sim.mappresets.3')))));
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay)
+                close();
+        });
         overlay.querySelector('.hemi-mp-x').onclick = close;
         document.addEventListener('keydown', onKey, true);
         document.body.appendChild(overlay);
         const grid = overlay.querySelector('.hemi-mp-grid');
         let maps;
-        try { maps = await load(); }
-        catch (e) { HemiGameUI.surface(grid, HemiGameUI.nodes(['div', { class: 'hemi-mp-msg' }], esc(t(i18n('sim.mappresets.4'))), ['/div'])); return; }
-        if (!overlay) return;
+        try {
+            maps = await load();
+        }
+        catch (e) {
+            HemiGameUI.surface(grid, HemiGameUI.jsx("div", { className: 'hemi-mp-msg' }, t(i18n('sim.mappresets.4'))));
+            return;
+        }
+        if (!overlay)
+            return;
         const en = isEn();
-        HemiGameUI.surface(grid, maps.map((m, i) => HemiGameUI.nodes(["button", {"type":"button", "class":"hemi-mp-card", "data-i":(i)}], "\n            ", ["svg", {"class":"hemi-mp-thumb", "viewBox":(esc(m.viewBox)), "preserveAspectRatio":"xMidYMid meet", "aria-hidden":"true"}], (m.districts.map(d => HemiGameUI.nodes(["path", {"d":(d.d), ...HemiGameUI.props((Object.entries(d.attrs || {}).map(([k, v]) => ` ${k}="${esc(v)}"`).join('')))}], ["/path"])).join('')), ["/svg"], "\n            ", ["span", {"class":"hemi-mp-name"}], (esc(en ? m.name.en : m.name.ko)), ["/span"], "\n            ", ["span", {"class":"hemi-mp-desc"}], (esc(en ? m.desc.en : m.desc.ko)), " · ", (m.count), (en ? '' : i18n('sim.mappresets.5')), ["/span"], (m.author ? HemiGameUI.nodes("\n            ", ["span", {"class":"hemi-mp-author"}], (esc(t(i18n('sim.mappresets.6')))), ": ", (esc(m.author)), ["/span"]) : ''), ["/button"])).join(''));
-        grid.querySelectorAll('.hemi-mp-card').forEach(b => { b.onclick = () => choose(maps[+b.dataset.i]); });
-        const first = grid.querySelector('.hemi-mp-card'); if (first) first.focus();
+        HemiGameUI.surface(grid, maps.map((m, i) => (HemiGameUI.jsx("button", { type: 'button', className: 'hemi-mp-card', "data-i": HemiGameUI.label(i) },
+            '\n            ',
+            HemiGameUI.jsx("svg", { ...HemiGameUI.fields('svg', {
+                    class: 'hemi-mp-thumb',
+                    viewBox: esc(m.viewBox),
+                    preserveAspectRatio: 'xMidYMid meet',
+                    'aria-hidden': 'true',
+                }) }, m.districts.map((d) => (HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
+                    d: d.d,
+                    ...HemiGameUI.props(HemiGameUI.joinViews(Object.entries(d.attrs || {}).map(([k, v]) => ` ${k}="${esc(v)}"`), '')),
+                }) })))),
+            '\n            ',
+            HemiGameUI.jsx("span", { className: 'hemi-mp-name' }, en ? m.name.en : m.name.ko),
+            '\n            ',
+            HemiGameUI.jsx("span", { className: 'hemi-mp-desc' },
+                en ? m.desc.en : m.desc.ko,
+                ' · ',
+                HemiGameUI.content(m.count),
+                HemiGameUI.content(en ? '' : i18n('sim.mappresets.5'))),
+            m.author ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                '\n            ',
+                HemiGameUI.jsx("span", { className: 'hemi-mp-author' },
+                    t(i18n('sim.mappresets.6')),
+                    ': ',
+                    m.author))) : ('')))));
+        grid.querySelectorAll('.hemi-mp-card').forEach((b) => {
+            b.onclick = () => choose(maps[+b.dataset.i]);
+        });
+        const first = grid.querySelector('.hemi-mp-card');
+        if (first)
+            first.focus();
     }
-
     function choose(map) {
         const apply = () => {
             const en = isEn();
-            const shapes = map.districts.map(d => ({ key: d.key, tag: 'path', attrs: { d: d.d, ...(d.attrs || {}) } })); // attrs: 도형의 위치 · 확대(transform) 등
-            const labels = Object.fromEntries(map.districts.map(d => [d.key, { name: en ? d.en : d.ko, abbr: d.abbr }]));
+            const shapes = map.districts.map((d) => ({
+                key: d.key,
+                tag: 'path',
+                attrs: { d: d.d, ...(d.attrs || {}) },
+            })); // attrs: 도형의 위치 · 확대(transform) 등
+            const labels = Object.fromEntries(map.districts.map((d) => [d.key, { name: en ? d.en : d.ko, abbr: d.abbr }]));
             close();
-            if (typeof window.districtApplyMapData !== 'function') return;
+            if (typeof window.districtApplyMapData !== 'function')
+                return;
             window.districtApplyMapData({ viewBox: map.viewBox, shapes }, labels);
-            if (typeof window.showKbdToast === 'function') window.showKbdToast(`${en ? map.name.en : map.name.ko} · ${map.count}${en ? ' districts' : i18n('sim.mappresets.5')}`);
+            if (typeof window.showKbdToast === 'function')
+                window.showKbdToast(`${en ? map.name.en : map.name.ko} · ${map.count}${en ? ' districts' : i18n('sim.mappresets.5')}`);
         };
-        if (typeof window.districtConfirmReplaceMap === 'function') window.districtConfirmReplaceMap(apply, () => {});
-        else apply();
+        if (typeof window.districtConfirmReplaceMap === 'function')
+            window.districtConfirmReplaceMap(apply, () => { });
+        else
+            apply();
     }
-
     window.HemiMapPresetPicker = { open, close, load };
 })();

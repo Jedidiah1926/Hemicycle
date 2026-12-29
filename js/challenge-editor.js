@@ -1,3 +1,4 @@
+// Generated from frontend/screens/challenge-editor.jsx by npm run build.
 // ===== 챌린지 편집기 (challenge.html · 0.3.0) — 목표 · 실패 조건이 있는 짧은 도전 (시나리오 · 격변은 scenario.html) =====
 // 챌린지(hemicycle-challenge@1, 예전 hemicycle-scenario@1도 읽음) = 시작(내장 프리셋 또는 세이브 파일) + 브리핑 · 승리 · 패배 글 + 목표 · 실패 조건 · 마감일
 //                                  + 이벤트 · 결정 · 변수(스크립트 모드 형식 — docs/MODDING.md)
@@ -9,37 +10,45 @@
     'use strict';
     const FORMAT = 'hemicycle-challenge@1';
     const OLD_FORMAT = 'hemicycle-scenario@1'; // 0.3.0 처음 판의 이름
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const $ = id => document.getElementById(id);
-    const alertBox = (m, t) => (window.HemiUI && HemiUI.alert ? HemiUI.alert(m, t ? { title: t } : undefined) : Promise.resolve(alert(m)));
-    const confirmBox = m => (window.HemiUI && HemiUI.confirm ? HemiUI.confirm(m) : Promise.resolve(confirm(m)));
-    const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const $ = (id) => document.getElementById(id);
+    const alertBox = (m, t) => window.HemiUI && HemiUI.alert ? HemiUI.alert(m, t ? { title: t } : undefined) : Promise.resolve(alert(m));
+    const confirmBox = (m) => (window.HemiUI && HemiUI.confirm ? HemiUI.confirm(m) : Promise.resolve(confirm(m)));
+    const uid = (p) => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     // ---------------------------------------------------------------
     // 내 챌린지 (js/maker-store.js)
     // ---------------------------------------------------------------
     const Store = window.HemiMakerStore, KIND = 'challenge';
-    const dbTitles = () => Store.titles(KIND), dbGet = id => Store.get(KIND, id), dbPut = it => Store.put(KIND, it), dbDel = id => Store.remove(KIND, id);
-
+    const dbTitles = () => Store.titles(KIND), dbGet = (id) => Store.get(KIND, id), dbPut = (it) => Store.put(KIND, it), dbDel = (id) => Store.remove(KIND, id);
     // ---------------------------------------------------------------
     // 챌린지 데이터
     // ---------------------------------------------------------------
     function blank() {
         return {
-            format: FORMAT, id: uid('scn'), title: i18n('maker.challengeEditor.1'), author: '', version: '1.0', description: '',
-            briefing: '', winText: '', loseText: '',
+            format: FORMAT,
+            id: uid('scn'),
+            title: i18n('maker.challengeEditor.1'),
+            author: '',
+            version: '1.0',
+            description: '',
+            briefing: '',
+            winText: '',
+            loseText: '',
             start: { kind: 'preset', preset: 'builtin:tutorial' }, // { kind: 'preset', preset } | { kind: 'save', name, state }
-            deadline: '', surviveToDeadline: false,
-            goals: [], failures: [],
-            variables: {}, events: [], decisions: [],
+            deadline: '',
+            surviveToDeadline: false,
+            goals: [],
+            failures: [],
+            variables: {},
+            events: [],
+            decisions: [],
         };
     }
     let S = blank();
     let startInfo = null; // 시작 상태 요약 { nation, date, parties: [이름] }
     const LAST = 'hemicycleScenarioLast'; // 저장소 이름은 처음 판 그대로 (만든 챌린지가 그대로 보이게)
-
     // 조건 고르기 — 화면의 칸(kind · p) → 스크립트 모드 조건(JSON)
-    const {OPS,ECON,APPR,KINDS,PV_KINDS,pvKey,KIND_LABEL,partyLabel,opLabel,toCond,autoText}=window.HemiChallengeData;
+    const { OPS, ECON, APPR, KINDS, PV_KINDS, pvKey, KIND_LABEL, partyLabel, opLabel, toCond, autoText } = window.HemiChallengeData;
     // ---------------------------------------------------------------
     // 화면
     // ---------------------------------------------------------------
@@ -48,492 +57,756 @@
         const body = $('scnBody');
         const st = S.start || {};
         const parties = (startInfo && startInfo.parties) || [];
-        HemiGameUI.surface(body, HemiGameUI.nodes("\n        ", ["section", {"class":"scn-col"}], "\n            ", ["div", {"class":"scn-card"}], "\n                ", ["div", {"class":"scn-h"}], (esc(i18n('maker.challengeEditor.2'))), ["/div"], "\n                ", ["label", {"class":"scn-lab"}], (esc(i18n('sim.history.110'))), ["/label"], ["input", {"class":"scn-in scn-title", "data-f":"title", "maxlength":"80", "value":(esc(S.title))}], "\n                ", ["div", {"class":"scn-grid2"}], "\n                    ", ["div"], ["label", {"class":"scn-lab"}], (esc(i18n('sim.mappresets.6'))), ["/label"], ["input", {"class":"scn-in", "data-f":"author", "maxlength":"60", "value":(esc(S.author))}], ["/div"], "\n                    ", ["div"], ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.3'))), ["/label"], ["input", {"class":"scn-in", "data-f":"version", "maxlength":"20", "value":(esc(S.version))}], ["/div"], "\n                ", ["/div"], "\n                ", ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.4'))), ["/label"], ["input", {"class":"scn-in", "data-f":"description", "maxlength":"200", "value":(esc(S.description)), "placeholder":(esc(i18n('maker.challengeEditor.5')))}], "\n                ", ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.7'))), ["/label"], ["textarea", {"class":"scn-in", "data-f":"briefing", "rows":"6", "placeholder":(esc(i18n('maker.challengeEditor.6')))}], (esc(S.briefing)), ["/textarea"], "\n                ", ["div", {"class":"scn-grid2"}], "\n                    ", ["div"], ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.8'))), ["/label"], ["textarea", {"class":"scn-in", "data-f":"winText", "rows":"3"}], (esc(S.winText)), ["/textarea"], ["/div"], "\n                    ", ["div"], ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.9'))), ["/label"], ["textarea", {"class":"scn-in", "data-f":"loseText", "rows":"3"}], (esc(S.loseText)), ["/textarea"], ["/div"], "\n                ", ["/div"], "\n            ", ["/div"], "\n            ", ["div", {"class":"scn-card"}], "\n                ", ["div", {"class":"scn-h"}], (esc(i18n('sim.campaign.80'))), ["/div"], "\n                ", ["div", {"class":"scn-seg"}], ["button", {"type":"button", "data-start":"preset", "class":(st.kind !== 'save' ? 'on' : '')}], (esc(i18n('maker.challengeEditor.10'))), ["/button"], ["button", {"type":"button", "data-start":"save", "class":(st.kind === 'save' ? 'on' : '')}], (esc(i18n('maker.challengeEditor.11'))), ["/button"], ["/div"], "\n                ", (st.kind === 'save'
-                    ? HemiGameUI.nodes(["div", {"class":"scn-row"}], ["button", {"type":"button", "class":"scn-btn", "id":"scnSaveBtn"}], (st.state ? esc(i18n('maker.challengeEditor.12')) : esc(i18n('maker.challengeEditor.13'))), ["/button"], ["span", {"class":"scn-dim"}], (st.state ? esc(st.name || esc(i18n('maker.challengeEditor.14'))) : esc(i18n('maker.challengeEditor.15'))), ["/span"], "\n                       ", ["input", {"type":"file", "id":"scnSaveFile", "accept":".hemi,.json,application/json", "hidden":""}], ["/div"])
-                    : HemiGameUI.nodes(["select", {"class":"scn-in", "id":"scnPreset"}], (presets.filter(p => !p.comingSoon).map(p => HemiGameUI.nodes(["option", {"value":(esc(p.id)), ...HemiGameUI.props((p.id === st.preset ? 'selected' : ''))}], (esc(p.title)), (p.date ? ` — ${esc(p.date)}` : ''), ["/option"])).join('')), ["/select"])), "\n                ", ["div", {"class":"scn-start-info"}], (startInfo ? i18n('maker.challengeEditor.18', { nation: esc(startInfo.nation || esc(i18n('maker.challengeEditor.16'))), date: esc(startInfo.date || esc(i18n('maker.challengeEditor.17'))), parties: parties.length }) : HemiGameUI.nodes(["span", {"class":"scn-dim"}], (esc(i18n('maker.challengeEditor.19'))), ["/span"])), ["/div"], "\n                ", ["div", {"class":"scn-grid2"}], "\n                    ", ["div"], ["label", {"class":"scn-lab"}], (esc(i18n('maker.challengeEditor.20'))), ["/label"], ["input", {"class":"scn-in", "data-f":"deadline", "placeholder":"YYYY-MM-DD", "value":(esc(S.deadline))}], ["/div"], "\n                    ", ["div", {"class":"scn-check-wrap"}], ["label", {"class":"scn-check"}], ["input", {"type":"checkbox", "data-fb":"surviveToDeadline", ...HemiGameUI.props((S.surviveToDeadline ? 'checked' : ''))}], " ", (esc(i18n('maker.challengeEditor.21'))), ["/label"], ["/div"], "\n                ", ["/div"], "\n            ", ["/div"], "\n            ", ["div", {"class":"scn-card"}], "\n                ", ["div", {"class":"scn-h"}], (esc(i18n('maker.challengeEditor.22'))), " ", ["span", {"class":"scn-dim"}], (esc(i18n('maker.challengeEditor.23'))), ["/span"], ["/div"], "\n                ", ["div", {"class":"scn-dim scn-small"}], (esc(i18n('maker.challengeEditor.24'))), ["/div"], "\n                ", (['variables', 'events', 'decisions'].map(k => HemiGameUI.nodes(["label", {"class":"scn-lab"}], ({ variables: esc(i18n('maker.challengeEditor.25')), events: esc(i18n('maker.challengeEditor.26')), decisions: esc(i18n('maker.challengeEditor.27')) }[k]), ["/label"], "\n                    ", ["textarea", {"class":"scn-in scn-code", "data-json":(k), "rows":(k === 'variables' ? 3 : 7), "spellcheck":"false"}], (esc(JSON.stringify(S[k], null, 2))), ["/textarea"], ["div", {"class":"scn-err", "data-err":(k)}], ["/div"])).join('')), "\n                ", ["div", {"class":"scn-row"}], ["button", {"type":"button", "class":"scn-btn", "id":"scnExample"}], (esc(i18n('maker.challengeEditor.28'))), ["/button"], ["/div"], "\n            ", ["/div"], "\n        ", ["/section"], "\n        ", ["section", {"class":"scn-col"}], "\n            ", (condListHtml('goals', esc(i18n('sim.challenge.12')), esc(i18n('maker.challengeEditor.29')), parties)), "\n            ", (condListHtml('failures', esc(i18n('sim.challenge.4')), esc(i18n('maker.challengeEditor.30')), parties)), "\n            ", ["div", {"class":"scn-card scn-note"}], "\n                ", ["div", {"class":"scn-h"}], (esc(i18n('maker.challengeEditor.31'))), ["/div"], "\n                ", ["div", {"class":"scn-dim scn-small"}], (esc(i18n('maker.challengeEditor.32'))), ["br"], "\n                ", (esc(i18n('maker.challengeEditor.33'))), ["/div"], "\n                ", ["div", {"class":"scn-row"}], ["button", {"type":"button", "class":"scn-btn scn-danger", "id":"scnDelete"}], (esc(i18n('maker.challengeEditor.34'))), ["/button"], ["/div"], "\n            ", ["/div"], "\n        ", ["/section"], "\n        ", ["datalist", {"id":"scnParties"}], ["option", {"value":"ruling"}], (esc(i18n('maker.challengeEditor.35'))), ["/option"], ["option", {"value":"largest"}], (esc(i18n('maker.challengeEditor.36'))), ["/option"], ["option", {"value":"opposition"}], (esc(i18n('maker.challengeEditor.37'))), ["/option"], (parties.map(n => HemiGameUI.nodes(["option", {"value":(esc(n))}])).join('')), ["/datalist"]));
+        HemiGameUI.surface(body, HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            '\n        ',
+            HemiGameUI.jsx("section", { className: 'scn-col' },
+                '\n            ',
+                HemiGameUI.jsx("div", { className: 'scn-card' },
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('maker.challengeEditor.2')),
+                    '\n                ',
+                    HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('sim.history.110')),
+                    HemiGameUI.jsx("input", { className: 'scn-in scn-title', "data-f": 'title', maxLength: '80', defaultValue: S.title }),
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-grid2' },
+                        '\n                    ',
+                        HemiGameUI.jsx("div", null,
+                            HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('sim.mappresets.6')),
+                            HemiGameUI.jsx("input", { className: 'scn-in', "data-f": 'author', maxLength: '60', defaultValue: S.author })),
+                        '\n                    ',
+                        HemiGameUI.jsx("div", null,
+                            HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.challengeEditor.3')),
+                            HemiGameUI.jsx("input", { className: 'scn-in', "data-f": 'version', maxLength: '20', defaultValue: S.version })),
+                        '\n                '),
+                    '\n                ',
+                    HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.challengeEditor.4')),
+                    HemiGameUI.jsx("input", { className: 'scn-in', "data-f": 'description', maxLength: '200', defaultValue: S.description, placeholder: i18n('maker.challengeEditor.5') }),
+                    '\n                ',
+                    HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.challengeEditor.7')),
+                    HemiGameUI.jsx("textarea", { className: 'scn-in', "data-f": 'briefing', rows: '6', placeholder: i18n('maker.challengeEditor.6') }, S.briefing),
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-grid2' },
+                        '\n                    ',
+                        HemiGameUI.jsx("div", null,
+                            HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.challengeEditor.8')),
+                            HemiGameUI.jsx("textarea", { className: 'scn-in', "data-f": 'winText', rows: '3' }, S.winText)),
+                        '\n                    ',
+                        HemiGameUI.jsx("div", null,
+                            HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.challengeEditor.9')),
+                            HemiGameUI.jsx("textarea", { className: 'scn-in', "data-f": 'loseText', rows: '3' }, S.loseText)),
+                        '\n                '),
+                    '\n            '),
+                '\n            ',
+                HemiGameUI.jsx("div", { className: 'scn-card' },
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('sim.campaign.80')),
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-seg' },
+                        HemiGameUI.jsx("button", { type: 'button', "data-start": 'preset', className: HemiGameUI.label(st.kind !== 'save' ? 'on' : '') }, i18n('maker.challengeEditor.10')),
+                        HemiGameUI.jsx("button", { type: 'button', "data-start": 'save', className: HemiGameUI.label(st.kind === 'save' ? 'on' : '') }, i18n('maker.challengeEditor.11'))),
+                    '\n                ',
+                    st.kind === 'save' ? (HemiGameUI.jsx("div", { className: 'scn-row' },
+                        HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', id: 'scnSaveBtn' }, HemiGameUI.content(st.state
+                            ? esc(i18n('maker.challengeEditor.12'))
+                            : esc(i18n('maker.challengeEditor.13')))),
+                        HemiGameUI.jsx("span", { className: 'scn-dim' }, HemiGameUI.content(st.state
+                            ? esc(st.name || esc(i18n('maker.challengeEditor.14')))
+                            : esc(i18n('maker.challengeEditor.15')))),
+                        '\n                       ',
+                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
+                                type: 'file',
+                                id: 'scnSaveFile',
+                                accept: '.hemi,.json,application/json',
+                                hidden: '',
+                            }) }))) : (HemiGameUI.jsx("select", { className: 'scn-in', id: 'scnPreset' }, presets
+                        .filter((p) => !p.comingSoon)
+                        .map((p) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                            value: esc(p.id),
+                            ...HemiGameUI.props(p.id === st.preset ? 'selected' : ''),
+                        }) },
+                        p.title,
+                        HemiGameUI.content(p.date ? ` — ${esc(p.date)}` : '')))))),
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-start-info' }, startInfo ? (i18n('maker.challengeEditor.18', {
+                        nation: esc(startInfo.nation || esc(i18n('maker.challengeEditor.16'))),
+                        date: esc(startInfo.date || esc(i18n('maker.challengeEditor.17'))),
+                        parties: parties.length,
+                    })) : (HemiGameUI.jsx("span", { className: 'scn-dim' }, i18n('maker.challengeEditor.19')))),
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-grid2' },
+                        '\n                    ',
+                        HemiGameUI.jsx("div", null,
+                            HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.challengeEditor.20')),
+                            HemiGameUI.jsx("input", { className: 'scn-in', "data-f": 'deadline', placeholder: 'YYYY-MM-DD', defaultValue: S.deadline })),
+                        '\n                    ',
+                        HemiGameUI.jsx("div", { className: 'scn-check-wrap' },
+                            HemiGameUI.jsx("label", { className: 'scn-check' },
+                                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
+                                        type: 'checkbox',
+                                        'data-fb': 'surviveToDeadline',
+                                        ...HemiGameUI.props(S.surviveToDeadline ? 'checked' : ''),
+                                    }) }),
+                                ' ',
+                                i18n('maker.challengeEditor.21'))),
+                        '\n                '),
+                    '\n            '),
+                '\n            ',
+                HemiGameUI.jsx("div", { className: 'scn-card' },
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-h' },
+                        i18n('maker.challengeEditor.22'),
+                        ' ',
+                        HemiGameUI.jsx("span", { className: 'scn-dim' }, i18n('maker.challengeEditor.23'))),
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-dim scn-small' }, i18n('maker.challengeEditor.24')),
+                    '\n                ',
+                    ['variables', 'events', 'decisions'].map((k) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        HemiGameUI.jsx("label", { className: 'scn-lab' }, HemiGameUI.content({
+                            variables: esc(i18n('maker.challengeEditor.25')),
+                            events: esc(i18n('maker.challengeEditor.26')),
+                            decisions: esc(i18n('maker.challengeEditor.27')),
+                        }[k])),
+                        '\n                    ',
+                        HemiGameUI.jsx("textarea", { ...HemiGameUI.fields('textarea', {
+                                class: 'scn-in scn-code',
+                                'data-json': k,
+                                rows: k === 'variables' ? 3 : 7,
+                                spellcheck: 'false',
+                            }) }, JSON.stringify(S[k], null, 2)),
+                        HemiGameUI.jsx("div", { className: 'scn-err', "data-err": HemiGameUI.label(k) })))),
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-row' },
+                        HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', id: 'scnExample' }, i18n('maker.challengeEditor.28'))),
+                    '\n            '),
+                '\n        '),
+            '\n        ',
+            HemiGameUI.jsx("section", { className: 'scn-col' },
+                '\n            ',
+                condListHtml('goals', esc(i18n('sim.challenge.12')), esc(i18n('maker.challengeEditor.29')), parties),
+                '\n            ',
+                condListHtml('failures', esc(i18n('sim.challenge.4')), esc(i18n('maker.challengeEditor.30')), parties),
+                '\n            ',
+                HemiGameUI.jsx("div", { className: 'scn-card scn-note' },
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('maker.challengeEditor.31')),
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-dim scn-small' },
+                        i18n('maker.challengeEditor.32'),
+                        HemiGameUI.jsx("br", null),
+                        '\n                ',
+                        i18n('maker.challengeEditor.33')),
+                    '\n                ',
+                    HemiGameUI.jsx("div", { className: 'scn-row' },
+                        HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-danger', id: 'scnDelete' }, i18n('maker.challengeEditor.34'))),
+                    '\n            '),
+                '\n        '),
+            '\n        ',
+            HemiGameUI.jsx("datalist", { id: 'scnParties' },
+                HemiGameUI.jsx("option", { value: 'ruling' }, i18n('maker.challengeEditor.35')),
+                HemiGameUI.jsx("option", { value: 'largest' }, i18n('maker.challengeEditor.36')),
+                HemiGameUI.jsx("option", { value: 'opposition' }, i18n('maker.challengeEditor.37')),
+                parties.map((n) => (HemiGameUI.jsx("option", { value: n }))))));
         bind();
     }
-
     function condListHtml(key, title, hint, parties) {
         const list = S[key] || [];
-        return HemiGameUI.nodes(
-            ['div', { class: 'scn-card' }],
+        return (HemiGameUI.jsx("div", { className: 'scn-card' },
             '\n            ',
-            ['div', { class: 'scn-h' }],
-            title,
-            ' ',
-            ['span', { class: 'scn-n' }],
-            list.length,
-            ['/span'],
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'scn-h' },
+                HemiGameUI.content(title),
+                " ",
+                HemiGameUI.jsx("span", { className: 'scn-n' }, HemiGameUI.content(list.length))),
             '\n            ',
-            ['div', { class: 'scn-dim scn-small' }],
-            hint,
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'scn-dim scn-small' }, HemiGameUI.content(hint)),
             '\n            ',
-            list.map((g, i) => condRow(key, g, i)).join('') ||
-                HemiGameUI.nodes(
-                    ['div', { class: 'scn-empty' }],
-                    key === 'goals' ? esc(i18n('maker.challengeEditor.38')) : esc(i18n('maker.challengeEditor.39')),
-                    ['/div']
-                ),
+            HemiGameUI.content(HemiGameUI.joinViews(list.map((g, i) => condRow(key, g, i)), '') || (HemiGameUI.jsx("div", { className: 'scn-empty' }, HemiGameUI.content(key === 'goals'
+                ? esc(i18n('maker.challengeEditor.38'))
+                : esc(i18n('maker.challengeEditor.39')))))),
             '\n            ',
-            ['div', { class: 'scn-row' }],
-            ['button', { type: 'button', class: 'scn-btn', 'data-add': key }],
-            '+ ',
-            key === 'goals' ? esc(i18n('sim.challenge.12')) : esc(i18n('sim.challenge.4')),
-            ' ',
-            esc(i18n('sim.contentTerritory.3')),
-            ['/button'],
-            ['/div'],
-            '\n        ',
-            ['/div']
-        );
+            HemiGameUI.jsx("div", { className: 'scn-row' },
+                HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-add": HemiGameUI.label(key) },
+                    '+ ',
+                    HemiGameUI.content(key === 'goals' ? esc(i18n('sim.challenge.12')) : esc(i18n('sim.challenge.4'))),
+                    ' ',
+                    i18n('sim.contentTerritory.3'))),
+            '\n        '));
     }
     function condRow(key, g, i) {
         const p = g.p || {}, k = g.kind || 'custom';
-        const party = HemiGameUI.nodes([
-            'input',
-            {
+        const party = (HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
                 class: 'scn-in',
                 list: 'scnParties',
                 'data-p': 'party',
                 value: esc(p.party || ''),
                 placeholder: esc(i18n('maker.challengeEditor.40')),
                 style: 'width:150px',
-            },
-        ]);
-        const opn = HemiGameUI.nodes(
-            ['select', { class: 'scn-in', 'data-p': 'op' }],
-            OPS.map(([v, l]) =>
-                HemiGameUI.nodes(
-                    ['option', { value: v, ...HemiGameUI.props((p.op || 'gte') === v ? 'selected' : '') }],
-                    l,
-                    ['/option']
-                )
-            ).join(''),
-            ['/select']
-        );
-        const num = HemiGameUI.nodes([
-            'input',
-            { class: 'scn-in scn-num', type: 'number', step: 'any', 'data-p': 'n', value: esc(p.n ?? '') },
-        ]);
+            }) }));
+        const opn = (HemiGameUI.jsx("select", { className: 'scn-in', "data-p": 'op' }, OPS.map(([v, l]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                value: v,
+                ...HemiGameUI.props((p.op || 'gte') === v ? 'selected' : ''),
+            }) }, HemiGameUI.content(l))))));
+        const num = (HemiGameUI.jsx("input", { className: 'scn-in scn-num', type: 'number', step: 'any', "data-p": 'n', defaultValue: p.n ?? '' }));
         let fields = '';
         const PV = window.HemiFeatureRules, pk = pvKey(k), pd = pk && PV && PV.COND[pk];
-        if (pk) fields = pd ? pd.fields.map(x => x.t === 'party' ? party : x.t === 'sel' ? HemiGameUI.nodes(
-            ['select', { class: 'scn-in', 'data-p': x.k, 'aria-label': esc(x.label) }],
-            x.opts
-                .map(([v, l]) =>
-                    HemiGameUI.nodes(
-                        ['option', { value: v, ...HemiGameUI.props((p[x.k] || x.def) === v ? 'selected' : '') }],
-                        esc(l),
-                        ['/option']
-                    )
-                )
-                .join(''),
-            ['/select']
-        ) : HemiGameUI.nodes([
-            'input',
-            {
-                class: 'scn-in',
-                'data-p': x.k,
-                value: esc(p[x.k] || ''),
-                placeholder: esc(x.label),
-                style: 'width:150px',
-            },
-        ])).join('') + num + opn : HemiGameUI.nodes(['code', { class: 'scn-dim' }], esc(JSON.stringify(g.condition || {})), ['/code']);
-        else switch (k) {
-            case 'ruling': case 'not_ruling': fields = party; break;
-            case 'party_seats': fields = HemiGameUI.nodes(
-                party,
-                ['select', { class: 'scn-in', 'data-p': 'chamber' }],
-                [
-                    ['house', i18n('sim.contentSettings.5')],
-                    ['senate', i18n('sim.contentSettings.6')],
-                    ['third', i18n('sim.contentSettings.7')],
-                ]
-                    .map(([v, l]) =>
-                        HemiGameUI.nodes(
-                            ['option', { value: v, ...HemiGameUI.props((p.chamber || 'house') === v ? 'selected' : '') }],
-                            l,
-                            ['/option']
-                        )
-                    )
-                    .join(''),
-                ['/select'],
-                num,
-                ['label', { class: 'scn-check' }],
-                ['input', { type: 'checkbox', 'data-pb': 'share', ...HemiGameUI.props(p.share ? 'checked' : '') }],
-                ' %',
-                ['/label'],
-                opn
-            ); break;
-            case 'party_support': fields = HemiGameUI.nodes(party, num, ['span', { class: 'scn-dim' }], '%', ['/span'], opn); break;
-            case 'ruling_seats': fields = HemiGameUI.nodes(
-                num,
-                ['label', { class: 'scn-check' }],
-                [
-                    'input',
-                    { type: 'checkbox', 'data-pb': 'share', ...HemiGameUI.props(p.share !== false ? 'checked' : '') },
-                ],
-                ' %',
-                ['/label'],
-                opn
-            ); break;
-            case 'approval': fields = HemiGameUI.nodes(
-                ['select', { class: 'scn-in', 'data-p': 'of' }],
-                APPR.map(([v, l]) =>
-                    HemiGameUI.nodes(
-                        ['option', { value: v, ...HemiGameUI.props((p.of || 'cabinet') === v ? 'selected' : '') }],
-                        l,
-                        ['/option']
-                    )
-                ).join(''),
-                ['/select'],
-                num,
-                ['span', { class: 'scn-dim' }],
-                '%',
-                ['/span'],
-                opn
-            ); break;
-            case 'economy': fields = HemiGameUI.nodes(
-                ['select', { class: 'scn-in', 'data-p': 'indicator' }],
-                ECON.map(([v, l]) =>
-                    HemiGameUI.nodes(
-                        ['option', { value: v, ...HemiGameUI.props((p.indicator || 'growth') === v ? 'selected' : '') }],
-                        l,
-                        ['/option']
-                    )
-                ).join(''),
-                ['/select'],
-                num,
-                opn
-            ); break;
-            case 'date_after': fields = HemiGameUI.nodes([
-                'input',
-                {
-                    class: 'scn-in',
-                    'data-p': 'date',
-                    placeholder: 'YYYY-MM-DD',
-                    value: esc(p.date || ''),
-                    style: 'width:130px',
-                },
-            ]); break;
-            case 'party_status': fields = HemiGameUI.nodes(
-                party,
-                ['select', { class: 'scn-in', 'data-p': 'is' }],
-                [
-                    ['banned', i18n('sim.vote.32')],
-                    ['dissolved', i18n('sim.export.3')],
-                    ['active', i18n('maker.challengeEditor.41')],
-                ]
-                    .map(([v, l]) =>
-                        HemiGameUI.nodes(
-                            ['option', { value: v, ...HemiGameUI.props((p.is || 'banned') === v ? 'selected' : '') }],
-                            l,
-                            ['/option']
-                        )
-                    )
-                    .join(''),
-                ['/select']
-            ); break;
-            case 'flag': fields = HemiGameUI.nodes([
-                'input',
-                {
-                    class: 'scn-in',
-                    'data-p': 'flag',
-                    placeholder: esc(i18n('maker.challengeEditor.42')),
-                    value: esc(p.flag || ''),
-                    style: 'width:150px',
-                },
-            ]); break;
-            case 'var': fields = HemiGameUI.nodes(
-                [
-                    'input',
-                    {
-                        class: 'scn-in',
-                        'data-p': 'name',
-                        placeholder: esc(i18n('maker.challengeEditor.43')),
-                        value: esc(p.name || ''),
-                        style: 'width:120px',
-                    },
-                ],
-                num,
-                opn
-            ); break;
-            default: fields = HemiGameUI.nodes(
-                [
-                    'textarea',
-                    {
-                        class: 'scn-in scn-code',
-                        'data-p': 'json',
-                        rows: '3',
-                        spellcheck: 'false',
-                        placeholder: '{ "party_seats": { "party": "ruling", "share": true, "gte": 50 } }',
-                    },
-                ],
-                esc(p.json || JSON.stringify(g.condition || {}, null, 1)),
-                ['/textarea']
-            );
-        }
-        return HemiGameUI.nodes(
-            ['div', { class: 'scn-cond', 'data-list': key, 'data-i': i }],
+        if (pk)
+            fields = pd ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                HemiGameUI.content(pd.fields.map((x) => x.t === 'party' ? (party) : x.t === 'sel' ? (HemiGameUI.jsx("select", { className: 'scn-in', "data-p": HemiGameUI.label(x.k), "aria-label": x.label }, x.opts.map(([v, l]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                        value: v,
+                        ...HemiGameUI.props((p[x.k] || x.def) === v ? 'selected' : ''),
+                    }) }, l))))) : (HemiGameUI.jsx("input", { className: 'scn-in', "data-p": HemiGameUI.label(x.k), defaultValue: p[x.k] || '', placeholder: x.label, style: HemiGameUI.style('width:150px') })))),
+                HemiGameUI.content(num),
+                HemiGameUI.content(opn))) : (HemiGameUI.jsx("code", { className: 'scn-dim' }, JSON.stringify(g.condition || {})));
+        else
+            switch (k) {
+                case 'ruling':
+                case 'not_ruling':
+                    fields = party;
+                    break;
+                case 'party_seats':
+                    fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        party,
+                        HemiGameUI.jsx("select", { className: 'scn-in', "data-p": 'chamber' }, [
+                            ['house', i18n('sim.contentSettings.5')],
+                            ['senate', i18n('sim.contentSettings.6')],
+                            ['third', i18n('sim.contentSettings.7')],
+                        ].map(([v, l]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                                value: v,
+                                ...HemiGameUI.props((p.chamber || 'house') === v ? 'selected' : ''),
+                            }) }, HemiGameUI.content(l))))),
+                        num,
+                        HemiGameUI.jsx("label", { className: 'scn-check' },
+                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
+                                    type: 'checkbox',
+                                    'data-pb': 'share',
+                                    ...HemiGameUI.props(p.share ? 'checked' : ''),
+                                }) }),
+                            ' %'),
+                        opn));
+                    break;
+                case 'party_support':
+                    fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        party,
+                        num,
+                        HemiGameUI.jsx("span", { className: 'scn-dim' }, "%"),
+                        opn));
+                    break;
+                case 'ruling_seats':
+                    fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        num,
+                        HemiGameUI.jsx("label", { className: 'scn-check' },
+                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
+                                    type: 'checkbox',
+                                    'data-pb': 'share',
+                                    ...HemiGameUI.props(p.share !== false ? 'checked' : ''),
+                                }) }),
+                            ' %'),
+                        opn));
+                    break;
+                case 'approval':
+                    fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        HemiGameUI.jsx("select", { className: 'scn-in', "data-p": 'of' }, APPR.map(([v, l]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                                value: v,
+                                ...HemiGameUI.props((p.of || 'cabinet') === v ? 'selected' : ''),
+                            }) }, HemiGameUI.content(l))))),
+                        num,
+                        HemiGameUI.jsx("span", { className: 'scn-dim' }, "%"),
+                        opn));
+                    break;
+                case 'economy':
+                    fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        HemiGameUI.jsx("select", { className: 'scn-in', "data-p": 'indicator' }, ECON.map(([v, l]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                                value: v,
+                                ...HemiGameUI.props((p.indicator || 'growth') === v ? 'selected' : ''),
+                            }) }, HemiGameUI.content(l))))),
+                        num,
+                        opn));
+                    break;
+                case 'date_after':
+                    fields = (HemiGameUI.jsx("input", { className: 'scn-in', "data-p": 'date', placeholder: 'YYYY-MM-DD', defaultValue: p.date || '', style: HemiGameUI.style('width:130px') }));
+                    break;
+                case 'party_status':
+                    fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        party,
+                        HemiGameUI.jsx("select", { className: 'scn-in', "data-p": 'is' }, [
+                            ['banned', i18n('sim.vote.32')],
+                            ['dissolved', i18n('sim.export.3')],
+                            ['active', i18n('maker.challengeEditor.41')],
+                        ].map(([v, l]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                                value: v,
+                                ...HemiGameUI.props((p.is || 'banned') === v ? 'selected' : ''),
+                            }) }, HemiGameUI.content(l)))))));
+                    break;
+                case 'flag':
+                    fields = (HemiGameUI.jsx("input", { className: 'scn-in', "data-p": 'flag', placeholder: i18n('maker.challengeEditor.42'), defaultValue: p.flag || '', style: HemiGameUI.style('width:150px') }));
+                    break;
+                case 'var':
+                    fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        HemiGameUI.jsx("input", { className: 'scn-in', "data-p": 'name', placeholder: i18n('maker.challengeEditor.43'), defaultValue: p.name || '', style: HemiGameUI.style('width:120px') }),
+                        num,
+                        opn));
+                    break;
+                default:
+                    fields = (HemiGameUI.jsx("textarea", { ...HemiGameUI.fields('textarea', {
+                            class: 'scn-in scn-code',
+                            'data-p': 'json',
+                            rows: '3',
+                            spellcheck: 'false',
+                            placeholder: '{ "party_seats": { "party": "ruling", "share": true, "gte": 50 } }',
+                        }) }, p.json || JSON.stringify(g.condition || {}, null, 1)));
+            }
+        return (HemiGameUI.jsx("div", { className: 'scn-cond', "data-list": HemiGameUI.label(key), "data-i": HemiGameUI.label(i) },
             '\n            ',
-            ['div', { class: 'scn-row' }],
-            ['select', { class: 'scn-in', 'data-kind': '' }],
-            KINDS.map(([v, l]) =>
-                HemiGameUI.nodes(['option', { value: v, ...HemiGameUI.props(k === v ? 'selected' : '') }], l, [
-                    '/option',
-                ])
-            ).join(''),
-            PV_KINDS.map(([title, list]) =>
-                HemiGameUI.nodes(
-                    ['optgroup', { label: esc(title) }],
-                    list
-                        .map(([v, l]) =>
-                            HemiGameUI.nodes(
-                                ['option', { value: v, ...HemiGameUI.props(k === v ? 'selected' : '') }],
-                                esc(l),
-                                ['/option']
-                            )
-                        )
-                        .join(''),
-                    ['/optgroup']
-                )
-            ).join(''),
-            pk && !pd ? HemiGameUI.nodes(['option', { value: esc(k), selected: '' }], esc(pk), ['/option']) : '',
-            ['/select'],
-            '\n                ',
-            ['span', { class: 'scn-grow' }],
-            ['/span'],
-            [
-                'button',
-                { 'data-ic': '', type: 'button', class: 'scn-x', 'data-up': '', title: esc(i18n('sim.legis.7')) },
-            ],
-            '↑',
-            ['/button'],
-            [
-                'button',
-                { 'data-ic': '', type: 'button', class: 'scn-x', 'data-del': '', title: esc(i18n('sim.coup.71')) },
-            ],
-            '✕',
-            ['/button'],
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'scn-row' },
+                HemiGameUI.jsx("select", { className: 'scn-in', "data-kind": '' },
+                    KINDS.map(([v, l]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                            value: v,
+                            ...HemiGameUI.props(k === v ? 'selected' : ''),
+                        }) }, HemiGameUI.content(l)))),
+                    PV_KINDS.map(([title, list]) => (HemiGameUI.jsx("optgroup", { ...HemiGameUI.fields('optgroup', { label: esc(title) }) }, list.map(([v, l]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                            value: v,
+                            ...HemiGameUI.props(k === v ? 'selected' : ''),
+                        }) }, l)))))),
+                    pk && !pd ? (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', { value: esc(k), selected: '' }) }, pk)) : ('')),
+                '\n                ',
+                HemiGameUI.jsx("span", { className: 'scn-grow' }),
+                HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-up": '', title: i18n('sim.legis.7') }, "\u2191"),
+                HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-del": '', title: i18n('sim.coup.71') }, "\u2715")),
             '\n            ',
-            ['div', { class: 'scn-row scn-fields' }],
-            fields,
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'scn-row scn-fields' }, fields),
             '\n            ',
-            ['div', { class: 'scn-row' }],
-            [
-                'input',
-                {
-                    class: 'scn-in scn-grow',
-                    'data-text': '',
-                    value: esc(g.text || ''),
-                    placeholder: esc(autoText(k, p)),
-                },
-            ],
-            '\n                ',
-            key === 'goals'
-                ? HemiGameUI.nodes(
-                      ['label', { class: 'scn-check' }],
-                      [
-                          'input',
-                          {
-                              type: 'checkbox',
-                              'data-opt': '',
-                              ...HemiGameUI.props(g.required === false ? 'checked' : ''),
-                          },
-                      ],
-                      ' ',
-                      esc(i18n('sim.main.24')),
-                      ['/label'],
-                      ['label', { class: 'scn-check' }],
-                      ['input', { type: 'checkbox', 'data-hold': '', ...HemiGameUI.props(g.hold ? 'checked' : '') }],
-                      ' ',
-                      esc(i18n('maker.challengeEditor.44')),
-                      ['/label']
-                  )
-                : '',
-            ['/div'],
+            HemiGameUI.jsx("div", { className: 'scn-row' },
+                HemiGameUI.jsx("input", { className: 'scn-in scn-grow', "data-text": '', defaultValue: g.text || '', placeholder: autoText(k, p) }),
+                '\n                ',
+                key === 'goals' ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx("label", { className: 'scn-check' },
+                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
+                                type: 'checkbox',
+                                'data-opt': '',
+                                ...HemiGameUI.props(g.required === false ? 'checked' : ''),
+                            }) }),
+                        ' ',
+                        i18n('sim.main.24')),
+                    HemiGameUI.jsx("label", { className: 'scn-check' },
+                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
+                                type: 'checkbox',
+                                'data-hold': '',
+                                ...HemiGameUI.props(g.hold ? 'checked' : ''),
+                            }) }),
+                        ' ',
+                        i18n('maker.challengeEditor.44')))) : ('')),
             '\n            ',
-            pd && pd.ver
-                ? HemiGameUI.nodes(['div', { class: 'scn-dim' }], esc(i18n('pv.rule.note', { ver: pd.ver })), ['/div'])
-                : '',
+            pd && pd.ver ? HemiGameUI.jsx("div", { className: 'scn-dim' }, i18n('pv.rule.note', { ver: pd.ver })) : '',
             '\n            ',
-            g.condition == null
-                ? HemiGameUI.nodes(['div', { class: 'scn-err' }], esc(i18n('maker.challengeEditor.45')), ['/div'])
-                : '',
-            '\n        ',
-            ['/div']
-        );
+            g.condition == null ? HemiGameUI.jsx("div", { className: 'scn-err' }, i18n('maker.challengeEditor.45')) : '',
+            '\n        '));
     }
-
     function sync(g) {
         g.condition = toCond(g.kind, g.p);
-        if (!g.text) g.autoText = autoText(g.kind, g.p);
+        if (!g.text)
+            g.autoText = autoText(g.kind, g.p);
     }
     function bind() {
         const body = $('scnBody');
-        body.querySelectorAll('[data-f]').forEach(inp => { inp.oninput = () => { S[inp.dataset.f] = inp.value; touch(); }; });
-        body.querySelectorAll('[data-fb]').forEach(inp => { inp.onchange = () => { S[inp.dataset.fb] = inp.checked; touch(); }; });
-        body.querySelectorAll('[data-start]').forEach(b => { b.onclick = () => {
-            if (b.dataset.start === 'save') S.start = { kind: 'save', name: S.start.kind === 'save' ? S.start.name : '', state: S.start.kind === 'save' ? S.start.state : null };
-            else S.start = { kind: 'preset', preset: (presets.find(p => !p.comingSoon) || {}).id || 'builtin:tutorial' };
-            startInfo = null; render(); loadStartInfo(); touch();
-        }; });
-        $('scnPreset')?.addEventListener('change', e => { S.start = { kind: 'preset', preset: e.target.value }; startInfo = null; render(); loadStartInfo(); touch(); });
+        body.querySelectorAll('[data-f]').forEach((inp) => {
+            inp.oninput = () => {
+                S[inp.dataset.f] = inp.value;
+                touch();
+            };
+        });
+        body.querySelectorAll('[data-fb]').forEach((inp) => {
+            inp.onchange = () => {
+                S[inp.dataset.fb] = inp.checked;
+                touch();
+            };
+        });
+        body.querySelectorAll('[data-start]').forEach((b) => {
+            b.onclick = () => {
+                if (b.dataset.start === 'save')
+                    S.start = {
+                        kind: 'save',
+                        name: S.start.kind === 'save' ? S.start.name : '',
+                        state: S.start.kind === 'save' ? S.start.state : null,
+                    };
+                else
+                    S.start = {
+                        kind: 'preset',
+                        preset: (presets.find((p) => !p.comingSoon) || {}).id || 'builtin:tutorial',
+                    };
+                startInfo = null;
+                render();
+                loadStartInfo();
+                touch();
+            };
+        });
+        $('scnPreset')?.addEventListener('change', (e) => {
+            S.start = { kind: 'preset', preset: e.target.value };
+            startInfo = null;
+            render();
+            loadStartInfo();
+            touch();
+        });
         $('scnSaveBtn')?.addEventListener('click', () => $('scnSaveFile').click());
-        $('scnSaveFile')?.addEventListener('change', async e => {
-            const f = e.target.files && e.target.files[0]; e.target.value = '';
-            if (!f) return;
+        $('scnSaveFile')?.addEventListener('change', async (e) => {
+            const f = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!f)
+                return;
             try {
                 const obj = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await f.text());
-                if (!obj || !(obj.parliament || obj.data) || !Array.isArray((obj.parliament || obj.data).parties)) throw new Error('not a save');
+                if (!obj || !(obj.parliament || obj.data) || !Array.isArray((obj.parliament || obj.data).parties))
+                    throw new Error('not a save');
                 S.start = { kind: 'save', name: f.name.replace(/\.(hemi|json)$/i, ''), state: obj };
-                startInfo = summarize(obj); render(); touch();
-            } catch (err) { alertBox(i18n('maker.challengeEditor.46')); }
+                startInfo = summarize(obj);
+                render();
+                touch();
+            }
+            catch (err) {
+                alertBox(i18n('maker.challengeEditor.46'));
+            }
         });
-        body.querySelectorAll('[data-json]').forEach(ta => { ta.oninput = () => {
-            const k = ta.dataset.json, err = body.querySelector(`[data-err="${k}"]`);
-            try { const v = JSON.parse(ta.value || (k === 'variables' ? '{}' : '[]')); if (k === 'variables' ? (typeof v !== 'object' || Array.isArray(v)) : !Array.isArray(v)) throw new Error(k === 'variables' ? i18n('maker.challengeEditor.47') : i18n('maker.challengeEditor.48')); S[k] = v; err.textContent = ''; touch(); }
-            catch (e2) { err.textContent = (i18n('maker.challengeEditor.49') + " ") + e2.message; }
-        }; });
+        body.querySelectorAll('[data-json]').forEach((ta) => {
+            ta.oninput = () => {
+                const k = ta.dataset.json, err = body.querySelector(`[data-err="${k}"]`);
+                try {
+                    const v = JSON.parse(ta.value || (k === 'variables' ? '{}' : '[]'));
+                    if (k === 'variables' ? typeof v !== 'object' || Array.isArray(v) : !Array.isArray(v))
+                        throw new Error(k === 'variables' ? i18n('maker.challengeEditor.47') : i18n('maker.challengeEditor.48'));
+                    S[k] = v;
+                    err.textContent = '';
+                    touch();
+                }
+                catch (e2) {
+                    err.textContent = i18n('maker.challengeEditor.49') + ' ' + e2.message;
+                }
+            };
+        });
         $('scnExample').onclick = () => {
             S.variables = { ...S.variables, crisis: 0 };
-            S.events = [...S.events, { id: 'scandal', title: i18n('maker.challengeEditor.50'), desc: i18n('maker.challengeEditor.51'), trigger: { chance: 20 }, once: true,
-                options: [{ text: i18n('maker.challengeEditor.52'), effects: [{ support: { party: 'ruling', add: -1 } }, { approval: { of: 'cabinet', add: -2 } }] }, { text: i18n('maker.challengeEditor.53'), effects: [{ support: { party: 'ruling', add: -3 } }, { add_var: { name: 'crisis', value: 1 } }] }] }];
-            S.decisions = [...S.decisions, { id: 'rally', category: i18n('sim.challenge.1'), title: i18n('sim.scriptmods.79'), desc: i18n('maker.challengeEditor.54'), cooldown_days: 180, effects: [{ support: { party: 'ruling', add: 2 } }, { approval: { of: 'cabinet', add: -1 } }] }];
-            render(); touch();
+            S.events = [
+                ...S.events,
+                {
+                    id: 'scandal',
+                    title: i18n('maker.challengeEditor.50'),
+                    desc: i18n('maker.challengeEditor.51'),
+                    trigger: { chance: 20 },
+                    once: true,
+                    options: [
+                        {
+                            text: i18n('maker.challengeEditor.52'),
+                            effects: [
+                                { support: { party: 'ruling', add: -1 } },
+                                { approval: { of: 'cabinet', add: -2 } },
+                            ],
+                        },
+                        {
+                            text: i18n('maker.challengeEditor.53'),
+                            effects: [
+                                { support: { party: 'ruling', add: -3 } },
+                                { add_var: { name: 'crisis', value: 1 } },
+                            ],
+                        },
+                    ],
+                },
+            ];
+            S.decisions = [
+                ...S.decisions,
+                {
+                    id: 'rally',
+                    category: i18n('sim.challenge.1'),
+                    title: i18n('sim.scriptmods.79'),
+                    desc: i18n('maker.challengeEditor.54'),
+                    cooldown_days: 180,
+                    effects: [{ support: { party: 'ruling', add: 2 } }, { approval: { of: 'cabinet', add: -1 } }],
+                },
+            ];
+            render();
+            touch();
         };
-        body.querySelectorAll('[data-add]').forEach(b => { b.onclick = () => {
-            const key = b.dataset.add;
-            const g = { id: uid(key === 'goals' ? 'g' : 'f'), kind: key === 'goals' ? 'ruling' : 'ruling_seats', p: key === 'goals' ? { party: 'ruling' } : { n: 30, op: 'lt', share: true }, text: '' };
-            sync(g); S[key].push(g); render(); touch();
-        }; });
-        body.querySelectorAll('.scn-cond').forEach(row => {
+        body.querySelectorAll('[data-add]').forEach((b) => {
+            b.onclick = () => {
+                const key = b.dataset.add;
+                const g = {
+                    id: uid(key === 'goals' ? 'g' : 'f'),
+                    kind: key === 'goals' ? 'ruling' : 'ruling_seats',
+                    p: key === 'goals' ? { party: 'ruling' } : { n: 30, op: 'lt', share: true },
+                    text: '',
+                };
+                sync(g);
+                S[key].push(g);
+                render();
+                touch();
+            };
+        });
+        body.querySelectorAll('.scn-cond').forEach((row) => {
             const key = row.dataset.list, i = +row.dataset.i, g = S[key][i];
-            row.querySelector('[data-kind]').onchange = e => { g.kind = e.target.value; if (g.kind === 'custom') g.p = { json: JSON.stringify(g.condition || {}, null, 1) }; else if (pvKey(g.kind) && window.HemiFeatureRules) { const { gte, ...rest } = HemiFeatureRules.defaults(pvKey(g.kind), 'cond'); g.p = { ...rest, op: 'gte', n: gte }; } sync(g); render(); touch(); };
-            row.querySelectorAll('[data-p]').forEach(inp => {
-                const upd = () => { g.p = g.p || {}; g.p[inp.dataset.p] = inp.type === 'number' ? (inp.value === '' ? '' : Number(inp.value)) : inp.value; sync(g); const t = row.querySelector('[data-text]'); if (t) t.placeholder = autoText(g.kind, g.p); touch(); };
-                inp.oninput = upd; inp.onchange = upd;
+            row.querySelector('[data-kind]').onchange = (e) => {
+                g.kind = e.target.value;
+                if (g.kind === 'custom')
+                    g.p = { json: JSON.stringify(g.condition || {}, null, 1) };
+                else if (pvKey(g.kind) && window.HemiFeatureRules) {
+                    const { gte, ...rest } = HemiFeatureRules.defaults(pvKey(g.kind), 'cond');
+                    g.p = { ...rest, op: 'gte', n: gte };
+                }
+                sync(g);
+                render();
+                touch();
+            };
+            row.querySelectorAll('[data-p]').forEach((inp) => {
+                const upd = () => {
+                    g.p = g.p || {};
+                    g.p[inp.dataset.p] =
+                        inp.type === 'number' ? (inp.value === '' ? '' : Number(inp.value)) : inp.value;
+                    sync(g);
+                    const t = row.querySelector('[data-text]');
+                    if (t)
+                        t.placeholder = autoText(g.kind, g.p);
+                    touch();
+                };
+                inp.oninput = upd;
+                inp.onchange = upd;
             });
-            row.querySelectorAll('[data-pb]').forEach(inp => { inp.onchange = () => { g.p = g.p || {}; g.p[inp.dataset.pb] = inp.checked; sync(g); const t = row.querySelector('[data-text]'); if (t) t.placeholder = autoText(g.kind, g.p); touch(); }; });
-            row.querySelector('[data-text]').oninput = e => { g.text = e.target.value; touch(); };
-            row.querySelector('[data-opt]')?.addEventListener('change', e => { g.required = e.target.checked ? false : undefined; touch(); });
-            row.querySelector('[data-hold]')?.addEventListener('change', e => { g.hold = e.target.checked || undefined; touch(); });
-            row.querySelector('[data-del]').onclick = () => { S[key].splice(i, 1); render(); touch(); };
-            row.querySelector('[data-up]').onclick = () => { if (i > 0) { [S[key][i - 1], S[key][i]] = [S[key][i], S[key][i - 1]]; render(); touch(); } };
+            row.querySelectorAll('[data-pb]').forEach((inp) => {
+                inp.onchange = () => {
+                    g.p = g.p || {};
+                    g.p[inp.dataset.pb] = inp.checked;
+                    sync(g);
+                    const t = row.querySelector('[data-text]');
+                    if (t)
+                        t.placeholder = autoText(g.kind, g.p);
+                    touch();
+                };
+            });
+            row.querySelector('[data-text]').oninput = (e) => {
+                g.text = e.target.value;
+                touch();
+            };
+            row.querySelector('[data-opt]')?.addEventListener('change', (e) => {
+                g.required = e.target.checked ? false : undefined;
+                touch();
+            });
+            row.querySelector('[data-hold]')?.addEventListener('change', (e) => {
+                g.hold = e.target.checked || undefined;
+                touch();
+            });
+            row.querySelector('[data-del]').onclick = () => {
+                S[key].splice(i, 1);
+                render();
+                touch();
+            };
+            row.querySelector('[data-up]').onclick = () => {
+                if (i > 0) {
+                    [S[key][i - 1], S[key][i]] = [S[key][i], S[key][i - 1]];
+                    render();
+                    touch();
+                }
+            };
         });
         $('scnDelete').onclick = async () => {
-            if (!(await confirmBox(i18n('maker.challengeEditor.55', { title: S.title })))) return;
-            await dbDel(S.id).catch(() => {});
+            if (!(await confirmBox(i18n('maker.challengeEditor.55', { title: S.title }))))
+                return;
+            await dbDel(S.id).catch(() => { });
             const all = await dbTitles().catch(() => []);
-            const next = all.length ? await dbGet(all.sort((a, b) => b.updatedAt - a.updatedAt)[0].id).catch(() => null) : null;
-            if (next) await openItem(next); else { S = blank(); startInfo = null; render(); loadStartInfo(); await saveNow(); }
+            const next = all.length
+                ? await dbGet(all.sort((a, b) => b.updatedAt - a.updatedAt)[0].id).catch(() => null)
+                : null;
+            if (next)
+                await openItem(next);
+            else {
+                S = blank();
+                startInfo = null;
+                render();
+                loadStartInfo();
+                await saveNow();
+            }
             refreshLibrary();
         };
     }
-
     // 시작 상태 요약 (국가 · 날짜 · 정당) — 목표의 정당 이름 고르기에 씀
     // 시작 상태가 직접 만든 달력을 쓰면 그 달 이름으로 (js/calendar.js) — 이 화면의 달력은 늘 실제 달력이라 잠깐만 바꾼다
     function calendarText(c) {
         HemiCalendar.set(c.nationCalendar);
-        try { return HemiCalendar.named(c.nationDateYear, c.nationDateMonth || 1, c.nationDateDay || 1, c.nationDateEra); } finally { HemiCalendar.set(null); }
+        try {
+            return HemiCalendar.named(c.nationDateYear, c.nationDateMonth || 1, c.nationDateDay || 1, c.nationDateEra);
+        }
+        finally {
+            HemiCalendar.set(null);
+        }
     }
     function summarize(state) {
         const c = state.config || {};
         const parl = state.parliament || state.data || {};
-        const parties = (parl.parties || []).filter(p => p && p.ideologyId !== 9999 && p.status !== 'dissolved').map(p => String(p.name || '').trim()).filter(Boolean);
-        return { nation: c.nationName || '', date: c.nationDateYear ? calendarText(c) || i18n('maker.challengeEditor.56', { nationDateEra: c.nationDateEra ? c.nationDateEra + ' ' : '', nationDateYear: c.nationDateYear, nationDateMonth: c.nationDateMonth || 1, nationDateDay: c.nationDateDay || 1 }) : '', parties };
+        const parties = (parl.parties || [])
+            .filter((p) => p && p.ideologyId !== 9999 && p.status !== 'dissolved')
+            .map((p) => String(p.name || '').trim())
+            .filter(Boolean);
+        return {
+            nation: c.nationName || '',
+            date: c.nationDateYear
+                ? calendarText(c) ||
+                    i18n('maker.challengeEditor.56', {
+                        nationDateEra: c.nationDateEra ? c.nationDateEra + ' ' : '',
+                        nationDateYear: c.nationDateYear,
+                        nationDateMonth: c.nationDateMonth || 1,
+                        nationDateDay: c.nationDateDay || 1,
+                    })
+                : '',
+            parties,
+        };
     }
     let loadToken = 0;
     async function loadStartInfo() {
         const st = S.start || {};
         const tok = ++loadToken;
         try {
-            if (st.kind === 'save') { startInfo = st.state ? summarize(st.state) : { nation: i18n('maker.challengeEditor.57'), date: '', parties: [] }; }
+            if (st.kind === 'save') {
+                startInfo = st.state
+                    ? summarize(st.state)
+                    : { nation: i18n('maker.challengeEditor.57'), date: '', parties: [] };
+            }
             else {
                 const p = await HemiPresets.find(st.preset);
                 const state = p ? await HemiPresets.loadState(p) : null;
-                if (tok !== loadToken) return;
-                startInfo = state ? summarize(state) : { nation: i18n('maker.challengeEditor.58'), date: '', parties: [] };
+                if (tok !== loadToken)
+                    return;
+                startInfo = state
+                    ? summarize(state)
+                    : { nation: i18n('maker.challengeEditor.58'), date: '', parties: [] };
             }
-        } catch (e) { startInfo = { nation: i18n('maker.challengeEditor.59'), date: '', parties: [] }; }
-        if (tok === loadToken) render();
+        }
+        catch (e) {
+            startInfo = { nation: i18n('maker.challengeEditor.59'), date: '', parties: [] };
+        }
+        if (tok === loadToken)
+            render();
     }
-
     // ---------------------------------------------------------------
     // 저장 · 목록 · 파일
     // ---------------------------------------------------------------
     let saveTimer = 0, saveTold = false;
-    function touch() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); }
+    function touch() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveNow, 500);
+    }
     async function saveNow() {
-        clearTimeout(saveTimer); saveTimer = 0;
-        try { await dbPut({ id: S.id, title: S.title || i18n('sim.news.8'), updatedAt: Date.now(), data: JSON.parse(JSON.stringify(S)) }); localStorage.setItem(LAST, S.id); history.replaceState(null,'','challenge.html?item='+encodeURIComponent(S.id)); saveTold = false; }
-        catch (e) { if (!saveTold) { saveTold = true; alertBox(i18n('maker.campaignEditor.377') + '\n' + (e && e.message || '')); } }
+        clearTimeout(saveTimer);
+        saveTimer = 0;
+        try {
+            await dbPut({
+                id: S.id,
+                title: S.title || i18n('sim.news.8'),
+                updatedAt: Date.now(),
+                data: JSON.parse(JSON.stringify(S)),
+            });
+            localStorage.setItem(LAST, S.id);
+            history.replaceState(null, '', 'challenge.html?item=' + encodeURIComponent(S.id));
+            saveTold = false;
+        }
+        catch (e) {
+            if (!saveTold) {
+                saveTold = true;
+                alertBox(i18n('maker.campaignEditor.377') + '\n' + ((e && e.message) || ''));
+            }
+        }
         refreshLibrary();
     }
     async function refreshLibrary() {
         const sel = $('scnLibrary');
         const all = (await dbTitles().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
-        HemiGameUI.surface(sel, HemiGameUI.nodes(
-            ['option', { value: '', disabled: '' }],
-            esc(i18n('maker.challengeEditor.60')),
-            all.length,
-            ')',
-            ['/option']
-        ) + all.map(it => HemiGameUI.nodes(
-            ['option', { value: esc(it.id), ...HemiGameUI.props(it.id === S.id ? 'selected' : '') }],
-            esc(it.title),
-            ['/option']
-        )).join(''));
+        HemiGameUI.surface(sel, HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            HemiGameUI.content(HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', { value: '', disabled: '' }) },
+                i18n('maker.challengeEditor.60'),
+                HemiGameUI.content(all.length),
+                ")")),
+            HemiGameUI.content(all.map((it) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
+                    value: esc(it.id),
+                    ...HemiGameUI.props(it.id === S.id ? 'selected' : ''),
+                }) }, it.title))))));
     }
     async function openItem(it) {
         S = normalize(it.data) || blank();
-        startInfo = null; render(); loadStartInfo();
-        try { localStorage.setItem(LAST, S.id); } catch (e) { /* 무시 */ }
+        startInfo = null;
+        render();
+        loadStartInfo();
+        try {
+            localStorage.setItem(LAST, S.id);
+        }
+        catch (e) {
+            /* 무시 */
+        }
     }
     function normalize(d) {
-        if (!d || (d.format !== FORMAT && d.format !== OLD_FORMAT)) return null;
+        if (!d || (d.format !== FORMAT && d.format !== OLD_FORMAT))
+            return null;
         d = { ...d, format: FORMAT };
         const b = blank();
         const out = { ...b, ...d };
-        ['goals', 'failures', 'events', 'decisions'].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
-        if (!out.variables || typeof out.variables !== 'object' || Array.isArray(out.variables)) out.variables = {};
-        if (!out.start || (out.start.kind !== 'save' && out.start.kind !== 'preset')) out.start = b.start;
-        ['goals', 'failures'].forEach(k => out[k].forEach(g => { if (!g.id) g.id = uid('g'); if (!g.kind) { g.kind = 'custom'; g.p = { json: JSON.stringify(g.condition || {}, null, 1) }; } }));
+        ['goals', 'failures', 'events', 'decisions'].forEach((k) => {
+            if (!Array.isArray(out[k]))
+                out[k] = [];
+        });
+        if (!out.variables || typeof out.variables !== 'object' || Array.isArray(out.variables))
+            out.variables = {};
+        if (!out.start || (out.start.kind !== 'save' && out.start.kind !== 'preset'))
+            out.start = b.start;
+        ['goals', 'failures'].forEach((k) => out[k].forEach((g) => {
+            if (!g.id)
+                g.id = uid('g');
+            if (!g.kind) {
+                g.kind = 'custom';
+                g.p = { json: JSON.stringify(g.condition || {}, null, 1) };
+            }
+        }));
         return out;
     }
     // 플레이 · 내보내기용 — 목표 글이 비었으면 자동 글로
     function finalData() {
         const d = JSON.parse(JSON.stringify(S));
-        ['goals', 'failures'].forEach(k => d[k].forEach(g => { g.condition = toCond(g.kind, g.p); if (!g.text) g.text = autoText(g.kind, g.p); delete g.autoText; }));
+        ['goals', 'failures'].forEach((k) => d[k].forEach((g) => {
+            g.condition = toCond(g.kind, g.p);
+            if (!g.text)
+                g.text = autoText(g.kind, g.p);
+            delete g.autoText;
+        }));
         return d;
     }
     async function exportFile() {
         await saveNow();
         const d = finalData();
-        const blob = window.HemiFile ? await window.HemiFile.encode(d) : new Blob([JSON.stringify(d)], { type: 'application/json' });
+        const blob = window.HemiFile
+            ? await window.HemiFile.encode(d)
+            : new Blob([JSON.stringify(d)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = `${(S.title || 'challenge').replace(/[\\/:*?"<>|]/g, '_')}.hemichl`;
-        document.body.appendChild(a); a.click(); a.remove();
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     }
     async function importFile(f) {
         try {
             const raw = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await f.text());
-            if (raw && raw.__hemiFiles) { alertBox(i18n('maker.makerStore.folderFile')); return; }
+            if (raw && raw.__hemiFiles) {
+                alertBox(i18n('maker.makerStore.folderFile'));
+                return;
+            }
             const d = normalize(raw);
-            if (!d) throw new Error('format');
+            if (!d)
+                throw new Error('format');
             const all = await dbTitles().catch(() => []);
-            if (all.some(it => it.id === d.id) && !(await confirmBox(i18n('maker.challengeEditor.61', { title: d.title })))) d.id = uid('scn');
-            S = d; startInfo = null; render(); loadStartInfo(); await saveNow();
-        } catch (e) { alertBox(i18n('maker.challengeEditor.62')); }
+            if (all.some((it) => it.id === d.id) &&
+                !(await confirmBox(i18n('maker.challengeEditor.61', { title: d.title }))))
+                d.id = uid('scn');
+            S = d;
+            startInfo = null;
+            render();
+            loadStartInfo();
+            await saveNow();
+        }
+        catch (e) {
+            alertBox(i18n('maker.challengeEditor.62'));
+        }
     }
-
     // ---------------------------------------------------------------
     // 시험 플레이
     // ---------------------------------------------------------------
@@ -541,60 +814,139 @@
         await saveNow();
         const d = finalData();
         const st = d.start || {};
-        if (st.kind === 'save' && !st.state) { alertBox(i18n('maker.challengeEditor.63')); return; }
-        const bad = [...d.goals, ...d.failures].find(g => g.condition == null);
-        if (bad) { alertBox(i18n('maker.challengeEditor.64', { bad: bad.text || bad.id })); return; }
+        if (st.kind === 'save' && !st.state) {
+            alertBox(i18n('maker.challengeEditor.63'));
+            return;
+        }
+        const bad = [...d.goals, ...d.failures].find((g) => g.condition == null);
+        if (bad) {
+            alertBox(i18n('maker.challengeEditor.64', { bad: bad.text || bad.id }));
+            return;
+        }
         const scn = { ...d, start: { kind: st.kind, preset: st.preset, name: st.name } }; // 시작 세이브는 따로 넘김
         const name = d.title || i18n('sim.challenge.1');
         try {
-            ['hemiBootCampaign','hemiBootCampaignPending','hemiBootChallenge','hemiBootChallengePending','hemiBootPresetId','hemiBootNewSaveName','hemiBootImportedStateJSON','hemiBootImportedName','hemiBootImportPending'].forEach(k=>sessionStorage.removeItem(k));
+            [
+                'hemiBootCampaign',
+                'hemiBootCampaignPending',
+                'hemiBootChallenge',
+                'hemiBootChallengePending',
+                'hemiBootPresetId',
+                'hemiBootNewSaveName',
+                'hemiBootImportedStateJSON',
+                'hemiBootImportedName',
+                'hemiBootImportPending',
+            ].forEach((k) => sessionStorage.removeItem(k));
             const text = JSON.stringify(scn);
-            try { sessionStorage.setItem('hemiBootChallenge', text); }
-            catch (e) { await window.HemiFile.stash('bootChallenge', { text }); sessionStorage.setItem('hemiBootChallengePending', '1'); }
+            try {
+                sessionStorage.setItem('hemiBootChallenge', text);
+            }
+            catch (e) {
+                await window.HemiFile.stash('bootChallenge', { text });
+                sessionStorage.setItem('hemiBootChallengePending', '1');
+            }
             if (st.kind === 'save') {
                 const stateText = JSON.stringify(st.state);
-                try { sessionStorage.setItem('hemiBootImportedStateJSON', stateText); sessionStorage.setItem('hemiBootImportedName', name); }
+                try {
+                    sessionStorage.setItem('hemiBootImportedStateJSON', stateText);
+                    sessionStorage.setItem('hemiBootImportedName', name);
+                }
                 catch (e) {
                     sessionStorage.removeItem('hemiBootImportedStateJSON');
                     await window.HemiFile.stash('bootImport', { name, text: stateText });
                     sessionStorage.setItem('hemiBootImportPending', '1');
                 }
-            } else {
+            }
+            else {
                 sessionStorage.setItem('hemiBootPresetId', st.preset || 'builtin:tutorial');
                 sessionStorage.setItem('hemiBootNewSaveName', name);
             }
-        } catch (e) { alertBox(i18n('maker.challengeEditor.65')); return; }
+        }
+        catch (e) {
+            alertBox(i18n('maker.challengeEditor.65'));
+            return;
+        }
         location.href = window.HemiDev ? HemiDev.playPage(S) : 'main.html';
     }
-
     // ---------------------------------------------------------------
     // 시작
     // ---------------------------------------------------------------
-    $('scnNew').onclick = async () => { await saveNow(); S = blank(); startInfo = null; render(); loadStartInfo(); await saveNow(); };
+    $('scnNew').onclick = async () => {
+        await saveNow();
+        S = blank();
+        startInfo = null;
+        render();
+        loadStartInfo();
+        await saveNow();
+    };
     $('scnOpen').onclick = () => $('scnFile').click();
-    $('scnFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
+    $('scnFile').onchange = (e) => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (f)
+            importFile(f);
+    };
     $('scnExport').onclick = exportFile;
     $('scnPlay').onclick = play;
-    $('scnLibrary').onchange = async e => { const selected=e.target.value; await saveNow(); const it = await dbGet(selected).catch(() => null); if (it) openItem(it); };
-    document.querySelector('a.scn-back[href="maker.html"]')?.addEventListener('click',async e=>{
-        if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-        e.preventDefault();await saveNow();location.href='maker.html';
+    $('scnLibrary').onchange = async (e) => {
+        const selected = e.target.value;
+        await saveNow();
+        const it = await dbGet(selected).catch(() => null);
+        if (it)
+            openItem(it);
+    };
+    document.querySelector('a.scn-back[href="maker.html"]')?.addEventListener('click', async (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
+            return;
+        e.preventDefault();
+        await saveNow();
+        location.href = 'maker.html';
     });
-    window.addEventListener('beforeunload', () => { if (saveTimer) saveNow(); });
+    window.addEventListener('beforeunload', () => {
+        if (saveTimer)
+            saveNow();
+    });
     Store.watch(KIND, () => S.id, () => !!saveTimer);
-
     (async function init() {
-        try { presets = window.HemiPresets ? await HemiPresets.list() : []; } catch (e) { presets = []; }
+        try {
+            presets = window.HemiPresets ? await HemiPresets.list() : [];
+        }
+        catch (e) {
+            presets = [];
+        }
         const all = (await dbTitles().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
-        let last = null; try { last = localStorage.getItem(LAST); } catch (e) { /* 무시 */ }
-        const params=new URLSearchParams(location.search), requested=params.get('item');
-        const row = params.has('new') ? null : requested ? all.find(x=>x.id===requested) : all.find(x => x.id === last) || all[0];
+        let last = null;
+        try {
+            last = localStorage.getItem(LAST);
+        }
+        catch (e) {
+            /* 무시 */
+        }
+        const params = new URLSearchParams(location.search), requested = params.get('item');
+        const row = params.has('new')
+            ? null
+            : requested
+                ? all.find((x) => x.id === requested)
+                : all.find((x) => x.id === last) || all[0];
         const it = row ? await dbGet(row.id).catch(() => null) : null;
-        if(requested&&!it)alertBox(i18n('maker.challengeEditor.66'));
-        if (it) S = normalize(it.data) || blank();
-        render(); loadStartInfo(); refreshLibrary();
-        if (!it) saveNow();
+        if (requested && !it)
+            alertBox(i18n('maker.challengeEditor.66'));
+        if (it)
+            S = normalize(it.data) || blank();
+        render();
+        loadStartInfo();
+        refreshLibrary();
+        if (!it)
+            saveNow();
     })();
-
-    window.HemiChallengeEditor = { get data() { return S; }, finalData, play, importFile, toCond, autoText };
+    window.HemiChallengeEditor = {
+        get data() {
+            return S;
+        },
+        finalData,
+        play,
+        importFile,
+        toCond,
+        autoText,
+    };
 })();

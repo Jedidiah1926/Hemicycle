@@ -1,26 +1,21 @@
 import { Fragment, useRef, useLayoutEffect } from 'react'
-import type { ReactElement } from 'react'
-import { controls, nodes } from './nodes'
+import type { ReactNode } from 'react'
 import { panel } from './panel'
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 type Feature = {
   name: string
   intro?: string
-  heading: string
-  parts: ReactElement[]
-  content: string
+  heading: ReactNode
+  content: ReactNode
   revision: number
   act: (action: string, value: string | undefined, button: HTMLElement) => void
   edit: (field: Control) => void
 }
-// The module interface supplies escaped fragments. Convert them to elements,
-// without injecting HTML or evaluating handler strings.
 function FeatureView({
   name,
   intro,
   heading,
-  parts,
   content,
   revision,
   act,
@@ -77,7 +72,8 @@ function FeatureView({
     >
       {intro && <div className="nw-intro">{intro}</div>}
       <Fragment key={revision}>
-        {controls(nodes(heading, content), parts)}
+        {heading}
+        {content}
       </Fragment>
     </div>
   )

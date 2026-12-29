@@ -13,12 +13,18 @@ function inspect(file, source) {
     // These two serializers produce downloadable reports and vector files.
     if (
       ts.isFunctionDeclaration(node) &&
-      ((file === 'js/features/annals.js' && node.name?.text === 'html') ||
+      ((['js/features/annals.js', 'frontend/screens/features/annals.jsx'].includes(file) && node.name?.text === 'html') ||
         (file === 'js/game/canvas-export.js' &&
           node.name?.text === 'buildStatsForeignObjectSvg'))
     )
       return
     let reason
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'nodes' &&
+      node.expression.expression.getText(sf) === 'HemiGameUI'
+    ) reason = 'structured screen nodes'
     const literal =
       ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)
     if (literal && html.test(node.text)) reason = 'HTML literal'
@@ -46,7 +52,7 @@ function inspect(file, source) {
   }
   visit(sf)
 }
-for (const dir of ['js', 'frontend/src', 'electron']) {
+for (const dir of ['js', 'frontend/src', 'frontend/screens', 'electron']) {
   for (const rel of fs.readdirSync(dir, { recursive: true })) {
     const file = dir + '/' + rel
     if (
