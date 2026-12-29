@@ -20,7 +20,7 @@
 
 ## 배포와 화면
 
-- 브라우저와 개발 실행은 `js/release.js`의 개발 번호를 표시한다. 현재 번호는 0.58.3이며 `index.html`의 기본 표기도 함께 갱신한다.
+- 브라우저와 개발 실행은 `js/release.js`의 개발 번호를 표시한다. 현재 번호는 0.59.0이며 `index.html`도 이 값을 읽어 표시한다.
 - 첫 설치판의 목표 버전은 `package.json`의 1.0.0이다. Windows 배포 태그는 v1.0.0, Steam 빌드 입력은 1.0.0이다. 설치판은 Electron의 패키지 버전을 사용하며 시작 화면에서는 패치가 0일 때 v1.0처럼 줄여 쓴다.
 - `roadmap.html#plan`은 로드맵, `roadmap.html#updates`는 업데이트 로그를 연다. 기존 `#archive` 링크도 업데이트 로그로 연결된다.
 - 개발 기록은 `js/roadmap-data.js`, 출시 계획은 `frontend/src/release-notes.ts`에서 관리한다. React 코드를 변경하면 frontend에서 `npm run build`를 실행한다. 배포 전에는 패키지와 잠금 파일, 배포 문안도 확인한다.

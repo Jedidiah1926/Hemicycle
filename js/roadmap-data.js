@@ -2266,5 +2266,34 @@ window.roadmapData = [
       "- 개발 기록에서 마이너와 패치를 분리했습니다. 본편과 시나리오의 이전 번호도 검색할 수 있습니다."
     ],
     "summary": "개발 단계와 변경 기록을 분리하고 이전 버전을 검색할 수 있습니다."
+  },
+  {
+    "id": "0.59.0",
+    "title": "권력집단과 통치 기반",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "50ecff1",
+    "aliases": ["99ea047", "f2a1c01"],
+    "summary": "26개 권력집단이 각자의 이해관계에 따라 정부에 협력하거나 반발합니다.",
+    "lines": [
+      "- 국가 → 연결에서 전체 연동을 켜고 통치 기반을 열면 집단별 요구와 만족도, 충성도, 연계 집단을 확인할 수 있습니다.",
+      "- 기본 13개 집단에 조건부 8개 집단과 외부 세력 5개를 선택해 추가할 수 있습니다. 군주제에서는 왕실이 자동으로 참여하며 선택한 집단은 세이브에 기록됩니다.",
+      "- 집단의 협력·관망·반발이 실질 장악력에 최대 ±10점 반영됩니다. 법적 권한이 같아도 장악력에 따라 정변 성공 가능성과 계엄 집행 효과가 달라집니다.",
+      "- 정보 왜곡을 켜면 보고서에 표시되는 내각 지지율이 실제보다 높아질 수 있습니다.",
+      "- 정당 파일에 지지 지표를 추가하고 미완료 튜토리얼을 빨간 표시로 구분했습니다. 로드맵에 확장팩별 계획을 정리했습니다.",
+      "- 설정, 저장, 지도 편집기와 게임 화면을 React로 옮기고 설정 창을 닫을 때 이벤트 구독을 해제하도록 개선했습니다."
+    ],
+    "en": {
+      "title": "Power groups and political control",
+      "summary": "26 power groups weigh their own interests when deciding whether to support or resist the government.",
+      "lines": [
+        "- Enable full integration and open the Power base report to see each group’s priorities, satisfaction, loyalty and political ties.",
+        "- Choose from 8 conditional groups and 5 external powers alongside 13 core groups. Monarchies automatically include the royal house. Selections persist in each save.",
+        "- Group attitudes adjust effective control by up to 10 points in either direction. Even with the same legal authority, control affects coup chances and the enforcement of martial law.",
+        "- With reporting bias enabled, the report may overstate cabinet approval.",
+        "- Party files now show support indicators. Red marks identify unfinished tutorials, and the roadmap lists plans by expansion.",
+        "- Settings, saves, map controls and gameplay screens now use React. Closing settings releases its event subscriptions."
+      ]
+    }
   }
 ];
