@@ -114,6 +114,7 @@
     function coupChance(type, opts) {
         syncCabinetLinks();
         return HemiElection.unrest.coupChance(type, opts, {
+            governanceModifier: window.HemiKit?.mods.links?.api?.governance?.()?.coupModifier,
             military: T.military, president: simState.president, seatShare, martial: simState.emergencyPowers?.martialLaw?.active,
             i18n, partyById, isGovParty, support
         });

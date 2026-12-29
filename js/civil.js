@@ -15,17 +15,19 @@
 
     // ---- 참가자 ----
     const anger = p => clamp((100 - P.appr()) * .6 + p.mood * .6, 0, 120) / 60;
-    function weightOf(area, p) {
+    function weightOf(area, p, martialFactor) {
         const sup = P.supportIn(area.keys), opp = sum(P.realParties().filter(q => !P.isGov(q)).map(q => sup[q.id] || 0)) / 100, org = D().orgs.find(o => same(o.id, p.orgId));
         const local = D().orgs.filter(o => (!org || o.kind === org.kind || same(o.id, org.id)) && (!o.areas.length || o.areas.includes(area.id)));
         const strength = 1 + Math.min(2.5, sum(local.map(o => o.members / Math.max(1, o.areas.length || P.areas().length))) / Math.max(1, P.areaPop(area)) * 40) + (org ? .25 : 0);
         const lean = p.lean && sup[p.lean] != null ? .7 + sup[p.lean] / 100 : 1;
         const law = p.kind === 'strike' || p.kind === 'general' ? LAB[D().law.labour] : ASM[D().law.assembly];
-        return KIND[p.kind] * anger(p) * (.5 + opp) * strength * lean * law * (P.martial() ? .25 : 1) * (p.join / 50);
+        return KIND[p.kind] * anger(p) * (.5 + opp) * strength * lean * law * martialFactor * (p.join / 50);
     }
     const spots = p => { const as = P.areas(), hit = as.filter(a => p.areas.includes(a.id)); return hit.length ? hit : as; };
     // 지역별 인원 — [{ id, name, n, fixed }]
-    function crowd(p) { return spots(p).map(a => { const fixed = p.fixed[a.id] != null; return { id: a.id, name: a.name, area: a, fixed, n: fixed ? p.fixed[a.id] : Math.round(P.areaPop(a) * weightOf(a, p) * p.force) }; }); }
+    function crowd(p) {
+        const factor = P.martial() ? (P.mods.links?.api?.governance?.()?.crowdFactor ?? .25) : 1;
+        return spots(p).map(a => { const fixed = p.fixed[a.id] != null; return { id: a.id, name: a.name, area: a, fixed, n: fixed ? p.fixed[a.id] : Math.round(P.areaPop(a) * weightOf(a, p, factor) * p.force) }; }); }
     const sizeOf = p => (p.status === 'active' ? sum(crowd(p).map(x => x.n)) : p.size);
     const total = () => sum(active().map(sizeOf));
     // 혁명 · 정변 위험 — 규모(인구 1%면 50) + 낮은 지지율 + 강경 진압이 쌓인 긴장

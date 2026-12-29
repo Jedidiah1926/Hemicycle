@@ -98,3 +98,4 @@ export function standingEffect(
 ) {
   return previous + (4 * impulse - previous) * (1 - Math.pow(0.75, months))
 }
+export { governance } from './governance'

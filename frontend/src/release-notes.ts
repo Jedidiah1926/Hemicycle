@@ -56,6 +56,10 @@ export function releaseNotes(en: boolean, shipping: boolean): Entry[] {
           ),
           l('현대 정치와 국가 운영', 'Modern politics and government'),
           l(
+            '- 독재자도 군부와 집권당의 지지가 필요합니다. 법적 권한과 실질 장악력을 구분하고, 행정력과 정보 신뢰도가 계엄 집행과 정변에 미치는 영향을 반영합니다.',
+            '- Even dictators depend on military and party support. Legal authority and effective control differ, and administrative capacity and information quality affect martial law and coups.',
+          ),
+          l(
             '- 한국을 포함한 각국 선거 자료와 연구를 바탕으로 정책·지지율·투표 사이의 관계를 검증합니다.',
             '- Test policy, approval and voting relationships against national data including South Korea.',
           ),

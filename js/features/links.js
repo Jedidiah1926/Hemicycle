@@ -11,7 +11,7 @@
     const weights = HemiElection.spillovers;
     const NODES = ['econ', 'appr', 'party', 'vote', 'press', 'civil', 'local', 'court', 'army', 'people', 'inner', 'pact', 'law'], POWER = [.5, 1, 1.7], DEEP = 4;
     const BASE = [['econ', 'appr'], ['civil', 'appr'], ['civil', 'econ'], ['civil', 'party'], ['vote', 'party'], ['people', 'party'], ['appr', 'pact'], ['pact', 'appr'], ['local', 'econ'], ['local', 'appr'], ['court', 'appr'], ['court', 'people'], ['court', 'civil'], ['press', 'appr'], ['press', 'party'], ['local', 'civil'], ['law', 'pact'], ['law', 'vote'], ['civil', 'law'], ['inner', 'party']];
-    const fresh = () => ({ on: true, power: 1, off: {}, feed: [], flow: {}, pend: {}, past: [] });
+    const fresh = () => ({ uncertain: false, on: true, power: 1, off: {}, feed: [], flow: {}, pend: {}, past: [] });
 
     // ---- 다른 기능 읽기 ----
     const mod = k => P.mods[k], pol = () => (mod('politicians') && mod('politicians').D.on ? mod('politicians').api : null), pacts = () => (mod('compact') ? mod('compact').api.live() : []), civil = () => mod('civil') && mod('civil').api, camp = () => (mod('campaigning') ? mod('campaigning').api.on() : null);
@@ -126,6 +126,33 @@
         { id: 'coupCivil', a: 'army', b: 'civil', u: 'anger', on: 'army:coup', run: () => ({ v: act.anger(15) }) },
         { id: 'named', a: 'press', b: 'people', u: 'fame', on: 'press:article', run: e => { if (!pol()) return 0; const text = `${e.art.title} ${e.art.subtitle || ''}`, hit = P.people().filter(p => (p.name || '').length > 1 && text.includes(p.name)).slice(0, 5); hit.forEach(p => act.person(3, p, 'fame')); return hit.length ? { v: weighted(3), who: hit.map(p => p.name).join(' · ') } : 0; } },
     ];
+    function governance() {
+        if (!M.D || !awake()) return null;
+        const officers = army(), party = lead(), press = window.HemiMedia?.state?.press;
+        const regime = window.HemiCoup?.junta ? 'junta' : window.HemiRevolution?.partyState ? 'party'
+            : window.HemiRoyal?.monarchy?.kind === 'absolute' ? 'absolute' : 'civil';
+        return weights.governance({
+            regime, martial: P.martial(), approval: P.appr(),
+            military: officers.length ? sum(officers.map(o => num(o.loyalty, 50))) / officers.length : undefined,
+            cohesion: party ? recOf(party.id)?.cohesion : undefined,
+            local: localApproval().fav, tension: mod('civil')?.D?.tension,
+            freedom: press?.freedom, censorship: press?.censor?.on, independence: indep() ?? undefined,
+            uncertain: D().uncertain === true
+        });
+    }
+    function powerReport() {
+        const g = governance();
+        if (!g) return '';
+        const rows = [
+            [i18n('sim.power.authority'), g.authority], [i18n('sim.power.control'), g.control],
+            [i18n('sim.power.legitimacy'), g.legitimacy], [i18n('sim.power.coercion'), g.coercion],
+            [i18n('sim.power.admin'), g.administration], [i18n('sim.power.loyalty'), g.loyalty],
+            [i18n('sim.power.info'), g.information], [i18n('sim.power.report'), g.reportedApproval + '%'],
+            [i18n('sim.power.reduction'), Math.round(100 * (1 - g.crowdFactor)) + '%']
+        ];
+        return H.sec(i18n('sim.power.title'), H.stat(rows.map(([label,v]) => [label,typeof v === 'number' ? Math.round(v) : v]))
+            + H.check('d/uncertain', !!D().uncertain, i18n('sim.power.uncertain')) + H.dim(i18n('sim.power.note')));
+    }
     const linkOf = Object.fromEntries(LINKS.map(l => [l.id, l])), awake = () => D().on && HemiPlay.on('flow'), isOn = l => awake() && !D().off[l.id], power = () => POWER[D().power] || 1;
     // 사건의 크기 — 심각도에 수사 · 재판 · 유죄를 곱한다. 무혐의면 되돌린다
     const scale = e => num(e.sev, 2) * ({ rumour: .35, probe: .5, trial: .85, guilty: 1.7, cleared: -.8 }[e.how] ?? 0);
@@ -245,7 +272,7 @@
         now() {
             if (!awake()) return H.empty(L('offT'), H.btn('turn', L('turnOn'), 'nw-primary')); const l = live(), q = M.ui.node;
             const rows = q ? l.filter(x => x.l.a === q || x.l.b === q) : l;
-            return H.row(H.btn('disp', L('showMap'), 'nw-primary') + (q ? H.btn('node', L('allNodes', { n: L('n_' + q) }), '', '') : '')) + (rows.length ? rows.slice(0, 40).map(x => HemiGameUI.nodes(
+            return powerReport() + H.row(H.btn('disp', L('showMap'), 'nw-primary') + (q ? H.btn('node', L('allNodes', { n: L('n_' + q) }), '', '') : '')) + (rows.length ? rows.slice(0, 40).map(x => HemiGameUI.nodes(
                 ['div', { class: 'lk-row' }],
                 arrow(x.l),
                 x.odds
@@ -475,5 +502,5 @@
         .lk-src { font-size: .72rem; color: var(--pv-dim); border: 1px solid var(--pv-line); padding: 1px 6px; margin-right: 4px; } .lk-tree, .lk-tree ul { list-style: none; margin: 0; padding: 0; } .lk-tree ul { margin: 6px 0 0 4px; padding-left: 14px; border-left: 2px solid var(--pv-line); } .lk-tree li { padding: 6px 0; } .lk-tree .lk-v { margin-left: 10px; } .lk-said { font-size: .78rem; color: var(--pv-text); }
         .lk-svg { width: 100%; height: auto; flex: 0 0 auto; display: block; } .lk-e { fill: none; stroke: var(--pv-dim); opacity: .28; } .lk-e.hot { stroke: #3987e5; opacity: .9; } .lk-e.off { opacity: .06; } .lk-mN { fill: var(--pv-dim); } .lk-mH { fill: #3987e5; } .lk-n { cursor: pointer; } .lk-n rect { fill: var(--lk-bg, #14181d); stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .lk-n rect { fill: var(--m-surface); rx: 6px; } .lk-n text { fill: var(--pv-text); font-size: 13px; font-family: inherit; } .lk-n.on rect { stroke: #3987e5; stroke-width: 2.5; } .lk-n.off { opacity: .35; } .lk-n:hover rect, .lk-n:focus-visible rect { stroke: var(--pv-text); } .lk-n:focus { outline: none; }
         .lk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 24px; }`);
-    M.api = { LINKS, live, emit, scan, act, feed: () => D().feed, many };
+    M.api = { governance, LINKS, live, emit, scan, act, feed: () => D().feed, many };
 })();

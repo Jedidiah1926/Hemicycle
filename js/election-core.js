@@ -2326,14 +2326,14 @@ var HemiElection = (function(exports) {
     const total = t.members.reduce((s, x) => s + seats2(x.pid), 0) || 1;
     const fair = seats2(m.pid) / total;
     const mine = t.posts.length ? t.posts.reduce((s, p) => s + (same$1(p.pid, m.pid) ? weight(p) : 0), 0) / t.posts.reduce((s, p) => s + weight(p), 0) : fair;
-    let score = 50 + clamp$2((mine - fair) * 120, -35, 35) - (m.ask - 50) * 0.4;
+    let score2 = 50 + clamp$2((mine - fair) * 120, -35, 35) - (m.ask - 50) * 0.4;
     for (const i of t.items) {
       const sign = i.status === "agreed" ? 1 : i.status === "dropped" ? -1 : 0;
       const own = same$1(i.by, m.pid);
-      if (own || i.pos[m.pid] === "yes") score += sign * (own ? 12 : 5);
-      if (i.pos[m.pid] === "no") score -= sign * 12;
+      if (own || i.pos[m.pid] === "yes") score2 += sign * (own ? 12 : 5);
+      if (i.pos[m.pid] === "no") score2 -= sign * 12;
     }
-    return clamp$2(score);
+    return clamp$2(score2);
   }
   function negotiate(t, seats2, random = Math.random) {
     const events = [];
@@ -2418,8 +2418,8 @@ var HemiElection = (function(exports) {
     for (const j of bench(court)) {
       if (votes[j.id]?.set) continue;
       const bias = against ? 100 - j.lean : j.lean;
-      const score = k * merit + (1 - k) * bias + (regime2 ? against ? -25 : 25 : 0);
-      votes[j.id] = { v: random() < Math.max(2, Math.min(98, score)) / 100 ? "yes" : "no", set: false, note: votes[j.id]?.note || "" };
+      const score2 = k * merit + (1 - k) * bias + (regime2 ? against ? -25 : 25 : 0);
+      votes[j.id] = { v: random() < Math.max(2, Math.min(98, score2)) / 100 ? "yes" : "no", set: false, note: votes[j.id]?.note || "" };
     }
     return votes;
   }
@@ -2996,6 +2996,10 @@ var HemiElection = (function(exports) {
       add(i18n("sim.coup.22"), 30 * (1 - militaryDisloyalty()));
       if (martial) add(i18n("sim.coup.23"), 10);
     }
+    if (ctx.governanceModifier && ["self", "party", "counter", "military"].includes(type)) {
+      const direction = type === "self" ? -1 : 1;
+      add(i18n("sim.power.control"), direction * ctx.governanceModifier);
+    }
     const total = clamp(Math.round(f.reduce((a, x) => a + x.v, 0)), 5, 95);
     return { factors: f, chance: total };
   }
@@ -3077,6 +3081,45 @@ var HemiElection = (function(exports) {
     risk,
     step: step$1
   }, Symbol.toStringTag, { value: "Module" }));
+  const score = (v = 50) => Number.isFinite(v) ? clamp(v) : 50;
+  function governance(x) {
+    const military = score(x.military), party2 = score(x.cohesion);
+    const local = score(x.local), tension = score(x.tension);
+    const freedom = score(x.freedom), courts = score(x.independence);
+    const approval = score(x.approval);
+    const authority = x.martial ? 95 : { civil: 55, party: 85, junta: 90, absolute: 95 }[x.regime];
+    const loyalty = {
+      junta: 0.65 * military + 0.2 * party2 + 0.15 * local,
+      party: 0.2 * military + 0.65 * party2 + 0.15 * local,
+      absolute: 0.4 * military + 0.25 * party2 + 0.35 * local,
+      civil: 0.15 * military + 0.45 * party2 + 0.4 * local
+    }[x.regime];
+    const legitimacy = 0.7 * approval + 0.3 * (100 - tension);
+    const information = clamp(
+      0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0)
+    );
+    const administration = 0.45 * local + 0.35 * information + 0.2 * (100 - tension);
+    const coercion = 0.7 * military + 0.3 * administration;
+    const control = 0.45 * loyalty + 0.3 * administration + 0.25 * legitimacy;
+    const delivery = 0.45 * control + 0.35 * coercion + 0.2 * administration;
+    const crowdFactor = x.martial ? 1 - 0.75 * delivery / 100 : 1;
+    const error = x.uncertain ? Math.round((100 - information) * 0.2) : 0;
+    return {
+      authority,
+      control,
+      legitimacy,
+      coercion,
+      administration,
+      loyalty,
+      information,
+      crowdFactor,
+      error,
+      reportedApproval: Math.round(
+        clamp(approval + error * (100 - approval) / 100)
+      ),
+      coupModifier: Math.round(clamp((50 - control) * 0.24, -12, 12))
+    };
+  }
   const ceilings = {
     pain: 3,
     jobs: 0.9,
@@ -3147,6 +3190,7 @@ var HemiElection = (function(exports) {
     __proto__: null,
     economicVote,
     eventWeight,
+    governance,
     hazard,
     monthly,
     standingEffect,

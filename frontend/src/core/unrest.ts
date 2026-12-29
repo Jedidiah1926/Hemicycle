@@ -91,6 +91,7 @@ export function coupChance(
   type: string,
   opts: { leaderId?: Id; partyId?: Id },
   ctx: Context & {
+    governanceModifier?: number
     military: Officer[]
     president: { partyId?: Id | null }
     seatShare: (filter: (party: Party) => boolean) => number
@@ -163,6 +164,10 @@ export function coupChance(
       )
     add(i18n('sim.coup.22'), 30 * (1 - militaryDisloyalty()))
     if (martial) add(i18n('sim.coup.23'), 10)
+  }
+  if (ctx.governanceModifier && ['self', 'party', 'counter', 'military'].includes(type)) {
+    const direction = type === 'self' ? -1 : 1
+    add(i18n('sim.power.control'), direction * ctx.governanceModifier)
   }
   const total = clamp(Math.round(f.reduce((a, x) => a + x.v, 0)), 5, 95)
   return { factors: f, chance: total }
