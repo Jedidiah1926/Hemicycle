@@ -78,6 +78,12 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node node_modules/electron/install.js
       - run: npm test
+      # 같은 저장 코드를 앱이 실제로 쓰는 Electron의 Node로도 — 한글 경로 처리가 Node 판마다 다르다
+      - name: Save folder tests on Electron's Node
+        shell: bash
+        env: { ELECTRON_RUN_AS_NODE: '1' }
+        run: |
+          for t in tree projects desktop-saves; do node_modules/electron/dist/electron.exe "tests/$t.test.cjs"; done
       - run: node tools/run-tests.cjs electron-shell.electron.cjs
       # 실행 파일 폴더만 묶는다 (설치 프로그램 아님)
       - run: npx electron-builder --win dir --x64 --publish never

@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const savedir = require('./savedir');
+const { moveTree } = require('./tree');
 const crypto = require('crypto');
 const cardOf = require('../js/save-card');
 
@@ -289,8 +290,7 @@ function moveTo(next) {
                 let g = f;
                 for (let i = 2; used.has(g.toLowerCase()); i++) g = `${stem} (${i})${ext}`;
                 used.add(g.toLowerCase());
-                try { fs.renameSync(path.join(from, f), path.join(to, g)); }
-                catch (e) { fs.cpSync(path.join(from, f), path.join(to, g), { recursive: true }); fs.rmSync(path.join(from, f), { recursive: true }); }
+                moveTree(path.join(from, f), path.join(to, g));
             }
             if (!fs.existsSync(path.join(to, MARKER))) fs.copyFileSync(path.join(from, MARKER), path.join(to, MARKER));
             try { fs.unlinkSync(path.join(from, MARKER)); } catch (e) { /* 없음 */ }

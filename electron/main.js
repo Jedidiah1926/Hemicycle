@@ -9,6 +9,7 @@ const windowState = require('./window-state');
 const security = require('./security');
 const texts = require('./texts');
 const { leave, CHECK } = require('./leave');
+const { copyTree } = require('./tree');
 // 데이터 폴더(세이브·설정이 든 브라우저 저장소)는 앱 이름 "Hemicycle"을 따른다.
 // 예전 이름(DATANET Parliament Simulation) 시절의 폴더가 있고 새 폴더가 아직 없으면, 처음 켤 때 한 번 통째로 옮겨 와
 // 기존 세이브가 그대로 이어지게 한다 (예전 폴더는 지우지 않고 남겨 둠 — 되돌릴 수 있게)
@@ -21,7 +22,7 @@ function migrateLegacyUserData() {
     const legacy = LEGACY_DATA_DIRS.map(d => path.join(appData, d)).find(d => fs.existsSync(path.join(d, 'Local Storage')));
     if (!legacy) return;
     try {
-        fs.cpSync(legacy, target, { recursive: true, force: false, errorOnExist: false });
+        copyTree(legacy, target);
     } catch (e) {
         console.error('legacy user data migration failed:', e);
     }
