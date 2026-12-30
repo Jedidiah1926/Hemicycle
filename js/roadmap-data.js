@@ -2426,5 +2426,27 @@ window.roadmapData = [
         "- Audit findings trigger investigations that can end in dropped charges, acquittal, suspension or dismissal."
       ]
     }
+  },
+  {
+    "id": "0.66.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "5861465",
+    "title": "내부고발과 총선 검증, 권력집단 동맹",
+    "summary": "기관끼리 비리를 감추거나 권력집단이 서로 힘을 보태고 견제합니다.",
+    "lines": [
+      "- 내부고발로 유착한 두 기관을 함께 감사합니다.",
+      "- 각 원의 최신 총선 결과를 재검표하고 무효 소송을 제기할 수 있습니다. 무효 판결 후에는 재선거를 치릅니다.",
+      "- 권력집단의 동맹과 상호 견제가 조직력과 통치력에 영향을 줍니다."
+    ],
+    "en": {
+      "title": "Whistleblowing, election challenges and alliances",
+      "summary": "Institutions may conceal corruption together while interest groups support or constrain each other.",
+      "lines": [
+        "- Whistleblowers trigger joint audits of linked institutions.",
+        "- Recount the latest legislative results per chamber, file a petition and hold a fresh election if the court annuls the result.",
+        "- Group alliances and mutual checks affect organization and political control."
+      ]
+    }
   }
 ];
