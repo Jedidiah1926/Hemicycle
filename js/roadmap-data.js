@@ -2638,5 +2638,25 @@ window.roadmapData = [
         "- Expand the list and press Escape to return to the diagram."
       ]
     }
+  },
+  {
+    "id": "0.71.5",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "4d35aeb",
+    "title": "연결 그림과 목록 보기 분리",
+    "summary": "연결 그림이 패널 전체를 사용합니다.",
+    "lines": [
+      "- 분야를 선택하고 목록 보기를 누르면 영향 목록으로 전환됩니다.",
+      "- 그림으로 돌아가기 또는 Esc로 선택한 분야를 유지한 채 돌아옵니다."
+    ],
+    "en": {
+      "title": "Full-panel relationship map",
+      "summary": "The map now uses the entire panel.",
+      "lines": [
+        "- Select a field and choose View list to read its effects.",
+        "- Back to map and Escape retain your selection."
+      ]
+    }
   }
 ];
