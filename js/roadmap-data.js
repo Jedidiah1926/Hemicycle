@@ -2295,5 +2295,52 @@ window.roadmapData = [
         "- Settings, saves, map controls and gameplay screens now use React. Closing settings releases its event subscriptions."
       ]
     }
+  },
+  {
+    "id": "0.60.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "914fdc8",
+    "title": "권력투쟁과 국제관계",
+    "summary": "집단별 협상파와 강경파가 주도권을 다투며, 국제관계에 따라 외부 세력이 참여합니다.",
+    "lines": [
+      "- 국가 → 연결에서 26개 집단의 요구를 수용하거나 거절하고 절충안을 제시할 수 있습니다. 강경파가 우세하면 최종 요구가 돌아옵니다.",
+      "- 14일 안에 답하지 않거나 협상이 결렬되면 협력 이탈·파업·내부 숙청·반란이 발생할 수 있습니다. 최근 사건과 협상 결과가 세이브에 남습니다.",
+      "- 세계 → 국가 순위에서 지정한 종속·동맹·적대 관계, 방위조약, 국제기구 가입과 해외 자본 투자에 따라 외부 세력 5종이 자동으로 참여하거나 이탈합니다. 항상 참여 설정은 유지됩니다."
+    ],
+    "en": {
+      "title": "Power struggles and international relations",
+      "summary": "Negotiators and hardliners compete for influence. International relations determine which external powers participate.",
+      "lines": [
+        "- Accept, refuse or propose a compromise on demands from 26 groups. Hardliners can respond with a final demand.",
+        "- Refusing or missing the initial 14-day deadline can trigger a withdrawal of support, strike, internal purge or revolt. Recent events and negotiations persist in saves.",
+        "- Five external groups enter or leave as you edit dependencies, alliances, hostilities, defense treaties, memberships and investment in World → Country rankings. Keep active overrides automatic withdrawal."
+      ]
+    },
+    "aliases": [
+      "9479218"
+    ]
+  },
+  {
+    "id": "0.61.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "5ed3740",
+    "title": "정치체제별 권력 기반",
+    "summary": "같은 의석률과 지지율이라도 정부가 의존하는 집단에 따라 실질 장악력이 달라집니다.",
+    "lines": [
+      "- 국가 → 연결 → 통치 기반에서 핵심 집단별 의존도와 지지 수준을 확인하세요. 대통령제에서는 시민 지지, 의원내각제에서는 여권 의석률의 비중이 가장 큽니다.",
+      "- 대통령제·의원내각제·이원집정부제·군사독재·일당독재·전제군주제·입헌군주제를 자동 판별합니다. 개인독재와 신정은 직접 선택할 수 있습니다.",
+      "- 선택한 구조는 저장되며 정변과 계엄 집행에 영향을 줍니다. 헌법과 법적 권한은 그대로 유지됩니다."
+    ],
+    "en": {
+      "title": "Political systems and power bases",
+      "summary": "Governments with identical seat shares and approval ratings can exercise different levels of control.",
+      "lines": [
+        "- Open the Power base report to see each constituency’s weight and backing. Citizen support carries the most weight in a presidential republic, while government seats matter most in a parliamentary republic.",
+        "- Automatic detection covers presidential, parliamentary and semi-presidential republics, military and one-party rule, and absolute and constitutional monarchies. Personal dictatorship and theocracy are available manually.",
+        "- Your selection persists in saves and affects coup odds and martial law enforcement. Constitutional powers stay unchanged."
+      ]
+    }
   }
 ];
