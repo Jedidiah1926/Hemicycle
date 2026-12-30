@@ -1094,7 +1094,7 @@ var HemiElection = (function(exports) {
       }
     }
   }
-  function release$1(p, active2, pending) {
+  function release$2(p, active2, pending) {
     const target = scope(p, active2);
     const wasDissolved = p.dissolution.active && (target === "all" ? pending.length > 0 : pending.includes(target));
     const releasedSenate = p.dissolutionSenate.active && pending.includes("senate");
@@ -1117,7 +1117,7 @@ var HemiElection = (function(exports) {
     decideEmergency,
     initialPowers,
     lift,
-    release: release$1,
+    release: release$2,
     resetSplit,
     scope,
     splitBlocked,
@@ -4020,6 +4020,7 @@ var HemiElection = (function(exports) {
     const cap = ceilings[id];
     return power2 * (cap ? cap * Math.tanh(raw / cap) : raw);
   }
+  const nations = /* @__PURE__ */ new Map();
   const benchmarks = /* @__PURE__ */ new Map();
   for (const [names, values] of [
     [["대한민국", "대한민국 제6공화국", "South Korea", "Republic of Korea", "KOR"], [3.5606, 2.3969, 3.3555]],
@@ -4028,7 +4029,10 @@ var HemiElection = (function(exports) {
     [["독일연방공화국", "독일", "Germany", "Federal Republic of Germany", "DEU"], [1.7072, 1.5071, 7.6405]],
     [["일본국", "일본", "Japan", "日本国", "JPN"], [1.4632, -0.0857, 4.402]]
   ]) {
-    for (const name of names) benchmarks.set(name.toLowerCase(), values);
+    for (const name of names) {
+      benchmarks.set(name.toLowerCase(), values);
+      nations.set(name.toLowerCase(), names[names.length - 1]);
+    }
   }
   function economicVote(growth, inflation, unemployment, nation = "") {
     const local = benchmarks.get(nation.trim().toLowerCase());
@@ -4077,6 +4081,26 @@ var HemiElection = (function(exports) {
   function standingEffect(previous, impulse, months) {
     return previous + (4 * impulse - previous) * (1 - Math.pow(0.75, months));
   }
+  const confidence = { "DEU": [[2022, 37.68, 39.07], [2014, 44.32, 43.55], [2010, 25, 28.16], [1998, 20.04, 22.16]], "JPN": [[2022, 39.84, 31.12], [2014, 24.31, 19.77], [2010, 29.11, 21.44], [2004, 25.4, 19.75], [1998, 29.98, 24.19]], "KOR": [[2022, 51.33, 20.72], [2014, 49.55, 25.46], [2010, 45.55, 26.13], [2004, 28.92, 10.25], [1998, 43.8, 30.98]], "GBR": [[2022, 26.26, 26.63], [2010, 24.16, 27.31]], "USA": [[2022, 33.33, 14.87], [2014, 32.6, 20.19], [2010, 37.61, 19.88], [2004, 37.26, 37.13], [1998, 29.73, 28.73]] };
+  function politicalContext(nation, year, system, rulingSeats, total) {
+    const code = nations.get(nation.trim().toLowerCase());
+    const wave = code && confidence[code]?.find(([end]) => end <= year);
+    const [survey, government2, parliament] = wave || [0, 0, 0];
+    const cabinet = system === "parliamentary" ? 1 : system === "semi" ? 0.5 : 0;
+    const seats2 = rulingSeats.reduce((n, x) => n + x, 0);
+    const concentration = seats2 > 0 ? Math.max(...rulingSeats) / seats2 : 1;
+    const minority = seats2 > 0 && total > 0 && seats2 <= total / 2;
+    const responsibility = 1 - cabinet * (0.3 * (1 - concentration) + (minority ? 0.1 : 0));
+    const contrast = survey ? clamp((government2 - parliament) / 200, -0.15, 0.15) : 0;
+    return {
+      survey,
+      government: government2,
+      parliament,
+      responsibility,
+      leader: 1 + contrast * (1 - 0.5 * cabinet),
+      legislative: (1 - contrast) * (1 + 0.2 * cabinet)
+    };
+  }
   const spillovers = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     accountability,
@@ -4103,6 +4127,7 @@ var HemiElection = (function(exports) {
     monthly,
     negotiate,
     partners,
+    politicalContext,
     progressDispute,
     readPolitics,
     remedyOffice,
@@ -4115,6 +4140,39 @@ var HemiElection = (function(exports) {
     successionRules,
     transfers
   }, Symbol.toStringTag, { value: "Module" }));
+  function release$1(stock, impulse, years, meanMonths) {
+    const [start, pending] = stock ?? [0, 0];
+    const first = start + impulse;
+    const t = years * 24 / meanMonths;
+    const survival = Math.exp(-t);
+    const next = [first * survival, (pending + first * t) * survival];
+    return { next, realized: first + pending - next[0] - next[1] };
+  }
+  function policyStep(previous, years, spendingChange, taxBase, confidence2, rateTarget) {
+    const multiplier = 0.7 + 2e-3 * Math.max(0, Math.min(100, confidence2));
+    const spend = release$1(
+      previous?.spending,
+      spendingChange * multiplier,
+      years,
+      6
+    );
+    const tax = release$1(
+      previous?.taxation,
+      ((previous?.taxBase ?? taxBase) - taxBase) * 0.8,
+      years,
+      12
+    );
+    const gap = (previous?.rate ?? 0) - rateTarget;
+    const decay = Math.exp(-years / 0.75);
+    const monetary = rateTarget * years + gap * 0.75 * (1 - decay);
+    const state = {
+      spending: spend.next,
+      taxation: tax.next,
+      taxBase,
+      rate: rateTarget + gap * decay
+    };
+    return { state, fiscal: spend.realized + tax.realized, monetary };
+  }
   function step(S2, r, opts, inputs) {
     const o = opts || {};
     const {
@@ -4168,10 +4226,17 @@ var HemiElection = (function(exports) {
     const b0 = budgetOf2(S2, N, keys);
     const zf = zoneFx(), zoneG = (k2) => zf ? (zf.all + (zf.by[k2] || 0)) * dt : 0, zNat = zf ? zf.nat * dt : 0;
     const pot = 1.6 + assetEffect(S2, "growth") + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0);
-    const mult = 0.9 * (0.5 + N.conf / 100);
-    const fiscal2 = (G - (S2.prevG ?? G)) * mult - (b0.totalRev - (S2.prevRev ?? b0.totalRev)) * 0.5;
     const realRate = rate2 - N.inflE;
-    const monetary = (clamp(-0.5 * (realRate - 2), -6, 6) + qeDemand) * dt;
+    const taxBase = sum(taxDefs().map((t) => b0.rev[t.id] ?? 0)) / (1 + 0.012 * clamp(N.gap || 0, -10, 10));
+    const { state, fiscal: fiscal2, monetary } = policyStep(
+      S2.policyMemory,
+      dt,
+      G - (S2.prevG ?? G),
+      taxBase,
+      N.conf,
+      clamp(-0.5 * (realRate - 2), -6, 6) + qeDemand
+    );
+    S2.policyMemory = state;
     const hyperDrag = -Math.min(15, 0.04 * Math.max(0, N.infl - 30)) * dt;
     const m = print * 4;
     const money = clamp(0.08 * (m - (pot + 2)), -3, 6) * dt;

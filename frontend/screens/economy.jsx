@@ -843,6 +843,10 @@
         S2.nat.balance = b.totalRev - b.totalSpend;
         if (S2.prevG == null) S2.prevG = sum(Object.values(b.spend));
         if (S2.prevRev == null) S2.prevRev = b.totalRev;
+        if (!S2.policyMemory) S2.policyMemory={
+            spending:[0,0],taxation:[0,0],rate:0,
+            taxBase:sum(taxDefs().map(t=>b.rev[t.id]??0))/(1+.012*clamp(S2.nat.gap||0,-10,10))
+        };
         return b;
     }
     function assetEffect(S2, target) {
@@ -2076,6 +2080,16 @@
     };
     const contentOf = (sub) => document.getElementById('content' + SUB_ID[sub]);
     const economyDepth=()=>HemiPlay.depth('economy');
+    function policySummary(){
+        const p=E.policyMemory;
+        if(!p) return null;
+        const show=v=>(v>0?'+':'')+v.toFixed(2);
+        return <p className="econ-note" data-policy-lags="">
+            {i18n('policy.pending')} · {i18n('policy.spending')} {show(sum(p.spending))}%p
+            {' · '}{i18n('policy.tax')} {show(sum(p.taxation))}%p
+            {' · '}{i18n('policy.money')} {show(p.rate)}%p
+        </p>;
+    }
     function renderBriefEconomy(sub){
         const box=contentOf(sub);
         if(!box) return;
@@ -2095,6 +2109,7 @@
             <div className="econ-card">
                 <div className="econ-card-h">{l('economy')} · {l(level)}</div>
                 <p>{l('economy.'+level)}</p>
+                {policySummary()}
                 <div className="econ-row"><b>GDP</b><span>{gdpText()}</span></div>
                 {(guided?['growth','infl','unemp','balance','debt','rate']:['growth','infl','unemp']).map(k=>
                     <div className="econ-row" key={k}><span>{l(k)}</span><b>{pct(n[k])}</b></div>)}
@@ -6690,6 +6705,7 @@
         return body;
     };
     function renderOverviewDisp(box) {
+        if(E.policyMemory) box.appendChild(el(policySummary()));
         const N = E.nat,
             last = E.hist[E.hist.length - 2];
         const spark = (k) => E.hist.slice(-8).map((h) => h.n[k]);
@@ -8310,6 +8326,12 @@
             E.clock = t[t.length - 1] || 0;
         }
         validateDefs();
+        const mem=E.policyMemory;
+        if (!mem || ![mem.spending,mem.taxation].every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite))
+            || !Number.isFinite(mem.rate) || !Number.isFinite(mem.taxBase)) {
+            delete E.policyMemory;
+            recomputeBudget(E);
+        }
         inited = true;
         reanchor(); // 세이브의 날짜를 계산을 마친 시점으로
     }
@@ -8324,6 +8346,7 @@
                 )
             );
             c.ui = { ...E.ui, full: false, zoom: null };
+            if(E.policyMemory) c.policyMemory=deep(E.policyMemory);
             st.economy = c;
         }
         return st;

@@ -80,6 +80,33 @@
         .map((q) => q.id)
         .sort()
         .join(','), pn = (id) => (P.partyById(id) || {}).name || '';
+    const context = () => weights.politicalContext(document.getElementById('nationNameInput')?.value || '', Math.floor((P.nowKey() ?? Infinity) / 10000), simState.govType, P.rulers().map(p => P.seatsOf(p, 'house') || 0), P.totalSeats('house'));
+    function contextSummary() {
+        const c = context();
+        return HemiGameUI.jsx("p", { "data-policy-context": "" },
+            i18n('policy.responsibility'),
+            " \u00D7",
+            c.responsibility.toFixed(2),
+            ' · ',
+            i18n('policy.leader'),
+            " \u00D7",
+            c.leader.toFixed(2),
+            ' · ',
+            i18n('policy.legislative'),
+            " \u00D7",
+            c.legislative.toFixed(2),
+            c.survey > 0 && HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                HemiGameUI.jsx("br", null),
+                "IVS ",
+                c.survey,
+                " \u00B7 ",
+                i18n('policy.trust'),
+                " ",
+                c.government,
+                "% / ",
+                c.parliament,
+                "%"));
+    }
     const headName = () => {
         try {
             const o = simState.govType === 'collective'
@@ -250,7 +277,7 @@
             who: () => (lead() || {}).id,
             read: () => {
                 const e = P.econ();
-                return e ? weights.economicVote(num(e.growth, 2), num(e.infl), num(e.unemp), document.getElementById('nationNameInput')?.value) : 0;
+                return e ? weights.economicVote(num(e.growth, 2), num(e.infl), num(e.unemp), document.getElementById('nationNameInput')?.value) * context().responsibility : 0;
             },
             put: (v) => act.prob(v, (lead() || {}).id),
             need: () => camp() && lead(),
@@ -343,7 +370,7 @@
                 if (!p)
                     return 0;
                 const d = pol().see(p.id).trust - 50;
-                return Math.abs(d) < 8 ? 0 : ease(clamp(d * 0.015, -0.5, 0.5), P.appr());
+                return Math.abs(d) < 8 ? 0 : ease(clamp(d * 0.015 * context().leader, -0.5, 0.5), P.appr());
             },
             put: act.appr,
         },
@@ -838,10 +865,10 @@
             on: 'law:failed',
             run: () => {
                 const l = lead();
-                return l && P.shareOf(l) > 50 ? { v: act.cohesion(-3, l.id), who: l.name } : 0;
+                return l && P.shareOf(l) > 50 ? { v: act.cohesion(-3 * context().legislative, l.id), who: l.name } : 0;
             },
         },
-        { id: 'veto', a: 'law', b: 'pact', u: 'trust', on: 'law:vetoed', run: () => ({ v: act.trust(-2) }) },
+        { id: 'veto', a: 'law', b: 'pact', u: 'trust', on: 'law:vetoed', run: () => ({ v: act.trust(-2 * context().legislative) }) },
         {
             id: 'pollInner',
             a: 'vote',
@@ -2253,6 +2280,7 @@
         all() {
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 HemiGameUI.content(H.check('d/on', D().on, L('onT'))),
+                contextSummary(),
                 HemiGameUI.content(HemiPlay.note('flow') ? H.dim(HemiPlay.note('flow')) : ''),
                 HemiGameUI.content(H.sec(L('powerT'), HemiGameUI.jsx("div", { className: 'pp-seg' }, POWER.map((_, i) => (HemiGameUI.jsx("button", { type: 'button', "data-a": 'power', "data-v": HemiGameUI.label(i), className: HemiGameUI.label(D().power === i ? 'on' : ''), "aria-pressed": HemiGameUI.label(D().power === i) }, L('p' + i))))))),
                 HemiGameUI.content(NODES.map((n) => {

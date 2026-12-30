@@ -1,3 +1,4 @@
+import { policyStep, type PolicyMemory } from './policy-lags'
 import { clamp, sum } from './simulation-math'
 import { nationalFromDist, effTaxes } from './fiscal'
 type Values = Record<string, number>
@@ -16,6 +17,7 @@ interface Economy {
   ageFrom?: number
   clock: number
   sys: number
+  policyMemory?: PolicyMemory
   prevG?: number
   prevRev?: number
   prevCur?: number
@@ -151,12 +153,15 @@ export function step(
   const pot =
     1.6 + assetEffect(S2, 'growth') + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0)
   // 2. 수요 충격 (그 턴 GDP 수준 변화 %)
-  const mult = 0.9 * (0.5 + N.conf / 100)
-  const fiscal =
-    (G - (S2.prevG ?? G)) * mult -
-    (b0.totalRev - (S2.prevRev ?? b0.totalRev)) * 0.5
   const realRate = rate - N.inflE
-  const monetary = (clamp(-0.5 * (realRate - 2), -6, 6) + qeDemand) * dt
+  // Remove the output-gap component and exclude tribute and non-tax revenue.
+  const taxBase = sum(taxDefs().map(t => b0.rev[t.id] ?? 0)) /
+    (1 + .012 * clamp(N.gap || 0, -10, 10))
+  const { state, fiscal, monetary } = policyStep(
+    S2.policyMemory, dt, G - (S2.prevG ?? G), taxBase, N.conf,
+    clamp(-.5 * (realRate - 2), -6, 6) + qeDemand,
+  )
+  S2.policyMemory = state
   // 하이퍼인플레이션은 경제를 무너뜨린다 (거래 · 저축 · 투자 마비)
   const hyperDrag = -Math.min(15, 0.04 * Math.max(0, N.infl - 30)) * dt
   const m = print * 4 // 연간 통화 증가율

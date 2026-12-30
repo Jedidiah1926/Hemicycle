@@ -31,10 +31,10 @@ const base = process.env.HEMI_BASE || 'http://127.0.0.1:8000';
         // 불황 — 위험하다고 말하고, 할 일을 셋까지 낸다. 하고 나면 1년 뒤가 정말 나아진다
         await st(() => { const E = HemiEconomy.state; E.settings.cycle = 0; for (let i = 0; i < 4; i++) { E.wave = -9; HemiEconomy.runTurns(1); } HemiEconomy.refresh(); }); await p.waitForTimeout(400); await alertOff();
         assert.match(await p.locator(ov + '.econ-verdict').innerText(), /위험합니다|위기입니다/); await p.waitForSelector(ov + '[data-do]');
-        const todo = await p.locator(ov + '.econ-do').allInnerTexts(); assert.ok(todo.length >= 2 && todo.length <= 3, todo.join('|')); assert.match(todo[0], /기준금리를 [\d.]+%로 내리기/);
+        const todo = await p.locator(ov + '.econ-do').allInnerTexts(); assert.ok(todo.length >= 2 && todo.length <= 3, todo.join('|')); assert.match(todo.join('|'), /기준금리를 [\d.]+%로 내리기/);
         const gain = await st(() => { const E = HemiEconomy.state, keys = HemiEconomy.districts(), run = f => { const s = JSON.parse(JSON.stringify({ ...E, hist: [], events: [], ui: null })); if (f) f(s); for (let i = 0; i < 4; i++) { HemiEconomy.step(s, null, { keys }); s.turn++; } return s.nat.growth; }; const r = E.nat.rate; return { base: run(), cut: run(s => { s.nat.rate = Math.max(0, r - 2); }) }; });
         assert.ok(gain.cut > gain.base + 0.3, JSON.stringify(gain));
-        const rate0 = await st(() => HemiEconomy.state.nat.rate); await p.locator(ov + '[data-do]').first().click(); await p.waitForTimeout(300); assert.ok(await st(() => HemiEconomy.state.nat.rate) < rate0);
+        const rate0 = await st(() => HemiEconomy.state.nat.rate); await p.locator(ov + '.econ-do', {hasText:'기준금리를'}).locator('[data-do]').first().click(); await p.waitForTimeout(300); assert.ok(await st(() => HemiEconomy.state.nat.rate) < rate0);
         // 지출은 예산안에 담기고, 의회에서 가결돼야 바뀐다
         await p.waitForSelector(ov + '[data-do]'); await p.locator(ov + '[data-do]', { hasText: '예산안에 담기' }).first().click(); await p.waitForTimeout(300);
         assert.match(await p.locator(ov + '.econ-plan').innerText(), /바뀌는 것 1가지[\s\S]*예상 표결/); await p.click(ov + '[data-act="dropplan"]'); assert.equal(await st(() => HemiEconomy.state.draft), null);

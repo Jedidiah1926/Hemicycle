@@ -856,6 +856,11 @@
             S2.prevG = sum(Object.values(b.spend));
         if (S2.prevRev == null)
             S2.prevRev = b.totalRev;
+        if (!S2.policyMemory)
+            S2.policyMemory = {
+                spending: [0, 0], taxation: [0, 0], rate: 0,
+                taxBase: sum(taxDefs().map(t => b.rev[t.id] ?? 0)) / (1 + .012 * clamp(S2.nat.gap || 0, -10, 10))
+            };
         return b;
     }
     function assetEffect(S2, target) {
@@ -2035,6 +2040,29 @@
     };
     const contentOf = (sub) => document.getElementById('content' + SUB_ID[sub]);
     const economyDepth = () => HemiPlay.depth('economy');
+    function policySummary() {
+        const p = E.policyMemory;
+        if (!p)
+            return null;
+        const show = v => (v > 0 ? '+' : '') + v.toFixed(2);
+        return HemiGameUI.jsx("p", { className: "econ-note", "data-policy-lags": "" },
+            i18n('policy.pending'),
+            " \u00B7 ",
+            i18n('policy.spending'),
+            " ",
+            show(sum(p.spending)),
+            "%p",
+            ' · ',
+            i18n('policy.tax'),
+            " ",
+            show(sum(p.taxation)),
+            "%p",
+            ' · ',
+            i18n('policy.money'),
+            " ",
+            show(p.rate),
+            "%p");
+    }
     function renderBriefEconomy(sub) {
         const box = contentOf(sub);
         if (!box)
@@ -2060,6 +2088,7 @@
                     " \u00B7 ",
                     l(level)),
                 HemiGameUI.jsx("p", null, l('economy.' + level)),
+                policySummary(),
                 HemiGameUI.jsx("div", { className: "econ-row" },
                     HemiGameUI.jsx("b", null, "GDP"),
                     HemiGameUI.jsx("span", null, gdpText())),
@@ -5292,6 +5321,8 @@
         return body;
     };
     function renderOverviewDisp(box) {
+        if (E.policyMemory)
+            box.appendChild(el(policySummary()));
         const N = E.nat, last = E.hist[E.hist.length - 2];
         const spark = (k) => E.hist.slice(-8).map((h) => h.n[k]);
         // 첫 줄: 신용등급 + 경제 경고 신호 (켜진 신호는 상태색 · 꺼진 신호는 흐리게) / 둘째 줄: 계기 6개
@@ -6712,6 +6743,12 @@
             E.clock = t[t.length - 1] || 0;
         }
         validateDefs();
+        const mem = E.policyMemory;
+        if (!mem || ![mem.spending, mem.taxation].every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite))
+            || !Number.isFinite(mem.rate) || !Number.isFinite(mem.taxBase)) {
+            delete E.policyMemory;
+            recomputeBudget(E);
+        }
         inited = true;
         reanchor(); // 세이브의 날짜를 계산을 마친 시점으로
     }
@@ -6722,6 +6759,8 @@
             // 기록 숫자는 소수 셋째 자리까지 (세이브가 너무 커지지 않게)
             const c = JSON.parse(JSON.stringify({ ...E, _pendingEv: undefined, _cyc: undefined }, (k, v) => typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v));
             c.ui = { ...E.ui, full: false, zoom: null };
+            if (E.policyMemory)
+                c.policyMemory = deep(E.policyMemory);
             st.economy = c;
         }
         return st;

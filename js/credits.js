@@ -105,6 +105,10 @@
                         ['Jung, H. (2026). Does national voting experience during high school form a voting habit? Evidence from a natural experiment in South Korea.', 'Political Studies Review, 24', '(1), 167–180.', '10.1177/14789299251393102'],
                         ['Kang, W. C. (2016). Local economic voting and residence-based regionalism in South Korea: Evidence from the 2007 presidential election.', 'Journal of East Asian Studies, 16', '(3), 349–369.', '10.1017/jea.2016.19'],
                         ['Lee, A.-R., & Glasure, Y. U. (2012). Economic voting in South Korea: Pocketbook or sociotropic?', 'Japanese Journal of Political Science, 13', '(3), 337–353.', '10.1017/S1468109912000138'],
+                        ['Powell, G. B., Jr., & Whitten, G. D. (1993). A cross-national analysis of economic voting: Taking account of the political context.', 'American Journal of Political Science, 37', '(2), 391–414.', '10.2307/2111378'],
+                        ['Ramey, V. A., & Zubairy, S. (2018). Government spending multipliers in good times and in bad: Evidence from US historical data.', 'Journal of Political Economy, 126', '(2), 850–901.', '10.1086/696277'],
+                        ['Romer, C. D., & Romer, D. H. (2004). A new measure of monetary shocks: Derivation and implications.', 'American Economic Review, 94', '(4), 1055–1084.', '10.1257/0002828042002651'],
+                        ['Romer, C. D., & Romer, D. H. (2010). The macroeconomic effects of tax changes: Estimates based on a new measure of fiscal shocks.', 'American Economic Review, 100', '(3), 763–801.', '10.1257/aer.100.3.763'],
                     ].map(([entry, journal, pages, doi]) => HemiGameUI.jsx("p", { key: doi, style: { paddingLeft: '2em', textIndent: '-2em' } },
                         entry,
                         " ",
@@ -115,6 +119,7 @@
                             "https://doi.org/",
                             doi)))),
                     HemiGameUI.jsx("p", null, [
+                        ['Integrated Values Surveys (2024) · Our World in Data', 'https://ourworldindata.org/grapher/trust-state-institutions-wvs'],
                         ['World Bank · WDI', 'https://databank.worldbank.org/source/world-development-indicators'],
                         ['World Happiness Report · Our World in Data', 'https://ourworldindata.org/grapher/happiness-cantril-ladder'],
                         ['중앙선거관리위원회', 'https://info.nec.go.kr/'],
