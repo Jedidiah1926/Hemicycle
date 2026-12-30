@@ -195,6 +195,10 @@ gameSession.timeline.start(42)로 기록을 시작한다. list()의 index를 rep
 
 경제·선거·뉴스 등의 화면은 `frontend/screens`에서 JSX로 작성한다. 지도 편집기 입력란은 `frontend/src/map-fields.tsx`에서 관리한다. `frontend`에서 `npm run build`를 실행하면 기존 전역 함수와 로드 순서를 유지하는 브라우저 스크립트를 `js/`에 생성한다. 생성된 파일은 직접 수정하지 않는다.
 
+화면보다 먼저 읽히는 공용 스크립트(달력, 캠페인 시계, 진행 설정, 테마, 세이브 목록과 파일, 메이커 저장소, 세계 지도 자료, 창 순서)는 `frontend/shared/*.ts`에서 작성한다. 같은 빌드가 형식을 검사한 뒤 형식 표기만 지워 `js/`에 같은 이름의 전역 스크립트로 둔다. 다른 파일이 부르는 전역 이름은 `frontend/shared/globals.d.ts`에 적는다.
+
+`frontend/screens/history.jsx`는 세력 변화 기록과 상태를 맡고, 위키 틀 · 진영과 국가 순위 · 그림 저장은 `frontend/screens/history/`의 `wiki.jsx` · `world.jsx` · `export.jsx`가 맡는다. 나눈 파일은 `HemiHistoryParts`에 만드는 함수를 등록하고 history.jsx가 `ctx`(상태와 함께 쓰는 함수)를 넘겨 부른다. 상태는 불러올 때 통째로 바뀌므로 `ctx.S`로 읽는다.
+
 창과 겹친 화면의 키보드 순서는 js/modal-layers.js(HemiLayers) 한 곳에서 정한다. 새 창은 role="dialog"를 달고, 열 때 `HemiLayers.enter(창, 처음 고를 칸)`, 닫을 때 `HemiLayers.leave(창)`을 부른다. 창마다 두는 키 처리는 먼저 `HemiLayers.covered(창, e)`를 확인해 맨 위의 창만 반응하게 한다. Esc 한 번에 창 하나만 닫힌다.
 
 surface는 React 요소를 직접 렌더링한다. `frontend/src/screen-props.tsx`에서 입력 속성과 이벤트를 연결한다. 기존 DOM API가 필요한 곳에서는 nativeNodes로 DOM을 만들며, 편집기에서 화면 변경을 비교할 때는 viewKey를 사용한다.

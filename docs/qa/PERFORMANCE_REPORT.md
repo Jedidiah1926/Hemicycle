@@ -1,6 +1,6 @@
 # 전체 성능 검사
 
-수정 전은 `821691f`(0.73.0)의 바뀌지 않은 사본, 수정 후는 `wt/perf`입니다. 설정 창은 [SETTINGS_PERFORMANCE.md](SETTINGS_PERFORMANCE.md), 메모리는 [MEMORY_REPORT.md](MEMORY_REPORT.md)에 있습니다.
+수정 전은 `821691f`(0.73.0)의 바뀌지 않은 사본, 수정 후는 `claude/architecture-stability` 가지입니다. 설정 창은 [SETTINGS_PERFORMANCE.md](SETTINGS_PERFORMANCE.md), 메모리는 [MEMORY_REPORT.md](MEMORY_REPORT.md)에 있습니다.
 
 ## 측정 조건
 

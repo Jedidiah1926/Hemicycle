@@ -1,6 +1,6 @@
 # 사용자 제작 콘텐츠 호환성과 제작 화면 점검
 
-대상은 `wt/ugc` 가지의 679b9b8 이후 변경입니다. 시뮬레이션 규칙, 파일 형식 이름, 버전 번호는 바꾸지 않았습니다. 시험은 저장소의 예제와 시험 코드가 만든 자료로 했습니다. **실제 사용자가 만든 파일은 저장소에 없어 시험하지 못했습니다.**
+대상은 `claude/architecture-stability` 가지의 679b9b8 이후 변경입니다. 시뮬레이션 규칙, 파일 형식 이름, 버전 번호는 바꾸지 않았습니다. 시험은 저장소의 예제와 시험 코드가 만든 자료로 했습니다. **실제 사용자가 만든 파일은 저장소에 없어 시험하지 못했습니다.**
 
 ## 1. 형식 목록
 
@@ -79,7 +79,7 @@
 | `node --test tests/*.test.cjs` | 106개 통과 (추가한 `content-formats.test.cjs` 7개 포함) |
 | `tests/content-compat.browser.cjs` (추가) | 통과 |
 | 브라우저 시험 campaign-studio, studio, maker-hub, challenge-reload, world-scenario, ops-maker, campaign-time, campaign-articles, map-maker, map-trace, world-map, economic-regions, econ-zones, elections, nation-colors, lang-keys, jsx-screens, save-compat, save-path, react-controls, loading, start-window, scroll-gutter, script-pages, controls, issues, links, tutorial, integrity, stability, theme-show, settings-perf, tab-perf | 통과 |
-| `tests/react-surfaces.browser.cjs` | **실패** (`bindControl is not a function`). 변경 전 679b9b8에서도 같은 자리에서 실패합니다 |
+| `tests/react-surfaces.browser.cjs` | 작업 중에는 없어진 함수를 불러 실패했습니다. 합친 가지에서 시험을 지금의 함수로 옮겨 통과합니다 |
 | `tools/i18n-check.js`, `tools/check-view-templates.cjs` | 오류 없음 |
 
 나머지 브라우저 시험, Electron 시험(앱의 제작물 폴더, 창 닫기 경고), Windows 실기, Steam 판은 실행하지 않았습니다.
