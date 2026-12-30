@@ -123,19 +123,28 @@
                         <p>{i18n('credits.method')}</p>
                         <div lang="en" style={{overflowWrap:'anywhere',lineHeight:1.6}}>
                             {[
+                                ['Anderson, J. E., & van Wincoop, E. (2003). Gravity with gravitas: A solution to the border puzzle.', 'American Economic Review, 93', '(1), 170–192.', '10.1257/000282803321455214'],
+                                ['Bailey, M. A., Strezhnev, A., & Voeten, E. (2017). Estimating dynamic state preferences from United Nations voting data.', 'Journal of Conflict Resolution, 61', '(2), 430–456.', '10.1177/0022002715595700'],
                                 ['Ball, L., Leigh, D., & Loungani, P. (2017). Okun’s law: Fit at 50?', 'Journal of Money, Credit and Banking, 49', '(7), 1413–1441.', '10.1111/jmcb.12420'],
+                                ['Barrot, J.-N., & Sauvagnat, J. (2016). Input specificity and the propagation of idiosyncratic shocks in production networks.', 'The Quarterly Journal of Economics, 131', '(3), 1543–1592.', '10.1093/qje/qjw018'],
                                 ['Di Tella, R., MacCulloch, R. J., & Oswald, A. J. (2001). Preferences over inflation and unemployment: Evidence from surveys of happiness.', 'American Economic Review, 91', '(1), 335–341.', '10.1257/aer.91.1.335'],
                                 ['Donaldson, D. (2018). Railroads of the Raj: Estimating the impact of transportation infrastructure.', 'American Economic Review, 108', '(4–5), 899–934.', '10.1257/aer.20101199'],
+                                ['Eaton, J., & Kortum, S. (2002). Technology, geography, and trade.', 'Econometrica, 70', '(5), 1741–1779.', '10.1111/1468-0262.00352'],
                                 ['Enikolopov, R., Petrova, M., & Zhuravskaya, E. (2011). Media and political persuasion: Evidence from Russia.', 'American Economic Review, 101', '(7), 3253–3285.', '10.1257/aer.101.7.3253'],
+                                ['Felbermayr, G., Kirilakha, A., Syropoulos, C., Yalcin, E., & Yotov, Y. V. (2020). The global sanctions data base.', 'European Economic Review, 129', ', Article 103561.', '10.1016/j.euroecorev.2020.103561'],
+                                ['Grauvogel, J., & von Soest, C. (2014). Claims to legitimacy count: Why sanctions fail to instigate democratisation in authoritarian regimes.', 'European Journal of Political Research, 53', '(4), 635–653.', '10.1111/1475-6765.12065'],
                                 ['Green, D. P., & Vavreck, L. (2008). Analysis of cluster-randomized experiments: A comparison of alternative estimation approaches.', 'Political Analysis, 16', '(2), 138–152.', '10.1093/pan/mpm025'],
                                 ['Hummels, D. L., & Schaur, G. (2013). Time as a trade barrier.', 'American Economic Review, 103', '(7), 2935–2959.', '10.1257/aer.103.7.2935'],
                                 ['Jung, H. (2026). Does national voting experience during high school form a voting habit? Evidence from a natural experiment in South Korea.', 'Political Studies Review, 24', '(1), 167–180.', '10.1177/14789299251393102'],
                                 ['Kang, W. C. (2016). Local economic voting and residence-based regionalism in South Korea: Evidence from the 2007 presidential election.', 'Journal of East Asian Studies, 16', '(3), 349–369.', '10.1017/jea.2016.19'],
                                 ['Lee, A.-R., & Glasure, Y. U. (2012). Economic voting in South Korea: Pocketbook or sociotropic?', 'Japanese Journal of Political Science, 13', '(3), 337–353.', '10.1017/S1468109912000138'],
+                                ['Leeds, B. A. (2003). Alliance reliability in times of war: Explaining state decisions to violate treaties.', 'International Organization, 57', '(4), 801–827.', '10.1017/S0020818303574057'],
                                 ['Madestam, A., Shoag, D., Veuger, S., & Yanagizawa-Drott, D. (2013). Do political protests matter? Evidence from the Tea Party movement.', 'The Quarterly Journal of Economics, 128', '(4), 1633–1685.', '10.1093/qje/qjt021'],
                                 ['Martínez, L. R. (2022). How much should we trust the dictator’s GDP growth estimates?', 'Journal of Political Economy, 130', '(10), 2731–2769.', '10.1086/720458'],
+                                ['Neuenkirch, M., & Neumeier, F. (2015). The impact of UN and US economic sanctions on GDP growth.', 'European Journal of Political Economy, 40', ', 110–125.', '10.1016/j.ejpoleco.2015.09.001'],
                                 ['Olken, B. A. (2007). Monitoring corruption: Evidence from a field experiment in Indonesia.', 'Journal of Political Economy, 115', '(2), 200–249.', '10.1086/517935'],
                                 ['Powell, G. B., Jr., & Whitten, G. D. (1993). A cross-national analysis of economic voting: Taking account of the political context.', 'American Journal of Political Science, 37', '(2), 391–414.', '10.2307/2111378'],
+                                ['Putnam, R. D. (1988). Diplomacy and domestic politics: The logic of two-level games.', 'International Organization, 42', '(3), 427–460.', '10.1017/S0020818300027697'],
                                 ['Ramey, V. A., & Zubairy, S. (2018). Government spending multipliers in good times and in bad: Evidence from US historical data.', 'Journal of Political Economy, 126', '(2), 850–901.', '10.1086/696277'],
                                 ['Romer, C. D., & Romer, D. H. (2004). A new measure of monetary shocks: Derivation and implications.', 'American Economic Review, 94', '(4), 1055–1084.', '10.1257/0002828042002651'],
                                 ['Romer, C. D., & Romer, D. H. (2010). The macroeconomic effects of tax changes: Estimates based on a new measure of fiscal shocks.', 'American Economic Review, 100', '(3), 763–801.', '10.1257/aer.100.3.763'],
@@ -145,6 +154,12 @@
                             ].map(([entry,journal,pages,doi])=><p key={doi} style={{paddingLeft:'2em',textIndent:'-2em'}}>
                                 {entry} <em>{journal}</em>{pages} <a href={'https://doi.org/'+doi} target="_blank" rel="noopener noreferrer">https://doi.org/{doi}</a>
                             </p>)}
+                            <p style={{paddingLeft:'2em',textIndent:'-2em'}}>
+                                Head, K., &amp; Mayer, T. (2013). <em>Gravity equations: Workhorse, toolkit, and cookbook</em> (CEPII Working Paper No. 2013-27). CEPII.
+                            </p>
+                            <p style={{paddingLeft:'2em',textIndent:'-2em'}}>
+                                Syropoulos, C., Felbermayr, G., Kirilakha, A., Yalcin, E., &amp; Yotov, Y. V. (2022). <em>The Global Sanctions Data Base – Release 3: COVID-19, Russia, and multilateral sanctions</em> (CESifo Working Paper No. 10101). CESifo. <a href="https://www.cesifo.org/DocDL/cesifo1_wp10101.pdf" target="_blank" rel="noopener noreferrer">https://www.cesifo.org/DocDL/cesifo1_wp10101.pdf</a>
+                            </p>
                         </div>
                         <p>{[
                             ['Integrated Values Surveys (2024) · Our World in Data','https://ourworldindata.org/grapher/trust-state-institutions-wvs'],
