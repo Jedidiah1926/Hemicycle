@@ -30,7 +30,7 @@
             const load = () => { if (!isOpen())
                 layer(i18n(titleKey)).querySelector('iframe').src = warmUrl; };
             warmTimer = setTimeout(() => { if ('requestIdleCallback' in window)
-                requestIdleCallback(load, { timeout: 4000 });
+                requestIdleCallback(load, { timeout: 800 });
             else
                 load(); }, delay);
         }
@@ -73,16 +73,16 @@
                 onClose();
             if (!document.hidden)
                 window.HemiBackground?.start();
-            warm(2000);
+            warm(800);
         }
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen() && !HemiLayers.covered(document.getElementById(id), e)) {
             e.stopImmediatePropagation();
             window[closer]();
         } }, true);
         if (document.readyState === 'complete')
-            warm(1200);
+            warm(600);
         else
-            window.addEventListener('load', () => warm(1200), { once: true });
+            window.addEventListener('load', () => warm(600), { once: true });
         return { open, close };
     }
     const settings = frameWindow({ id: 'settingsPanelLayer', titleKey: 'sim.tabBar.10', closer: 'closeSettingsPanel', warmUrl: 'settings.html?embed=1&warm=1', onOpen() { hooks().open?.(); }, onClose() { hooks().close?.(); } });

@@ -31,7 +31,7 @@ interface FrameWindowOptions { id: string; titleKey: string; closer: FrameCloser
             if (!warmUrl) return;
             clearTimeout(warmTimer);
             const load = () => { if (!isOpen()) layer(i18n(titleKey)).querySelector('iframe')!.src = warmUrl; };
-            warmTimer = setTimeout(() => { if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 4000 }); else load(); }, delay);
+            warmTimer = setTimeout(() => { if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 800 }); else load(); }, delay);
         }
         // 미리 읽어 둔 문서가 준비됐으면 그 주소만 바꿔 시작하고, 아니면 평소처럼 읽는다
         function show(frame: HTMLIFrameElement, src: string) {
@@ -60,10 +60,10 @@ interface FrameWindowOptions { id: string; titleKey: string; closer: FrameCloser
             back = null;
             if (onClose) onClose();
             if (!document.hidden) window.HemiBackground?.start();
-            warm(2000);
+            warm(800);
         }
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen() && !HemiLayers.covered(document.getElementById(id), e)) { e.stopImmediatePropagation(); window[closer](); } }, true);
-        if (document.readyState === 'complete') warm(1200); else window.addEventListener('load', () => warm(1200), { once: true });
+        if (document.readyState === 'complete') warm(600); else window.addEventListener('load', () => warm(600), { once: true });
         return { open, close };
     }
 
