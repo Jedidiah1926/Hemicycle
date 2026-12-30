@@ -54,6 +54,8 @@
                 before.focus();
         }
         function onKey(e) {
+            if (HemiLayers.covered(ov, e))
+                return;
             e.stopPropagation();
             if (e.key === 'Escape') {
                 e.preventDefault();

@@ -2755,7 +2755,7 @@
         return new Promise((res) => {
             const ov = document.createElement('div');
             ov.className = 'cpe-overlay';
-            HemiGameUI.surface(ov, HemiGameUI.jsx("div", { className: 'scn-card cpe-pick' },
+            HemiGameUI.surface(ov, HemiGameUI.jsx("div", { className: 'scn-card cpe-pick', role: 'dialog', "aria-modal": 'true', "aria-label": i18n('maker.campaignEditor.384') },
                 HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('maker.campaignEditor.384')),
                 S.starts.map((s, i) => (HemiGameUI.jsx("button", { type: 'button', className: 'cpe-pick-item', "data-i": i },
                     HemiGameUI.jsx("b", null, s.name || i18n('sim.core.7')),
@@ -2763,6 +2763,7 @@
                 HemiGameUI.jsx("div", { className: 'scn-row' },
                     HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-cancel": '' }, i18n('common.cancel')))));
             const done = (v) => {
+                HemiLayers.leave(ov);
                 ov.remove();
                 res(v);
             };
@@ -2770,7 +2771,14 @@
                 b.onclick = () => done(S.starts[+b.dataset.i]);
             });
             ov.querySelector('[data-cancel]').onclick = () => done(null);
+            ov.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !HemiLayers.covered(ov, e)) {
+                    e.stopPropagation();
+                    done(null);
+                }
+            });
             document.body.appendChild(ov);
+            HemiLayers.enter(ov);
         });
     }
     document.addEventListener('click', (e) => {

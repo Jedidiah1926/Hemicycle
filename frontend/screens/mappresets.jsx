@@ -70,13 +70,14 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
 
     function close() {
         if (overlay) {
+            HemiLayers.leave(overlay);
             overlay.remove();
             overlay = null;
         }
         document.removeEventListener('keydown', onKey, true);
     }
     function onKey(e) {
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && !HemiLayers.covered(overlay, e)) {
             e.stopPropagation();
             close();
         }
@@ -118,6 +119,7 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
         overlay.querySelector('.hemi-mp-x').onclick = close;
         document.addEventListener('keydown', onKey, true);
         document.body.appendChild(overlay);
+        HemiLayers.enter(overlay);
         const grid = overlay.querySelector('.hemi-mp-grid');
         let maps;
         try {

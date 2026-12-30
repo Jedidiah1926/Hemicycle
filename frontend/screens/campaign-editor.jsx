@@ -3817,7 +3817,12 @@
             ov.className = 'cpe-overlay';
             HemiGameUI.surface(
                 ov,
-                <div className={'scn-card cpe-pick'}>
+                <div
+                    className={'scn-card cpe-pick'}
+                    role={'dialog'}
+                    aria-modal={'true'}
+                    aria-label={i18n('maker.campaignEditor.384')}
+                >
                     <div className={'scn-h'}>{i18n('maker.campaignEditor.384')}</div>
                     {S.starts.map((s, i) => (
                         <button type={'button'} className={'cpe-pick-item'} data-i={i}>
@@ -3833,6 +3838,7 @@
                 </div>
             );
             const done = (v) => {
+                HemiLayers.leave(ov);
                 ov.remove();
                 res(v);
             };
@@ -3840,7 +3846,14 @@
                 b.onclick = () => done(S.starts[+b.dataset.i]);
             });
             ov.querySelector('[data-cancel]').onclick = () => done(null);
+            ov.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !HemiLayers.covered(ov, e)) {
+                    e.stopPropagation();
+                    done(null);
+                }
+            });
             document.body.appendChild(ov);
+            HemiLayers.enter(ov);
         });
     }
 

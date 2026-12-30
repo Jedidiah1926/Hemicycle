@@ -106,6 +106,24 @@ html[data-theme-family="modern"] .hemi-dialog-btn.cancel:hover, html[data-theme-
         // 글자 없는 요소의 aria-label도 말풍선 글로 — 여기서 넣은 것(data-hemi-aria)은 title이 다시 바뀌면(언어 바꾸기 등) 따라 바꾼다
         if (v.trim() && (el.hasAttribute('data-hemi-aria') || (!el.textContent.trim() && !el.hasAttribute('aria-label')))) { el.setAttribute('aria-label', v); el.setAttribute('data-hemi-aria', ''); }
     }
+    // 이름 없는 입력 칸 — 앞에 적힌 글자를 화면 낭독기가 읽을 이름으로 (포커스가 올 때 한 번). 화면 글자가 이미 이름인 곳은 그대로
+    const FIELDS = 'input:not([type="hidden"]):not([type="button"]):not([type="submit"]), select, textarea';
+    function nameField(el) {
+        if (!el.matches?.(FIELDS) || el.labels?.length || el.placeholder) return;
+        if (el.hasAttribute('data-hemi-aria')) el.removeAttribute('aria-label');
+        else if (el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby')) return;
+        let name = el.getAttribute('data-hemi-tip') || '';
+        for (let at = el, up = 0; !name && at && up < 3; at = at.parentElement, up++)
+            for (let p = at.previousElementSibling; p && !name; p = p.previousElementSibling) {
+                if (p.matches(FIELDS + ', button') || p.querySelector(FIELDS + ', button')) break;
+                const s = p.textContent.trim().replace(/\s+/g, ' ');
+                if (/[\p{L}\p{N}]/u.test(s) && s.length <= 60) name = s;
+            }
+        if (!name) return;
+        el.setAttribute('aria-label', name);
+        el.setAttribute('data-hemi-aria', '');
+    }
+    document.addEventListener('focusin', e => nameField(e.target), true);
     function adoptTree(root) {
         if (root.nodeType !== 1) return;
         if (root.hasAttribute('title')) adopt(root);
@@ -296,8 +314,9 @@ html[data-theme-family="modern"] .hemi-dialog-btn.cancel:hover, html[data-theme-
         };
         // 창이 떠 있는 동안 Esc/Enter는 이 창만 처리 (뒤 화면의 단축키로 새지 않게)
         const onKey = e => {
+            if (HemiLayers.covered(overlay, e)) return;
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); }
-            else if (e.key === 'Enter' && document.activeElement !== cancel) { e.preventDefault(); e.stopPropagation(); close(true); }
+            else if (e.key === 'Enter' && document.activeElement !== cancel && !e.repeat) { e.preventDefault(); e.stopPropagation(); close(true); }
             else if (e.key === 'Tab') {
                 e.preventDefault();
                 const btns = [input, ok, cancel].filter(Boolean);

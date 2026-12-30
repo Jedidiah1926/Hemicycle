@@ -151,11 +151,22 @@ window.HEMI_OFFICIAL = Object.freeze({
                     all.checked = boxes().every((x) => x.checked);
             };
         });
-        q('[data-x="close"]').onclick = () => ov.remove();
+        const close = () => {
+            HemiLayers.leave(ov);
+            ov.remove();
+        };
+        q('[data-x="close"]').onclick = close;
         ov.addEventListener('click', (e) => {
             if (e.target === ov)
-                ov.remove();
+                close();
         });
+        ov.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || HemiLayers.covered(ov, e))
+                return;
+            e.stopPropagation();
+            close();
+        });
+        HemiLayers.enter(ov);
         const go = q('[data-x="go"]');
         if (go)
             go.onclick = async () => {

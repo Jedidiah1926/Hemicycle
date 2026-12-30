@@ -1209,7 +1209,10 @@
             pointer-events: none;
             z-index: 5000;
             display: none;
-            white-space: nowrap;
+            width: max-content;
+            max-width: min(480px, calc(100vw - 16px));
+            box-sizing: border-box;
+            overflow-wrap: anywhere;
         }
 
         .canvas-export-menu {

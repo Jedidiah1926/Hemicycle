@@ -232,6 +232,8 @@
     const LOCK_SVG = (HemiGameUI.jsx("svg", { "data-px": 'lock', className: 'mn-lock', viewBox: '0 0 16 16', width: '12', height: '12', "aria-hidden": 'true' },
         HemiGameUI.jsx("rect", { x: '3', y: '7', width: '10', height: '7.5', rx: '1.5', fill: 'currentColor' }),
         HemiGameUI.jsx("path", { d: 'M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2', fill: 'none', stroke: 'currentColor', strokeWidth: '1.6' })));
+    // 지금 열린 화면은 색으로만 알 수 있어서 화면 읽기 프로그램에도 알린다
+    const markCurrent = (el, on) => (on ? el.setAttribute('aria-current', 'page') : el.removeAttribute('aria-current'));
     // 잠긴 기능을 누르면 — 개발자 모드면 그 기능이 있는 Teaser 화면으로 갈지 묻고, 아니면 언제 열리는지 알려 준다
     function lockedInfo(label, ver, tabId) {
         const msg = i18n('sim.sidenav.7', { label, ver });
@@ -372,6 +374,7 @@
                     tx.textContent = v.label;
                 it.title = v.label;
                 it.classList.toggle('active', on && !f.closed() && v.id === now);
+                markCurrent(it, on && v.id === now);
                 it.disabled = src.disabled;
                 put(it, v.count);
             });
@@ -440,8 +443,10 @@
             wrap.classList.toggle('solo', d.solo);
             head.disabled = seen.every((m) => m.src.disabled);
             mem.forEach((m) => {
-                if (!m.f)
+                if (!m.f) {
                     m.el.classList.toggle('active', m.on && !d.closed());
+                    markCurrent(m.el, m.on);
+                }
                 else if (d.closed())
                     [m.el, ...m.f.rows].forEach((x) => x.classList.remove('active'));
                 else
@@ -770,6 +775,7 @@
                     }
                     if (!f) {
                         el.classList.toggle('active', on);
+                        markCurrent(el, on);
                         return;
                     }
                     // 다른 곳에서 이 화면으로 왔으면 폴더를 펼쳐 어디인지 보인다
@@ -1319,6 +1325,7 @@
                 pick(results[sel]);
             }
             else if (e.key === 'Escape') {
+                e.stopPropagation(); // 뒤의 창까지 같이 닫히지 않게
                 input.value = '';
                 close();
                 input.blur();

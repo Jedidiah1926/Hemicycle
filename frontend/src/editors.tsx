@@ -6,7 +6,7 @@ import { createPortal, flushSync } from 'react-dom'
 
 type Id = string | number
 export type Option = { id: Id; name: string }
-type T = (key: string) => string
+type T = (key: string, args?: Record<string, string>) => string
 // Keep a single commit per edit, including Tab navigation and IME input.
 export function commit<
   E extends HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
@@ -104,11 +104,13 @@ export function PartyBase(p: Base) {
           <input
             type="text"
             className="hex-input"
+            aria-label={t('common.a11y.colorCode', { name: p.name })}
             defaultValue={p.color}
             ref={commit(p.hex)}
           />
           <input
             type="color"
+            aria-label={t('common.a11y.color', { name: p.name })}
             defaultValue={p.color}
             onInput={(e) => p.pick(e.currentTarget)}
           />

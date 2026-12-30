@@ -323,6 +323,7 @@ function renderSaveTabBar() {
                                 if (event.key === 'Enter') {
                                     confirmSaveTabNew();
                                 } else if (event.key === 'Escape') {
+                                    event.stopPropagation();
                                     hideSaveTabNewInput();
                                 }
                             })}
@@ -515,11 +516,14 @@ function openSavePanel() {
     renderSaveTabUI();
     ov.style.display = '';
     document.getElementById('saveTabSaveBtn')?.classList.add('active');
-    ov.querySelector('.save-panel-close')?.focus({ preventScroll: true });
+    HemiLayers.enter(ov, ov.querySelector('.save-panel-close'));
 }
 function closeSavePanel() {
     const ov = document.getElementById('savePanelLayer');
-    if (ov) ov.style.display = 'none';
+    if (ov) {
+        HemiLayers.leave(ov);
+        ov.style.display = 'none';
+    }
     document.getElementById('saveTabSaveBtn')?.classList.remove('active');
 }
 function isSavePanelOpen() {

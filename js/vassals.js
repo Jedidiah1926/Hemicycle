@@ -965,8 +965,10 @@
                 kindNew.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter')
                         finish(true);
-                    else if (e.key === 'Escape')
+                    else if (e.key === 'Escape') {
+                        e.stopPropagation();
                         finish(false);
+                    }
                 });
                 kindNew.addEventListener('blur', () => finish(true));
                 setTimeout(() => kindNew.focus(), 0);

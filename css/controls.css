@@ -183,3 +183,6 @@ html[data-theme-family="modern"] .hemi-pop-days > button.sel { color: var(--m-on
 .hemi-pop-days > button:disabled { opacity: .25; cursor: not-allowed; }
 .hemi-pop-calfoot { display: flex; justify-content: flex-end; margin-top: 6px; }
 .hemi-pop-calfoot > button { padding: 4px 10px; color: var(--pp-dim); }
+
+/* ---- 키보드로 고른 조작부 — 기본 테두리를 지운 곳에서도 어디에 있는지 보이게 (글자 칸은 테두리 색이 바뀐다) ---- */
+input:is([type="checkbox"], [type="file"], [type="color"], [type="range"]):focus-visible { outline: 2px solid var(--ct-c) !important; outline-offset: 2px; }

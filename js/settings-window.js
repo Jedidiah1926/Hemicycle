@@ -40,7 +40,7 @@
             if (onClose) onClose();
             if (!document.hidden) window.HemiBackground?.start();
         }
-        document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) { e.stopImmediatePropagation(); window[closer](); } }, true);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen() && !HemiLayers.covered(document.getElementById(id), e)) { e.stopImmediatePropagation(); window[closer](); } }, true);
         return { open, close };
     }
 
