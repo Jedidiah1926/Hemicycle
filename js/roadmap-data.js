@@ -2406,5 +2406,25 @@ window.roadmapData = [
         "- Audits and independent reporting help investigate distorted reports and voter roll discrepancies."
       ]
     }
+  },
+  {
+    "id": "0.65.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "84badbf",
+    "title": "기관 운영과 부패 사건 처리",
+    "summary": "기관별 자원과 역량이 업무 효율과 수사 결과에 영향을 줍니다.",
+    "lines": [
+      "- 12개 기관의 예산 충족률, 인력 충원율, 전문성을 조절할 수 있습니다.",
+      "- 감사에서 확인된 위반은 별도 수사를 거쳐 불기소, 무죄, 정직 또는 해임으로 이어집니다."
+    ],
+    "en": {
+      "title": "Agency resources and corruption cases",
+      "summary": "Institutional capacity affects operations and corruption proceedings.",
+      "lines": [
+        "- Set budget coverage, staffing and expertise across 12 institutions.",
+        "- Audit findings trigger investigations that can end in dropped charges, acquittal, suspension or dismissal."
+      ]
+    }
   }
 ];
