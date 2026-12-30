@@ -55,14 +55,7 @@
     // mod = { id, name, author, version, desc, source: 'workshop' | 'local' | 'imported', events: [], decisions: [], variables: {}, log: [] }
     let mods = [];
     const finite = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0); // 모드가 적은 값이 숫자가 아니거나 무한대면 0
-    function issueText(issue) {
-        const need = (range) => (range && range !== '*' ? ` (${range})` : '');
-        const v = { ...issue };
-        if (issue.range != null) v.range = issue.code === 'dependency-missing' ? need(issue.range) : issue.range;
-        if (issue.ids) v.ids = issue.ids.join(', ');
-        if ('current' in issue && !issue.current) v.current = '?';
-        return i18n(ISSUE + issue.code, v);
-    }
+    const issueText = (issue) => i18n(ISSUE + issue.code, Mods.issueVars(issue));
     function validate(data, source, item) {
         const log = [];
         if (!data || typeof data !== 'object') return { error: i18n('sim.scriptmods.1') };
@@ -173,6 +166,13 @@
             return (Array.isArray(list) ? list : []).filter(Boolean).map((m) => ({ data: m.data, source: 'imported' }));
         },
     };
+    const assetMods = () => {
+        const list = window.hemicycleDesktop && window.hemicycleDesktop.modItems;
+        return (Array.isArray(list) ? list : []).map((m) => ({
+            status: m.status,
+            meta: { ...m.meta, dependencies: [], loadAfter: [], requiresContent: [], gameVersion: '' },
+        }));
+    };
     const userMods = () => mods.filter((m) => m.source !== 'scenario');
     const idList = (key) => {
         const v = lsGet(key, []);
@@ -181,11 +181,20 @@
     // 켜고 끄기 · 순서 · 모드 목록이 바뀔 때마다 다시 정한다. mods는 화면에 보이는 순서(사용자가 정한 순서), activeIds는 실제로 불러오는 순서다
     function arrange() {
         const own = userMods();
-        const plan = Mods.resolveMods(
-            own.map(({ meta, issues }) => ({ meta, issues })),
-            { order: idList(LS_ORDER), off: offSet(), gameVersion: HemiRelease.current, hasContent: HemiDlc.available }
-        );
+        // 언어 팩 · 테마 · 폰트 · 프리셋 모드는 앱이 이미 정했다 (electron/mod-items.js). 스크립트 모드가 가리킬 수 있게 결과만 함께 넣는다
         const byId = new Map(own.map((m) => [m.id, m]));
+        const assets = assetMods().filter((a) => !byId.has(a.meta.id));
+        const plan = Mods.resolveMods(
+            [...assets, ...own].map(({ meta, issues }) => ({ meta, issues })),
+            {
+                order: [...assets.map((a) => a.meta.id), ...idList(LS_ORDER)],
+                off: new Set([...offSet(), ...assets.filter((a) => a.status !== 'active').map((a) => a.meta.id)]),
+                gameVersion: HemiRelease.current,
+                hasContent: HemiDlc.available,
+            }
+        );
+        plan.mods = plan.mods.filter((r) => byId.has(r.id));
+        plan.active = plan.active.filter((id) => byId.has(id));
         plan.mods.forEach((r) => Object.assign(byId.get(r.id), { status: r.status, problems: r.issues }));
         activeIds = plan.active;
         mods = plan.mods.map((r) => byId.get(r.id)).concat(mods.filter((m) => m.source === 'scenario'));

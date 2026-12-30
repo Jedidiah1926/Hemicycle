@@ -7,7 +7,8 @@ export default {
     lib: {
       entry: 'src/content/index.ts',
       name: 'HemiContent',
-      formats: ['iife'],
+      // 화면에서는 전역 HemiContent, 앱(electron/mod-items.js)에서는 require
+      formats: ['umd'],
       fileName: () => 'content-core.js',
     },
   },

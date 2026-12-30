@@ -1,4 +1,6 @@
-var HemiContent = (function(exports) {
+(function(global, factory) {
+  typeof exports === "object" && typeof module !== "undefined" ? factory(exports) : typeof define === "function" && define.amd ? define(["exports"], factory) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, factory(global.HemiContent = {}));
+})(this, (function(exports2) {
   "use strict";
   const VERSION = /^v?(\d{1,9})(?:\.(\d{1,9}))?(?:\.(\d{1,9}))?(?:-([0-9a-z.-]+))?$/i;
   function parseVersion(text2) {
@@ -233,6 +235,15 @@ var HemiContent = (function(exports) {
       }))
     };
   }
+  function issueVars({ code, ...issue }) {
+    const v = {};
+    for (const [key, value] of Object.entries(issue))
+      v[key] = Array.isArray(value) ? value.join(", ") : String(value);
+    if (code === "dependency-missing")
+      v.range = v.range && v.range !== "*" ? ` (${v.range})` : "";
+    if (v.current === "") v.current = "?";
+    return v;
+  }
   function moveMod(ids, order, id, step) {
     const next = sortByOrder(ids, order);
     const from = next.indexOf(id);
@@ -302,6 +313,7 @@ var HemiContent = (function(exports) {
     __proto__: null,
     collectMods,
     compareUse,
+    issueVars,
     moveMod,
     noWorkshop,
     readModMeta,
@@ -595,11 +607,10 @@ var HemiContent = (function(exports) {
     stoveOwnership,
     testOwnership
   }, Symbol.toStringTag, { value: "Module" }));
-  exports.compareVersions = compareVersions;
-  exports.dlc = index;
-  exports.mods = index$1;
-  exports.parseRange = parseRange;
-  exports.parseVersion = parseVersion;
-  Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-  return exports;
-})({});
+  exports2.compareVersions = compareVersions;
+  exports2.dlc = index;
+  exports2.mods = index$1;
+  exports2.parseRange = parseRange;
+  exports2.parseVersion = parseVersion;
+  Object.defineProperty(exports2, Symbol.toStringTag, { value: "Module" });
+}));
