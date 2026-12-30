@@ -2492,5 +2492,27 @@ window.roadmapData = [
         "- Enacted national spending determines funding coverage for 12 institutions."
       ]
     }
+  },
+  {
+    "id": "0.69.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "d6fabe7",
+    "title": "분야별 시뮬레이션 복잡도",
+    "summary": "경제·정치·행정·외교·군사를 각각 최소, 중간, 최대로 설정할 수 있습니다.",
+    "lines": [
+      "- 진행 · 연출에서 기본값과 각 게임에 적용할 단계를 선택합니다.",
+      "- 경제 최소 단계에서는 금리와 연간 예산 편성을 맡기고, 중간에서는 세율과 지출을 직접 조정합니다.",
+      "- 전체 연동을 켜면 최소 단계인 분야의 권력집단 협상을 자동 처리합니다. 행정 최소 단계에서는 감사와 시정도 맡깁니다."
+    ],
+    "en": {
+      "title": "Simulation detail by area",
+      "summary": "Choose minimal, intermediate or full detail independently for the economy, politics, administration, diplomacy and military.",
+      "lines": [
+        "- Set defaults or override them for a single save.",
+        "- Delegate interest rates and annual budgeting or adjust key taxes and spending yourself.",
+        "- With system links enabled, minimal detail delegates group negotiations and, for administration, audits and corrective action."
+      ]
+    }
   }
 ];
