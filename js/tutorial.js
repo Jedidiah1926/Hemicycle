@@ -1176,7 +1176,7 @@
                     before: [closePanels, go('world', 'ranking')],
                     target: () => document.querySelector('#sideNav .mn-group[data-main="world"]') || navTarget(),
                     title: i18n('tut.world.3'),
-                    text: () => i18n('tut.world.6', { econApi: econApi() ? i18n('tut.world.4') : i18n('tut.world.5') }),
+                    text: i18n('tut.world.6', { econApi: i18n('tut.world.4') }),
                 },
                 {
                     before: [go('world', 'ranking')],
@@ -2453,6 +2453,10 @@
         document.body.appendChild(layer);
         spot = q('.tut-spot');
         bubble = q('.tut-bubble');
+        layer.hemiTabRoots = () => {
+            const step = curStep();
+            return step && step.task ? [...allowedEls(step), bubble] : [bubble];
+        };
     }
     function next() {
         if (mode === 'menu')
@@ -2883,8 +2887,11 @@
             return;
         if (isEditable(e.target))
             return; // 입력 칸에서의 Enter/화살표/Esc는 그대로 입력 칸 몫
-        if (document.querySelector('.hemi-dialog-overlay'))
+        if (HemiLayers.covered(layer, e))
             return; // 앱의 알림 · 확인창이 떠 있으면 그 창이 키를 처리
+        // Tab으로 말풍선의 버튼(목차 · 이전 · 닫기 · 과정)에 와 있으면 Enter는 그 버튼을 누른다
+        if (e.key === 'Enter' && HemiLayers.keyboard && bubble.contains(e.target) && e.target.closest('button'))
+            return;
         if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
@@ -2914,6 +2921,7 @@
         resetProgress();
         active = true;
         layer.style.display = '';
+        HemiLayers.enter(layer, q('.tut-next'));
         document.dispatchEvent(new Event('hemi-tutorial')); // 간단 메뉴여도 튜토리얼 중에는 모든 항목을 보인다 (js/sidenav.js)
         q('.tut-skip').textContent = i18n('tut.ui.2');
         window.addEventListener('resize', schedulePlace);
@@ -2945,6 +2953,7 @@
             return;
         leaveCurrent();
         active = false;
+        HemiLayers.leave(layer);
         layer.style.display = 'none';
         document.dispatchEvent(new Event('hemi-tutorial'));
         clearInterval(tickId);

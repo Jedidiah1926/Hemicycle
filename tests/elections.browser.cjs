@@ -40,6 +40,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
    setPmDirectElectionEnabled(true)
    simState.presElectionMode='electoral'
    runPmElection()
+   check(document.querySelector('#pmElecResultPanel .rev-ec-units'),'electoral college details')
    commitUndoBatch()
    applyPmElectionWinner()
    const winner=simState.pmElectionLastResult.winnerPartyId

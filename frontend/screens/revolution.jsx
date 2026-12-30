@@ -885,9 +885,13 @@
             </>
         );
     }
+    // 게임 엔진은 선거 결과를 복사해 저장하므로 같은 개표인지 값으로 비교한다
+    const sameCount = (a, b) =>
+        a.length === (b || []).length &&
+        a.every((x, k) => x.partyId === b[k].partyId && x.electors === b[k].electors && x.popPct === b[k].popPct);
     function appendEcDetails(panelId, result) {
         const panel = document.getElementById(panelId);
-        if (!panel || !result || result.mode !== 'electoral' || !lastEC || lastEC.round1 !== result.round1) return;
+        if (!panel || !result || result.mode !== 'electoral' || !lastEC || !sameCount(lastEC.round1, result.round1)) return;
         const wrap = document.createElement('div');
         HemiGameUI.surface(wrap, ecDetailsHtml(lastEC));
         const firstBtn = panel.querySelector('button');
