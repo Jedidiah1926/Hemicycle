@@ -230,6 +230,9 @@ function applyDistrictPreset(obj) {
     const hasMap = d.mapMode === 'svg' ? Array.isArray(d.svgMap?.shapes) && d.svgMap.shapes.length > 0
         : ['house','senate','third'].some(c => Object.keys(d.grid?.[c] || {}).length > 0);
     if(!hasMap) { showCustomAlert(i18n('sim.districtPreset.2')); return false; }
+    // 겹친 키 · 빈 모양은 넣기 전에 어디가 틀렸는지 알린다
+    const broken = HemiElection.contentFormat.inspectMap(obj).filter(x => x.level === 'error');
+    if(broken.length) { showCustomAlert(i18n('sim.districtPreset.3') + '\n' + broken.slice(0, 5).map(x => i18n('maker.content.' + x.code, x.values)).join('\n')); return false; }
     const three = (v, empty) => ({ house: empty(), senate: empty(), third: empty(), ...(v && typeof v === 'object' ? v : {}) });
     const prev = getAppState();
     const next = JSON.parse(JSON.stringify(prev));

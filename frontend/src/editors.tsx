@@ -1,5 +1,6 @@
 import { panel } from './panel'
 import { create } from 'zustand'
+import { useState } from 'react'
 import type { ReactNode, CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createPortal, flushSync } from 'react-dom'
@@ -618,48 +619,98 @@ export function PartyCoalition(props: {
 
 type ScriptPages = {
   label: string
-  names: string[]
+  searchLabel: string
+  noResults: string
+  /** 제목과 ID. 찾기는 둘 다 본다 */
+  items: { name: string; id: string }[]
   start: number
   size: number
-  choose: (index: number) => void
+  /** index가 든 쪽을 연다. found면 그 항목으로 간다 */
+  choose: (index: number, found?: boolean) => void
 }
 export const scriptPages = panel(
-  ({ label, names, start, size, choose }: ScriptPages) => (
-    <div className="scn-row">
-      <button
-        type="button"
-        className="scn-btn"
-        disabled={!start}
-        onClick={() => choose(start - size)}
-      >
-        ‹
-      </button>
-      <select
-        className="scn-in"
-        aria-label={label}
-        value={start}
-        onChange={(e) => choose(Number(e.currentTarget.value))}
-      >
-        {Array.from(
-          { length: Math.ceil(names.length / size) },
-          (_, i) => i * size,
-        ).map((n) => (
-          <option key={n} value={n}>
-            {n + 1}–{Math.min(n + size, names.length)} / {names.length} ·{' '}
-            {names[n]}
-          </option>
-        ))}
-      </select>
-      <button
-        type="button"
-        className="scn-btn"
-        disabled={start + size >= names.length}
-        onClick={() => choose(start + size)}
-      >
-        ›
-      </button>
-    </div>
-  ),
+  ({
+    label,
+    searchLabel,
+    noResults,
+    items,
+    start,
+    size,
+    choose,
+  }: ScriptPages) => {
+    const [query, setQuery] = useState('')
+    const q = query.trim().toLowerCase()
+    const found = q
+      ? items
+          .map((item, index) => ({ ...item, index }))
+          .filter((i) => `${i.name} ${i.id}`.toLowerCase().includes(q))
+      : []
+    return (
+      <>
+        <div className="scn-row">
+          <button
+            type="button"
+            className="scn-btn"
+            disabled={!start}
+            onClick={() => choose(start - size)}
+          >
+            ‹
+          </button>
+          <select
+            className="scn-in"
+            aria-label={label}
+            value={start}
+            onChange={(e) => choose(Number(e.currentTarget.value))}
+          >
+            {Array.from(
+              { length: Math.ceil(items.length / size) },
+              (_, i) => i * size,
+            ).map((n) => (
+              <option key={n} value={n}>
+                {n + 1}–{Math.min(n + size, items.length)} / {items.length} ·{' '}
+                {items[n].name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="scn-btn"
+            disabled={start + size >= items.length}
+            onClick={() => choose(start + size)}
+          >
+            ›
+          </button>
+          <input
+            type="search"
+            className="scn-in"
+            data-script-search=""
+            value={query}
+            placeholder={searchLabel}
+            aria-label={searchLabel}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+          />
+        </div>
+        {q && (
+          <div className="scn-row" data-script-found="">
+            {found.slice(0, 12).map((i) => (
+              <button
+                key={i.index}
+                type="button"
+                className="scn-btn"
+                onClick={() => {
+                  setQuery('')
+                  choose(i.index, true)
+                }}
+              >
+                {i.name}
+              </button>
+            ))}
+            {!found.length && <span className="scn-dim">{noResults}</span>}
+          </div>
+        )}
+      </>
+    )
+  },
 )
 
 type StudioBar = {

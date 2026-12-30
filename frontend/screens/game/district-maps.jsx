@@ -241,7 +241,11 @@ async function districtSvgUpload(input) {
         try {
             obj = JSON.parse(text);
         } catch (e) {
-            obj = null;
+            input.value = '';
+            showCustomAlert(
+                i18n('sim.district.5') + '\n' + i18n('maker.content.json', HemiElection.contentFormat.jsonErrorAt(text))
+            );
+            return;
         }
     }
     if (obj) {

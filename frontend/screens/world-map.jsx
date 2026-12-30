@@ -1382,6 +1382,8 @@
             Object.fromEntries(Object.entries(data.owners).map(([k, id]) => [k, mapping.get(id) || id]))
         );
         for (const [id, c] of Object.entries(chosenColors(data.colors, data.countries))) C[mapping.get(id) || id] = c;
+        const kept = D.countryExtras(data.countries, (id) => mapping.get(id) || id);
+        if (Object.keys(kept).length) data.kept = kept;
         data.countries = snapshot();
     }
     // 지도 파일에 경제권이 들어 있으면 그것으로, 없으면 경제권 목록은 두고 배정만 비운다 — 새 지도의 구역에 옛 배정을 조용히 붙이지 않는다

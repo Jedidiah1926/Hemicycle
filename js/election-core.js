@@ -4950,25 +4950,25 @@ var HemiElection = (function(exports) {
   const SAVE_SCHEMA = 1;
   const APP_ID = "HEMICYCLE";
   const SEATS = ["seatsHouse", "seatsSenate", "seatsThird"];
-  const CHAMBERS = ["house", "senate", "third"];
-  const isRow = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-  const rows = (v) => Array.isArray(v) ? v.filter(isRow) : [];
+  const CHAMBERS$1 = ["house", "senate", "third"];
+  const isRow$1 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const rows$1 = (v) => Array.isArray(v) ? v.filter(isRow$1) : [];
   const okSeats = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 || typeof v === "string" && /^\d+$/.test(v);
   function schemaOf(state) {
-    const n = isRow(state) && isRow(state.meta) ? state.meta.schema : void 0;
+    const n = isRow$1(state) && isRow$1(state.meta) ? state.meta.schema : void 0;
     return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0;
   }
   const STEPS = [
     // 0 → 1: 봉투 정리 — 예전 앱 식별자(DATANET)와 예전 의회 칸 이름(data)
     (s) => {
-      s.meta = { ...isRow(s.meta) ? s.meta : {}, app: APP_ID };
-      if (!s.parliament && isRow(s.data)) s.parliament = s.data;
+      s.meta = { ...isRow$1(s.meta) ? s.meta : {}, app: APP_ID };
+      if (!s.parliament && isRow$1(s.data)) s.parliament = s.data;
     }
   ];
   function fatalIssues(state) {
-    if (!isRow(state)) return [{ code: "notObject", path: "" }];
+    if (!isRow$1(state)) return [{ code: "notObject", path: "" }];
     const p = state.parliament || state.data;
-    if (!isRow(p)) return [{ code: "noParliament", path: "parliament" }];
+    if (!isRow$1(p)) return [{ code: "noParliament", path: "parliament" }];
     return ["parties", "ideologies", "coalitions"].filter((k) => !Array.isArray(p[k])).map((k) => ({ code: "noList", path: "parliament." + k }));
   }
   function liveIssues(p) {
@@ -4976,7 +4976,7 @@ var HemiElection = (function(exports) {
     for (const k of ["parties", "ideologies", "coalitions"]) {
       const v = p[k];
       if (!Array.isArray(v)) out.push({ code: "noList", path: k });
-      else if (!v.every(isRow)) out.push({ code: "badEntry", path: k });
+      else if (!v.every(isRow$1)) out.push({ code: "badEntry", path: k });
     }
     return out;
   }
@@ -4985,11 +4985,11 @@ var HemiElection = (function(exports) {
     if (out.length) return out;
     const s = state;
     const p = s.parliament || s.data;
-    const leg = isRow(s.legislation) ? s.legislation : {};
-    const cfg = isRow(s.config) ? s.config : {};
+    const leg = isRow$1(s.legislation) ? s.legislation : {};
+    const cfg = isRow$1(s.config) ? s.config : {};
     const ids = (list2, kind) => {
       const seen = /* @__PURE__ */ new Set();
-      for (const r of rows(list2)) {
+      for (const r of rows$1(list2)) {
         if (r.id == null) continue;
         const id = String(r.id);
         if (seen.has(id)) out.push({ code: "duplicateId", path: `${kind}:${id}` });
@@ -4999,32 +4999,32 @@ var HemiElection = (function(exports) {
     };
     const parties2 = ids(p.parties, "party");
     const ideologies = ids(p.ideologies, "ideology");
-    for (const i of rows(p.ideologies)) for (const sub of rows(i.subs)) ideologies.add(String(sub.id));
+    for (const i of rows$1(p.ideologies)) for (const sub of rows$1(i.subs)) ideologies.add(String(sub.id));
     ids(p.coalitions, "coalition");
     const independents = ids(p.independents, "member");
     const bills = ids(leg.bills, "bill");
-    for (const a of rows(p.parties)) {
+    for (const a of rows$1(p.parties)) {
       if (a.ideologyId != null && a.ideologyId !== "" && String(a.ideologyId) !== "9999" && !ideologies.has(String(a.ideologyId)))
         out.push({ code: "danglingRef", path: `party:${a.id}.ideologyId` });
       for (const k of SEATS)
         if (a[k] !== void 0 && !okSeats(a[k])) out.push({ code: "badNumber", path: `party:${a.id}.${k}` });
     }
     const known = (m) => parties2.has(String(m).split("__")[0]) || independents.has(String(m));
-    for (const c of rows(p.coalitions))
+    for (const c of rows$1(p.coalitions))
       for (const k of ["members", "externalSupporters"])
         if (Array.isArray(c[k])) {
           for (const m of c[k])
             if (!known(m)) out.push({ code: "danglingRef", path: `coalition:${c.id}.${k}:${String(m)}` });
         }
-    const lists = isRow(p.listMembers) ? p.listMembers : {};
-    for (const c of CHAMBERS)
-      for (const key of Object.keys(isRow(lists[c]) ? lists[c] : {}))
+    const lists = isRow$1(p.listMembers) ? p.listMembers : {};
+    for (const c of CHAMBERS$1)
+      for (const key of Object.keys(isRow$1(lists[c]) ? lists[c] : {}))
         if (!parties2.has(key)) out.push({ code: "danglingRef", path: `listMembers.${c}.${key}` });
-    for (const b of rows(leg.bills))
+    for (const b of rows$1(leg.bills))
       if (b.parentBillId != null && !bills.has(String(b.parentBillId)))
         out.push({ code: "danglingRef", path: `bill:${b.id}.parentBillId` });
-    for (const post of [cfg.president, cfg.pm, ...rows(cfg.deputyPms), ...rows(cfg.cabinetMembers)])
-      if (isRow(post) && post.partyId != null && post.partyId !== "" && !known(post.partyId) && String(post.partyId) !== "9999")
+    for (const post of [cfg.president, cfg.pm, ...rows$1(cfg.deputyPms), ...rows$1(cfg.cabinetMembers)])
+      if (isRow$1(post) && post.partyId != null && post.partyId !== "" && !known(post.partyId) && String(post.partyId) !== "9999")
         out.push({ code: "danglingRef", path: `cabinet.partyId:${String(post.partyId)}` });
     walkNumbers(s, "", (path) => out.push({ code: "notFinite", path }));
     return out;
@@ -5039,10 +5039,10 @@ var HemiElection = (function(exports) {
   }
   function needsRepair(s) {
     const p = s.parliament || s.data;
-    const lists = [p.parties, p.ideologies, p.coalitions, p.independents, isRow(s.legislation) ? s.legislation.bills : void 0];
-    if (lists.some((l) => Array.isArray(l) && !l.every(isRow))) return true;
+    const lists = [p.parties, p.ideologies, p.coalitions, p.independents, isRow$1(s.legislation) ? s.legislation.bills : void 0];
+    if (lists.some((l) => Array.isArray(l) && !l.every(isRow$1))) return true;
     const seated = (r) => SEATS.some((k) => r[k] !== void 0 && !okSeats(r[k]));
-    if (rows(p.parties).some((a) => seated(a) || rows(a.factions).some(seated))) return true;
+    if (rows$1(p.parties).some((a) => seated(a) || rows$1(a.factions).some(seated))) return true;
     let bad = false;
     walkNumbers(s, "", () => bad = true);
     return bad;
@@ -5052,14 +5052,14 @@ var HemiElection = (function(exports) {
     const p = s.parliament || s.data;
     const clean = (owner, key, path) => {
       const list2 = owner[key];
-      if (!Array.isArray(list2) || list2.every(isRow)) return;
+      if (!Array.isArray(list2) || list2.every(isRow$1)) return;
       notes.push({ code: "removedEmpty", path });
-      owner[key] = list2.filter(isRow);
+      owner[key] = list2.filter(isRow$1);
     };
     for (const k of ["parties", "ideologies", "coalitions", "independents"]) clean(p, k, "parliament." + k);
-    if (isRow(s.legislation)) clean(s.legislation, "bills", "legislation.bills");
-    for (const a of rows(p.parties))
-      for (const r of [a, ...rows(a.factions)])
+    if (isRow$1(s.legislation)) clean(s.legislation, "bills", "legislation.bills");
+    for (const a of rows$1(p.parties))
+      for (const r of [a, ...rows$1(a.factions)])
         for (const k of SEATS)
           if (r[k] !== void 0 && !okSeats(r[k])) {
             notes.push({ code: "fixedSeats", path: `party:${a.id}.${k}` });
@@ -5190,12 +5190,273 @@ var HemiElection = (function(exports) {
     pruneList,
     webBackups
   }, Symbol.toStringTag, { value: "Module" }));
+  const isRow = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const CHAMBERS = ["house", "senate", "third"];
+  const FORMATS = {
+    "hemicycle-campaign": { kind: "campaign", latest: 1 },
+    "hemicycle-challenge": { kind: "challenge", latest: 1 },
+    "hemicycle-scenario": { kind: "challenge", latest: 1 },
+    // 챌린지의 첫 이름
+    "hemicycle-districts": { kind: "map", latest: 1 },
+    // 번호를 version 칸에 적는다
+    "hemicycle-map-project": { kind: "mapProject", latest: 1 },
+    "hemicycle-script": { kind: "script", latest: 1 },
+    "hemicycle-theme": { kind: "theme", latest: 1 },
+    "hemicycle-lang": { kind: "language", latest: 2 },
+    "dno-lang-pack": { kind: "language", latest: 2 }
+  };
+  function identify(value) {
+    if (!isRow(value)) return null;
+    if (typeof value.format === "string") {
+      const [, name, tail] = /^([a-z-]+)(?:@(\d+))?$/.exec(value.format) ?? [];
+      const known = name && Object.hasOwn(FORMATS, name) ? FORMATS[name] : void 0;
+      if (known) {
+        const version = Number(tail ?? value.version ?? 1) || 1;
+        return { kind: known.kind, version, newer: version > known.latest };
+      }
+    }
+    if (isRow(value.parliament) || isRow(value.data) && Array.isArray(value.data.parties))
+      return { kind: "save", version: isRow(value.meta) ? Number(value.meta.schema) || 0 : 0, newer: false };
+    return null;
+  }
+  function jsonErrorAt(text2) {
+    const token = /[ \t\n\r]*(?:([{}[\]:,])|("(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*")|(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null))/y;
+    const stack = [];
+    let want = "value";
+    const space = /[ \t\n\r]*/y;
+    let at = 0;
+    for (; ; ) {
+      token.lastIndex = at;
+      const m = token.exec(text2);
+      space.lastIndex = at;
+      space.exec(text2);
+      const start = space.lastIndex;
+      if (!m) {
+        if (want === "end" && start === text2.length) return null;
+        at = start;
+        break;
+      }
+      const [mark, string] = [m[1], m[2]];
+      const top = stack[stack.length - 1];
+      const isValue = want === "value" || want === "first";
+      if ((mark === "{" || mark === "[") && isValue) {
+        stack.push(mark);
+        want = mark === "{" ? "open" : "first";
+      } else if (mark === "}" && top === "{" && (want === "open" || want === "next") || mark === "]" && top === "[" && (want === "first" || want === "next")) {
+        stack.pop();
+        want = stack.length ? "next" : "end";
+      } else if (mark === "," && want === "next") want = top === "{" ? "key" : "value";
+      else if (mark === ":" && want === "colon") want = "value";
+      else if (string && (want === "key" || want === "open")) want = "colon";
+      else if (!mark && isValue) want = stack.length ? "next" : "end";
+      else {
+        at = start;
+        break;
+      }
+      at = token.lastIndex;
+    }
+    const before = text2.slice(0, at).split("\n");
+    return { line: before.length, column: before[before.length - 1].length + 1 };
+  }
+  function readContent(text2, expected) {
+    const no = (code, values = {}) => ({ ok: false, code, values });
+    const source = text2.replace(/^\uFEFF/, "");
+    if (!source.trim()) return no("empty");
+    let value;
+    try {
+      value = JSON.parse(source);
+    } catch {
+      return no("json", jsonErrorAt(source) ?? { line: 1, column: 1 });
+    }
+    if (!isRow(value)) return no("unknown");
+    if (value.__hemiFiles) return no("folder");
+    const found = identify(value);
+    if (!found) return no("unknown");
+    if (!expected.includes(found.kind)) return no("wrongKind", { kind: found.kind });
+    if (found.newer && found.kind !== "map") return no("newer", { version: found.version });
+    if (found.kind === "save" && fatalIssues(value).length) return no("saveBroken", { path: fatalIssues(value)[0].path });
+    return { ok: true, kind: found.kind, value, version: found.version };
+  }
+  const LISTS = {
+    campaign: ["starts", "focus", "crises", "endings", "events", "decisions", "articles", "resources", "facilities", "tech", "units", "trades"],
+    challenge: ["goals", "failures", "events", "decisions", "scripts"]
+  };
+  const INNER = {
+    focus: ["prereq*", "any*", "exclusive*", "effects"],
+    tech: ["prereq*", "any*", "exclusive*", "effects"],
+    events: ["options", "immediate", "effects"],
+    decisions: ["effects"],
+    options: ["effects"],
+    crises: ["meters", "missions", "outcomes", "events", "decisions", "onStart"],
+    missions: ["success", "fail"],
+    outcomes: ["effects"]
+  };
+  function structureIssues(kind, value) {
+    const out = [];
+    if (!isRow(value)) return [{ path: "", code: "unknown", level: "error" }];
+    const list2 = (owner, spec, base) => {
+      const strings = spec.endsWith("*");
+      const key = strings ? spec.slice(0, -1) : spec;
+      const v = owner[key];
+      const path = base ? `${base}.${key}` : key;
+      if (v == null) return;
+      if (!Array.isArray(v)) {
+        out.push({ path, code: "notList", level: "error" });
+        return;
+      }
+      v.forEach((item, i) => {
+        if (strings ? typeof item !== "string" : !isRow(item)) out.push({ path: `${path}.${i}`, code: "badItem", level: "error" });
+        else if (isRow(item)) for (const inner of INNER[key] ?? []) list2(item, inner, `${path}.${i}`);
+      });
+    };
+    for (const key of LISTS[kind] ?? []) list2(value, key, "");
+    if (value.variables != null && !isRow(value.variables)) out.push({ path: "variables", code: "notObject", level: "error" });
+    if (kind === "challenge" && value.start != null && !isRow(value.start)) out.push({ path: "start", code: "notObject", level: "error" });
+    return out;
+  }
+  function dateShape(text2) {
+    const m = /^-?\d{1,5}(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/.exec(text2.trim());
+    if (!m) return "bad";
+    const month2 = Number(m[1] ?? 1);
+    const day = Number(m[2] ?? 1);
+    return day >= 1 && day <= ([31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month2 - 1] ?? 0) ? "ok" : "odd";
+  }
+  function inspectChallenge(value) {
+    const out = structureIssues("challenge", value);
+    if (out.length || !isRow(value)) return out;
+    const d = value;
+    const text2 = (v) => typeof v === "string" && v.trim() !== "";
+    if (!text2(d.title)) out.push({ path: "title", code: "noTitle", level: "warning" });
+    const start = isRow(d.start) ? d.start : {};
+    if (start.kind === "save") {
+      if (!isRow(start.state)) out.push({ path: "start", code: "noStartSave", level: "error" });
+      else if (fatalIssues(start.state).length) out.push({ path: "start", code: "saveBroken", level: "error", values: { path: fatalIssues(start.state)[0].path } });
+    } else if (!text2(start.preset)) out.push({ path: "start", code: "noStart", level: "error" });
+    const deadline = d.deadline == null ? "" : String(d.deadline);
+    const date = deadline.trim() ? dateShape(deadline) : "ok";
+    if (date !== "ok") out.push({ path: "deadline", code: date === "bad" ? "badDate" : "oddDate", level: date === "bad" ? "error" : "warning", values: { value: deadline } });
+    if (d.surviveToDeadline && !deadline.trim()) out.push({ path: "deadline", code: "noDeadline", level: "error" });
+    const goals = rows(d.goals);
+    if (!goals.length) out.push({ path: "goals", code: "noGoals", level: "warning" });
+    for (const key of ["goals", "failures"]) {
+      const first = /* @__PURE__ */ new Map();
+      rows(d[key]).forEach((g, i) => {
+        const id = String(g.id ?? "");
+        if (id && first.has(id)) out.push({ path: `${key}.${i}`, code: "duplicateId", level: "error", values: { id, n: (first.get(id) ?? 0) + 1 } });
+        else if (id) first.set(id, i);
+        if (g.condition == null) out.push({ path: `${key}.${i}`, code: "badCondition", level: "error" });
+        else if (isRow(g.condition) && !Object.keys(g.condition).length) out.push({ path: `${key}.${i}`, code: "emptyCondition", level: "warning" });
+      });
+    }
+    return out;
+  }
+  function inspectMap(value) {
+    if (!isRow(value) || !isRow(value.district)) return [{ path: "district", code: "noDistrict", level: "error" }];
+    const out = [];
+    const d = value.district;
+    const keys = /* @__PURE__ */ new Set();
+    if (d.mapMode === "svg" || isRow(d.svgMap)) {
+      const map = isRow(d.svgMap) ? d.svgMap : {};
+      if (!Array.isArray(map.shapes) || !map.shapes.length) return [{ path: "district.svgMap.shapes", code: "noShapes", level: "error" }];
+      const first = /* @__PURE__ */ new Map();
+      map.shapes.forEach((s, i) => {
+        const path = `district.svgMap.shapes.${i}`;
+        const key = isRow(s) && (typeof s.key === "string" || typeof s.key === "number") ? String(s.key) : "";
+        if (!isRow(s) || !key.trim()) out.push({ path, code: "noKey", level: "error", values: { n: i + 1 } });
+        else if (first.has(key)) out.push({ path, code: "duplicateKey", level: "error", values: { id: key, n: (first.get(key) ?? 0) + 1, m: i + 1 } });
+        else if (s.attrs != null && !isRow(s.attrs)) out.push({ path: `${path}.attrs`, code: "badShape", level: "error", values: { id: key } });
+        first.set(key, first.get(key) ?? i);
+        keys.add(key);
+      });
+      if (map.viewBox != null) {
+        const box = String(map.viewBox).trim().split(/[\s,]+/).map(Number);
+        if (box.length !== 4 || !box.every(Number.isFinite) || box[2] <= 0 || box[3] <= 0) out.push({ path: "district.svgMap.viewBox", code: "badViewBox", level: "error" });
+      }
+    } else {
+      const grid = isRow(d.grid) ? d.grid : {};
+      for (const c of CHAMBERS) for (const k of Object.keys(isRow(grid[c]) ? grid[c] : {})) keys.add(k);
+      if (!keys.size) return [{ path: "district.grid", code: "noShapes", level: "error" }];
+    }
+    for (const [key, seats2] of Object.entries(isRow(d.seatCounts) ? d.seatCounts : {}))
+      for (const c of CHAMBERS) {
+        const n = isRow(seats2) ? seats2[c] : void 0;
+        if (n != null && !(typeof n === "number" && Number.isInteger(n) && n >= 0)) out.push({ path: `district.seatCounts.${key}.${c}`, code: "badSeats", level: "error", values: { id: key } });
+      }
+    const regions = isRow(value.regions) ? value.regions : {};
+    for (const c of CHAMBERS) {
+      const known = new Set(rows(isRow(regions.regions) ? regions.regions[c] : []).map((r) => String(r.id)));
+      const map = isRow(regions.districtRegionMap) ? regions.districtRegionMap[c] : {};
+      for (const [key, id] of Object.entries(isRow(map) ? map : {}))
+        if (id != null && id !== "" && !known.has(String(id))) out.push({ path: `regions.districtRegionMap.${c}.${key}`, code: "missingRegion", level: "warning", values: { id: key, region: String(id) } });
+    }
+    return out;
+  }
+  const rows = (v) => Array.isArray(v) ? v.filter(isRow) : [];
+  function unknownFields(from, known) {
+    if (!isRow(from)) return {};
+    return Object.fromEntries(Object.entries(from).filter(([k]) => !known.includes(k) && k !== "__proto__"));
+  }
+  const DISTRICT = ["mapMode", "view", "grid", "names", "abbr", "population", "order", "seatCounts", "svgMap", "svgSplit", "svgMaps"];
+  const SVG = ["viewBox", "strokeColor", "abbrStrokeColor", "strokeMode", "strokeRel", "abbrStrokeMode", "abbrStrokeRel", "shapes"];
+  function keepMapExtras(opened, next) {
+    if (!isRow(opened)) return next;
+    const was = isRow(opened.district) ? opened.district : {};
+    const now = isRow(next.district) ? next.district : {};
+    const oldSvg = isRow(was.svgMap) ? was.svgMap : {};
+    const svg = isRow(now.svgMap) ? now.svgMap : {};
+    const extras = new Map(rows(oldSvg.shapes).map((s) => [String(s.key), unknownFields(s, ["key", "tag", "attrs"])]));
+    return {
+      ...unknownFields(opened, ["format", "version", "meta", "district", "regions", "worldMap", "economicRegions"]),
+      ...next,
+      meta: { ...unknownFields(opened.meta, []), ...isRow(next.meta) ? next.meta : {} },
+      district: {
+        ...unknownFields(was, DISTRICT),
+        ...now,
+        svgMap: {
+          ...unknownFields(oldSvg, SVG),
+          ...svg,
+          shapes: rows(svg.shapes).map((s) => ({ ...extras.get(String(s.key)), ...s }))
+        }
+      },
+      regions: { ...unknownFields(opened.regions, ["regions", "districtRegionMap"]), ...isRow(next.regions) ? next.regions : {} }
+    };
+  }
+  const toJsxAttr = (text2) => String(text2 ?? "").replace(/&(?=(?:amp|lt|gt|quot);)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/`/g, "\\`");
+  const fromJsxAttr = (text2) => text2.replace(/\\`/g, "`").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  const SHAPE_TAGS = ["path", "polygon", "polyline", "rect", "circle", "ellipse"];
+  const SHAPE_ATTRS = /* @__PURE__ */ new Set(["d", "points", "cx", "cy", "r", "x", "y", "width", "height", "rx", "ry", "transform", "fill-rule"]);
+  const shapeTag = (tag) => String(tag ?? "path").replace(/^[\w-]+:/, "").toLowerCase();
+  function drawable(shape) {
+    const tag = shapeTag(shape.tag);
+    if (!SHAPE_TAGS.includes(tag)) return { tag: "path", attrs: {} };
+    const attrs = {};
+    for (const [k, v] of Object.entries(isRow(shape.attrs) ? shape.attrs : {}))
+      if (SHAPE_ATTRS.has(k) && (typeof v === "string" || typeof v === "number")) attrs[k] = String(v);
+    return { tag, attrs };
+  }
+  const contentFormat = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    SHAPE_TAGS,
+    dateShape,
+    drawable,
+    fromJsxAttr,
+    identify,
+    inspectChallenge,
+    inspectMap,
+    jsonErrorAt,
+    keepMapExtras,
+    readContent,
+    shapeTag,
+    structureIssues,
+    toJsxAttr
+  }, Symbol.toStringTag, { value: "Module" }));
   exports.allocateLists = allocateLists;
   exports.applyChamberSeats = applyChamberSeats;
   exports.careers = careers;
   exports.coalitionRules = coalitions;
   exports.computeListSeats = computeListSeats;
   exports.constituencies = constituencies;
+  exports.contentFormat = contentFormat;
   exports.createGame = createGame;
   exports.districtBreakdown = districtBreakdown;
   exports.districtWinners = districtWinners;

@@ -19,6 +19,7 @@
 <script src="js/maptrace.js"></script>
 <script src="js/world-map-data.js"></script>
 <script src="js/savefile.js"></script>
+<script src="js/election-core.js"></script>
 <script src="js/maker-store.js"></script>
 <link rel="stylesheet" href="fonts/neodgm/style.css">
 <link rel="stylesheet" href="css/scrollbars.css">
@@ -789,9 +790,7 @@ function toJSXName(name) {
   return name.replace(/^[^A-Za-z]+/, '').split(/[_\- ]+/).map((p,i)=> i? (p.charAt(0).toUpperCase()+p.slice(1)) : (p.charAt(0).toUpperCase()+p.slice(1))).join('') || 'Path';
 }
 function escapeAttr(s) {
-  // escape backticks and closing braces used in template; we'll wrap strings in double quotes
-  if (!s) return '';
-  return s.replace(/"/g, '&quot;').replace(/`/g,'\\`');
+  return HemiElection.contentFormat.toJsxAttr(s); // 게임과 맵 메이커가 같은 규칙으로 되읽는다 (fromJsxAttr)
 }
 
 // 내보낼 파일 이름 — 앱 바의 "파일 이름" 칸 (비우면 map), 파일 이름에 못 쓰는 글자는 _로
@@ -834,8 +833,8 @@ function generateComponentText(items, includeSvgWrapper = true) {
       const a = attrs[j];
       const aname = a.name;
       if (aname === 'd' || aname === 'points' || aname === 'cx' || aname === 'cy' || aname === 'r' ||
-          aname==='x' || aname==='y' || aname==='width' || aname==='height' || aname==='rx' || aname==='ry' || aname==='fill' || aname==='stroke' || aname==='transform') {
-        keep.push([aname, a.value]);
+          aname==='x' || aname==='y' || aname==='width' || aname==='height' || aname==='rx' || aname==='ry' || aname==='fill' || aname==='stroke' || aname==='transform' || aname==='fill-rule') {
+        keep.push([aname==='fill-rule' ? 'fillRule' : aname, a.value]); // 구멍 뚫린 지역구의 구멍
       }
     }
     // 바깥 그룹(<g transform=...>)의 변환도 함께 — 도형 자기 transform만 담으면 그룹에 걸린 뒤집기 · 회전 · 이동이
@@ -854,11 +853,7 @@ function generateComponentText(items, includeSvgWrapper = true) {
     keep.forEach(([k,v])=>{
       if (k==='fill') return;
       if (k==='stroke') return;
-      if (k==='d' || k==='points') {
-        attrText += ` ${k}="${escapeAttr(v)}"`;
-      } else {
-        attrText += ` ${k}="${v}"`;
-      }
+      attrText += ` ${k}="${escapeAttr(v)}"`;
     });
     // data-key: 컴포넌트 이름은 JS 식별자라야 해서 한글 등은 못 담지만, 실제 지역구 이름(한글 포함)은
     // 이 속성에 원문 그대로 보존해 가져오는 쪽에서 표시 이름으로 쓸 수 있게 함
@@ -888,14 +883,17 @@ const PRESET_FORMAT = 'hemicycle-districts';
 const SHAPE_ATTRS = ['d', 'points', 'cx', 'cy', 'r', 'x', 'y', 'width', 'height', 'rx', 'ry', 'transform', 'fill-rule'];
 const svgEsc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 async function openPresetFile(f,request) {
-  let obj;
-  try { obj = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await readFileAsText(f)); } catch (e) { obj = null; }
+  let obj, why = '';
+  try { obj = await HemiMakerStore.readFile(f, ['map']); } catch (e) { why = e.message; }
   if(request!=null&&request!==fileRevision)return;
+  if (why) return alert(i18n('map.page.30') + '\n' + why);
+  const bad = obj.district && obj.district.mapMode === 'grid' ? [] : HemiElection.contentFormat.inspectMap(obj).filter(x => x.level === 'error' && x.code !== 'badSeats'); // 의석 칸은 열면서 0으로 고친다
+  if (bad.length) return alert(i18n('map.page.30') + '\n' + bad.slice(0, 5).map(HemiMakerStore.issueText).join('\n'));
   const map = obj && obj.format === PRESET_FORMAT && obj.district && obj.district.svgMap;
   if (!HemiGameUI.validMapPreset(obj, PRESET_FORMAT)) return alert(i18n('map.page.22'));
   const d = obj.district;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${svgEsc(map.viewBox || '0 0 100 100')}">`
-    + map.shapes.map(sh => `<${sh.tag || 'path'} id="${svgEsc(sh.key)}" ${Object.entries(sh.attrs || {}).filter(([k]) => SHAPE_ATTRS.includes(k)).map(([k, v]) => `${k}="${svgEsc(v)}"`).join(' ')} fill="#3a4a5c" stroke="#0a0c11" stroke-width="0.5" vector-effect="non-scaling-stroke"/>`).join('')
+    + map.shapes.map(sh => `<${HemiElection.contentFormat.shapeTag(sh.tag)} id="${svgEsc(sh.key)}" ${Object.entries(sh.attrs || {}).filter(([k]) => SHAPE_ATTRS.includes(k)).map(([k, v]) => `${k}="${svgEsc(v)}"`).join(' ')} fill="#3a4a5c" stroke="#0a0c11" stroke-width="0.5" vector-effect="non-scaling-stroke"/>`).join('')
     + '</svg>';
   const ids = document.getElementById('toggleIds'); if (ids) ids.checked = true;
   if (!loadSvgText(svg)) return;
@@ -982,7 +980,8 @@ function buildPresetData() {
   if (regionsSrc && regionsSrc.districtRegionMap) ['house', 'senate', 'third'].forEach(ch => {
     Object.entries(regionsSrc.districtRegionMap[ch] || {}).forEach(([k, v]) => { if (keys.has(k)) regionMap[ch][k] = v; });
   });
-  return {
+  // 게임과 맵 메이커가 모르는 칸은 열었던 파일의 것을 그대로 이어 담는다 (frontend/src/core/content-format.ts)
+  return HemiElection.contentFormat.keepMapExtras(loadedPreset, {
     format: PRESET_FORMAT, version: 1,
     ...(loadedPreset?.worldMap?{worldMap:HemiWorldMapData.extension(loadedPreset.worldMap,keys)}:{}),
     // 경제권(세계 › 경제권)도 지도 파일에 들어 있었으면 그대로 — 지금 지도에 남아 있는 구역의 배정만
@@ -995,7 +994,7 @@ function buildPresetData() {
       svgMaps: { senate: (prev && prev.svgMaps && prev.svgMaps.senate) || null, third: (prev && prev.svgMaps && prev.svgMaps.third) || null },
     },
     regions: { regions: (regionsSrc && regionsSrc.regions) || { house: [], senate: [], third: [] }, districtRegionMap: regionMap },
-  };
+  });
 }
 async function exportPreset() {
   if (!shapes.length) return alert(i18n('map.page.24'));

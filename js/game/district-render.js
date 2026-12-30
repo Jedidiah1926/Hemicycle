@@ -1,3 +1,10 @@
+// 지도 파일은 남이 만든 것일 수 있다 — 도형 종류와 모양 속성만 그리고, 이벤트 속성(onclick 등)은 화면에 넣지 않는다
+function districtShapeNode(s) {
+    const { tag, attrs } = HemiElection.contentFormat.drawable(s);
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for(const k in attrs) node.setAttribute(k, attrs[k]);
+    return node;
+}
 function districtLabelSpot(el, enclaveEls) {
     const key = shapeKeyOf(el) + (enclaveEls || []).map(o => '&' + shapeKeyOf(o)).join('');
     if(viewState.labelSpots.has(key)) return viewState.labelSpots.get(key);
@@ -69,8 +76,7 @@ function districtLayoutLabels(svg, items) {
 }
 // 고른 지역구 위에 겹치는 노란 표시
 function districtSelectedOverlay(s, strokeWidth) {
-    const overlay = document.createElementNS('http://www.w3.org/2000/svg', s.tag);
-    Object.entries(s.attrs||{}).forEach(([k,v]) => overlay.setAttribute(k, v));
+    const overlay = districtShapeNode(s);
     overlay.setAttribute('fill', 'rgba(255,215,0,0.3)');
     overlay.setAttribute('stroke', 'rgba(255,215,0,0.9)');
     overlay.setAttribute('stroke-width', strokeWidth * 1.6 || '2.4');
@@ -110,8 +116,7 @@ function renderDistrictSvgInto(wrapEl, opts = {}) {
     // groupOf(key): 같은 묶음(예: 권역)끼리는 지역구 사이 경계선을 지우고 묶음 바깥 테두리만 그린다
     const groups = new Map(); // groupId → { color, shapes: [] }
     map.shapes.forEach(s => {
-        const el = document.createElementNS(svgNS, s.tag);
-        Object.entries(s.attrs||{}).forEach(([k,v]) => el.setAttribute(k, v));
+        const el = districtShapeNode(s);
         const fillColor = (opts.getFill ? opts.getFill(s.key) : null) || 'transparent';
         const groupId = opts.groupOf ? opts.groupOf(s.key) : null;
         if(groupId != null) {
@@ -168,16 +173,14 @@ function renderDistrictSvgInto(wrapEl, opts = {}) {
             const clipId = 'clip_' + Math.random().toString(36).slice(2, 10);
             const clipPath = document.createElementNS(svgNS, 'clipPath');
             clipPath.setAttribute('id', clipId);
-            const clipShape = document.createElementNS(svgNS, s.tag);
-            Object.entries(s.attrs||{}).forEach(([k,v]) => clipShape.setAttribute(k, v));
+            const clipShape = districtShapeNode(s);
             clipPath.appendChild(clipShape);
             svg.appendChild(clipPath);
             const glowG = document.createElementNS(svgNS, 'g');
             glowG.setAttribute('clip-path', `url(#${clipId})`);
             glowG.setAttribute('pointer-events', 'none');
             glowG.setAttribute('data-decor', '1');
-            const glowShape = document.createElementNS(svgNS, s.tag);
-            Object.entries(s.attrs||{}).forEach(([k,v]) => glowShape.setAttribute(k, v));
+            const glowShape = districtShapeNode(s);
             glowShape.setAttribute('fill', 'none');
             glowShape.setAttribute('stroke', fillColor);
             glowShape.setAttribute('stroke-width', opts.innerGlowWidth || 8);
@@ -203,8 +206,7 @@ function renderDistrictSvgInto(wrapEl, opts = {}) {
         outline.setAttribute('pointer-events', 'none');
         outline.setAttribute('data-decor', '1');
         g.shapes.forEach(s => {
-            const c = document.createElementNS(svgNS, s.tag);
-            Object.entries(s.attrs||{}).forEach(([k,v]) => c.setAttribute(k, v));
+            const c = districtShapeNode(s);
             c.setAttribute('fill', 'none');
             c.setAttribute('stroke', lineColor);
             c.setAttribute('stroke-width', lineW);

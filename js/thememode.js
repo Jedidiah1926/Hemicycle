@@ -51,7 +51,9 @@
         const d = window.hemicycleDesktop;
         (d && Array.isArray(d.modThemes) ? d.modThemes : []).forEach(entry => {
             const t = normalizeTheme(entry && entry.theme, entry && entry.source === 'workshop' ? 'workshop' : 'local');
-            if (t && !out[t.id]) out[t.id] = t;
+            if (!t) console.warn('테마를 건너뜀:', entry && entry.folder, '형식 · id · name · base를 확인하세요');
+            else if (out[t.id]) console.warn('테마를 건너뜀(같은 id):', entry && entry.folder, t.id);
+            else out[t.id] = t;
         });
         return out;
     })();
