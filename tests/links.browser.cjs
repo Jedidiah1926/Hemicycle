@@ -60,19 +60,26 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
         // 그림 — 분야를 누르면 그곳만, 키보드로도
         await p.evaluate(() => { document.querySelectorAll('.hemi-dialog-overlay button').forEach(b => b.click()); HemiKit.mods.links.go('now'); }); await p.locator('#contentLinks [data-a="disp"]').click(); await p.locator('#pvDispLinks .lk-n[data-v="pact"]').focus(); await p.keyboard.press('Enter');
         assert.deepEqual(await p.evaluate(() => [HemiKit.mods.links.ui.node, document.activeElement.dataset.v, document.querySelector('.lk-svg').getBoundingClientRect().height > 200, document.querySelectorAll('#pvDispLinks .lk-row').length > 8]), ['pact', 'pact', true, true]);
+        const positions = () => p.locator('.lk-n').evaluateAll(nodes=>nodes.map(n=>{
+            const {x,y,width,height}=n.getBoundingClientRect();
+            return [n.dataset.v,x,y,width,height];
+        }));
+        const fixed = await positions();
         const checkGraph = async (selected) => {
             const issues = await p.evaluate(selected => {
                 const panel = document.querySelector('#pvDispLinks');
                 const errors = [];
                 if (['::before','::after'].some(p => getComputedStyle(panel,p).content !== 'none')) errors.push('scroll decoration');
-                const cards = [...panel.querySelectorAll('.lk-n')].map(n => {
+                const hub=panel.querySelector('.lk-hub');
+                if ((hub?.dataset.v || '')!==selected) errors.push('wrong selection');
+                const cards = [...panel.querySelectorAll('.lk-n,.lk-hub')].map(n => {
                     const {e,f} = n.transform.baseVal.getItem(0).matrix;
                     const {width,height} = n.querySelector('rect').getBBox();
-                    if (n.dataset.v===selected && (e!==360 || f!==280)) errors.push('not centered');
+                    if (n===hub && (e!==360 || f!==280)) errors.push('not centered');
                     return {e,f,w:width/2+2,h:height/2+2};
                 });
                 const edges = [...panel.querySelectorAll('.lk-e')];
-                if (!edges.length) errors.push('empty');
+                if (!!edges.length !== !!selected) errors.push('wrong edge visibility');
                 for (const path of edges) {
                     const {from,to} = path.dataset;
                     if (selected && ![from,to].includes(selected)) errors.push('unrelated');
@@ -107,8 +114,13 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
         for (const node of [...nodes.filter(n=>n!=='pact'),'pact']) {
             await p.locator('.lk-n[data-v="'+node+'"]').click();
             await checkGraph(node);
+            assert.deepEqual(await positions(),fixed);
+            await p.locator('#pvDispLinks .lk-two').evaluate(el=>el.scrollTop=el.scrollHeight);
+            assert.deepEqual(await positions(),fixed);
         }
-        await p.locator('.lk-n[data-v=pact]').click();
+        await p.locator('.lk-hub').click();
+        assert.deepEqual(await positions(),fixed);
+        await checkGraph('');
         for (const mode of ['tno','dark','light']) {
             await p.evaluate(mode=>setThemeMode(mode),mode);
             await checkGraph('');

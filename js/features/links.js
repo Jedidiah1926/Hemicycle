@@ -2309,7 +2309,7 @@
         n.kids.some((k) => linkOf[k.link].b === q || linkOf[k.link].a === q || touches(k, q));
     // 연결 그림 — 최근 석 달 동안 오간 양만큼 굵다
     function draw(box) {
-        const W = 720, HH = 560, cx = W / 2, cy = HH / 2, rx = 268, ry = 212, q = M.ui.node || '', ring = NODES.filter(n => n !== q), half = n => n === q ? [64, 40] : [46, 17], at = Object.fromEntries(ring.map((n, i) => {
+        const W = 720, HH = 560, cx = W / 2, cy = HH / 2, rx = 268, ry = 212, q = M.ui.node || '', ring = NODES, half = n => n === q ? [64, 40] : [46, 17], at = Object.fromEntries(ring.map((n, i) => {
             const t = (i / ring.length) * Math.PI * 2 - Math.PI / 2;
             return [n, [cx + rx * Math.cos(t), cy + ry * Math.sin(t)]];
         })), now = monthOf(), busy = {};
@@ -2328,12 +2328,11 @@
         const edges = [
             ...new Set([...LINKS.filter(isOn).map((l) => l.a + '|' + l.b), ...BASE.map((b) => b.join('|'))]),
         ], top = Math.max(1, ...Object.values(busy)), seenBy = (n) => !q || n === q || edges.some((e) => e === `${q}|${n}` || e === `${n}|${q}`);
-        if (q)
-            at[q] = [cx, cy];
+        const anchor = n => n === q ? [cx, cy] : at[n];
         // The focused graph is a star. Offset reciprocal edges in opposite
         // directions and clip each parallel line to the padded rectangles.
         const spoke = (a, b) => {
-            const [x, y] = at[a], [endX, endY] = at[b];
+            const [x, y] = anchor(a), [endX, endY] = anchor(b);
             const length = Math.hypot(endX - x, endY - y);
             const dx = (endX - x) / length, dy = (endY - y) / length;
             const offset = edges.includes(b + '|' + a) ? 7 : 0;
@@ -2343,72 +2342,16 @@
             const tip = (n, sign) => {
                 const [w, h] = half(n);
                 const d = Math.min(exit(dx * sign, ox, w), exit(dy * sign, oy, h));
-                return r1(at[n][0] + ox + dx * sign * d) + ' ' + r1(at[n][1] + oy + dy * sign * d);
+                const [x, y] = anchor(n);
+                return r1(x + ox + dx * sign * d) + ' ' + r1(y + oy + dy * sign * d);
             };
             return 'M' + tip(a, 1) + ' L' + tip(b, -1);
         };
-        // Project a fan of parallel rays onto each padded card. Keep the ports
-        // stable when filtering, and give reciprocal links separate lanes.
-        const ports = new Map();
-        if (!q)
-            for (const n of NODES) {
-                const [x, y] = at[n];
-                const radius = Math.hypot(cx - x, cy - y);
-                const ux = (cx - x) / radius, uy = (cy - y) / radius;
-                const incident = edges.flatMap(key => {
-                    const [a, b] = key.split('|');
-                    if (a !== n && b !== n)
-                        return [];
-                    const [ox, oy] = at[a === n ? b : a];
-                    const dx = ox - x, dy = oy - y;
-                    const angle = Math.atan2(ux * dy - uy * dx, ux * dx + uy * dy);
-                    return [{ key, angle, source: a === n }];
-                }).sort((a, b) => a.angle - b.angle || Number(a.source) - Number(b.source));
-                const spread = 51 * Math.abs(uy) + 22 * Math.abs(ux);
-                const step = Math.min(17, 2 * spread / Math.max(1, incident.length));
-                incident.forEach(({ key }, i) => {
-                    const t = (i - (incident.length - 1) / 2) * step;
-                    const tx = -uy * t, ty = ux * t;
-                    const exit = (offset, dir, size) => Math.abs(dir) < 1e-6 ? Infinity :
-                        (Math.sign(dir) * size - offset) / dir;
-                    const depth = Math.min(exit(tx, ux, 51), exit(ty, uy, 22));
-                    const px = x + tx + depth * ux, py = y + ty + depth * uy;
-                    // Approach each face nearly head-on, including the outermost lanes.
-                    const vertical = Math.abs(px - x) > 50.99;
-                    const nx = vertical ? Math.sign(ux) : ux * .52;
-                    const ny = vertical ? uy * .52 : Math.sign(uy);
-                    ports.set(n + ':' + key, { px, py, ux: nx, uy: ny });
-                });
-            }
-        const overview = (a, b, e) => {
-            const from = ports.get(a + ':' + e), to = ports.get(b + ':' + e);
-            const bend = Math.min(68, Math.hypot(from.px - to.px, from.py - to.py) * .42);
-            // On the narrow sides a chord can cut through an intervening card.
-            // Pull the controls inward until the shaft and stroke clear every card.
-            const control = (p, pull) => [p.px + p.ux * bend + (cx - p.px) * pull, p.py + p.uy * bend + (cy - p.py) * pull];
-            const blocked = (c1, c2) => {
-                for (let i = 1; i < 40; i++) {
-                    const t = i / 40, u = 1 - t;
-                    const x = u ** 3 * from.px + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t ** 3 * to.px;
-                    const y = u ** 3 * from.py + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t ** 3 * to.py;
-                    if (NODES.some(n => Math.abs(at[n][0] - x) < 50 && Math.abs(at[n][1] - y) < 21))
-                        return true;
-                }
-                return false;
-            };
-            let c1 = control(from, 0), c2 = control(to, 0);
-            for (let pull = .12; pull <= .72 && blocked(c1, c2); pull += .12) {
-                c1 = control(from, pull);
-                c2 = control(to, pull);
-            }
-            const point = (x, y) => r1(x) + ' ' + r1(y);
-            return 'M' + point(from.px, from.py) + ' C' + point(...c1) + ' ' + point(...c2) + ' ' + point(to.px, to.py);
-        };
         const path = (e) => {
             const [a, b] = e.split('|');
-            const kind = q ? (a === q ? 'out' : 'in') : busy[e] ? 'hot' : 'normal';
-            const width = (q ? 2.3 : 1.45) + (busy[e] ? Math.sqrt(busy[e] / top) * 2.2 : 0);
-            return (HemiGameUI.jsx("path", { key: e, "data-from": a, "data-to": b, className: 'lk-e lk-' + kind, d: q ? spoke(a, b) : overview(a, b, e), strokeWidth: r1(width), markerEnd: 'url(#lk-' + kind + ')' },
+            const kind = a === q ? 'out' : 'in';
+            const width = 2.3 + (busy[e] ? Math.sqrt(busy[e] / top) * 2.2 : 0);
+            return (HemiGameUI.jsx("path", { key: e, "data-from": a, "data-to": b, className: 'lk-e lk-' + kind, d: spoke(a, b), strokeWidth: r1(width), markerEnd: 'url(#lk-' + kind + ')' },
                 HemiGameUI.jsx("title", null,
                     L('n_' + a),
                     " \u2192 ",
@@ -2418,10 +2361,10 @@
         HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("h3", null, L('mapT')),
             HemiGameUI.jsx("div", { className: 'nw-dim' }, L('mapHint')),
-            HemiGameUI.jsx("svg", { className: 'lk-svg', viewBox: HemiGameUI.label('0 0 ' + W + ' ' + HH), role: 'group', "aria-label": L('mapT') },
-                HemiGameUI.jsx("defs", null, ['normal', 'hot', 'in', 'out'].map(kind => (HemiGameUI.jsx("marker", { key: kind, id: 'lk-' + kind, viewBox: "0 0 10 10", refX: "10", refY: "5", markerWidth: q ? 12 : 10, markerHeight: q ? 12 : 10, markerUnits: "userSpaceOnUse", orient: "auto" },
+            HemiGameUI.jsx("svg", { className: 'lk-svg', viewBox: "34 42 652 476", role: 'group', "aria-label": L('mapT') },
+                HemiGameUI.jsx("defs", null, ['in', 'out'].map(kind => (HemiGameUI.jsx("marker", { key: kind, id: 'lk-' + kind, viewBox: "0 0 10 10", refX: "10", refY: "5", markerWidth: "12", markerHeight: "12", markerUnits: "userSpaceOnUse", orient: "auto" },
                     HemiGameUI.jsx("path", { d: "M0 0 L10 5 L0 10 L2 5 Z", className: 'lk-' + kind }))))),
-                edges.filter(e => !q || e.split('|').includes(q))
+                q && edges.filter(e => e.split('|').includes(q))
                     .sort((a, b) => (busy[a] || 0) - (busy[b] || 0)).map(path),
                 NODES.map((n) => (HemiGameUI.jsx("g", { ...HemiGameUI.fields('g', {
                         class: 'lk-n ' + (n === q ? 'on' : '') + ' ' + (seenBy(n) ? '' : 'off'),
@@ -2432,8 +2375,12 @@
                         'aria-pressed': n === q,
                         transform: 'translate(' + r1(at[n][0]) + ' ' + r1(at[n][1]) + ')',
                     }) },
-                    HemiGameUI.jsx("rect", { x: -half(n)[0], y: -half(n)[1], width: 2 * half(n)[0], height: 2 * half(n)[1] }),
-                    HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', { 'text-anchor': 'middle', dy: '4.5' }) }, L('n_' + n)))))),
+                    HemiGameUI.jsx("rect", { x: "-46", y: "-17", width: "92", height: "34" }),
+                    HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', { 'text-anchor': 'middle', dy: '4.5' }) }, L('n_' + n))))),
+                q ? (HemiGameUI.jsx("g", { className: "lk-hub", transform: `translate(${cx} ${cy})`, "data-a": "node", "data-v": q, role: "button", tabIndex: 0, "aria-label": L('clearNode') },
+                    HemiGameUI.jsx("rect", { x: "-64", y: "-40", width: "128", height: "80" }),
+                    HemiGameUI.jsx("text", { textAnchor: "middle", y: "-3" }, L('n_' + q)),
+                    HemiGameUI.jsx("text", { className: "lk-clear", textAnchor: "middle", y: "20" }, L('clearNode')))) : HemiGameUI.jsx("text", { className: "lk-prompt", x: cx, y: cy, textAnchor: "middle" }, L('pickNode'))),
             '\n            ',
             q ? (HemiGameUI.jsx("div", { className: 'lk-two' }, [
                 ['a', 'outT'],
@@ -2644,6 +2591,9 @@
             node(v) {
                 M.ui.node = M.ui.node === v ? '' : v;
                 M.render();
+                const details = document.querySelector('#pvDispLinks .lk-two');
+                if (details)
+                    details.scrollTop = 0;
                 return false;
             },
         },
@@ -2657,7 +2607,7 @@
     document.getElementById('pvDispLinks').addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ')
             return;
-        const n = e.target.closest('.lk-n');
+        const n = e.target.closest('.lk-n, .lk-hub');
         if (!n)
             return;
         e.preventDefault();
@@ -2665,7 +2615,7 @@
         M.def.on.node(v);
         const b = document.querySelector(`#pvDispLinks .lk-n[data-v="${v}"]`);
         if (b)
-            b.focus();
+            b.focus({ preventScroll: true });
     });
     P.wrap('refreshUI', function (o, a) {
         const r = o.apply(this, a);
@@ -2676,11 +2626,18 @@
         .lk-v { font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--pv-dim); } .lk-v.up { color: #2f9e6a; } .lk-v.dn { color: #e5484d; } .lk-v small { color: var(--pv-dim); } html[data-theme-mode="light"] .lk-v.up { color: #1b7a4b; } html[data-theme-mode="light"] .lk-v.dn { color: #c2272d; }
         .lk-src { font-size: .72rem; color: var(--pv-dim); border: 1px solid var(--pv-line); padding: 1px 6px; margin-right: 4px; } .lk-tree, .lk-tree ul { list-style: none; margin: 0; padding: 0; } .lk-tree ul { margin: 6px 0 0 4px; padding-left: 14px; border-left: 2px solid var(--pv-line); } .lk-tree li { padding: 6px 0; } .lk-tree .lk-v { margin-left: 10px; } .lk-said { font-size: .78rem; color: var(--pv-text); }
         #pvDispLinks::before, #pvDispLinks::after { content: none; }
-        .lk-svg { width: 100%; height: auto; flex: 0 0 auto; display: block;
-            --edge: #91a6bd; --out: #61caff; --in: #ffc477; }
-        html[data-theme-mode="light"] .lk-svg { --edge: #657990; --out: #0066ac; --in: #984600; }
-        .lk-normal { --ink: var(--edge); }
-        .lk-out, .lk-hot { --ink: var(--out); }
+        #pvDispLinks { flex: 1 1 0; min-height: 0; overflow-anchor: none; }
+        #pvDispLinks .lk-two { flex: 1 1 0; min-height: 90px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+        .lk-hub { cursor:pointer; }
+        .lk-hub rect { fill:var(--lk-bg,#14181d); stroke:var(--out); stroke-width:2; }
+        html[data-theme-family="modern"] .lk-hub rect { fill:var(--m-surface); }
+        .lk-hub:focus-visible rect, .lk-hub:hover rect { stroke:var(--pv-text); }
+        .lk-hub text,.lk-prompt { fill:var(--pv-text); font-family:inherit; font-size:15px; }
+        .lk-hub .lk-clear { fill:var(--out); font-size:12px; }
+        .lk-svg { width: 100%; height: 66%; min-height:240px; flex: 0 0 auto; display: block;
+            --out: #61caff; --in: #ffc477; }
+        html[data-theme-mode="light"] .lk-svg { --out: #0066ac; --in: #984600; }
+        .lk-out { --ink: var(--out); }
         .lk-in { --ink: var(--in); }
         .lk-e { fill: none; stroke: var(--ink); }
         .lk-svg marker path { fill: var(--ink); }
