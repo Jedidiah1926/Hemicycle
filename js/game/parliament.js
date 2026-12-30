@@ -7,11 +7,11 @@ function getIndependentParty() {
     if (!p) {
         // 무소속 이념 슬롯이 없으면 자동 생성 (구버전 파일 등 예외 대비)
         if (!simState.ideologies.find((i) => i.id === IND_IDEOLOGY_ID)) {
-            simState.ideologies.push({ id: IND_IDEOLOGY_ID, name: '무소속' });
+            simState.ideologies.push({ id: IND_IDEOLOGY_ID, name: i18n('sim.core.4') });
         }
         p = {
             id: 'ind_auto_' + Date.now(),
-            name: '무소속',
+            name: i18n('sim.core.4'),
             color: '#999999',
             seatsHouse: 0,
             seatsSenate: 0,

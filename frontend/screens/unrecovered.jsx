@@ -694,7 +694,7 @@
         .teaser-unrec-count { font-weight: bold; }
         .teaser-unrec-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: #ccc; }
         .teaser-unify { cursor: pointer; font-family: inherit; font-size: .8rem; background: transparent; border: 1px solid var(--tno-neon); color: var(--tno-neon); padding: 4px 10px; }
-        .teaser-unify:disabled { opacity: .4; cursor: default; }
+        .teaser-unify:disabled { opacity: .55; cursor: default; }
         .teaser-dim { color: #777; }
         .teaser-small { font-size: .75rem; margin-top: 4px; line-height: 1.5; }
         .teaser-unrec-toggle { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; font-size: .85rem; color: var(--tno-gold); cursor: pointer; }
@@ -712,7 +712,7 @@
         .teaser-terr-name { flex: 1 1 auto; width: 100%; min-width: 0; box-sizing: border-box; font-family: inherit; font-size: .85rem; background: transparent; color: inherit; border: none; border-bottom: 1px solid #444; padding: 2px; }
         .teaser-btn { cursor: pointer; font-family: inherit; font-size: .75rem; background: transparent; border: 1px solid #555; color: #bbb; padding: 3px 8px; white-space: nowrap; }
         .teaser-btn.active { border-color: var(--tno-neon); color: #000; background: var(--tno-neon); }
-        .teaser-btn:disabled { opacity: .4; cursor: default; }
+        .teaser-btn:disabled { opacity: .55; cursor: default; }
         .teaser-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
         .teaser-chip { display: inline-flex; align-items: center; gap: 2px; font-size: .72rem; padding: 1px 2px 1px 6px; border: 1px solid #333; color: #aaa; }
         .teaser-chip button { cursor: pointer; background: none; border: none; color: #777; font-family: inherit; font-size: .8rem; padding: 0 3px; }

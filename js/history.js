@@ -3659,6 +3659,7 @@
         .hist-rk-row.self { background: color-mix(in srgb, var(--hist-acc) 10%, transparent); }
         .hist-rk-no { font-size: 1rem; color: var(--hist-dim); text-align: center; }
         .hist-rk-row:nth-child(-n+5) .hist-rk-no { color: #e0b030; }
+        html[data-theme-mode="light"] :is(.hist-rk-row:nth-child(-n+5) .hist-rk-no, .hist-re-row:nth-child(-n+5) .hist-re-no) { color: var(--m-gold); }
         .hist-rk-flag { font-size: 1.1rem; text-align: center; } .hist-rk-flagimg { width: 1.6em; height: 1.07em; object-fit: cover; display: block; box-shadow: 0 0 0 1px rgba(127,127,127,.35); }
         .hist-rk-e-flag { position: relative; display: flex; align-items: center; justify-content: center; height: 30px; border: 1px dashed var(--hist-line); cursor: pointer; }
         .hist-rk-e-flag.self { cursor: default; border-style: solid; opacity: .7; }

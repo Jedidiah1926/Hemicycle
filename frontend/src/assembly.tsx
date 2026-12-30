@@ -429,7 +429,7 @@ export const articleEditor = editor(
                   title={t('sim.legis.' + (7 + n))}
                   onClick={() => action(i, op)}
                   disabled={disabled}
-                  style={{ opacity: disabled ? 0.2 : 1 }}
+                  style={{ opacity: disabled ? 0.55 : 1 }}
                 >
                   {['▲', '▼', '✕'][n]}
                 </button>

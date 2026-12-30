@@ -22,12 +22,12 @@ window.HemiSaveBackupList = (function () {
                 data-backup={b.id}
                 style={{ marginTop: '6px', padding: '6px 10px', fontSize: '0.8rem', textAlign: 'left' }}
                 onClick={() =>
-                    showCustomConfirm(i18n('sim.backup.confirm', { time: new Date(b.at).toLocaleString() }), () =>
+                    showCustomConfirm(i18n('sim.backup.confirm', { time: new Date(b.at).toLocaleString(document.documentElement.lang || 'ko') }), () =>
                         restoreSaveBackup(id, b.id)
                     )
                 }
             >
-                {new Date(b.at).toLocaleString()} ·{' '}
+                {new Date(b.at).toLocaleString(document.documentElement.lang || 'ko')} ·{' '}
                 {i18n(b.kind === 'upgrade' ? 'sim.backup.kindUpgrade' : 'sim.backup.kindAuto')}
             </button>
         ));

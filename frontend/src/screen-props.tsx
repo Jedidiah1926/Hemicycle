@@ -57,7 +57,7 @@ export function nativeNodes(view: ReactNode, svg = false) {
   const root = createRoot(host)
   const fragment = document.createDocumentFragment()
   try {
-    flushSync(() => root.render(view))
+    flushSync(() => root.render(settle(view)))
     for (const child of Array.from(host.childNodes))
       fragment.append(child.cloneNode(true))
   } finally {

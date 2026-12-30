@@ -119,7 +119,7 @@ window.HEMI_OFFICIAL = Object.freeze({
                 HemiGameUI.jsx("div", { className: 'hemi-off-list' }, slots.map((s) => (HemiGameUI.jsx("label", { className: 'hemi-off-item' },
                     HemiGameUI.jsx("input", { type: "checkbox", "data-id": String(s.id ?? ''), defaultChecked: true }),
                     HemiGameUI.jsx("span", { className: 'hemi-off-name' }, slotName(s)),
-                    HemiGameUI.jsx("span", { className: 'hemi-off-dim' }, s.savedAt ? new Date(s.savedAt).toLocaleString() : ''))))),
+                    HemiGameUI.jsx("span", { className: 'hemi-off-dim' }, s.savedAt ? new Date(s.savedAt).toLocaleString(document.documentElement.lang || 'ko') : ''))))),
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'hemi-off-fmt' },
                     HemiGameUI.jsx("span", null, i18n('sim.main.14')),

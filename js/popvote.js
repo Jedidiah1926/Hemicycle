@@ -47,7 +47,7 @@
         },
     };
     const ge = (id) => document.getElementById(id);
-    const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
+    const fmt = (n) => Math.round(n).toLocaleString();
     const pct = (a, b) => (b > 0 ? (a / b) * 100 : 0);
     const rand = (a) => (gameSession.random() * 2 - 1) * a;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

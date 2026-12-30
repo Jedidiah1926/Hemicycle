@@ -123,7 +123,7 @@ window.HEMI_OFFICIAL = Object.freeze({
                                     <input type="checkbox" data-id={String(s.id ?? '')} defaultChecked />
                                     <span className={'hemi-off-name'}>{slotName(s)}</span>
                                     <span className={'hemi-off-dim'}>
-                                        {s.savedAt ? new Date(s.savedAt).toLocaleString() : ''}
+                                        {s.savedAt ? new Date(s.savedAt).toLocaleString(document.documentElement.lang || 'ko') : ''}
                                     </span>
                                 </label>
                             ))}

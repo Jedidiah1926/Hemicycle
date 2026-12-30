@@ -20,6 +20,7 @@ body { background: var(--tno-bg); color: var(--tno-text); font-family: 'NeoDungg
 .scn-card { border: 1px solid #2c333b; background: #0d0f14; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .scn-h { color: var(--tno-gold); letter-spacing: 1px; font-size: .95rem; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .scn-n { font-size: .75rem; color: #8a94a3; }
+html[data-theme-family="tno"] button.on > .scn-n { color: inherit; }
 .scn-lab { color: #8a94a3; font-size: .78rem; margin-top: 4px; }
 .scn-dim { color: #7d8a90; font-size: .8rem; } .scn-small { font-size: .76rem; line-height: 1.6; }
 .scn-in { font: inherit; font-size: .88rem; padding: 6px 8px; background: #050608; border: 1px solid #333; color: var(--tno-text); min-width: 0; }

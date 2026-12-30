@@ -1880,7 +1880,7 @@
             [i18n('sim.power.reduction'), Math.round(100 * (1 - g.crowdFactor)) + '%'],
         ];
         return H.sec(i18n('sim.power.title'), HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.jsx("div", { className: "nw-card", "data-simulation-levels": "" }, HemiPlay.fields.map(f => HemiGameUI.jsx("span", { key: f, style: { display: 'inline-block', marginRight: 14 } },
+            HemiGameUI.jsx("div", { className: "nw-card", "data-simulation-levels": "", style: { flexWrap: 'wrap' } }, HemiPlay.fields.map(f => HemiGameUI.jsx("span", { key: f, style: { display: 'inline-block', marginRight: 14 } },
                 i18n('depth.' + f),
                 " \u00B7 ",
                 i18n('depth.' + depth(f))))),

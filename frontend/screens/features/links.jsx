@@ -1605,7 +1605,7 @@
         return H.sec(
             i18n('sim.power.title'),
             <>
-                <div className="nw-card" data-simulation-levels="">
+                <div className="nw-card" data-simulation-levels="" style={{flexWrap:'wrap'}}>
                     {HemiPlay.fields.map(f=><span key={f} style={{display:'inline-block',marginRight:14}}>{i18n('depth.'+f)} · {i18n('depth.'+depth(f))}</span>)}
                 </div>
                 {depth('politics')==='full' && <>{H.sel('d/powerModel', g.models.includes(D().powerModel) ? D().powerModel : 'auto',

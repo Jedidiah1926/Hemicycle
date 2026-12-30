@@ -770,6 +770,7 @@
         .ruling-selector {
             border: 1px solid #333; padding: 5px; margin-bottom: 5px; cursor: pointer;
             display: flex; align-items: center; gap: 10px; background: #050505;
+            width: 100%; box-sizing: border-box; color: var(--tno-text); font: inherit; text-align: left; text-transform: none;
         }
         .ruling-selector:hover { border-color: #666; }
         .ruling-selector.active { border-color: var(--tno-gold); color: var(--tno-gold); background: rgba(255, 215, 0, 0.05); }
@@ -1357,7 +1358,7 @@ body.no-open-tab { overflow: hidden; }
 .bill-kind-row .vote-bill-input { flex: 1; min-width: 0; margin: 0; }
 .bill-kind-select { flex: 0 0 auto; width: auto !important; background: #000; border: 1px solid var(--tno-border); color: var(--tno-gold); font-family: inherit; font-size: 0.85rem; padding: 4px 6px; }
 .art-editor-label { color: #888; font-size: 0.8rem; margin: 4px 0; }
-.art-editor-label span { color: #555; font-size: 0.72rem; }
+.art-editor-label span { color: #7d7d7d; font-size: 0.72rem; }
 .art-editor { display: flex; flex-direction: column; gap: 6px; }
 .art-row { border: 1px solid #222; background: #05070a; padding: 6px; }
 .art-row-head { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
@@ -1368,7 +1369,7 @@ body.no-open-tab { overflow: hidden; }
 .art-add:hover { color: var(--tno-neon); border-color: var(--tno-neon); }
 .art-list { margin: 4px 0 0; padding: 0; list-style: none; }
 .art-list li { margin: 0 0 3px; line-height: 1.55; white-space: pre-wrap; }
-.art-head { color: var(--tno-gold); white-space: nowrap; }
+.art-head { color: var(--tno-gold); }
 .art-body { color: #aaa; }
 .art-more { color: #555; font-size: 0.75rem; }
 .bill-card-body.art-card-body { max-height: none; }
@@ -1413,7 +1414,7 @@ body.no-open-tab { overflow: hidden; }
 .lb-count { color: #666; font-size: 0.8rem; }
 .lb-cons { margin-bottom: 10px; }
 .lb-cons-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-.lb-cons-title { flex: 1; min-width: 0; color: var(--tno-gold); font-size: 1.05rem; }
+.lb-cons-title { flex: 1 1 8em; min-width: 8em; color: var(--tno-gold); font-size: 1.05rem; }
 .lb-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .lb-btns .add-btn { width: auto; margin-top: 6px; padding: 6px 12px; }
 .lb-preamble { color: #999; font-size: 0.82rem; line-height: 1.6; white-space: pre-wrap; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px dotted #222; }
@@ -1559,3 +1560,48 @@ html[data-theme-family="modern"] .sign-done { color: var(--m-text-2, #52525b); }
 html[data-exec-btn="off"] .simulate-btn,
 html[data-exec-btn="off"] .exec-bar { display: none !important; }
 
+
+/* ===== 네온: 어두운 바탕의 흐린 회색 글자 =====
+   #333 ~ #666 글자는 바탕과의 대비가 1.3 ~ 2.9 : 1이라 읽기 어렵다. 밝은 순서는 그대로 두고 네온에서만 올린다.
+   라이트 · 다크는 css/modern.css가 따로 정한다. :where로 특정도를 올리지 않아 hover · active 색은 그대로다 */
+:where(html[data-theme-family="tno"]) .drag-handle,
+:where(html[data-theme-family="tno"]) .vc-none,
+:where(html[data-theme-family="tno"]) .lp-arrow { color: #6e6e6e; }
+:where(html[data-theme-family="tno"]) .save-tab-close,
+:where(html[data-theme-family="tno"]) .save-tab-preset-empty,
+:where(html[data-theme-family="tno"]) .disp-tab-btn,
+:where(html[data-theme-family="tno"]) .remove-btn,
+:where(html[data-theme-family="tno"]) .dup-btn,
+:where(html[data-theme-family="tno"]) .vote-hint,
+:where(html[data-theme-family="tno"]) .verdict-pending,
+:where(html[data-theme-family="tno"]) .bill-remove-btn,
+:where(html[data-theme-family="tno"]) .display-tab-btn,
+:where(html[data-theme-family="tno"]) .art-more,
+:where(html[data-theme-family="tno"]) .cm-note,
+:where(html[data-theme-family="tno"]) .btp-h span,
+:where(html[data-theme-family="tno"]) .cm-vote-hint { color: #7d7d7d; }
+:where(html[data-theme-family="tno"]) .save-tab-new,
+:where(html[data-theme-family="tno"]) .disp-tab-close,
+:where(html[data-theme-family="tno"]) .sub-tab-btn-3,
+:where(html[data-theme-family="tno"]) .bulk-vote-btn.clr,
+:where(html[data-theme-family="tno"]) .bill-card-body,
+:where(html[data-theme-family="tno"]) .bill-status-badge.pending,
+:where(html[data-theme-family="tno"]) .bill-history-toggle,
+:where(html[data-theme-family="tno"]) .elec-record-toggle,
+:where(html[data-theme-family="tno"]) .thr-slash,
+:where(html[data-theme-family="tno"]) .cm-intro,
+:where(html[data-theme-family="tno"]) .cm-sub,
+:where(html[data-theme-family="tno"]) .lb-count,
+:where(html[data-theme-family="tno"]) .lb-revs,
+:where(html[data-theme-family="tno"]) .lb-meta,
+:where(html[data-theme-family="tno"]) .btp-hint,
+:where(html[data-theme-family="tno"]) .bill-route-label { color: #8a8a8a; }
+/* 화면 코드에 직접 적힌 회색 — 글자 색만 (border-color · background-color는 제외) */
+html[data-theme-family="tno"] :is([style^="color:#333"], [style*=";color:#333"], [style*="; color:#333"], [style^="color: #333"], [style*=";color: #333"], [style*="; color: #333"], [style^="color: rgb(51, 51, 51)"], [style*=";color: rgb(51, 51, 51)"], [style*="; color: rgb(51, 51, 51)"]) { color: #6e6e6e !important; }
+html[data-theme-family="tno"] :is([style^="color:#444"], [style*=";color:#444"], [style*="; color:#444"], [style^="color: #444"], [style*=";color: #444"], [style*="; color: #444"], [style^="color: rgb(68, 68, 68)"], [style*=";color: rgb(68, 68, 68)"], [style*="; color: rgb(68, 68, 68)"]) { color: #6e6e6e !important; }
+html[data-theme-family="tno"] :is([style^="color:#555"], [style*=";color:#555"], [style*="; color:#555"], [style^="color: #555"], [style*=";color: #555"], [style*="; color: #555"], [style^="color: rgb(85, 85, 85)"], [style*=";color: rgb(85, 85, 85)"], [style*="; color: rgb(85, 85, 85)"]) { color: #7d7d7d !important; }
+html[data-theme-family="tno"] :is([style^="color:#666"], [style*=";color:#666"], [style*="; color:#666"], [style^="color: #666"], [style*=";color: #666"], [style*="; color: #666"], [style^="color: rgb(102, 102, 102)"], [style*=";color: rgb(102, 102, 102)"], [style*="; color: rgb(102, 102, 102)"]) { color: #8a8a8a !important; }
+/* 지역구 화면의 원 고르기 단추: 고르지 않은 쪽 글자 */
+html[data-theme-family="tno"] #districtChamberHouseBtn:is([style*="color: rgb(51, 85, 51)"], [style*="color:#335533"]) { color: #6f9a6f !important; }
+html[data-theme-family="tno"] #districtChamberSenateBtn:is([style*="color: rgb(102, 68, 0)"], [style*="color:#664400"]) { color: #a8782a !important; }
+html[data-theme-family="tno"] #districtChamberThirdBtn:is([style*="color: rgb(106, 0, 128)"], [style*="color:#6a0080"]) { color: #b868cc !important; }

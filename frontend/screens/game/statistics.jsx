@@ -338,7 +338,7 @@ function updateStats(id, map, total) {
                                     </span>
                                     {'\n                                '}
                                     <span style={{ color: '#666', fontSize: '0.75rem', flexShrink: '0' }}>
-                                        {indIdeo || '무소속'}
+                                        {indIdeo || i18n('sim.core.4')}
                                         {districtLabel ? ` (${districtLabel})` : ''}
                                     </span>
                                     {'\n                                '}
@@ -466,7 +466,7 @@ function updateStats(id, map, total) {
                             {floorLeaderName ? (
                                 <span style={{ color: '#666' }}>
                                     {leaderName ? ' · ' : ''}
-                                    {'원내대표 '}
+                                    {i18n('sim.partyFile.floor')}{' '}
                                     {floorLeaderName}
                                 </span>
                             ) : (

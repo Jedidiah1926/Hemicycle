@@ -144,7 +144,7 @@ async function restoreSaveBackup(id, backupId) {
 function reportUnreadableSave(id) {
     listSaveBackups(id).then(list => {
         if(!list.length) { showCustomAlert(i18n('sim.tabs.8')); return; }
-        showCustomConfirm(i18n('sim.backup.offer', { time: new Date(list[0].at).toLocaleString() }), () => restoreSaveBackup(id, list[0].id));
+        showCustomConfirm(i18n('sim.backup.offer', { time: new Date(list[0].at).toLocaleString(document.documentElement.lang || 'ko') }), () => restoreSaveBackup(id, list[0].id));
     });
 }
 
