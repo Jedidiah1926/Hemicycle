@@ -46,6 +46,9 @@ export type Catalog = {
   packs: ReadonlyMap<string, DeluxePack>
 }
 
+export const localName = (names: Names, lang: string, id: string) =>
+  names[lang] || names.en || Object.values(names)[0] || id
+
 export const EXPANSIONS_PER_PACK = 3
 const ID = /^[a-z0-9][a-z0-9_.-]{0,63}$/
 

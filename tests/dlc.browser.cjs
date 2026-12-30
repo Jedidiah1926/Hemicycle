@@ -1,12 +1,16 @@
 // DLC 소유권 · 세이브 안내 · 모드 연결을 실제 게임 화면에서 확인한다. 상점과 DLC는 모두 가상이다.
-// 게임 파일에 시험용 통로를 두지 않고, js/dlc-setup.js 응답만 바꿔 가상 목록을 넣는다.
+// 게임 파일에 시험용 통로를 두지 않고, js/dlc-setup.js의 목록과 상점만 가상으로 바꿔 넣는다.
 //   python3 -m http.server 8000 & node tests/dlc.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
-const setup = owned => `window.HemiDlc = (() => { const { dlc } = HemiContent, shop = dlc.testOwnership(${JSON.stringify(owned)});
-  const r = dlc.createDlc({ release: '1.1', provider: { platform: 'test', read: () => new Promise(d => setTimeout(d, 600)).then(() => shop.read()) }, store: { get: k => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) },
-    catalog: dlc.createCatalog({ packs: [], dlcs: [{ id: 'exp', kind: 'expansion', name: { kr: '가상 확장팩', en: 'Sample expansion' } }], content: [{ id: 'exp.era', kind: 'era', tier: 'exclusive', dlc: 'exp', name: { kr: '가상 시대', en: 'Sample era' } }] }) });
-  r.shop = shop; r.ready = r.refresh(); return r; })();`;
+const CATALOG = { packs: [], dlcs: [{ id: 'exp', kind: 'expansion', name: { kr: '가상 확장팩', en: 'Sample expansion' } }],
+    content: [{ id: 'exp.era', kind: 'era', tier: 'exclusive', dlc: 'exp', name: { kr: '가상 시대', en: 'Sample era' } }] };
+const real = require('fs').readFileSync(require('path').join(__dirname, '../js/dlc-setup.js'), 'utf8');
+function setup(owned) {
+    const swap = (src, from, to) => { assert.ok(from.test(src), String(from)); return src.replace(from, to); };
+    return swap(swap(real, /dlc\.CURRENT/, JSON.stringify(CATALOG)), /provider: .*,\n/,
+        `provider: { platform: 'test', read: () => new Promise(d => setTimeout(d, 600)).then(() => ({ status: 'ok', owned: ${JSON.stringify(owned)} })) },\n`);
+}
 const mod = { format: 'hemicycle-script@1', id: 'test.era', name: 'Era mod', version: '1', requiresContent: ['exp.era'], variables: { n: 1 } };
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' });
@@ -42,6 +46,20 @@ const mod = { format: 'hemicycle-script@1', id: 'test.era', name: 'Era mod', ver
             assert.deepEqual(again.parliament.parties.length, save.parliament.parties.length, 'DLC가 없어도 세이브는 열린다');
         }));
 
+        // 설정 › DLC: 소유한 것만 켜고 끄며, 게임 화면이 새로고침 없이 따라온다
+        await owner.evaluate(() => openSettingsPanel('dlc'));
+        const row = owner.frameLocator('#settingsPanelLayer iframe').locator('#dlcItems [data-id="exp"]');
+        await row.getByText(/소유함/).waitFor(); assert.match(await row.innerText(), /들어 있는 콘텐츠: 가상 시대/);
+        if (process.env.SHOTS) await owner.screenshot({ path: process.env.SHOTS + '/setdlc-kr.png' });
+        await row.getByRole('switch').click();
+        await owner.waitForFunction(() => HemiDlc.access('exp.era').reason === 'off' && !HemiScriptMods.loadOrder().length);
+        await row.getByRole('switch').click();
+        await owner.waitForFunction(() => HemiDlc.available('exp.era') && HemiScriptMods.loadOrder().length === 1);
+        const guest = await open({ owned: [], lang: 'en' });
+        await guest.goto(base + '/settings.html#dlc');
+        const other = guest.locator('#dlcItems [data-id="exp"]'); await other.getByText(/Not owned/).waitFor();
+        assert.ok(await other.getByRole('switch').isDisabled());
+
         // 실제 게임: 등록된 DLC가 없고, 체험판 제한도 없다
         const p = await open();
         assert.deepEqual(await p.evaluate(() => [HemiDlc.catalog.content.size, HemiDlc.list().length, 'contentUse' in getAppState()]), [0, 0, false]);
@@ -50,9 +68,10 @@ const mod = { format: 'hemicycle-script@1', id: 'test.era', name: 'Era mod', ver
         await p.evaluate(() => { const st = JSON.parse(JSON.stringify(getAppState())); st.config.houseTotal = 1000; const one = st.parliament.parties[0];
             for (let i = 0; i < 20; i++) st.parliament.parties.push({ ...one, id: 9000 + i, name: 'P' + i, seatsHouse: 20, seatsSenate: 0, factions: [] }); applyStateFromScratch(st); });
         assert.deepEqual(await p.evaluate(() => [document.getElementById('houseTotal').value, parties.filter(x => /^P\d+$/.test(x.name)).length]), ['1000', 20]);
+        await p.goto(base + '/settings.html#dlc'); await p.waitForFunction(() => window.HemiDlc); assert.ok(await p.locator('#navDlc').isHidden(), '등록된 DLC가 없으면 DLC 분류를 숨긴다');
         await p.goto(base + '/maker.html');
         assert.ok(await p.locator('[data-new="map"]').getAttribute('href'));
         assert.deepEqual(errors, []);
-        console.log('PASS: DLC ownership, save notice in two languages, mods using DLC content, no demo limits in the full game');
+        console.log('PASS: DLC ownership, save notice in two languages, settings list, mods using DLC content, no demo limits in the full game');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

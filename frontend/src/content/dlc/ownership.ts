@@ -1,9 +1,10 @@
-// 소유권 확인. 게임은 OwnershipProvider만 알고, 상점 SDK는 클라이언트를 넘겨받아 쓴다.
-// 이 저장소에는 실제 Steam · STOVE 호출이 없다.
+// 소유권 확인. 화면은 OwnershipProvider만 안다. 상점에 묻고 마지막 답을 기억하는 일은
+// 화면이 고칠 수 없도록 앱의 메인 프로세스가 한다 (electron/ownership.js).
 
 export type OwnershipAnswer =
-  | { status: 'ok'; owned: string[] }
-  /** 상점에 연결할 수 없음. 전에 확인한 기록을 쓴다. */
+  /** lastCheck: 지금 상점에 연결할 수 없어 전에 확인한 기록으로 답함 */
+  | { status: 'ok'; owned: string[]; lastCheck?: boolean }
+  /** 상점에 연결할 수 없고 전에 확인한 기록도 없음 */
   | { status: 'offline' }
   /** 상점이 없는 실행 환경 (브라우저 · 개발 실행) */
   | { status: 'none' }
@@ -15,50 +16,6 @@ export type OwnershipProvider = {
 export const noStore: OwnershipProvider = {
   platform: 'none',
   read: async () => ({ status: 'none' }),
-}
-
-/** 게임의 DLC id와 상점 상품 번호의 짝 */
-export type ProductIds<T> = Readonly<Record<string, T>>
-
-export type SteamClient = {
-  isDlcInstalled(appId: number): boolean | Promise<boolean>
-}
-export function steamOwnership(
-  client: SteamClient,
-  products: ProductIds<number>,
-): OwnershipProvider {
-  return {
-    platform: 'steam',
-    async read() {
-      const owned = await Promise.all(
-        Object.entries(products).map(async ([id, appId]) =>
-          (await client.isDlcInstalled(appId)) ? id : null,
-        ),
-      )
-      return { status: 'ok', owned: owned.filter((id) => id !== null) }
-    },
-  }
-}
-
-export type StoveClient = {
-  isOnline(): boolean
-  ownedProducts(): Promise<string[]>
-}
-export function stoveOwnership(
-  client: StoveClient,
-  products: ProductIds<string>,
-): OwnershipProvider {
-  return {
-    platform: 'stove',
-    async read() {
-      if (!client.isOnline()) return { status: 'offline' }
-      const has = new Set(await client.ownedProducts())
-      return {
-        status: 'ok',
-        owned: Object.keys(products).filter((id) => has.has(products[id])),
-      }
-    },
-  }
 }
 
 /** 테스트에서 소유 상태와 연결 상태를 바꿔 볼 때 쓴다. */

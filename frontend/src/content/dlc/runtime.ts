@@ -4,7 +4,7 @@ import {
   type Access,
   type AccessState,
 } from './access'
-import type { Catalog, Names } from './catalog'
+import { requiredDlcs, type Catalog, type Names } from './catalog'
 import type { OwnershipAnswer, OwnershipProvider } from './ownership'
 
 export type KeyValue = {
@@ -23,8 +23,7 @@ export type DlcOptions = {
 export type UsedContent = { id: string; dlc: string; name: Names }
 export type MissingContent = UsedContent & { access: Access }
 
-const OWNED = 'hemicycleDlcOwned'
-const OFF = 'hemicycleDlcOff'
+export const OFF = 'hemicycleDlcOff'
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []
 
@@ -64,11 +63,9 @@ export function createDlc(options: DlcOptions) {
       // 저장할 수 없는 환경에서는 이번 실행에만 적용된다
     }
   }
-  // 마지막으로 확인한 소유 목록. 다른 상점에서 확인한 기록은 쓰지 않는다.
-  const cached = load(OWNED)
-  let known = cached?.platform === provider.platform
-  let owned = known ? strings(cached.owned) : []
-  let source: 'store' | 'last-check' | 'none' = known ? 'last-check' : 'none'
+  let known = false
+  let owned: string[] = []
+  let source: 'store' | 'last-check' | 'none' = 'none'
   let off = new Set(strings(load(OFF)))
   let used: UsedContent[] = []
 
@@ -84,12 +81,13 @@ export function createDlc(options: DlcOptions) {
   async function ask(): Promise<OwnershipAnswer> {
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
-      return await Promise.race([
+      const answer = await Promise.race([
         provider.read(),
         new Promise<OwnershipAnswer>((resolve) => {
           timer = setTimeout(() => resolve({ status: 'offline' }), timeoutMs)
         }),
       ])
+      return answer ?? { status: 'offline' }
     } catch {
       return { status: 'offline' }
     } finally {
@@ -104,8 +102,7 @@ export function createDlc(options: DlcOptions) {
     if (answer.status === 'ok') {
       owned = strings(answer.owned)
       known = true
-      source = 'store'
-      save(OWNED, { platform: provider.platform, owned })
+      source = answer.lastCheck ? 'last-check' : 'store'
     } else source = known ? 'last-check' : 'none'
     changed()
   }
@@ -122,13 +119,26 @@ export function createDlc(options: DlcOptions) {
       listeners.add(fn)
       return () => void listeners.delete(fn)
     },
-    /** DLC 목록 화면용. 지금은 등록된 DLC가 없다. */
+    /** 다른 창(설정)에서 켜고 끈 것을 다시 읽는다. */
+    syncChoices() {
+      off = new Set(strings(load(OFF)))
+      changed()
+    },
+    /** 설정 › DLC용. 지금은 등록된 DLC가 없다. */
     list: () =>
-      [...catalog.dlcs.values()].map((d) => ({
-        ...d,
-        owned: state().owned.has(d.id),
-        off: off.has(d.id),
-      })),
+      [...catalog.dlcs.values()].map((d) => {
+        const has = state().owned
+        return {
+          ...d,
+          owned: has.has(d.id),
+          known,
+          off: off.has(d.id),
+          missing: requiredDlcs(d.id, catalog.dlcs).filter(
+            (r) => !has.has(r) || off.has(r),
+          ),
+          content: [...catalog.content.values()].filter((c) => c.dlc === d.id),
+        }
+      }),
     setEnabled(dlc: string, on: boolean) {
       off = new Set(off)
       if (on) off.delete(dlc)

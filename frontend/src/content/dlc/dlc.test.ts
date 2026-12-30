@@ -6,8 +6,6 @@ import {
   createDlc,
   CURRENT,
   noStore,
-  steamOwnership,
-  stoveOwnership,
   testOwnership,
   type CatalogData,
   type OwnershipProvider,
@@ -125,18 +123,21 @@ describe('access', () => {
 })
 
 describe('ownership', () => {
-  it('uses the last confirmed answer while offline and drops it after a refund', async () => {
-    const store = memory()
-    const shop = testOwnership(['x1'])
-    await game(shop, '1.1', store)
-    shop.set({ status: 'offline' })
-    const offline = await game(shop, '1.1', store)
-    expect([offline.available('early'), offline.source]).toEqual([true, 'last-check'])
-    shop.set(Error('sdk crashed'))
-    expect((await game(shop, '1.1', store)).available('early')).toBe(true)
+  it('tells a last-check answer from a fresh one and follows a refund', async () => {
+    const shop = testOwnership()
+    shop.set({ status: 'ok', owned: ['x1'], lastCheck: true })
+    const dlc = await game(shop)
+    expect([dlc.available('early'), dlc.source]).toEqual([true, 'last-check'])
     shop.set({ status: 'ok', owned: [] })
-    await offline.refresh()
-    expect([offline.available('early'), offline.source]).toEqual([false, 'store'])
+    await dlc.refresh()
+    expect([dlc.available('early'), dlc.source]).toEqual([false, 'store'])
+  })
+  it('keeps this run’s answer when the store stops answering', async () => {
+    const shop = testOwnership(['x1'])
+    const dlc = await game(shop)
+    shop.set(Error('sdk crashed'))
+    await dlc.refresh()
+    expect([dlc.available('early'), dlc.source]).toEqual([true, 'last-check'])
   })
   it('says "not confirmed" when there has never been an answer', async () => {
     const shop = testOwnership()
@@ -144,23 +145,26 @@ describe('ownership', () => {
     expect((await game(shop)).access('early').reason).toBe('unverified')
     expect((await game(noStore)).available('core')).toBe(true)
   })
-  it('does not wait forever or trust another store’s record', async () => {
-    const stuck: OwnershipProvider = { platform: 'steam', read: () => new Promise(() => {}) }
-    expect((await game(stuck)).access('early').reason).toBe('unverified')
-    const store = memory({ hemicycleDlcOwned: '{"platform":"stove","owned":["x1"]}' })
-    expect((await game(stuck, '1.1', store)).available('early')).toBe(false)
+  it('does not wait forever or trust records the page could have edited', async () => {
+    const stuck: OwnershipProvider = { platform: 'desktop', read: () => new Promise(() => {}) }
+    const store = memory({ hemicycleDlcOwned: '{"platform":"desktop","owned":["x1"]}' })
+    expect((await game(stuck, '1.1', store)).access('early').reason).toBe('unverified')
+    const refused: OwnershipProvider = { platform: 'desktop', read: async () => null as never }
+    expect((await game(refused)).access('early').reason).toBe('unverified')
   })
   it('survives damaged settings and storage that cannot be written', async () => {
-    const store = memory({ hemicycleDlcOwned: '{', hemicycleDlcOff: '"x"' })
+    const store = memory({ hemicycleDlcOff: '"x"' })
     store.set = () => { throw Error('full') }
     expect((await game(testOwnership(['x1']), '1.1', store)).available('early')).toBe(true)
   })
-  it('maps store products through the platform adapters', async () => {
-    const steam = steamOwnership({ isDlcInstalled: (id) => id === 11 }, { x1: 11, x2: 12 })
-    expect(await steam.read()).toEqual({ status: 'ok', owned: ['x1'] })
-    const client = { isOnline: () => true, ownedProducts: async () => ['P2', 'other'] }
-    expect(await stoveOwnership(client, { x1: 'P1', x2: 'P2' }).read()).toEqual({ status: 'ok', owned: ['x2'] })
-    expect(await stoveOwnership({ ...client, isOnline: () => false }, {}).read()).toEqual({ status: 'offline' })
+  it('lists what a DLC contains and follows switches made in another window', async () => {
+    const store = memory()
+    const dlc = await game(testOwnership(['x2']), '1.1', store)
+    expect(dlc.list().find((d) => d.id === 'x2')).toMatchObject({ owned: true, off: false, missing: ['x1'], content: [{ id: 'story' }] })
+    const settings = await game(testOwnership(['x2']), '1.1', store)
+    settings.setEnabled('x2', false)
+    dlc.syncChoices()
+    expect(dlc.access('story').reason).toBe('off')
   })
 })
 

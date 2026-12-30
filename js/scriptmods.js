@@ -232,7 +232,7 @@
         return saved;
     }
     const diffText = (d) => i18n('mods.use.' + d.kind, { name: d.name, version: d.version || '?', current: d.current || '?' });
-    const localName = (names, id) => names[getLang()] || names.en || Object.values(names)[0] || id;
+    const localName = (names, id) => HemiContent.dlc.localName(names, getLang(), id);
     const dlcName = (id) => localName(HemiDlc.catalog.dlcs.get(id)?.name || {}, id);
     const contentText = (c) => i18n('dlc.reason.' + c.access.reason, {
         name: localName(c.name, c.id),

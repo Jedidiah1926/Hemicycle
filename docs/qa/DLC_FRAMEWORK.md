@@ -11,10 +11,12 @@
 | `catalog.ts` | DLC, 콘텐츠, Deluxe Pack 형식과 검사 |
 | `current.ts` | 실제로 등록된 목록 (비어 있음) |
 | `access.ts` | 콘텐츠를 쓸 수 있는지와 그 이유 |
-| `ownership.ts` | 소유권 확인 인터페이스, Steam · STOVE 어댑터, 시험용 공급자 |
-| `runtime.ts` | 확인 기록, 켜고 끄기, 세이브 기록 |
+| `ownership.ts` | 소유권 확인 인터페이스, 시험용 공급자 |
+| `runtime.ts` | 켜고 끄기, 세이브 기록 |
 
-`js/dlc-setup.js`가 게임에 연결한다. 실제 상점 SDK는 부르지 않는다. 어댑터는 SDK 클라이언트를 넘겨받는 형식이며, 상품 번호와 짝짓는 표도 비어 있다.
+`electron/ownership.js`가 메인 프로세스에서 상점에 묻고 마지막 답을 `userData/dlc-owned.bin`에 운영체제 암호화(`safeStorage`)로 남긴다. 화면에는 읽기 통로(`dlc:owned`)만 있다. 암호화를 쓸 수 없는 환경에서는 기록을 남기지 않는다.
+
+`js/dlc-setup.js`가 이 결과를 게임과 설정 화면에 연결한다. 실제 상점 SDK는 부르지 않는다. Steam과 STOVE 어댑터는 SDK 클라이언트를 넘겨받는 형식이며, 상품 번호와 짝짓는 표도 비어 있다.
 
 ## 콘텐츠 구분
 
@@ -29,6 +31,7 @@
 - 무료 전환은 게임 버전으로 판단한다. PC 시계를 바꿔도 달라지지 않는다. `freeFrom`을 정하지 않으면 전환되지 않는다.
 - 무료로 풀린 콘텐츠는 DLC를 끄거나 환불해도 쓸 수 있다.
 - 콘텐츠 종류는 `system` · `era` · `scenario` · `theme` · `special`이다. 핵심 시스템은 `free-update`로 등록하면 된다.
+- 설정 › DLC에서 소유 여부와 들어 있는 콘텐츠를 보고 켜고 끈다. 등록된 DLC가 없는 지금은 이 분류가 보이지 않는다.
 - Deluxe Pack은 서로 다른 확장팩 3개를 담아야 검사를 통과한다.
 
 ## 상황별 동작
@@ -67,11 +70,14 @@ Hemicycle-demo는 수정하지 않았다. 그쪽 `README.md`의 "기존 OBT 참�
 ## 검증
 
 - 단위 테스트: `frontend/src/content/dlc/dlc.test.ts`
-- 실제 게임 화면: `tests/dlc.browser.cjs`. 소유자와 비소유자의 세이브, 한국어·영어 안내, DLC를 쓰는 모드, 정식판 제한 없음
+- 앱의 소유권 기록: `tests/dlc-ownership.test.cjs`. 오프라인, 환불, 다른 상점, 고친 기록, 암호화 불가
+- 실제 Electron(Linux, 32): `dlc:owned` 응답 확인. 상점이 없어 `none`으로 답한다. 암호화한 기록 파일은 실제 Electron에서 써 보지 않았다.
+- 실제 게임 화면: `tests/dlc.browser.cjs`. 설정 › DLC, 소유자와 비소유자의 세이브, 한국어·영어 안내, DLC를 쓰는 모드, 정식판 제한 없음
 - 시험에 쓴 DLC와 상점은 모두 가상이다.
 
 ## 실제 연동 전에 할 일
 
-- 상점 SDK 클라이언트를 Electron 메인 프로세스에 만들고 `js/dlc-setup.js`의 `provider`에 연결한다.
-- 마지막 확인 기록은 지금 `localStorage`에 있어 사용자가 고칠 수 있다. 유료 콘텐츠를 등록하기 전에 메인 프로세스로 옮겨야 한다.
-- 첫 DLC를 등록할 때 프리셋 목록, 테마 목록, 해당 시스템이 `HemiDlc.access(id)`를 보게 하고, 세이브가 쓰기 시작할 때 `HemiDlc.use(id)`를 불러야 한다. DLC 목록과 켜고 끄기 화면도 그때 만든다.
+- 상점 SDK 클라이언트를 만들어 `electron/mods.js`의 `createOwnership`에 `store`로 넘긴다.
+- 기록 암호화는 손으로 고치는 것을 막을 뿐이다. 게임 파일 자체를 바꾸는 사람까지 막지는 못한다.
+- 언어 팩, 테마, 폰트, 프리셋 모드의 `requiresContent`는 마지막 확인 기록으로 판단하며, 사용자가 DLC를 끈 것은 반영하지 않는다.
+- 첫 DLC를 등록할 때 프리셋 목록, 테마 목록, 해당 시스템이 `HemiDlc.access(id)`를 보게 하고, 세이브가 쓰기 시작할 때 `HemiDlc.use(id)`를 불러야 한다.

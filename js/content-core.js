@@ -326,6 +326,7 @@
     workshopSource,
     writeUse
   }, Symbol.toStringTag, { value: "Module" }));
+  const localName = (names, lang, id) => names[lang] || names.en || Object.values(names)[0] || id;
   const EXPANSIONS_PER_PACK = 3;
   const ID = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
   function checkCatalog(data) {
@@ -431,32 +432,6 @@
     platform: "none",
     read: async () => ({ status: "none" })
   };
-  function steamOwnership(client, products) {
-    return {
-      platform: "steam",
-      async read() {
-        const owned = await Promise.all(
-          Object.entries(products).map(
-            async ([id, appId]) => await client.isDlcInstalled(appId) ? id : null
-          )
-        );
-        return { status: "ok", owned: owned.filter((id) => id !== null) };
-      }
-    };
-  }
-  function stoveOwnership(client, products) {
-    return {
-      platform: "stove",
-      async read() {
-        if (!client.isOnline()) return { status: "offline" };
-        const has = new Set(await client.ownedProducts());
-        return {
-          status: "ok",
-          owned: Object.keys(products).filter((id) => has.has(products[id]))
-        };
-      }
-    };
-  }
   function testOwnership(owned = []) {
     let answer = { status: "ok", owned };
     return {
@@ -470,7 +445,6 @@
       }
     };
   }
-  const OWNED = "hemicycleDlcOwned";
   const OFF = "hemicycleDlcOff";
   const strings = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
   function readUsedContent(value) {
@@ -505,10 +479,9 @@
       } catch {
       }
     };
-    const cached = load(OWNED);
-    let known = cached?.platform === provider.platform;
-    let owned = known ? strings(cached.owned) : [];
-    let source = known ? "last-check" : "none";
+    let known = false;
+    let owned = [];
+    let source = "none";
     let off = new Set(strings(load(OFF)));
     let used = [];
     const state = () => ({
@@ -522,12 +495,13 @@
     async function ask() {
       let timer;
       try {
-        return await Promise.race([
+        const answer = await Promise.race([
           provider.read(),
           new Promise((resolve) => {
             timer = setTimeout(() => resolve({ status: "offline" }), timeoutMs);
           })
         ]);
+        return answer ?? { status: "offline" };
       } catch {
         return { status: "offline" };
       } finally {
@@ -542,8 +516,7 @@
       if (answer.status === "ok") {
         owned = strings(answer.owned);
         known = true;
-        source = "store";
-        save(OWNED, { platform: provider.platform, owned });
+        source = answer.lastCheck ? "last-check" : "store";
       } else source = known ? "last-check" : "none";
       changed();
     }
@@ -559,12 +532,25 @@
         listeners.add(fn);
         return () => void listeners.delete(fn);
       },
-      /** DLC 목록 화면용. 지금은 등록된 DLC가 없다. */
-      list: () => [...catalog.dlcs.values()].map((d) => ({
-        ...d,
-        owned: state().owned.has(d.id),
-        off: off.has(d.id)
-      })),
+      /** 다른 창(설정)에서 켜고 끈 것을 다시 읽는다. */
+      syncChoices() {
+        off = new Set(strings(load(OFF)));
+        changed();
+      },
+      /** 설정 › DLC용. 지금은 등록된 DLC가 없다. */
+      list: () => [...catalog.dlcs.values()].map((d) => {
+        const has = state().owned;
+        return {
+          ...d,
+          owned: has.has(d.id),
+          known,
+          off: off.has(d.id),
+          missing: requiredDlcs(d.id, catalog.dlcs).filter(
+            (r) => !has.has(r) || off.has(r)
+          ),
+          content: [...catalog.content.values()].filter((c) => c.dlc === d.id)
+        };
+      }),
       setEnabled(dlc, on) {
         off = new Set(off);
         if (on) off.delete(dlc);
@@ -595,16 +581,16 @@
     __proto__: null,
     CURRENT,
     EXPANSIONS_PER_PACK,
+    OFF,
     checkCatalog,
     contentAccess,
     createCatalog,
     createDlc,
     expandOwned,
+    localName,
     noStore,
     readUsedContent,
     requiredDlcs,
-    steamOwnership,
-    stoveOwnership,
     testOwnership
   }, Symbol.toStringTag, { value: "Module" }));
   exports2.compareVersions = compareVersions;

@@ -17,15 +17,23 @@
 //   - 언어 팩 폴더의 hemicycle-item.json에 "presets": { "builtin:tutorial": "tutorial.fr.hemi" } — 그 언어로 내장 프리셋을 열 때 쓰임
 //   - "type": "preset-language", "preset": "builtin:tutorial", "lang": "fr", "file": "tutorial.fr.hemi" — 다른 프리셋에 언어 파일만 더함
 //
+// 모드끼리의 관계(의존성 · 충돌 · 지원 버전)와 켜고 끄기는 electron/mod-items.js — 켜지지 않은 모드의 내용은 화면에 넘기지 않는다
+//
 // 읽어 오는 곳
 //   1) 모드 폴더: <사용자 데이터>/mods/<폴더>  — 직접 넣은 모드, 창작마당에 올리기 전 시험용
 //   2) Steam 창작마당: 구독한 아이템의 설치 폴더 — electron/steam.json에 appId가 있고 steamworks.js가 설치돼 있을 때만
 //      (Steam에 출시되기 전에는 appId가 비어 있어 이 부분은 조용히 건너뛴다)
-const { app } = require('electron');
+const { app, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const zlib = require('zlib');
 const fonts = require('./fonts');
+const items = require('./mod-items');
+const { createOwnership } = require('./ownership');
+const ownership = createOwnership({
+    file: () => path.join(app.getPath('userData'), 'dlc-owned.bin'),
+    crypt: { available: () => safeStorage.isEncryptionAvailable(), encrypt: text => safeStorage.encryptString(text), decrypt: buf => safeStorage.decryptString(buf) },
+});
 
 const ITEM_MANIFEST = 'hemicycle-item.json';
 const LANG_FORMAT = 'hemicycle-lang@2';
@@ -105,11 +113,12 @@ const presetFiles = new Map(); // key → 파일 경로
 
 // ---- 폴더 하나 읽기 → { languages, themes, presets } ----
 function readItemFolder(folder, source, itemId) {
-    const out = { languages: [], themes: [], presets: [], presetLangs: [], scripts: [], fonts: [] };
+    const out = { languages: [], themes: [], presets: [], presetLangs: [], scripts: [], fonts: [], item: {} };
     const base = { source, itemId: itemId || null, folder: path.basename(folder) };
     let manifest = null;
     try { manifest = readJson(path.join(folder, ITEM_MANIFEST)); } catch (e) { manifest = null; }
     manifest = manifest && typeof manifest === 'object' ? manifest : {};
+    out.item = manifest;
     const type = manifest.type ? String(manifest.type) : '';
     if (type && !['language', 'theme', 'font', 'preset', 'preset-language', 'script'].includes(type)) return out; // 모르는 종류(나중에 생길 다른 모드)
     // 다른 프리셋에 더하는 언어 파일
@@ -221,6 +230,7 @@ function folderSignature(folders) {
     }).join('\n');
 }
 let cache = null;
+const offFile = () => path.join(app.getPath('userData'), 'mods-off.json');
 
 // 모드 폴더 + 창작마당에서 찾은 모드 전부 (같은 코드/아이디가 여러 개면 페이지 쪽에서 먼저 온 것을 씀)
 function listMods() {
@@ -229,14 +239,21 @@ function listMods() {
     try { dirs = fs.readdirSync(base, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => ({ source: 'local', folder: path.join(base, d.name) })); }
     catch (e) { dirs = []; }
     const folders = dirs.concat(steamItemFolders().map(({ itemId, folder }) => ({ source: 'workshop', itemId, folder })));
-    const sig = folderSignature(folders);
+    const sig = folderSignature(folders) + JSON.stringify(ownership.last());
     if (cache && cache.sig === sig) return cache.result;
-    const all = { languages: [], themes: [], presets: [], presetLangs: [], scripts: [], fonts: [] };
     presetFiles.clear();
-    const add = r => { all.languages.push(...r.languages); all.themes.push(...r.themes); all.presets.push(...r.presets); all.presetLangs.push(...(r.presetLangs || [])); all.scripts.push(...(r.scripts || [])); all.fonts.push(...(r.fonts || [])); };
-    folders.forEach(({ source, itemId, folder }) => add(readItemFolder(folder, source, itemId)));
-    cache = { sig, result: all };
-    return all;
+    const packs = folders.map(({ source, itemId, folder }) => ({ source, itemId, folder: path.basename(folder), ...readItemFolder(folder, source, itemId) }));
+    cache = { sig, packs, result: items.pick(packs, { off: items.readOff(offFile()), gameVersion: app.isPackaged ? app.getVersion() : '', hasContent: id => ownership.hasContent(id, app.getVersion()) }) };
+    return cache.result;
+}
+// 언어 팩 · 테마 · 폰트 · 프리셋 모드 켜고 끄기 (스크립트 모드는 게임 화면이 따로 정한다 — js/scriptmods.js)
+function setItemOn(id, on) {
+    if (!listMods().items.some(m => m.meta.id === id)) throw new Error('unknown mod: ' + id);
+    const off = items.readOff(offFile());
+    if (on) off.delete(id); else off.add(id);
+    items.writeOff(offFile(), off);
+    cache = null;
+    return listMods().items;
 }
 
 function loadPreset(key) {
@@ -260,4 +277,4 @@ function fontFolder(id) {
     return dir && inside(modsDir(), dir) && fs.existsSync(dir) ? dir : null;
 }
 
-module.exports = { listFonts, importFonts, fontFolder, modsDir, listMods, loadPreset, steam, ITEM_MANIFEST, LANG_FORMAT, LANG_FORMATS, THEME_FORMAT, SCRIPT_FORMAT };
+module.exports = { ownership, listFonts, importFonts, fontFolder, modsDir, listMods, setItemOn, loadPreset, steam, ITEM_MANIFEST, LANG_FORMAT, LANG_FORMATS, THEME_FORMAT, SCRIPT_FORMAT };

@@ -31,15 +31,15 @@ function describe(pack) {
 }
 
 /** 폴더에서 읽은 것들 → 켜진 모드의 내용만 모은 목록 + items(모드별 상태). 스크립트 모드는 모두 그대로 넘긴다 */
-function pick(packs, { off, gameVersion }) {
+function pick(packs, { off, gameVersion, hasContent }) {
     const found = packs.map(describe).filter(Boolean), seen = new Set();
     found.forEach(m => { m.duplicate = seen.has(m.meta.id); seen.add(m.meta.id); });
     const own = found.filter(m => !m.duplicate);
     // 스크립트 모드는 있는지와 버전만 본다. 켜고 끈 상태는 게임 화면의 설정이라 여기서 알 수 없다
     const scripts = packs.flatMap(p => p.scripts).map(s => rules.readModMeta(s.data, s.item).meta)
         .filter(meta => meta && !seen.has(meta.id))
-        .map(meta => ({ meta: { ...meta, dependencies: [], conflicts: [], loadAfter: [], gameVersion: '' } }));
-    const plan = new Map(rules.resolveMods([...own, ...scripts], { off, gameVersion }).mods.map(r => [r.id, r]));
+        .map(meta => ({ meta: { ...meta, dependencies: [], conflicts: [], loadAfter: [], requiresContent: [], gameVersion: '' } }));
+    const plan = new Map(rules.resolveMods([...own, ...scripts], { off, gameVersion, hasContent }).mods.map(r => [r.id, r]));
     const state = m => m.duplicate ? { status: 'blocked', issues: [{ code: 'duplicate-id', id: m.meta.id }] } : plan.get(m.meta.id);
     const on = new Set(found.filter(m => state(m).status === 'active').map(m => m.pack));
     const out = Object.fromEntries(Object.keys(KINDS).map(k => [k, packs.filter(p => on.has(p)).flatMap(p => p[k])]));
