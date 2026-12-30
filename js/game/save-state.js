@@ -258,7 +258,7 @@ function applyDistrictPreset(obj) {
     return true;
 }
 
-function setAppState(state) {
+globalThis.setAppState = function setAppState(state) {
     noteStateTouched(); // 실행 취소 캐시 — 안 보이는 목록만 바뀌어 화면 변화가 없어도 "상태가 바뀌었을 수 있음"
     if(!state || typeof state !== "object") throw new Error("Invalid state");
 
@@ -520,7 +520,7 @@ function setAppState(state) {
     if(uiMain !== 'election') {
         switchSubTab(uiMain, viewState.currentSubTab[uiMain] || defaultSubTabFor(uiMain), false);
     }
-}
+};
 
 function downloadBlob(filename, blob) {
     const a = document.createElement("a");

@@ -28,7 +28,7 @@ function migrateLegacyNationDateSession(cfg) {
 }
 
 // 수동 진행형 날짜: +1일/+7일/+1개월 진행 (달력 계산은 js/calendar.js — 월말 · 윤년 · 직접 만든 달력)
-function advanceNationDate(amount, unit) {
+globalThis.advanceNationDate = function advanceNationDate(amount, unit) {
     const yEl = document.getElementById('nationDateYear');
     const mEl = document.getElementById('nationDateMonth');
     const dEl = document.getElementById('nationDateDay');
@@ -42,7 +42,7 @@ function advanceNationDate(amount, unit) {
     dEl.value = now.d;
     updateDispInfoBar();
     autoStartRegularSessions(before, after);
-}
+};
 
 // 없는 날짜(2월 31일 · 13월)를 달력에 있는 가장 가까운 날로 — 칸을 고친 뒤, 세이브를 연 뒤, 달력을 바꾼 뒤. notify면 고쳤다고 알린다
 function clampNationDate(notify) {

@@ -303,12 +303,25 @@ function saveCompareText(json) {
     const end = json.indexOf('"', i + 11);
     return end < 0 ? json : json.slice(0, i) + json.slice(end + 1);
 }
+// 저장할 글자를 만들지 못하면(어느 기능의 자료가 깨짐) 마지막 저장을 그대로 두고 한 번만 알린다. 못 만들면 null
+localState.saveStateFailed = false;
+function stateJSONForSave() {
+    try { const json = currentStateJSON(); localState.saveStateFailed = false; return json; }
+    catch(e) {
+        HemiGameUI.recordFault('save', e, 'state');
+        console.error('[세이브] 상태를 만들지 못함:', e);
+        setSaveDirty(true);
+        if(!localState.saveStateFailed) { localState.saveStateFailed = true; HemiGameUI.faultDialog(i18n('fault.save')); }
+        return null;
+    }
+}
 // 열려 있는 세이브에 지금 상태를 저장 — 자동저장 · 지금 저장(Ctrl+S) · 탭 전환이 모두 여기로. 열린 세이브가 없으면 저장할 것도 없다
 function saveActiveNow(force) {
     if(!localState.localStorageAvailable || localState.noOpenTab || !localState.activeSlotId) return false;
     cancelSaveSoon(); // 곧 하려던 저장은 이 저장이 대신한다
     // 화면이 그대로면 마지막에 만든 상태 글자를 다시 쓴다 (자동저장 주기마다 6~10MB를 새로 만들지 않게)
-    const json = currentStateJSON();
+    const json = stateJSONForSave();
+    if(json === null) return false;
     if(!force && saveCompareText(json) === localState.lastSavedJSON) { keepUndoBaseThrough(json, () => setSaveDirty(false)); return true; } // 바뀐 게 없음
     return keepUndoBaseThrough(json, () => commitSave(json));
 }
@@ -319,7 +332,7 @@ function commitSave(json) {
     loadSaveMetas(); // 예전 형식 고치기를 먼저 거치게
     backupBeforeOverwrite(localState.activeSlotId);
     try { done = HemiSlotStore.updateSlot(LS_PREFIX + SAVE_SLOTS_KEY, localState.activeSlotId, { savedAt: new Date().toISOString() }, json); }
-    catch(e) { warnStorageFull((findSave(localState.activeSlotId) || {}).name || ''); return false; }
+    catch(e) { HemiGameUI.recordFault('save', e, 'write'); warnStorageFull((findSave(localState.activeSlotId) || {}).name || ''); return false; }
     if(done !== 'ok') { setActiveSlotId(null); renderSaveTabUI(); return false; } // 세이브가 (다른 창에서) 삭제됨 — 빈 화면으로
     localState.storageFull = false;
     localState.lastSavedJSON = saveCompareText(json);
@@ -348,7 +361,8 @@ async function runSaveSoon() {
     const seq = ++localState.saveSoonSeq, slotId = localState.activeSlotId;
     if(!localState.localStorageAvailable || localState.noOpenTab || !slotId) { localState.saveSoonWaiting = false; return; }
     const marks = localState.saveDirtyMarks;
-    const json = currentStateJSON();
+    const json = stateJSONForSave();
+    if(json === null) { localState.saveSoonWaiting = false; return; }
     try { if(window.HemiSlotStore && HemiSlotStore.prepack) await HemiSlotStore.prepack(LS_PREFIX + SAVE_SLOTS_KEY, slotId, json); }
     catch(e) { /* 압축을 미리 못 해도 저장은 한다 */ }
     if(seq !== localState.saveSoonSeq || localState.saveSoonTimer) return; // 그새 바로 저장했거나 새 요청이 왔다 — 그쪽이 더 새 상태를 저장한다
@@ -386,8 +400,8 @@ function saveStorageUsageText() {
 function autosaveTick() {
     if(!localState.autosaveEnabled || !localState.localStorageAvailable || localState.noOpenTab || !localState.activeSlotId || localState.saveSoonWaiting) return;
     if(localState.pendingUndoSnapshot !== null) return; // 조작 중 — 끝난 뒤 다음 주기에
-    let json;
-    try { json = currentStateJSON(); } catch(e) { return; }
+    const json = stateJSONForSave();
+    if(json === null) return;
     if(saveCompareText(json) === localState.lastSavedJSON) { keepUndoBaseThrough(json, () => setSaveDirty(false)); return; }
     saveActiveSoon(0);
 }
@@ -405,7 +419,7 @@ function loadFromAutosave() {
     const state = loadSlotState(localState.activeSlotId);
     if(!state) return false;
     try { applyStateSafely(state); return true; }
-    catch(e) { return false; }
+    catch(e) { HemiGameUI.recordFault('save', e, 'open'); console.error('[세이브] 열지 못함:', e); return false; }
 }
 
 // 저장하지 않은 변경사항을 버리고 마지막으로 저장한 상태로 되돌린다
