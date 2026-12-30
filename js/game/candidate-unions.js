@@ -136,7 +136,7 @@ function applyCandidateUnions(scores, scope, ctx) {
         method: window.HemiCandMethods.find(union.method),
         assignment: () => unionShareMapFor(union, chamber),
     }));
-    return HemiElection.unions.combine(scores, scope, { ...ctx, chamber }, groups, unionNationalSupport);
+    return HemiElection.unions.combine(scores, scope, { ...ctx, chamber }, groups, unionNationalSupport, gameSession.random);
 }
 function addCandidateUnion() {
     simState.candidateUnions.push(cleanCandidateUnion({

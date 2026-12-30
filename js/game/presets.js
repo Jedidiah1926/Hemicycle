@@ -81,6 +81,7 @@ async function confirmSaveTabNew() {
     autosaveNow(); // 지금 탭(있다면)의 진행 상황을 먼저 그 세이브에 남겨둠 (자동저장이 켜져 있으면)
     // 새 세이브는 지금 화면을 복사하지 않고 완전히 처음(기본 상태)부터 — 프리셋이면 기본 상태 위에 프리셋을 적용
     const prevState = getAppState();
+    if(presetState) delete presetState.simulationClock; // 새 게임마다 새 난수
     try { applyStateFromScratch(presetId ? presetState : null); setSaveView(HemiNewSave); HemiPlay.load(HemiNewSave.takePlay()); }
     catch(e) {
         try { setAppState(prevState); } catch(e2) { /* 되돌리기 실패 — 아래 안내만 */ }
@@ -154,6 +155,7 @@ async function startFromPresetOnBoot(presetId, name) {
         const est = HemiLoad.guess(bytes);
         HemiLoad.set(45, 'sim.load.apply'); HemiLoad.creep(85, est * .7);
         await HemiLoad.paint();
+        delete state.simulationClock; // 새 게임마다 새 난수
         applyStateFromScratch(state); // 프리셋에 없는 값은 이전 세이브가 아니라 기본값으로
         setSaveView(HemiNewSave); HemiPlay.load(HemiNewSave.takePlay());
         // 여기서는 쉬지 않는다 — 쉬면 막대 뒤에 가려진 화면을 통째로 그렸다가 아래에서 다시 그린다 (막대는 CSS로 스스로 움직인다)
