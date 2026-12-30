@@ -31,7 +31,7 @@ function restoreStartup() {
                             try { const st = JSON.parse(v.text); delete st.simulationClock; v.text = JSON.stringify(st); } catch(e) { /* 압축 파일은 그대로 */ }
                             await loadJSONFromFile(new File([v.text], (v.name || i18n('sim.run.1')) + '.json'));
                         }
-                    } catch(e) { showCustomAlert(i18n('sim.run.2')); }
+                    } catch(e) { HemiGameUI.recordFault('file', e, 'boot import'); showCustomAlert(i18n('sim.run.2')); }
                 }, 0);
             }
         } catch(e) { /* sessionStorage 접근 불가 — 일반 부팅으로 진행 */ }

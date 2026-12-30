@@ -1336,7 +1336,7 @@
         #contentVassals .vassal-head .vassal-kind { flex: 0 0 auto; width: auto; max-width: 40%; }
         .vassal-btn { cursor: pointer; font-family: inherit; font-size: .75rem; background: transparent; border: 1px solid #555; color: #bbb; padding: 3px 8px; white-space: nowrap; }
         .vassal-btn.active, .vassal-btn.vassal-strong { border-color: var(--tno-neon); color: #000; background: var(--tno-neon); }
-        .vassal-btn:disabled { opacity: .4; cursor: default; }
+        .vassal-btn:disabled { opacity: .55; cursor: default; }
         .vassal-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
         .vassal-chip { display: inline-flex; align-items: center; gap: 2px; font-size: .72rem; padding: 1px 2px 1px 6px; border: 1px solid #333; color: #aaa; }
         .vassal-chip button, .vassal-x { cursor: pointer; background: none; border: none; color: #777; font-family: inherit; font-size: .8rem; padding: 0 3px; }

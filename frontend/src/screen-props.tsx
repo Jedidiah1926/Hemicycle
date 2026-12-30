@@ -1,8 +1,35 @@
-import { Fragment, createElement, isValidElement, type ReactNode } from 'react'
+import {
+  Fragment,
+  createElement,
+  isValidElement,
+  type ElementType,
+  type ReactNode,
+} from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import css from 'style-to-js'
-export { Fragment, createElement as jsx }
+export { Fragment }
+
+// Screens are redrawn whole, so a list without keys is a fixed sequence, not a keyed list.
+export function settle(view: ReactNode): ReactNode {
+  return Array.isArray(view) &&
+    view.some((v) => Array.isArray(v) || (isValidElement(v) && v.key == null))
+    ? createElement(Fragment, null, ...view.map(settle))
+    : view
+}
+export function jsx(
+  type: ElementType,
+  props: Record<string, unknown> | null,
+  ...children: ReactNode[]
+) {
+  // The text between <textarea> tags is its starting value.
+  if (type === 'textarea' && children.length)
+    return createElement(type, {
+      defaultValue: children.join(''),
+      ...props,
+    })
+  return createElement(type, props, ...children.map(settle))
+}
 
 // Formatters shared by plain labels and views: strings stay strings, elements stay elements.
 function visual(v: unknown): boolean {
@@ -30,7 +57,7 @@ export function nativeNodes(view: ReactNode, svg = false) {
   const root = createRoot(host)
   const fragment = document.createDocumentFragment()
   try {
-    flushSync(() => root.render(view))
+    flushSync(() => root.render(settle(view)))
     for (const child of Array.from(host.childNodes))
       fragment.append(child.cloneNode(true))
   } finally {

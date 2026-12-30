@@ -695,6 +695,8 @@ html[data-theme-family="modern"] #hemiBg, html[data-theme-family="modern"] .hemi
 .credits-join { margin-top: 20px; border-top: 1px dashed #2a2f36; }
 .credits-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .credits-btns button, .credits-btns a { background: transparent; border: 1px solid var(--tno-neon); color: var(--tno-neon); font: inherit; padding: 7px 14px; cursor: pointer; text-decoration: none; }
+#researchCredits a { color: var(--tno-neon); }
+html[data-theme-family="modern"] #researchCredits a { color: var(--m-accent); }
 .credits-btns :is(button, a):hover { background: color-mix(in srgb, var(--tno-neon) 14%, transparent); }
 html[data-theme-family="modern"] .home-credits-btn:is(:hover, :focus-visible) { color: var(--m-text); }
 html[data-theme-family="modern"] .credits-modal { background: var(--m-surface); border-color: var(--m-border); border-radius: var(--m-radius-lg, 16px); box-shadow: var(--m-shadow); color: var(--m-text-2, var(--m-text)); }
@@ -705,3 +707,13 @@ html[data-theme-family="modern"] .credits-btns :is(button, a) { border-color: va
 /* 새로 시작 › 게임 설정 (js/new-save.js play) */
 .ss-play-btn { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 11px 13px; text-align: left; text-transform: none; font-family: inherit; background: #07090d; border: 1px solid var(--tno-border); color: var(--tno-text); cursor: pointer; } .ss-play-btn b { font-size: .98rem; font-weight: normal; } .ss-play-btn span { font-size: .8rem; color: #888; } .ss-play-btn:hover, .ss-play-btn:focus-visible { border-color: var(--tno-neon); outline: none; }
 html[data-theme-family="modern"] .ss-play-btn { background: var(--m-surface); border-color: var(--m-border-strong); border-radius: var(--m-radius); color: var(--m-text); } html[data-theme-family="modern"] .ss-play-btn b { font-size: 14px; font-weight: 600; } html[data-theme-family="modern"] .ss-play-btn span { font-size: 12.5px; color: var(--m-text-3); } html[data-theme-family="modern"] .ss-play-btn:hover, html[data-theme-family="modern"] .ss-play-btn:focus-visible { border-color: var(--m-text-3); }
+
+/* 네온의 흐린 회색 글자 — css/main.css의 같은 구역과 같은 값 */
+:where(html[data-theme-family="tno"]) .footer { color: #6e6e6e; }
+:where(html[data-theme-family="tno"]) .save-select-empty { color: #7d7d7d; }
+:where(html[data-theme-family="tno"]) .status-line,
+:where(html[data-theme-family="tno"]) .build-tag,
+:where(html[data-theme-family="tno"]) .settings-label,
+:where(html[data-theme-family="tno"]) .lang-select-btn .lang-remove,
+:where(html[data-theme-family="tno"]) .home-meta,
+:where(html[data-theme-family="tno"]) .home-lang-src { color: #8a8a8a; }

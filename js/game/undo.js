@@ -156,9 +156,14 @@ function currentStateJSON() {
     return json;
 }
 
+// 상태를 만들지 못하면 이번 조작만 되돌리기에서 빠진다. 누른 단추의 일은 그대로 이어진다
+function undoStateJSON() {
+    try { return currentStateJSON(); }
+    catch(e) { HemiGameUI.recordFault('save', e, 'undo'); setSaveDirty(true); return null; }
+}
 function captureUndoSnapshot() {
     if(localState.isApplyingHistory) return;
-    if(localState.pendingUndoSnapshot === null) { localState.pendingUndoSnapshot = currentStateJSON(); localState.undoPendingGesture = localState.undoGesture; }
+    if(localState.pendingUndoSnapshot === null) { localState.pendingUndoSnapshot = undoStateJSON(); if(localState.pendingUndoSnapshot === null) return; localState.undoPendingGesture = localState.undoGesture; }
     scheduleUndoCommit();
 }
 // 묶음 확정은 조작이 멎은 뒤 브라우저가 한가할 때 — 연속 클릭 사이에 끼어 멈추지 않게
@@ -182,7 +187,8 @@ function commitUndoBatch() {
     clearTimeout(localState.undoBatchTimer);
     localState.undoBatchTimer = null;
     if(localState.pendingUndoSnapshot === null) return;
-    const current = currentStateJSON();
+    const current = undoStateJSON();
+    if(current === null) { localState.pendingUndoSnapshot = null; return; }
     // savedAt(만든 시각)은 매번 달라서 빼고 비교 — 안 그러면 아무 데나 눌러도 "바뀜"이 되고 실행 취소 기록이 쌓였다.
     // 난수 위치만 바뀐 것도 되돌릴 것이 없으니 기록하지 않는다
     if(current !== localState.pendingUndoSnapshot && undoCompareText(current) !== undoCompareText(localState.pendingUndoSnapshot)) {

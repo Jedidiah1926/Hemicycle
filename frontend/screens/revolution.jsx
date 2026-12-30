@@ -1636,6 +1636,8 @@
         .rev-bar span { display: block; height: 100%; background: #ff6b3d; }
         .rev-factor { display: flex; justify-content: space-between; gap: 8px; font-size: .78rem; color: #999; padding: 2px 0; }
         .rev-plus { color: #5fbf7f; } .rev-minus { color: #e06060; }
+        html[data-theme-mode="light"] .rev-plus { color: #15803d; } html[data-theme-mode="light"] .rev-minus { color: var(--m-danger); }
+        html[data-theme-mode="light"] .rev-go { color: #b93a12; border-color: #b93a12; }
         .rev-go { width: 100%; cursor: pointer; font-family: inherit; font-size: 1rem; padding: 10px; background: transparent; border: 2px solid #ff6b3d; color: #ff6b3d; letter-spacing: 1px; }
         .rev-btn { cursor: pointer; font-family: inherit; font-size: .85rem; padding: 6px 12px; background: transparent; border: 1px solid #555; color: #ccc; margin-top: 6px; }
         .rev-result { margin-top: 12px; padding: 10px; border: 1px solid #333; border-left: 4px solid #888; }

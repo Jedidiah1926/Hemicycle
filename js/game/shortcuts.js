@@ -2,7 +2,7 @@
 // 화면 하단에 잠깐 떴다 사라지는 토스트 — showCustomAlert처럼 확인 클릭을 요구하면
 // Ctrl+S 같은 빈번한 단축키에는 너무 무거우므로 가볍게 자동 소멸되는 알림을 별도로 둔다
 localState.kbdToastTimer = null;
-function showKbdToast(message) {
+function showKbdToast(message, ms = 1500) {
     let el = document.getElementById('kbdToast');
     if(!el) {
         el = document.createElement('div');
@@ -13,7 +13,7 @@ function showKbdToast(message) {
     el.textContent = message;
     el.classList.add('show');
     clearTimeout(localState.kbdToastTimer);
-    localState.kbdToastTimer = setTimeout(() => el.classList.remove('show'), 1500);
+    localState.kbdToastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
 // Esc로 닫을 대상 중 실제로 열려 있는 것 하나만(우선순위대로) 닫는다
@@ -133,7 +133,7 @@ window.addEventListener("load", () => {
             const file = fileInputTab.files?.[0];
             if(!file) return;
             try { await loadJSONFromFile(file); }
-            catch(e) { showCustomAlert(i18n('sim.keys.1')); }
+            catch(e) { HemiGameUI.recordFault('file', e, 'import'); showCustomAlert(i18n('sim.keys.1')); }
             finally { fileInputTab.value = ""; }
         });
     }

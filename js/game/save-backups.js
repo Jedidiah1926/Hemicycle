@@ -20,8 +20,8 @@ window.HemiSaveBackupList = (function () {
         const list = await listSaveBackups(id);
         if (id !== localState.activeSlotId)
             return;
-        const rows = list.map((b) => (HemiGameUI.jsx("button", { type: "button", className: "add-btn", "data-backup": b.id, style: { marginTop: '6px', padding: '6px 10px', fontSize: '0.8rem', textAlign: 'left' }, onClick: () => showCustomConfirm(i18n('sim.backup.confirm', { time: new Date(b.at).toLocaleString() }), () => restoreSaveBackup(id, b.id)) },
-            new Date(b.at).toLocaleString(),
+        const rows = list.map((b) => (HemiGameUI.jsx("button", { type: "button", className: "add-btn", "data-backup": b.id, style: { marginTop: '6px', padding: '6px 10px', fontSize: '0.8rem', textAlign: 'left' }, onClick: () => showCustomConfirm(i18n('sim.backup.confirm', { time: new Date(b.at).toLocaleString(document.documentElement.lang || 'ko') }), () => restoreSaveBackup(id, b.id)) },
+            new Date(b.at).toLocaleString(document.documentElement.lang || 'ko'),
             " \u00B7",
             ' ',
             i18n(b.kind === 'upgrade' ? 'sim.backup.kindUpgrade' : 'sim.backup.kindAuto'))));

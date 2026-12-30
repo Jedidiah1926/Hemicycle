@@ -866,7 +866,7 @@
         }
         return r;
     });
-    const renderAll = () => order.forEach((m) => m.render());
+    const renderAll = () => order.forEach((m) => HemiGameUI.isolate('module ' + m.def.key, () => m.render()));
     wrap('refreshUI', function (o, a) {
         const r = o.apply(this, a);
         settle();

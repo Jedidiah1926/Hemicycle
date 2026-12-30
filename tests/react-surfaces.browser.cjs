@@ -54,34 +54,18 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
       document.body.appendChild(host)
       const calls = []
       for (let i = 0; i < 4; i++) {
-        const { bindControl, surface } = HemiGameUI
+        const { Fragment, handle, jsx, onCommit, preselect, surface } = HemiGameUI
         surface(
           host,
-          HemiGameUI.jsx(
-            HemiGameUI.Fragment,
+          jsx(
+            Fragment,
             null,
-            HemiGameUI.jsx(
-              'button',
-              HemiGameUI.fields(
-                'button',
-                HemiGameUI.props(bindControl('click', () => calls.push(i))),
-              ),
-              'ok',
-            ),
-            HemiGameUI.jsx(
+            jsx('button', { onClick: handle(() => calls.push(i)) }, 'ok'),
+            jsx(
               'select',
-              HemiGameUI.fields(
-                'select',
-                HemiGameUI.props(
-                  bindControl('change', (el) => calls.push(el.value)),
-                ),
-              ),
-              HemiGameUI.jsx('option', null, 'a'),
-              HemiGameUI.jsx(
-                'option',
-                HemiGameUI.fields('option', { selected: '' }),
-                'b',
-              ),
+              { ref: onCommit((el) => calls.push(el.value)) },
+              jsx('option', null, 'a'),
+              jsx('option', { ref: preselect }, 'b'),
             ),
           ),
         )

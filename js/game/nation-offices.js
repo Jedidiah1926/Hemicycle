@@ -420,7 +420,7 @@ function memberPickerOptionsHtml(filterPartyId) {
             const party = simState.parties.find((p) => p.id === m.partyId);
             const isInd = party?.ideologyId === IND_IDEOLOGY_ID;
             const ind = isInd ? simState.independents.find((x) => x.chamber === ch && x.districtKey === key) : null;
-            const nm = isInd ? ind?.name || '무소속' : m.name || i18n('sim.core.7');
+            const nm = isInd ? ind?.name || i18n('sim.core.4') : m.name || i18n('sim.core.7');
             opts.push(HemiGameUI.jsx("option", { value: 'district:' + ch + ':' + key },
                 "[",
                 chLabel,

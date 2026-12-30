@@ -23,7 +23,7 @@ function elecSetView(view, chamber) {
 // 선거 하위탭 전환
 // ─────────────────────────────────────────
 // 여론 하위 탭 (성향 · 지지율). 지역구 · 권역은 1.6.0부터 국가 › 지역구 지도 · 국가 › 권역 — 예전 호출은 그쪽으로 보낸다
-function elecSwitchSub(sub) {
+globalThis.elecSwitchSub = function elecSwitchSub(sub) {
     if(sub === 'district') { switchSubTab('nation', 'territory'); return; }
     if(sub === 'region') { switchSubTab('nation', 'regions'); return; }
     // 종합 · 시민 성향(tendency) · 시민 지지율(prob) · 이민자 성향(mtendency) · 이민자 지지율(mprob)
@@ -52,7 +52,7 @@ function elecSwitchSub(sub) {
         const activeDispTab = document.querySelector('.disp-tab-btn.active')?.dataset.tab;
         if(activeDispTab === 'district' || activeDispTab === 'tendency' || activeDispTab === 'region') switchDispTab('house');
     }
-}
+};
 // 여론 탭을 열 때 지금 고른 하위 탭(처음엔 성향)의 화면을 그린다
 function elecActiveSub() {
     const btn = document.querySelector('#mainContentElection > .sub-tab-container .sub-tab-btn.active');

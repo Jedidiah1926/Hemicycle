@@ -396,7 +396,7 @@ function partyMemberPickerOptionsHtml(partyId, onlyChamber) {
                 const seatNo = memberSeatNo(ch, 'd:' + key);
                 const isInd = party?.ideologyId === IND_IDEOLOGY_ID;
                 const ind = isInd ? simState.independents.find((x) => x.chamber === ch && x.districtKey === key) : null;
-                const nm = isInd ? ind?.name || '무소속' : m.name || i18n('sim.core.7');
+                const nm = isInd ? ind?.name || i18n('sim.core.4') : m.name || i18n('sim.core.7');
                 opts.push(
                     <option value={'district:' + ch + ':' + key}>
                         [{chLabel}] #{seatNo ?? '—'} {nm}
@@ -500,7 +500,7 @@ function addIdeology() {
 }
 function addIndependentIdeology() {
     if (!simState.ideologies.find((i) => i.id === IND_IDEOLOGY_ID))
-        simState.ideologies.push({ id: IND_IDEOLOGY_ID, name: '무소속' });
+        simState.ideologies.push({ id: IND_IDEOLOGY_ID, name: i18n('sim.core.4') });
     simulate();
     refreshUI();
 }
@@ -619,7 +619,7 @@ function addIndependentParty() {
         type: 'party.add',
         party: {
             id: Date.now(),
-            name: '무소속',
+            name: i18n('sim.core.4'),
             color: '#999999',
             seatsHouse: 1,
             seatsSenate: 0,

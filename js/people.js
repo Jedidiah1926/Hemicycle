@@ -1716,13 +1716,13 @@
         .people-danger { color: var(--tno-alert, #e74c3c); border-color: currentColor; }
         .people-filter { margin-bottom: 8px; flex-wrap: wrap; }
         .people-filter .system-radio-btn { flex: 1 1 auto; white-space: nowrap; }
-        .people-n { opacity: .6; font-size: .85em; }
+        .people-n { opacity: .85; font-size: .85em; }
         .people-result { position: relative; font-size: .8rem; line-height: 1.6; border: 1px solid #2a2a2a; border-left: 3px solid var(--tno-gold); padding: 6px 28px 6px 8px; margin-bottom: 8px; }
         .people-result .people-x { position: absolute; top: 4px; right: 4px; }
         .people-x { cursor: pointer; background: transparent; border: 1px solid #333; color: #777; font-family: inherit; padding: 0 6px; }
         .people-dim { color: #777; }
         .people-list { display: flex; flex-direction: column; gap: 6px; }
-        .people-empty { color: #666; font-size: .82rem; text-align: center; padding: 20px 8px; }
+        .people-empty { color: #8a8a8a; font-size: .82rem; text-align: center; padding: 20px 8px; }
         .people-card { border: 1px solid #2a2a2a; border-left: 3px solid var(--pc); background: rgba(0,0,0,.2); }
         .people-head { display: flex; gap: 8px; align-items: flex-start; padding: 6px; }
         .people-handle { align-self: center; }
@@ -1754,7 +1754,7 @@
         .people-small { font-size: .74rem; line-height: 1.5; margin-top: 3px; }
         .people-pop { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: .78rem; border: 1px dashed #333; padding: 6px 8px; margin-bottom: 8px; }
         .people-pop > div { flex: 1 1 100%; } .people-pop .people-btn { padding: 2px 8px; font-size: .74rem; margin-top: 3px; }
-        .people-cit-sep { color: #555; flex-shrink: 0; font-size: .8rem; }
+        .people-cit-sep { color: #8a8a8a; flex-shrink: 0; font-size: .8rem; }
         .people-cit-row { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: #666; }
         .people-cit-row input { flex: 1; min-width: 0; box-sizing: border-box; background: #000; border: 1px solid #333; color: var(--tno-text); font-family: inherit; font-size: .85rem; padding: 6px; }
         .people-cit-row .people-dim { flex-shrink: 0; }

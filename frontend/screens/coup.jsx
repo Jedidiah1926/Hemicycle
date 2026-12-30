@@ -1357,6 +1357,8 @@
         html[data-theme-family="modern"] .coup-branches { border-color: var(--m-border); border-radius: var(--m-radius, 10px); }
         html[data-theme-family="modern"] .coup-branch-tag { border-radius: var(--m-radius-sm, 4px); }
         html[data-theme-family="modern"] .coup-intro, html[data-theme-family="modern"] .coup-dim { color: var(--m-text-3); }
+        html[data-theme-mode="light"] .coup-linked { color: var(--m-info); } html[data-theme-mode="light"] .coup-plus { color: #15803d; }
+        html[data-theme-family="modern"] .coup-branches summary { color: var(--m-text-2); }
         html[data-theme-family="modern"] .coup-summary { color: var(--m-text-2); }
         html[data-theme-family="modern"] .coup-chance { border: 1px solid var(--m-border); border-radius: var(--m-radius-lg, 12px); background: var(--m-surface-2); }
         html[data-theme-family="modern"] .coup-chance-head { color: var(--m-text-2); }

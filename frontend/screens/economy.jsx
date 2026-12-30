@@ -1004,6 +1004,8 @@
         [20, 'CCC', i18n('econ.rating.6')],
         [-1, 'D', i18n('econ.rating.7')],
     ];
+    // 저장된 등급에는 그때 언어의 설명이 들어 있다 — 기호로 지금 언어의 설명을 찾는다
+    const ratingLabel = (r) => r && [r[0], (GRADES.find((g) => g[1] === r[0]) || [0, 0, r[1]])[2]];
     function ratingOf(S2) {
         const s = S2.nat.conf - Math.max(0, S2.nat.debt - 100) * 0.15;
         return (GRADES.find((g) => s >= g[0]) || GRADES[GRADES.length - 1]).slice(1);
@@ -2767,7 +2769,7 @@
         const box = contentOf('overview');
         if (!box) return;
         const N = E.nat,
-            rt = E.rating || ratingOf(E),
+            rt = ratingLabel(E.rating) || ratingOf(E),
             ago = E.hist[E.hist.length - 1 - yearTurns()] || E.hist[0],
             c = adviceCtx();
         const V = A.verdict(c),
@@ -6375,7 +6377,7 @@
             last = E.hist[E.hist.length - 2];
         const spark = (k) => E.hist.slice(-8).map((h) => h.n[k]);
         // 첫 줄: 신용등급 + 경제 경고 신호 (켜진 신호는 상태색 · 꺼진 신호는 흐리게) / 둘째 줄: 계기 6개
-        const rt = E.rating || ratingOf(E);
+        const rt = ratingLabel(E.rating) || ratingOf(E);
         const sigAll = signals(E),
             lit = sigAll.filter((x) => x.on);
         const top = el(
@@ -6610,8 +6612,10 @@
                 i18n('econ.disp.46'),
             ],
         };
-        if (E.settings.budgetView === 'bars') C.budgetBars(bb, opt);
-        else C.budgetHemi(bb, opt);
+        // 그래프는 폭이 바뀔 때 자기 칸을 비우고 다시 그린다 — 아래 단추까지 지우지 않게 칸을 따로 둔다
+        const budgetChart = bb.appendChild(document.createElement('div'));
+        if (E.settings.budgetView === 'bars') C.budgetBars(budgetChart, opt);
+        else C.budgetHemi(budgetChart, opt);
         const sw = el(
             <div className={'econ-dim econ-small'} style={{ marginTop: '4px' }}>
                 <button type={'button'} className={'econ-btn econ-sm'} data-act={'bview'}>
@@ -8116,6 +8120,7 @@
         .econ-kpi .econ-st { grid-column: 1 / -1; }
         .econ-st { font-size: .66rem; display: inline-flex; align-items: center; gap: 3px; color: var(--econ-dim2); font-style: normal; } .econ-st em { font-style: normal; }
         .econ-st-good { color: var(--good); } .econ-st-warning { color: var(--warning); } .econ-st-serious { color: var(--serious); } .econ-st-critical { color: var(--critical); }
+        html[data-theme-mode="light"] :is(.econ-st-good, .econ-rating) { color: #0a7f0a; } html[data-theme-mode="light"] .econ-st-warning { color: #8a5d00; }
         .econ-st em { color: var(--econ-dim2); }
         .econ-signals, .econ-sigrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; font-size: .76rem; }
         .econ-signal { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--econ-line, var(--econ-grid)); color: var(--econ-text, var(--econ-ink)); }

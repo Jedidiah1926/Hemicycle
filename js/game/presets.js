@@ -125,7 +125,11 @@ function switchToSaveTab(id) {
 function confirmSaveBeforeLeaving(message, go) {
     if(localState.noOpenTab || !localState.activeSlotId) { go(); return; }
     flushSaveSoon();
-    if(localState.autosaveEnabled) { saveActiveNow(); go(); return; }
+    if(localState.autosaveEnabled) {
+        // 저장하지 못한 채로 떠나면 바뀐 내용이 사라진다
+        if(saveActiveNow()) go(); else showCustomConfirm(i18n('fault.leave'), go);
+        return;
+    }
     if(!localState.saveDirty) { go(); return; }
     showCustomConfirm(message, () => { if(saveActiveNow()) go(); });
 }

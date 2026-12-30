@@ -1,4 +1,5 @@
 import { panel } from './panel'
+import { Boundary, rootOptions } from './recovery'
 import { create } from 'zustand'
 import { useState } from 'react'
 import type { ReactNode, CSSProperties } from 'react'
@@ -20,8 +21,8 @@ export function commit<
   }
 }
 export function mount(host: HTMLElement, content: ReactNode) {
-  const root = createRoot(host)
-  flushSync(() => root.render(content))
+  const root = createRoot(host, rootOptions)
+  flushSync(() => root.render(<Boundary host={host}>{content}</Boundary>))
   return () => root.unmount()
 }
 export type Base = {
