@@ -59,7 +59,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
         }), [false, true, false]);
         // 그림 — 분야를 누르면 그곳만, 키보드로도
         await p.evaluate(() => { document.querySelectorAll('.hemi-dialog-overlay button').forEach(b => b.click()); HemiKit.mods.links.go('now'); }); await p.locator('#contentLinks [data-a="disp"]').click(); await p.locator('#pvDispLinks .lk-n[data-v="pact"]').focus(); await p.keyboard.press('Enter');
-        assert.deepEqual(await p.evaluate(() => [HemiKit.mods.links.ui.node, document.activeElement.dataset.v, document.querySelector('.lk-svg').getBoundingClientRect().height > 200, [...document.querySelectorAll('#pvDispLinks .lk-controls b')].reduce((sum,b)=>sum+Number(b.textContent),0) > 8]), ['pact', 'pact', true, true]);
+        assert.deepEqual(await p.evaluate(() => [HemiKit.mods.links.ui.node, document.activeElement.dataset.v, document.querySelector('.lk-svg').getBoundingClientRect().height > 200, !document.querySelector('#pvDispLinks .lk-details')]), ['pact', 'pact', true, true]);
         const positions = () => p.locator('.lk-n').evaluateAll(nodes=>nodes.map(n=>{
             const {x,y,width,height}=n.getBoundingClientRect();
             return [n.dataset.v,x,y,width,height];
@@ -115,8 +115,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
             await p.locator('.lk-n[data-v="'+node+'"]').click();
             await checkGraph(node);
             assert.deepEqual(await positions(),fixed);
-            await p.locator('#pvDispLinks .lk-two').evaluate(el=>el.scrollTop=el.scrollHeight);
-            assert.deepEqual(await positions(),fixed);
+            assert.equal(await p.locator('#pvDispLinks .lk-two').count(),0);
         }
         await p.locator('.lk-hub').click();
         assert.deepEqual(await positions(),fixed);
@@ -127,6 +126,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
             await checkGraph('');
             const initial=await positions();
             await p.locator('.lk-n[data-v=civil]').click();
+            const toggle=p.locator('#pvDispLinks [data-detail=expand]');
+            assert.ok(await p.locator('.lk-svg').evaluate(el=>el.clientHeight>el.parentElement.clientHeight*.72));
+            await toggle.click();
             const details=p.locator('#pvDispLinks .lk-details');
             for(const side of ['out','in']){
                 await details.locator('[data-detail='+side+']').click();
@@ -134,10 +136,13 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
                 assert.equal(await details.locator('.lk-row').count(),count);
                 assert.ok(await details.locator('.lk-two').evaluate(el=>el.scrollWidth<=el.clientWidth));
             }
-            const height=await details.evaluate(el=>el.clientHeight);
-            await details.locator('[data-detail=expand]').click();
+
             assert.ok(await p.locator('.lk-svg').isHidden());
-            assert.ok(await details.evaluate(el=>el.clientHeight)>height);
+            assert.ok(await details.evaluate(el=>el.clientHeight>el.parentElement.clientHeight*.75));
+            await toggle.click();
+            assert.deepEqual(await positions(),initial);
+            await toggle.click();
+            assert.equal(await details.locator('[aria-pressed=true]').getAttribute('data-detail'),'in');
             await p.keyboard.press('Escape');
             assert.ok(await p.locator('.lk-svg').isVisible());
             assert.deepEqual(await positions(),initial);

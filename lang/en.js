@@ -8346,7 +8346,7 @@ window.HemiLangPacks.en = {
   "pv.links.mapT": "Connection map",
   "pv.links.outgoing": "Outgoing",
   "pv.links.incoming": "Incoming",
-  "pv.links.readAll": "Expand list",
+  "pv.links.readAll": "View list",
   "pv.links.backMap": "Back to map",
   "pv.links.mapHint": "Solid arrows show outgoing effects and dashed arrows show incoming effects. Thickness reflects activity over the last three months.",
   "pv.links.pickNode": "Select a field",

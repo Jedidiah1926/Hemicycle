@@ -2366,11 +2366,14 @@
             M.ui.direction = next;
             M.ui.reading = expand;
             draw(box);
-            box.querySelector('.lk-two').scrollTop = 0;
+            if (expand)
+                box.querySelector('.lk-two').scrollTop = 0;
             box.querySelector('[data-detail="' + control + '"]').focus({ preventScroll: true });
         };
         HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.jsx("h3", null, reading ? L('n_' + q) : L('mapT')),
+            HemiGameUI.jsx("div", { className: "lk-controls lk-heading" },
+                HemiGameUI.jsx("h3", null, reading ? L('n_' + q) : L('mapT')),
+                HemiGameUI.jsx("button", { type: "button", "data-detail": "expand", disabled: !q, "aria-expanded": !!reading, onClick: () => updateList(direction, !reading, 'expand') }, L(reading ? 'backMap' : 'readAll'))),
             !reading && HemiGameUI.jsx("div", { className: 'nw-dim' }, L('mapHint')),
             HemiGameUI.jsx("svg", { className: reading ? 'lk-svg lk-hidden' : 'lk-svg', viewBox: "34 42 652 476", role: 'group', "aria-label": L('mapT') },
                 HemiGameUI.jsx("defs", null, ['in', 'out'].map(kind => (HemiGameUI.jsx("marker", { key: kind, id: 'lk-' + kind, viewBox: "0 0 10 10", refX: "10", refY: "5", markerWidth: "12", markerHeight: "12", markerUnits: "userSpaceOnUse", orient: "auto" },
@@ -2393,13 +2396,11 @@
                     HemiGameUI.jsx("text", { textAnchor: "middle", y: "-3" }, L('n_' + q)),
                     HemiGameUI.jsx("text", { className: "lk-clear", textAnchor: "middle", y: "20" }, L('clearNode')))) : HemiGameUI.jsx("text", { className: "lk-prompt", x: cx, y: cy, textAnchor: "middle" }, L('pickNode'))),
             '\n            ',
-            q && HemiGameUI.jsx("section", { className: "lk-details", "data-side": direction },
-                HemiGameUI.jsx("div", { className: "lk-controls" },
-                    ['out', 'in'].map(side => HemiGameUI.jsx("button", { key: side, type: "button", "data-detail": side, "aria-pressed": direction === side, onClick: () => updateList(side, reading, side) },
-                        L(side === 'out' ? 'outgoing' : 'incoming'),
-                        " ",
-                        HemiGameUI.jsx("b", null, groups[side].length))),
-                    HemiGameUI.jsx("button", { type: "button", "data-detail": "expand", "aria-expanded": !!reading, onClick: () => updateList(direction, !reading, 'expand') }, L(reading ? 'backMap' : 'readAll'))),
+            reading && HemiGameUI.jsx("section", { className: "lk-details", "data-side": direction },
+                HemiGameUI.jsx("div", { className: "lk-controls" }, ['out', 'in'].map(side => HemiGameUI.jsx("button", { key: side, type: "button", "data-detail": side, "aria-pressed": direction === side, onClick: () => updateList(side, reading, side) },
+                    L(side === 'out' ? 'outgoing' : 'incoming'),
+                    " ",
+                    HemiGameUI.jsx("b", null, groups[side].length)))),
                 HemiGameUI.jsx("div", { className: "lk-two", tabIndex: 0, role: "region", "aria-label": L(direction === 'out' ? 'outT' : 'inT', { n: L('n_' + q) }) },
                     groups[direction].map(l => HemiGameUI.jsx("div", { key: l.id, className: "lk-row" },
                         HemiGameUI.jsx("strong", null, direction === 'out' ? '→ ' + L('n_' + l.b) : L('n_' + l.a) + ' →'),
@@ -2657,7 +2658,10 @@
         #pvDispLinks [data-detail="in"] { --accent:var(--in); }
         #pvDispLinks .lk-controls [aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
         #pvDispLinks .lk-controls button:hover { background:var(--pv-line); }
-        #pvDispLinks .lk-controls [data-detail="expand"] { margin-left:auto; }
+        #pvDispLinks .lk-heading { align-items:center; flex:none; padding-bottom:6px; }
+        #pvDispLinks .lk-heading h3 { border:0; padding:0; }
+        #pvDispLinks .lk-heading [data-detail="expand"] { margin-left:auto; border:1px solid currentColor; color:var(--out); }
+        #pvDispLinks .lk-heading button:disabled { opacity:.45; cursor:default; }
         #pvDispLinks .lk-two { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
         #pvDispLinks .lk-row { display:grid; grid-template-columns:minmax(7em,21%) 1fr; align-items:baseline; font-size:1rem; line-height:1.55; padding:10px 6px; overflow-wrap:anywhere; word-break:keep-all; }
         .lk-details[data-side="out"] strong { color:var(--out); }
@@ -2668,7 +2672,7 @@
         .lk-hub:focus-visible rect, .lk-hub:hover rect { stroke:var(--pv-text); }
         .lk-hub text,.lk-prompt { fill:var(--pv-text); font-family:inherit; font-size:15px; }
         .lk-hub .lk-clear { fill:var(--out); font-size:12px; }
-        .lk-svg { width: 100%; height: 56%; min-height:220px; flex: 0 0 auto; display: block; }
+        .lk-svg { width: 100%; height: 0; min-height: 0; flex: 1 1 0; display: block; }
         #pvDispLinks {
             --out: #61caff; --in: #ffc477; }
         html[data-theme-mode="light"] #pvDispLinks { --out: #0066ac; --in: #984600; }
