@@ -173,6 +173,16 @@ const SCENARIOS = {
     }
     return out
   },
+  // 경제만 100년(400분기) 되풀이 — 기록 상한(분기 600 · 사건 300)과 메모리
+  async economy(browser, url) {
+    const s = await game(browser, url, 'builtin:korea')
+    await s.page.evaluate(() => HemiEconomy.ensureInit())
+    const out = {}
+    out['경제 10분기 x40'] = await measure(s, 0, (n) => __time(n, () => HemiEconomy.runTurns(10)), 40 * N)
+    out['경제 10분기 x40'].state = await s.page.evaluate(() => ({ turn: HemiEconomy.state.turn, hist: HemiEconomy.state.hist.length, events: HemiEconomy.state.events.length, economyKB: Math.round(JSON.stringify(getAppState().economy).length / 1024) }))
+    await s.ctx.close()
+    return out
+  },
   async restart(browser, url) {
     const s = await game(browser, url, 'builtin:tutorial')
     const out = {}

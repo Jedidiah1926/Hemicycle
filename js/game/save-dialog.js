@@ -466,10 +466,10 @@ document.addEventListener('wheel', (e) => {
 // 디버그 모드처럼 바로 따라오지 않는 것은 창을 닫을 때 다시 반영한다
 // 창을 닫을 때 다시 그리는 것은 설정이 실제로 바뀌었을 때만 — 그냥 열었다 닫아도 refreshUI()가 화면 전체를 다시 그려 멈칫했다.
 // 설정 창(다른 문서)이 저장소에 쓰면 storage 이벤트가 오고, 이 게임의 진행 · 보기 설정은 저장소를 거치지 않으므로 따로 견준다
-let settingsStorageTouched = false;
-window.addEventListener('storage', () => (settingsStorageTouched = true));
+localState.settingsStorageTouched = false;
+window.addEventListener('storage', () => (localState.settingsStorageTouched = true));
 const settingsViewSignature = () => JSON.stringify([HemiPlay.dump(), viewState.menuMode, viewState.partyUi]);
-let settingsOpenSignature = null;
+localState.settingsOpenSignature = null;
 window.HemiSettingsHooks = {
     open() {
         if (typeof closeSavePanel === 'function')
@@ -481,14 +481,14 @@ window.HemiSettingsHooks = {
         // 눌린 표시만 바뀐다 — 실행 취소 감시에서 뺀다
         button?.setAttribute('data-undo-ignore', '');
         button?.classList.add('active');
-        settingsStorageTouched = false;
-        settingsOpenSignature = settingsViewSignature();
+        localState.settingsStorageTouched = false;
+        localState.settingsOpenSignature = settingsViewSignature();
     },
     close() {
         document.getElementById('saveTabSettingsBtn')?.classList.remove('active');
         if (window.HemiDev && HemiDev.hiddenGov)
             HemiDev.hiddenGov.render();
-        if (!settingsStorageTouched && settingsOpenSignature === settingsViewSignature())
+        if (!localState.settingsStorageTouched && localState.settingsOpenSignature === settingsViewSignature())
             return;
         try {
             refreshUI();
