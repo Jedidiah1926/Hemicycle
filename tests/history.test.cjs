@@ -22,7 +22,7 @@ test('development timeline has consecutive numeric versions and dated entries', 
     assert.match(row.date, /^\d{4}\.\d\d\.\d\d/)
   }
   assert.equal(minor, 71)
-  assert.equal(rows.length - minor, 66)
+  assert.equal(rows.length - minor, 67)
   assert.equal(rows.at(-1).id, window.HemiRelease.development)
 })
 test('source builds are distinct from numbered updates and scenarios share a timeline', () => {

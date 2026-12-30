@@ -2658,5 +2658,23 @@ window.roadmapData = [
         "- Back to map and Escape retain your selection."
       ]
     }
+  },
+  {
+    "id": "0.71.6",
+    "date": "2026.12.31",
+    "era": "A New Foundation",
+    "original": "38b29ab",
+    "title": "경제권에 국가 단위로 추가",
+    "summary": "국가를 선택해 소속 구역을 한 번에 추가할 수 있습니다.",
+    "lines": [
+      "- 다른 경제권의 구역은 확인 후 이동하며, 한 번에 실행 취소할 수 있습니다."
+    ],
+    "en": {
+      "title": "Add a country to an economic zone",
+      "summary": "Assign all regions owned by a country in one step.",
+      "lines": [
+        "- Confirm transfers from other zones and undo the entire change at once."
+      ]
+    }
   }
 ];
