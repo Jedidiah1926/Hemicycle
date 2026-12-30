@@ -2342,5 +2342,27 @@ window.roadmapData = [
         "- Your selection persists in saves and affects coup odds and martial law enforcement. Constitutional powers stay unchanged."
       ]
     }
+  },
+  {
+    "id": "0.62.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "84ce478",
+    "title": "권력 행사와 후유증",
+    "summary": "숙청·강경 진압·여권 선거 조작·측근 인사의 단기 효과와 장기 비용이 달라집니다.",
+    "lines": [
+      "- 전체 연동을 켜고 국가 → 연결 → 통치 기반에서 사건별 경과 일수와 누적 영향을 확인하세요. 현직 총리·부총리·장관을 측근으로 지정할 수 있습니다.",
+      "- 단기 충성도와 강제력 상승은 90일에 걸쳐 사라집니다. 선거 조작이 적발되면 정당성이 즉시 하락합니다.",
+      "- 행정력·정당성 손실과 승계 불안은 180~360일에 가장 크며 정변과 계엄 집행에 영향을 줍니다. 장기 비용은 1,080일에 해소됩니다."
+    ],
+    "en": {
+      "title": "Power and its aftermath",
+      "summary": "Purges, crackdowns, incumbent election fraud and patronage now carry lasting costs.",
+      "lines": [
+        "- Enable full integration and open the Power base report to review events and their combined effects. Mark a sitting prime minister, deputy or minister as a patronage appointment.",
+        "- Loyalty and coercion bonuses fade over 90 days. Exposed election fraud immediately reduces legitimacy.",
+        "- Administrative losses, legitimacy damage and succession risk peak on days 180–360, affecting coups and martial law enforcement. Long-term effects expire after 1,080 days."
+      ]
+    }
   }
 ];
