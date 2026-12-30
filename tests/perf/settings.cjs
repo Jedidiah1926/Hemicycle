@@ -9,7 +9,10 @@ const openOnce = (page) => page.evaluate(async () => {
   const t = performance.now()
   openSettingsPanel('theme')
   const f = document.querySelector('#settingsPanelLayer iframe')
-  await new Promise((r) => f.addEventListener('load', r, { once: true }))
+  await Promise.race([
+    new Promise((r) => f.addEventListener('load', r, { once: true })),
+    new Promise((r) => { const check = () => f.contentDocument?.documentElement?.dataset.settingsReady ? r() : requestAnimationFrame(check); check() }),
+  ])
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
   return performance.now() - t
 })

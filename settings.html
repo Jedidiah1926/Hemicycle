@@ -53,6 +53,18 @@
 
     <div class="set-shell"></div>
 
-    <script src="js/settings-page.js"></script>
+    <script>
+        // ?warm=1: 메인 메뉴 · 게임이 한가할 때 미리 읽어 둔 창 (js/settings-window.js). 값을 읽고 그리는 일은 실제로 열 때 한다
+        (function () {
+            const start = () => new Promise(done => {
+                const s = document.createElement('script');
+                s.src = 'js/settings-page.js';
+                s.onload = s.onerror = () => { document.documentElement.dataset.settingsReady = 'true'; done(); };
+                document.body.appendChild(s);
+            });
+            if (!/[?&]warm=1\b/.test(location.search) || window.parent === window) { start(); return; }
+            window.startSettings = url => { delete window.startSettings; history.replaceState(null, '', url); return start(); };
+        })();
+    </script>
 </body>
 </html>

@@ -16,7 +16,8 @@ async function open(browser, { block = false, theme = 'light' } = {}) {
     await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
     if (block) await ctx.route('**/js/modern-style-index.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
     await ctx.addInitScript(t => {
-        try { localStorage.setItem('hemiThemeMode', t); } catch (e) { /* 저장 불가 */ }
+        // 미리 읽어 둔 설정 창(iframe)에서도 이 스크립트가 돌아 바꾼 테마를 되돌리지 않게 맨 위 화면에서만 정한다
+        if (window.top === window) try { localStorage.setItem('hemiThemeMode', t); } catch (e) { /* 저장 불가 */ }
         document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.appendChild(st); });
     }, theme);
     await p.goto(base + '/main.html'); await p.waitForFunction(() => typeof startFromPresetOnBoot === 'function');
