@@ -1,4 +1,4 @@
-# 오래 걸리는 검증 — 일주일에 한 번과 직접 실행할 때만 (Actions 탭 › Long tests › Run workflow)
+# 오래 걸리는 검증 — 일주일에 한 번, 직접 실행할 때, 이 파일을 고친 claude/ 브랜치에서 (Actions 탭 › Long tests › Run workflow)
 # 모든 화면 테스트, 장시간 경제 실행, 성능 회귀, Windows 앱. 설치 프로그램은 만들지 않는다.
 name: Long tests
 

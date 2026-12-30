@@ -92,12 +92,12 @@ const jobs = {
             await p.evaluate(() => document.fonts.ready.then(() => [...document.fonts].filter(f => f.status === 'error').map(f => f.family))).then(bad => assert.deepEqual(bad, [], page));
         }
         assert.deepEqual(failed, []); assert.deepEqual(await app.evaluate(() => globalThis.__net), []);
-        await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].destroy()).catch(() => {});
+        const end = gone(app); await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].destroy()).catch(() => {}); await end;
     },
 };
 (async () => {
     const bad = [], only = process.env.ONLY;
     try { for (const [name, job] of Object.entries(jobs)) { if (only && !name.includes(only)) continue; const at = Date.now(); try { await job(); console.log('통과', name, Date.now() - at + 'ms'); } catch (e) { bad.push(name); console.error('실패', name, e); } } }
-    finally { fs.rmSync(home, { recursive: true, force: true, maxRetries: 3 }); }
+    finally { fs.rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 }); } // Windows는 앱이 꺼진 뒤에도 잠깐 파일을 잡고 있다
     assert.deepEqual(bad, []); assert.deepEqual(errors, []); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

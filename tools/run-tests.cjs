@@ -61,7 +61,7 @@ function runOne(file, env, timeout) {
         const add = c => { out += c; if (out.length > 4e6) out = out.slice(-3e6); };
         child.stdout.on('data', add); child.stderr.on('data', add);
         const timer = setTimeout(() => { late = true; try { if (process.platform === 'win32') child.kill('SIGKILL'); else process.kill(-child.pid, 'SIGKILL'); } catch (x) { /* 이미 끝남 */ } }, timeout * 1000);
-        const done = code => { clearTimeout(timer); if (home) fs.rmSync(home, { recursive: true, force: true, maxRetries: 3 }); resolve({ file, ok: code === 0 && !late, late, code, sec: (Date.now() - from) / 1000, out }); };
+        const done = code => { clearTimeout(timer); if (home) fs.rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 }); resolve({ file, ok: code === 0 && !late, late, code, sec: (Date.now() - from) / 1000, out }); };
         child.once('error', x => { add(String(x)); done(1); });
         child.once('close', done);
     });
