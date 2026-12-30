@@ -2598,5 +2598,25 @@ window.roadmapData = [
         "- Select the center card again to return to the overview."
       ]
     }
+  },
+  {
+    "id": "0.71.3",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "6b2368b",
+    "title": "연결 그림 위치 고정",
+    "summary": "분야를 바꿔도 카드와 그림은 제자리에 유지됩니다.",
+    "lines": [
+      "- 중앙에 선택한 분야를 표시하고, 해제하면 연결선을 숨깁니다.",
+      "- 영향 목록은 그림과 별도로 스크롤됩니다."
+    ],
+    "en": {
+      "title": "Stable relationship map",
+      "summary": "Cards stay in place as you switch fields.",
+      "lines": [
+        "- The center shows the selection. Clearing it hides all arrows.",
+        "- Scroll through effects independently of the map."
+      ]
+    }
   }
 ];
