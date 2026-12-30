@@ -2536,5 +2536,27 @@ window.roadmapData = [
         "- Credits now include research papers and statistical sources."
       ]
     }
+  },
+  {
+    "id": "0.71.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "84d8c5a",
+    "title": "정책 시차와 정치적 책임",
+    "summary": "지출·조세·금리가 시차를 두고 경제에 영향을 줍니다. 연정 구성과 정부 형태에 따라 경제 성과에 대한 책임도 달라집니다.",
+    "lines": [
+      "- 지출과 세금의 남은 수요 효과와 금리 반응을 경제 개요에서 확인하고 저장할 수 있습니다.",
+      "- 전체 연동에서 5개국 정부·의회 신뢰도 조사와 게임 속 여당 의석을 반영합니다.",
+      "- 크레딧에 경제·정치 연구 4편과 조사 출처를 추가했습니다."
+    ],
+    "en": {
+      "title": "Policy lags and political responsibility",
+      "summary": "Spending, tax and rate changes take effect over time. Coalition seats and government type influence political responsibility.",
+      "lines": [
+        "- Track and save remaining demand effects and the rate response.",
+        "- System links use government and parliament confidence surveys from five countries.",
+        "- Credits include four additional research papers and the survey source."
+      ]
+    }
   }
 ];
