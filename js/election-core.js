@@ -3672,6 +3672,16 @@ var HemiElection = (function(exports) {
     }
     return s;
   }
+  function delegatedGroup(a, saved, elapsed) {
+    const respond = (s) => {
+      if (!s.waiting) return s;
+      const choice = s.counter || s.hard >= 50 ? "accept" : "offer";
+      return negotiate(a, s, choice) ?? s;
+    };
+    if (!a.active || elapsed <= 0) return readPolitics(saved);
+    if (saved.waiting) return respond(saved);
+    return respond(advanceGroup(a, saved, elapsed));
+  }
   const profiles = [
     ["ruling", "base", "cohesion", "approval", "bureau", 85],
     ["opposition", "base", "speech", "independence", "press", 65],
@@ -4037,6 +4047,7 @@ var HemiElection = (function(exports) {
     confidenceDay,
     consequence,
     contenders,
+    delegatedGroup,
     economicVote,
     efficiency,
     electionIncident,

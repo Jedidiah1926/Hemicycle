@@ -980,6 +980,18 @@
     }
     // 한 턴 — S2를 바꾼다 (예측 · 민감도는 복사본에서). 반환: 분해 · 예산 기록
     function step(state, random, options) {
+        if (economyDepth() !== 'auto')
+            return simulateEconomy(state, random, options);
+        const previous = state.settings.indep;
+        try {
+            state.settings.indep = true;
+            return simulateEconomy(state, random, options);
+        }
+        finally {
+            state.settings.indep = previous;
+        }
+    }
+    function simulateEconomy(state, random, options) {
         return HemiElection.macroeconomy.step(state, random, options, {
             DT,
             distList,
@@ -1381,7 +1393,7 @@
             E.dateBase.key += gap - n;
             runTurns(n);
         };
-        if (gap <= AUTO_MAX[E.unit]) {
+        if (gap <= AUTO_MAX[E.unit] || economyDepth() === 'auto') {
             run();
             return;
         }
@@ -2022,8 +2034,64 @@
         }
     };
     const contentOf = (sub) => document.getElementById('content' + SUB_ID[sub]);
+    const economyDepth = () => HemiPlay.depth('economy');
+    function renderBriefEconomy(sub) {
+        const box = contentOf(sub);
+        if (!box)
+            return;
+        const level = economyDepth(), n = E.nat, l = k => i18n('depth.' + k);
+        const guided = level === 'guided';
+        const field = (path, label, value, max, disabled = false) => HemiGameUI.jsx("label", { key: path, className: "econ-row" },
+            HemiGameUI.jsx("span", null,
+                label,
+                " (%)"),
+            HemiGameUI.jsx("input", { type: "number", "data-path": path, min: 0, max: max, step: 0.1, key: path + ':' + value, defaultValue: value, disabled: disabled || !!lockOf(path), onBlur: ({ currentTarget: el }) => {
+                    if (!Number.isFinite(el.valueAsNumber)) {
+                        el.value = value;
+                        return;
+                    }
+                    setValue(path, clamp(el.valueAsNumber, 0, max));
+                } }));
+        const budget = fiscalView();
+        HemiGameUI.surface(box, HemiGameUI.jsx("section", { "data-brief-economy": level },
+            HemiGameUI.jsx("div", { className: "econ-card" },
+                HemiGameUI.jsx("div", { className: "econ-card-h" },
+                    l('economy'),
+                    " \u00B7 ",
+                    l(level)),
+                HemiGameUI.jsx("p", null, l('economy.' + level)),
+                HemiGameUI.jsx("div", { className: "econ-row" },
+                    HemiGameUI.jsx("b", null, "GDP"),
+                    HemiGameUI.jsx("span", null, gdpText())),
+                (guided ? ['growth', 'infl', 'unemp', 'balance', 'debt', 'rate'] : ['growth', 'infl', 'unemp']).map(k => HemiGameUI.jsx("div", { className: "econ-row", key: k },
+                    HemiGameUI.jsx("span", null, l(k)),
+                    HemiGameUI.jsx("b", null, pct(n[k])))),
+                HemiGameUI.jsx("button", { type: "button", className: "econ-btn econ-primary", "data-act": "next", onClick: () => nextTurn() },
+                    i18n('econ.ui.34'),
+                    " ",
+                    UNIT_NAME[E.unit])),
+            guided && HemiGameUI.jsx("div", { className: "econ-card" },
+                HemiGameUI.jsx("div", { className: "econ-card-h" }, l('policy')),
+                field('nat.rate', l('rate'), n.rate, 40, E.settings.indep),
+                HemiGameUI.jsx("label", { className: "econ-check" },
+                    HemiGameUI.jsx("input", { type: "checkbox", checked: !!E.settings.indep, onChange: e => setValue('settings.indep', e.currentTarget.checked) }),
+                    DE('autoRate')),
+                itemDefs().filter(d => ['admin', 'education', 'health', 'army', 'infra', 'police'].includes(d.id)).map(d => field('spend.' + d.id, d.name, budget.spend[d.id] ?? d.s0, d.max, budgetPending())),
+                taxDefs().filter(t => ['corp', 'income'].includes(t.id)).map(t => field('taxes.' + t.id, t.name, budget.taxes[t.id] ?? t.rate0, t.max ?? 100, budgetPending()))),
+            billsOn() && HemiGameUI.jsx("div", { className: "econ-card" },
+                HemiGameUI.jsx("p", null, budgetStatusText()),
+                draftChanges().length > 0 && !budgetPending() && HemiGameUI.jsx("button", { type: "button", className: "econ-btn", onClick: () => submitBudget() }, l('submit')))));
+    }
+    HemiPlay.listen(id => {
+        if (id === 'depth_economy' && inited)
+            refreshAll();
+    });
     function renderTab(sub) {
         ensureInit();
+        if (economyDepth() !== 'full' && SUB_ID[sub]) {
+            viewed(() => renderBriefEconomy(sub));
+            return;
+        }
         // 직접 고치는 화면(지역 · 시나리오 · 사건 · 항목)은 실제 값으로, 나머지는 장관이 보고한 값으로
         (['region', 'scenario', 'events', 'items'].includes(sub) ? (f) => f() : viewed)(() => ({
             overview: renderOverview,
@@ -2855,7 +2923,7 @@
         ? Math.floor((E.dateBase.key + t) / (E.unit === 'year' ? 1 : E.unit === 'quarter' ? 4 : HemiCalendar.months()))
         : Math.floor(t * DT[E.unit] + 1e-6);
     function treasuryTurn() {
-        if (!E.settings.treasury ||
+        if ((!E.settings.treasury && economyDepth() !== 'auto') ||
             budgetPending() ||
             (E.draft && draftChanges().length) ||
             yearAt(E.turn) === yearAt(E.turn - 1))

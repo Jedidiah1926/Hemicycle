@@ -1164,7 +1164,7 @@
                 s.balance,
                 "/100"),
             s.phase !== 'vacant' && s.cooldown > 0 && H.dim(l('cooldown') + ' ' + s.cooldown + groupLabel('days')),
-            candidates.length > 0 && HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            depth('politics') !== 'auto' && candidates.length > 0 && HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 H.dim(l('rules')),
                 candidates.map(x => {
                     const a = g.groups.find(y => y.id === x.id);
@@ -1177,8 +1177,8 @@
                 }),
                 !s.cooldown && ['stable', 'contest'].includes(s.phase) && H.sel('d/transition/nominee', s.nominee, [['', l('free')], ...candidates.map(x => [x.id, groupLabel(x.id)])], l('nominate')),
                 !s.cooldown && s.phase === 'stable' && H.btn('succession', l('begin'), 'nw-primary', 'start')),
-            H.dim(l('rotation')),
-            g.groups.filter(a => a.active).map(a => {
+            g.groups.some(a => a.active && groupDepth(a) === 'full') && H.dim(l('rotation')),
+            g.groups.filter(a => a.active && groupDepth(a) === 'full').map(a => {
                 const x = weights.leaderFor(s, a);
                 return HemiGameUI.jsx("details", { key: a.id },
                     HemiGameUI.jsx("summary", null,
@@ -1207,9 +1207,31 @@
                 " ",
                 e.actor)));
     }
+    const depth = field => HemiPlay.depth(field);
+    const domain = a => a.category === 'external' ? 'diplomacy'
+        : ['army', 'militia'].includes(a.id) ? 'military'
+            : ['bureau', 'court', 'local', 'police', 'intel'].includes(a.id) ? 'administration' : 'politics';
+    const groupDepth = a => depth(domain(a));
+    function delegatedAdministration() {
+        if (depth('administration') !== 'auto' || M.blocked('d/integrity'))
+            return;
+        const s = D().integrity;
+        for (const id of weights.agencies) {
+            const a = s[id];
+            if (a.pending)
+                continue;
+            if (a.finding === 'breach' && weights.remedyOffice(s, id)) {
+                if (id === 'election')
+                    confidenceEvent('fixed');
+                ledger(id, 'fixed');
+            }
+            else if (!a.checked && a.level >= 50 && a.finding !== 'blocked')
+                weights.auditOffice(s, id);
+        }
+    }
     function politicsPanel(g) {
         const l = groupLabel;
-        const pending = g.groups.filter(a => a.active && a.politics.waiting);
+        const pending = g.groups.filter(a => a.active && groupDepth(a) !== 'auto' && a.politics.waiting);
         return HemiGameUI.jsx(HemiGameUI.Fragment, null,
             pending.length > 0 && HemiGameUI.jsx("section", { className: "nw-card" },
                 HemiGameUI.jsx("h4", null,
@@ -1230,7 +1252,7 @@
                         HemiGameUI.jsx("p", null, l(a.id + 'Demand')),
                         H.dim(l(s.hard >= 50 ? 'hard' : 'moderate') + ' · ' + l('risk') + ' ' + l(s.hard >= 50 ? weights.consequence(a.id) : 'walkout')),
                         H.btn('bargain', l('accept'), 'nw-primary', a.id + ':accept'),
-                        !s.counter && H.btn('bargain', l('offer'), '', a.id + ':offer'),
+                        groupDepth(a) === 'full' && !s.counter && H.btn('bargain', l('offer'), '', a.id + ':offer'),
                         H.btn('bargain', l('reject'), '', a.id + ':reject'));
                 })),
             !!D().groupHistory.length && HemiGameUI.jsx("details", { className: "nw-card" },
@@ -1263,7 +1285,16 @@
                 HemiGameUI.jsx("h4", null, label(category)),
                 category === 'external' && H.dim(label('autoHint')),
                 category === 'conditional' && H.dim(label('enable')),
-                g.groups.filter(a => a.category === category).map(a => (HemiGameUI.jsx("div", { key: a.id, style: { padding: '6px 0', borderTop: '1px solid currentColor' } },
+                g.groups.filter(a => a.category === category && (a.active || groupDepth(a) === 'full')).map(a => groupDepth(a) !== 'full' ?
+                    HemiGameUI.jsx("p", { key: a.id },
+                        label(a.id),
+                        " \u00B7 ",
+                        label(a.position),
+                        " \u00B7 ",
+                        label('loyalty'),
+                        " ",
+                        Math.round(a.loyalty),
+                        groupDepth(a) === 'guided' && ' · ' + label('influence') + ' ' + Math.round(a.influence)) : (HemiGameUI.jsx("div", { key: a.id, style: { padding: '6px 0', borderTop: '1px solid currentColor' } },
                     a.fixed ? HemiGameUI.jsx("b", null, label(a.id)) : H.check('d/groups/' + a.id, D().groups[a.id] === true, label(a.id) + (category === 'external' ? ' · ' + label('pin') : '')),
                     a.sources.length > 0 && HemiGameUI.jsx("div", { className: "nw-dim" },
                         label('auto'),
@@ -1556,7 +1587,7 @@
                 " ",
                 r1(d.commission.independence)),
             H.dim(l('help')),
-            ['independence', 'trust'].map(k => HemiGameUI.jsx("div", { key: k }, H.num('d/commission/' + k, r1(d.commission[k]), 0, 100, 1, l(k)))),
+            depth('politics') === 'full' && ['independence', 'trust'].map(k => HemiGameUI.jsx("div", { key: k }, H.num('d/commission/' + k, r1(d.commission[k]), 0, 100, 1, l(k)))),
             d.ballots.map(b => HemiGameUI.jsx("section", { key: b.id, style: { borderTop: '1px solid var(--tno-border,#45515d)', paddingBlock: 8 } },
                 HemiGameUI.jsx("b", null,
                     l(b.kind),
@@ -1576,7 +1607,7 @@
                     " ",
                     b.margin,
                     "%p"),
-                b.state === 'open' && H.btn('rejectVote', l('reject'), '', b.id),
+                depth('politics') !== 'auto' && b.state === 'open' && H.btn('rejectVote', l('reject'), '', b.id),
                 ['open', 'refused', 'protest'].includes(b.state) && H.btn('acceptVote', l('accept'), '', b.id),
                 b.review && HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("p", null,
@@ -1687,6 +1718,28 @@
     }
     function integrityPanel(g) {
         const d = D(), l = integrityLabel;
+        const level = depth('administration');
+        if (level === 'auto') {
+            const urgent = weights.agencies.filter(id => d.integrity[id].crisis || d.integrity[id].pending);
+            return HemiGameUI.jsx("div", { className: "nw-card", "data-admin-depth": "auto" },
+                HemiGameUI.jsx("b", null,
+                    l('title'),
+                    " \u00B7 ",
+                    i18n('depth.auto')),
+                H.dim(i18n('depth.administration.auto')),
+                HemiGameUI.jsx("p", null,
+                    l('alerts'),
+                    " ",
+                    urgent.length,
+                    " \u00B7 ",
+                    urgent.map(l).join(', ')),
+                d.integrityLog.slice(0, 3).map((e, i) => HemiGameUI.jsx("p", { key: i },
+                    P.dateText(e.key),
+                    " \u00B7 ",
+                    l(e.id),
+                    " \u00B7 ",
+                    ['accepted', 'refused', 'protest', 'settled'].includes(e.kind) ? ballotLabel(e.kind) : l(e.kind === 'failure' ? e.id + 'Failure' : e.kind))));
+        }
         const allocations = funding();
         const outlets = arr(window.HemiMedia?.state?.outlets).filter(o => o.status === 'active' && o.name);
         return HemiGameUI.jsx("details", { className: "nw-card", id: "integrityReport" },
@@ -1725,8 +1778,14 @@
                     a.crisis && HemiGameUI.jsx("strong", { style: { color: 'var(--tno-gold)' } },
                         " \u00B7 ",
                         l('opened')),
-                    H.num('d/integrity/' + id + '/level', r1(a.level), 0, 100, 1, l(id) + ' · ' + l('level')),
-                    HemiGameUI.jsx("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(135px,1fr))', gap: 6 } }, ['budget', 'staff', 'expertise'].map(k => HemiGameUI.jsx("div", { key: k }, H.num('d/integrity/' + id + '/' + k, r1(a[k]), 0, 100, 1, l(k))))),
+                    level === 'full' && HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        H.num('d/integrity/' + id + '/level', r1(a.level), 0, 100, 1, l(id) + ' · ' + l('level')),
+                        HemiGameUI.jsx("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(135px,1fr))', gap: 6 } }, ['budget', 'staff', 'expertise'].map(k => HemiGameUI.jsx("div", { key: k }, H.num('d/integrity/' + id + '/' + k, r1(a[k]), 0, 100, 1, l(k)))))),
+                    level === 'guided' && HemiGameUI.jsx("span", null,
+                        " \u00B7 ",
+                        l('level'),
+                        " ",
+                        r1(a.level)),
                     a.cases.map((c, i) => HemiGameUI.jsx("p", { key: i },
                         l(c.stage),
                         " \u00B7 ",
@@ -1795,28 +1854,33 @@
             [i18n('sim.power.reduction'), Math.round(100 * (1 - g.crowdFactor)) + '%'],
         ];
         return H.sec(i18n('sim.power.title'), HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            H.sel('d/powerModel', g.models.includes(D().powerModel) ? D().powerModel : 'auto', ['auto', ...g.models].map(k => [k, i18n('sim.model.' + k)]), i18n('sim.model.label')),
-            H.dim(i18n('sim.model.hint')),
-            HemiGameUI.jsx("details", { className: "nw-card" },
-                HemiGameUI.jsx("summary", null,
-                    i18n('sim.model.' + g.model),
-                    " \u00B7 ",
-                    i18n('sim.model.weights')),
-                g.pillars.map(p => HemiGameUI.jsx("p", { key: p.id },
-                    p.id === 'legislature' ? i18n('sim.model.legislature') : groupLabel(p.id),
-                    ' · ',
-                    p.weight,
-                    "% \u00B7 ",
-                    i18n('sim.model.backing'),
-                    " ",
-                    Math.round(p.backing)))),
+            HemiGameUI.jsx("div", { className: "nw-card", "data-simulation-levels": "" }, HemiPlay.fields.map(f => HemiGameUI.jsx("span", { key: f, style: { display: 'inline-block', marginRight: 14 } },
+                i18n('depth.' + f),
+                " \u00B7 ",
+                i18n('depth.' + depth(f))))),
+            depth('politics') === 'full' && HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                H.sel('d/powerModel', g.models.includes(D().powerModel) ? D().powerModel : 'auto', ['auto', ...g.models].map(k => [k, i18n('sim.model.' + k)]), i18n('sim.model.label')),
+                H.dim(i18n('sim.model.hint')),
+                HemiGameUI.jsx("details", { className: "nw-card" },
+                    HemiGameUI.jsx("summary", null,
+                        i18n('sim.model.' + g.model),
+                        " \u00B7 ",
+                        i18n('sim.model.weights')),
+                    g.pillars.map(p => HemiGameUI.jsx("p", { key: p.id },
+                        p.id === 'legislature' ? i18n('sim.model.legislature') : groupLabel(p.id),
+                        ' · ',
+                        p.weight,
+                        "% \u00B7 ",
+                        i18n('sim.model.backing'),
+                        " ",
+                        Math.round(p.backing))))),
             HemiGameUI.content(H.stat(rows.map(([label, v]) => [label, typeof v === 'number' ? Math.round(v) : v]))),
             HemiGameUI.content(H.check('d/uncertain', !!D().uncertain, i18n('sim.power.uncertain'))),
             HemiGameUI.content(H.dim(i18n('sim.power.note'))),
             ballotPanel(),
             petitions(),
             integrityPanel(g),
-            costsPanel(g),
+            depth('politics') === 'full' && costsPanel(g),
             transitionPanel(g),
             politicsPanel(g),
             groupReport(g)));
@@ -2048,13 +2112,19 @@
         if (!awake())
             return;
         funding();
+        if (c.days > 0)
+            delegatedAdministration();
         review(c.days, c.before);
+        if (c.days > 0)
+            delegatedAdministration();
         electionDays(c.days);
         hearPetitions(c.days);
         D().costs = weights.ageCosts(D().costs, c.days, c.now, P.between);
         for (const a of governance()?.groups || []) {
-            if (a.active)
-                applyPolitics(a, weights.advanceGroup(a, a.politics, c.days));
+            if (!a.active)
+                continue;
+            const advance = groupDepth(a) === 'auto' ? weights.delegatedGroup : weights.advanceGroup;
+            applyPolitics(a, advance(a, a.politics, c.days));
         }
         const gov = governance();
         const succession = D().transition;
@@ -2304,7 +2374,7 @@
         lock: 'opinion',
         count(v) {
             if (v === 'now' && Object.values(D().politics).some(s => s?.waiting)) {
-                return governance()?.groups.filter(a => a.active && a.politics.waiting).length || 0;
+                return governance()?.groups.filter(a => a.active && groupDepth(a) !== 'auto' && a.politics.waiting).length || 0;
             }
             return v === 'spread' ? D().feed.filter(n => P.between(n.key, P.nowKey()) < 31).length : 0;
         },
@@ -2499,7 +2569,7 @@
     });
     const D = () => M.D, L = M.L;
     HemiPlay.listen((id) => {
-        if (id === 'flow')
+        if (id === 'flow' || id.startsWith('depth_'))
             M.render();
     });
     document.getElementById('pvDispLinks').addEventListener('keydown', (e) => {

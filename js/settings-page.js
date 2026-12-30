@@ -355,7 +355,15 @@ function renderPlayPrefs() {
     $id('menuModeBlock').hidden = !sideNav || playScope !== 'game'; if (sideNav) pickSeg({ menuModeSimple: sideNav.mode() === 'simple', menuModeFull: sideNav.mode() !== 'simple' });
     document.querySelectorAll('[data-base-only]').forEach(r => { r.hidden = playScope !== 'base'; });
     document.querySelectorAll('[data-own]').forEach(e => HemiGameUI.overrideBadge(e, badge(e.dataset.own)));
-    HemiGameUI.playLinks($id('linkPrefList'), { items: HemiPlay.LINKS.map(({id}) => ({
+    HemiGameUI.playLinks($id('linkPrefList'), {
+        note:i18n('depth.note'),
+        heading:i18n('settings.link'),
+        depths:HemiPlay.fields.map(field=>{
+            const id='depth_'+field, value=get(id);
+            return {...badge(id),field,value,name:i18n('depth.'+field),hint:i18n('depth.'+field+'.'+value),
+                choices:HemiPlay.levels.map(k=>({id:k,label:i18n('depth.'+k)})), select:v=>pickPlay(id,v)};
+        }),
+        items: HemiPlay.LINKS.map(({id}) => ({
         ...badge(id), id, name: i18n('settings.link.' + id), hint: i18n('settings.link.' + id + 'Hint'),
         enabled: get(id), toggle: () => pickPlay(id, !get(id))
     })) });

@@ -551,6 +551,7 @@
     };
 
     // ---- 화면: 군부 ----
+    HemiPlay.listen(id=>{if(id==='depth_military'){renderMilitary();renderCoup();}});
     function renderMilitary() {
         const box = document.getElementById('contentMilitary');
         if (!box) return;
@@ -558,6 +559,25 @@
         const avg = T.military.length
             ? Math.round(T.military.reduce((a, m) => a + (Number(m.loyalty) || 0), 0) / T.military.length)
             : null;
+        const level=HemiPlay.depth('military');
+        if(level!=='full'){
+            HemiGameUI.surface(box,<div className="coup-card" data-brief-military={level}>
+                <h3>{i18n('depth.military')} · {i18n('depth.'+level)}</h3>
+                <p>{i18n('depth.military.'+level)}</p>
+                <p>{i18n('sim.groups.loyalty')} · {avg??'—'}</p>
+                {level==='guided' && T.military.map(m=><label key={m.id} className="coup-row">
+                    <b>{m.name||m.role}</b>
+                    <input type="range" min={0} max={100} defaultValue={m.loyalty}
+                        onChange={({currentTarget:el})=>{
+                            m.loyalty=Number(el.value);
+                            if(typeof noteStateTouched==='function') noteStateTouched();
+                            renderMilitary();renderCoup();
+                        }}/>
+                    <span>{m.loyalty}</span>
+                </label>)}
+            </div>);
+            return;
+        }
         const partyOpts = (sel) => (
             <>
                 {HemiGameUI.content(<option value={''}>{i18n('sim.coup.60')}</option>)}

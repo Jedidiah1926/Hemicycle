@@ -8,11 +8,14 @@
 (function () {
     'use strict';
     const PICK = { time: ['hemiTimeMode', 'turn', 'realtime'], vote: ['hemiVoteStyle', 'new', 'classic'], count: ['hemiElecSeatFill', 'seq', 'random'] }; // [저장 이름, 처음 값, 다른 값]
+    const fields = ['economy','politics','administration','diplomacy','military'];
+    const levels = ['auto','guided','full'];
+    for (const field of fields) PICK['depth_'+field] = ['hemiDepth_'+field,'full','guided','auto'];
     const LINKS = [{ id: 'action' }, { id: 'flow' }, { id: 'econ' }, { id: 'ruling' }, { id: 'street' }, { id: 'affair' }, { id: 'local' }, { id: 'rank' }, { id: 'seat' }, { id: 'aide' }], OFF = 'hemiLinkOff';
     const IDS = [...Object.keys(PICK), ...LINKS.map(l => l.id)], fits = (id, v) => (PICK[id] ? PICK[id].indexOf(v) > 0 : typeof v === 'boolean');
     const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 — 이 화면에서만 */ } };
     const offList = () => { try { const a = JSON.parse(read(OFF) || '[]'); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; } };
-    const device = () => { const off = offList(), o = {}; Object.entries(PICK).forEach(([id, [key, first, other]]) => { o[id] = read(key) === other ? other : first; }); LINKS.forEach(l => { o[l.id] = !off.includes(l.id); }); return o; };
+    const device = () => { const off = offList(), o = {}; Object.entries(PICK).forEach(([id, [key, first]]) => { const v=read(key); o[id] = fits(id,v) ? v : first; }); LINKS.forEach(l => { o[l.id] = !off.includes(l.id); }); return o; };
     let base = device(), own = {}; const hear = [];
     const get = id => (id in own ? own[id] : base[id]);
     // 바꾸고, 쓰는 값이 정말 달라진 것만 알린다
@@ -20,6 +23,7 @@
     window.addEventListener('storage', e => { if (e.key === null || e.key === OFF || Object.values(PICK).some(p => p[0] === e.key)) change(() => { base = device(); }); });
     const clean = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => IDS.includes(id) && fits(id, v)));
     window.HemiPlay = {
+        fields, levels, depth: field => get('depth_'+field) || 'full',
         LINKS, PICK: Object.keys(PICK), get, on: id => get(id) !== false,
         base: id => base[id],
         setBase(id, v) { if (!fits(id, v)) return; change(() => { base[id] = v; if (PICK[id]) write(PICK[id][0], v); else { const off = offList().filter(x => x !== id); write(OFF, JSON.stringify(v ? off : [...off, id])); } }); },

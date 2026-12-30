@@ -2156,9 +2156,36 @@
         ideologies: [],
     };
     const ideoOf = (b, id) => (b.ideologies || []).find((x) => x.id === id) || null;
+    function briefDiplomacy(box, blocs) {
+        const level = HemiPlay.depth('diplomacy');
+        if (level === 'full')
+            return false;
+        const label = v => i18n('sim.groups.' + (v === 'neutral' ? 'neutralState' : v || 'inherit'));
+        const relations = ['', 'neutral', 'ally', 'hostile', 'war', 'overlord', 'subject'];
+        const rows = ranked().filter(r => !r.self);
+        HemiGameUI.surface(box, HemiGameUI.jsx("div", { className: "hist-card", "data-brief-diplomacy": level },
+            HemiGameUI.jsx("h3", null,
+                i18n('depth.diplomacy'),
+                " \u00B7 ",
+                i18n('depth.' + level)),
+            HemiGameUI.jsx("p", null, i18n('depth.diplomacy.' + level)),
+            blocs ? S.blocs.map(b => HemiGameUI.jsx("p", { key: b.id },
+                HemiGameUI.jsx("b", null, b.name),
+                " \u00B7 ",
+                ranked().filter(r => r.bloc === b.id).map(rowName).join(', ') || '—')) :
+                rows.map(r => HemiGameUI.jsx("div", { key: r.id, style: { display: 'flex', gap: 10, justifyContent: 'space-between', alignItems: 'center', paddingBlock: 6 } },
+                    HemiGameUI.jsx("b", null, rowName(r)),
+                    level === 'auto' ? HemiGameUI.jsx("span", null, label(r.relation)) :
+                        HemiGameUI.jsx("select", { "aria-label": rowName(r) + ' · ' + i18n('sim.groups.relation'), defaultValue: r.relation || '', onChange: ({ currentTarget: el }) => { r.relation = el.value; relationsChanged(); renderRankBoard(); } }, relations.map(v => HemiGameUI.jsx("option", { key: v, value: v }, label(v))))))));
+        return true;
+    }
+    HemiPlay.listen(id => { if (id === 'depth_diplomacy') {
+        renderRanking();
+        renderBlocs();
+    } });
     function renderBlocs() {
         const box = document.getElementById('contentBlocs');
-        if (!box)
+        if (!box || briefDiplomacy(box, true))
             return;
         const rows = S.ranking.rows;
         const total = Math.max(1, rows.length);
@@ -2592,6 +2619,8 @@
         if (!box)
             return;
         clearTimeout(rankResort);
+        if (briefDiplomacy(box, false))
+            return;
         const list = ranked();
         const blocOpts = (r) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             S.blocs.map((b) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {

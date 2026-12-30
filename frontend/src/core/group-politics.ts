@@ -130,3 +130,15 @@ export function advanceGroup(
   }
   return s
 }
+
+// Delegation uses the same terms, costs and cooldowns as a player response.
+export function delegatedGroup(a: Actor, saved: Politics, elapsed: number) {
+  const respond = (s: Politics) => {
+    if (!s.waiting) return s
+    const choice = s.counter || s.hard >= 50 ? 'accept' : 'offer'
+    return negotiate(a, s, choice) ?? s
+  }
+  if (!a.active || elapsed <= 0) return readPolitics(saved)
+  if (saved.waiting) return respond(saved)
+  return respond(advanceGroup(a, saved, elapsed))
+}

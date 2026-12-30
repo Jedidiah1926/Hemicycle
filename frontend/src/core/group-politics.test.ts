@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   advanceGroup,
+  delegatedGroup,
   negotiate,
   politicalEffects,
   readPolitics,
@@ -52,4 +53,11 @@ test.each([
 })
 test('legacy state starts with a moderate majority and no pending events', () => {
   expect(readPolitics()).toMatchObject({ hard: 40, waiting: 0, remaining: 0 })
+})
+
+test('delegation settles counters before expiry and leaves inactive groups alone', () => {
+  const counter = negotiate(actor, demand, 'offer')!
+  expect(delegatedGroup(actor, counter, 30).result).toBe('deal')
+  expect(delegatedGroup({ ...actor, active: false }, counter, 30)).toEqual(readPolitics(counter))
+  expect(delegatedGroup(actor, { ...demand, hard: 75 }, 1).result).toBe('deal')
 })

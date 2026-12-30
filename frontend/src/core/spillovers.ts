@@ -119,3 +119,4 @@ export {
 } from './integrity'
 export * from './transition'
 export * from './mandate'
+export { delegatedGroup } from './group-politics'

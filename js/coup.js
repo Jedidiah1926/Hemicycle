@@ -535,6 +535,10 @@
         return r;
     };
     // ---- 화면: 군부 ----
+    HemiPlay.listen(id => { if (id === 'depth_military') {
+        renderMilitary();
+        renderCoup();
+    } });
     function renderMilitary() {
         const box = document.getElementById('contentMilitary');
         if (!box)
@@ -543,6 +547,30 @@
         const avg = T.military.length
             ? Math.round(T.military.reduce((a, m) => a + (Number(m.loyalty) || 0), 0) / T.military.length)
             : null;
+        const level = HemiPlay.depth('military');
+        if (level !== 'full') {
+            HemiGameUI.surface(box, HemiGameUI.jsx("div", { className: "coup-card", "data-brief-military": level },
+                HemiGameUI.jsx("h3", null,
+                    i18n('depth.military'),
+                    " \u00B7 ",
+                    i18n('depth.' + level)),
+                HemiGameUI.jsx("p", null, i18n('depth.military.' + level)),
+                HemiGameUI.jsx("p", null,
+                    i18n('sim.groups.loyalty'),
+                    " \u00B7 ",
+                    avg ?? '—'),
+                level === 'guided' && T.military.map(m => HemiGameUI.jsx("label", { key: m.id, className: "coup-row" },
+                    HemiGameUI.jsx("b", null, m.name || m.role),
+                    HemiGameUI.jsx("input", { type: "range", min: 0, max: 100, defaultValue: m.loyalty, onChange: ({ currentTarget: el }) => {
+                            m.loyalty = Number(el.value);
+                            if (typeof noteStateTouched === 'function')
+                                noteStateTouched();
+                            renderMilitary();
+                            renderCoup();
+                        } }),
+                    HemiGameUI.jsx("span", null, m.loyalty)))));
+            return;
+        }
         const partyOpts = (sel) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.content(HemiGameUI.jsx("option", { value: '' }, i18n('sim.coup.60'))),
             HemiGameUI.content(simState.parties

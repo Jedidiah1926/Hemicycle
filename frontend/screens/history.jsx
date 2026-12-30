@@ -2979,9 +2979,31 @@
             ideologies: [],
         };
     const ideoOf = (b, id) => (b.ideologies || []).find((x) => x.id === id) || null;
+    function briefDiplomacy(box,blocs){
+        const level=HemiPlay.depth('diplomacy');
+        if(level==='full') return false;
+        const label=v=>i18n('sim.groups.'+(v==='neutral'?'neutralState':v||'inherit'));
+        const relations=['','neutral','ally','hostile','war','overlord','subject'];
+        const rows=ranked().filter(r=>!r.self);
+        HemiGameUI.surface(box,<div className="hist-card" data-brief-diplomacy={level}>
+            <h3>{i18n('depth.diplomacy')} · {i18n('depth.'+level)}</h3>
+            <p>{i18n('depth.diplomacy.'+level)}</p>
+            {blocs ? S.blocs.map(b=><p key={b.id}><b>{b.name}</b> · {ranked().filter(r=>r.bloc===b.id).map(rowName).join(', ')||'—'}</p>) :
+                rows.map(r=><div key={r.id} style={{display:'flex',gap:10,justifyContent:'space-between',alignItems:'center',paddingBlock:6}}>
+                    <b>{rowName(r)}</b>
+                    {level==='auto'?<span>{label(r.relation)}</span>:
+                        <select aria-label={rowName(r)+' · '+i18n('sim.groups.relation')} defaultValue={r.relation||''}
+                            onChange={({currentTarget:el})=>{r.relation=el.value;relationsChanged();renderRankBoard()}}>
+                            {relations.map(v=><option key={v} value={v}>{label(v)}</option>)}
+                        </select>}
+                </div>)}
+        </div>);
+        return true;
+    }
+    HemiPlay.listen(id=>{if(id==='depth_diplomacy'){renderRanking();renderBlocs();}});
     function renderBlocs() {
         const box = document.getElementById('contentBlocs');
-        if (!box) return;
+        if (!box || briefDiplomacy(box,true)) return;
         const rows = S.ranking.rows;
         const total = Math.max(1, rows.length);
         const members = (b) => rows.filter((r) => r.bloc === b.id);
@@ -3611,6 +3633,7 @@
         renderRankBoard();
         if (!box) return;
         clearTimeout(rankResort);
+        if(briefDiplomacy(box,false)) return;
         const list = ranked();
         const blocOpts = (r) => (
             <>

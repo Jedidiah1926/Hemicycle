@@ -32,34 +32,90 @@ type Link = Override & {
   enabled: boolean
   toggle: () => void
 }
-export const playLinks = panel(({ items }: { items: Link[] }) => (
-  <>
-    {items.map((item) => (
-      <div className="set-row" key={item.id}>
-        <div className="set-text">
-          <div className="set-name">
-            {item.name}
-            <OverrideBadge {...item} />
+type Depth = Override & {
+  field: string
+  name: string
+  hint: string
+  value: string
+  choices: { id: string; label: string }[]
+  select: (level: string) => void
+}
+export const playLinks = panel(
+  ({
+    items,
+    depths,
+    note,
+    heading,
+  }: {
+    items: Link[]
+    depths: Depth[]
+    note: string
+    heading: string
+  }) => (
+    <>
+      <div className="set-card" id="simulationDepth">
+        {depths.map((d) => (
+          <div className="set-row" key={d.field}>
+            <div className="set-text">
+              <div className="set-name">
+                {d.name}
+                <OverrideBadge {...d} />
+              </div>
+              <div className="set-desc">{d.hint}</div>
+            </div>
+            <div className="set-ctl">
+              <div className="set-seg" role="group" aria-label={d.name}>
+                {d.choices.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    data-depth={d.field}
+                    data-level={c.id}
+                    className={d.value === c.id ? 'active' : ''}
+                    aria-pressed={d.value === c.id}
+                    onClick={() => d.select(c.id)}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-          <div className="set-desc">{item.hint}</div>
-        </div>
-        <div className="set-ctl">
-          <button
-            type="button"
-            className="set-switch"
-            id={'link_' + item.id}
-            role="switch"
-            aria-label={item.name}
-            aria-checked={item.enabled}
-            onClick={item.toggle}
-          >
-            <i />
-          </button>
-        </div>
+        ))}
       </div>
-    ))}
-  </>
-))
+      <p className="set-desc">{note}</p>
+      <h3 className="set-card-title" style={{ marginTop: 24 }}>
+        {heading}
+      </h3>
+      <div className="set-card">
+        {items.map((item) => (
+          <div className="set-row" key={item.id}>
+            <div className="set-text">
+              <div className="set-name">
+                {item.name}
+                <OverrideBadge {...item} />
+              </div>
+              <div className="set-desc">{item.hint}</div>
+            </div>
+            <div className="set-ctl">
+              <button
+                type="button"
+                className="set-switch"
+                id={'link_' + item.id}
+                role="switch"
+                aria-label={item.name}
+                aria-checked={item.enabled}
+                onClick={item.toggle}
+              >
+                <i />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  ),
+)
 export const choices = panel(
   ({
     items,
@@ -1010,10 +1066,10 @@ export const settingsShell = panel(({ actions, submit }: SettingsShell) => {
               </div>
             </div>
             <div className="set-block" id="linkPrefGroup">
-              <h3 className="set-card-title" data-i18n="settings.link">
-                연동
+              <h3 className="set-card-title" data-i18n="depth.title">
+                분야별 시뮬레이션 복잡도
               </h3>
-              <div className="set-card" id="linkPrefList"></div>
+              <div id="linkPrefList"></div>
             </div>
           </section>
 
