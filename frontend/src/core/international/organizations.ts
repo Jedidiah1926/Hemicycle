@@ -21,6 +21,7 @@ export const orgKinds: Record<string, Preset> = {
   supranational: preset('population', 'double', 55, false, 0.2, ['tariff', 'free', 'customs', 'union']),
   custom: preset('equal', 'simple', 50, false, 0.01),
 }
+export const resolutionKinds: Resolution['kind'][] = ['statement', 'sanction', 'lift', 'admit', 'suspend', 'restore', 'expel', 'policy', 'budget', 'chair']
 export const orgKindIds = Object.keys(orgKinds)
 export function found(w: World, founder: Id, kind: string, input: Partial<Organization> & { invite?: Id[] } = {}, out?: WorldEvent[]) {
   if (!w.countries[founder]) return null

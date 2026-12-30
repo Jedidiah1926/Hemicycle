@@ -4,7 +4,7 @@ import { appraise, advanceTreaties, enforceTreaties, inForce, pending, propose, 
 import { advanceDependencies, kinds, link, linkError, linkOf, lordOf, right } from './dependency'
 import { advanceOrganizations, joinError, membershipsOf, motion } from './organizations'
 import { advanceSanctions, impose, politicalEffect } from './sanctions'
-import { cleanInputs, complement, conditions, dependence, openMarket, advanceTrade } from './trade'
+import { cleanInputs, complement, conditions, dependence, openMarket, advanceTrade, setSize } from './trade'
 import { defaultGoods, defaultInputs } from './goods'
 import {
   closeness, emit, limits, neutral, country as makeCountry, draw, key, might, relationKeys, trait,
@@ -118,13 +118,13 @@ export function syncRows(w: World, rows: Row[]) {
       w.countries[id] = makeCountry(id, { bloc, profile: { gdp: sizeOf(score) } as Profile })
       fresh.push(id)
     } else if (old && old.score !== score && id !== w.home) {
-      c.profile.gdp = clamp(c.profile.gdp * sizeOf(score) / sizeOf(old.score), ...limits.gdp)
+      setSize(w, id, clamp(c.profile.gdp * sizeOf(score) / sizeOf(old.score), ...limits.gdp))
       changed = true
     }
     if (w.countries[id].bloc !== bloc) { w.countries[id].bloc = bloc; changed = true }
   }
   for (const id of Object.keys(w.countries)) if (!ids.has(id) && id !== w.home) { removeCountry(w, id); changed = true }
-  if (fresh.length) { fillProfiles(w, fresh.filter((id) => id !== w.home)); changed = true }
+  if (fresh.length) { fillProfiles(w, fresh); changed = true }
   for (const r of list) {
     const id = String(r.id), now = str(r.relation), old = w.synced[id]?.relation ?? ''
     w.synced[id] = { score: num(Number(r.score), 0, 0, 1e5), relation: now, bloc: str(r.bloc) }

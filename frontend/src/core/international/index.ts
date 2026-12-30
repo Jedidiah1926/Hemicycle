@@ -1,5 +1,5 @@
 export * from './types'
-export { profile, neutral, limits, trait, similarity, closeness, might, distance, stateVector, logistic, key } from './state'
+export { country as makeCountry, profile, neutral, limits, trait, similarity, closeness, might, distance, stateVector, logistic, key } from './state'
 export {
   actions, actionIds, obstacle, response, perform, relation, status, salient, tied, target, shift,
 } from './diplomacy'
@@ -12,12 +12,13 @@ export {
 } from './dependency'
 export {
   orgKinds, orgKindIds, found, motion, cast, tally, voteWeight, voters, vetoers, membersOf, membershipsOf, status as memberStatus,
-  position, admit, joinError, leave, dues, resolve,
+  position, resolutionKinds, admit, joinError, leave, dues, resolve,
 } from './organizations'
 export { impose, lift, estimate, sanctionsOn, politicalEffect, financePressure, tradeEffect } from './sanctions'
 export {
-  gravity, dependence, partners, complement, conditions, supplyRisk, requirements, openMarket, advanceTrade, simulate, cleanInputs,
+  gravity, dependence, partners, complement, conditions, supplyRisk, requirements, openMarket, advanceTrade, setSize, simulate, cleanInputs,
 } from './trade'
 export { defaultGoods, defaultInputs } from './goods'
 export { warView } from './war'
+export { economyInput, budgetCost } from './domestic'
 export * from './world'

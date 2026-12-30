@@ -45,7 +45,7 @@ export function requirements(goods: Good[], inputs: Matrix, demand: Record<Id, n
 interface Contract { from: number; to: number; good: number; share: number }
 interface Board {
   ids: Id[]; goods: Good[]; n: number; m: number
-  gdp: Float64Array; growth: number
+  gdp: Float64Array; growth: Float64Array
   cap: Float64Array; stock: Float64Array; price: Float64Array; orders: Float64Array; buy: Float64Array
   reserve: Float64Array; tariff: Float64Array; currency: Float64Array; level: Float64Array; exchange: Float64Array
   final: Float64Array; made: Float64Array
@@ -115,7 +115,7 @@ function board(w: World, extra: Sanction[] = []): Board {
   const shares = goods.reduce((v, g) => v + Math.max(0, g.final), 0) || 1
   const make = () => new Float64Array(n * m)
   const b: Board = {
-    ids, goods, n, m, gdp: Float64Array.from(ids, (id) => w.countries[id].profile.gdp / 12), growth: 0,
+    ids, goods, n, m, gdp: Float64Array.from(ids, (id) => w.countries[id].profile.gdp / 12), growth: new Float64Array(n),
     cap: make(), stock: make(), price: make(), orders: make(), buy: make(), reserve: make(), made: make(),
     tariff: Float64Array.from(ids, (id) => w.countries[id].tariff / 100),
     currency: Float64Array.from(ids, (id) => Math.sqrt(trait(w.countries[id], 'currency') / 100)),
@@ -266,7 +266,7 @@ function month(b: Board, invest = 1) {
     b.orders[x] += (Math.max(asked[x], 0) - b.orders[x]) * 0.5
     // Investment follows use. Natural resources respond more slowly.
     const slow = goods[g].source === 'resources' ? 0.35 : 1
-    if (b.cap[x] > 0) b.cap[x] *= 1 + clamp((b.orders[x] / b.cap[x] - 0.9) * 0.05, -0.006, 0.012) * slow * invest + b.growth
+    if (b.cap[x] > 0) b.cap[x] *= 1 + clamp((b.orders[x] / b.cap[x] - 0.9) * 0.05, -0.006, 0.012) * slow * invest + b.growth[i]
     b.made[x] = made
     b.reports.push({ start: b.stock[x], made, imports: imports[x], used: used[x], exports: exports[x], loss, end, need: need[x], unmet: need[x] - used[x], planned: planned[x], buy: b.buy[x] })
     b.stock[x] = end
@@ -296,7 +296,7 @@ function summary(b: Board, i: number) {
 }
 function store(w: World, b: Board) {
   const cells: Market['cells'] = {}, reports: Market['reports'] = {}, flows: Market['flows'] = {}
-  const top = b.n > 60 ? 4 : 8
+  const top = b.n > 60 ? 4 : b.n > 24 ? 8 : b.n
   const tidy = (v: number) => (v < 1e-9 ? 0 : v)
   b.ids.forEach((id, i) => {
     cells[id] = {}; reports[id] = {}; flows[id] = {}
@@ -347,11 +347,18 @@ export function openMarket(w: World, months = Object.keys(w.countries).length > 
   store(w, b)
   b.ids.forEach((id, i) => { w.market.base[id] = { ...base[i], gdp: w.countries[id].profile.gdp } })
 }
+/** Change a country's size. Capacity follows, so growth is not read as a shortage. */
+export function setSize(w: World, id: Id, gdp: number) {
+  const c = w.countries[id], ratio = gdp / c.profile.gdp
+  if (!(ratio > 0) || !Number.isFinite(ratio)) return
+  for (const cell of Object.values(w.market.cells[id] ?? {})) cell.cap *= ratio
+  c.profile.gdp = gdp
+}
 export function advanceTrade(w: World, growth = 0.02 / 12) {
   for (const id of Object.keys(w.countries)) if (!w.market.cells[id]) { addCells(w, id) }
   for (const c of Object.values(w.countries)) if (c.id !== w.home) c.profile.gdp *= 1 + growth
   const b = board(w)
-  b.growth = growth
+  b.ids.forEach((id, i) => { if (id !== w.home) b.growth[i] = growth })
   month(b)
   store(w, b)
   b.ids.forEach((id, i) => {
