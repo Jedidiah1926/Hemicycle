@@ -23,6 +23,9 @@ function elecApplyToParliament() {
         else { showCustomAlert(i18n('sim.district.98')); return; }
     }
 
+    if (pending.some(ch=>electionFrozen((simState.elecLastResults[ch] || simState.elecLastResult)?.recordId))) {
+        showCustomAlert(i18n('sim.integrity.frozen')); return;
+    }
     let hadFactions = false;
     let hadSplit = false;
     let lastCh = null;
@@ -77,6 +80,14 @@ function elecApplyToParliament() {
 // ── 재개표 ────────────────────────────
 function elecRerun() {
     if(!simState.elecLastResult) return;
+    const {recordId} = simState.elecLastResult;
+    const r = simState.elecRecords.find(x=>x.id===recordId);
+    if (r?.review) {
+        if (electionFrozen(recordId)) return showCustomAlert(i18n('sim.integrity.frozen'));
+        r.review.count = HemiElection.recountMandates(r);
+        if (typeof noteStateTouched==='function') noteStateTouched();
+        return showCustomAlert(i18n('sim.integrity.'+(r.review.count.mismatch?'different':'matched')));
+    }
     elecRun(true);
 }
 

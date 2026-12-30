@@ -155,18 +155,34 @@ export function powerGroups(x: Inputs) {
   const positions = new Map(
     groups.filter((g) => g.active).map((g) => [g.id, g.stance]),
   )
+  // Bilateral support and checks are resolved simultaneously, never recursively.
+  const pairs = new Set(groups.map(g => [g.id,g.link].sort().join('/')))
+  pairs.add('opposition/ruling')
+  pairs.add('business/labor')
   let pressure = 0
   const actors = groups.map((g) => {
     const stance = g.stance + 0.15 * (positions.get(g.link) ?? 0)
     const position =
       stance >= 10 ? 'support' : stance <= -10 ? 'resist' : 'neutral'
+    const allies: Id[] = [], rivals: Id[] = []
+    let backing = 0
+    for (const peer of groups) {
+      if (!g.active || !peer.active || peer === g ||
+          !pairs.has([g.id,peer.id].sort().join('/'))) continue
+      const align = g.stance * peer.stance
+      if (Math.min(Math.abs(g.stance), Math.abs(peer.stance)) < 10) continue
+      const force = peer.influence * peer.organization / 500
+      if (align > 0) { allies.push(peer.id); backing += force }
+      else { rivals.push(peer.id); backing -= force }
+    }
+    const organization = clamp(g.organization + Math.round(clamp(backing,-25,25)))
     const leverage =
-      ((g.influence / 100) * (g.organization + g.legitimacy + g.autonomy)) / 300
+      ((g.influence / 100) * (organization + g.legitimacy + g.autonomy)) / 300
     const impact = g.active
       ? (stance * leverage) / 20 + politicalEffects(g.politics).control
       : 0
     pressure += impact
-    return { ...g, stance, position, impact }
+    return { ...g, organization, allies, rivals, stance, position, impact }
   })
   return {
     groups: actors,

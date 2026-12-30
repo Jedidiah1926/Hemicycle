@@ -109,6 +109,7 @@ export { externalSources } from './international-relations'
 export { ageCosts } from './political-costs'
 export {
   agencies,
+  partners,
   efficiency,
   electionIncident,
   restoreIntegrity,

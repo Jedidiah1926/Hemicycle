@@ -82,3 +82,15 @@ test('multiple partners count once and the last departure removes influence', ()
   expect(get('capital', { countries: [home] }).active).toBe(false)
   expect(get('enemy', { countries: [partner] }).active).toBe(false)
 })
+
+test('aligned and opposing groups support and constrain each other reciprocally', () => {
+  const high = {priority:100, secondary:100, loyalty:100}
+  const low = {priority:0, secondary:0, loyalty:0}
+  const bloc = {traits:{army:high,police:high}}
+  const split = {traits:{army:high,police:low}}
+  expect(get('army',bloc).allies).toContain('police')
+  expect(get('police',bloc).allies).toContain('army')
+  expect(get('army',split).rivals).toContain('police')
+  expect(get('police',split).rivals).toContain('army')
+  expect(get('army',bloc).organization).toBeGreaterThan(get('army',split).organization)
+})

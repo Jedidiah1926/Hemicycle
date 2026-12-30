@@ -141,3 +141,19 @@ test.each([
   }
   if(outcome==='suspension') expect(saved.local.disruption).toBe(14)
 })
+
+test('linked offices conceal breaches until a disclosure triggers both audits', () => {
+  const s = restoreIntegrity()
+  s.cabinet.level = s.treasury.level = 62
+  const closed = {...open, censored:true, independence:20}
+  const first = reviewIntegrity(s,closed,30)
+  expect(first.some(e=>e.kind==='collusion')).toBe(true)
+  auditOffice(s,'cabinet')
+  reviewIntegrity(s,closed,14)
+  expect(s.cabinet.finding).toBe('blocked')
+  const restored = restoreIntegrity(s)
+  const events = reviewIntegrity(restored,open,48)
+  expect(events.filter(e=>e.kind==='whistle')).toHaveLength(2)
+  expect(restored.treasury.cases).toHaveLength(1)
+  expect(restored.cabinet.cases).toHaveLength(1)
+})

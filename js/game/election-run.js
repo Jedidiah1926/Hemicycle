@@ -36,6 +36,14 @@ async function elecRun(isRerun) {
 
     const chamber = targets[0]; // 'house' | 'senate' | 'third'
     const chamberName = chamber==='senate'?sName:chamber==='third'?tName:hName;
+    const previous = simState.elecRecords.find(r=>r.chamberType===chamber);
+    if (previous?.review?.status === 'hearing') {
+        showCustomAlert(i18n('sim.integrity.hearing')); return;
+    }
+    const repeat = previous?.review?.status === 'voided';
+    if (repeat && (isByElection || previous.review.mode !== elecMode)) {
+        showCustomAlert(i18n('sim.integrity.sameMode')); return;
+    }
     const totalSeats = parseInt(document.getElementById(chamber==='senate'?'senateTotal':chamber==='third'?'thirdTotal':'houseTotal').value)||0;
     if(totalSeats<=0) { showCustomAlert(i18n('sim.district.134')); return; }
 
@@ -141,7 +149,10 @@ async function elecRun(isRerun) {
         // ── 지역구 선거 결과 먼저 계산 (연동형/권역형 비례 배분에 지역구 당선 결과가 필요) ──
         const districts = districtSeats > 0 ? elecSimulateDistricts(chamber) : [];
         for(const d of districts) {
-            if(Object.hasOwn(fraudRiggedByKey,d.key)) d.partyId = fraudRiggedByKey[d.key];
+            if(Object.hasOwn(fraudRiggedByKey,d.key)) {
+                d.originalWinner = d.partyId;
+                d.partyId = fraudRiggedByKey[d.key];
+            }
         }
         const lists = allocateListSeats(chamber, weighted, districts, propSeats, totalSeats);
         const budget = getElectionSystem(chamber).capTotal
@@ -400,7 +411,16 @@ async function elecRun(isRerun) {
 
     // 기록 저장
     elecSaveRecord(elecTitle, elecYear, chamber, seatMap, weighted, districtResults, perception);
-    if(chamber === 'house' && !isByElection && !isRerun) autoAdvanceTermOnElection();
+    const record = simState.elecRecords[0];
+    record.review = {
+        mode:elecMode, lists:{...listSeatMap}, status:'available',
+        listAbuse: propSeats>0 && fraudAttempts.some(x=>!x.voided && !x.caught && x.fa.boostPct>0 && x.p.status!=='banned' && runsHere(x.p)),
+        roll: perception.incident?.kind==='roll' ? 'pending' : null,
+        replaces: repeat ? previous.id : null,
+    };
+    simState.elecLastResult.recordId = record.id;
+    if (repeat) previous.review.replacedBy = record.id;
+    if(chamber === 'house' && !isByElection && !isRerun && !repeat) autoAdvanceTermOnElection();
     // Resolve once per chamber, after any invalidation and recount.
     const abuses = fraudAttempts.filter(x => x.incumbent && (Number(x.fa.boostPct) > 0 || x.fa.riggedDistricts?.length));
     if (abuses.length) window.HemiKit?.mods.links?.api?.intervention?.(abuses.some(x => x.caught) ? 'exposed' : 'fraud');

@@ -1095,6 +1095,8 @@
                                     <p>{label('moderate')} {100 - Math.floor(a.politics.hard)}% · {label('hard')} {Math.floor(a.politics.hard)}%</p>
                                     {a.politics.result && <p>{label(a.politics.result)} · {a.politics.remaining}{label('days')} · {label(a.politics.result + 'Effect')}</p>}
                                     {H.stat(metrics.map(k => [label(k), Math.round(a[k])]))}
+                                    {a.allies.length>0 && <p>{integrityLabel('allies')} · {a.allies.map(label).join(', ')}</p>}
+                                    {a.rivals.length>0 && <p>{integrityLabel('rivals')} · {a.rivals.map(label).join(', ')}</p>}
                                     {g.groups.some(b => b.id === a.link && b.active) && H.dim(label('partner') + ' · ' + label(a.link))}
                                 </details>}
                             </div>
@@ -1181,7 +1183,10 @@
         for(const {id,kind,offset} of events){
             const key=before ? P.keyAdd(before,offset) : P.nowKey();
             if(kind==='failure') breakdown(id);
-            if(kind==='confirmed') act.appr(-4);
+            if(kind==='confirmed') {
+                act.appr(-4);
+                for(const r of currentPolls()) if(r.review.roll==='pending') r.review.roll='confirmed';
+            }
             if(kind==='report'){
                 const article=window.HemiNews?.publishNew({
                     outlet:outlet?.name || integrityLabel('desk'),
@@ -1217,6 +1222,53 @@
         ledger('election',incident.kind);
         return incident;
     }
+    function currentPolls(){
+        const polls=arr(simState.elecRecords);
+        return polls.filter((r,i)=>r.review && polls.findIndex(x=>x.chamberType===r.chamberType)===i);
+    }
+    function hearPetitions(days){
+        for(const r of currentPolls()){
+            const q=r.review;
+            if(q.status!=='hearing') continue;
+            q.days=Math.max(0,q.days-days);
+            if(q.days) continue;
+            if(q.roll==='pending'){
+                if(!D().integrity.election.pending){
+                    q.status='stayed';
+                    ledger('election',q.status);
+                }
+                continue;
+            }
+            const court=D().integrity.court;
+            if((indep()??50)+weights.efficiency(court)<70) {
+                q.status='stayed';
+            } else {
+                const material=q.count.mismatch || q.listAbuse || q.roll==='confirmed' ||
+                    (r.perception?.incident?.kind==='shortage' && r.perception.incident.loss>=5);
+                q.status=material?'voided':'upheld';
+                if(material) act.appr(-3);
+            }
+            ledger('election',q.status);
+        }
+    }
+    function petitions(){
+        const l=integrityLabel;
+        return currentPolls().map(r=>{
+            const q=r.review;
+            return <section className="nw-card" key={r.id}>
+                <h4>{l('petition')} · {r.chamber} · {r.title} {r.year}</h4>
+                {q.replaces && <p>{l('repeat')}</p>}
+                <p>{l(q.status)} {q.days>0 && q.days+l('days')}</p>
+                {q.roll==='pending' && <p>{l('awaitAudit')}</p>}
+                {q.count && <p>{l(q.count.mismatch?'different':'matched')} · {l('altered')} {q.count.altered}</p>}
+                {q.count?.changes.map(x=><span key={x.id}>{r.parties.find(p=>p.id===x.id)?.name} {x.seats} ({x.delta>0?'+':''}{x.delta}) · </span>)}
+                {q.status==='available' && !q.count && H.btn('recount',l('recount'),'',r.id)}
+                {['available','stayed'].includes(q.status) && H.btn('petition',l('fileSuit'),'nw-primary',r.id)}
+                {q.status==='voided' && H.btn('prepareRepeat',l('repeat'),'nw-primary',r.id)}
+                {q.status==='voided' && H.dim(l('sameMode')+' · '+l(q.mode))}
+            </section>
+        })
+    }
     function integrityPanel(g) {
         const d=D(), l=integrityLabel;
         const outlets=arr(window.HemiMedia?.state?.outlets).filter(o=>o.status==='active' && o.name);
@@ -1242,6 +1294,7 @@
                         </div>)}
                     </div>
                     {a.cases.map((c,i)=><p key={i}>{l(c.stage)} · {c.days}{l('days')} · {l('proof')} {r1(c.proof)}</p>)}
+                    {a.ties>=30 && <p>{l('collusion')} · {l(weights.partners[id])} · {l('tip')} {a.tip}%</p>}
                     {H.dim(l('risk')+' · '+l(id+'Failure'))}
                     {a.disruption>0 && <p>{l('disrupted')} · {a.disruption}{l('days')}</p>}
                     {a.published && <p>{l('report')}</p>}
@@ -1287,6 +1340,7 @@
                 )}
                 {HemiGameUI.content(H.check('d/uncertain', !!D().uncertain, i18n('sim.power.uncertain')))}
                 {HemiGameUI.content(H.dim(i18n('sim.power.note')))}
+                {petitions()}
                 {integrityPanel(g)}
                 {costsPanel(g)}
                 {politicsPanel(g)}
@@ -1523,6 +1577,7 @@
         syncRelations();
         if (!awake()) return;
         review(c.days,c.before);
+        hearPetitions(c.days);
         D().costs = weights.ageCosts(D().costs,c.days,c.now,P.between);
         for (const a of governance()?.groups || []) {
             if (a.active) applyPolitics(a, weights.advanceGroup(a, a.politics, c.days));
@@ -1976,6 +2031,29 @@
             if (typeof noteStateTouched === 'function') noteStateTouched();
         }, // eslint-disable-line no-undef
         on: {
+            prepareRepeat(id) {
+                const r=currentPolls().find(r=>r.id===id);
+                if(!awake() || r?.review.status!=='voided' || viewState.elecRunning) return false;
+                switchSubTab('vote','elecSettings');
+                document.querySelectorAll('input[name="elecTarget"]').forEach(el=>el.checked=el.value===r.chamberType);
+                const by=document.getElementById('elecModeByElection');
+                if(by) by.checked=false;
+                document.getElementById('elecModeDistrict').checked=r.review.mode!=='proportional';
+                document.getElementById('elecModeProportional').checked=r.review.mode!=='district';
+                onElecTargetChange();
+                onElecModeChange();
+            },
+            recount(id) {
+                const r=currentPolls().find(r=>r.id===id);
+                if(!awake() || M.blocked('d/integrity') || r?.review.status!=='available') return false;
+                r.review.count=HemiElection.recountMandates(r);
+            },
+            petition(id) {
+                const r=currentPolls().find(r=>r.id===id);
+                if(!awake() || M.blocked('d/integrity') || !r || !['available','stayed'].includes(r.review.status)) return false;
+                Object.assign(r.review,{count:HemiElection.recountMandates(r),status:'hearing',days:21});
+                ledger('election','hearing');
+            },
             audit(id) {
                 if (!awake() || M.blocked('d/integrity') || !weights.agencies.includes(id)) return false;
                 weights.auditOffice(D().integrity,id);

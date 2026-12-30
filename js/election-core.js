@@ -187,6 +187,17 @@ var HemiElection = (function(exports) {
     }
     return { hadSplit, hadFactions };
   }
+  function recountMandates(record) {
+    const totals = new Map(record.parties.map((p) => [p.id, record.review.lists[p.id] || 0]));
+    let altered = 0;
+    for (const d of record.districtResults) {
+      const winner = d.originalWinner ?? d.partyId;
+      if (winner !== d.partyId) altered++;
+      totals.set(winner, (totals.get(winner) || 0) + 1);
+    }
+    const changes = record.parties.map((p) => ({ id: p.id, seats: totals.get(p.id) || 0, delta: (totals.get(p.id) || 0) - p.seats }));
+    return { changes, altered, mismatch: altered > 0 || changes.some((p) => p.delta !== 0) };
+  }
   const chambers = ["house", "senate", "third"];
   function thresholdFor(bill, ch) {
     const c = bill?.chamberThresholds?.[ch];
@@ -3004,7 +3015,7 @@ var HemiElection = (function(exports) {
     const total = clamp(Math.round(f.reduce((a, x) => a + x.v, 0)), 5, 95);
     return { factors: f, chance: total };
   }
-  function revChance(kind, partyId, partners, ctx) {
+  function revChance(kind, partyId, partners2, ctx) {
     const {
       parties: parties2,
       partyState,
@@ -3044,17 +3055,17 @@ var HemiElection = (function(exports) {
         support2(p.id) * 0.4
       );
     else if (kind === "communist") add(i18n("sim.revolution.10"), -30);
-    if (partners.length) {
-      const s = partners.reduce((a, x) => a + support2(x.id), 0);
+    if (partners2.length) {
+      const s = partners2.reduce((a, x) => a + support2(x.id), 0);
       add(
         i18n("sim.revolution.11", {
-          partners: namesOf(partners),
+          partners: namesOf(partners2),
           s: Math.round(s * 10) / 10
         }),
         s * 0.3
       );
     }
-    const bloc = p ? [p, ...partners] : partners;
+    const bloc = p ? [p, ...partners2] : partners2;
     const share = popShareLed(bloc.length ? bloc.map((x) => x.id) : null);
     const who = bloc.length > 1 ? i18n("sim.revolution.12") : p ? pname(p) + i18n("sim.revolution.13") : bloc.length ? pname(bloc[0]) + i18n("sim.revolution.13") : i18n("sim.revolution.14");
     if (share != null)
@@ -3097,6 +3108,20 @@ var HemiElection = (function(exports) {
     "press"
   ];
   const durations = { investigation: 21, indictment: 7, trial: 30, conviction: 7 };
+  const partners = {
+    cabinet: "treasury",
+    treasury: "cabinet",
+    assembly: "local",
+    local: "assembly",
+    election: "statistics",
+    statistics: "election",
+    audit: "court",
+    court: "audit",
+    police: "intel",
+    intel: "police",
+    army: "press",
+    press: "army"
+  };
   const score$1 = (v, fallback = 0) => typeof v === "number" && Number.isFinite(v) ? clamp(v) : fallback;
   function restoreIntegrity(data) {
     return Object.fromEntries(
@@ -3105,6 +3130,8 @@ var HemiElection = (function(exports) {
         return [
           id,
           {
+            ties: Math.floor(score$1(a?.ties)),
+            tip: Math.floor(score$1(a?.tip)),
             budget: score$1(a?.budget, 100),
             staff: score$1(a?.staff, 100),
             expertise: score$1(a?.expertise, 100),
@@ -3196,6 +3223,30 @@ var HemiElection = (function(exports) {
       const police = efficiency(s.police);
       const justice = (courts + efficiency(s.court)) / 2;
       const investigation = ctx.independent && freedom >= 50 && s.press.level < 60;
+      if (step2) for (const id of agencies) {
+        const other = partners[id];
+        if (id > other) continue;
+        const a = s[id], b = s[other];
+        const prev = a.ties;
+        a.ties = b.ties = Math.min(60, clamp(prev + (Math.min(a.level, b.level) >= 55 ? 1 : -2)));
+        if (a.ties < 30) {
+          a.tip = b.tip = 0;
+          continue;
+        }
+        if (prev < 30) events.push({ id, kind: "collusion", offset: offset + 1 });
+        a.level = clamp(a.level + 0.05);
+        b.level = clamp(b.level + 0.05);
+        a.tip = b.tip = clamp(a.tip + (investigation ? 3 : courts >= 60 ? 1 : 0));
+        if (a.tip >= 100) {
+          for (const target of [id, other]) {
+            const office2 = s[target];
+            office2.ties = office2.tip = 0;
+            auditOffice(s, target);
+            if (office2.pending) office2.evidence = clamp(Math.max(office2.level, office2.evidence) + 15);
+            events.push({ id: target, kind: "whistle", offset: offset + 1 });
+          }
+        }
+      }
       for (const id of agencies) {
         const a = s[id];
         const emit = (kind) => events.push({ id, kind, offset });
@@ -3232,7 +3283,7 @@ var HemiElection = (function(exports) {
           a.pending = Math.max(0, a.pending - step2);
           if (!a.pending) {
             const independentReview = id === "audit" ? courts : Math.max(quality, courts * 0.8);
-            a.finding = independentReview < 35 ? "blocked" : a.evidence >= 50 ? "breach" : "clean";
+            a.finding = independentReview - (a.ties >= 30 ? 25 : 0) < 35 ? "blocked" : a.evidence >= 50 ? "breach" : "clean";
             a.checked = a.finding === "blocked" ? 0 : 90;
             events.push({ id, kind: a.finding, offset: offset + step2 });
             if (a.finding === "breach") {
@@ -3576,14 +3627,33 @@ var HemiElection = (function(exports) {
     const positions = new Map(
       groups.filter((g) => g.active).map((g) => [g.id, g.stance])
     );
+    const pairs = new Set(groups.map((g) => [g.id, g.link].sort().join("/")));
+    pairs.add("opposition/ruling");
+    pairs.add("business/labor");
     let pressure = 0;
     const actors = groups.map((g) => {
       const stance = g.stance + 0.15 * (positions.get(g.link) ?? 0);
       const position = stance >= 10 ? "support" : stance <= -10 ? "resist" : "neutral";
-      const leverage = g.influence / 100 * (g.organization + g.legitimacy + g.autonomy) / 300;
+      const allies = [], rivals = [];
+      let backing = 0;
+      for (const peer of groups) {
+        if (!g.active || !peer.active || peer === g || !pairs.has([g.id, peer.id].sort().join("/"))) continue;
+        const align = g.stance * peer.stance;
+        if (Math.min(Math.abs(g.stance), Math.abs(peer.stance)) < 10) continue;
+        const force = peer.influence * peer.organization / 500;
+        if (align > 0) {
+          allies.push(peer.id);
+          backing += force;
+        } else {
+          rivals.push(peer.id);
+          backing -= force;
+        }
+      }
+      const organization = clamp(g.organization + Math.round(clamp(backing, -25, 25)));
+      const leverage = g.influence / 100 * (organization + g.legitimacy + g.autonomy) / 300;
       const impact = g.active ? stance * leverage / 20 + politicalEffects(g.politics).control : 0;
       pressure += impact;
-      return { ...g, stance, position, impact };
+      return { ...g, organization, allies, rivals, stance, position, impact };
     });
     return {
       groups: actors,
@@ -3742,6 +3812,7 @@ var HemiElection = (function(exports) {
     hazard,
     monthly,
     negotiate,
+    partners,
     readPolitics,
     remedyOffice,
     restoreIntegrity,
@@ -4119,15 +4190,15 @@ var HemiElection = (function(exports) {
         linkedSeat: null
       });
   }
-  function revolution(p, partners, parties2, coalitions2, ui, active2, isInd) {
-    const council2 = ui.regime === "council" && partners.length > 0;
-    const bloc = council2 ? [String(p.id), ...partners.map((x) => String(x.id))] : [];
+  function revolution(p, partners2, parties2, coalitions2, ui, active2, isInd) {
+    const council2 = ui.regime === "council" && partners2.length > 0;
+    const bloc = council2 ? [String(p.id), ...partners2.map((x) => String(x.id))] : [];
     const allies = council2 ? [] : [
       .../* @__PURE__ */ new Set([
         ...Object.keys(ui.allies).filter(
           (id) => ui.allies[id] && String(id) !== String(p.id) && active2(id)
         ),
-        ...partners.map((x) => String(x.id))
+        ...partners2.map((x) => String(x.id))
       ])
     ];
     const banned = [];
@@ -4257,6 +4328,7 @@ var HemiElection = (function(exports) {
   exports.partyActions = partyActions;
   exports.partyPolitics = partyPolitics;
   exports.partyRules = parties;
+  exports.recountMandates = recountMandates;
   exports.regime = regime;
   exports.restoreBills = restoreBills;
   exports.roster = roster;

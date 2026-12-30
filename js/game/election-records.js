@@ -122,7 +122,11 @@ function elecViewRecord(id) {
     });
 }
 
+function electionFrozen(id) {
+    return ['hearing','voided'].includes(simState.elecRecords.find(r=>r.id===id)?.review?.status);
+}
 function elecLoadRecord(id) {
+    if (electionFrozen(id)) return showCustomAlert(i18n('sim.integrity.frozen'));
     const r = simState.elecRecords.find(x=>x.id===id);
     if(!r) return;
     const chType = r.chamberType || (r.isSenate ? 'senate' : 'house');
@@ -136,6 +140,7 @@ function elecLoadRecord(id) {
 }
 
 function elecDeleteRecord(id) {
+    if (electionFrozen(id)) return showCustomAlert(i18n('sim.integrity.frozen'));
     simState.elecRecords = simState.elecRecords.filter(x=>x.id!==id);
     elecRenderRecords();
 }

@@ -224,3 +224,21 @@ export function applyChamberSeats(parties:ElectionParty[],ch:Chamber,
   }
   return {hadSplit,hadFactions}
 }
+
+// Rebuild mandates from retained district returns and the certified list allocation.
+// No campaign simulation or random draw is allowed during a recount.
+export function recountMandates(record: {
+  parties: {id:Id; seats:number}[]
+  districtResults: {partyId:Id; originalWinner?:Id}[]
+  review: {lists:Seats}
+}) {
+  const totals = new Map(record.parties.map(p=>[p.id,record.review.lists[p.id] || 0]))
+  let altered = 0
+  for (const d of record.districtResults) {
+    const winner = d.originalWinner ?? d.partyId
+    if (winner !== d.partyId) altered++
+    totals.set(winner,(totals.get(winner) || 0)+1)
+  }
+  const changes = record.parties.map(p=>({id:p.id,seats:totals.get(p.id)||0,delta:(totals.get(p.id)||0)-p.seats}))
+  return {changes,altered, mismatch:altered>0 || changes.some(p=>p.delta!==0)}
+}

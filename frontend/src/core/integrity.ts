@@ -18,7 +18,14 @@ type Agency = (typeof agencies)[number]
 const durations = { investigation: 21, indictment: 7, trial: 30, conviction: 7 }
 type Stage = keyof typeof durations
 type CaseFile = { stage: Stage; days: number; proof: number }
+export const partners: Record<Agency, Agency> = {
+  cabinet:'treasury', treasury:'cabinet', assembly:'local', local:'assembly',
+  election:'statistics', statistics:'election', audit:'court', court:'audit',
+  police:'intel', intel:'police', army:'press', press:'army',
+}
 export type Office = {
+  ties: number
+  tip: number
   budget: number
   staff: number
   expertise: number
@@ -45,7 +52,7 @@ type Event = {
   id: Agency
   kind:
     | Stage | 'declined' | 'acquitted' | 'dismissal' | 'suspension'
-    | 'confirmed'
+    | 'collusion' | 'whistle' | 'confirmed'
     | 'failure'
     | 'opened'
     | 'report'
@@ -64,6 +71,8 @@ export function restoreIntegrity(data?: Partial<Integrity>): Integrity {
       return [
         id,
         {
+          ties: Math.floor(score(a?.ties)),
+          tip: Math.floor(score(a?.tip)),
           budget: score(a?.budget, 100),
           staff: score(a?.staff, 100),
           expertise: score(a?.expertise, 100),
@@ -158,6 +167,28 @@ export function reviewIntegrity(
     const police = efficiency(s.police)
     const justice = (courts + efficiency(s.court)) / 2
     const investigation = ctx.independent && freedom >= 50 && s.press.level < 60
+    // Each pair shares one clock. A protected disclosure breaks the cover-up.
+    if (step) for (const id of agencies) {
+      const other = partners[id]
+      if (id > other) continue
+      const a = s[id], b = s[other]
+      const prev = a.ties
+      a.ties = b.ties = Math.min(60, clamp(prev + (Math.min(a.level,b.level)>=55 ? 1 : -2)))
+      if (a.ties < 30) { a.tip = b.tip = 0; continue }
+      if (prev < 30) events.push({id,kind:'collusion',offset:offset+1})
+      a.level = clamp(a.level+0.05)
+      b.level = clamp(b.level+0.05)
+      a.tip = b.tip = clamp(a.tip + (investigation ? 3 : courts >= 60 ? 1 : 0))
+      if (a.tip >= 100) {
+        for (const target of [id,other]) {
+          const office = s[target]
+          office.ties = office.tip = 0
+          auditOffice(s,target)
+          if (office.pending) office.evidence = clamp(Math.max(office.level,office.evidence)+15)
+          events.push({id:target,kind:'whistle',offset:offset+1})
+        }
+      }
+    }
     for (const id of agencies) {
       const a = s[id]
       const emit = (kind: Event['kind']) => events.push({ id, kind, offset })
@@ -196,7 +227,7 @@ export function reviewIntegrity(
           const independentReview =
             id === 'audit' ? courts : Math.max(quality, courts * 0.8)
           a.finding =
-            independentReview < 35
+            independentReview - (a.ties >= 30 ? 25 : 0) < 35
               ? 'blocked'
               : a.evidence >= 50
                 ? 'breach'
