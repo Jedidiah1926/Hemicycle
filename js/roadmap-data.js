@@ -2386,5 +2386,25 @@ window.roadmapData = [
         "- Election and referendum records retain their original procedure settings and scores."
       ]
     }
+  },
+  {
+    "id": "0.64.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "6cbea0d",
+    "title": "기관별 부패와 감사",
+    "summary": "12개 기관의 부패도가 업무 효율과 사고 발생에 영향을 줍니다.",
+    "lines": [
+      "- 예산 누수, 감사 지연, 투표용지 부족 등 기관별 사고가 발생합니다.",
+      "- 감사와 독립 언론 보도로 왜곡된 보고와 선거인 명부 불일치를 조사합니다."
+    ],
+    "en": {
+      "title": "Institutional corruption and audits",
+      "summary": "Corruption affects efficiency and operational failures across 12 institutions.",
+      "lines": [
+        "- Budget losses, audit delays and ballot shortages have distinct consequences.",
+        "- Audits and independent reporting help investigate distorted reports and voter roll discrepancies."
+      ]
+    }
   }
 ];
