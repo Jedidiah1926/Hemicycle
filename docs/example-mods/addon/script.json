@@ -1,0 +1,32 @@
+{
+  "format": "hemicycle-script@1",
+  "id": "example.forum-plus",
+  "name": "예시: 공론장 확장",
+  "author": "Hemicycle",
+  "version": "1.0.0",
+  "gameVersion": ">=0.73",
+  "description": "example.forum 1.2 이상이 켜져 있어야 하는 모드의 예시입니다.",
+  "dependencies": [
+    {
+      "id": "example.forum",
+      "version": ">=1.2 <2"
+    }
+  ],
+  "variables": {
+    "trust": 5
+  },
+  "decisions": [
+    {
+      "id": "online",
+      "title": "온라인 공론장",
+      "effects": [
+        {
+          "add_var": {
+            "name": "trust",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -152,7 +152,7 @@ function readItemFolder(folder, source, itemId) {
                 }
                 if (obj && obj.format === THEME_FORMAT && (!type || type === 'theme')) { out.themes.push({ ...base, theme: obj }); return; }
                 // 스크립트 모드 — JSON 데이터만 (코드는 담지 않으므로 그대로 페이지에 넘긴다)
-                if (obj && obj.format === SCRIPT_FORMAT && (!type || type === 'script')) { out.scripts.push({ ...base, title: String(manifest.title || obj.name || base.folder).slice(0, 80), data: obj }); return; }
+                if (obj && obj.format === SCRIPT_FORMAT && (!type || type === 'script')) { out.scripts.push({ ...base, title: String(manifest.title || obj.name || base.folder).slice(0, 80), data: obj, item: manifest }); return; }
                 if (type) return;
                 if (!isSaveState(obj)) return;
             }

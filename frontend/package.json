@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && node build-screens.mjs && vite build && vite build --config vite.ui.mjs",
+    "build": "tsc --noEmit && node build-screens.mjs && vite build && vite build --config vite.ui.mjs && vite build --config vite.content.mjs",
     "test": "vitest run",
     "build:lab": "node build-lab.mjs",
     "dev": "vite"
