@@ -2364,5 +2364,27 @@ window.roadmapData = [
         "- Administrative losses, legitimacy damage and succession risk peak on days 180–360, affecting coups and martial law enforcement. Long-term effects expire after 1,080 days."
       ]
     }
+  },
+  {
+    "id": "0.63.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "2c4c0da",
+    "title": "투표 방식과 선거 조작 의심도",
+    "summary": "선거 제도에서 투표·개표 방식과 검증 절차에 따른 유권자의 의심도를 확인할 수 있습니다.",
+    "lines": [
+      "- 사전투표·기계 개표·불투명 투표함·우편투표를 각각 설정하고, 보관 기록 공개·표본 수검표·봉인 확인·우편 추적을 선택할 수 있습니다.",
+      "- 검증 절차가 선택되지 않은 방식마다 게임 속 의심도가 10점씩 오릅니다. 실제 부정의 증거나 확률을 뜻하지 않으며 개표 결과와 적발 확률에는 영향을 주지 않습니다.",
+      "- 총선·대선·총리 선거·지방선거·국민투표 기록에서 당시 설정과 점수를 확인할 수 있습니다."
+    ],
+    "en": {
+      "title": "Voting methods and public suspicion",
+      "summary": "Preview how voting procedures and verification affect simulated voter perceptions.",
+      "lines": [
+        "- Configure early voting, machine counting, opaque ballot boxes and postal voting with individual verification steps.",
+        "- Each selected method without verification adds 10 points. This fictional index does not measure fraud or change results or detection odds.",
+        "- Election and referendum records retain their original procedure settings and scores."
+      ]
+    }
   }
 ];
