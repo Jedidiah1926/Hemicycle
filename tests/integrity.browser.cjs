@@ -63,6 +63,11 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     )
     const root = p.locator('#integrityReport')
     await root.locator('summary').first().click()
+    const staff = root.locator('[data-set="d/integrity/cabinet/staff"]')
+    await staff.fill('70')
+    await staff.press('Tab')
+    await p.waitForFunction(() => HemiKit.mods.links.D.integrity.cabinet.staff === 70)
+    await root.evaluate(el => el.open = true)
     const level = root.locator('[data-set="d/integrity/election/level"]')
     await level.fill('90')
     await level.press('Tab')
@@ -121,6 +126,14 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
       await p.evaluate(() => HemiKit.mods.links.D.integrity.election.crisis),
       false,
     )
+    const sentence = await p.evaluate(() => {
+      const m = HemiKit.mods.links
+      m.load(m.dump())
+      advanceNationDate(65)
+      return [m.D.integrity.election.staff, m.D.integrity.election.cases.length,
+        m.D.integrityLog.some(e => e.kind === 'dismissal' && e.id === 'election')]
+    })
+    assert.deepEqual(sentence, [95, 0, true])
     const effects = await p.evaluate(()=>{
       const m=HemiKit.mods.links
       const initial=HemiEconomy.state.nat.debt

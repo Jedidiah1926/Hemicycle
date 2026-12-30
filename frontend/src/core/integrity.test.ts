@@ -46,7 +46,7 @@ test('reporting needs independent access and never proves roll manipulation', ()
     reviewIntegrity(s, { ...open, censored: true }, 1).map((e) => e.kind),
   ).toEqual(['opened'])
   expect(reviewIntegrity(s, open, 0).map((e) => e.kind)).toEqual(['report'])
-  expect(reviewIntegrity(s, open, 13).map((e) => e.kind)).toEqual(['breach'])
+  expect(reviewIntegrity(s, open, 13).map((e) => e.kind)).toEqual(['breach','investigation'])
 })
 test('a compromised auditor can be blocked and reviewed again', () => {
   const s = restoreIntegrity()
@@ -106,4 +106,38 @@ test('a single time skip and successive days yield the same institution state', 
   reviewIntegrity(a, open, 180)
   for (let i = 0; i < 180; i++) reviewIntegrity(b, open, 1)
   expect(a).toEqual(b)
+})
+
+test('legacy saves retain full capacity and resource scarcity lowers efficiency', () => {
+  const s = restoreIntegrity()
+  const a = s.cabinet
+  expect(efficiency(a)).toBe(100)
+  a.staff = 50
+  expect(efficiency(a)).toBe(80)
+  a.budget = 50
+  a.expertise = 50
+  expect(efficiency(a)).toBe(50)
+  expect(restoreIntegrity(s)).toEqual(s)
+  s.election.staff = 0
+  expect(electionIncident(s.election, () => 0)?.kind).toBe('shortage')
+})
+test.each([
+  [50, 'declined'], [50, 'acquitted'], [75, 'suspension'], [95, 'dismissal'],
+] as const)('audit evidence %i leads to %s after remediation and reload', (level, outcome) => {
+  const s = restoreIntegrity()
+  s.local.level = level
+  if(outcome==='declined') s.police.staff=0
+  auditOffice(s,'local')
+  reviewIntegrity(s,open,14)
+  expect(remedyOffice(s,'local')).toBe(true)
+  reviewIntegrity(s,open,10)
+  const saved = restoreIntegrity(JSON.parse(JSON.stringify(s)))
+  const events = reviewIntegrity(saved,open,55).map(e=>e.kind)
+  expect(events).toContain(outcome)
+  expect(saved.local.cases).toHaveLength(0)
+  if(outcome==='dismissal') {
+    expect(events).toEqual(['indictment','trial','conviction','dismissal'])
+    expect(saved.local.staff).toBe(95)
+  }
+  if(outcome==='suspension') expect(saved.local.disruption).toBe(14)
 })

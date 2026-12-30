@@ -1223,6 +1223,7 @@
         return <details className="nw-card" id="integrityReport">
             <summary>{l('title')} · {weights.agencies.filter(id=>d.integrity[id].crisis).length} {l('alerts')}</summary>
             {H.dim(l('help'))}
+            {H.dim(l('capacityHelp'))}
             {H.sel('d/watchdog',d.watchdog,[['off',l('off')],['desk',l('desk')],...outlets.map(o=>[o.id,o.name])],l('pressSource'))}
             {H.dim(l('pressHint'))}
             {d.uncertain && H.check('u/showActual',!!M.ui.showActual,l('reveal'))}
@@ -1235,6 +1236,12 @@
                     <b>{l(id)} · {l('efficiency')} {Math.round(weights.efficiency(a))}%</b>
                     {a.crisis && <strong style={{color:'var(--tno-gold)'}}> · {l('opened')}</strong>}
                     {H.num('d/integrity/'+id+'/level',r1(a.level),0,100,1,l(id)+' · '+l('level'))}
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(135px,1fr))',gap:6}}>
+                        {['budget','staff','expertise'].map(k=><div key={k}>
+                            {H.num('d/integrity/'+id+'/'+k,r1(a[k]),0,100,1,l(k))}
+                        </div>)}
+                    </div>
+                    {a.cases.map((c,i)=><p key={i}>{l(c.stage)} · {c.days}{l('days')} · {l('proof')} {r1(c.proof)}</p>)}
                     {H.dim(l('risk')+' · '+l(id+'Failure'))}
                     {a.disruption>0 && <p>{l('disrupted')} · {a.disruption}{l('days')}</p>}
                     {a.published && <p>{l('report')}</p>}

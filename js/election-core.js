@@ -3096,6 +3096,7 @@ var HemiElection = (function(exports) {
     "statistics",
     "press"
   ];
+  const durations = { investigation: 21, indictment: 7, trial: 30, conviction: 7 };
   const score$1 = (v, fallback = 0) => typeof v === "number" && Number.isFinite(v) ? clamp(v) : fallback;
   function restoreIntegrity(data) {
     return Object.fromEntries(
@@ -3104,6 +3105,14 @@ var HemiElection = (function(exports) {
         return [
           id,
           {
+            budget: score$1(a?.budget, 100),
+            staff: score$1(a?.staff, 100),
+            expertise: score$1(a?.expertise, 100),
+            cases: Array.isArray(a?.cases) ? a.cases.filter((c) => c && Object.hasOwn(durations, c.stage)).map((c) => ({
+              stage: c.stage,
+              proof: score$1(c.proof),
+              days: Math.max(1, Math.min(durations[c.stage], Math.ceil(score$1(c.days))))
+            })) : a?.finding === "breach" ? [{ stage: "investigation", days: 21, proof: score$1(a.evidence) }] : [],
             level: score$1(a?.level, 15),
             roll: a?.roll === true,
             burden: score$1(a?.burden),
@@ -3138,6 +3147,43 @@ var HemiElection = (function(exports) {
     a.checked = 90;
     return true;
   }
+  function advanceCases(a, police, justice, emit) {
+    if (!a.cases.length) return;
+    a.cases = a.cases.filter((c) => {
+      if (--c.days > 0) return true;
+      switch (c.stage) {
+        case "investigation":
+          c.proof = c.proof * 0.75 + police * 0.25;
+          if (c.proof < 60) {
+            emit("declined");
+            return false;
+          }
+          c.stage = "indictment";
+          break;
+        case "indictment":
+          c.stage = "trial";
+          break;
+        case "trial":
+          if (c.proof * 0.75 + justice * 0.25 < 70) {
+            emit("acquitted");
+            return false;
+          }
+          c.stage = "conviction";
+          break;
+        case "conviction": {
+          const severe = c.proof >= 85;
+          a.level = clamp(a.level - (severe ? 20 : 10));
+          if (severe) a.staff = clamp(a.staff - 5);
+          else a.disruption = Math.max(a.disruption, 14);
+          emit(severe ? "dismissal" : "suspension");
+          return false;
+        }
+      }
+      c.days = durations[c.stage];
+      emit(c.stage);
+      return true;
+    });
+  }
   function reviewIntegrity(s, ctx, days2) {
     const events = [];
     const freedom = ctx.censored ? 0 : score$1(ctx.freedom, 50);
@@ -3147,6 +3193,8 @@ var HemiElection = (function(exports) {
     do {
       const step2 = offset < total ? 1 : 0;
       const quality = clamp(0.55 * (100 - s.audit.level) + 0.45 * courts);
+      const police = efficiency(s.police);
+      const justice = (courts + efficiency(s.court)) / 2;
       const investigation = ctx.independent && freedom >= 50 && s.press.level < 60;
       for (const id of agencies) {
         const a = s[id];
@@ -3165,7 +3213,7 @@ var HemiElection = (function(exports) {
         if (!step2) continue;
         a.disruption = Math.max(0, a.disruption - step2);
         if (id !== "election") {
-          a.burden = clamp(a.burden + step2 * (a.level - 50) / 30);
+          a.burden = clamp(a.burden + step2 * (a.level + shortage(a) * 0.5 - 50) / 30);
           if (a.burden >= 100) {
             a.burden = 0;
             a.disruption = 60;
@@ -3179,6 +3227,7 @@ var HemiElection = (function(exports) {
           }
         }
         a.checked = Math.max(0, a.checked - step2);
+        advanceCases(a, police, justice, (kind) => events.push({ id, kind, offset: offset + 1 }));
         if (a.pending) {
           a.pending = Math.max(0, a.pending - step2);
           if (!a.pending) {
@@ -3186,6 +3235,10 @@ var HemiElection = (function(exports) {
             a.finding = independentReview < 35 ? "blocked" : a.evidence >= 50 ? "breach" : "clean";
             a.checked = a.finding === "blocked" ? 0 : 90;
             events.push({ id, kind: a.finding, offset: offset + step2 });
+            if (a.finding === "breach") {
+              a.cases.push({ stage: "investigation", days: durations.investigation, proof: a.evidence });
+              events.push({ id, kind: "investigation", offset: offset + step2 });
+            }
             if (a.roll && a.finding === "breach")
               events.push({ id, kind: "confirmed", offset: offset + step2 });
           }
@@ -3213,11 +3266,14 @@ var HemiElection = (function(exports) {
       verified: (id) => !!(s?.[id].checked || s?.[id].published)
     };
   }
+  function shortage(a) {
+    return (100 - a.budget) * 0.3 + (100 - a.staff) * 0.4 + (100 - a.expertise) * 0.3;
+  }
   function efficiency(a) {
-    return clamp(100 - Math.max(0, a.level - 15) - (a.disruption ? 15 : 0));
+    return clamp(100 - shortage(a) - Math.max(0, a.level - 15) - (a.disruption ? 15 : 0));
   }
   function electionIncident(a, random) {
-    if (a.level < 40) return;
+    if (a.level < 40 && shortage(a) < 25) return;
     const risk2 = (100 - efficiency(a)) / 100;
     if (random() >= risk2) return;
     const kind = a.level >= 70 && random() < risk2 * 0.5 ? "roll" : "shortage";

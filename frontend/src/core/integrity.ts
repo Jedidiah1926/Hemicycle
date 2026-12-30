@@ -15,7 +15,14 @@ export const agencies = [
   'press',
 ] as const
 type Agency = (typeof agencies)[number]
+const durations = { investigation: 21, indictment: 7, trial: 30, conviction: 7 }
+type Stage = keyof typeof durations
+type CaseFile = { stage: Stage; days: number; proof: number }
 export type Office = {
+  budget: number
+  staff: number
+  expertise: number
+  cases: CaseFile[]
   level: number
   roll: boolean
   burden: number
@@ -37,6 +44,7 @@ type Context = {
 type Event = {
   id: Agency
   kind:
+    | Stage | 'declined' | 'acquitted' | 'dismissal' | 'suspension'
     | 'confirmed'
     | 'failure'
     | 'opened'
@@ -56,6 +64,14 @@ export function restoreIntegrity(data?: Partial<Integrity>): Integrity {
       return [
         id,
         {
+          budget: score(a?.budget, 100),
+          staff: score(a?.staff, 100),
+          expertise: score(a?.expertise, 100),
+          cases: Array.isArray(a?.cases) ? a.cases
+            .filter(c => c && Object.hasOwn(durations, c.stage))
+            .map(c => ({stage:c.stage, proof:score(c.proof),
+              days:Math.max(1, Math.min(durations[c.stage], Math.ceil(score(c.days))))}))
+            : a?.finding === 'breach' ? [{stage:'investigation', days:21, proof:score(a.evidence)}] : [],
           level: score(a?.level, 15),
           roll: a?.roll === true,
           burden: score(a?.burden),
@@ -93,6 +109,38 @@ export function remedyOffice(s: Integrity, id: Agency) {
   a.checked = 90
   return true
 }
+// Proof is retained independently of administrative remediation.
+function advanceCases(a: Office, police: number, justice: number, emit: (kind: Event['kind']) => void) {
+  if (!a.cases.length) return
+  a.cases = a.cases.filter(c => {
+    if (--c.days > 0) return true
+    switch (c.stage) {
+      case 'investigation':
+        c.proof = c.proof * 0.75 + police * 0.25
+        if (c.proof < 60) { emit('declined'); return false }
+        c.stage = 'indictment'
+        break
+      case 'indictment':
+        c.stage = 'trial'
+        break
+      case 'trial':
+        if (c.proof * 0.75 + justice * 0.25 < 70) { emit('acquitted'); return false }
+        c.stage = 'conviction'
+        break
+      case 'conviction': {
+        const severe = c.proof >= 85
+        a.level = clamp(a.level - (severe ? 20 : 10))
+        if (severe) a.staff = clamp(a.staff - 5)
+        else a.disruption = Math.max(a.disruption, 14)
+        emit(severe ? 'dismissal' : 'suspension')
+        return false
+      }
+    }
+    c.days = durations[c.stage]
+    emit(c.stage)
+    return true
+  })
+}
 // Apply changes to the save-owned state only on a turn or an explicit action.
 export function reviewIntegrity(
   s: Integrity,
@@ -107,6 +155,8 @@ export function reviewIntegrity(
   do {
     const step = offset < total ? 1 : 0
     const quality = clamp(0.55 * (100 - s.audit.level) + 0.45 * courts)
+    const police = efficiency(s.police)
+    const justice = (courts + efficiency(s.court)) / 2
     const investigation = ctx.independent && freedom >= 50 && s.press.level < 60
     for (const id of agencies) {
       const a = s[id]
@@ -125,7 +175,7 @@ export function reviewIntegrity(
       if (!step) continue
       a.disruption = Math.max(0, a.disruption - step)
       if (id !== 'election') {
-        a.burden = clamp(a.burden + (step * (a.level - 50)) / 30)
+        a.burden = clamp(a.burden + (step * (a.level + shortage(a)*0.5 - 50)) / 30)
         if (a.burden >= 100) {
           a.burden = 0
           a.disruption = 60
@@ -139,6 +189,7 @@ export function reviewIntegrity(
         }
       }
       a.checked = Math.max(0, a.checked - step)
+      advanceCases(a, police, justice, kind => events.push({id, kind, offset:offset+1}))
       if (a.pending) {
         a.pending = Math.max(0, a.pending - step)
         if (!a.pending) {
@@ -152,6 +203,10 @@ export function reviewIntegrity(
                 : 'clean'
           a.checked = a.finding === 'blocked' ? 0 : 90
           events.push({ id, kind: a.finding, offset: offset + step })
+          if (a.finding === 'breach') {
+            a.cases.push({stage:'investigation', days:durations.investigation, proof:a.evidence})
+            events.push({id,kind:'investigation',offset:offset+step})
+          }
           if (a.roll && a.finding === 'breach')
             events.push({ id, kind: 'confirmed', offset: offset + step })
         }
@@ -191,11 +246,14 @@ export function institutionalEffects(s?: Integrity) {
   }
 }
 
+function shortage(a: Office) {
+  return (100-a.budget)*0.3 + (100-a.staff)*0.4 + (100-a.expertise)*0.3
+}
 export function efficiency(a: Office) {
-  return clamp(100 - Math.max(0, a.level - 15) - (a.disruption ? 15 : 0))
+  return clamp(100 - shortage(a) - Math.max(0, a.level - 15) - (a.disruption ? 15 : 0))
 }
 export function electionIncident(a: Office, random: () => number) {
-  if (a.level < 40) return
+  if (a.level < 40 && shortage(a) < 25) return
   const risk = (100 - efficiency(a)) / 100
   if (random() >= risk) return
   const kind = a.level >= 70 && random() < risk * 0.5 ? 'roll' : 'shortage'
