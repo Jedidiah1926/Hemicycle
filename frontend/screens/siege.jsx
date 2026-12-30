@@ -135,9 +135,9 @@
         const picked = [];
         const cand = pool.slice();
         while (picked.length < n && cand.length) {
-            const s = cand.splice(Math.floor(Math.random() * cand.length), 1)[0];
+            const s = cand.splice(Math.floor(gameSession.random() * cand.length), 1)[0];
             if (S.injured.some((x) => x.ch === 'house' && x.key === s.key)) continue;
-            const left = 1 + Math.floor(Math.random() * 3);
+            const left = 1 + Math.floor(gameSession.random() * 3);
             S.injured.push({ id: uid(), ch: 'house', key: s.key, name: seatName(s), party: s.party.name, left });
             picked.push(i18n('sim.siege.1', { s: seatName(s), name: s.party.name, left }));
         }
@@ -216,15 +216,18 @@
             };
         });
         const expected = groups.reduce((a, g) => a + g.try * g.prob, 0);
-        // 성공 확률은 몬테카를로로 어림 (400번)
-        let ok = 0;
-        for (let k = 0; k < 400; k++) {
-            let inn = 0;
-            groups.forEach((g) => {
-                for (let j = 0; j < g.try; j++) if (Math.random() < g.prob) inn++;
-            });
-            if (inn >= need) ok++;
-        }
+        // 성공 확률은 몬테카를로로 어림 (400번) — 화면에도 쓰므로 게임 난수 위치는 움직이지 않는다
+        const ok = gameSession.timeline.peek(() => {
+            let n = 0;
+            for (let k = 0; k < 400; k++) {
+                let inn = 0;
+                groups.forEach((g) => {
+                    for (let j = 0; j < g.try; j++) if (gameSession.random() < g.prob) inn++;
+                });
+                if (inn >= need) n++;
+            }
+            return n;
+        });
         return { seats, need, groups, expected, wall, chance: Math.round(ok / 4) };
     }
 
@@ -263,30 +266,30 @@
                     const mine = odds.seats.filter((s) => s.party === p && !hurt.has(s.key));
                     const tryN = Math.round((mine.length * rateOf(p)) / 100);
                     mine.slice()
-                        .sort(() => Math.random() - 0.5)
+                        .sort(() => gameSession.random() - 0.5)
                         .slice(0, tryN)
                         .forEach((s) => {
-                            if (Math.random() >= entryProb(p))
+                            if (gameSession.random() >= entryProb(p))
                                 blocked.push(s); // 계엄군 봉쇄선에서 막힘
-                            else if (Math.random() < odds.wall.stop)
+                            else if (gameSession.random() < odds.wall.stop)
                                 walled.push(s); // 입구의 저지 인원에게 막힘
                             else entered.push(s);
                         });
                 });
                 const wallSeats = odds.wall.pool
                     .slice()
-                    .sort(() => Math.random() - 0.5)
+                    .sort(() => gameSession.random() - 0.5)
                     .slice(0, odds.wall.n);
                 const success = entered.length >= odds.need;
                 // 몸싸움 부상 — 막힌 의원 일부, 실패하면 끌려 나간 의원 일부, 저지와 부딪혔으면 저지 인원 일부 (애니메이션에 표시하려고 미리 고름)
                 const pick = (arr, rate) =>
                     arr
                         .slice()
-                        .sort(() => Math.random() - 0.5)
+                        .sort(() => gameSession.random() - 0.5)
                         .slice(0, Math.round(arr.length * rate));
-                const hurtSeats = pick(blocked.concat(walled), 0.02 + Math.random() * 0.04)
-                    .concat(success ? [] : pick(entered, 0.01 + Math.random() * 0.02))
-                    .concat(walled.length ? pick(wallSeats, 0.02 + Math.random() * 0.03) : []);
+                const hurtSeats = pick(blocked.concat(walled), 0.02 + gameSession.random() * 0.04)
+                    .concat(success ? [] : pick(entered, 0.01 + gameSession.random() * 0.02))
+                    .concat(walled.length ? pick(wallSeats, 0.02 + gameSession.random() * 0.03) : []);
                 playBreakthrough(
                     { entered, blocked, walled, wallSeats, hurtSeats, need: odds.need, success },
                     () => applyBreakthrough(odds, entered, blocked, walled, wallSeats, hurtSeats, success)

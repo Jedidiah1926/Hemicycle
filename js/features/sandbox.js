@@ -13,6 +13,9 @@
     // ---- 워커 안 — 이 함수의 글자가 그대로 워커가 된다. 바깥 이름을 쓰지 말 것 ----
     function workerMain(HOOKS) {
         const post = self.postMessage.bind(self); let snap = {}, out = [], logs = [], fns = {};
+        // game.chance · game.random의 난수 — 부를 때 받은 시드(snap.seed)가 있으면 그 순서대로, 없으면 Math.random
+        let cursor = null;
+        const rand = () => { if (cursor === null) return Math.random(); cursor = (cursor + 0x6d2b79f5) >>> 0; let t = Math.imul(cursor ^ (cursor >>> 15), 1 | cursor); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
         const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; }, str = v => String(v == null ? '' : v).slice(0, 4000);
         const say = (...a) => { if (logs.length < 100) logs.push(a.map(x => (typeof x === 'string' ? x : (() => { try { return JSON.stringify(x); } catch (e) { return String(x); } })())).join(' ').slice(0, 1000)); };
         const eff = o => { if (out.length >= 500) throw new Error('too many effects'); out.push(o); };
@@ -30,7 +33,7 @@
             economy: k => num((snap.economy || {})[k]), change_economy(k, v) { if (!(k in (snap.economy || {}))) throw new Error('unknown indicator: ' + k); snap.economy[k] = num(snap.economy[k]) + num(v); eff({ economy: { indicator: k, add: num(v) } }); },
             event(id) { eff({ fire_event: str(id) }); }, notice(t) { eff({ toast: str(t) }); }, message(title, t) { eff({ message: { title: str(title), text: str(t) } }); }, news(title, body) { eff({ article: { title: str(title), body: str(body) } }); },
             effect(o) { if (!o || typeof o !== 'object') throw new Error('effect() needs an object'); eff(JSON.parse(JSON.stringify(o))); },
-            chance: p => Math.random() * 100 < num(p), random: (a, b) => { const lo = Math.ceil(Math.min(num(a), num(b))), hi = Math.floor(Math.max(num(a), num(b))); return lo + Math.floor(Math.random() * (hi - lo + 1)); }, log: say,
+            chance: p => rand() * 100 < num(p), random: (a, b) => { const lo = Math.ceil(Math.min(num(a), num(b))), hi = Math.floor(Math.max(num(a), num(b))); return lo + Math.floor(rand() * (hi - lo + 1)); }, log: say,
         };
         // 줄 번호 — 언어마다 오류 글의 모양이 다르다
         const lineOf = (lang, e) => { const t = String((e && e.stack) || '') + '\n' + String((e && e.message) || e); let m; if (lang === 'js') { m = /<anonymous>:(\d+)(?::\d+)?\)?/.exec(t); return m ? Math.max(1, +m[1] - 2) : 0; } if (lang === 'lua') { m = /\]:(\d+):/.exec(t); return m ? +m[1] : 0; } const all = [...t.matchAll(/line (\d+)/g)]; return all.length ? +all[all.length - 1][1] : 0; };
@@ -59,7 +62,7 @@
             const m = e.data; out = []; logs = [];
             try {
                 if (m.t === 'boot') { lang = m.lang; snap = { date: { y: 2000, m: 1, d: 1, text: '2000-01-01' }, vars: {}, flags: {}, parties: [], approval: {}, economy: {} }; await start[lang](m.code, m.wasm); out = []; post({ id: m.id, ok: true, hooks: HOOKS.filter(h => fns[h]), logs }); return; }
-                snap = m.snap; if (fns[m.hook]) { const r = fns[m.hook](...m.args); if (r && typeof r.then === 'function' && lang === 'js') await r; } post({ id: m.id, ok: true, effects: JSON.parse(JSON.stringify(out)), logs });
+                snap = m.snap; cursor = Number.isInteger(snap.seed) ? snap.seed : null; if (fns[m.hook]) { const r = fns[m.hook](...m.args); if (r && typeof r.then === 'function' && lang === 'js') await r; } post({ id: m.id, ok: true, effects: JSON.parse(JSON.stringify(out)), logs });
             } catch (x) { post({ id: m.id, ok: false, error: clean(lang, x), line: lineOf(lang, x), logs }); }
         };
     }

@@ -781,6 +781,8 @@
     // ---------------------------------------------------------------
     // 결정
     // ---------------------------------------------------------------
+    // 화면에 보여 주려고 조건을 볼 때는 게임 난수 위치를 움직이지 않는다 (확률 조건이 있어도 그리기만으로 결과가 달라지지 않게)
+    const peek = (fn) => (typeof gameSession === 'undefined' ? fn() : gameSession.timeline.peek(fn));
     // 쓸 수 있으면 null, 아니면 이유
     function decisionBlock(mod, d) {
         const taken = ns('taken', mod)[d.id];
@@ -939,7 +941,7 @@
         const groups = new Map();
         act.forEach((mod) =>
             mod.decisions.forEach((d) => {
-                if (!test(d.visible, mod)) return;
+                if (!peek(() => test(d.visible, mod))) return;
                 const cat = fill(d.category || mod.name, mod);
                 if (!groups.has(cat)) groups.set(cat, []);
                 groups.get(cat).push({ mod, d });
@@ -950,7 +952,7 @@
             <div className={'sm-cat'}>
                 <div className={'sm-cat-h'}>{cat}</div>
                 {list.map(({ mod, d }) => {
-                    const block = decisionBlock(mod, d);
+                    const block = peek(() => decisionBlock(mod, d));
                     return (
                         <div className={HemiGameUI.label('sm-dec ' + (block ? 'off' : ''))}>
                             {'\n                '}
@@ -1115,7 +1117,7 @@
                                                 {HemiGameUI.content(
                                                     fired[ev.id]
                                                         ? esc(i18n('sim.scriptmods.47', { ev: fired[ev.id] }))
-                                                        : test(ev.trigger, mod)
+                                                        : peek(() => test(ev.trigger, mod))
                                                           ? esc(i18n('sim.scriptmods.48'))
                                                           : esc(i18n('sim.scriptmods.49'))
                                                 )}
@@ -1378,12 +1380,12 @@
             const m = mods.find((x) => x.id === id);
             if (!m) return [];
             return m.decisions
-                .filter((d) => (!filter || filter(d)) && test(d.visible, m))
+                .filter((d) => (!filter || filter(d)) && peek(() => test(d.visible, m)))
                 .map((d) => ({
                     id: d.id,
                     title: fill(d.title || d.id, m),
                     desc: fill(d.desc || d.description || '', m),
-                    block: decisionBlock(m, d),
+                    block: peek(() => decisionBlock(m, d)),
                     category: d.category || '',
                     cost: d.cost && typeof d.cost === 'object' ? { ...d.cost } : null,
                 }));
@@ -1427,7 +1429,7 @@
         decisionBlock: (id, did) => {
             const m = mods.find((x) => x.id === id),
                 d = m && m.decisions.find((x) => x.id === did);
-            return d ? decisionBlock(m, d) : i18n('sim.scriptmods.81');
+            return d ? peek(() => decisionBlock(m, d)) : i18n('sim.scriptmods.81');
         },
         example: () => JSON.parse(JSON.stringify(EXAMPLE)),
     };
