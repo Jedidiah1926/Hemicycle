@@ -15,6 +15,7 @@ export type ModIssue =
     }
   | { code: 'cycle'; ids: string[] }
   | { code: 'conflict'; id: string; name: string }
+  | { code: 'duplicate-id'; id: string }
 
 export type ModStatus = 'active' | 'off' | 'blocked'
 export type ResolveInput = {
@@ -154,6 +155,17 @@ export function resolveMods(
       issues: isOn.has(id) ? (issues.get(id) as ModIssue[]) : [],
     })),
   }
+}
+
+/** 이유를 번역문(mods.issue.*)에 넣을 값. */
+export function issueVars({ code, ...issue }: ModIssue) {
+  const v: Record<string, string> = {}
+  for (const [key, value] of Object.entries(issue))
+    v[key] = Array.isArray(value) ? value.join(', ') : String(value)
+  if (code === 'dependency-missing')
+    v.range = v.range && v.range !== '*' ? ` (${v.range})` : ''
+  if (v.current === '') v.current = '?'
+  return v
 }
 
 /** 모드 하나를 한 칸 위 · 아래로 옮긴 전체 순서. */

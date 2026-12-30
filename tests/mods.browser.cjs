@@ -8,20 +8,20 @@ const script = (id, more) => ({ format: 'hemicycle-script@1', id, name: id, vers
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' });
     const errors = [];
     // 앱이 넘겨주는 모드 목록을 흉내 낸 가상 자료 — 실제 창작마당은 부르지 않는다
-    async function open({ mods = [], workshop = [], off = [], lang = 'kr', theme = 'tno' } = {}) {
+    async function open({ mods = [], workshop = [], modItems = [], off = [], lang = 'kr', theme = 'tno' } = {}) {
         const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } }), p = await ctx.newPage();
         p.setDefaultTimeout(20000);
         p.on('pageerror', e => errors.push(e.message));
         p.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) errors.push(m.text()); });
-        await p.addInitScript(({ mods, workshop, off, lang, theme }) => {
+        await p.addInitScript(({ mods, workshop, modItems, off, lang, theme }) => {
             if (!localStorage.getItem('seeded')) {
                 localStorage.setItem('seeded', '1');
                 localStorage.setItem('hemiLang', lang); localStorage.setItem('hemiThemeMode', theme);
                 localStorage.setItem('hemicycleScriptMods', JSON.stringify(mods.map(data => ({ data, importedAt: 1 }))));
                 localStorage.setItem('hemicycleScriptModsOff', JSON.stringify(off));
             }
-            if (workshop.length) window.hemicycleDesktop = { modScripts: workshop };
-        }, { mods, workshop, off, lang, theme });
+            if (workshop.length || modItems.length) window.hemicycleDesktop = { modScripts: workshop, modItems };
+        }, { mods, workshop, modItems, off, lang, theme });
         await p.goto(base + '/main.html');
         await p.waitForFunction(() => typeof startFromPresetOnBoot === 'function' && window.HemiScriptMods);
         await p.evaluate(() => startFromPresetOnBoot('builtin:tutorial'));
@@ -111,10 +111,42 @@ const script = (id, more) => ({ format: 'hemicycle-script@1', id, name: id, vers
             await p.context().close();
         })));
     }
+    // 언어 팩 · 테마 · 폰트 · 프리셋 모드는 앱이 정한 상태를 받는다 (electron/mod-items.js)
+    async function assets() {
+        const meta = id => ({ id, name: id, version: '1.0', dependencies: [], conflicts: [], loadAfter: [], description: '', author: '' });
+        const p = await open({ modItems: [{ meta: meta('look.on'), status: 'active' }, { meta: meta('look.off'), status: 'off' }], mods: [script('a', { dependencies: ['look.on'] }), script('b', { dependencies: ['look.off'] })] });
+        assert.deepEqual(await p.evaluate(() => [HemiScriptMods.loadOrder(), HemiScriptMods.plan().map(m => [m.id, m.issues.map(i => i.code)])]), [['a'], [['a', []], ['b', ['dependency-off']]]]);
+        await p.context().close();
+        const item = (id, more) => ({ meta: { ...meta(id), name: 'Mod ' + id }, kinds: ['theme'], source: 'local', folder: id, status: 'active', duplicate: false, issues: [], ...more });
+        await Promise.all(['kr', 'en'].flatMap(lang => ['tno', 'dark', 'light'].map(async theme => {
+            const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 } }), s = await ctx.newPage();
+            s.on('pageerror', e => errors.push(e.message));
+            await s.addInitScript(([lang, theme, list]) => {
+                localStorage.setItem('hemiLang', lang); localStorage.setItem('hemiThemeMode', theme);
+                window.hemicycleDesktop = { modLanguagePacks: [{ source: 'local', folder: 'fr', pack: { format: 'hemicycle-lang@2', code: 'fr', name: 'FR', keys: { a: '<b>' } } }], openModsFolder() {}, listModItems: async () => list, onDisplayModeChange() {}, getDisplayMode: async () => 'windowed',
+                    setModOn: async (id, on) => { if (id === 'z') throw Error('disk'); return list = list.map(m => m.meta.id === id ? { ...m, status: on ? 'active' : 'off' } : m); } };
+            }, [lang, theme, [item('x'), item('y', { status: 'blocked', issues: [{ code: 'conflict', vars: { id: 'x', name: 'Mod x' } }] }), item('z')]]);
+            await s.goto(base + '/settings.html#mods');
+            assert.ok(await s.evaluate(() => HemiLang.list().some(l => l.code === 'fr')), '언어 팩 모드가 있어도 화면이 열린다');
+            const row = id => s.locator(`#modItems [data-id="${id}"]`);
+            assert.match(await row('y').innerText(), lang === 'kr' ? /함께 쓸 수 없는 모드: Mod x/ : /Cannot be used with: Mod x/);
+            await row('x').getByRole('switch').click();
+            assert.equal(await row('x').getByRole('switch').getAttribute('aria-checked'), 'false');
+            assert.ok(await s.locator('#modItems .set-actions button').isVisible(), '바꾸면 적용 단추가 나온다');
+            if (process.env.SHOTS) await s.screenshot({ path: `${process.env.SHOTS}/setmods-${lang}-${theme}.png` });
+            await row('z').getByRole('switch').click(); await s.locator('.hemi-dialog-msg').waitFor();
+            assert.equal(await row('z').getByRole('switch').getAttribute('aria-checked'), 'true');
+            assert.ok(await s.locator('#setPanel').evaluate(e => e.scrollWidth <= e.clientWidth + 1));
+            assert.doesNotMatch(await s.locator('#modItems').innerText(), /settings\.|mods\.|undefined/);
+            await ctx.close();
+        })));
+        const web = await (await browser.newContext()).newPage(); await web.goto(base + '/settings.html'); assert.ok(await web.locator('#navMods').isHidden(), '웹에서는 숨긴다'); await web.context().close();
+    }
     try {
+        await assets();
         await Promise.all([listAndOrder(), saves(), isolation()]);
         await looks();
         assert.deepEqual(errors, []);
-        console.log('PASS: mod order, conflicts, per-save record, missing mod notice, isolation, 6 language/theme views');
+        console.log('PASS: mod order, conflicts, per-save record, missing mod notice, isolation, asset mods in settings, 6 language/theme views');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

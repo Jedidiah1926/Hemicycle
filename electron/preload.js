@@ -18,6 +18,9 @@ contextBridge.exposeInMainWorld('hemicycleDesktop', {
     modPresetLangs: modList.presetLangs || [], // 다른 프리셋(내장 프리셋 등)에 더하는 언어별 파일 — { target, lang, key, title }
     modScripts: modList.scripts || [],         // 스크립트 모드(이벤트 · 결정 · 변수 JSON) — { source, folder, title, data } (js/scriptmods.js)
     modFonts: modList.fonts || [],             // 폰트 모드 — { id, source, title, author, adjust, faces:[{ url, weight, style }] } (js/fonts.js)
+    modItems: modList.items || [],             // 언어 팩 · 테마 · 폰트 · 프리셋 모드의 정보와 상태 (electron/mod-items.js)
+    listModItems: () => ipcRenderer.invoke('mods:items'),
+    setModOn: (id, on) => ipcRenderer.invoke('mods:set-on', String(id || ''), !!on),
     listFonts: () => ipcRenderer.invoke('fonts:list'),
     importFonts: title => ipcRenderer.invoke('fonts:import', String(title || '')),
     removeFont: id => ipcRenderer.invoke('fonts:remove', String(id || '')),
