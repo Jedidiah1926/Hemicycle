@@ -42,7 +42,7 @@
         if (back && back.isConnected) back.focus({ preventScroll: true });
     }
     function onKey(e) {
-        if (!ov || document.querySelector('.hemi-pop')) return; // 고르기 목록이 떠 있으면 그쪽이 먼저
+        if (!ov || document.querySelector('.hemi-pop') || HemiLayers.covered(ov, e)) return; // 고르기 목록이 떠 있으면 그쪽이 먼저
         if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();

@@ -75,11 +75,15 @@ function openExportDialog() {
     // 내각 카드 그리드는 통계/헤더 옵션이 적용되지 않으므로 해당 섹션을 숨긴다
     const headerStatsSection = document.getElementById('exportHeaderStatsSection');
     if(headerStatsSection) headerStatsSection.style.display = viewState.canvasExportTarget.dataset?.exportKind === 'cabinet' ? 'none' : '';
-    document.getElementById('exportDialogOverlay').style.display = 'flex';
+    const ov = document.getElementById('exportDialogOverlay');
+    ov.style.display = 'flex';
+    HemiLayers.enter(ov);
 }
 
 function closeExportDialog() {
-    document.getElementById('exportDialogOverlay').style.display = 'none';
+    const ov = document.getElementById('exportDialogOverlay');
+    HemiLayers.leave(ov);
+    ov.style.display = 'none';
 }
 
 // id 규칙이 두 가지라 정규식도 둘 다 잡아야 함: 반원(houseStats)은 Stats로 끝나지만,

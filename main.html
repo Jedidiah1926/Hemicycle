@@ -20,6 +20,7 @@
     <script src="js/new-save.js"></script>
     <script src="js/save-list.js"></script>
     <script src="js/thememode.js"></script>
+    <script src="js/modal-layers.js"></script>
     <script src="js/dialogs.js"></script>
     <!-- 번역 엔진은 앞에서 — 뒤의 스크립트가 처음 그릴 때부터 i18n()을 쓸 수 있게 (js/lang.js) -->
     <script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
@@ -247,9 +248,9 @@
     </div>
 
     <!-- 내보내기 옵션 창 -->
-    <div id="exportDialogOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:6000;align-items:center;justify-content:center;" onclick="if(event.target===this) closeExportDialog();">
+    <div id="exportDialogOverlay" role="dialog" aria-modal="true" aria-labelledby="exportDialogTitle" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:6000;align-items:center;justify-content:center;" onclick="if(event.target===this) closeExportDialog();">
         <div style="background:#0a0c10;border:1px solid var(--tno-neon);box-shadow:0 0 16px color-mix(in srgb, var(--tno-neon) 30%, transparent);padding:20px;width:300px;max-width:90vw;font-family:'NeoDunggeunmo','VT323',monospace;">
-            <div style="color:var(--tno-neon);font-size:1rem;margin-bottom:16px;letter-spacing:1px;" data-i18n="sim.main.5">▌ 내보내기</div>
+            <div style="color:var(--tno-neon);font-size:1rem;margin-bottom:16px;letter-spacing:1px;" id="exportDialogTitle" data-i18n="sim.main.5">▌ 내보내기</div>
 
             <div id="exportHeaderStatsSection">
                 <div style="color:#888;font-size:0.8rem;margin-bottom:6px;" data-i18n="sim.main.6">최상단에 포함</div>
@@ -311,9 +312,9 @@
     </div>
 
     <!-- 합당 대화상자 (흡수합당 / 신설합당) -->
-    <div id="partyMergeOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:6000;align-items:center;justify-content:center;" onclick="if(event.target===this) closePartyMergeDialog();">
+    <div id="partyMergeOverlay" role="dialog" aria-modal="true" aria-labelledby="partyMergeTitle" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:6000;align-items:center;justify-content:center;" onclick="if(event.target===this) closePartyMergeDialog();">
         <div style="background:#0a0c10;border:1px solid var(--tno-neon);box-shadow:0 0 16px color-mix(in srgb, var(--tno-neon) 30%, transparent);padding:20px;width:460px;max-width:92vw;max-height:88vh;overflow-y:auto;scrollbar-gutter:stable;font-family:'NeoDunggeunmo','VT323',monospace;">
-            <div style="color:var(--tno-neon);font-size:1rem;margin-bottom:14px;letter-spacing:1px;" data-i18n="sim.main.17">▌ 합당</div>
+            <div style="color:var(--tno-neon);font-size:1rem;margin-bottom:14px;letter-spacing:1px;" id="partyMergeTitle" data-i18n="sim.main.17">▌ 합당</div>
             <div class="sub-tab-container-3" style="margin-bottom:10px;">
                 <button class="sub-tab-btn-3 active" id="mergeModeAbsorbBtn" onclick="setPartyMergeMode('absorb')" data-i18n="sim.main.18">흡수합당</button>
                 <button class="sub-tab-btn-3" id="mergeModeNewBtn" onclick="setPartyMergeMode('new')" data-i18n="sim.main.19">신설합당 (새 정당 창당)</button>

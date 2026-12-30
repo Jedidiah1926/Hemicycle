@@ -4819,8 +4819,10 @@
         setTimeout(renderDisp, 60);
     }
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && E.ui.full)
+        if (e.key === 'Escape' && E.ui.full && !HemiLayers.top(e)) {
+            e.stopPropagation(); // 전체 화면만 닫는다
             toggleFull(false);
+        }
     });
     // 기록 → 그래프 자료
     function series() {

@@ -5,6 +5,13 @@
    색을 달리할 곳은 --ct-c만 덮어쓴다 (예: 공성전 = 주황). accent-color는 쓰지 않는다.
    체크박스는 css/main.css · css/modern.css, 스크롤바는 css/scrollbars.css.
    ===================================================================== */
+/* ---- 네온 기본값 — 화면마다 다른 값만 각 CSS의 :root에서 덮어쓴다. 라이트 · 다크는 css/modern.css (:where라 우선순위가 가장 낮다) ---- */
+:where(html) {
+    --font-pixel: 'NeoDunggeunmo', 'VT323', monospace;
+    --tno-bg: #101218; --tno-panel: #1a1d26; --tno-text: #e0e0e0; --tno-border: #4a5a6a;
+    --tno-neon: #00ffff; --tno-neon-dim: color-mix(in srgb, var(--tno-neon) 30%, transparent);
+    --tno-alert: #ff0055; --tno-gold: #ffd700;
+}
 html {
     /* 네온 */
     --ct-c: var(--tno-neon, #00ffff);
@@ -183,3 +190,6 @@ html[data-theme-family="modern"] .hemi-pop-days > button.sel { color: var(--m-on
 .hemi-pop-days > button:disabled { opacity: .25; cursor: not-allowed; }
 .hemi-pop-calfoot { display: flex; justify-content: flex-end; margin-top: 6px; }
 .hemi-pop-calfoot > button { padding: 4px 10px; color: var(--pp-dim); }
+
+/* ---- 키보드로 고른 조작부 — 기본 테두리를 지운 곳에서도 어디에 있는지 보이게 (글자 칸은 테두리 색이 바뀐다) ---- */
+input:is([type="checkbox"], [type="file"], [type="color"], [type="range"]):focus-visible { outline: 2px solid var(--ct-c) !important; outline-offset: 2px; }

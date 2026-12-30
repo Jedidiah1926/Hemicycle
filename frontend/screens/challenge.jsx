@@ -332,10 +332,12 @@
             </div>
         );
         const close = () => {
+            HemiLayers.leave(ov);
             ov.remove();
             document.removeEventListener('keydown', onKey, true);
         };
         const onKey = (e) => {
+            if (HemiLayers.covered(ov, e)) return;
             if (e.key === 'Escape') {
                 e.stopPropagation();
                 close();
@@ -350,7 +352,7 @@
         });
         document.addEventListener('keydown', onKey, true);
         document.body.appendChild(ov);
-        ov.querySelector('.sc-primary, [data-i]')?.focus();
+        HemiLayers.enter(ov, ov.querySelector('.sc-primary, [data-i]'));
     }
     const paras = (t) =>
         String(t || '')

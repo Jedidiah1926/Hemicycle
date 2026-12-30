@@ -22,7 +22,7 @@
     border: 1px solid var(--tno-neon);
     box-shadow: 0 0 16px color-mix(in srgb, var(--tno-neon) 35%, transparent);
     color: var(--tno-text);
-    font-family: 'NeoDunggeunmo', 'VT323', monospace;
+    font-family: var(--font-pixel);
     padding: 16px 18px 14px;
     transition: left .2s ease, top .2s ease;
 }

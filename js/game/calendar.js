@@ -188,11 +188,11 @@ function openDatePanel() {
         panel.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
     } else { panel.style.top = ''; panel.style.right = ''; }
     btn?.classList.add('active');
-    panel.querySelector('.save-panel-close')?.focus({ preventScroll: true });
+    HemiLayers.enter(ov, panel.querySelector('.save-panel-close'));
 }
 function closeDatePanel() {
     const ov = document.getElementById('datePanelLayer');
-    if(ov) ov.style.display = 'none';
+    if(ov) { HemiLayers.leave(ov); ov.style.display = 'none'; }
     document.getElementById('dispDateSettingsBtn')?.classList.remove('active');
 }
 function isDatePanelOpen() {

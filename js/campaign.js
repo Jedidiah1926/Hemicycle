@@ -683,10 +683,13 @@
                 HemiGameUI.jsx("div", { className: 'cp-row cp-end' }, (buttons || [{ text: i18n('common.ok'), primary: true }]).map((b, i) => (HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn ' + (b.primary ? 'cp-primary' : ''), "data-i": String(i ?? '') }, b.text)))),
                 '\n        ')));
         const close = () => {
+            HemiLayers.leave(ov);
             ov.remove();
             document.removeEventListener('keydown', onKey, true);
         };
         const onKey = (e) => {
+            if (HemiLayers.covered(ov, e))
+                return;
             if (e.key === 'Escape') {
                 e.stopPropagation();
                 close();
@@ -702,7 +705,7 @@
         });
         document.addEventListener('keydown', onKey, true);
         document.body.appendChild(ov);
-        ov.querySelector('.cp-primary, [data-i]')?.focus();
+        HemiLayers.enter(ov, ov.querySelector('.cp-primary, [data-i]'));
     }
     function showIntro() {
         if (!R)

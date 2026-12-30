@@ -57,6 +57,7 @@
         if (back && back.isConnected) back.focus();
     }
     function onKey(e) {
+        if (HemiLayers.covered(box, e)) return;
         if (e.key === 'Escape') {
             e.stopPropagation();
             close();

@@ -1,19 +1,11 @@
         :root {
-            --tno-bg: #101218;
-            --tno-panel: #1a1d26;
-            --tno-neon: #00ffff;
-            --tno-neon-dim: color-mix(in srgb, var(--tno-neon) 30%, transparent);
-            --tno-text: #e0e0e0;
-            --tno-border: #4a5a6a;
-            --tno-alert: #ff0055;
-            --tno-gold: #ffd700;
             --vote-yea: #00ff88;
             --vote-nay: #ff2244;
             --vote-abs: #888888;
         }
 
         body {
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
             background-color: var(--tno-bg);
             color: var(--tno-text);
             margin: 0;
@@ -243,7 +235,7 @@
             border: 1px solid var(--tno-neon);
             color: var(--tno-neon);
             padding: 8px 18px;
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
             font-size: 0.9rem;
             letter-spacing: 1px;
             z-index: 9000;
@@ -259,7 +251,7 @@
             top: 44px;
             right: 20px;
             z-index: 800;
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
             color: var(--tno-neon);
             text-decoration: none;
             border: 1px solid var(--tno-neon);
@@ -416,7 +408,7 @@
             color: #555;
             padding: 6px 14px;
             cursor: pointer;
-            font-family: 'NeoDunggeunmo','VT323',monospace;
+            font-family: var(--font-pixel);
             font-size: 0.9rem;
             text-transform: uppercase;
             transition: 0.15s;
@@ -484,7 +476,7 @@
         label { color: #aaa; display: block; margin-bottom: 5px; font-size: 0.95rem; }
         
         input, select, button, textarea {
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
         }
         
         input[type="text"], input[type="number"], input[type="date"], select {
@@ -624,7 +616,7 @@
             padding: 5px 6px;
             cursor: pointer;
             font-size: 0.85rem;
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
             letter-spacing: 1px;
             transition: 0.15s;
         }
@@ -696,7 +688,7 @@
         .leader-photo-box:hover { border-color: var(--tno-neon); }
         .leader-name-input {
             background: #000; border: 1px solid #2a2a2a; color: #bbb;
-            font-family: 'NeoDunggeunmo','VT323',monospace; font-size: 0.8rem;
+            font-family: var(--font-pixel); font-size: 0.8rem;
             padding: 2px 5px; width: 52px; box-sizing: border-box;
             text-align: center; margin-top: 2px;
         }
@@ -829,7 +821,7 @@
             flex: 1;
             padding: 7px 4px;
             font-size: 0.95rem;
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
             border: 1px solid;
             background: transparent;
             cursor: pointer;
@@ -927,7 +919,7 @@
         .bulk-vote-btn {
             padding: 3px 7px;
             font-size: 0.8rem;
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
             border: 1px solid;
             background: transparent;
             cursor: pointer;
@@ -952,7 +944,7 @@
             width: calc(3 * (1.6em + 14px) + 2 * 5px);
             padding: 3px 7px;
             font-size: 0.8rem;
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
             border: 1px solid var(--tno-alert);
             color: var(--tno-alert);
             background: rgba(255,0,85,0.08);
@@ -1029,7 +1021,7 @@
             color: var(--tno-neon);
             background: transparent;
             cursor: pointer;
-            font-family: 'NeoDunggeunmo','VT323',monospace;
+            font-family: var(--font-pixel);
         }
         .bill-select-btn:hover { background: color-mix(in srgb, var(--tno-neon) 10%, transparent); }
         .bill-remove-btn {
@@ -1039,7 +1031,7 @@
             color: #555;
             background: transparent;
             cursor: pointer;
-            font-family: 'NeoDunggeunmo','VT323',monospace;
+            font-family: var(--font-pixel);
         }
         .bill-remove-btn:hover { border-color: var(--tno-alert); color: var(--tno-alert); }
 
@@ -1059,7 +1051,7 @@
             color: var(--tno-gold);
             background: transparent;
             cursor: pointer;
-            font-family: 'NeoDunggeunmo','VT323',monospace;
+            font-family: var(--font-pixel);
         }
         .bill-amend-btn:hover { background: rgba(255,215,0,0.1); }
         .bill-history-toggle {
@@ -1103,7 +1095,7 @@
             color: var(--tno-gold);
             padding: 2px 8px;
             cursor: pointer;
-            font-family: 'NeoDunggeunmo','VT323',monospace;
+            font-family: var(--font-pixel);
             font-size: 0.8rem;
         }
         .elec-record-toggle {
@@ -1136,7 +1128,7 @@
             color: #555;
             padding: 6px 14px;
             cursor: pointer;
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
             font-size: 0.9rem;
             text-transform: uppercase;
             transition: 0.15s;
@@ -1167,7 +1159,7 @@
             padding: 1px 7px;
             margin: 2px 2px 2px 0;
             cursor: pointer;
-            font-family: 'NeoDunggeunmo','VT323',monospace;
+            font-family: var(--font-pixel);
             letter-spacing: 0.5px;
             transition: 0.15s;
         }
@@ -1192,7 +1184,7 @@
         }
         .bill-search-bar input {
             flex: 1; background: #000; border: 1px solid #333;
-            color: #ccc; font-family: 'NeoDunggeunmo','VT323',monospace;
+            color: #ccc; font-family: var(--font-pixel);
             font-size: 0.9rem; padding: 5px 8px;
         }
         .bill-search-bar input:focus { outline: none; border-color: var(--tno-neon); }
@@ -1203,13 +1195,16 @@
             background: #000;
             border: 1px solid var(--tno-neon);
             color: var(--tno-neon);
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
             font-size: 0.9rem;
             padding: 4px 10px;
             pointer-events: none;
             z-index: 5000;
             display: none;
-            white-space: nowrap;
+            width: max-content;
+            max-width: min(480px, calc(100vw - 16px));
+            box-sizing: border-box;
+            overflow-wrap: anywhere;
         }
 
         .canvas-export-menu {
@@ -1220,7 +1215,7 @@
             z-index: 5001;
             display: none;
             white-space: nowrap;
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
         }
         .canvas-export-menu-item {
             color: var(--tno-neon);
@@ -1238,7 +1233,7 @@
             background: #000;
             border: 1px solid var(--tno-neon);
             color: #ccc;
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
             font-size: 0.85rem;
             padding: 8px 10px;
             min-width: 160px;
@@ -1477,15 +1472,15 @@ html[data-build="demo"] .hemi-full-only { display: none !important; }
 .bill-tag-picker { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
 .btp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; background: #000; border: 1px solid var(--tno-border); padding: 4px 6px; min-height: 30px; box-sizing: border-box; }
 .btp-row:focus-within { border-color: var(--tno-neon); }
-.btp-chip { display: inline-flex; align-items: center; gap: 2px; background: color-mix(in srgb, var(--tno-neon) 14%, transparent); border: 1px solid var(--tno-neon); color: var(--tno-neon); font-size: .78rem; padding: 1px 2px 1px 7px; font-family: 'NeoDunggeunmo','VT323',monospace; }
+.btp-chip { display: inline-flex; align-items: center; gap: 2px; background: color-mix(in srgb, var(--tno-neon) 14%, transparent); border: 1px solid var(--tno-neon); color: var(--tno-neon); font-size: .78rem; padding: 1px 2px 1px 7px; font-family: var(--font-pixel); }
 .btp-chip button { background: none; border: none; color: inherit; cursor: pointer; font: inherit; padding: 0 4px; opacity: .8; }
 .btp-chip button:hover { opacity: 1; }
-.btp-new { flex: 1 1 140px; min-width: 120px; background: transparent; border: none; outline: none; color: #ccc; font-family: 'NeoDunggeunmo','VT323',monospace; font-size: .85rem; padding: 3px 2px; }
+.btp-new { flex: 1 1 140px; min-width: 120px; background: transparent; border: none; outline: none; color: #ccc; font-family: var(--font-pixel); font-size: .85rem; padding: 3px 2px; }
 .btp-sec { display: flex; flex-direction: column; gap: 3px; }
 .btp-h { color: #888; font-size: .75rem; } .btp-h span { color: #555; }
 .btp-cm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .btp-cm-name { color: #777; font-size: .72rem; min-width: 7.5em; }
-.btp-opt { background: #0d1a1a; border: 1px dashed #2a4a4a; color: #7fbfbf; font-family: 'NeoDunggeunmo','VT323',monospace; font-size: .74rem; padding: 1px 7px; cursor: pointer; }
+.btp-opt { background: #0d1a1a; border: 1px dashed #2a4a4a; color: #7fbfbf; font-family: var(--font-pixel); font-size: .74rem; padding: 1px 7px; cursor: pointer; }
 .btp-opt:hover { border-color: var(--tno-neon); color: var(--tno-neon); }
 .btp-opt.on { border-style: solid; border-color: var(--tno-neon); color: var(--tno-neon); background: color-mix(in srgb, var(--tno-neon) 12%, transparent); }
 .btp-hint { color: #666; font-size: .74rem; } .btp-route b { color: var(--tno-gold); font-weight: normal; }
@@ -1502,7 +1497,7 @@ html[data-theme-family="modern"] .btp-route b { color: var(--m-text, #18181b); f
 /* ===== 위원회 표결 — 위원 의석 반원 (js/legis.js) ===== */
 .cm-vote { margin: 8px 0 6px; }
 .cm-vote-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }
-.cm-mode { background: #05070a; border: 1px solid #2a2f38; color: #aaa; font-family: 'NeoDunggeunmo','VT323',monospace; font-size: .8rem; padding: 3px 9px; cursor: pointer; }
+.cm-mode { background: #05070a; border: 1px solid #2a2f38; color: #aaa; font-family: var(--font-pixel); font-size: .8rem; padding: 3px 9px; cursor: pointer; }
 .cm-mode.on.cm-mode-yea { border-color: #00c46a; color: #00c46a; } .cm-mode.on.cm-mode-nay { border-color: #ff3355; color: #ff3355; } .cm-mode.on.cm-mode-abs { border-color: #8a8f98; color: #ccc; }
 .cm-vote-hint { color: #555; font-size: .72rem; margin-left: 4px; }
 .cm-hemi { display: block; width: 100%; max-width: 420px; margin: 0 auto; touch-action: none; user-select: none; }
@@ -1511,13 +1506,13 @@ html[data-theme-family="modern"] .btp-route b { color: var(--m-text, #18181b); f
 /* 위원회 표결 연출 중 — 표를 바꾸는 칸은 잠시 잠금 */
 .cm-voting .cm-hemi { pointer-events: none; }
 .cm-voting .cm-vote-modes, .cm-voting .cm-stances { opacity: .4; pointer-events: none; }
-.cm-hemi-num { fill: #eee; font-size: 22px; text-anchor: middle; font-family: 'NeoDunggeunmo','VT323',monospace; }
-.cm-hemi-sub { font-size: 11px; text-anchor: middle; font-family: 'NeoDunggeunmo','VT323',monospace; }
+.cm-hemi-num { fill: #eee; font-size: 22px; text-anchor: middle; font-family: var(--font-pixel); }
+.cm-hemi-sub { font-size: 11px; text-anchor: middle; font-family: var(--font-pixel); }
 .cm-hemi-sub.pass { fill: #00c46a; } .cm-hemi-sub.fail { fill: #ff3355; }
 .cm-tally { display: flex; justify-content: center; gap: 12px; font-size: .78rem; margin: 2px 0 6px; }
 .cm-tally .y { color: #00c46a; } .cm-tally .n { color: #ff3355; } .cm-tally .a { color: #8a8f98; }
 .cm-seg { display: inline-flex; flex: none; }
-.cm-pv { background: #05070a; border: 1px solid #2a2f38; color: #888; font-family: 'NeoDunggeunmo','VT323',monospace; font-size: .74rem; padding: 2px 7px; cursor: pointer; line-height: 1.4; }
+.cm-pv { background: #05070a; border: 1px solid #2a2f38; color: #888; font-family: var(--font-pixel); font-size: .74rem; padding: 2px 7px; cursor: pointer; line-height: 1.4; }
 .cm-pv + .cm-pv { border-left: none; }
 .cm-pv.on.cm-pv-yea { background: color-mix(in srgb, #00c46a 18%, transparent); color: #00c46a; border-color: #00c46a; }
 .cm-pv.on.cm-pv-nay { background: color-mix(in srgb, #ff3355 18%, transparent); color: #ff3355; border-color: #ff3355; }
@@ -1531,14 +1526,14 @@ html[data-theme-family="modern"] .cm-hemi-sub { font-family: var(--m-font, inher
 html[data-theme-family="modern"] .cm-pv.on.cm-pv-abs { color: var(--m-text, #18181b); }
 .cm-stance-row .cm-seg { flex: none; overflow: visible; min-width: auto; }
 .cm-vote .cm-stances { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-.cm-chair-label { fill: #888; font-size: 9px; text-anchor: middle; font-family: 'NeoDunggeunmo','VT323',monospace; }
+.cm-chair-label { fill: #888; font-size: 9px; text-anchor: middle; font-family: var(--font-pixel); }
 html[data-theme-family="modern"] .cm-chair-label { fill: var(--m-text-3, #71717a); font-family: var(--m-font, inherit); }
 /* 법안 카드 — 상정(국회 | 국무회의) · 소관 위원회 줄: 이름표와 값을 두 칸으로, 상정 버튼은 붙은 두 칸 */
 .bill-route-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 10px; align-items: center; margin-top: 6px; }
 .bill-route-label { color: #666; font-size: 0.75rem; }
 .bill-route-val { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .bill-route-seg { display: inline-flex; }
-.bill-route-btn { font-family: 'NeoDunggeunmo','VT323',monospace; font-size: 0.8rem; padding: 2px 12px; border: 1px solid #333; cursor: pointer; position: relative; }
+.bill-route-btn { font-family: var(--font-pixel); font-size: 0.8rem; padding: 2px 12px; border: 1px solid #333; cursor: pointer; position: relative; }
 .bill-route-seg .bill-route-btn + .bill-route-btn { margin-left: -1px; }
 .bill-route-btn.on { z-index: 1; }
 html[data-theme-family="modern"] .bill-route-label { color: var(--m-text-3, #71717a); }
