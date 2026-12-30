@@ -8344,7 +8344,7 @@ window.HemiLangPacks.en = {
   "pv.links.times": "{n} times",
   "pv.links.reach": "spread to {n}",
   "pv.links.mapT": "Connection map",
-  "pv.links.mapHint": "Thick lines carried the most influence in the last three months. Select a name to focus on it.",
+  "pv.links.mapHint": "Thicker arrows show stronger effects over the past three months. Select a card to see outgoing effects as solid lines and incoming effects as dashed lines.",
   "pv.links.outT": "What {n} affects",
   "pv.links.inT": "What affects {n}",
   "pv.links.none": "None",

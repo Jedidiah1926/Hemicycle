@@ -60,6 +60,39 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
         // 그림 — 분야를 누르면 그곳만, 키보드로도
         await p.evaluate(() => { document.querySelectorAll('.hemi-dialog-overlay button').forEach(b => b.click()); HemiKit.mods.links.go('now'); }); await p.locator('#contentLinks [data-a="disp"]').click(); await p.locator('#pvDispLinks .lk-n[data-v="pact"]').focus(); await p.keyboard.press('Enter');
         assert.deepEqual(await p.evaluate(() => [HemiKit.mods.links.ui.node, document.activeElement.dataset.v, document.querySelector('.lk-svg').getBoundingClientRect().height > 200, document.querySelectorAll('#pvDispLinks .lk-row').length > 8]), ['pact', 'pact', true, true]);
+        const checkGraph = async (selected) => {
+            const issues = await p.evaluate(selected => {
+                const panel = document.querySelector('#pvDispLinks');
+                const errors = [];
+                if (['::before','::after'].some(p => getComputedStyle(panel,p).content !== 'none')) errors.push('scroll decoration');
+                const cards = [...panel.querySelectorAll('.lk-n')].map(n => n.transform.baseVal.getItem(0).matrix);
+                const edges = [...panel.querySelectorAll('.lk-e')];
+                if (!edges.length) errors.push('empty');
+                for (const path of edges) {
+                    const {from,to} = path.dataset;
+                    if (selected && ![from,to].includes(selected)) errors.push('unrelated');
+                    const style = getComputedStyle(path);
+                    const marker = panel.querySelector('#lk-'+path.classList[1].slice(3)+' path');
+                    if (style.markerEnd === 'none' || !marker || getComputedStyle(marker).fill !== style.stroke) errors.push('marker');
+                    const length = path.getTotalLength();
+                    for (let i=0;i<=100;i++) {
+                        const {x,y}=path.getPointAtLength(length*i/100);
+                        if (cards.some(m => Math.abs(x-m.e)<48 && Math.abs(y-m.f)<19)) {
+                            errors.push(from+'-'+to+' '+i);
+                            break;
+                        }
+                    }
+                }
+                return errors;
+            },selected);
+            assert.deepEqual(issues,[]);
+        };
+        await checkGraph('pact');
+        await p.locator('.lk-n[data-v=pact]').click();
+        for (const mode of ['tno','dark','light']) {
+            await p.evaluate(mode=>setThemeMode(mode),mode);
+            await checkGraph('');
+        }
         await p.evaluate(() => HemiKit.mods.links.go('all')); await p.locator('#contentLinks details').first().locator('summary').click(); await p.locator('#contentLinks [data-link="pain"]').click(); assert.equal(await p.evaluate(() => HemiKit.mods.links.D.off.pain), true); await ctx.close();
     };
     // 강하게 두고 8년 — 지지율이 0이나 100에 붙지 않고, 기록이 끝없이 늘지 않는다
