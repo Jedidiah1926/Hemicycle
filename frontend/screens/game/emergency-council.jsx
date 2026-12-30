@@ -205,9 +205,15 @@ function applyMartialLawEffects() {
                 HemiGameUI.surface(
                     shade,
                     <div
-                        style={HemiGameUI.style(
-                            'color:var(--tno-alert);text-shadow:0 0 8px var(--tno-alert);font-size:1.1rem;letter-spacing:2px;border:1px solid var(--tno-alert);padding:10px 18px;background:rgba(0,0,0,0.6);'
-                        )}
+                        style={{
+                            color: 'var(--tno-alert)',
+                            textShadow: '0 0 8px var(--tno-alert)',
+                            fontSize: '1.1rem',
+                            letterSpacing: '2px',
+                            border: '1px solid var(--tno-alert)',
+                            padding: '10px 18px',
+                            background: 'rgba(0,0,0,0.6)',
+                        }}
                     >
                         {i18n('sim.core.61')}
                     </div>
@@ -235,15 +241,20 @@ function applyMartialLawEffects() {
                 HemiGameUI.surface(
                     vShade,
                     <div
-                        style={HemiGameUI.style(
-                            'color:var(--tno-alert);text-shadow:0 0 8px var(--tno-alert);font-size:1.1rem;letter-spacing:2px;border:1px solid var(--tno-alert);padding:10px 18px;background:rgba(0,0,0,0.6);text-align:center;'
-                        )}
+                        style={{
+                            color: 'var(--tno-alert)',
+                            textShadow: '0 0 8px var(--tno-alert)',
+                            fontSize: '1.1rem',
+                            letterSpacing: '2px',
+                            border: '1px solid var(--tno-alert)',
+                            padding: '10px 18px',
+                            background: 'rgba(0,0,0,0.6)',
+                            textAlign: 'center',
+                        }}
                     >
                         {i18n('sim.core.62')}
                         <br />
-                        <span style={HemiGameUI.style('font-size:0.8rem;letter-spacing:0;')}>
-                            {i18n('sim.core.63')}
-                        </span>
+                        <span style={{ fontSize: '0.8rem', letterSpacing: '0' }}>{i18n('sim.core.63')}</span>
                     </div>
                 );
                 voteTab.style.position = 'relative';
@@ -484,148 +495,120 @@ function renderEmergencyPowers() {
         HemiGameUI.surface(
             container,
             <>
-                {HemiGameUI.content(
-                    <div
-                        style={HemiGameUI.style(
-                            'color:#666;font-size:0.8rem;margin:16px 0 8px;letter-spacing:1px;border-top:1px solid #222;padding-top:10px;'
-                        )}
-                    >
-                        {i18n('sim.core.78')}
-                    </div>
-                )}
-                {HemiGameUI.content(
-                    keys.map((key) => {
-                        const cfg = EMERGENCY_POWERS[key];
-                        const st = simState.emergencyPowers[key];
-                        const bg = st.active ? `color-mix(in srgb, ${cfg.color} 15%, transparent)` : 'transparent';
-                        const shadow = st.active ? `0 0 10px ${cfg.color}` : 'none';
-                        const locked = DISSOLUTION_KEYS.includes(key) && st.active;
-                        const lbl = emergencyPowerLabel(key);
-                        const label = locked
-                            ? i18n('sim.core.79', { lbl })
-                            : `! ${lbl} ${st.active ? i18n('sim.core.80') : i18n('sim.core.81')} !`;
-                        const btn = (
-                            <button
-                                {...HemiGameUI.fields('button', {
-                                    class: 'add-btn',
-                                    style:
-                                        'margin-top:8px;border-style:solid;border-color:' +
-                                        cfg.color +
-                                        ';color:' +
-                                        cfg.color +
-                                        ';text-shadow:0 0 4px ' +
-                                        cfg.color +
-                                        ';background:' +
-                                        bg +
-                                        ';box-shadow:' +
-                                        shadow +
-                                        ';' +
-                                        (locked ? 'cursor:default;opacity:0.85;' : ''),
-                                    ...HemiGameUI.props(
-                                        HemiGameUI.bindControl('click', () => toggleEmergencyActive(key))
-                                    ),
-                                })}
-                            >
-                                {HemiGameUI.content(label)}
-                            </button>
+                <div
+                    style={{
+                        color: '#666',
+                        fontSize: '0.8rem',
+                        margin: '16px 0 8px',
+                        letterSpacing: '1px',
+                        borderTop: '1px solid #222',
+                        paddingTop: '10px',
+                    }}
+                >
+                    {i18n('sim.core.78')}
+                </div>
+                {keys.map((key) => {
+                    const cfg = EMERGENCY_POWERS[key];
+                    const st = simState.emergencyPowers[key];
+                    const bg = st.active ? `color-mix(in srgb, ${cfg.color} 15%, transparent)` : 'transparent';
+                    const shadow = st.active ? `0 0 10px ${cfg.color}` : 'none';
+                    const locked = DISSOLUTION_KEYS.includes(key) && st.active;
+                    const lbl = emergencyPowerLabel(key);
+                    const label = locked
+                        ? i18n('sim.core.79', { lbl })
+                        : `! ${lbl} ${st.active ? i18n('sim.core.80') : i18n('sim.core.81')} !`;
+                    const btn = (
+                        <button
+                            className="add-btn"
+                            style={{
+                                marginTop: '8px',
+                                borderStyle: 'solid',
+                                borderColor: String(cfg.color ?? ''),
+                                color: String(cfg.color ?? ''),
+                                textShadow: `0 0 4px ${cfg.color}`,
+                                background: bg,
+                                boxShadow: shadow,
+                                ...(locked ? { cursor: 'default', opacity: '0.85' } : {}),
+                            }}
+                            onClick={HemiGameUI.handle(() => toggleEmergencyActive(key))}
+                        >
+                            {label}
+                        </button>
+                    );
+                    if (key === 'dissolution' && chamberList().length > 1) {
+                        const scope = dissolutionScope();
+                        const opts = [
+                            ['all', i18n('sim.core.82')],
+                            ...chamberList().map((ch) => [ch, i18n('sim.core.83', { ch: chamberDisplayName(ch) })]),
+                        ];
+                        return (
+                            <>
+                                {btn}
+                                <>
+                                    {'\n                            '}
+                                    <div style={{ color: '#888', fontSize: '0.76rem', margin: '8px 0 4px' }}>
+                                        {i18n('sim.core.84')}
+                                    </div>
+                                    {'\n                            '}
+                                    <div className={'system-radio-group'}>
+                                        {opts.map(([v, t]) => (
+                                            <button
+                                                type="button"
+                                                className={'system-radio-btn' + (scope === v ? ' active' : '')}
+                                                disabled={Boolean(st.active)}
+                                                onClick={HemiGameUI.handle(() => setDissolutionScope(v))}
+                                            >
+                                                {t}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {'\n                            '}
+                                    <div style={{ color: '#555', fontSize: '0.72rem', marginTop: '4px' }}>
+                                        {i18n('sim.core.85')}
+                                    </div>
+                                </>
+                            </>
                         );
-                        if (key === 'dissolution' && chamberList().length > 1) {
-                            const scope = dissolutionScope();
-                            const opts = [
-                                ['all', i18n('sim.core.82')],
-                                ...chamberList().map((ch) => [
-                                    ch,
-                                    i18n('sim.core.83', { ch: chamberDisplayName(ch) }),
-                                ]),
-                            ];
-                            return (
+                    }
+                    if (key === 'martialLaw') {
+                        return (
+                            <>
+                                {btn}
                                 <>
-                                    {HemiGameUI.content(btn)}
-                                    {HemiGameUI.content(
-                                        <>
-                                            {'\n                            '}
-                                            <div
-                                                style={HemiGameUI.style(
-                                                    'color:#888;font-size:0.76rem;margin:8px 0 4px;'
-                                                )}
-                                            >
-                                                {i18n('sim.core.84')}
-                                            </div>
-                                            {'\n                            '}
-                                            <div className={'system-radio-group'}>
-                                                {opts.map(([v, t]) => (
-                                                    <button
-                                                        {...HemiGameUI.fields('button', {
-                                                            type: 'button',
-                                                            class:
-                                                                'system-radio-btn' +
-                                                                (scope === v ? ' active' : ''),
-                                                            ...HemiGameUI.props(st.active ? 'disabled' : ''),
-                                                            ...HemiGameUI.props(
-                                                                HemiGameUI.bindControl('click', () =>
-                                                                    setDissolutionScope(v)
-                                                                )
-                                                            ),
-                                                        })}
-                                                    >
-                                                        {t}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                            {'\n                            '}
-                                            <div
-                                                style={HemiGameUI.style(
-                                                    'color:#555;font-size:0.72rem;margin-top:4px;'
-                                                )}
-                                            >
-                                                {i18n('sim.core.85')}
-                                            </div>
-                                        </>
-                                    )}
+                                    {'\n                            '}
+                                    <label
+                                        style={{
+                                            display: 'flex',
+                                            alignItems: 'flex-start',
+                                            gap: '6px',
+                                            marginTop: '6px',
+                                            cursor: st.active ? 'default' : 'pointer',
+                                            color: '#888',
+                                            fontSize: '0.76rem',
+                                            lineHeight: '1.4',
+                                        }}
+                                    >
+                                        {'\n                                '}
+                                        <input
+                                            type="checkbox"
+                                            className="chk-alert"
+                                            defaultChecked={Boolean(st.suspendParliament)}
+                                            disabled={Boolean(st.active)}
+                                            style={{ marginTop: '2px', flexShrink: '0' }}
+                                            ref={HemiGameUI.onCommit((field) =>
+                                                setMartialLawSuspendParliament(field.checked)
+                                            )}
+                                        />
+                                        {'\n                                '}
+                                        <span>{i18n('sim.core.86')}</span>
+                                        {'\n                            '}
+                                    </label>
                                 </>
-                            );
-                        }
-                        if (key === 'martialLaw') {
-                            return (
-                                <>
-                                    {HemiGameUI.content(btn)}
-                                    {HemiGameUI.content(
-                                        <>
-                                            {'\n                            '}
-                                            <label
-                                                style={HemiGameUI.style(
-                                                    'display:flex;align-items:flex-start;gap:6px;margin-top:6px;cursor:' +
-                                                        (st.active ? 'default' : 'pointer') +
-                                                        ';color:#888;font-size:0.76rem;line-height:1.4;'
-                                                )}
-                                            >
-                                                {'\n                                '}
-                                                <input
-                                                    {...HemiGameUI.fields('input', {
-                                                        type: 'checkbox',
-                                                        class: 'chk-alert',
-                                                        ...HemiGameUI.props(st.suspendParliament ? 'checked' : ''),
-                                                        ...HemiGameUI.props(st.active ? 'disabled' : ''),
-                                                        ...HemiGameUI.props(
-                                                            HemiGameUI.bindControl('change', (field) =>
-                                                                setMartialLawSuspendParliament(field.checked)
-                                                            )
-                                                        ),
-                                                        style: 'margin-top:2px;flex-shrink:0;',
-                                                    })}
-                                                />
-                                                {'\n                                '}
-                                                <span>{i18n('sim.core.86')}</span>
-                                                {'\n                            '}
-                                            </label>
-                                        </>
-                                    )}
-                                </>
-                            );
-                        }
-                        return btn;
-                    })
-                )}
+                            </>
+                        );
+                    }
+                    return btn;
+                })}
             </>
         );
     });

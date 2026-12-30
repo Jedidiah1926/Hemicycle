@@ -282,28 +282,11 @@ function renderSaveTabBar() {
     if (!bar.querySelector('.save-tab-list'))
         HemiGameUI.surface(bar, HemiGameUI.jsx(HemiGameUI.Fragment, null,
             '\n                ',
-            HemiGameUI.jsx("a", { ...HemiGameUI.fields('a', {
-                    class: 'save-tab-home',
-                    href: 'index.html',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => {
-                        return goHomeScreen();
-                    })),
-                    title: escapeHtmlText(i18n('sim.tabBar.2')),
-                    'aria-label': escapeHtmlText(i18n('sim.tabBar.2')),
-                }) },
+            HemiGameUI.jsx("a", { className: "save-tab-home", href: "index.html", onClick: HemiGameUI.handle(() => {
+                    return goHomeScreen();
+                }), title: i18n('sim.tabBar.2'), "aria-label": i18n('sim.tabBar.2') },
                 '\n                    ',
-                HemiGameUI.jsx("svg", { ...HemiGameUI.fields('svg', {
-                        'data-px': 'home',
-                        viewBox: '0 0 20 20',
-                        width: '17',
-                        height: '17',
-                        'aria-hidden': 'true',
-                        fill: 'none',
-                        stroke: 'currentColor',
-                        'stroke-width': '1.7',
-                        'stroke-linecap': 'round',
-                        'stroke-linejoin': 'round',
-                    }) },
+                HemiGameUI.jsx("svg", { "data-px": "home", viewBox: "0 0 20 20", width: "17", height: "17", "aria-hidden": "true", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round" },
                     '\n                        ',
                     HemiGameUI.jsx("path", { d: 'M2.8 9.6 10 3.4l7.2 6.2' }),
                     HemiGameUI.jsx("path", { d: 'M4.9 8v8.6h3.6v-4.7h3v4.7h3.6V8' }),
@@ -314,121 +297,59 @@ function renderSaveTabBar() {
             '\n                ',
             HemiGameUI.jsx("div", { className: 'save-tab-new-wrap' },
                 '\n                ',
-                HemiGameUI.jsx("div", { ...HemiGameUI.fields('div', {
-                        'data-ic': '',
-                        class: 'save-tab-new',
-                        id: 'saveTabNewBtn',
-                        ...HemiGameUI.props(HemiGameUI.bindControl('click', () => showSaveTabNewMenu())),
-                        title: escapeHtmlText(i18n('sim.tabBar.3')),
-                    }) }, "\u2795"),
+                HemiGameUI.jsx("div", { "data-ic": "", className: "save-tab-new", id: "saveTabNewBtn", onClick: HemiGameUI.handle(() => showSaveTabNewMenu()), title: i18n('sim.tabBar.3') }, "\u2795"),
                 '\n                ',
-                HemiGameUI.jsx("div", { className: 'save-tab-new-menu', id: 'saveTabNewMenu', style: HemiGameUI.style('display:none;') },
+                HemiGameUI.jsx("div", { className: 'save-tab-new-menu', id: 'saveTabNewMenu', style: { display: 'none' } },
                     '\n                    ',
-                    HemiGameUI.jsx("div", { ...HemiGameUI.fields('div', {
-                            class: 'save-tab-new-menu-item',
-                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => {
-                                pendingPresetId = null;
-                                showSaveTabNewInput();
-                            })),
+                    HemiGameUI.jsx("div", { className: "save-tab-new-menu-item", onClick: HemiGameUI.handle(() => {
+                            pendingPresetId = null;
+                            showSaveTabNewInput();
                         }) }, i18n('sim.tabBar.7')),
                     '\n                    ',
-                    HemiGameUI.jsx("div", { ...HemiGameUI.fields('div', {
-                            class: 'save-tab-new-menu-item',
-                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => showSaveTabPresetList())),
-                        }) }, i18n('sim.tabBar.8')),
+                    HemiGameUI.jsx("div", { className: "save-tab-new-menu-item", onClick: HemiGameUI.handle(() => showSaveTabPresetList()) }, i18n('sim.tabBar.8')),
                     '\n                    ',
-                    HemiGameUI.jsx("div", { ...HemiGameUI.fields('div', {
-                            class: 'save-tab-new-menu-item',
-                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => showSaveTabOpenList())),
-                        }) }, i18n('sim.tabBar.9')),
+                    HemiGameUI.jsx("div", { className: "save-tab-new-menu-item", onClick: HemiGameUI.handle(() => showSaveTabOpenList()) }, i18n('sim.tabBar.9')),
                     '\n                '),
                 '\n                ',
-                HemiGameUI.jsx("div", { className: 'save-tab-preset-list', id: 'saveTabPresetList', style: HemiGameUI.style('display:none;') }),
+                HemiGameUI.jsx("div", { className: 'save-tab-preset-list', id: 'saveTabPresetList', style: { display: 'none' } }),
                 '\n                ',
-                HemiGameUI.jsx("div", { className: 'save-tab-new-input-wrap', id: 'saveTabNewInputWrap', style: HemiGameUI.style('display:none;') },
+                HemiGameUI.jsx("div", { className: 'save-tab-new-input-wrap', id: 'saveTabNewInputWrap', style: { display: 'none' } },
                     '\n                    ',
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'text',
-                            id: 'saveTabNewInput',
-                            maxlength: '40',
-                            placeholder: escapeHtmlText(i18n('sim.tabBar.4')),
-                            ...HemiGameUI.props(HemiGameUI.bindControl('keydown', (field, event) => {
-                                if (event.key === 'Enter') {
-                                    confirmSaveTabNew();
-                                }
-                                else if (event.key === 'Escape') {
-                                    hideSaveTabNewInput();
-                                }
-                            })),
+                    HemiGameUI.jsx("input", { type: "text", id: "saveTabNewInput", maxLength: "40", placeholder: i18n('sim.tabBar.4'), onKeyDown: HemiGameUI.handle((field, event) => {
+                            if (event.key === 'Enter') {
+                                confirmSaveTabNew();
+                            }
+                            else if (event.key === 'Escape') {
+                                hideSaveTabNewInput();
+                            }
                         }) }),
                     '\n                    ',
-                    HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                            'data-ic': '',
-                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => confirmSaveTabNew())),
-                        }) }, "\u2713"),
+                    HemiGameUI.jsx("button", { "data-ic": "", onClick: HemiGameUI.handle(() => confirmSaveTabNew()) }, "\u2713"),
                     '\n                    ',
-                    HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                            'data-ic': '',
-                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => hideSaveTabNewInput())),
-                        }) }, "\u2715"),
+                    HemiGameUI.jsx("button", { "data-ic": "", onClick: HemiGameUI.handle(() => hideSaveTabNewInput()) }, "\u2715"),
                     '\n                '),
                 '\n                '),
             '\n                ',
             HemiGameUI.jsx("div", { className: 'save-tab-spacer' }),
             '\n                ',
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'save-tab-save',
-                    id: 'saveTabSaveBtn',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', (field, event) => {
-                        event.stopPropagation();
-                        toggleSavePanel();
-                    })),
-                    title: escapeHtmlText(i18n('sim.tabBar.5')),
-                    'aria-haspopup': 'dialog',
-                }) },
+            HemiGameUI.jsx("button", { type: "button", className: "save-tab-save", id: "saveTabSaveBtn", onClick: HemiGameUI.handle((field, event) => {
+                    event.stopPropagation();
+                    toggleSavePanel();
+                }), title: i18n('sim.tabBar.5'), "aria-haspopup": "dialog" },
                 '\n                    ',
-                HemiGameUI.jsx("svg", { ...HemiGameUI.fields('svg', {
-                        'data-px': 'save',
-                        viewBox: '0 0 20 20',
-                        width: '15',
-                        height: '15',
-                        'aria-hidden': 'true',
-                        fill: 'none',
-                        stroke: 'currentColor',
-                        'stroke-width': '1.6',
-                        'stroke-linejoin': 'round',
-                    }) },
+                HemiGameUI.jsx("svg", { "data-px": "save", viewBox: "0 0 20 20", width: "15", height: "15", "aria-hidden": "true", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinejoin: "round" },
                     HemiGameUI.jsx("path", { d: 'M3.5 4.5a1 1 0 0 1 1-1h9l3 3v9a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z' }),
                     HemiGameUI.jsx("path", { d: 'M6.5 3.5v4h6v-4M6 16.5v-5h8v5' })),
                 '\n                    ',
                 HemiGameUI.jsx("span", null, i18n('sim.main.3')),
                 '\n                '),
             '\n                ',
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'save-tab-save',
-                    id: 'saveTabSettingsBtn',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', (field, event) => {
-                        event.stopPropagation();
-                        openSettingsPanel();
-                    })),
-                    title: escapeHtmlText(i18n('sim.tabBar.6')),
-                    'aria-haspopup': 'dialog',
-                }) },
+            HemiGameUI.jsx("button", { type: "button", className: "save-tab-save", id: "saveTabSettingsBtn", onClick: HemiGameUI.handle((field, event) => {
+                    event.stopPropagation();
+                    openSettingsPanel();
+                }), title: i18n('sim.tabBar.6'), "aria-haspopup": "dialog" },
                 '\n                    ',
-                HemiGameUI.jsx("svg", { ...HemiGameUI.fields('svg', {
-                        'data-px': 'gear',
-                        viewBox: '0 0 24 24',
-                        width: '15',
-                        height: '15',
-                        'aria-hidden': 'true',
-                        fill: 'none',
-                        stroke: 'currentColor',
-                        'stroke-width': '1.8',
-                        'stroke-linecap': 'round',
-                        'stroke-linejoin': 'round',
-                    }) },
+                HemiGameUI.jsx("svg", { "data-px": "gear", viewBox: "0 0 24 24", width: "15", height: "15", "aria-hidden": "true", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round" },
                     HemiGameUI.jsx("circle", { cx: '12', cy: '12', r: '3' }),
                     HemiGameUI.jsx("path", { d: 'M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' })),
                 '\n                    ',

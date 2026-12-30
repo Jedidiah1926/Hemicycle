@@ -145,114 +145,20 @@ function ideologyParentOf(id) {
     const par = simState.ideologies.find((i) => (i.subs || []).some((sb) => sb.id === id));
     return par ? par.id : id;
 }
-function ideologyPairHtml(
-    currentId,
-    setExpr,
-    { excludeInd = true, allowNone = false, attrs = '', selStyle = '' } = {}
-) {
-    const parentId = ideologyParentOf(currentId);
-    const subs = simState.ideologies.find((i) => i.id === parentId)?.subs || [];
-    const tops = simState.ideologies.filter(
-        (ide) => !excludeInd || ide.id !== IND_IDEOLOGY_ID || ide.id === parentId
-    );
-    const sel1 = (
-        <select
-            {...HemiGameUI.fields('select', {
-                ...HemiGameUI.props(attrs),
-                title: escapeHtmlText(i18n('sim.main.26')),
-                style: 'flex:1;min-width:0;' + selStyle,
-                onchange: setExpr(allowNone ? 'this.value?parseInt(this.value):null' : 'parseInt(this.value)'),
-            })}
-        >
-            {allowNone ? (
-                <option
-                    {...HemiGameUI.fields('option', {
-                        value: '',
-                        ...HemiGameUI.props(parentId == null ? 'selected' : ''),
-                    })}
-                >
-                    {i18n('sim.auto.15')}
-                </option>
-            ) : (
-                ''
-            )}
-            {tops.map((i) => (
-                <option
-                    {...HemiGameUI.fields('option', {
-                        value: i.id,
-                        ...HemiGameUI.props(parentId === i.id ? 'selected' : ''),
-                    })}
-                >
-                    {i.name}
-                </option>
-            ))}
-        </select>
-    );
-    const sel2 = (
-        <select
-            {...HemiGameUI.fields('select', {
-                ...HemiGameUI.props(attrs),
-                title: escapeHtmlText(i18n('sim.auto.16')),
-                style: 'flex:1;min-width:0;' + selStyle,
-                ...HemiGameUI.props(subs.length ? '' : 'disabled'),
-                onchange: setExpr('parseInt(this.value)'),
-            })}
-        >
-            <option
-                {...HemiGameUI.fields('option', {
-                    value: parentId ?? '',
-                    ...HemiGameUI.props(currentId === parentId ? 'selected' : ''),
-                })}
-            >
-                {HemiGameUI.content(subs.length ? i18n('sim.auto.17') : i18n('sim.auto.17'))}
-            </option>
-            {subs.map((sb) => (
-                <option
-                    {...HemiGameUI.fields('option', {
-                        value: sb.id,
-                        ...HemiGameUI.props(currentId === sb.id ? 'selected' : ''),
-                    })}
-                >
-                    {sb.name}
-                </option>
-            ))}
-        </select>
-    );
-    return (
-        <div className={'ideo-pair'} style={HemiGameUI.style('display:flex;gap:5px;')}>
-            {sel1}
-            {sel2}
-        </div>
-    );
-}
 function ideologyOptionsHtml(selectedId, { excludeInd = true } = {}) {
     return simState.ideologies
         .filter((ide) => !excludeInd || ide.id !== IND_IDEOLOGY_ID)
         .map((ide) => (
             <>
-                {HemiGameUI.content(
-                    <option
-                        {...HemiGameUI.fields('option', {
-                            value: ide.id,
-                            ...HemiGameUI.props(selectedId === ide.id ? 'selected' : ''),
-                        })}
-                    >
-                        {HemiGameUI.content(ide.name)}
+                <option value={ide.id} ref={selectedId === ide.id ? HemiGameUI.preselect : undefined}>
+                    {ide.name}
+                </option>
+                {(ide.subs || []).map((sub) => (
+                    <option value={String(sub.id ?? '')} ref={selectedId === sub.id ? HemiGameUI.preselect : undefined}>
+                        {'  └ '}
+                        {sub.name}
                     </option>
-                )}
-                {HemiGameUI.content(
-                    (ide.subs || []).map((sub) => (
-                        <option
-                            {...HemiGameUI.fields('option', {
-                                value: sub.id,
-                                ...HemiGameUI.props(selectedId === sub.id ? 'selected' : ''),
-                            })}
-                        >
-                            {'  └ '}
-                            {HemiGameUI.content(sub.name)}
-                        </option>
-                    ))
-                )}
+                ))}
             </>
         ));
 }

@@ -23,8 +23,6 @@
 (function () {
     'use strict';
     const root = document.documentElement;
-
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
@@ -34,9 +32,7 @@
     const isGovParty = (p) =>
         !!p &&
         (p.isRuling ||
-            simState.coalitions.some(
-                (c) => c.isRuling && (c.members || []).some((id) => String(id) === String(p.id))
-            ));
+            simState.coalitions.some((c) => c.isRuling && (c.members || []).some((id) => String(id) === String(p.id))));
     const nowDate = () => {
         try {
             return formatNationDate();
@@ -171,8 +167,7 @@
     // ================= 계엄 중 봉쇄 돌파 =================
     function defaultBlockade() {
         const mil = HemiCoup() && HemiCoup().military;
-        if (mil && mil.length)
-            return Math.round(mil.reduce((a, o) => a + (Number(o.loyalty) || 0), 0) / mil.length);
+        if (mil && mil.length) return Math.round(mil.reduce((a, o) => a + (Number(o.loyalty) || 0), 0) / mil.length);
         return 60;
     }
     const blockade = () => ui.blockade ?? defaultBlockade();
@@ -290,9 +285,8 @@
                 const hurtSeats = pick(blocked.concat(walled), 0.02 + gameSession.random() * 0.04)
                     .concat(success ? [] : pick(entered, 0.01 + gameSession.random() * 0.02))
                     .concat(walled.length ? pick(wallSeats, 0.02 + gameSession.random() * 0.03) : []);
-                playBreakthrough(
-                    { entered, blocked, walled, wallSeats, hurtSeats, need: odds.need, success },
-                    () => applyBreakthrough(odds, entered, blocked, walled, wallSeats, hurtSeats, success)
+                playBreakthrough({ entered, blocked, walled, wallSeats, hurtSeats, need: odds.need, success }, () =>
+                    applyBreakthrough(odds, entered, blocked, walled, wallSeats, hurtSeats, success)
                 );
             }
         );
@@ -420,8 +414,7 @@
                 !document.getElementById('dispPanelHouse')?.classList.contains('active')
             )
                 switchDispTab('house');
-            if (document.getElementById('houseViewArcWrap')?.style.display === 'none')
-                chamberSetView('house', 'arc');
+            if (document.getElementById('houseViewArcWrap')?.style.display === 'none') chamberSetView('house', 'arc');
         } catch (e) {
             /* 시각 화면 없음 */
         }
@@ -1017,11 +1010,7 @@
                     const near = (c) => Math.hypot(c.x - l.bx, c.y - barrierY);
                     let m = null;
                     l.leads.forEach((c, k) => {
-                        if (
-                            c.y < H &&
-                            l.leads.findIndex((q) => q.key === c.key) === k &&
-                            (!m || near(c) < near(m))
-                        )
+                        if (c.y < H && l.leads.findIndex((q) => q.key === c.key) === k && (!m || near(c) < near(m)))
                             m = c;
                     });
                     if (!m) return;
@@ -1260,11 +1249,7 @@
 
         g.run(
             (t) => {
-                g.base(
-                    (i) => !partSet.has(i) || !movers.some((m) => m.s.i === i && t >= m.start),
-                    'occupy',
-                    false
-                );
+                g.base((i) => !partSet.has(i) || !movers.some((m) => m.s.i === i && t >= m.start), 'occupy', false);
                 // 의장
                 let sx = podium.x,
                     sy = podium.speakerY,
@@ -1485,8 +1470,7 @@
     window[window.finalizeChamberVote ? 'finalizeChamberVote' : 'confirmChamberVote'] = function (chamber) {
         clearInjuredVotes(chamber);
         const before =
-            (typeof simState.bills !== 'undefined' && simState.bills.find((b) => b.id === activeBillIdSafe())) ||
-            null;
+            (typeof simState.bills !== 'undefined' && simState.bills.find((b) => b.id === activeBillIdSafe())) || null;
         const hist = before ? (before.voteHistory || []).length : 0;
         const r = origConfirm.apply(this, arguments);
         // 표결이 실제로 확정됐을 때만 회복이 한 번 진행
@@ -1541,7 +1525,7 @@
             body.append(
                 HemiGameUI.nativeNodes(
                     <div className={'siege-hurt-row'}>
-                        {i18n('sim.siege.52')} {HemiGameUI.content(x.left)}
+                        {i18n('sim.siege.52')} {x.left}
                         {i18n('sim.siege.53')}
                     </div>
                 )
@@ -1560,11 +1544,9 @@
         const after = document.getElementById('subTabVote');
         const btn = el(
             <button
-                {...HemiGameUI.fields('button', {
-                    class: 'sub-tab-btn',
-                    onclick: "switchSubTab('law','siege')",
-                    id: 'subTabSiege',
-                })}
+                className="sub-tab-btn"
+                id="subTabSiege"
+                ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('law','siege')")}
             >
                 {i18n('sim.siege.54')}
             </button>
@@ -1583,25 +1565,25 @@
     const factorRow = (x) => (
         <div className={'siege-factor'}>
             <span>{x.label}</span>
-            <span className={HemiGameUI.label(x.v >= 0 ? 'siege-plus' : 'siege-minus')}>
-                {HemiGameUI.content(x.v >= 0 ? '+' : '')}
-                {HemiGameUI.content(x.v)}%p
+            <span className={x.v >= 0 ? 'siege-plus' : 'siege-minus'}>
+                {x.v >= 0 ? '+' : ''}
+                {x.v}%p
             </span>
         </div>
     );
     const resultCard = (e) =>
         e ? (
-            <div className={HemiGameUI.label('siege-result ' + (e.success ? 'ok' : 'fail'))}>
+            <div className={'siege-result ' + (e.success ? 'ok' : 'fail')}>
                 {'\n            '}
                 <div className={'siege-result-head'}>
-                    <span className={HemiGameUI.label('siege-badge ' + (e.success ? 'ok' : 'fail'))}>
-                        {HemiGameUI.content(e.success ? esc(i18n('sim.siege.55')) : esc(i18n('sim.siege.56')))}
+                    <span className={'siege-badge ' + (e.success ? 'ok' : 'fail')}>
+                        {e.success ? i18n('sim.siege.55') : i18n('sim.siege.56')}
                     </span>
                     <span>{e.title}</span>
                 </div>
                 {'\n            '}
                 <div className={'siege-dim siege-small'}>
-                    {e.date} {i18n('sim.siege.57')} {HemiGameUI.content(e.chance)}%
+                    {e.date} {i18n('sim.siege.57')} {e.chance}%
                 </div>
                 {'\n            '}
                 <ul>
@@ -1622,33 +1604,21 @@
         ) : (
             ''
         );
-    const chip = (text, cls) => (
-        <span className={HemiGameUI.label('siege-stat ' + (cls || ''))}>{HemiGameUI.content(text)}</span>
-    );
-    const dot = (c) => <i className={'siege-dot'} style={HemiGameUI.style('background:' + esc(c))}></i>;
+    const chip = (text, cls) => <span className={'siege-stat ' + (cls || '')}>{text}</span>;
+    const dot = (c) => <i className={'siege-dot'} style={{ background: String(c ?? '') }}></i>;
     const animControls = () => (
         <div className={'siege-animrow'}>
             {'\n            '}
             <label className={'siege-toggle'}>
-                <input
-                    {...HemiGameUI.fields('input', {
-                        type: 'checkbox',
-                        'data-in': 'anim',
-                        ...HemiGameUI.props(ui.anim ? 'checked' : ''),
-                    })}
-                />
+                <input type="checkbox" data-in="anim" defaultChecked={Boolean(ui.anim)} />
                 <span>{i18n('sim.siege.59')}</span>
             </label>
             {'\n            '}
-            <div className={HemiGameUI.label('siege-speed ' + (ui.anim ? '' : 'siege-off'))}>
+            <div className={'siege-speed ' + (ui.anim ? '' : 'siege-off')}>
                 <span className={'siege-dim'}>{i18n('sim.siege.60')}</span>
                 {ANIM_SPEEDS.map((v) => (
-                    <button
-                        type={'button'}
-                        className={HemiGameUI.label((ui.animSpeed || 1) === v ? 'on' : '')}
-                        data-speed={HemiGameUI.label(v)}
-                    >
-                        {HemiGameUI.content(v)}×
+                    <button type={'button'} className={(ui.animSpeed || 1) === v ? 'on' : ''} data-speed={v}>
+                        {v}×
                     </button>
                 ))}
             </div>
@@ -1665,25 +1635,23 @@
                 : i18n('sim.siege.64');
     const emptyState = (icon, text, extra) => (
         <div className={'siege-empty'}>
-            <div className={'siege-empty-icon'}>{HemiGameUI.content(icon)}</div>
-            <div>{HemiGameUI.content(text)}</div>
-            {HemiGameUI.content(extra || '')}
+            <div className={'siege-empty-icon'}>{icon}</div>
+            <div>{text}</div>
+            {extra || ''}
         </div>
     );
     // 확률 게이지 — 큰 숫자 + 막대
     const gauge = (label, chance, sub) => (
         <div className={'siege-gauge'}>
             <div className={'siege-gauge-head'}>
-                <span>{HemiGameUI.content(label)}</span>
-                <b className={HemiGameUI.label(chance >= 50 ? 'hi' : chance >= 25 ? 'mid' : 'lo')}>
-                    {HemiGameUI.content(chance)}%
-                </b>
+                <span>{label}</span>
+                <b className={chance >= 50 ? 'hi' : chance >= 25 ? 'mid' : 'lo'}>{chance}%</b>
             </div>
             {'\n        '}
             <div className={'siege-bar'}>
-                <span style={HemiGameUI.style('width:' + chance + '%')}></span>
+                <span style={{ width: `${chance}%` }}></span>
             </div>
-            {sub ? <div className={'siege-dim siege-small'}>{HemiGameUI.content(sub)}</div> : ''}
+            {sub ? <div className={'siege-dim siege-small'}>{sub}</div> : ''}
         </div>
     );
 
@@ -1720,35 +1688,31 @@
         if (!ml.active)
             return (
                 <>
-                    {HemiGameUI.content(res)}
-                    {HemiGameUI.content(
-                        emptyState(
-                            '🚧',
-                            <>
-                                {i18n('sim.siege.66')}
-                                <br />
-                                {i18n('sim.siege.67')}
-                            </>,
-                            <button type={'button'} className={'siege-btn'} data-act={'martial'}>
-                                {martialTabLabel()} {i18n('sim.siege.68')}
-                            </button>
-                        )
+                    {res}
+                    {emptyState(
+                        '🚧',
+                        <>
+                            {i18n('sim.siege.66')}
+                            <br />
+                            {i18n('sim.siege.67')}
+                        </>,
+                        <button type={'button'} className={'siege-btn'} data-act={'martial'}>
+                            {martialTabLabel()} {i18n('sim.siege.68')}
+                        </button>
                     )}
                 </>
             );
         if (HemiCoup() && HemiCoup().junta)
             return (
                 <>
-                    {HemiGameUI.content(res)}
-                    {HemiGameUI.content(
-                        emptyState(
-                            '🎖',
-                            <>
-                                {i18n('sim.siege.69')}
-                                <br />
-                                {i18n('sim.siege.70')}
-                            </>
-                        )
+                    {res}
+                    {emptyState(
+                        '🎖',
+                        <>
+                            {i18n('sim.siege.69')}
+                            <br />
+                            {i18n('sim.siege.70')}
+                        </>
                     )}
                 </>
             );
@@ -1762,49 +1726,46 @@
                     {'\n                '}
                     <div className={'siege-meter-head'}>
                         <span>
-                            {i18n('sim.siege.71')} <b>{HemiGameUI.content(Math.round(o.expected))}</b>
+                            {i18n('sim.siege.71')} <b>{Math.round(o.expected)}</b>
                             {i18n('sim.siege.72')}
                         </span>
                         <span className={'siege-dim'}>
-                            {i18n('sim.history.84')} {HemiGameUI.content(o.seats.length)} {i18n('sim.siege.73')}{' '}
-                            {HemiGameUI.content(o.need)}
+                            {i18n('sim.history.84')} {o.seats.length} {i18n('sim.siege.73')} {o.need}
                         </span>
                     </div>
                     {'\n                '}
                     <div className={'siege-meter'}>
                         {segs.map((x) => (
                             <span
-                                style={HemiGameUI.style(
-                                    'width:' + (x.v / total) * 100 + '%;background:' + esc(x.g.p.color)
-                                )}
-                                title={HemiGameUI.label(
-                                    esc(x.g.p.name) +
-                                        ' ' +
-                                        esc(i18n('sim.siege.74')) +
-                                        ' ' +
-                                        esc(i18n('sim.common.people', { count: Math.round(x.v) }))
-                                )}
+                                style={{ width: `${(x.v / total) * 100}%`, background: String(x.g.p.color ?? '') }}
+                                title={
+                                    String(x.g.p.name ?? '') +
+                                    ' ' +
+                                    i18n('sim.siege.74') +
+                                    ' ' +
+                                    i18n('sim.common.people', { count: Math.round(x.v) })
+                                }
                             ></span>
                         ))}
                         {'\n                    '}
-                        <em style={HemiGameUI.style('left:' + needPct + '%')}></em>
+                        <em style={{ left: `${needPct}%` }}></em>
                     </div>
                     {'\n                '}
                     <div className={'siege-meter-legend'}>
                         {segs.map((x) => (
                             <span>
                                 {dot(x.g.p.color)}
-                                {x.g.p.name} {HemiGameUI.content(Math.round(x.v))}
+                                {x.g.p.name} {Math.round(x.v)}
                             </span>
                         ))}
                         <span className={'siege-need'}>
-                            {i18n('sim.siege.75')} {HemiGameUI.content(o.need)}
+                            {i18n('sim.siege.75')} {o.need}
                         </span>
                     </div>
                     {'\n            '}
                 </div>
                 {'\n            '}
-                {gauge(esc(i18n('sim.siege.76')), o.chance, esc(i18n('sim.siege.77')))}
+                {gauge(i18n('sim.siege.76'), o.chance, i18n('sim.siege.77'))}
                 {'\n            '}
                 <div className={'siege-group'}>
                     <div className={'siege-group-title'}>{i18n('sim.siege.78')}</div>
@@ -1815,27 +1776,21 @@
                             type={'range'}
                             min={'0'}
                             max={'100'}
-                            defaultValue={HemiGameUI.label(blockade())}
+                            defaultValue={blockade()}
                             data-in={'blockade'}
                             data-live={'blockadeVal'}
                         />
                         <b id={'blockadeVal'}>
-                            {HemiGameUI.content(blockade())}
+                            {blockade()}
                             {' · '}
-                            {HemiGameUI.content(blockadeWord(blockade()))}
+                            {blockadeWord(blockade())}
                         </b>
                     </div>
                     {'\n                '}
                     <div className={'siege-dim siege-small'}>{i18n('sim.siege.80')}</div>
                     {'\n                '}
                     <label className={'siege-toggle'}>
-                        <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'checkbox',
-                                'data-in': 'citizens',
-                                ...HemiGameUI.props(ui.citizens ? 'checked' : ''),
-                            })}
-                        />
+                        <input type="checkbox" data-in="citizens" defaultChecked={Boolean(ui.citizens)} />
                         <span>
                             {i18n('sim.siege.81')} <em>{i18n('sim.siege.82')}</em>
                         </span>
@@ -1846,19 +1801,17 @@
                 <div className={'siege-group'}>
                     <div className={'siege-group-title'}>{i18n('sim.siege.83')}</div>
                     {'\n                '}
-                    <div className={'siege-dim siege-small'} style={HemiGameUI.style('margin-bottom:6px')}>
+                    <div className={'siege-dim siege-small'} style={{ marginBottom: '6px' }}>
                         {i18n('sim.siege.84')}
                     </div>
                     {'\n                '}
                     <div className={'siege-chips'}>
                         {seatParties(o.seats).map((p) => (
-                            <label className={HemiGameUI.label('siege-chip ' + (ui.blockers[p.id] ? 'on' : ''))}>
+                            <label className={'siege-chip ' + (ui.blockers[p.id] ? 'on' : '')}>
                                 <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'checkbox',
-                                        'data-blk': esc(p.id),
-                                        ...HemiGameUI.props(ui.blockers[p.id] ? 'checked' : ''),
-                                    })}
+                                    type="checkbox"
+                                    data-blk={String(p.id ?? '')}
+                                    defaultChecked={Boolean(ui.blockers[p.id])}
                                 />
                                 {dot(p.color)}
                                 {p.name}
@@ -1875,16 +1828,16 @@
                                     min={'5'}
                                     max={'100'}
                                     step={'5'}
-                                    defaultValue={HemiGameUI.label(ui.blockShare)}
+                                    defaultValue={ui.blockShare}
                                     data-in={'blockShare'}
                                     data-live={'blockShareVal'}
                                 />
-                                <b id={'blockShareVal'}>{HemiGameUI.content(ui.blockShare)}%</b>
+                                <b id={'blockShareVal'}>{ui.blockShare}%</b>
                             </div>
                             {'\n                '}
                             <div className={'siege-dim siege-small'}>
-                                {i18n('sim.siege.86')} {HemiGameUI.content(o.wall.n)}
-                                {i18n('sim.siege.87')} {HemiGameUI.content(Math.round(o.wall.stop * 100))}%
+                                {i18n('sim.siege.86')} {o.wall.n}
+                                {i18n('sim.siege.87')} {Math.round(o.wall.stop * 100)}%
                             </div>
                         </>
                     ) : (
@@ -1897,29 +1850,24 @@
                     <div className={'siege-group-title'}>{i18n('sim.siege.88')}</div>
                     {'\n                '}
                     {o.groups.map((g) => (
-                        <div className={HemiGameUI.label('siege-prow' + (g.blocker ? ' siege-off' : ''))}>
+                        <div className={'siege-prow' + (g.blocker ? ' siege-off' : '')}>
                             {'\n                    '}
                             <div className={'siege-prow-head'}>
                                 {dot(g.p.color)}
                                 <b>{g.p.name}</b>
-                                {isGovParty(g.p) ? (
-                                    <span className={'siege-tag'}>{i18n('sim.district.163')}</span>
-                                ) : (
-                                    ''
-                                )}
+                                {isGovParty(g.p) ? <span className={'siege-tag'}>{i18n('sim.district.163')}</span> : ''}
                                 <span className={'siege-dim'}>
-                                    {HemiGameUI.content(g.n)}
+                                    {g.n}
                                     {i18n('sim.party.11')}
                                 </span>
                                 {'\n                        '}
                                 <span className={'siege-prow-exp'}>
                                     {g.blocker ? (
-                                        esc(i18n('sim.siege.89'))
+                                        i18n('sim.siege.89')
                                     ) : (
                                         <>
-                                            {i18n('sim.siege.90')} {HemiGameUI.content(Math.round(g.prob * 100))}
-                                            {i18n('sim.siege.91')}{' '}
-                                            <b>{HemiGameUI.content(Math.round(g.try * g.prob))}</b>
+                                            {i18n('sim.siege.90')} {Math.round(g.prob * 100)}
+                                            {i18n('sim.siege.91')} <b>{Math.round(g.try * g.prob)}</b>
                                         </>
                                     )}
                                 </span>
@@ -1935,13 +1883,11 @@
                                         min={'0'}
                                         max={'100'}
                                         step={'5'}
-                                        defaultValue={HemiGameUI.label(rateOf(g.p))}
+                                        defaultValue={rateOf(g.p)}
                                         data-rate={g.p.id}
-                                        data-live={HemiGameUI.label('rate_' + esc(g.p.id))}
+                                        data-live={'rate_' + String(g.p.id ?? '')}
                                     />
-                                    <b id={HemiGameUI.label('rate_' + esc(g.p.id))}>
-                                        {HemiGameUI.content(rateOf(g.p))}%
-                                    </b>
+                                    <b id={'rate_' + String(g.p.id ?? '')}>{rateOf(g.p)}%</b>
                                 </div>
                             )}
                             {'\n                '}
@@ -1959,8 +1905,8 @@
         );
         return (
             <>
-                {HemiGameUI.content(html)}
-                {HemiGameUI.content(res)}
+                {html}
+                {res}
             </>
         );
     }
@@ -1999,20 +1945,12 @@
                     <select data-in={'bill'}>
                         {pb.map((b) => (
                             <option
-                                {...HemiGameUI.fields('option', {
-                                    value: esc(b.id),
-                                    ...HemiGameUI.props(b.id === ui.billId ? 'selected' : ''),
-                                })}
+                                value={String(b.id ?? '')}
+                                ref={b.id === ui.billId ? HemiGameUI.preselect : undefined}
                             >
                                 {b.title}
-                                {HemiGameUI.content(
-                                    b.committeeStatus === 'pending' ? esc(' ' + i18n('sim.siege.97')) : ''
-                                )}
-                                {HemiGameUI.content(
-                                    b.t64Obstructed
-                                        ? esc(' ' + i18n('sim.siege.98', { t64Obstructed: b.t64Obstructed }))
-                                        : ''
-                                )}
+                                {b.committeeStatus === 'pending' ? ' ' + i18n('sim.siege.97') : ''}
+                                {b.t64Obstructed ? ' ' + i18n('sim.siege.98', { t64Obstructed: b.t64Obstructed }) : ''}
                             </option>
                         ))}
                     </select>
@@ -2024,15 +1962,11 @@
                     {'\n                '}
                     <div className={'siege-chips'}>
                         {ps.map((p) => (
-                            <label
-                                className={HemiGameUI.label('siege-chip ' + (ui.obstructors[p.id] ? 'on' : ''))}
-                            >
+                            <label className={'siege-chip ' + (ui.obstructors[p.id] ? 'on' : '')}>
                                 <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'checkbox',
-                                        'data-obs': esc(p.id),
-                                        ...HemiGameUI.props(ui.obstructors[p.id] ? 'checked' : ''),
-                                    })}
+                                    type="checkbox"
+                                    data-obs={String(p.id ?? '')}
+                                    defaultChecked={Boolean(ui.obstructors[p.id])}
                                 />
                                 {dot(p.color)}
                                 {p.name}
@@ -2047,11 +1981,11 @@
                             min={'5'}
                             max={'100'}
                             step={'5'}
-                            defaultValue={HemiGameUI.label(ui.share)}
+                            defaultValue={ui.share}
                             data-in={'share'}
                             data-live={'shareVal'}
                         />
-                        <b id={'shareVal'}>{HemiGameUI.content(ui.share)}%</b>
+                        <b id={'shareVal'}>{ui.share}%</b>
                     </div>
                     {'\n            '}
                 </div>
@@ -2060,42 +1994,34 @@
                     {'\n                '}
                     <div className={'siege-vs-head'}>
                         <span>
-                            {i18n('sim.siege.101')} <b>{HemiGameUI.content(o.n)}</b>
+                            {i18n('sim.siege.101')} <b>{o.n}</b>
                             {i18n('sim.siege.72')}
                         </span>
                         <span>
-                            {i18n('sim.siege.102')} <b>{HemiGameUI.content(others.length)}</b>
+                            {i18n('sim.siege.102')} <b>{others.length}</b>
                             {i18n('sim.siege.72')}
                         </span>
                     </div>
                     {'\n                '}
                     <div className={'siege-vs-bar'}>
                         {obs.map((p) => {
-                            const n = Math.round(
-                                (o.obsSeats.filter((s) => s.party === p).length * ui.share) / 100
-                            );
+                            const n = Math.round((o.obsSeats.filter((s) => s.party === p).length * ui.share) / 100);
                             return n ? (
-                                <span
-                                    style={HemiGameUI.style(
-                                        'width:' + (n / total) * 100 + '%;background:' + esc(p.color)
-                                    )}
-                                ></span>
+                                <span style={{ width: `${(n / total) * 100}%`, background: p.color }}></span>
                             ) : (
                                 ''
                             );
                         })}
                         {'\n                    '}
-                        <span className={'siege-vs-gap'} style={HemiGameUI.style('flex:1')}></span>
+                        <span className={'siege-vs-gap'} style={{ flex: '1' }}></span>
                         {'\n                    '}
                         {otherParties.map((p) => (
                             <span
                                 className={'siege-vs-opp'}
-                                style={HemiGameUI.style(
-                                    'width:' +
-                                        (others.filter((s) => s.party === p).length / total) * 100 +
-                                        '%;background:' +
-                                        esc(p.color)
-                                )}
+                                style={{
+                                    width: `${(others.filter((s) => s.party === p).length / total) * 100}%`,
+                                    background: String(p.color ?? ''),
+                                }}
                             ></span>
                         ))}
                     </div>
@@ -2106,46 +2032,34 @@
                     <div className={'siege-group-title'}>{i18n('sim.siege.103')}</div>
                     {'\n                '}
                     <label className={'siege-toggle'}>
-                        <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'checkbox',
-                                'data-in': 'guard',
-                                ...HemiGameUI.props(ui.guard ? 'checked' : ''),
-                            })}
-                        />
+                        <input type="checkbox" data-in="guard" defaultChecked={Boolean(ui.guard)} />
                         <span>
                             {i18n('sim.contentSystem.13')}
-                            {HemiGameUI.content(speakerName() ? ' ' + esc(speakerName()) : '')}{' '}
-                            {i18n('sim.siege.104')} <em>{i18n('sim.siege.105')}</em>
+                            {speakerName() ? ' ' + speakerName() : ''} {i18n('sim.siege.104')}{' '}
+                            <em>{i18n('sim.siege.105')}</em>
                         </span>
                     </label>
                     {'\n                '}
-                    <label className={HemiGameUI.label('siege-toggle ' + (S.advancedAct ? 'siege-off' : ''))}>
+                    <label className={'siege-toggle ' + (S.advancedAct ? 'siege-off' : '')}>
                         <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'checkbox',
-                                'data-in': 'direct',
-                                ...HemiGameUI.props(ui.direct && !S.advancedAct ? 'checked' : ''),
-                                ...HemiGameUI.props(S.advancedAct ? 'disabled' : ''),
-                            })}
+                            type="checkbox"
+                            data-in="direct"
+                            defaultChecked={Boolean(ui.direct && !S.advancedAct)}
+                            disabled={Boolean(S.advancedAct)}
                         />
                         <span>
                             {i18n('sim.siege.39')}{' '}
-                            <em>
-                                {HemiGameUI.content(
-                                    S.advancedAct ? esc(i18n('sim.siege.106')) : esc(i18n('sim.siege.107'))
-                                )}
-                            </em>
+                            <em>{S.advancedAct ? i18n('sim.siege.106') : i18n('sim.siege.107')}</em>
                         </span>
                     </label>
                     {'\n            '}
                 </div>
                 {'\n            '}
-                {gauge(esc(i18n('sim.siege.108')), o.chance, '')}
+                {gauge(i18n('sim.siege.108'), o.chance, '')}
                 {'\n            '}
                 <details className={'siege-factors'}>
                     <summary className={'siege-dim'}>{i18n('sim.siege.109')}</summary>
-                    {HemiGameUI.content(HemiGameUI.joinViews(o.f.map(factorRow), ''))}
+                    {HemiGameUI.joinViews(o.f.map(factorRow), '')}
                     <div className={'siege-dim siege-small'}>{i18n('sim.siege.110')}</div>
                 </details>
                 {'\n            '}
@@ -2159,8 +2073,8 @@
         if (last && last.kind === 'obstruct')
             html = (
                 <>
-                    {HemiGameUI.content(html)}
-                    {HemiGameUI.content(resultCard(last))}
+                    {html}
+                    {resultCard(last)}
                 </>
             );
         return html;
@@ -2185,25 +2099,22 @@
                     {ml.active
                         ? chip(
                               i18n('sim.siege.114', {
-                                  suspendParliament: ml.suspendParliament ? esc(' ' + i18n('sim.siege.113')) : '',
+                                  suspendParliament: ml.suspendParliament ? ' ' + i18n('sim.siege.113') : '',
                               }),
                               'alert'
                           )
-                        : chip(esc(i18n('sim.siege.115')))}
+                        : chip(i18n('sim.siege.115'))}
                     {'\n                    '}
                     {chip(
                         i18n('sim.siege.117', {
-                            advancedAct: S.advancedAct ? esc(i18n('sim.siege.116')) : esc(i18n('sim.tabs.10')),
+                            advancedAct: S.advancedAct ? i18n('sim.siege.116') : i18n('sim.tabs.10'),
                         }),
                         S.advancedAct ? 'on' : ''
                     )}
                     {'\n                    '}
-                    {chip(
-                        esc(i18n('sim.siege.118', { injured: S.injured.length })),
-                        S.injured.length ? 'warn' : ''
-                    )}
+                    {chip(i18n('sim.siege.118', { injured: S.injured.length }), S.injured.length ? 'warn' : '')}
                     {'\n                    '}
-                    {chip(esc(i18n('sim.siege.119', { pbN })))}
+                    {chip(i18n('sim.siege.119', { pbN }))}
                     {'\n                '}
                 </div>
                 {'\n            '}
@@ -2212,176 +2123,134 @@
         if (!seats.length)
             html = (
                 <>
-                    {HemiGameUI.content(html)}
-                    {HemiGameUI.content(emptyState('🏛', i18n('sim.siege.120')))}
+                    {html}
+                    {emptyState('🏛', i18n('sim.siege.120'))}
                 </>
             );
         html = (
             <>
-                {HemiGameUI.content(html)}
-                {HemiGameUI.content(
-                    <>
-                        <div className={'siege-modes'}>
-                            {'\n                '}
-                            <button
-                                type={'button'}
-                                className={HemiGameUI.label('siege-mode ' + (ui.mode === 'break' ? 'active' : ''))}
-                                data-mode={'break'}
-                            >
-                                <b>{i18n('sim.siege.121')}</b>
-                                <span>{i18n('sim.siege.122')}</span>
-                                {ml.active ? <i className={'siege-live'}></i> : ''}
-                            </button>
-                            {'\n                '}
-                            <button
-                                type={'button'}
-                                className={HemiGameUI.label(
-                                    'siege-mode ' + (ui.mode === 'obstruct' ? 'active' : '')
-                                )}
-                                data-mode={'obstruct'}
-                            >
-                                <b>{i18n('sim.siege.123')}</b>
-                                <span>{i18n('sim.siege.124')}</span>
-                            </button>
-                            {'\n            '}
-                        </div>
+                {html}
+                <>
+                    <div className={'siege-modes'}>
+                        {'\n                '}
+                        <button
+                            type={'button'}
+                            className={'siege-mode ' + (ui.mode === 'break' ? 'active' : '')}
+                            data-mode={'break'}
+                        >
+                            <b>{i18n('sim.siege.121')}</b>
+                            <span>{i18n('sim.siege.122')}</span>
+                            {ml.active ? <i className={'siege-live'}></i> : ''}
+                        </button>
+                        {'\n                '}
+                        <button
+                            type={'button'}
+                            className={'siege-mode ' + (ui.mode === 'obstruct' ? 'active' : '')}
+                            data-mode={'obstruct'}
+                        >
+                            <b>{i18n('sim.siege.123')}</b>
+                            <span>{i18n('sim.siege.124')}</span>
+                        </button>
                         {'\n            '}
-                        <div className={'siege-panel'}>
-                            {ui.mode === 'break'
-                                ? renderBreakPanel(seats, last)
-                                : renderObstructPanel(seats, ps, last)}
-                        </div>
-                    </>
-                )}
+                    </div>
+                    {'\n            '}
+                    <div className={'siege-panel'}>
+                        {ui.mode === 'break' ? renderBreakPanel(seats, last) : renderObstructPanel(seats, ps, last)}
+                    </div>
+                </>
             </>
         );
 
         // --- 설정 · 부상 · 기록 (접어 둠) ---
         html = (
             <>
-                {HemiGameUI.content(html)}
-                {HemiGameUI.content(
-                    <>
-                        <details
-                            {...HemiGameUI.fields('details', {
-                                class: 'siege-fold',
-                                ...HemiGameUI.props(ui.openSet ? 'open' : ''),
-                                'data-fold': 'openSet',
-                            })}
-                        >
-                            <summary>{i18n('sim.siege.125')}</summary>
-                            {'\n                '}
-                            <label className={'siege-toggle'}>
-                                <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'checkbox',
-                                        'data-in': 'act',
-                                        ...HemiGameUI.props(S.advancedAct ? 'checked' : ''),
-                                    })}
-                                />
-                                <span>
-                                    {i18n('sim.siege.126')} <em>{i18n('sim.siege.127')}</em>
+                {html}
+                <>
+                    <details className="siege-fold" open={Boolean(ui.openSet)} data-fold="openSet">
+                        <summary>{i18n('sim.siege.125')}</summary>
+                        {'\n                '}
+                        <label className={'siege-toggle'}>
+                            <input type="checkbox" data-in="act" defaultChecked={Boolean(S.advancedAct)} />
+                            <span>
+                                {i18n('sim.siege.126')} <em>{i18n('sim.siege.127')}</em>
+                            </span>
+                        </label>
+                        {'\n                '}
+                        <div className={'siege-dim siege-small'} style={{ margin: '8px 0 2px' }}>
+                            {i18n('sim.siege.128')}
+                        </div>
+                        {'\n                '}
+                        {ps.map((p) => (
+                            <div className={'siege-row'}>
+                                <span className={'siege-lbl'}>
+                                    {dot(p.color)}
+                                    {p.name}
                                 </span>
-                            </label>
-                            {'\n                '}
-                            <div className={'siege-dim siege-small'} style={HemiGameUI.style('margin:8px 0 2px')}>
-                                {i18n('sim.siege.128')}
+                                <input
+                                    type={'range'}
+                                    min={'0'}
+                                    max={'100'}
+                                    step={'5'}
+                                    defaultValue={cohesionOf(p)}
+                                    data-coh={p.id}
+                                    data-live={'coh_' + String(p.id ?? '')}
+                                />
+                                <b id={'coh_' + String(p.id ?? '')}>{cohesionOf(p)}</b>
                             </div>
-                            {'\n                '}
-                            {HemiGameUI.content(
-                                ps.map((p) => (
-                                    <div className={'siege-row'}>
-                                        <span className={'siege-lbl'}>
-                                            {dot(p.color)}
-                                            {p.name}
-                                        </span>
-                                        <input
-                                            type={'range'}
-                                            min={'0'}
-                                            max={'100'}
-                                            step={'5'}
-                                            defaultValue={HemiGameUI.label(cohesionOf(p))}
-                                            data-coh={p.id}
-                                            data-live={HemiGameUI.label('coh_' + esc(p.id))}
-                                        />
-                                        <b id={HemiGameUI.label('coh_' + esc(p.id))}>
-                                            {HemiGameUI.content(cohesionOf(p))}
-                                        </b>
-                                    </div>
-                                )) || <div className={'siege-dim'}>{i18n('sim.siege.129')}</div>
-                            )}
-                            {'\n            '}
-                        </details>
+                        )) || <div className={'siege-dim'}>{i18n('sim.siege.129')}</div>}
                         {'\n            '}
-                        <details
-                            {...HemiGameUI.fields('details', {
-                                class: 'siege-fold',
-                                ...HemiGameUI.props(ui.openHurt ? 'open' : ''),
-                                'data-fold': 'openHurt',
-                            })}
-                        >
-                            <summary>
-                                {i18n('sim.siege.130')}
-                                {HemiGameUI.content(S.injured.length)})
-                            </summary>
-                            {'\n                '}
-                            {S.injured.length ? (
-                                S.injured.map((x) => (
-                                    <div className={'siege-hurt'}>
-                                        <span>
-                                            {x.name} <span className={'siege-dim'}>{x.party}</span>
-                                        </span>
-                                        <span className={'siege-dim'}>
-                                            {i18n('sim.siege.131')} {HemiGameUI.content(x.left)}
-                                            {i18n('sim.siege.53')}
-                                        </span>
-                                        <button
-                                            type={'button'}
-                                            className={'siege-btn siege-mini'}
-                                            data-heal={x.id}
-                                        >
-                                            {i18n('sim.siege.132')}
-                                        </button>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className={'siege-dim'}>{i18n('sim.siege.133')}</div>
-                            )}
-                            {'\n            '}
-                        </details>
+                    </details>
+                    {'\n            '}
+                    <details className="siege-fold" open={Boolean(ui.openHurt)} data-fold="openHurt">
+                        <summary>
+                            {i18n('sim.siege.130')}
+                            {S.injured.length})
+                        </summary>
+                        {'\n                '}
+                        {S.injured.length ? (
+                            S.injured.map((x) => (
+                                <div className={'siege-hurt'}>
+                                    <span>
+                                        {x.name} <span className={'siege-dim'}>{x.party}</span>
+                                    </span>
+                                    <span className={'siege-dim'}>
+                                        {i18n('sim.siege.131')} {x.left}
+                                        {i18n('sim.siege.53')}
+                                    </span>
+                                    <button type={'button'} className={'siege-btn siege-mini'} data-heal={x.id}>
+                                        {i18n('sim.siege.132')}
+                                    </button>
+                                </div>
+                            ))
+                        ) : (
+                            <div className={'siege-dim'}>{i18n('sim.siege.133')}</div>
+                        )}
                         {'\n            '}
-                        <details
-                            {...HemiGameUI.fields('details', {
-                                class: 'siege-fold',
-                                ...HemiGameUI.props(ui.openLog ? 'open' : ''),
-                                'data-fold': 'openLog',
-                            })}
-                        >
-                            <summary>
-                                {i18n('sim.siege.134')}
-                                {HemiGameUI.content(S.log.length)})
-                            </summary>
-                            {'\n                '}
-                            {S.log.length ? (
-                                S.log.map((e) => (
-                                    <div className={'siege-log-row'}>
-                                        <span
-                                            className={HemiGameUI.label(e.success ? 'siege-plus' : 'siege-minus')}
-                                        >
-                                            {HemiGameUI.content(e.success ? '✔' : '✘')}
-                                        </span>
-                                        <span className={'siege-dim'}>{e.date}</span>
-                                        <span>{e.title}</span>
-                                        <span className={'siege-dim'}>{HemiGameUI.content(e.chance)}%</span>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className={'siege-dim'}>{i18n('sim.history.37')}</div>
-                            )}
-                            {'\n            '}
-                        </details>
-                    </>
-                )}
+                    </details>
+                    {'\n            '}
+                    <details className="siege-fold" open={Boolean(ui.openLog)} data-fold="openLog">
+                        <summary>
+                            {i18n('sim.siege.134')}
+                            {S.log.length})
+                        </summary>
+                        {'\n                '}
+                        {S.log.length ? (
+                            S.log.map((e) => (
+                                <div className={'siege-log-row'}>
+                                    <span className={e.success ? 'siege-plus' : 'siege-minus'}>
+                                        {e.success ? '✔' : '✘'}
+                                    </span>
+                                    <span className={'siege-dim'}>{e.date}</span>
+                                    <span>{e.title}</span>
+                                    <span className={'siege-dim'}>{e.chance}%</span>
+                                </div>
+                            ))
+                        ) : (
+                            <div className={'siege-dim'}>{i18n('sim.history.37')}</div>
+                        )}
+                        {'\n            '}
+                    </details>
+                </>
             </>
         );
         HemiGameUI.surface(box, html);

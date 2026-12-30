@@ -16,13 +16,6 @@
 (function () {
     'use strict';
     const root = document.documentElement;
-
-    // 속성 값(value="…")에도 쓰므로 따옴표까지 바꾼다 (main.js의 escapeHtmlText는 따옴표를 그대로 둠)
-    const esc = (s) =>
-        String(s ?? '').replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-        );
     const toast = (t) => {
         if (typeof showKbdToast === 'function') showKbdToast(t);
     };
@@ -184,9 +177,7 @@
             (typeof simState.coalitions !== 'undefined' ? simState.coalitions : []).some(
                 (c) =>
                     c.isRuling &&
-                    (c.members || []).some(
-                        (id) => String(id) === String(p.id) || String(id).startsWith(p.id + '__')
-                    )
+                    (c.members || []).some((id) => String(id) === String(p.id) || String(id).startsWith(p.id + '__'))
             ));
     const probOf = (p, ch = 'house') => Number(simState.elecStore?.[ch]?.[p.id]?.prob) || 0;
     const role = (k) => {
@@ -431,14 +422,10 @@
                 if (N.auto.on && b && a.key > b.key) {
                     const months = Math.min(
                         240,
-                        Math.floor(
-                            (dayNum(a.key) - dayNum(b.key)) / HemiCalendar.monthLength() + (N.auto._carry || 0)
-                        )
+                        Math.floor((dayNum(a.key) - dayNum(b.key)) / HemiCalendar.monthLength() + (N.auto._carry || 0))
                     );
                     N.auto._carry =
-                        (dayNum(a.key) - dayNum(b.key)) / HemiCalendar.monthLength() +
-                        (N.auto._carry || 0) -
-                        months;
+                        (dayNum(a.key) - dayNum(b.key)) / HemiCalendar.monthLength() + (N.auto._carry || 0) - months;
                     asCitizen(() => {
                         for (let i = 0; i < months; i++) autoMonth();
                     });
@@ -472,11 +459,9 @@
         bar.appendChild(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        id: 'elecSubTabArticles',
-                        onclick: "elecSwitchSub('articles')",
-                    })}
+                    className="sub-tab-btn"
+                    id="elecSubTabArticles"
+                    ref={HemiGameUI.inlineHandler('onclick', "elecSwitchSub('articles')")}
                 >
                     {i18n('sim.news.10')}
                 </button>
@@ -485,11 +470,9 @@
         bar.appendChild(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        id: 'elecSubTabApproval',
-                        onclick: "elecSwitchSub('approval')",
-                    })}
+                    className="sub-tab-btn"
+                    id="elecSubTabApproval"
+                    ref={HemiGameUI.inlineHandler('onclick', "elecSwitchSub('approval')")}
                 >
                     {i18n('sim.news.apprCit')}
                 </button>
@@ -498,11 +481,9 @@
         bar.appendChild(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        id: 'elecSubTabMapproval',
-                        onclick: "elecSwitchSub('mapproval')",
-                    })}
+                    className="sub-tab-btn"
+                    id="elecSubTabMapproval"
+                    ref={HemiGameUI.inlineHandler('onclick', "elecSwitchSub('mapproval')")}
                 >
                     {i18n('sim.news.apprMig')}
                 </button>
@@ -526,19 +507,15 @@
         bar.appendChild(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        id: 'elecSubTab' + cap(key),
-                        onclick: "elecSwitchSub('" + key + "')",
-                    })}
+                    className="sub-tab-btn"
+                    id={'elecSubTab' + cap(key)}
+                    ref={HemiGameUI.inlineHandler('onclick', "elecSwitchSub('" + key + "')")}
                 >
                     {label}
                 </button>
             )
         );
-        wrap.appendChild(
-            el(<div id={HemiGameUI.label('elecSub' + cap(key))} className={'sub-tab-content'}></div>)
-        );
+        wrap.appendChild(el(<div id={'elecSub' + cap(key)} className={'sub-tab-content'}></div>));
         SUBS[key] = render;
         MY_SUBS.push(key);
         if (view) SUB_VIEW[key] = view;
@@ -616,8 +593,7 @@
             .map((ef) => {
                 const d = Number(ef.delta),
                     sign = d > 0 ? '+' : '';
-                if (ef.target === 'approval')
-                    return i18n('sim.news.12', { which: targetLabel(ef.which), sign, v: d });
+                if (ef.target === 'approval') return i18n('sim.news.12', { which: targetLabel(ef.which), sign, v: d });
                 const p = partyById(ef.partyId);
                 return `${p ? p.name : '?'} ${sign}${d}`;
             })
@@ -642,9 +618,7 @@
         const q = ui.q.trim().toLowerCase();
         const list = N.articles
             .slice()
-            .sort(
-                (a, b) => (keyOf(b.date) || 0) - (keyOf(a.date) || 0) || String(b.id).localeCompare(String(a.id))
-            )
+            .sort((a, b) => (keyOf(b.date) || 0) - (keyOf(a.date) || 0) || String(b.id).localeCompare(String(a.id)))
             .filter(
                 (a) =>
                     (ui.filter === 'all' || (ui.filter === 'published') === (a.status === 'published')) &&
@@ -666,88 +640,59 @@
                 <div className={'nw-bar'}>
                     {'\n                '}
                     <button
-                        {...HemiGameUI.fields('button', {
-                            type: 'button',
-                            class: 'nw-btn nw-primary',
-                            'data-new': '',
-                            ...HemiGameUI.props(
-                                HemiGameUI.bindControl('click', () => {
-                                    ui.editing = { draft: blank(), isNew: true };
-                                    renderArticles();
-                                })
-                            ),
+                        type="button"
+                        className="nw-btn nw-primary"
+                        data-new=""
+                        onClick={HemiGameUI.handle(() => {
+                            ui.editing = { draft: blank(), isNew: true };
+                            renderArticles();
                         })}
                     >
                         {i18n('sim.news.16')}
                     </button>
                     {'\n                '}
                     <select
-                        {...HemiGameUI.fields('select', {
-                            class: 'nw-in',
-                            'data-filter': '',
-                            ...HemiGameUI.props(
-                                HemiGameUI.bindControl('change', (field) => {
-                                    ui.filter = field.value;
-                                    renderArticles();
-                                })
-                            ),
+                        className="nw-in"
+                        data-filter=""
+                        ref={HemiGameUI.onCommit((field) => {
+                            ui.filter = field.value;
+                            renderArticles();
                         })}
                     >
                         <option value={'all'}>
-                            {i18n('sim.contentVote.21')} {HemiGameUI.content(N.articles.length)}
+                            {i18n('sim.contentVote.21')} {N.articles.length}
                         </option>
-                        <option
-                            {...HemiGameUI.fields('option', {
-                                value: 'published',
-                                ...HemiGameUI.props(ui.filter === 'published' ? 'selected' : ''),
-                            })}
-                        >
-                            {i18n('sim.news.17')} {HemiGameUI.content(pub)}
+                        <option value="published" ref={ui.filter === 'published' ? HemiGameUI.preselect : undefined}>
+                            {i18n('sim.news.17')} {pub}
                         </option>
-                        <option
-                            {...HemiGameUI.fields('option', {
-                                value: 'draft',
-                                ...HemiGameUI.props(ui.filter === 'draft' ? 'selected' : ''),
-                            })}
-                        >
-                            {i18n('sim.news.18')} {HemiGameUI.content(N.articles.length - pub)}
+                        <option value="draft" ref={ui.filter === 'draft' ? HemiGameUI.preselect : undefined}>
+                            {i18n('sim.news.18')} {N.articles.length - pub}
                         </option>
                     </select>
                     {'\n                '}
                     <select
-                        {...HemiGameUI.fields('select', {
-                            class: 'nw-in',
-                            'data-type': '',
-                            ...HemiGameUI.props(
-                                HemiGameUI.bindControl('change', (field) => {
-                                    ui.type = field.value;
-                                    renderArticles();
-                                })
-                            ),
+                        className="nw-in"
+                        data-type=""
+                        ref={HemiGameUI.onCommit((field) => {
+                            ui.type = field.value;
+                            renderArticles();
                         })}
                     >
                         <option value={''}>{i18n('sim.news.19')}</option>
                         {TYPES.map(([k, l]) => (
-                            <option
-                                {...HemiGameUI.fields('option', {
-                                    value: k,
-                                    ...HemiGameUI.props(ui.type === k ? 'selected' : ''),
-                                })}
-                            >
-                                {HemiGameUI.content(l)}
+                            <option value={String(k ?? '')} ref={ui.type === k ? HemiGameUI.preselect : undefined}>
+                                {l}
                             </option>
                         ))}
                     </select>
                     {'\n                '}
                     <input
-                        {...HemiGameUI.fields('input', {
-                            class: 'nw-in nw-grow',
-                            type: 'search',
-                            'data-q': '',
-                            ...HemiGameUI.props(HemiGameUI.bindControl('input', searchArticles)),
-                            placeholder: esc(i18n('sim.news.20')),
-                            value: esc(ui.q),
-                        })}
+                        className="nw-in nw-grow"
+                        type="search"
+                        data-q=""
+                        onInput={HemiGameUI.handle(searchArticles)}
+                        placeholder={i18n('sim.news.20')}
+                        defaultValue={ui.q}
                     />
                     {'\n            '}
                 </div>
@@ -756,12 +701,7 @@
                     list.map((a) => (
                         <>
                             {'\n                '}
-                            <div
-                                className={HemiGameUI.label(
-                                    'nw-card ' + (a.status === 'published' ? 'pub' : 'draft')
-                                )}
-                                data-id={a.id}
-                            >
+                            <div className={'nw-card ' + (a.status === 'published' ? 'pub' : 'draft')} data-id={a.id}>
                                 {'\n                    '}
                                 {a.photo ? <img className={'nw-thumb'} src={a.photo} alt={''} /> : ''}
                                 {'\n                    '}
@@ -770,28 +710,24 @@
                                     <div className={'nw-card-top'}>
                                         <span
                                             className={'nw-type'}
-                                            style={HemiGameUI.style('--c:' + (TYPE_COLOR[a.type] || '#888'))}
+                                            style={{ '--c': String(TYPE_COLOR[a.type] || '#888') }}
                                         >
-                                            {TYPE_LABEL[a.type] || esc(i18n('sim.news.10'))}
+                                            {TYPE_LABEL[a.type] || i18n('sim.news.10')}
                                         </span>
                                         {'\n                            '}
                                         <span className={'nw-status'}>
-                                            {HemiGameUI.content(
-                                                a.status === 'published'
-                                                    ? esc(i18n('sim.news.21'))
-                                                    : esc(i18n('sim.news.18'))
-                                            )}
+                                            {a.status === 'published' ? i18n('sim.news.21') : i18n('sim.news.18')}
                                         </span>
                                         <span className={'nw-dim'}>{labelOf(keyOf(a.date))}</span>
-                                        {HemiGameUI.content(media() ? media().badges(a) : '')}
+                                        {media() ? media().badges(a) : ''}
                                     </div>
                                     {'\n                        '}
-                                    <div className={'nw-card-title'}>{a.title || esc(i18n('sim.news.8'))}</div>
+                                    <div className={'nw-card-title'}>{a.title || i18n('sim.news.8')}</div>
                                     {'\n                        '}
                                     {a.subtitle ? <div className={'nw-card-sub'}>{a.subtitle}</div> : ''}
                                     {'\n                        '}
                                     <div className={'nw-dim'}>
-                                        {[a.outlet, a.reporter && a.reporter + esc(' ' + i18n('sim.news.22'))]
+                                        {[a.outlet, a.reporter && a.reporter + (' ' + i18n('sim.news.22'))]
                                             .filter(Boolean)
                                             .join(' · ')}
                                     </div>
@@ -812,19 +748,15 @@
                                     <div className={'nw-row'}>
                                         {'\n                            '}
                                         <button
-                                            {...HemiGameUI.fields('button', {
-                                                type: 'button',
-                                                class: 'nw-btn',
-                                                'data-edit': '',
-                                                ...HemiGameUI.props(
-                                                    HemiGameUI.bindControl('click', () => {
-                                                        ui.editing = {
-                                                            draft: JSON.parse(JSON.stringify(a)),
-                                                            isNew: false,
-                                                        };
-                                                        renderArticles();
-                                                    })
-                                                ),
+                                            type="button"
+                                            className="nw-btn"
+                                            data-edit=""
+                                            onClick={HemiGameUI.handle(() => {
+                                                ui.editing = {
+                                                    draft: JSON.parse(JSON.stringify(a)),
+                                                    isNew: false,
+                                                };
+                                                renderArticles();
                                             })}
                                         >
                                             {i18n('sim.news.23')}
@@ -832,50 +764,38 @@
                                         {'\n                            '}
                                         {a.status === 'published' ? (
                                             <button
-                                                {...HemiGameUI.fields('button', {
-                                                    type: 'button',
-                                                    class: 'nw-btn',
-                                                    'data-unpub': '',
-                                                    ...HemiGameUI.props(
-                                                        HemiGameUI.bindControl('click', () =>
-                                                            showCustomConfirm(
-                                                                i18n('sim.news.28', {
-                                                                    title: a.title || i18n('sim.news.8'),
-                                                                }),
-                                                                () => unpublish(a)
-                                                            )
-                                                        )
-                                                    ),
-                                                })}
+                                                type="button"
+                                                className="nw-btn"
+                                                data-unpub=""
+                                                onClick={HemiGameUI.handle(() =>
+                                                    showCustomConfirm(
+                                                        i18n('sim.news.28', {
+                                                            title: a.title || i18n('sim.news.8'),
+                                                        }),
+                                                        () => unpublish(a)
+                                                    )
+                                                )}
                                             >
                                                 {i18n('sim.news.24')}
                                             </button>
                                         ) : (
                                             <>
                                                 <button
-                                                    {...HemiGameUI.fields('button', {
-                                                        type: 'button',
-                                                        class: 'nw-btn nw-primary',
-                                                        'data-pub': '',
-                                                        ...HemiGameUI.props(
-                                                            HemiGameUI.bindControl('click', () => publish(a))
-                                                        ),
-                                                    })}
+                                                    type="button"
+                                                    className="nw-btn nw-primary"
+                                                    data-pub=""
+                                                    onClick={HemiGameUI.handle(() => publish(a))}
                                                 >
                                                     {i18n('sim.news.17')}
                                                 </button>
                                                 {a.censored ? (
                                                     <button
-                                                        {...HemiGameUI.fields('button', {
-                                                            type: 'button',
-                                                            class: 'nw-btn',
-                                                            'data-exempt': '',
-                                                            ...HemiGameUI.props(
-                                                                HemiGameUI.bindControl('click', () => {
-                                                                    publish(a, false, true);
-                                                                    media()?.log(a, 'exempt');
-                                                                })
-                                                            ),
+                                                        type="button"
+                                                        className="nw-btn"
+                                                        data-exempt=""
+                                                        onClick={HemiGameUI.handle(() => {
+                                                            publish(a, false, true);
+                                                            media()?.log(a, 'exempt');
                                                         })}
                                                     >
                                                         {i18n('sim.media.exempt')}
@@ -887,27 +807,19 @@
                                         )}
                                         {'\n                            '}
                                         <button
-                                            {...HemiGameUI.fields('button', {
-                                                type: 'button',
-                                                class: 'nw-btn',
-                                                'data-read': '',
-                                                ...HemiGameUI.props(
-                                                    HemiGameUI.bindControl('click', () => readArticle(a))
-                                                ),
-                                            })}
+                                            type="button"
+                                            className="nw-btn"
+                                            data-read=""
+                                            onClick={HemiGameUI.handle(() => readArticle(a))}
                                         >
                                             {i18n('sim.news.25')}
                                         </button>
                                         {'\n                            '}
                                         <button
-                                            {...HemiGameUI.fields('button', {
-                                                type: 'button',
-                                                class: 'nw-btn nw-danger',
-                                                'data-del': '',
-                                                ...HemiGameUI.props(
-                                                    HemiGameUI.bindControl('click', () => deleteArticle(a))
-                                                ),
-                                            })}
+                                            type="button"
+                                            className="nw-btn nw-danger"
+                                            data-del=""
+                                            onClick={HemiGameUI.handle(() => deleteArticle(a))}
                                         >
                                             {i18n('common.delete')}
                                         </button>
@@ -920,11 +832,7 @@
                         </>
                     ))
                 ) : (
-                    <div className={'nw-empty'}>
-                        {HemiGameUI.content(
-                            N.articles.length ? esc(i18n('sim.news.26')) : esc(i18n('sim.news.27'))
-                        )}
-                    </div>
+                    <div className={'nw-empty'}>{N.articles.length ? i18n('sim.news.26') : i18n('sim.news.27')}</div>
                 )}
                 {'\n        '}
             </div>
@@ -959,8 +867,7 @@
         const sc = a.scope || (a.scope = { kind: 'national', ch: 'house', keys: [] });
         const chs = chambers();
         const plist = realParties();
-        const people =
-            window.HemiPeople && Array.isArray(window.HemiPeople.people) ? window.HemiPeople.people : [];
+        const people = window.HemiPeople && Array.isArray(window.HemiPeople.people) ? window.HemiPeople.people : [];
         const billList = typeof simState.bills !== 'undefined' ? simState.bills : [];
         const outlets = [
             ...new Set([...(media() ? media().names() : []), ...N.articles.map((x) => x.outlet).filter(Boolean)]),
@@ -983,11 +890,7 @@
                     <button type={'button'} className={'nw-btn'} data-back={''}>
                         {i18n('sim.news.31')}
                     </button>
-                    <b className={'nw-grow'}>
-                        {HemiGameUI.content(
-                            ui.editing.isNew ? esc(i18n('sim.news.32')) : esc(i18n('sim.news.33'))
-                        )}
-                    </b>
+                    <b className={'nw-grow'}>{ui.editing.isNew ? i18n('sim.news.32') : i18n('sim.news.33')}</b>
                     {'\n                '}
                     {pub ? <span className={'nw-dim'}>{i18n('sim.news.34')}</span> : ''}
                 </div>
@@ -998,11 +901,11 @@
                     {TYPES.map(([k, l]) => (
                         <button
                             type={'button'}
-                            className={HemiGameUI.label('nw-chip ' + (a.type === k ? 'on' : ''))}
-                            data-type={HemiGameUI.label(k)}
-                            style={HemiGameUI.style('--c:' + TYPE_COLOR[k])}
+                            className={'nw-chip ' + (a.type === k ? 'on' : '')}
+                            data-type={String(k ?? '')}
+                            style={{ '--c': String(TYPE_COLOR[k] ?? '') }}
                         >
-                            {HemiGameUI.content(l)}
+                            {l}
                         </button>
                     ))}
                 </div>
@@ -1034,38 +937,29 @@
                     {'\n                '}
                     <div>
                         <label className={'nw-lab'}>{i18n('sim.news.41')}</label>
-                        <input
-                            className={'nw-in'}
-                            data-f={'date'}
-                            defaultValue={a.date}
-                            placeholder={'YYYY-MM-DD'}
-                        />
+                        <input className={'nw-in'} data-f={'date'} defaultValue={a.date} placeholder={'YYYY-MM-DD'} />
                     </div>
                     {'\n                '}
                     <div>
                         <label className={'nw-lab'}>{i18n('sim.news.42')}</label>
                         <input
-                            {...HemiGameUI.fields('input', {
-                                class: 'nw-in',
-                                'data-f': 'outlet',
-                                list: 'nwOutlets',
-                                maxlength: '40',
-                                value: esc(a.outlet),
-                                placeholder: esc(i18n('sim.news.43')),
-                            })}
+                            className="nw-in"
+                            data-f="outlet"
+                            list="nwOutlets"
+                            maxLength="40"
+                            defaultValue={String(a.outlet ?? '')}
+                            placeholder={i18n('sim.news.43')}
                         />
                     </div>
                     {'\n                '}
                     <div>
                         <label className={'nw-lab'}>{i18n('sim.news.22')}</label>
                         <input
-                            {...HemiGameUI.fields('input', {
-                                class: 'nw-in',
-                                'data-f': 'reporter',
-                                list: 'nwReporters',
-                                maxlength: '40',
-                                value: esc(a.reporter),
-                            })}
+                            className="nw-in"
+                            data-f="reporter"
+                            list="nwReporters"
+                            maxLength="40"
+                            defaultValue={String(a.reporter ?? '')}
                         />
                     </div>
                     {'\n            '}
@@ -1089,7 +983,7 @@
                     {a.photo ? <img className={'nw-photo'} src={a.photo} alt={''} /> : ''}
                     {'\n                '}
                     <button type={'button'} className={'nw-btn'} data-photo={''}>
-                        {HemiGameUI.content(a.photo ? esc(i18n('sim.news.45')) : esc(i18n('sim.news.46')))}
+                        {a.photo ? i18n('sim.news.45') : i18n('sim.news.46')}
                     </button>
                     {a.photo ? (
                         <button type={'button'} className={'nw-btn'} data-photo-del={''}>
@@ -1099,14 +993,7 @@
                         ''
                     )}
                     {'\n                '}
-                    <input
-                        {...HemiGameUI.fields('input', {
-                            type: 'file',
-                            accept: 'image/*',
-                            'data-photo-file': '',
-                            hidden: '',
-                        })}
-                    />
+                    <input type="file" accept="image/*" data-photo-file="" hidden />
                 </div>
                 {'\n\n            '}
                 <div className={'nw-sec'}>{i18n('sim.news.48')}</div>
@@ -1114,35 +1001,25 @@
                 <label className={'nw-lab'}>{i18n('sim.mainContentSetup.2')}</label>
                 {'\n            '}
                 <div className={'nw-types'}>
-                    {HemiGameUI.content(
-                        plist.map((p) => (
-                            <button
-                                type={'button'}
-                                className={HemiGameUI.label(
-                                    'nw-chip ' + (a.links.parties.map(String).includes(String(p.id)) ? 'on' : '')
-                                )}
-                                data-link-party={p.id}
-                                style={HemiGameUI.style('--c:' + esc(p.color || '#888'))}
-                            >
-                                {p.name}
-                            </button>
-                        )) || <span className={'nw-dim'}>{i18n('sim.siege.129')}</span>
-                    )}
+                    {plist.map((p) => (
+                        <button
+                            type={'button'}
+                            className={'nw-chip ' + (a.links.parties.map(String).includes(String(p.id)) ? 'on' : '')}
+                            data-link-party={p.id}
+                            style={{ '--c': p.color || '#888' }}
+                        >
+                            {p.name}
+                        </button>
+                    )) || <span className={'nw-dim'}>{i18n('sim.siege.129')}</span>}
                 </div>
                 {'\n            '}
                 <label className={'nw-check'}>
-                    <input
-                        {...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            'data-link-gov': '',
-                            ...HemiGameUI.props(a.links.gov ? 'checked' : ''),
-                        })}
-                    />{' '}
+                    <input type="checkbox" data-link-gov="" defaultChecked={Boolean(a.links.gov)} />{' '}
                     {i18n('sim.news.49')}
                     {tg
                         .filter((t) => t.key !== 'cabinet')
                         .map((t) => t.label + (t.name ? ' ' + t.name : ''))
-                        .join(' · ') || esc(i18n('sim.contentSystem.9'))}
+                        .join(' · ') || i18n('sim.contentSystem.9')}
                     )
                 </label>
                 {'\n            '}
@@ -1162,13 +1039,11 @@
                     })}
                     {'\n                '}
                     <input
-                        {...HemiGameUI.fields('input', {
-                            class: 'nw-in',
-                            'data-add-person': '',
-                            list: 'nwPeople',
-                            placeholder: esc(i18n('sim.news.51')),
-                            style: 'width:140px',
-                        })}
+                        className="nw-in"
+                        data-add-person=""
+                        list="nwPeople"
+                        placeholder={i18n('sim.news.51')}
+                        style={{ width: '140px' }}
                     />
                 </div>
                 {'\n            '}
@@ -1208,40 +1083,34 @@
                 <div className={'nw-dim nw-small'}>{i18n('sim.news.54')}</div>
                 {'\n            '}
                 {(a.effects || []).map((ef, i) => (
-                    <div className={'nw-eff-row'} data-eff={HemiGameUI.label(i)}>
+                    <div className={'nw-eff-row'} data-eff={String(i ?? '')}>
                         {'\n                '}
                         <select className={'nw-in nw-grow'} data-eff-target={''}>
                             {'\n                    '}
-                            <optgroup
-                                {...HemiGameUI.fields('optgroup', { label: esc(i18n('sim.news.grpParty')) })}
-                            >
+                            <optgroup label={i18n('sim.news.grpParty')}>
                                 {plist.map((p) => (
                                     <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: 'party:' + esc(p.id),
-                                            ...HemiGameUI.props(
-                                                ef.target === 'party' && String(ef.partyId) === String(p.id)
-                                                    ? 'selected'
-                                                    : ''
-                                            ),
-                                        })}
+                                        value={'party:' + String(p.id)}
+                                        ref={
+                                            ef.target === 'party' && String(ef.partyId) === String(p.id)
+                                                ? HemiGameUI.preselect
+                                                : undefined
+                                        }
                                     >
                                         {p.name}
                                     </option>
                                 ))}
                             </optgroup>
                             {'\n                    '}
-                            <optgroup
-                                {...HemiGameUI.fields('optgroup', { label: esc(i18n('sim.news.grpApproval')) })}
-                            >
+                            <optgroup label={i18n('sim.news.grpApproval')}>
                                 {tg.map((t) => (
                                     <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: 'approval:' + t.key,
-                                            ...HemiGameUI.props(
-                                                ef.target === 'approval' && ef.which === t.key ? 'selected' : ''
-                                            ),
-                                        })}
+                                        value={'approval:' + t.key}
+                                        ref={
+                                            ef.target === 'approval' && ef.which === t.key
+                                                ? HemiGameUI.preselect
+                                                : undefined
+                                        }
                                     >
                                         {t.label}
                                     </option>
@@ -1295,38 +1164,28 @@
                     {'\n                '}
                     <button
                         type={'button'}
-                        className={HemiGameUI.label('nw-chip ' + (sc.kind === 'national' ? 'on' : ''))}
+                        className={'nw-chip ' + (sc.kind === 'national' ? 'on' : '')}
                         data-scope={'national'}
                     >
                         {i18n('sim.news.13')}
                     </button>
                     {'\n                '}
                     <button
-                        {...HemiGameUI.fields('button', {
-                            type: 'button',
-                            class: 'nw-chip ' + (sc.kind === 'region' ? 'on' : ''),
-                            'data-scope': 'region',
-                            ...HemiGameUI.props(
-                                svgOn() && regionList(sc.ch || 'house').length
-                                    ? ''
-                                    : `disabled title="${esc(i18n('sim.news.58'))}"`
-                            ),
-                        })}
+                        type="button"
+                        className={'nw-chip ' + (sc.kind === 'region' ? 'on' : '')}
+                        data-scope="region"
+                        disabled={Boolean(!(svgOn() && regionList(sc.ch || 'house').length))}
+                        title={!(svgOn() && regionList(sc.ch || 'house').length) ? i18n('sim.news.58') : undefined}
                     >
                         {i18n('sim.mainContentNation.3')}
                     </button>
                     {'\n                '}
                     <button
-                        {...HemiGameUI.fields('button', {
-                            type: 'button',
-                            class: 'nw-chip ' + (sc.kind === 'district' ? 'on' : ''),
-                            'data-scope': 'district',
-                            ...HemiGameUI.props(
-                                svgOn() && districtList(sc.ch || 'house').length
-                                    ? ''
-                                    : `disabled title="${esc(i18n('sim.news.59'))}"`
-                            ),
-                        })}
+                        type="button"
+                        className={'nw-chip ' + (sc.kind === 'district' ? 'on' : '')}
+                        data-scope="district"
+                        disabled={Boolean(!(svgOn() && districtList(sc.ch || 'house').length))}
+                        title={!(svgOn() && districtList(sc.ch || 'house').length) ? i18n('sim.news.59') : undefined}
                     >
                         {i18n('sim.news.60')}
                     </button>
@@ -1334,12 +1193,7 @@
                     {sc.kind !== 'national' && chs.length > 1 ? (
                         <select className={'nw-in'} data-scope-ch={''}>
                             {chs.map((c) => (
-                                <option
-                                    {...HemiGameUI.fields('option', {
-                                        value: c,
-                                        ...HemiGameUI.props((sc.ch || 'house') === c ? 'selected' : ''),
-                                    })}
-                                >
+                                <option value={c} ref={(sc.ch || 'house') === c ? HemiGameUI.preselect : undefined}>
                                     {chName(c)}
                                 </option>
                             ))}
@@ -1366,8 +1220,7 @@
                                 })}
                             />
                             <span className={'nw-dim'}>
-                                <b data-pick-n={''}>{HemiGameUI.content(selKeys.size)}</b>{' '}
-                                <span>{i18n('sim.news.61')}</span>
+                                <b data-pick-n={''}>{selKeys.size}</b> <span>{i18n('sim.news.61')}</span>
                             </span>
                             {'\n                    '}
                             <button type={'button'} className={'nw-btn'} data-pick-all={''}>
@@ -1382,11 +1235,9 @@
                             {scopeItems.map((it) => (
                                 <label className={'nw-check'} data-name={String(it.name).toLowerCase()}>
                                     <input
-                                        {...HemiGameUI.fields('input', {
-                                            type: 'checkbox',
-                                            'data-pick': esc(it.key),
-                                            ...HemiGameUI.props(selKeys.has(String(it.key)) ? 'checked' : ''),
-                                        })}
+                                        type="checkbox"
+                                        data-pick={String(it.key ?? '')}
+                                        defaultChecked={Boolean(selKeys.has(String(it.key)))}
                                     />{' '}
                                     {it.name}
                                 </label>
@@ -1405,7 +1256,7 @@
                     <span className={'nw-grow'}></span>
                     {'\n                '}
                     <button type={'button'} className={'nw-btn'} data-save={''}>
-                        {HemiGameUI.content(pub ? esc(i18n('sim.main.3')) : esc(i18n('sim.news.64')))}
+                        {pub ? i18n('sim.main.3') : i18n('sim.news.64')}
                     </button>
                     {'\n                '}
                     {pub ? (
@@ -1528,9 +1379,7 @@
         $('[data-eff-add]').onclick = () => {
             const p = partyById(a.links.parties[0]) || plist[0];
             a.effects.push(
-                p
-                    ? { target: 'party', partyId: p.id, delta: 1 }
-                    : { target: 'approval', which: 'cabinet', delta: 1 }
+                p ? { target: 'party', partyId: p.id, delta: 1 } : { target: 'approval', which: 'cabinet', delta: 1 }
             );
             rer();
         };
@@ -1614,10 +1463,7 @@
             ) {
                 showCustomAlert(
                     i18n('sim.news.68', {
-                        region:
-                            sc.kind === 'region'
-                                ? i18n('sim.mainContentNation.3')
-                                : i18n('sim.contentTerritory.1'),
+                        region: sc.kind === 'region' ? i18n('sim.mainContentNation.3') : i18n('sim.contentTerritory.1'),
                     })
                 );
                 return;
@@ -1692,13 +1538,11 @@
         const all = (k) =>
             cit(k) === mig(k)
                 ? ''
-                : esc(
-                      i18n('sim.news.apprAll', {
-                          all: head(k).toFixed(1),
-                          cit: cit(k).toFixed(1),
-                          mig: mig(k).toFixed(1),
-                      })
-                  );
+                : i18n('sim.news.apprAll', {
+                      all: head(k).toFixed(1),
+                      cit: cit(k).toFixed(1),
+                      mig: mig(k).toFixed(1),
+                  });
         const tg = targets(),
             A = N.auto;
         const last = N.history[N.history.length - 1];
@@ -1715,18 +1559,18 @@
                     const prev = was ? Number(was[t.key]) : null;
                     const d = prev != null ? r1(v - prev) : 0;
                     return (
-                        <div className={'nw-appr'} data-appr={HemiGameUI.label(t.key)}>
+                        <div className={'nw-appr'} data-appr={t.key}>
                             {'\n                    '}
                             <div className={'nw-appr-head'}>
                                 <b>{t.label}</b>
                                 {t.name ? <span className={'nw-dim'}>{t.name}</span> : ''}
                                 <span className={'nw-grow'}></span>
                                 {'\n                        '}
-                                <span className={'nw-appr-v'}>{HemiGameUI.content(v.toFixed(1))}%</span>
+                                <span className={'nw-appr-v'}>{v.toFixed(1)}%</span>
                                 {d ? (
-                                    <span className={HemiGameUI.label('nw-delta ' + (d > 0 ? 'up' : 'down'))}>
-                                        {HemiGameUI.content(d > 0 ? '▲' : '▼')}
-                                        {HemiGameUI.content(Math.abs(d))}
+                                    <span className={'nw-delta ' + (d > 0 ? 'up' : 'down')}>
+                                        {d > 0 ? '▲' : '▼'}
+                                        {Math.abs(d)}
                                     </span>
                                 ) : (
                                     ''
@@ -1739,7 +1583,7 @@
                                     min={'0'}
                                     max={'100'}
                                     step={'0.5'}
-                                    defaultValue={HemiGameUI.label(v)}
+                                    defaultValue={v}
                                     className={'nw-grow'}
                                     data-range={''}
                                 />
@@ -1749,16 +1593,16 @@
                                     min={'0'}
                                     max={'100'}
                                     step={'0.1'}
-                                    defaultValue={HemiGameUI.label(v)}
+                                    defaultValue={v}
                                     data-num={''}
                                 />
                             </div>
                             {'\n                    '}
                             <div className={'nw-meter'}>
-                                <i style={HemiGameUI.style('width:' + v + '%')}></i>
+                                <i style={{ width: `${v}%` }}></i>
                             </div>
                             {'\n                    '}
-                            <div className={'nw-dim nw-appr-all'}>{HemiGameUI.content(all(t.key))}</div>
+                            <div className={'nw-dim nw-appr-all'}>{all(t.key)}</div>
                             {'\n                '}
                         </div>
                     );
@@ -1773,7 +1617,7 @@
                     </button>
                     {'\n                '}
                     <span className={'nw-dim'}>
-                        <span>{i18n('sim.legis.99')}</span> {HemiGameUI.content(N.history.length)}
+                        <span>{i18n('sim.legis.99')}</span> {N.history.length}
                     </span>
                     {N.history.length ? (
                         <button type={'button'} className={'nw-btn nw-danger'} data-clear={''}>
@@ -1791,17 +1635,10 @@
                         <div className={'nw-sec'}>{i18n('sim.news.77')}</div>
                         {'\n            '}
                         <label className={'nw-check nw-switch'}>
-                            <input
-                                {...HemiGameUI.fields('input', {
-                                    type: 'checkbox',
-                                    'data-auto': '',
-                                    ...HemiGameUI.props(A.on ? 'checked' : ''),
-                                })}
-                            />{' '}
-                            {i18n('sim.news.78')}
+                            <input type="checkbox" data-auto="" defaultChecked={Boolean(A.on)} /> {i18n('sim.news.78')}
                         </label>
                         {'\n            '}
-                        <div className={HemiGameUI.label('nw-rules ' + (A.on ? '' : 'off'))}>
+                        <div className={'nw-rules ' + (A.on ? '' : 'off')}>
                             {'\n                '}
                             <div className={'nw-rule'}>
                                 <span>{i18n('sim.news.79')}</span>
@@ -1812,13 +1649,9 @@
                                     max={'3'}
                                     step={'0.1'}
                                     data-rule={'econ'}
-                                    defaultValue={HemiGameUI.label(A.econ)}
+                                    defaultValue={A.econ}
                                 />
-                                <span className={'nw-dim'}>
-                                    {HemiGameUI.content(
-                                        hasEcon ? esc(i18n('sim.news.80')) : esc(i18n('sim.news.81'))
-                                    )}
-                                </span>
+                                <span className={'nw-dim'}>{hasEcon ? i18n('sim.news.80') : i18n('sim.news.81')}</span>
                             </div>
                             {'\n                '}
                             <div className={'nw-rule'}>
@@ -1830,7 +1663,7 @@
                                     max={'50'}
                                     step={'0.5'}
                                     data-rule={'decay'}
-                                    defaultValue={HemiGameUI.label(A.decay)}
+                                    defaultValue={A.decay}
                                 />
                                 <span className={'nw-dim'}>{i18n('sim.news.83')}</span>
                                 <input
@@ -1840,7 +1673,7 @@
                                     max={'100'}
                                     step={'1'}
                                     data-rule={'base'}
-                                    defaultValue={HemiGameUI.label(A.base)}
+                                    defaultValue={A.base}
                                 />
                                 <span className={'nw-dim'}>%</span>
                             </div>
@@ -1854,7 +1687,7 @@
                                     max={'100'}
                                     step={'5'}
                                     data-rule={'couple'}
-                                    defaultValue={HemiGameUI.label(A.couple)}
+                                    defaultValue={A.couple}
                                 />
                                 <span className={'nw-dim'}>{i18n('sim.news.85')}</span>
                             </div>
@@ -1868,7 +1701,7 @@
                                     max={'30'}
                                     step={'1'}
                                     data-rule={'honeymoon'}
-                                    defaultValue={HemiGameUI.label(A.honeymoon)}
+                                    defaultValue={A.honeymoon}
                                 />
                                 <span className={'nw-dim'}>{i18n('sim.news.87')}</span>
                             </div>
@@ -1951,21 +1784,17 @@
         after.parentElement.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'disp-tab-btn',
-                        id: 'dispTabNews',
-                        'data-tab': 'news',
-                        onclick: "switchDispTab('news')",
-                        style: 'display:none;',
-                    })}
+                    className="disp-tab-btn"
+                    id="dispTabNews"
+                    data-tab="news"
+                    style={{ display: 'none' }}
+                    ref={HemiGameUI.inlineHandler('onclick', "switchDispTab('news')")}
                 >
                     <span className={'disp-tab-label'}>{i18n('sim.news.91')}</span>
                     <span
-                        {...HemiGameUI.fields('span', {
-                            'data-ic': '',
-                            class: 'disp-tab-close',
-                            onclick: "event.stopPropagation();closeDispTab('news')",
-                        })}
+                        data-ic=""
+                        className="disp-tab-close"
+                        ref={HemiGameUI.inlineHandler('onclick', "event.stopPropagation();closeDispTab('news')")}
                     >
                         ✕
                     </span>
@@ -2046,13 +1875,11 @@
             .toLowerCase();
     const nav = { now: { k: 'home', id: '' }, back: [], fwd: [], top: null };
     const isPub = (a) => a.status === 'published';
-    const newest = (a, b) =>
-        (keyOf(b.date) || 0) - (keyOf(a.date) || 0) || String(b.id).localeCompare(String(a.id));
+    const newest = (a, b) => (keyOf(b.date) || 0) - (keyOf(a.date) || 0) || String(b.id).localeCompare(String(a.id));
     const allPublished = () => N.articles.filter(isPub).sort(newest);
     const articleById = (id) => N.articles.find((a) => a.id === id) || null;
     const outletName = (id) =>
-        media()?.outlet(id)?.name ||
-        (N.articles.find((a) => isPub(a) && nk(a.outlet) === id)?.outlet || '').trim();
+        media()?.outlet(id)?.name || (N.articles.find((a) => isPub(a) && nk(a.outlet) === id)?.outlet || '').trim();
     const validPage = (p) =>
         p.k === 'home' ||
         (p.k === 'type'
@@ -2123,17 +1950,9 @@
             .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
     }
 
-    const go = (k, id, cls, html, style = '') => (
-        <a
-            {...HemiGameUI.fields('a', {
-                style,
-                class: 'nw-go ' + (cls || ''),
-                role: 'link',
-                tabindex: '0',
-                'data-go': esc(k + ':' + (id || '')),
-            })}
-        >
-            {HemiGameUI.content(html)}
+    const go = (k, id, cls, html, style) => (
+        <a style={style} className={'nw-go ' + (cls || '')} role="link" tabIndex="0" data-go={k + ':' + (id || '')}>
+            {html}
         </a>
     );
     const snippet = (s, n) => {
@@ -2145,15 +1964,15 @@
     const titleOf = (a) => a.title || i18n('sim.news.8');
     const typeTag = (a) =>
         validPage({ k: 'type', id: a.type }) ? (
-            go('type', a.type, 'nw-type', esc(TYPE_LABEL[a.type]), '--c:' + TYPE_COLOR[a.type])
+            go('type', a.type, 'nw-type', String(TYPE_LABEL[a.type] ?? ''), { '--c': TYPE_COLOR[a.type] })
         ) : (
-            <span className={'nw-type'} style={HemiGameUI.style('--c:' + (TYPE_COLOR[a.type] || '#888'))}>
+            <span className={'nw-type'} style={{ '--c': String(TYPE_COLOR[a.type] || '#888') }}>
                 {TYPE_LABEL[a.type] || i18n('sim.news.10')}
             </span>
         );
     const outletLink = (a) =>
         nk(a.outlet) && validPage({ k: 'outlet', id: nk(a.outlet) }) ? (
-            go('outlet', nk(a.outlet), 'nw-by-outlet', esc(a.outlet))
+            go('outlet', nk(a.outlet), 'nw-by-outlet', String(a.outlet ?? ''))
         ) : a.outlet ? (
             <span>{a.outlet}</span>
         ) : (
@@ -2182,7 +2001,7 @@
             {a.photo && !o.noPhoto ? go('read', a.id, 'nw-pic', <img src={a.photo} alt={''} />) : ''}
             {'\n        '}
             {o.noType ? '' : typeTag(a)}
-            <h4>{go('read', a.id, '', esc(titleOf(a)))}</h4>
+            <h4>{go('read', a.id, '', String(titleOf(a) ?? ''))}</h4>
             {a.subtitle || a.body ? <p>{snippet(a.subtitle || a.body, 90)}</p> : ''}
             {byline(a, o.noOutlet)}
         </article>
@@ -2191,7 +2010,7 @@
         <article className={'nw-line'}>
             <div>
                 {typeTag(a)}
-                <h4>{go('read', a.id, '', esc(titleOf(a)))}</h4>
+                <h4>{go('read', a.id, '', String(titleOf(a) ?? ''))}</h4>
                 {a.subtitle ? <div className={'nw-paper-sub'}>{a.subtitle}</div> : ''}
                 {a.body ? <p>{snippet(a.body, 160)}</p> : ''}
                 {byline(a, noOutlet)}
@@ -2205,7 +2024,7 @@
             <div>
                 {typeTag(a)}
                 {'\n        '}
-                <h3>{go('read', a.id, '', esc(titleOf(a)))}</h3>
+                <h3>{go('read', a.id, '', String(titleOf(a) ?? ''))}</h3>
                 {a.subtitle ? <div className={'nw-paper-sub'}>{a.subtitle}</div> : ''}
                 {a.body ? <p>{snippet(a.body, 180)}</p> : ''}
                 {byline(a, noOutlet)}
@@ -2213,9 +2032,9 @@
         </article>
     );
     const secHead = (label, color, more) => (
-        <div className={'nw-shead'} style={HemiGameUI.style('--c:' + (color || 'currentColor'))}>
+        <div className={'nw-shead'} style={{ '--c': String(color || 'currentColor') }}>
             <b>{label}</b>
-            {HemiGameUI.content(more || '')}
+            {more || ''}
         </div>
     );
     const mastHtml = (name, n, extra) => {
@@ -2223,7 +2042,7 @@
         return (
             <header className={'nw-mast'}>
                 {name}
-                {HemiGameUI.content(extra || '')}
+                {extra || ''}
                 <div className={'nw-mast-date'}>
                     {t ? (
                         <>
@@ -2233,14 +2052,14 @@
                     ) : (
                         ''
                     )}
-                    <span>{i18n('sim.news.99')}</span> {HemiGameUI.content(n)}
+                    <span>{i18n('sim.news.99')}</span> {n}
                 </div>
                 {'\n            '}
                 <div className={'nw-mast-appr'}>
                     <span>{i18n('sim.news.11')}</span>
                     {targets().map((tg) => (
                         <span>
-                            {tg.label} <b>{HemiGameUI.content(head(tg.key).toFixed(1))}%</b>
+                            {tg.label} <b>{head(tg.key).toFixed(1)}%</b>
                         </span>
                     ))}
                 </div>
@@ -2255,43 +2074,41 @@
             a = p.k === 'read' ? articleById(p.id) : null;
         const ic = (d) => (
             <svg
-                {...HemiGameUI.fields('svg', {
-                    viewBox: '0 0 24 24',
-                    width: '16',
-                    height: '16',
-                    fill: 'none',
-                    stroke: 'currentColor',
-                    'stroke-width': '2',
-                    'stroke-linecap': 'round',
-                    'stroke-linejoin': 'round',
-                    'aria-hidden': 'true',
-                })}
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
             >
-                <path d={HemiGameUI.label(d)}></path>
+                <path d={String(d ?? '')}></path>
             </svg>
         );
         const b = (act, label, d, on) => (
             <button
-                {...HemiGameUI.fields('button', {
-                    'data-ic': '',
-                    type: 'button',
-                    class: 'nw-web-b',
-                    'data-web': act,
-                    title: esc(label),
-                    'aria-label': esc(label),
-                    ...HemiGameUI.props(on ? '' : 'disabled'),
-                })}
+                data-ic=""
+                type="button"
+                className="nw-web-b"
+                data-web={String(act ?? '')}
+                title={String(label ?? '')}
+                aria-label={String(label ?? '')}
+                disabled={!on}
             >
                 {ic(d)}
             </button>
         );
-        const parts = [go('home', '', '', esc(paperName()))];
+        const parts = [go('home', '', '', String(paperName() ?? ''))];
         if (p.k === 'outlet') parts.push(<span>{outletName(p.id)}</span>);
         if (p.k === 'type') parts.push(<span>{TYPE_LABEL[p.id]}</span>);
         if (a) {
             parts.push(
                 outletLink(a) ||
-                    (validPage({ k: 'type', id: a.type }) ? go('type', a.type, '', esc(TYPE_LABEL[a.type])) : '')
+                    (validPage({ k: 'type', id: a.type })
+                        ? go('type', a.type, '', String(TYPE_LABEL[a.type] ?? ''))
+                        : '')
             );
             parts.push(<span>{titleOf(a)}</span>);
         }
@@ -2301,9 +2118,7 @@
                 {b('fwd', i18n('sim.news.siteFwd'), 'M9 5l7 7-7 7', canStep(nav.fwd))}
                 {b('home', i18n('sim.news.siteHome'), 'M4 11l8-7 8 7M6 10v10h12V10', p.k !== 'home')}
                 {'\n            '}
-                <div className={'nw-crumb'}>
-                    {HemiGameUI.content(HemiGameUI.joinViews(parts.filter(Boolean), <i>›</i>))}
-                </div>
+                <div className={'nw-crumb'}>{HemiGameUI.joinViews(parts.filter(Boolean), <i>›</i>)}</div>
             </nav>
         );
     }
@@ -2320,44 +2135,40 @@
         const polls = md?.latestPolls ? md.latestPolls(3) : [];
         const side = (
             <>
-                {HemiGameUI.content(
-                    outlets.length ? (
-                        <section>
-                            {secHead(i18n('sim.news.siteOutlets'))}
-                            {outlets.map((o) =>
-                                go(
-                                    'outlet',
-                                    o.id,
-                                    'nw-olink',
-                                    <>
-                                        {HemiGameUI.content(md ? md.logoOf(o.name) : '')}
-                                        <span className={'nw-grow'}>{o.name}</span>
-                                        <span className={'nw-dim'}>{HemiGameUI.content(o.n)}</span>
-                                    </>
-                                )
-                            )}
-                        </section>
-                    ) : (
-                        ''
-                    )
+                {outlets.length ? (
+                    <section>
+                        {secHead(i18n('sim.news.siteOutlets'))}
+                        {outlets.map((o) =>
+                            go(
+                                'outlet',
+                                o.id,
+                                'nw-olink',
+                                <>
+                                    {md ? md.logoOf(o.name) : ''}
+                                    <span className={'nw-grow'}>{o.name}</span>
+                                    <span className={'nw-dim'}>{o.n}</span>
+                                </>
+                            )
+                        )}
+                    </section>
+                ) : (
+                    ''
                 )}
-                {HemiGameUI.content('\n            ')}
-                {HemiGameUI.content(
-                    polls.length ? (
-                        <section>
-                            {secHead(i18n('sim.media.polls'))}
-                            {polls.map((x) => (
-                                <a className={'nw-go nw-plink'} role={'link'} tabIndex={'0'} data-poll={x.id}>
-                                    <span>{x.title}</span>
-                                    <span className={'nw-dim'}>
-                                        {[x.agency, labelOf(keyOf(x.date))].filter(Boolean).join(' · ')}
-                                    </span>
-                                </a>
-                            ))}
-                        </section>
-                    ) : (
-                        ''
-                    )
+                {'\n            '}
+                {polls.length ? (
+                    <section>
+                        {secHead(i18n('sim.media.polls'))}
+                        {polls.map((x) => (
+                            <a className={'nw-go nw-plink'} role={'link'} tabIndex={'0'} data-poll={x.id}>
+                                <span>{x.title}</span>
+                                <span className={'nw-dim'}>
+                                    {[x.agency, labelOf(keyOf(x.date))].filter(Boolean).join(' · ')}
+                                </span>
+                            </a>
+                        ))}
+                    </section>
+                ) : (
+                    ''
                 )}
             </>
         );
@@ -2367,29 +2178,25 @@
                 {'\n            '}
                 {types.length > 1 ? (
                     <div className={'nw-topics'}>
-                        {HemiGameUI.content(
-                            HemiGameUI.joinViews(
-                                types.map(([k, l]) => go('type', k, '', esc(l))),
-                                ''
-                            )
+                        {HemiGameUI.joinViews(
+                            types.map(([k, l]) => go('type', k, '', String(l ?? ''))),
+                            ''
                         )}
                     </div>
                 ) : (
                     ''
                 )}
                 {'\n            '}
-                <div className={HemiGameUI.label('nw-home ' + (outlets.length || polls.length ? '' : 'solo'))}>
+                <div className={'nw-home ' + (outlets.length || polls.length ? '' : 'solo')}>
                     <div className={'nw-main'}>
                         {'\n                '}
                         {lead ? leadHtml(lead) : emptyHtml()}
                         {'\n                '}
                         {fresh4.length ? (
                             <div className={'nw-cols'}>
-                                {HemiGameUI.content(
-                                    HemiGameUI.joinViews(
-                                        fresh4.map((a) => cardHtml(a)),
-                                        ''
-                                    )
+                                {HemiGameUI.joinViews(
+                                    fresh4.map((a) => cardHtml(a)),
+                                    ''
                                 )}
                             </div>
                         ) : (
@@ -2400,19 +2207,13 @@
                             const mine = later.filter((a) => a.type === k);
                             return mine.length ? (
                                 <section>
-                                    {secHead(
-                                        l,
-                                        TYPE_COLOR[k],
-                                        go('type', k, 'nw-more', esc(i18n('sim.news.siteMore')))
-                                    )}
+                                    {secHead(l, TYPE_COLOR[k], go('type', k, 'nw-more', i18n('sim.news.siteMore')))}
                                     <div className={'nw-cols'}>
-                                        {HemiGameUI.content(
-                                            HemiGameUI.joinViews(
-                                                mine
-                                                    .slice(0, mine.length > 3 ? 4 : mine.length > 1 ? 2 : 1)
-                                                    .map((a) => cardHtml(a, { noType: true })),
-                                                ''
-                                            )
+                                        {HemiGameUI.joinViews(
+                                            mine
+                                                .slice(0, mine.length > 3 ? 4 : mine.length > 1 ? 2 : 1)
+                                                .map((a) => cardHtml(a, { noType: true })),
+                                            ''
                                         )}
                                     </div>
                                 </section>
@@ -2423,11 +2224,9 @@
                         {'\n                '}
                         {later.some((a) => !TYPE_LABEL[a.type]) ? (
                             <div className={'nw-cols'}>
-                                {HemiGameUI.content(
-                                    HemiGameUI.joinViews(
-                                        later.filter((a) => !TYPE_LABEL[a.type]).map((a) => cardHtml(a)),
-                                        ''
-                                    )
+                                {HemiGameUI.joinViews(
+                                    later.filter((a) => !TYPE_LABEL[a.type]).map((a) => cardHtml(a)),
+                                    ''
                                 )}
                             </div>
                         ) : (
@@ -2435,11 +2234,7 @@
                         )}
                         {'\n            '}
                     </div>
-                    {outlets.length || polls.length ? (
-                        <aside className={'nw-side'}>{HemiGameUI.content(side)}</aside>
-                    ) : (
-                        ''
-                    )}
+                    {outlets.length || polls.length ? <aside className={'nw-side'}>{side}</aside> : ''}
                 </div>
             </>
         );
@@ -2459,24 +2254,22 @@
             : [];
         const extra = o ? (
             <>
-                {HemiGameUI.content(
-                    facts.length || o.statusText ? (
-                        <div className={'nw-mast-date'}>
-                            {facts.join(' · ')}
-                            {o.statusText ? (
-                                <>
-                                    {' '}
-                                    <span className={'md-badge bad'}>{o.statusText}</span>
-                                </>
-                            ) : (
-                                ''
-                            )}
-                        </div>
-                    ) : (
-                        ''
-                    )
+                {facts.length || o.statusText ? (
+                    <div className={'nw-mast-date'}>
+                        {facts.join(' · ')}
+                        {o.statusText ? (
+                            <>
+                                {' '}
+                                <span className={'md-badge bad'}>{o.statusText}</span>
+                            </>
+                        ) : (
+                            ''
+                        )}
+                    </div>
+                ) : (
+                    ''
                 )}
-                {HemiGameUI.content(o.desc ? <div className={'nw-mast-desc'}>{o.desc}</div> : '')}
+                {o.desc ? <div className={'nw-mast-desc'}>{o.desc}</div> : ''}
             </>
         ) : (
             ''
@@ -2489,53 +2282,46 @@
         );
         return (
             <>
-                {HemiGameUI.content(mastHtml(name, list.length, extra))}
-                {HemiGameUI.content('\n            ')}
-                {HemiGameUI.content(
-                    list.length ? (
-                        <>
-                            {HemiGameUI.content(leadHtml(list[0], isOutlet))}
-                            {HemiGameUI.content(
-                                HemiGameUI.joinViews(
-                                    list.slice(1).map((a) => rowHtml(a, isOutlet)),
-                                    ''
-                                )
-                            )}
-                        </>
-                    ) : (
-                        emptyHtml(isOutlet ? 'sim.news.siteNoOutlet' : 'sim.news.98')
-                    )
+                {mastHtml(name, list.length, extra)}
+                {'\n            '}
+                {list.length ? (
+                    <>
+                        {leadHtml(list[0], isOutlet)}
+                        {HemiGameUI.joinViews(
+                            list.slice(1).map((a) => rowHtml(a, isOutlet)),
+                            ''
+                        )}
+                    </>
+                ) : (
+                    emptyHtml(isOutlet ? 'sim.news.siteNoOutlet' : 'sim.news.98')
                 )}
-                {HemiGameUI.content('\n            ')}
-                {HemiGameUI.content(
-                    o && o.polls.length ? (
-                        <section>
-                            {secHead(i18n('sim.media.recPolls'))}
-                            {o.polls.map((x) => (
-                                <a className={'nw-go nw-plink'} role={'link'} tabIndex={'0'} data-poll={x.id}>
-                                    <span>{x.title}</span>
-                                    <span className={'nw-dim'}>{labelOf(keyOf(x.date))}</span>
-                                </a>
-                            ))}
-                        </section>
-                    ) : (
-                        ''
-                    )
+                {'\n            '}
+                {o && o.polls.length ? (
+                    <section>
+                        {secHead(i18n('sim.media.recPolls'))}
+                        {o.polls.map((x) => (
+                            <a className={'nw-go nw-plink'} role={'link'} tabIndex={'0'} data-poll={x.id}>
+                                <span>{x.title}</span>
+                                <span className={'nw-dim'}>{labelOf(keyOf(x.date))}</span>
+                            </a>
+                        ))}
+                    </section>
+                ) : (
+                    ''
                 )}
             </>
         );
     }
     function storyHtml() {
         const a = articleById(page().id);
-        const people =
-            window.HemiPeople && Array.isArray(window.HemiPeople.people) ? window.HemiPeople.people : [];
+        const people = window.HemiPeople && Array.isArray(window.HemiPeople.people) ? window.HemiPeople.people : [];
         const billList = typeof simState.bills !== 'undefined' ? simState.bills : [];
         const links = [
             ...a.links.parties
                 .map((id) => partyById(id))
                 .filter(Boolean)
                 .map((p) => (
-                    <span className={'nw-tag'} style={HemiGameUI.style('border-color:' + esc(p.color))}>
+                    <span className={'nw-tag'} style={{ borderColor: String(p.color ?? '') }}>
                         {p.name}
                     </span>
                 )),
@@ -2577,11 +2363,9 @@
                 <section>
                     {secHead(label)}
                     <div className={'nw-cols'}>
-                        {HemiGameUI.content(
-                            HemiGameUI.joinViews(
-                                list.map((x) => cardHtml(x, o)),
-                                ''
-                            )
+                        {HemiGameUI.joinViews(
+                            list.map((x) => cardHtml(x, o)),
+                            ''
                         )}
                     </div>
                 </section>
@@ -2592,7 +2376,7 @@
         return (
             <>
                 <header className={'nw-mini'}>
-                    {nk(a.outlet) ? outletLink(a) : go('home', '', '', esc(paperName()))}
+                    {nk(a.outlet) ? outletLink(a) : go('home', '', '', String(paperName() ?? ''))}
                 </header>
                 {'\n            '}
                 <article className={'nw-story'}>
@@ -2616,18 +2400,14 @@
                     {a.photo ? <img className={'nw-read-photo'} src={a.photo} alt={''} /> : ''}
                     {'\n                '}
                     <div className={'nw-read-body'}>
-                        {esc(a.body || '')
+                        {String(a.body || '')
                             .split(/\n{2,}/)
                             .map((par) => (
-                                <p>{HemiGameUI.content(HemiGameUI.joinViews(par.split(/\n/), <br />))}</p>
+                                <p>{HemiGameUI.joinViews(par.split(/\n/), <br />)}</p>
                             ))}
                     </div>
                     {'\n                '}
-                    {links.length ? (
-                        <div className={'nw-row'}>{HemiGameUI.content(HemiGameUI.joinViews(links, ''))}</div>
-                    ) : (
-                        ''
-                    )}
+                    {links.length ? <div className={'nw-row'}>{HemiGameUI.joinViews(links, '')}</div> : ''}
                     {'\n                '}
                     {eff ? (
                         <div className={'nw-eff'}>
@@ -2635,7 +2415,7 @@
                             {eff}
                             {' · '}
                             {scopeText(a.scope)}
-                            {HemiGameUI.content(isPub(a) ? '' : ' ' + esc(i18n('sim.news.72')))}
+                            {isPub(a) ? '' : ' ' + i18n('sim.news.72')}
                         </div>
                     ) : (
                         ''
@@ -2652,11 +2432,9 @@
     function paperHtml() {
         const k = page().k;
         return (
-            <div className={'nw-paper'} data-page={HemiGameUI.label(k)}>
+            <div className={'nw-paper'} data-page={k}>
                 {webBar()}
-                <div className={'nw-page'}>
-                    {k === 'home' ? homeHtml() : k === 'read' ? storyHtml() : listHtml()}
-                </div>
+                <div className={'nw-page'}>{k === 'home' ? homeHtml() : k === 'read' ? storyHtml() : listHtml()}</div>
             </div>
         );
     }
@@ -2773,41 +2551,25 @@
         const Y = (v) => padT + ih - (v / ymax) * ih;
         const pal = forExport || getPal();
         let g = (
-            <rect
-                x={'0'}
-                y={'0'}
-                width={HemiGameUI.label(W)}
-                height={HemiGameUI.label(H0)}
-                fill={HemiGameUI.label(pal.bg)}
-            ></rect>
+            <rect x={'0'} y={'0'} width={String(W ?? '')} height={String(H0 ?? '')} fill={String(pal.bg ?? '')}></rect>
         );
         for (let v = 0; v <= ymax; v += ymax > 50 ? 20 : 10)
             g = (
                 <>
-                    {HemiGameUI.content(g)}
-                    {HemiGameUI.content(
-                        <>
-                            <line
-                                x1={HemiGameUI.label(padL)}
-                                x2={HemiGameUI.label(W - padR)}
-                                y1={HemiGameUI.label(Y(v))}
-                                y2={HemiGameUI.label(Y(v))}
-                                stroke={HemiGameUI.label(pal.grid)}
-                                strokeWidth={'1'}
-                            ></line>
-                            <text
-                                {...HemiGameUI.fields('text', {
-                                    x: padL - 6,
-                                    y: Y(v) + 4,
-                                    'text-anchor': 'end',
-                                    'font-size': '11',
-                                    fill: pal.dim,
-                                })}
-                            >
-                                {HemiGameUI.content(v)}%
-                            </text>
-                        </>
-                    )}
+                    {g}
+                    <>
+                        <line
+                            x1={padL}
+                            x2={W - padR}
+                            y1={Y(v)}
+                            y2={Y(v)}
+                            stroke={String(pal.grid ?? '')}
+                            strokeWidth={'1'}
+                        ></line>
+                        <text x={padL - 6} y={Y(v) + 4} textAnchor="end" fontSize="11" fill={String(pal.dim ?? '')}>
+                            {v}%
+                        </text>
+                    </>
                 </>
             );
         // 날짜 눈금 (최대 6개)
@@ -2816,20 +2578,16 @@
             const j = nt === 1 ? 0 : Math.round((i * (H.length - 1)) / (nt - 1));
             g = (
                 <>
-                    {HemiGameUI.content(g)}
-                    {HemiGameUI.content(
-                        <text
-                            {...HemiGameUI.fields('text', {
-                                x: X(xs[j]),
-                                y: H0 - 12,
-                                'text-anchor': i === 0 ? 'start' : i === nt - 1 ? 'end' : 'middle',
-                                'font-size': '11',
-                                fill: pal.dim,
-                            })}
-                        >
-                            {shortLabel(H[j])}
-                        </text>
-                    )}
+                    {g}
+                    <text
+                        x={X(xs[j])}
+                        y={H0 - 12}
+                        textAnchor={i === 0 ? 'start' : i === nt - 1 ? 'end' : 'middle'}
+                        fontSize="11"
+                        fill={String(pal.dim ?? '')}
+                    >
+                        {shortLabel(H[j])}
+                    </text>
                 </>
             );
         }
@@ -2841,34 +2599,30 @@
             if (xv == null || xv < x0 || xv > x1) return;
             g = (
                 <>
-                    {HemiGameUI.content(g)}
-                    {HemiGameUI.content(
-                        <g className={'nw-mark'}>
-                            <line
-                                {...HemiGameUI.fields('line', {
-                                    x1: X(xv),
-                                    x2: X(xv),
-                                    y1: padT,
-                                    y2: padT + ih,
-                                    stroke: TYPE_COLOR[a.type] || pal.dim,
-                                    'stroke-width': '1',
-                                    'stroke-dasharray': '2 3',
-                                    opacity: '.7',
-                                })}
-                            ></line>
-                            <circle
-                                cx={HemiGameUI.label(X(xv))}
-                                cy={HemiGameUI.label(padT + ih)}
-                                r={'4'}
-                                fill={HemiGameUI.label(TYPE_COLOR[a.type] || pal.dim)}
-                            ></circle>
-                            <title>
-                                {labelOf(k)}
-                                {' · '}
-                                {a.title}
-                            </title>
-                        </g>
-                    )}
+                    {g}
+                    <g className={'nw-mark'}>
+                        <line
+                            x1={X(xv)}
+                            x2={X(xv)}
+                            y1={padT}
+                            y2={padT + ih}
+                            stroke={String((TYPE_COLOR[a.type] || pal.dim) ?? '')}
+                            strokeWidth="1"
+                            strokeDasharray="2 3"
+                            opacity=".7"
+                        ></line>
+                        <circle
+                            cx={X(xv)}
+                            cy={padT + ih}
+                            r={'4'}
+                            fill={String((TYPE_COLOR[a.type] || pal.dim) ?? '')}
+                        ></circle>
+                        <title>
+                            {labelOf(k)}
+                            {' · '}
+                            {a.title}
+                        </title>
+                    </g>
                 </>
             );
         });
@@ -2886,20 +2640,16 @@
             if (d)
                 g = (
                     <>
-                        {HemiGameUI.content(g)}
-                        {HemiGameUI.content(
-                            <path
-                                {...HemiGameUI.fields('path', {
-                                    d: d,
-                                    fill: 'none',
-                                    stroke: esc(s.color),
-                                    'stroke-width': s.dash ? 2 : 2.2,
-                                    ...HemiGameUI.props(s.dash ? 'stroke-dasharray="6 4"' : ''),
-                                    'stroke-linejoin': 'round',
-                                    'stroke-linecap': 'round',
-                                })}
-                            ></path>
-                        )}
+                        {g}
+                        <path
+                            d={d}
+                            fill="none"
+                            stroke={s.color}
+                            strokeWidth={s.dash ? 2 : 2.2}
+                            strokeDasharray={s.dash ? '6 4' : undefined}
+                            strokeLinejoin="round"
+                            strokeLinecap="round"
+                        ></path>
                     </>
                 );
             const li = s.vals
@@ -2909,32 +2659,23 @@
             if (li != null && li >= 0)
                 g = (
                     <>
-                        {HemiGameUI.content(g)}
-                        {HemiGameUI.content(
-                            <circle
-                                cx={HemiGameUI.label(X(xs[li]))}
-                                cy={HemiGameUI.label(Y(s.vals[li]))}
-                                r={'3'}
-                                fill={s.color}
-                            >
-                                <title>
-                                    {s.name} {HemiGameUI.content(s.vals[li])}%
-                                </title>
-                            </circle>
-                        )}
+                        {g}
+                        <circle cx={X(xs[li])} cy={Y(s.vals[li])} r={'3'} fill={s.color}>
+                            <title>
+                                {s.name} {s.vals[li]}%
+                            </title>
+                        </circle>
                     </>
                 );
         });
         return (
             <svg
-                {...HemiGameUI.fields('svg', {
-                    xmlns: 'http://www.w3.org/2000/svg',
-                    class: 'nw-chart',
-                    viewBox: '0 0 ' + W + ' ' + H0,
-                    width: W,
-                    height: H0,
-                    'font-family': esc(pal.font),
-                })}
+                xmlns="http://www.w3.org/2000/svg"
+                className="nw-chart"
+                viewBox={'0 0 ' + W + ' ' + H0}
+                width={String(W ?? '')}
+                height={String(H0 ?? '')}
+                fontFamily={String(pal.font ?? '')}
             >
                 {g}
             </svg>
@@ -2983,7 +2724,7 @@
                         {' ~ '}
                         <span>{last.label}</span>
                         {' · '}
-                        <span>{i18n('sim.legis.99')}</span> {HemiGameUI.content(N.history.length)}
+                        <span>{i18n('sim.legis.99')}</span> {N.history.length}
                         {' · '}
                         <span>{i18n('sim.news.102')}</span>
                     </span>
@@ -2997,20 +2738,15 @@
                     {series.map((s) => (
                         <button
                             type={'button'}
-                            className={HemiGameUI.label('nw-leg ' + (trendSel.has(s.id) ? 'on' : ''))}
+                            className={'nw-leg ' + (trendSel.has(s.id) ? 'on' : '')}
                             data-ser={s.id}
                         >
-                            <i
-                                style={HemiGameUI.style('background:' + esc(s.color))}
-                                className={HemiGameUI.label(s.dash ? 'dash' : '')}
-                            ></i>
+                            <i style={{ background: s.color }} className={s.dash ? 'dash' : ''}></i>
                             {s.name}
                             {s.vals.length && s.vals[s.vals.length - 1] != null ? (
                                 <>
                                     {' '}
-                                    <span className={'nw-dim'}>
-                                        {HemiGameUI.content(s.vals[s.vals.length - 1])}%
-                                    </span>
+                                    <span className={'nw-dim'}>{s.vals[s.vals.length - 1]}%</span>
                                 </>
                             ) : (
                                 ''
@@ -3047,14 +2783,14 @@
                 <div className={'nw-change'}>
                     {rows.map((r) => (
                         <div>
-                            <i className={'nw-dot'} style={HemiGameUI.style('background:' + esc(r.color))}></i>
+                            <i className={'nw-dot'} style={{ background: r.color }}></i>
                             {r.name}
                             <span className={'nw-grow'}></span>
-                            <b>{HemiGameUI.content(r.v)}%</b>
+                            <b>{r.v}%</b>
                             {r.d ? (
-                                <span className={HemiGameUI.label('nw-delta ' + (r.d > 0 ? 'up' : 'down'))}>
-                                    {HemiGameUI.content(r.d > 0 ? '▲' : '▼')}
-                                    {HemiGameUI.content(Math.abs(r.d))}
+                                <span className={'nw-delta ' + (r.d > 0 ? 'up' : 'down')}>
+                                    {r.d > 0 ? '▲' : '▼'}
+                                    {Math.abs(r.d)}
                                 </span>
                             ) : (
                                 <span className={'nw-delta'}>–</span>
@@ -3333,11 +3069,7 @@
         g.font = `bold 34px ${pal.font}`;
         g.textAlign = 'center';
         g.fillText(
-            p.k === 'outlet'
-                ? outletName(p.id)
-                : p.k === 'type'
-                  ? `${paperName()} · ${TYPE_LABEL[p.id]}`
-                  : paperName(),
+            p.k === 'outlet' ? outletName(p.id) : p.k === 'type' ? `${paperName()} · ${TYPE_LABEL[p.id]}` : paperName(),
             W / 2,
             62
         );
@@ -3404,8 +3136,7 @@
         get state() {
             return N;
         },
-        approval: (k, who) =>
-            k in N.approval ? (who === 'citizen' ? cit : who === 'migrant' ? mig : head)(k) : null, // who를 안 적으면 전체
+        approval: (k, who) => (k in N.approval ? (who === 'citizen' ? cit : who === 'migrant' ? mig : head)(k) : null), // who를 안 적으면 전체
         setApproval(k, v) {
             if (!(k in N.approval)) return;
             setCit(k, v);
@@ -3459,7 +3190,6 @@
             return a;
         },
         util: {
-            esc,
             el,
             r1,
             clamp,

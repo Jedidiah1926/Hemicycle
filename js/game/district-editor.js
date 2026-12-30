@@ -6,43 +6,48 @@ function districtSeatList(ch, key) {
 }
 function districtManualSeatsHtml(key, chambers, chLabel) {
     const opts = (sel) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-        HemiGameUI.content(HemiGameUI.jsx("option", { value: '' }, i18n('sim.district.24'))),
-        HemiGameUI.content(livingParties([sel]).map((p) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                value: p.id,
-                ...HemiGameUI.props(String(p.id) === String(sel) ? 'selected' : ''),
-            }) }, p.name))))));
+        HemiGameUI.jsx("option", { value: '' }, i18n('sim.district.24')),
+        livingParties([sel]).map((p) => (HemiGameUI.jsx("option", { value: p.id, ref: String(p.id) === String(sel) ? HemiGameUI.preselect : undefined }, p.name)))));
     return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
         '\n                ',
-        HemiGameUI.jsx("div", { className: 'dist-manual', style: HemiGameUI.style('margin-bottom:10px;padding:8px;background:#0a0c10;border:1px solid #222;') },
+        HemiGameUI.jsx("div", { className: 'dist-manual', style: { marginBottom: '10px', padding: '8px', background: '#0a0c10', border: '1px solid #222' } },
             '\n                    ',
-            HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#888;font-size:0.75rem;margin-bottom:6px;') },
+            HemiGameUI.jsx("div", { style: { color: '#888', fontSize: '0.75rem', marginBottom: '6px' } },
                 i18n('sim.district.25'),
-                ' ',
-                HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#555;') }, i18n('sim.district.26'))),
+                " ",
+                HemiGameUI.jsx("span", { style: { color: '#555' } }, i18n('sim.district.26'))),
             '\n                    ',
             chambers.map((ch) => {
                 const n = simState.districtSeatCounts[key]?.[ch] || 0;
                 const cur = districtSeatList(ch, key);
                 return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     '\n                            ',
-                    HemiGameUI.jsx("div", { style: HemiGameUI.style('margin-bottom:6px;') },
+                    HemiGameUI.jsx("div", { style: { marginBottom: '6px' } },
                         '\n                                ',
-                        HemiGameUI.jsx("div", { style: HemiGameUI.style('font-size:0.72rem;color:#666;margin-bottom:3px;') },
+                        HemiGameUI.jsx("div", { style: { fontSize: '0.72rem', color: '#666', marginBottom: '3px' } },
                             chLabel[ch],
                             ' (',
-                            HemiGameUI.content(n),
+                            n,
                             i18n('sim.bill.46')),
                         '\n                                ',
-                        HemiGameUI.jsx("div", { style: HemiGameUI.style('display:grid;grid-template-columns:repeat(' +
-                                Math.min(n, 2) +
-                                ',1fr);gap:4px;') },
+                        HemiGameUI.jsx("div", { style: {
+                                display: 'grid',
+                                gridTemplateColumns: `repeat(${Math.min(n, 2)},1fr)`,
+                                gap: '4px',
+                            } },
                             '\n                                    ',
                             HemiGameUI.joinViews(Array.from({ length: n }, (_, i) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                                 '\n                                        ',
-                                HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                                        ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => districtManualSetSeat(key, ch, i, field.value))),
-                                        style: 'width:100%;min-width:0;background:#000;border:1px solid #333;color:var(--tno-text);font-family:inherit;font-size:0.8rem;padding:4px;',
-                                    }) }, opts(cur[i])),
+                                HemiGameUI.jsx("select", { style: {
+                                        width: '100%',
+                                        minWidth: '0',
+                                        background: '#000',
+                                        border: '1px solid #333',
+                                        color: 'var(--tno-text)',
+                                        fontFamily: 'inherit',
+                                        fontSize: '0.8rem',
+                                        padding: '4px',
+                                    }, ref: HemiGameUI.onCommit((field) => districtManualSetSeat(key, ch, i, field.value)) }, opts(cur[i])),
                                 '\n                                    '))), ''),
                             '\n                                '),
                         '\n                            ')));
@@ -159,28 +164,38 @@ function renderDistrictListPanel() {
             '\n                    ',
             HemiGameUI.jsx("span", { className: 'drag-handle' }, "\u22EE\u22EE"),
             '\n                    ',
-            HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#555;font-size:0.75rem;flex-shrink:0;width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'), title: districtShapeLabel(key) }, districtShapeLabel(key)),
+            HemiGameUI.jsx("span", { style: {
+                    color: '#555',
+                    fontSize: '0.75rem',
+                    flexShrink: '0',
+                    width: '56px',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                }, title: districtShapeLabel(key) }, districtShapeLabel(key)),
             '\n                    ',
-            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                    type: 'text',
-                    value: name,
-                    placeholder: escapeHtmlText(i18n('sim.core.7')),
-                    style: 'flex:1;min-width:0;background:#000;border:1px solid #2a2a2a;color:#ddd;font-family:inherit;font-size:0.85rem;padding:4px 6px;',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => districtSetNameByKey(ch, key, field.value))),
-                }) }),
+            HemiGameUI.jsx("input", { type: "text", defaultValue: String(name ?? ''), placeholder: i18n('sim.core.7'), style: {
+                    flex: '1',
+                    minWidth: '0',
+                    background: '#000',
+                    border: '1px solid #2a2a2a',
+                    color: '#ddd',
+                    fontFamily: 'inherit',
+                    fontSize: '0.85rem',
+                    padding: '4px 6px',
+                }, ref: HemiGameUI.onCommit((field) => districtSetNameByKey(ch, key, field.value)) }),
             '\n                    ',
-            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                    type: 'number',
-                    min: '0',
-                    step: '1',
-                    value: simState.districtPopulation[ch][key] ?? '',
-                    placeholder: escapeHtmlText(i18n('sim.district.29')),
-                    title: escapeHtmlText(i18n('sim.district.29')),
-                    style: 'width:96px;flex-shrink:0;background:#000;border:1px solid #2a2a2a;color:#aaa;font-family:inherit;font-size:0.8rem;padding:4px 6px;text-align:right;',
-                    'data-ch': escapeHtmlText(ch),
-                    'data-key': escapeHtmlText(key),
-                    ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => districtSetPopulation(ch, key, field.value))),
-                }) }),
+            HemiGameUI.jsx("input", { type: "number", min: "0", step: "1", defaultValue: String(simState.districtPopulation[ch][key] ?? ''), placeholder: i18n('sim.district.29'), title: i18n('sim.district.29'), style: {
+                    width: '96px',
+                    flexShrink: '0',
+                    background: '#000',
+                    border: '1px solid #2a2a2a',
+                    color: '#aaa',
+                    fontFamily: 'inherit',
+                    fontSize: '0.8rem',
+                    padding: '4px 6px',
+                    textAlign: 'right',
+                }, "data-ch": ch, "data-key": String(key ?? ''), ref: HemiGameUI.onCommit((field) => districtSetPopulation(ch, key, field.value)) }),
             '\n                '));
         container.appendChild(div);
         startDragReorder(div.querySelector('.drag-handle'), 'districtListPanel', '.drag-card-district', simState.districtOrder[ch], renderDistrictListPanel);
@@ -201,21 +216,21 @@ function districtSetPopulation(ch, key, value) {
         districtRenderNamePanel();
 }
 function districtPopulationInputHtml(ch, key, extraStyle) {
-    return (HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;gap:6px;' + (extraStyle || '')) },
+    return (HemiGameUI.jsx("div", { style: { display: 'flex', alignItems: 'center', gap: '6px', ...extraStyle } },
         '\n                    ',
-        HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#666;font-size:0.75rem;flex-shrink:0;') }, i18n('sim.district.29')),
+        HemiGameUI.jsx("span", { style: { color: '#666', fontSize: '0.75rem', flexShrink: '0' } }, i18n('sim.district.29')),
         '\n                    ',
-        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                type: 'number',
-                min: '0',
-                step: '1',
-                placeholder: escapeHtmlText(i18n('sim.district.30')),
-                value: simState.districtPopulation[ch]?.[key] ?? '',
-                style: 'flex:1;min-width:0;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-text);font-family:inherit;font-size:0.85rem;padding:6px;',
-                'data-ch': escapeHtmlText(ch),
-                'data-key': escapeHtmlText(key),
-                ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => districtSetPopulation(ch, key, field.value))),
-            }) }),
+        HemiGameUI.jsx("input", { type: "number", min: "0", step: "1", placeholder: i18n('sim.district.30'), defaultValue: String(simState.districtPopulation[ch]?.[key] ?? ''), style: {
+                flex: '1',
+                minWidth: '0',
+                boxSizing: 'border-box',
+                background: '#000',
+                border: '1px solid #333',
+                color: 'var(--tno-text)',
+                fontFamily: 'inherit',
+                fontSize: '0.85rem',
+                padding: '6px',
+            }, "data-ch": String(ch ?? ''), "data-key": String(key ?? ''), ref: HemiGameUI.onCommit((field) => districtSetPopulation(ch, key, field.value)) }),
         '\n                '));
 }
 function districtSetNameByKey(ch, key, name) {
@@ -308,13 +323,7 @@ function districtDrawCanvas() {
             ctx.moveTo(...corners[0]);
             corners.slice(1).forEach((c) => ctx.lineTo(...c));
             ctx.closePath();
-            ctx.fillStyle = activeHouse
-                ? '#0a2020'
-                : activeSenate
-                    ? '#1a1500'
-                    : activeThird
-                        ? '#1a0022'
-                        : '#0a0c10';
+            ctx.fillStyle = activeHouse ? '#0a2020' : activeSenate ? '#1a1500' : activeThird ? '#1a0022' : '#0a0c10';
             ctx.fill();
             if (activeHouse) {
                 ctx.strokeStyle = neonColor;
@@ -477,10 +486,7 @@ function districtInitCanvas() {
         viewState.districtView.panX = w / 2;
         viewState.districtView.panY = h / 2;
         // 활성 칸 있으면 자동으로 맞추기
-        const allKeys = [
-            ...Object.keys(simState.districtGrid.house),
-            ...Object.keys(simState.districtGrid.senate),
-        ];
+        const allKeys = [...Object.keys(simState.districtGrid.house), ...Object.keys(simState.districtGrid.senate)];
         if (allKeys.length > 0) {
             setTimeout(() => districtFitView(), 0);
         }

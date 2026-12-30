@@ -7,11 +7,6 @@
     'use strict';
     const t = (s) => s; // 글자는 i18n()으로 이미 지금 언어
     const isEn = () => (typeof window.getLang === 'function' ? window.getLang() : 'kr') === 'en';
-    const esc = (s) =>
-        String(s == null ? '' : s).replace(
-            /[&<>"]/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
-        );
     let loading = null,
         overlay = null;
 
@@ -105,12 +100,7 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
                         <div className={'hemi-mp-sub'}>{t(i18n('sim.mappresets.1'))}</div>
                     </div>
                     {'\n                '}
-                    <button
-                        data-ic={''}
-                        type={'button'}
-                        className={'hemi-mp-x'}
-                        aria-label={t(i18n('sim.main.2'))}
-                    >
+                    <button data-ic={''} type={'button'} className={'hemi-mp-x'} aria-label={t(i18n('sim.main.2'))}>
                         ✕
                     </button>
                 </div>
@@ -141,28 +131,16 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
         HemiGameUI.surface(
             grid,
             maps.map((m, i) => (
-                <button type={'button'} className={'hemi-mp-card'} data-i={HemiGameUI.label(i)}>
+                <button type={'button'} className={'hemi-mp-card'} data-i={String(i ?? '')}>
                     {'\n            '}
                     <svg
-                        {...HemiGameUI.fields('svg', {
-                            class: 'hemi-mp-thumb',
-                            viewBox: esc(m.viewBox),
-                            preserveAspectRatio: 'xMidYMid meet',
-                            'aria-hidden': 'true',
-                        })}
+                        className="hemi-mp-thumb"
+                        viewBox={String(m.viewBox ?? '')}
+                        preserveAspectRatio="xMidYMid meet"
+                        aria-hidden="true"
                     >
                         {m.districts.map((d) => (
-                            <path
-                                {...HemiGameUI.fields('path', {
-                                    d: d.d,
-                                    ...HemiGameUI.props(
-                                        HemiGameUI.joinViews(
-                                            Object.entries(d.attrs || {}).map(([k, v]) => ` ${k}="${esc(v)}"`),
-                                            ''
-                                        )
-                                    ),
-                                })}
-                            ></path>
+                            <path d={String(d.d ?? '')} {...HemiGameUI.attributes(d.attrs || {})}></path>
                         ))}
                     </svg>
                     {'\n            '}
@@ -171,8 +149,8 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
                     <span className={'hemi-mp-desc'}>
                         {en ? m.desc.en : m.desc.ko}
                         {' · '}
-                        {HemiGameUI.content(m.count)}
-                        {HemiGameUI.content(en ? '' : i18n('sim.mappresets.5'))}
+                        {m.count}
+                        {en ? '' : i18n('sim.mappresets.5')}
                     </span>
                     {m.author ? (
                         <>
@@ -215,8 +193,7 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
                     `${en ? map.name.en : map.name.ko} · ${map.count}${en ? ' districts' : i18n('sim.mappresets.5')}`
                 );
         };
-        if (typeof window.districtConfirmReplaceMap === 'function')
-            window.districtConfirmReplaceMap(apply, () => {});
+        if (typeof window.districtConfirmReplaceMap === 'function') window.districtConfirmReplaceMap(apply, () => {});
         else apply();
     }
 

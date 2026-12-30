@@ -2,10 +2,9 @@
 // Shared event reader for gameplay and maker previews. Choice effects stay in the caller.
 (function () {
     'use strict';
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const paragraphs = (s) => String(s)
         .split(/\n{2,}/)
-        .map((p) => HemiGameUI.jsx("p", null, HemiGameUI.content(HemiGameUI.joinViews(esc(p).split(/\n/), HemiGameUI.jsx("br", null)))));
+        .map((p) => HemiGameUI.jsx("p", null, HemiGameUI.joinViews(p.split(/\n/), HemiGameUI.jsx("br", null))));
     let current = null;
     function show(ev, options = {}) {
         current?.close();
@@ -18,7 +17,7 @@
             : '';
         const ov = document.createElement('div');
         ov.className = 'sm-overlay' + (sup ? ' sm-super-ov' : '') + (narrative ? ' sm-narrative-ov' : '');
-        HemiGameUI.surface(ov, HemiGameUI.jsx("article", { className: HemiGameUI.label('sm-event ' + (sup ? 'sm-super' : '') + ' ' + (narrative ? 'sm-narrative' : '')), role: 'dialog', "aria-modal": 'true', "aria-labelledby": 'smEvTitle' },
+        HemiGameUI.surface(ov, HemiGameUI.jsx("article", { className: 'sm-event ' + (sup ? 'sm-super' : '') + ' ' + (narrative ? 'sm-narrative' : ''), role: 'dialog', "aria-modal": 'true', "aria-labelledby": 'smEvTitle' },
             '\n        ',
             options.preview ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'ce-preview-close', "aria-label": i18n('sim.campaignEvents.1') }, "\u2715"),
@@ -38,9 +37,9 @@
             '\n        ',
             HemiGameUI.jsx("div", { className: 'sm-ev-desc' }, paragraphs(fill(ev.desc || ev.description || ''))),
             '\n        ',
-            HemiGameUI.jsx("footer", { className: HemiGameUI.label('ce-event-footer ' + (img ? 'ce-has-image' : '')) },
+            HemiGameUI.jsx("footer", { className: 'ce-event-footer ' + (img ? 'ce-has-image' : '') },
                 narrative && img ? HemiGameUI.jsx("img", { className: 'ce-portrait', src: img, alt: '' }) : '',
-                HemiGameUI.jsx("div", { className: 'sm-ev-opts' }, choices.map(({ o, i }) => (HemiGameUI.jsx("button", { type: 'button', className: 'sm-ev-opt', "data-i": HemiGameUI.label(i) }, fill(o.text || i18n('common.ok')))))))));
+                HemiGameUI.jsx("div", { className: 'sm-ev-opts' }, choices.map(({ o, i }) => (HemiGameUI.jsx("button", { type: 'button', className: 'sm-ev-opt', "data-i": String(i ?? '') }, fill(o.text || i18n('common.ok')))))))));
         const before = document.activeElement;
         let closed = false;
         function close() {

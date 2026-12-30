@@ -5,7 +5,7 @@
     'use strict';
     const P = window.HemiKit;
     if (!P || !window.HemiPeople) return;
-    const { H, C, esc, arr, obj, num, clamp, r1, same, newId, fmt } = P,
+    const { H, C, arr, obj, num, clamp, r1, same, newId, fmt } = P,
         HP = window.HemiPeople;
     const RATE = ['fame', 'favor', 'trust'],
         REL = ['ally', 'rival', 'mentor', 'family'],
@@ -216,80 +216,68 @@
                 .sort((a, b) => b.v - a.v || String(a.p.name).localeCompare(String(b.p.name)));
             return (
                 <>
-                    {HemiGameUI.content(
-                        <>
-                            {HemiGameUI.content(D().on ? '' : begin())}
-                            {HemiGameUI.content(
-                                H.grid(
-                                    <>
-                                        {HemiGameUI.content(H.txt('u/q', M.ui.q || '', L('find')))}
-                                        {HemiGameUI.content(
-                                            H.sel(
-                                                'u/party',
-                                                pf,
-                                                [['', C('all')], ...P.realParties().map((x) => [x.id, x.name])],
-                                                C('party')
-                                            )
-                                        )}
-                                        {HemiGameUI.content(
-                                            H.sel(
-                                                'u/sort',
-                                                s,
-                                                ['score', ...RATE, 'name'].map((k) => [k, L('r_' + k)]),
-                                                L('sort')
-                                            )
-                                        )}
-                                    </>
-                                )
-                            )}
-                            {HemiGameUI.content(H.row(H.btn('rate', L('rate'))))}
-                        </>
-                    )}
-                    {HemiGameUI.content(
-                        <>
-                            <div className={'pvk-list'}>
-                                {l.slice(0, 60).map(({ p }) => {
-                                    const e = see(p.id),
-                                        pt = P.partyById(p.partyId),
-                                        t = top(m[p.id] || [])[0];
-                                    return (
-                                        <button type={'button'} className={'pl-row'} data-a={'open'} data-v={p.id}>
-                                            {faceImg(p)}
-                                            <span className={'pl-main'}>
-                                                <b>{p.name || '—'}</b>
-                                                <small>
-                                                    {HemiGameUI.content(
-                                                        HemiGameUI.joinViews([
-                                                            pt ? (
-                                                                <>
-                                                                    {HemiGameUI.content(H.dot(pt.color))}
-                                                                    {HemiGameUI.content(esc(pt.abbr || pt.name))}
-                                                                </>
-                                                            ) : (
-                                                                ''
-                                                            ),
-                                                            t ? esc(t.label) : '',
-                                                            e.status !== 'active' ? esc(L('st_' + e.status)) : '',
-                                                        ]
-                                                            .filter(Boolean), ' · ')
-                                                    )}
-                                                </small>
-                                            </span>
-                                            <span
-                                                className={'pl-sc'}
-                                                title={RATE.map((k) => `${L('r_' + k)} ${Math.round(e[k])}`).join(
+                    <>
+                        {D().on ? '' : begin()}
+                        {H.grid(
+                            <>
+                                {H.txt('u/q', M.ui.q || '', L('find'))}
+                                {H.sel(
+                                    'u/party',
+                                    pf,
+                                    [['', C('all')], ...P.realParties().map((x) => [x.id, x.name])],
+                                    C('party')
+                                )}
+                                {H.sel(
+                                    'u/sort',
+                                    s,
+                                    ['score', ...RATE, 'name'].map((k) => [k, L('r_' + k)]),
+                                    L('sort')
+                                )}
+                            </>
+                        )}
+                        {H.row(H.btn('rate', L('rate')))}
+                    </>
+                    <>
+                        <div className={'pvk-list'}>
+                            {l.slice(0, 60).map(({ p }) => {
+                                const e = see(p.id),
+                                    pt = P.partyById(p.partyId),
+                                    t = top(m[p.id] || [])[0];
+                                return (
+                                    <button type={'button'} className={'pl-row'} data-a={'open'} data-v={p.id}>
+                                        {faceImg(p)}
+                                        <span className={'pl-main'}>
+                                            <b>{p.name || '—'}</b>
+                                            <small>
+                                                {HemiGameUI.joinViews(
+                                                    [
+                                                        pt ? (
+                                                            <>
+                                                                {H.dot(pt.color)}
+                                                                {String((pt.abbr || pt.name) ?? '')}
+                                                            </>
+                                                        ) : (
+                                                            ''
+                                                        ),
+                                                        t ? String(t.label ?? '') : '',
+                                                        e.status !== 'active' ? String(L('st_' + e.status) ?? '') : '',
+                                                    ].filter(Boolean),
                                                     ' · '
                                                 )}
-                                            >
-                                                {HemiGameUI.content(score(p.id))}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                            {l.length > 60 ? H.dim(L('more', { n: fmt(l.length - 60) })) : ''}
-                        </>
-                    )}
+                                            </small>
+                                        </span>
+                                        <span
+                                            className={'pl-sc'}
+                                            title={RATE.map((k) => `${L('r_' + k)} ${Math.round(e[k])}`).join(' · ')}
+                                        >
+                                            {score(p.id)}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {l.length > 60 ? H.dim(L('more', { n: fmt(l.length - 60) })) : ''}
+                    </>
                 </>
             );
         },
@@ -304,303 +292,231 @@
                 others = HP.people.filter((x) => x.id !== p.id);
             return (
                 <>
-                    {HemiGameUI.content(
-                        H.card(
-                            <>
-                                <div className={'pl-top'}>
-                                    {faceImg(p)}
-                                    <div>
-                                        <b>{p.name || '—'}</b>
-                                        <div className={'nw-dim'}>{H.party(pt)}</div>
-                                        <div className={'nw-dim'}>
-                                            {HemiGameUI.content(
-                                                m.length
-                                                    ? esc(
-                                                          top(m)
-                                                              .map((s) => s.label)
-                                                              .join(' · ')
-                                                      )
-                                                    : esc(L('noPost'))
-                                            )}
-                                        </div>
+                    {H.card(
+                        <>
+                            <div className={'pl-top'}>
+                                {faceImg(p)}
+                                <div>
+                                    <b>{p.name || '—'}</b>
+                                    <div className={'nw-dim'}>{H.party(pt)}</div>
+                                    <div className={'nw-dim'}>
+                                        {m.length
+                                            ? String(
+                                                  top(m)
+                                                      .map((s) => s.label)
+                                                      .join(' · ') ?? ''
+                                              )
+                                            : String(L('noPost') ?? '')}
                                     </div>
                                 </div>
-                                {H.row(
+                            </div>
+                            {H.row(
+                                <>
+                                    {H.btn('disp', L('showCard'))}
+                                    {e.status === 'active' ? (
+                                        <>
+                                            {H.btn('st', L('do_retired'), '', id + '|retired')}
+                                            {H.btn('st', L('do_dead'), 'nw-danger', id + '|dead')}
+                                        </>
+                                    ) : (
+                                        <>
+                                            {H.badge(L('st_' + e.status), 'bad')}
+                                            {H.btn('st', L('do_active'), '', id + '|active')}
+                                        </>
+                                    )}
+                                </>
+                            )}
+                        </>
+                    )}
+                    {H.sec(
+                        L('rateT'),
+                        <>
+                            {HemiGameUI.joinViews(
+                                RATE.map((k) => H.slide(`${path}/${k}`, L('r_' + k), Math.round(e[k]))),
+                                ''
+                            )}
+                            {H.slide(
+                                path + '/skill',
+                                L('r_skill'),
+                                HemiAide.skillOf((p.name || '').trim()),
+                                L('skillHint')
+                            )}
+                            {H.grid(
+                                <>
+                                    {H.txt(path + '/born', e.born, L('born'), '1970-05-01')}
+                                    {H.area(path + '/note', e.note, C('note'), 2)}
+                                </>
+                            )}
+                        </>
+                    )}
+                    {H.sec(
+                        L('postT'),
+                        m.length
+                            ? m.map((s) =>
+                                  H.row(
+                                      <>
+                                          <span style={{ flex: '1' }}>{s.label}</span>
+                                          {H.btn('resign', L('resign'), 'nw-danger', id + '|' + s.key)}
+                                      </>
+                                  )
+                              )
+                            : H.dim(L('noPost'))
+                    )}
+                    {H.sec(
+                        L('caseH'),
+                        <>
+                            {H.row(
+                                <>
+                                    <input
+                                        className={'nw-in nw-grow'}
+                                        type={'text'}
+                                        id={'plCase'}
+                                        placeholder={L('casePh')}
+                                        aria-label={L('caseH')}
+                                        data-enter={'addCase'}
+                                    />
+                                    <select className={'nw-in'} id={'plSev'} aria-label={L('sev')}>
+                                        {[1, 2, 3, 4, 5].map((n) => (
+                                            <option value={n} ref={n === 2 ? HemiGameUI.preselect : undefined}>
+                                                {L('sevN', { n })}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {H.btn('addCase', C('add'), '', id)}
+                                </>
+                            )}
+                            {e.cases.map((c) =>
+                                H.card(
                                     <>
-                                        {HemiGameUI.content(H.btn('disp', L('showCard')))}
-                                        {HemiGameUI.content(
-                                            e.status === 'active' ? (
-                                                <>
-                                                    {HemiGameUI.content(
-                                                        H.btn('st', L('do_retired'), '', id + '|retired')
-                                                    )}
-                                                    {HemiGameUI.content(
-                                                        H.btn('st', L('do_dead'), 'nw-danger', id + '|dead')
-                                                    )}
-                                                </>
-                                            ) : (
-                                                <>
-                                                    {HemiGameUI.content(H.badge(L('st_' + e.status), 'bad'))}
-                                                    {HemiGameUI.content(
-                                                        H.btn('st', L('do_active'), '', id + '|active')
-                                                    )}
-                                                </>
+                                        {H.row(
+                                            <>
+                                                <b>{c.title}</b>
+                                                {H.badge(
+                                                    L('sc_' + c.status),
+                                                    c.status === 'guilty'
+                                                        ? 'bad'
+                                                        : c.status === 'cleared'
+                                                          ? 'good'
+                                                          : 'mid'
+                                                )}
+                                                <span style={{ flex: '1' }}></span>
+                                                {H.x('delCase', id + '|' + c.id)}
+                                            </>
+                                        )}
+                                        {H.row(
+                                            HemiGameUI.joinViews(
+                                                SC.filter((s) => s !== c.status).map((s) =>
+                                                    H.btn('case', L('sc_' + s), '', `${id}|${c.id}|${s}`)
+                                                ),
+                                                ''
                                             )
                                         )}
                                     </>
-                                )}
-                            </>
-                        )
+                                )
+                            )}
+                        </>
                     )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('rateT'),
-                            <>
-                                {HemiGameUI.content(
-                                    HemiGameUI.joinViews(
-                                        RATE.map((k) => H.slide(`${path}/${k}`, L('r_' + k), Math.round(e[k]))),
-                                        ''
-                                    )
-                                )}
-                                {HemiGameUI.content(
-                                    H.slide(
-                                        path + '/skill',
-                                        L('r_skill'),
-                                        HemiAide.skillOf((p.name || '').trim()),
-                                        L('skillHint')
-                                    )
-                                )}
-                                {HemiGameUI.content(
-                                    H.grid(
-                                        <>
-                                            {HemiGameUI.content(
-                                                H.txt(path + '/born', e.born, L('born'), '1970-05-01')
+                    {H.sec(
+                        L('relT'),
+                        <>
+                            {H.row(
+                                <>
+                                    <input
+                                        className="nw-in nw-grow"
+                                        type="text"
+                                        id="plRel"
+                                        list="pvNames"
+                                        placeholder={String(L('relPh') ?? '')}
+                                        aria-label={String(L('relT') ?? '')}
+                                        data-enter="addRel"
+                                    />
+                                    <select className={'nw-in'} id={'plRelK'} aria-label={L('relKind')}>
+                                        {REL.map((k) => (
+                                            <option value={k}>{L('rel_' + k)}</option>
+                                        ))}
+                                    </select>
+                                    {H.btn('addRel', C('add'), '', id, !others.length)}
+                                </>
+                            )}
+                            {e.rel.map((r) =>
+                                H.row(
+                                    <>
+                                        <span style={{ flex: '1' }}>
+                                            {nm(r.to)}{' '}
+                                            {H.badge(
+                                                L('rel_' + r.kind),
+                                                r.kind === 'rival' ? 'bad' : r.kind === 'ally' ? 'good' : ''
                                             )}
-                                            {HemiGameUI.content(H.area(path + '/note', e.note, C('note'), 2))}
-                                        </>
-                                    )
-                                )}
-                            </>
-                        )
+                                        </span>
+                                        {H.btn('open', L('open'), '', r.to)}
+                                        {H.x('delRel', id + '|' + r.to)}
+                                    </>
+                                )
+                            )}
+                        </>
                     )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('postT'),
-                            m.length
-                                ? m.map((s) =>
-                                      H.row(
-                                          <>
-                                              <span style={HemiGameUI.style('flex:1')}>{s.label}</span>
-                                              {H.btn('resign', L('resign'), 'nw-danger', id + '|' + s.key)}
-                                          </>
-                                      )
-                                  )
-                                : H.dim(L('noPost'))
-                        )
+                    {H.sec(
+                        L('inflT'),
+                        <>
+                            {H.dim(L('inflHint'))}
+                            {H.row(
+                                <>
+                                    <select className={'nw-in nw-grow'} id={'plArea'} aria-label={L('inflT')}>
+                                        {P.areas().map((a) => (
+                                            <option value={a.id}>{a.name}</option>
+                                        ))}
+                                    </select>
+                                    {H.btn('addInf', C('add'), '', id)}
+                                </>
+                            )}
+                            {Object.entries(e.infl).map(([a, v]) =>
+                                H.row(
+                                    <>
+                                        <div style={{ flex: '1' }}>
+                                            {H.slide(
+                                                `${path}/infl/${a}`,
+                                                (P.areas().find((x) => x.id === a) || {}).name || a,
+                                                v
+                                            )}
+                                        </div>
+                                        {H.x('delInf', id + '|' + a)}
+                                    </>
+                                )
+                            )}
+                        </>
                     )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('caseH'),
-                            <>
-                                {HemiGameUI.content(
-                                    H.row(
-                                        <>
-                                            <input
-                                                className={'nw-in nw-grow'}
-                                                type={'text'}
-                                                id={'plCase'}
-                                                placeholder={L('casePh')}
-                                                aria-label={L('caseH')}
-                                                data-enter={'addCase'}
-                                            />
-                                            <select className={'nw-in'} id={'plSev'} aria-label={L('sev')}>
-                                                {[1, 2, 3, 4, 5].map((n) => (
-                                                    <option
-                                                        {...HemiGameUI.fields('option', {
-                                                            value: n,
-                                                            ...HemiGameUI.props(n === 2 ? 'selected' : ''),
-                                                        })}
-                                                    >
-                                                        {L('sevN', { n })}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            {H.btn('addCase', C('add'), '', id)}
-                                        </>
-                                    )
-                                )}
-                                {HemiGameUI.content(
-                                    e.cases.map((c) =>
-                                        H.card(
-                                            <>
-                                                {HemiGameUI.content(
-                                                    H.row(
-                                                        <>
-                                                            <b>{c.title}</b>
-                                                            {H.badge(
-                                                                L('sc_' + c.status),
-                                                                c.status === 'guilty'
-                                                                    ? 'bad'
-                                                                    : c.status === 'cleared'
-                                                                      ? 'good'
-                                                                      : 'mid'
-                                                            )}
-                                                            <span style={HemiGameUI.style('flex:1')}></span>
-                                                            {H.x('delCase', id + '|' + c.id)}
-                                                        </>
-                                                    )
-                                                )}
-                                                {HemiGameUI.content(
-                                                    H.row(
-                                                        HemiGameUI.joinViews(
-                                                            SC.filter((s) => s !== c.status).map((s) =>
-                                                                H.btn(
-                                                                    'case',
-                                                                    L('sc_' + s),
-                                                                    '',
-                                                                    `${id}|${c.id}|${s}`
-                                                                )
-                                                            ),
-                                                            ''
-                                                        )
-                                                    )
-                                                )}
-                                            </>
-                                        )
-                                    )
-                                )}
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('relT'),
-                            <>
-                                {HemiGameUI.content(
-                                    H.row(
-                                        <>
-                                            <input
-                                                {...HemiGameUI.fields('input', {
-                                                    class: 'nw-in nw-grow',
-                                                    type: 'text',
-                                                    id: 'plRel',
-                                                    list: 'pvNames',
-                                                    placeholder: esc(L('relPh')),
-                                                    'aria-label': esc(L('relT')),
-                                                    'data-enter': 'addRel',
-                                                })}
-                                            />
-                                            <select className={'nw-in'} id={'plRelK'} aria-label={L('relKind')}>
-                                                {REL.map((k) => (
-                                                    <option value={HemiGameUI.label(k)}>{L('rel_' + k)}</option>
-                                                ))}
-                                            </select>
-                                            {H.btn('addRel', C('add'), '', id, !others.length)}
-                                        </>
-                                    )
-                                )}
-                                {HemiGameUI.content(
-                                    e.rel.map((r) =>
-                                        H.row(
-                                            <>
-                                                <span style={HemiGameUI.style('flex:1')}>
-                                                    {nm(r.to)}{' '}
-                                                    {H.badge(
-                                                        L('rel_' + r.kind),
-                                                        r.kind === 'rival'
-                                                            ? 'bad'
-                                                            : r.kind === 'ally'
-                                                              ? 'good'
-                                                              : ''
-                                                    )}
-                                                </span>
-                                                {H.btn('open', L('open'), '', r.to)}
-                                                {H.x('delRel', id + '|' + r.to)}
-                                            </>
-                                        )
-                                    )
-                                )}
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('inflT'),
-                            <>
-                                {HemiGameUI.content(H.dim(L('inflHint')))}
-                                {HemiGameUI.content(
-                                    H.row(
-                                        <>
-                                            <select
-                                                className={'nw-in nw-grow'}
-                                                id={'plArea'}
-                                                aria-label={L('inflT')}
-                                            >
-                                                {P.areas().map((a) => (
-                                                    <option value={a.id}>{a.name}</option>
-                                                ))}
-                                            </select>
-                                            {H.btn('addInf', C('add'), '', id)}
-                                        </>
-                                    )
-                                )}
-                                {HemiGameUI.content(
-                                    Object.entries(e.infl).map(([a, v]) =>
-                                        H.row(
-                                            <>
-                                                <div style={HemiGameUI.style('flex:1')}>
-                                                    {H.slide(
-                                                        `${path}/infl/${a}`,
-                                                        (P.areas().find((x) => x.id === a) || {}).name || a,
-                                                        v
-                                                    )}
-                                                </div>
-                                                {H.x('delInf', id + '|' + a)}
-                                            </>
-                                        )
-                                    )
-                                )}
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('carT'),
-                            <>
-                                {HemiGameUI.content(
-                                    H.row(
-                                        <>
-                                            <input
-                                                className={'nw-in nw-grow'}
-                                                type={'text'}
-                                                id={'plCar'}
-                                                placeholder={L('carPh')}
-                                                aria-label={L('carT')}
-                                                data-enter={'addCar'}
-                                            />
-                                            <input
-                                                className={'nw-in'}
-                                                type={'text'}
-                                                id={'plFrom'}
-                                                placeholder={L('from')}
-                                                aria-label={L('from')}
-                                            />
-                                            <input
-                                                className={'nw-in'}
-                                                type={'text'}
-                                                id={'plTo'}
-                                                placeholder={L('to')}
-                                                aria-label={L('to')}
-                                            />
-                                            {H.btn('addCar', C('add'), '', id)}
-                                        </>
-                                    )
-                                )}
-                                {HemiGameUI.content(
-                                    e.career.length ? timeline(e, id) : H.dim(D().on ? L('noCar') : L('carOff'))
-                                )}
-                            </>
-                        )
+                    {H.sec(
+                        L('carT'),
+                        <>
+                            {H.row(
+                                <>
+                                    <input
+                                        className={'nw-in nw-grow'}
+                                        type={'text'}
+                                        id={'plCar'}
+                                        placeholder={L('carPh')}
+                                        aria-label={L('carT')}
+                                        data-enter={'addCar'}
+                                    />
+                                    <input
+                                        className={'nw-in'}
+                                        type={'text'}
+                                        id={'plFrom'}
+                                        placeholder={L('from')}
+                                        aria-label={L('from')}
+                                    />
+                                    <input
+                                        className={'nw-in'}
+                                        type={'text'}
+                                        id={'plTo'}
+                                        placeholder={L('to')}
+                                        aria-label={L('to')}
+                                    />
+                                    {H.btn('addCar', C('add'), '', id)}
+                                </>
+                            )}
+                            {e.career.length ? timeline(e, id) : H.dim(D().on ? L('noCar') : L('carOff'))}
+                        </>
                     )}
                 </>
             );
@@ -609,33 +525,29 @@
             const l = D().vac;
             return l.length ? (
                 <>
-                    {HemiGameUI.content(H.dim(L('vacHint')))}
-                    {HemiGameUI.content(
-                        l.map((v) =>
-                            H.card(
-                                <>
-                                    <div>{v.label}</div>
-                                    <div className={'nw-dim'}>{L('was', { p: v.was, d: P.dateText(v.at) })}</div>
-                                    {H.row(
-                                        <>
-                                            <input
-                                                {...HemiGameUI.fields('input', {
-                                                    class: 'nw-in nw-grow',
-                                                    type: 'text',
-                                                    id: 'plv_' + v.id,
-                                                    list: 'pvNames',
-                                                    placeholder: esc(L('nextPh')),
-                                                    'aria-label': esc(L('next')),
-                                                    'data-enter': 'fill',
-                                                })}
-                                            />
-                                            {H.btn('fill', L('fill'), 'nw-primary', v.id)}
-                                            {v.kind === 'district' ? H.btn('byel', L('byel'), '', v.id) : ''}
-                                            {H.x('delVac', v.id)}
-                                        </>
-                                    )}
-                                </>
-                            )
+                    {H.dim(L('vacHint'))}
+                    {l.map((v) =>
+                        H.card(
+                            <>
+                                <div>{v.label}</div>
+                                <div className={'nw-dim'}>{L('was', { p: v.was, d: P.dateText(v.at) })}</div>
+                                {H.row(
+                                    <>
+                                        <input
+                                            className="nw-in nw-grow"
+                                            type="text"
+                                            id={'plv_' + v.id}
+                                            list="pvNames"
+                                            placeholder={String(L('nextPh') ?? '')}
+                                            aria-label={String(L('next') ?? '')}
+                                            data-enter="fill"
+                                        />
+                                        {H.btn('fill', L('fill'), 'nw-primary', v.id)}
+                                        {v.kind === 'district' ? H.btn('byel', L('byel'), '', v.id) : ''}
+                                        {H.x('delVac', v.id)}
+                                    </>
+                                )}
+                            </>
                         )
                     )}
                 </>
@@ -658,7 +570,7 @@
     const timeline = (e, id) => (
         <div className={'pl-tl'}>
             {e.career.slice(0, 40).map((c) => (
-                <div className={HemiGameUI.label(c.to ? '' : 'on')}>
+                <div className={c.to ? '' : 'on'}>
                     <small>{span(c)}</small>
                     <span>{c.title}</span>
                     {id ? H.x('delCar', id + '|' + c.id) : ''}
@@ -903,13 +815,9 @@
                                 </div>
                             </div>
                         </div>
-                        {HemiGameUI.content(
-                            HemiGameUI.joinViews(
-                                RATE.map((k) =>
-                                    H.meter(e[k], L('r_' + k), e[k] < 35 ? 'bad' : e[k] < 55 ? 'mid' : 'good')
-                                ),
-                                ''
-                            )
+                        {HemiGameUI.joinViews(
+                            RATE.map((k) => H.meter(e[k], L('r_' + k), e[k] < 35 ? 'bad' : e[k] < 55 ? 'mid' : 'good')),
+                            ''
                         )}
                         {e.career.length ? H.sec(L('carT'), timeline(e)) : ''}
                         {e.rel.length

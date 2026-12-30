@@ -12,8 +12,7 @@
 // 과정을 마치면 완료 카드(다음 과정 시작 / 나중에)가 뜨고, 마친 과정은 localStorage에 기록돼 목차에 ✓로 표시된다.
 // 말풍선 버튼 또는 ←/→/Esc로 조작한다 (입력 칸에 글자를 치는 중에는 키를 가로채지 않음).
 (function () {
-    'use strict';
-    const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); // innerHTML에 넣는 글자
+    'use strict'; // innerHTML에 넣는 글자
     const DONE_KEY = 'hemiTutorialDone'; // 예전 기록(과정 순서 번호)
     const DONE_IDS_KEY = 'hemiTutorialDoneIds'; // 지금 기록(과정 id)
     const hasEl = (id) => !!document.getElementById(id);
@@ -476,7 +475,7 @@
                     text: i18n('tut.election.4'),
                     task: () => {
                         const vals = probInputs().map((el) => el.value);
-                        return (vals.some((v, i) => v !== (T.probBase || [])[i]) && vals.some((v) => parseFloat(v) > 0));
+                        return vals.some((v, i) => v !== (T.probBase || [])[i]) && vals.some((v) => parseFloat(v) > 0);
                     },
                     done: i18n('tut.election.5'),
                     leave: () => {
@@ -504,8 +503,7 @@
                 },
                 {
                     before: [go('vote', 'elecGeneral')],
-                    target: () => document.getElementById('elecPostBtns') &&
-                        document.getElementById('elecPostBtns').offsetParent
+                    target: () => document.getElementById('elecPostBtns') && document.getElementById('elecPostBtns').offsetParent
                         ? '#elecPostBtns'
                         : '#elecRunBtn',
                     allow: ['#elecPostBtns', '#contentElecGeneral'],
@@ -900,8 +898,7 @@
             steps: [
                 {
                     before: [closePanels, go('nation', 'unrecovered')],
-                    target: () => document.querySelector('#contentUnrecovered .teaser-unrec-summary') ||
-                        '#contentUnrecovered',
+                    target: () => document.querySelector('#contentUnrecovered .teaser-unrec-summary') || '#contentUnrecovered',
                     title: i18n('tut.unrecovered.3'),
                     text: i18n('tut.unrecovered.4'),
                 },
@@ -1675,9 +1672,7 @@
                 },
                 {
                     before: [closePanels],
-                    target: () => document.getElementById('dispNextSessionTypeBtn')
-                        ? '#dispNextSessionTypeBtn'
-                        : '#dispInfoBar',
+                    target: () => document.getElementById('dispNextSessionTypeBtn') ? '#dispNextSessionTypeBtn' : '#dispInfoBar',
                     title: i18n('tut.date.5'),
                     text: i18n('tut.date.6'),
                 },
@@ -2382,16 +2377,7 @@
         return -1;
     };
     // 기본을 마친 사람에게 권할 심화 과정 — 자주 쓰는 기능부터. 다 마쳤으면 목록 순서대로
-    const RECOMMEND = [
-        'election-adv',
-        'party-adv',
-        'law-adv',
-        'economy',
-        'opinion',
-        'partypol',
-        'government',
-        'map',
-    ];
+    const RECOMMEND = ['election-adv', 'party-adv', 'law-adv', 'economy', 'opinion', 'partypol', 'government', 'map'];
     const recommended = () => {
         const ids = doneIds(), at = (l) => {
             const i = RECOMMEND.indexOf(l.id);
@@ -2810,14 +2796,7 @@
     }
     // 목차: 전체 진행 막대 · "이어서 하기" · 기본/심화 탭 · 과정 카드 (심화는 폴더로 묶고, 한 번에 하나만 펼친다)
     const FOLDER_ICON = (HemiGameUI.jsx("svg", { "data-px": 'folder', className: 'tut-folder-icon', viewBox: '0 0 20 16', width: '20', height: '16', "aria-hidden": 'true' },
-        HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                d: 'M1.5 3A1.5 1.5 0 0 1 3 1.5h4.2l1.8 2h8A1.5 1.5 0 0 1 18.500 5v8A1.500 1.500 0 0 1 17 14.500H3A1.500 1.500 0 0 1 1.500 13Z',
-                fill: 'currentColor',
-                'fill-opacity': '.18',
-                stroke: 'currentColor',
-                'stroke-width': '1.4',
-                'stroke-linejoin': 'round',
-            }) })));
+        HemiGameUI.jsx("path", { d: "M1.5 3A1.5 1.5 0 0 1 3 1.5h4.2l1.8 2h8A1.5 1.5 0 0 1 18.500 5v8A1.500 1.500 0 0 1 17 14.500H3A1.500 1.500 0 0 1 1.500 13Z", fill: "currentColor", fillOpacity: ".18", stroke: "currentColor", strokeWidth: "1.4", strokeLinejoin: "round" })));
     let menuFolder; // 펼친 폴더 id (null이면 모두 접음, 처음에는 이어서 할 과정이 든 폴더)
     let menuTab = null; // 'basic' | 'detail' — 목차를 다시 열어도 보던 탭 유지
     function showMenu() {

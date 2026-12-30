@@ -11,13 +11,7 @@
 // 과정을 마치면 완료 카드(다음 과정 시작 / 나중에)가 뜨고, 마친 과정은 localStorage에 기록돼 목차에 ✓로 표시된다.
 // 말풍선 버튼 또는 ←/→/Esc로 조작한다 (입력 칸에 글자를 치는 중에는 키를 가로채지 않음).
 (function () {
-    'use strict';
-
-    const esc = (x) =>
-        String(x ?? '').replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-        ); // innerHTML에 넣는 글자
+    'use strict'; // innerHTML에 넣는 글자
     const DONE_KEY = 'hemiTutorialDone'; // 예전 기록(과정 순서 번호)
     const DONE_IDS_KEY = 'hemiTutorialDoneIds'; // 지금 기록(과정 id)
     const hasEl = (id) => !!document.getElementById(id);
@@ -77,8 +71,7 @@
         return document.querySelector(`#partyInfoList [data-party-field="name"][data-party-index="${idx}"]`);
     };
     const seatInput = () => {
-        const card =
-            T.newPartyId != null && document.querySelector(`#partyListHouse [data-pid="${T.newPartyId}"]`);
+        const card = T.newPartyId != null && document.querySelector(`#partyListHouse [data-pid="${T.newPartyId}"]`);
         return card ? card.querySelector('input[type="number"]') : null;
     };
     const billForm = () => {
@@ -490,9 +483,7 @@
                     text: i18n('tut.election.4'),
                     task: () => {
                         const vals = probInputs().map((el) => el.value);
-                        return (
-                            vals.some((v, i) => v !== (T.probBase || [])[i]) && vals.some((v) => parseFloat(v) > 0)
-                        );
+                        return vals.some((v, i) => v !== (T.probBase || [])[i]) && vals.some((v) => parseFloat(v) > 0);
                     },
                     done: i18n('tut.election.5'),
                     leave: () => {
@@ -521,8 +512,7 @@
                 {
                     before: [go('vote', 'elecGeneral')],
                     target: () =>
-                        document.getElementById('elecPostBtns') &&
-                        document.getElementById('elecPostBtns').offsetParent
+                        document.getElementById('elecPostBtns') && document.getElementById('elecPostBtns').offsetParent
                             ? '#elecPostBtns'
                             : '#elecRunBtn',
                     allow: ['#elecPostBtns', '#contentElecGeneral'],
@@ -552,8 +542,7 @@
                         return el ? [el.closest('.card-item')] : [];
                     },
                     title: i18n('tut.cabinet.5'),
-                    text: () =>
-                        i18n('tut.cabinet.6', { name: majorityParty() ? ` "${majorityParty().name}"` : '' }),
+                    text: () => i18n('tut.cabinet.6', { name: majorityParty() ? ` "${majorityParty().name}"` : '' }),
                     task: () => {
                         const p = majorityParty();
                         if (!p) return true; // 자동 총리를 쓰지 않는 나라면 이 단계는 건너뜀
@@ -754,8 +743,7 @@
                             if (b) b.click();
                         },
                     ],
-                    target: () =>
-                        document.querySelector('#dispPanelTimeline .chamber-box') || '#dispPanelTimeline',
+                    target: () => document.querySelector('#dispPanelTimeline .chamber-box') || '#dispPanelTimeline',
                     title: i18n('tut.history.6'),
                     text: i18n('tut.history.7'),
                 },
@@ -767,8 +755,7 @@
                             if (b) b.click();
                         },
                     ],
-                    target: () =>
-                        document.querySelector('#dispPanelTimeline .chamber-box') || '#dispPanelTimeline',
+                    target: () => document.querySelector('#dispPanelTimeline .chamber-box') || '#dispPanelTimeline',
                     title: i18n('tut.history.8'),
                     text: i18n('tut.history.9'),
                 },
@@ -921,8 +908,7 @@
                 {
                     before: [closePanels, go('nation', 'unrecovered')],
                     target: () =>
-                        document.querySelector('#contentUnrecovered .teaser-unrec-summary') ||
-                        '#contentUnrecovered',
+                        document.querySelector('#contentUnrecovered .teaser-unrec-summary') || '#contentUnrecovered',
                     title: i18n('tut.unrecovered.3'),
                     text: i18n('tut.unrecovered.4'),
                 },
@@ -947,8 +933,7 @@
                 },
                 {
                     before: [go('nation', 'unrecovered')],
-                    target: () =>
-                        document.querySelector('#contentUnrecovered .teaser-unify') || '#contentUnrecovered',
+                    target: () => document.querySelector('#contentUnrecovered .teaser-unify') || '#contentUnrecovered',
                     allow: ['#contentUnrecovered'],
                     title: i18n('tut.unrecovered.9'),
                     text: () => (unrecLeft() ? i18n('tut.unrecovered.10') : i18n('tut.unrecovered.11')),
@@ -979,8 +964,7 @@
                     enter: () => {
                         T.ecoTurn0 = ecoTurn();
                     },
-                    target: () =>
-                        document.querySelector('#contentEcoOverview .econ-next') || '#contentEcoOverview',
+                    target: () => document.querySelector('#contentEcoOverview .econ-next') || '#contentEcoOverview',
                     allow: ['#contentEcoOverview'],
                     title: i18n('tut.economy.5'),
                     text: i18n('tut.economy.6'),
@@ -1024,15 +1008,13 @@
                 },
                 {
                     before: [go('economy', 'monetary')],
-                    target: () =>
-                        document.querySelector('#contentEcoMonetary .econ-card') || '#contentEcoMonetary',
+                    target: () => document.querySelector('#contentEcoMonetary .econ-card') || '#contentEcoMonetary',
                     title: i18n('tut.economy.14'),
                     text: i18n('tut.economy.15'),
                 },
                 {
                     before: [go('economy', 'fiscal')],
-                    target: () =>
-                        document.querySelector('#contentEcoFiscal .econ-budgetbox') || '#contentEcoFiscal',
+                    target: () => document.querySelector('#contentEcoFiscal .econ-budgetbox') || '#contentEcoFiscal',
                     title: i18n('tut.economy.16'),
                     text: i18n('tut.economy.17'),
                 },
@@ -1050,8 +1032,7 @@
                 },
                 {
                     before: [go('economy', 'analysis'), showEco('analysis')],
-                    target: () =>
-                        document.querySelector('#contentEcoAnalysis .econ-presets') || '#contentEcoAnalysis',
+                    target: () => document.querySelector('#contentEcoAnalysis .econ-presets') || '#contentEcoAnalysis',
                     title: i18n('tut.economy.21'),
                     text: i18n('tut.economy.22'),
                 },
@@ -1215,8 +1196,7 @@
                     before: [closePanels, go('world', 'ranking')],
                     target: () => document.querySelector('#sideNav .mn-group[data-main="world"]') || navTarget(),
                     title: i18n('tut.world.3'),
-                    text: () =>
-                        i18n('tut.world.6', { econApi: econApi() ? i18n('tut.world.4') : i18n('tut.world.5') }),
+                    text: () => i18n('tut.world.6', { econApi: econApi() ? i18n('tut.world.4') : i18n('tut.world.5') }),
                 },
                 {
                     before: [go('world', 'ranking')],
@@ -1333,8 +1313,7 @@
                 },
                 {
                     before: [go('vote', 'elecPresidential')],
-                    target: () =>
-                        document.querySelector('#presElecResultPanel .rev-ec') || '#contentElecPresidential',
+                    target: () => document.querySelector('#presElecResultPanel .rev-ec') || '#contentElecPresidential',
                     title: i18n('tut.electoral.12'),
                     text: i18n('tut.electoral.13'),
                 },
@@ -1356,8 +1335,7 @@
                 },
                 {
                     before: [go('vote', 'elecCandidates')],
-                    target: () =>
-                        document.querySelector('#contentElecCandidates button[onclick^="addCandidateUnion"]'),
+                    target: () => document.querySelector('#contentElecCandidates button[onclick^="addCandidateUnion"]'),
                     allow: ['#contentElecCandidates button[onclick^="addCandidateUnion"]'],
                     title: i18n('tut.union.5'),
                     text: i18n('tut.union.6'),
@@ -1501,8 +1479,7 @@
                 },
                 {
                     before: [go('cabinet', 'military')],
-                    target: () =>
-                        document.querySelector('#contentMilitary [data-act="seed"]') || '#contentMilitary',
+                    target: () => document.querySelector('#contentMilitary [data-act="seed"]') || '#contentMilitary',
                     allow: ['#contentMilitary'],
                     title: i18n('tut.coup.5'),
                     text: i18n('tut.coup.6'),
@@ -1560,8 +1537,7 @@
                     enter: () => {
                         T.revBase = logLen('HemiRevolution');
                     },
-                    target: () =>
-                        document.querySelector('#contentRevolution [data-act="go"]') || '#contentRevolution',
+                    target: () => document.querySelector('#contentRevolution [data-act="go"]') || '#contentRevolution',
                     allow: ['#contentRevolution'],
                     title: i18n('tut.revolution.6'),
                     text: i18n('tut.revolution.7'),
@@ -1637,8 +1613,7 @@
                     // 계엄령은 권한 주체의 탭(비상 권한)에서 선포한다 — 권한 주체가 없으면 대통령으로 정해 두고, 의회 정지도 켜 둔다
                     before: [
                         () => {
-                            if (typeof emergencyPowers === 'undefined' || emergencyPowers.martialLaw.active)
-                                return;
+                            if (typeof emergencyPowers === 'undefined' || emergencyPowers.martialLaw.active) return;
                             if (emergencyPowers.martialLaw.holder === 'none')
                                 call('setEmergencyHolder', 'martialLaw', 'president')();
                             call('setMartialLawSuspendParliament', true)();
@@ -1716,9 +1691,7 @@
                 {
                     before: [closePanels],
                     target: () =>
-                        document.getElementById('dispNextSessionTypeBtn')
-                            ? '#dispNextSessionTypeBtn'
-                            : '#dispInfoBar',
+                        document.getElementById('dispNextSessionTypeBtn') ? '#dispNextSessionTypeBtn' : '#dispInfoBar',
                     title: i18n('tut.date.5'),
                     text: i18n('tut.date.6'),
                 },
@@ -2423,16 +2396,7 @@
     };
 
     // 기본을 마친 사람에게 권할 심화 과정 — 자주 쓰는 기능부터. 다 마쳤으면 목록 순서대로
-    const RECOMMEND = [
-        'election-adv',
-        'party-adv',
-        'law-adv',
-        'economy',
-        'opinion',
-        'partypol',
-        'government',
-        'map',
-    ];
+    const RECOMMEND = ['election-adv', 'party-adv', 'law-adv', 'economy', 'opinion', 'partypol', 'government', 'map'];
     const recommended = () => {
         const ids = doneIds(),
             at = (l) => {
@@ -2860,14 +2824,12 @@
             aria-hidden={'true'}
         >
             <path
-                {...HemiGameUI.fields('path', {
-                    d: 'M1.5 3A1.5 1.5 0 0 1 3 1.5h4.2l1.8 2h8A1.5 1.5 0 0 1 18.500 5v8A1.500 1.500 0 0 1 17 14.500H3A1.500 1.500 0 0 1 1.500 13Z',
-                    fill: 'currentColor',
-                    'fill-opacity': '.18',
-                    stroke: 'currentColor',
-                    'stroke-width': '1.4',
-                    'stroke-linejoin': 'round',
-                })}
+                d="M1.5 3A1.5 1.5 0 0 1 3 1.5h4.2l1.8 2h8A1.5 1.5 0 0 1 18.500 5v8A1.500 1.500 0 0 1 17 14.500H3A1.500 1.500 0 0 1 1.500 13Z"
+                fill="currentColor"
+                fillOpacity=".18"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
             ></path>
         </svg>
     );
@@ -2958,8 +2920,7 @@
         requestAnimationFrame(place);
     }
 
-    const isEditable = (el) =>
-        el instanceof Element && (el.matches('input, textarea, select') || el.isContentEditable);
+    const isEditable = (el) => el instanceof Element && (el.matches('input, textarea, select') || el.isContentEditable);
     function onKey(e) {
         if (!active) return;
         if (isEditable(e.target)) return; // 입력 칸에서의 Enter/화살표/Esc는 그대로 입력 칸 몫

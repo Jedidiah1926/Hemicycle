@@ -14,7 +14,6 @@
     const Clock = window.HemiCampaignClock;
     let loadingCampaign = false;
     const origInfoBar = window.updateDispInfoBar;
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const toast = (t) => {
         if (typeof showKbdToast === 'function')
             showKbdToast(t);
@@ -23,9 +22,9 @@
         return HemiGameUI.firstNode(html);
     };
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-    const paras = (t) => esc(t || '')
+    const paras = (t) => String(t || '')
         .split(/\n{2,}/)
-        .map((p) => HemiGameUI.jsx("p", null, HemiGameUI.content(HemiGameUI.joinViews(p.split(/\n/), HemiGameUI.jsx("br", null)))));
+        .map((p) => HemiGameUI.jsx("p", null, HemiGameUI.joinViews(p.split(/\n/), HemiGameUI.jsx("br", null))));
     let R = null; // 세이브에 붙은 시나리오 상태
     let ui = { view: 'focus', sel: null, treeZoom: 1 };
     // ---------------------------------------------------------------
@@ -35,7 +34,7 @@
         .replace(/[^a-z0-9_.-]/gi, '_')
         .slice(0, 50);
     const modId = () => 'campaign.' + safeId((R && R.data.id) || 'untitled');
-    const andCond = (a, b) => b == null || (typeof b === 'object' && !Object.keys(b).length) ? a : { all: [a, b] };
+    const andCond = (a, b) => (b == null || (typeof b === 'object' && !Object.keys(b).length) ? a : { all: [a, b] });
     function toMod(d) {
         const vars = { ...(d.variables || {}) };
         const storyEvent = (ev) => ({ ...ev, presentation: ev.presentation || 'narrative' });
@@ -296,7 +295,7 @@
     // 방향성 트리
     // ---------------------------------------------------------------
     // 방향성 아이콘 — 그림(iconImage) 또는 이모지(icon)
-    const iconOf = (f, cls) => f.iconImage ? (HemiGameUI.jsx("img", { className: HemiGameUI.label(cls + '-img'), src: f.iconImage, alt: '' })) : f.icon ? (HemiGameUI.jsx("span", { className: HemiGameUI.label(cls + '-ico') }, f.icon)) : ('');
+    const iconOf = (f, cls) => f.iconImage ? (HemiGameUI.jsx("img", { className: cls + '-img', src: f.iconImage, alt: '' })) : f.icon ? (HemiGameUI.jsx("span", { className: cls + '-ico' }, f.icon)) : ('');
     const focusList = () => (R && Array.isArray(R.data.focus) ? R.data.focus : []);
     const focusById = (id) => focusList().find((f) => f.id === id);
     function focusState(f) {
@@ -474,9 +473,7 @@
         }
         const nd = nowDay();
         const opsChanged = advanceOps(nd);
-        if (options.hourly &&
-            !opsChanged &&
-            (!R.focus.cur || nd - R.focus.cur.started + 1e-8 < R.focus.cur.days)) {
+        if (options.hourly && !opsChanged && (!R.focus.cur || nd - R.focus.cur.started + 1e-8 < R.focus.cur.days)) {
             updateFocusProgress();
             timeController.render();
             window.dispatchEvent(new Event('hemi-campaign-ticked'));
@@ -675,7 +672,7 @@
     // ---------------------------------------------------------------
     function superModal(o, buttons) {
         const ov = el(HemiGameUI.jsx("div", { className: 'cp-overlay' },
-            HemiGameUI.jsx("div", { className: 'cp-super', role: 'dialog', "aria-modal": 'true', style: HemiGameUI.style(o.color ? `--cp-c:${esc(o.color)}` : '') },
+            HemiGameUI.jsx("div", { className: 'cp-super', role: 'dialog', "aria-modal": 'true', style: o.color ? { '--cp-c': String(o.color ?? '') } : {} },
                 '\n            ',
                 o.image ? HemiGameUI.jsx("img", { className: 'cp-super-img', src: o.image, alt: '' }) : '',
                 '\n            ',
@@ -685,9 +682,9 @@
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'cp-super-body' }, paras(fillT(o.text || ''))),
                 '\n            ',
-                HemiGameUI.content(o.extra || ''),
+                o.extra || '',
                 '\n            ',
-                HemiGameUI.jsx("div", { className: 'cp-row cp-end' }, (buttons || [{ text: i18n('common.ok'), primary: true }]).map((b, i) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('cp-btn ' + (b.primary ? 'cp-primary' : '')), "data-i": HemiGameUI.label(i) }, b.text)))),
+                HemiGameUI.jsx("div", { className: 'cp-row cp-end' }, (buttons || [{ text: i18n('common.ok'), primary: true }]).map((b, i) => (HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn ' + (b.primary ? 'cp-primary' : ''), "data-i": String(i ?? '') }, b.text)))),
                 '\n        ')));
         const close = () => {
             ov.remove();
@@ -848,10 +845,10 @@
                 i18n('sim.campaign.41'),
                 ' ',
                 HemiGameUI.jsx("span", { className: 'cp-dim' },
-                    HemiGameUI.content(published.length),
+                    published.length,
                     i18n('sim.campaign.42'))),
             HemiGameUI.jsx("p", { className: 'cp-dim' }, i18n('sim.campaign.43')),
-            HemiGameUI.content(published.map(([id, record]) => {
+            published.map(([id, record]) => {
                 const a = articleList().find((a) => a.id === id);
                 if (!a)
                     return '';
@@ -860,8 +857,8 @@
                     HemiGameUI.jsx("span", { className: 'cp-grow' }),
                     HemiGameUI.jsx("span", { className: 'cp-dim' },
                         labelOf(record.at),
-                        HemiGameUI.content(record.read ? '' : esc(' ' + i18n('sim.campaign.44'))))));
-            }) || HemiGameUI.jsx("div", { className: 'cp-empty' }, i18n('sim.campaign.45')))));
+                        record.read ? '' : ' ' + i18n('sim.campaign.44'))));
+            }) || HemiGameUI.jsx("div", { className: 'cp-empty' }, i18n('sim.campaign.45'))));
         host.querySelectorAll('[data-read-article]').forEach((b) => (b.onclick = () => readArticle(b.dataset.readArticle)));
     }
     // Modals are direct body children. Wait for introductions/events/crises to close
@@ -879,44 +876,19 @@
         const ref = document.getElementById('mainContentSetup');
         if (!bar || !ref)
             return;
-        bar.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'main-tab-btn',
-                onclick: "switchMainTab('campaign')",
-                id: 'mainTabCampaign',
-                style: 'display:none;',
-            }) }, i18n('sim.campaign.46'))), bar.firstChild);
+        bar.insertBefore(el(HemiGameUI.jsx("button", { className: "main-tab-btn", id: "mainTabCampaign", style: { display: 'none' }, ref: HemiGameUI.inlineHandler('onclick', "switchMainTab('campaign')") }, i18n('sim.campaign.46'))), bar.firstChild);
         ref.parentElement.insertBefore(el(HemiGameUI.jsx("div", { id: 'mainContentCampaign', className: 'main-tab-content' },
-            HemiGameUI.jsx("div", { ...HemiGameUI.fields('div', {
-                    class: 'cp-time-bar',
-                    'data-campaign-time': '',
-                    hidden: '',
-                }) }),
+            HemiGameUI.jsx("div", { className: "cp-time-bar", "data-campaign-time": "", hidden: true }),
             '\n            ',
-            HemiGameUI.jsx("div", { className: 'sub-tab-container', style: HemiGameUI.style('margin-top:10px;') },
+            HemiGameUI.jsx("div", { className: 'sub-tab-container', style: { marginTop: '10px' } },
                 '\n                ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn active',
-                        id: 'subTabCampaign',
-                        onclick: "switchSubTab('campaign','campaign')",
-                    }) }, i18n('sim.campaign.47')),
+                HemiGameUI.jsx("button", { className: "sub-tab-btn active", id: "subTabCampaign", ref: HemiGameUI.inlineHandler('onclick', "switchSubTab('campaign','campaign')") }, i18n('sim.campaign.47')),
                 '\n                ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        id: 'subTabCampfocus',
-                        onclick: "switchSubTab('campaign','campfocus')",
-                    }) }, i18n('sim.campaign.48')),
+                HemiGameUI.jsx("button", { className: "sub-tab-btn", id: "subTabCampfocus", ref: HemiGameUI.inlineHandler('onclick', "switchSubTab('campaign','campfocus')") }, i18n('sim.campaign.48')),
                 '\n                ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        id: 'subTabCampcrisis',
-                        onclick: "switchSubTab('campaign','campcrisis')",
-                    }) }, i18n('sim.campaign.49')),
+                HemiGameUI.jsx("button", { className: "sub-tab-btn", id: "subTabCampcrisis", ref: HemiGameUI.inlineHandler('onclick', "switchSubTab('campaign','campcrisis')") }, i18n('sim.campaign.49')),
                 '\n                ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        id: 'subTabCamparticles',
-                        onclick: "switchSubTab('campaign','camparticles')",
-                    }) }, i18n('sim.news.10')),
+                HemiGameUI.jsx("button", { className: "sub-tab-btn", id: "subTabCamparticles", ref: HemiGameUI.inlineHandler('onclick', "switchSubTab('campaign','camparticles')") }, i18n('sim.news.10')),
                 '\n            '),
             '\n            ',
             HemiGameUI.jsx("div", { id: 'contentCampaign', className: 'sub-tab-content active' }),
@@ -972,19 +944,9 @@
             document.getElementById('dispPanelCabinet');
         if (!after || !ref)
             return;
-        after.parentElement.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'disp-tab-btn',
-                id: 'dispTabCampaign',
-                'data-tab': 'campaign',
-                onclick: "switchDispTab('campaign')",
-                style: 'display:none;',
-            }) },
+        after.parentElement.insertBefore(el(HemiGameUI.jsx("button", { className: "disp-tab-btn", id: "dispTabCampaign", "data-tab": "campaign", style: { display: 'none' }, ref: HemiGameUI.inlineHandler('onclick', "switchDispTab('campaign')") },
             HemiGameUI.jsx("span", { className: 'disp-tab-label' }, i18n('sim.campaign.2')),
-            HemiGameUI.jsx("span", { ...HemiGameUI.fields('span', {
-                    'data-ic': '',
-                    class: 'disp-tab-close',
-                    onclick: "event.stopPropagation();closeDispTab('campaign')",
-                }) }, "\u2715"))), after.nextSibling);
+            HemiGameUI.jsx("span", { "data-ic": "", className: "disp-tab-close", ref: HemiGameUI.inlineHandler('onclick', "event.stopPropagation();closeDispTab('campaign')") }, "\u2715"))), after.nextSibling);
         ref.parentElement.insertBefore(el(HemiGameUI.jsx("div", { className: 'disp-panel', id: 'dispPanelCampaign' },
             HemiGameUI.jsx("div", { className: 'chamber-box cp-disp' },
                 HemiGameUI.jsx("div", { className: 'cp-disp-bar', id: 'cpDispBar' }),
@@ -1041,15 +1003,18 @@
             HemiGameUI.jsx("div", { className: 'cp-meter-h' },
                 HemiGameUI.jsx("span", null, m.name || m.id),
                 HemiGameUI.jsx("b", null,
-                    HemiGameUI.content(Math.round(v * 10) / 10),
-                    HemiGameUI.content(hi === 100 && lo === 0 ? '%' : ` / ${hi}`)),
+                    Math.round(v * 10) / 10,
+                    hi === 100 && lo === 0 ? '%' : ` / ${hi}`),
                 m.perMonth ? (HemiGameUI.jsx("span", { className: 'cp-dim' },
-                    HemiGameUI.content(m.perMonth > 0 ? '+' : ''),
-                    HemiGameUI.content(m.perMonth),
+                    m.perMonth > 0 ? '+' : '',
+                    m.perMonth,
                     i18n('sim.campaign.50'))) : ('')),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cp-bar' },
-                HemiGameUI.jsx("i", { style: HemiGameUI.style('width:' + clamp(pct, 0, 100) + '%;' + (m.color ? `background:${esc(m.color)}` : '')) }))));
+                HemiGameUI.jsx("i", { style: {
+                        width: `${clamp(pct, 0, 100)}%`,
+                        ...(m.color ? { background: String(m.color ?? '') } : {}),
+                    } }))));
     };
     function missionsHtml(c) {
         const st = R.crises[c.id], nd = nowDay() ?? 0;
@@ -1061,26 +1026,26 @@
             list.map((m) => {
                 const ms = st.missions[m.id], left = Number(m.days) ? Math.max(0, Number(m.days) - (nd - ms.started)) : null;
                 const pct = Number(m.days) ? clamp(((nd - ms.started) / Number(m.days)) * 100, 0, 100) : 0;
-                return (HemiGameUI.jsx("div", { className: HemiGameUI.label('cp-mission ' + ms.status) },
+                return (HemiGameUI.jsx("div", { className: 'cp-mission ' + ms.status },
                     HemiGameUI.jsx("div", { className: 'cp-mission-h' },
-                        HemiGameUI.jsx("span", { className: 'cp-ico' }, HemiGameUI.content({ active: '⏳', done: '✔', failed: '✖', cancelled: '–' }[ms.status])),
+                        HemiGameUI.jsx("span", { className: 'cp-ico' }, { active: '⏳', done: '✔', failed: '✖', cancelled: '–' }[ms.status]),
                         HemiGameUI.jsx("b", null, fillT(m.title || m.id)),
                         '\n                ',
                         HemiGameUI.jsx("span", { className: 'cp-grow' }),
                         ms.status === 'active' && left != null ? (HemiGameUI.jsx("span", { className: 'cp-days' },
-                            HemiGameUI.content(period(left)),
+                            period(left),
                             " ",
-                            i18n('sim.campaign.15'))) : (HemiGameUI.jsx("span", { className: 'cp-dim' }, HemiGameUI.content({
-                            done: esc(i18n('sim.help.110')),
-                            failed: esc(i18n('sim.help.112')),
-                            cancelled: esc(i18n('sim.campaign.52')),
+                            i18n('sim.campaign.15'))) : (HemiGameUI.jsx("span", { className: 'cp-dim' }, {
+                            done: i18n('sim.help.110'),
+                            failed: i18n('sim.help.112'),
+                            cancelled: i18n('sim.campaign.52'),
                             active: '',
-                        }[ms.status])))),
+                        }[ms.status]))),
                     '\n                ',
                     m.desc ? HemiGameUI.jsx("div", { className: 'cp-dim' }, fillT(m.desc)) : '',
                     '\n                ',
                     ms.status === 'active' && left != null ? (HemiGameUI.jsx("div", { className: 'cp-bar cp-bar-thin' },
-                        HemiGameUI.jsx("i", { style: HemiGameUI.style('width:' + pct + '%') }))) : ('')));
+                        HemiGameUI.jsx("i", { style: { width: `${pct}%` } }))) : ('')));
             })));
     }
     function decisionsHtml(c) {
@@ -1089,7 +1054,7 @@
             return '';
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'cp-h' }, i18n('sim.campaign.53')),
-            list.map((d) => (HemiGameUI.jsx("div", { className: HemiGameUI.label('cp-dec ' + (d.block ? 'off' : '')) },
+            list.map((d) => (HemiGameUI.jsx("div", { className: 'cp-dec ' + (d.block ? 'off' : '') },
                 HemiGameUI.jsx("div", { className: 'cp-grow' },
                     HemiGameUI.jsx("b", null, d.title),
                     d.desc ? HemiGameUI.jsx("div", { className: 'cp-dim' }, d.desc) : ''),
@@ -1101,24 +1066,19 @@
                         .map(([k, v]) => `${(HemiOps.byId(R.data, 'resources', k) || {}).name || k} ${v}`)
                         .join(' · '))) : (''),
                 '\n            ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'cp-btn ' + (d.block ? '' : 'cp-primary'),
-                        'data-take': esc(d.id),
-                        ...HemiGameUI.props(d.block ? 'disabled' : ''),
-                    }) }, d.block || esc(i18n('sim.scriptmods.38'))))))));
+                HemiGameUI.jsx("button", { type: "button", className: 'cp-btn ' + (d.block ? '' : 'cp-primary'), "data-take": String(d.id ?? ''), disabled: Boolean(d.block) }, d.block || i18n('sim.scriptmods.38')))))));
     }
     function crisisCard(c, big) {
         const st = R.crises[c.id];
         const o = st.outcome && (c.outcomes || []).find((x) => x.id === st.outcome);
-        return (HemiGameUI.jsx("div", { className: HemiGameUI.label('cp-crisis ' + st.status + ' ' + (big ? 'big' : '')), style: HemiGameUI.style(c.color ? `--cp-c:${esc(c.color)}` : '') },
+        return (HemiGameUI.jsx("div", { className: 'cp-crisis ' + st.status + ' ' + (big ? 'big' : ''), style: c.color ? { '--cp-c': String(c.color ?? '') } : {} },
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cp-crisis-h' },
-                HemiGameUI.jsx("span", { className: 'cp-tag' }, HemiGameUI.content({
+                HemiGameUI.jsx("span", { className: 'cp-tag' }, {
                     active: i18n('sim.campaign.54'),
                     ended: i18n('sim.campaign.55'),
                     idle: i18n('sim.campaign.56'),
-                }[st.status])),
+                }[st.status]),
                 HemiGameUI.jsx("b", null, c.title || c.id),
                 HemiGameUI.jsx("span", { className: 'cp-grow' }),
                 st.started ? HemiGameUI.jsx("span", { className: 'cp-dim' },
@@ -1127,12 +1087,12 @@
             '\n            ',
             big && c.image ? HemiGameUI.jsx("img", { className: 'cp-crisis-img', src: c.image, alt: '' }) : '',
             '\n            ',
-            c.desc && (big || st.status === 'active') ? (HemiGameUI.jsx("div", { className: 'cp-crisis-desc' }, big ? paras(fillT(c.desc)) : esc(fillT(c.desc)).slice(0, 160))) : (''),
+            c.desc && (big || st.status === 'active') ? (HemiGameUI.jsx("div", { className: 'cp-crisis-desc' }, big ? paras(fillT(c.desc)) : String(fillT(c.desc) ?? '').slice(0, 160))) : (''),
             '\n            ',
             st.status === 'active' ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(HemiGameUI.joinViews((c.meters || []).filter((m) => m && m.id).map(meterHtml), '')),
-                HemiGameUI.content(missionsHtml(c)),
-                HemiGameUI.content(decisionsHtml(c)))) : (''),
+                HemiGameUI.joinViews((c.meters || []).filter((m) => m && m.id).map(meterHtml), ''),
+                missionsHtml(c),
+                decisionsHtml(c))) : (''),
             '\n            ',
             st.status === 'ended' && o ? (HemiGameUI.jsx("div", { className: 'cp-outcome' },
                 i18n('sim.campaign.57'),
@@ -1183,7 +1143,7 @@
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cp-head' },
                 HemiGameUI.jsx("div", { className: 'cp-kicker' }, i18n('sim.campaign.59')),
-                HemiGameUI.jsx("div", { className: 'cp-title' }, d.title || esc(i18n('sim.campaign.2'))),
+                HemiGameUI.jsx("div", { className: 'cp-title' }, d.title || i18n('sim.campaign.2')),
                 d.author ? (HemiGameUI.jsx("div", { className: 'cp-dim' },
                     i18n('sim.campaign.60'),
                     " ",
@@ -1211,43 +1171,41 @@
                         HemiGameUI.jsx("b", null, f ? f.title : cur.id),
                         HemiGameUI.jsx("span", { className: 'cp-grow' }),
                         HemiGameUI.jsx("span", { className: 'cp-days' },
-                            HemiGameUI.content(period(left)),
+                            period(left),
                             " ",
                             i18n('sim.campaign.15'))),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'cp-bar' },
-                        HemiGameUI.jsx("i", { style: HemiGameUI.style('width:' +
-                                (cur.days
-                                    ? clamp(((cur.days - left) / cur.days) * 100, 0, 100)
-                                    : 100) +
-                                '%') })))) : (HemiGameUI.jsx("div", { className: 'cp-dim' }, HemiGameUI.content(avail.length
-                    ? esc(i18n('sim.campaign.67', { avail: avail.length }))
+                        HemiGameUI.jsx("i", { style: {
+                                width: `${cur.days ? clamp(((cur.days - left) / cur.days) * 100, 0, 100) : 100}%`,
+                            } })))) : (HemiGameUI.jsx("div", { className: 'cp-dim' }, avail.length
+                    ? i18n('sim.campaign.67', { avail: avail.length })
                     : focusList().length
-                        ? esc(i18n('sim.campaign.68'))
-                        : esc(i18n('sim.campaign.69'))))),
+                        ? i18n('sim.campaign.68')
+                        : i18n('sim.campaign.69'))),
                 '\n                ',
                 !cur && avail.length ? (HemiGameUI.jsx("div", { className: 'cp-row' }, avail.slice(0, 6).map((x) => (HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn', "data-focus": x.id },
                     x.title || x.id,
-                    ' ',
-                    HemiGameUI.jsx("span", { className: 'cp-dim' }, HemiGameUI.content(period(Number(x.days) || 0)))))))) : (''),
+                    " ",
+                    HemiGameUI.jsx("span", { className: 'cp-dim' }, period(Number(x.days) || 0))))))) : (''),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'cp-dim' },
                     i18n('sim.campaign.70'),
                     " ",
-                    HemiGameUI.content(Object.keys(R.focus.done).length),
+                    Object.keys(R.focus.done).length,
                     ' / ',
-                    HemiGameUI.content(focusList().length))),
+                    focusList().length)),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cp-h2' },
                 i18n('sim.campaign.71'),
                 " ",
-                HemiGameUI.content(active.length)),
+                active.length),
             '\n            ',
-            HemiGameUI.content(HemiGameUI.joinViews(active.map((c) => crisisCard(c, false)), '') || HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaign.72'))),
+            HemiGameUI.joinViews(active.map((c) => crisisCard(c, false)), '') || HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaign.72')),
             '\n            ',
             ended.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 HemiGameUI.jsx("div", { className: 'cp-h2' }, i18n('sim.campaign.73')),
-                HemiGameUI.content(HemiGameUI.joinViews(ended.map((c) => crisisCard(c, false)), '')))) : (''),
+                HemiGameUI.joinViews(ended.map((c) => crisisCard(c, false)), ''))) : (''),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cp-row' },
                 HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn', "data-check": '' }, i18n('sim.campaign.74')),
@@ -1289,9 +1247,9 @@
             HemiGameUI.jsx("div", { className: 'cp-grow' },
                 HemiGameUI.jsx("b", null, x.title || x.id),
                 HemiGameUI.jsx("div", { className: 'cp-dim' },
-                    HemiGameUI.content(period(Number(x.days) || 0)),
-                    HemiGameUI.content(x.desc ? ' · ' + esc(fillT(x.desc)).slice(0, 80) : ''))),
-            HemiGameUI.content(btn || '')));
+                    period(Number(x.days) || 0),
+                    x.desc ? ' · ' + String(fillT(x.desc) ?? '').slice(0, 80) : '')),
+            btn || ''));
         HemiGameUI.surface(host, HemiGameUI.jsx("div", { className: 'cp-wrap' },
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cp-card' },
@@ -1302,28 +1260,26 @@
                         HemiGameUI.jsx("b", null, f ? f.title : cur.id),
                         HemiGameUI.jsx("span", { className: 'cp-grow' }),
                         HemiGameUI.jsx("span", { className: 'cp-days' },
-                            HemiGameUI.content(period(left)),
+                            period(left),
                             " ",
                             i18n('sim.campaign.15'))),
                     HemiGameUI.jsx("div", { className: 'cp-bar' },
-                        HemiGameUI.jsx("i", { style: HemiGameUI.style('width:' +
-                                (cur.days
-                                    ? clamp(((cur.days - left) / cur.days) * 100, 0, 100)
-                                    : 100) +
-                                '%') })))) : (HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaign.78')))),
+                        HemiGameUI.jsx("i", { style: {
+                                width: `${cur.days ? clamp(((cur.days - left) / cur.days) * 100, 0, 100) : 100}%`,
+                            } })))) : (HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaign.78')))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cp-h2' },
                 i18n('sim.campaign.79'),
                 " ",
-                HemiGameUI.content(by('available').length)),
+                by('available').length),
             '\n            ',
-            HemiGameUI.content(by('available').map((x) => item(x, HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn cp-primary', "data-focus": x.id }, i18n('sim.campaign.80')))) || HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaign.81'))),
+            by('available').map((x) => item(x, HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn cp-primary', "data-focus": x.id }, i18n('sim.campaign.80')))) || HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaign.81')),
             '\n            ',
             by('done').length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 HemiGameUI.jsx("div", { className: 'cp-h2' },
                     i18n('sim.campaign.82'),
                     " ",
-                    HemiGameUI.content(by('done').length)),
+                    by('done').length),
                 by('done').map((x) => item(x, HemiGameUI.jsx("span", { className: 'cp-dim' }, labelOf(R.focus.done[x.id] > 1 ? R.focus.done[x.id] : null)))))) : (''),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaign.83')),
@@ -1345,21 +1301,21 @@
             HemiGameUI.jsx("div", { className: 'cp-h2' },
                 i18n('sim.campaign.54'),
                 " ",
-                HemiGameUI.content(active.length)),
+                active.length),
             '\n            ',
-            HemiGameUI.content(HemiGameUI.joinViews(active.map((c) => crisisCard(c, false)), '') || HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaign.72'))),
+            HemiGameUI.joinViews(active.map((c) => crisisCard(c, false)), '') || HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaign.72')),
             '\n            ',
             ended.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 HemiGameUI.jsx("div", { className: 'cp-h2' },
                     i18n('sim.campaign.84'),
                     " ",
-                    HemiGameUI.content(ended.length)),
-                HemiGameUI.content(HemiGameUI.joinViews(ended.map((c) => crisisCard(c, false)), '')))) : (''),
+                    ended.length),
+                HemiGameUI.joinViews(ended.map((c) => crisisCard(c, false)), ''))) : (''),
             '\n            ',
             idle.length ? (HemiGameUI.jsx("div", { className: 'cp-dim' },
                 i18n('sim.campaign.85'),
                 " ",
-                HemiGameUI.content(idle.length),
+                idle.length,
                 i18n('sim.campaign.86'))) : (''),
             '\n        '));
         bindDecisions(host);
@@ -1379,9 +1335,9 @@
         }
         HemiGameUI.surface(bar, HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'cp-seg' },
-                HemiGameUI.jsx("button", { type: 'button', "data-view": 'focus', className: HemiGameUI.label(ui.view === 'focus' ? 'on' : '') }, i18n('sim.campaign.62')),
-                HemiGameUI.jsx("button", { type: 'button', "data-view": 'crisis', className: HemiGameUI.label(ui.view === 'crisis' ? 'on' : '') }, i18n('sim.campaign.49')),
-                HemiGameUI.jsx("button", { type: 'button', "data-view": 'articles', className: HemiGameUI.label(ui.view === 'articles' ? 'on' : '') }, i18n('sim.news.10'))),
+                HemiGameUI.jsx("button", { type: 'button', "data-view": 'focus', className: ui.view === 'focus' ? 'on' : '' }, i18n('sim.campaign.62')),
+                HemiGameUI.jsx("button", { type: 'button', "data-view": 'crisis', className: ui.view === 'crisis' ? 'on' : '' }, i18n('sim.campaign.49')),
+                HemiGameUI.jsx("button", { type: 'button', "data-view": 'articles', className: ui.view === 'articles' ? 'on' : '' }, i18n('sim.news.10'))),
             HemiGameUI.jsx("span", { className: 'cp-grow' }),
             HemiGameUI.jsx("b", { className: 'cp-disp-title' }, R.data.title || '')));
         bar.querySelectorAll('[data-view]').forEach((b) => {
@@ -1421,12 +1377,8 @@
                 const p = pos(a);
                 const x1 = p.x + W / 2, y1 = p.y + H, x2 = b.x + W / 2, y2 = b.y, my = (y1 + y2) / 2;
                 lines = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(lines),
-                    HemiGameUI.content(HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                            d: 'M' + x1 + ',' + y1 + ' V' + my + ' H' + x2 + ' V' + y2,
-                            class: 'cp-link ' + (R.focus.done[id] ? 'on' : ''),
-                            ...HemiGameUI.props(dash ? 'stroke-dasharray="5 4"' : ''),
-                        }) }))));
+                    lines,
+                    HemiGameUI.jsx("path", { d: 'M' + x1 + ',' + y1 + ' V' + my + ' H' + x2 + ' V' + y2, className: 'cp-link ' + (R.focus.done[id] ? 'on' : ''), strokeDasharray: dash ? '5 4' : undefined })));
             };
             (f.prereq || []).forEach((id) => link(id, false));
             (f.any || []).forEach((id) => link(id, true));
@@ -1439,15 +1391,10 @@
                 if (Math.abs(p.y - b.y) < 1) {
                     const x1 = Math.min(p.x, b.x) + W, x2 = Math.max(p.x, b.x);
                     lines = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(lines),
-                        HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.jsx("line", { x1: HemiGameUI.label(x1), y1: HemiGameUI.label(y), x2: HemiGameUI.label(x2), y2: HemiGameUI.label(y), className: 'cp-excl' }),
-                            HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                                    x: (x1 + x2) / 2,
-                                    y: y + 5,
-                                    'text-anchor': 'middle',
-                                    class: 'cp-excl-t',
-                                }) }, "\u2715")))));
+                        lines,
+                        HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                            HemiGameUI.jsx("line", { x1: String(x1 ?? ''), y1: y, x2: x2, y2: y, className: 'cp-excl' }),
+                            HemiGameUI.jsx("text", { x: (x1 + x2) / 2, y: y + 5, textAnchor: "middle", className: "cp-excl-t" }, "\u2715"))));
                 }
             });
         });
@@ -1457,30 +1404,29 @@
                 HemiGameUI.jsx("span", { className: 'cp-dim' },
                     i18n('sim.campaign.48'),
                     " ",
-                    HemiGameUI.content(Object.keys(R.focus.done).length),
+                    Object.keys(R.focus.done).length,
                     ' / ',
-                    HemiGameUI.content(list.length),
+                    list.length,
                     " ",
                     i18n('sim.campaign.90')),
                 HemiGameUI.jsx("span", { className: 'cp-grow' }),
                 HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'cp-btn', "data-tree-zoom": 'out', "aria-label": i18n('sim.campaign.89') }, "\u2796"),
                 HemiGameUI.jsx("span", { className: 'cp-dim', "data-tree-zoom-label": '' },
-                    HemiGameUI.content(Math.round(ui.treeZoom * 100)),
+                    Math.round(ui.treeZoom * 100),
                     "%"),
                 HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'cp-btn', "data-tree-zoom": 'in', "aria-label": i18n('sim.campaign.91') }, "\u2795"),
                 HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn', "data-tree-fit": '' }, i18n('sim.campaign.92'))),
             HemiGameUI.jsx("div", { className: 'cp-tree-wrap' },
-                HemiGameUI.jsx("div", { style: HemiGameUI.style('width:' + maxX * ui.treeZoom + 'px;height:' + maxY * ui.treeZoom + 'px') },
-                    HemiGameUI.jsx("div", { className: 'cp-tree hf-scope', id: 'cpFocusTree', style: HemiGameUI.style('width:' +
-                            maxX +
-                            'px;height:' +
-                            maxY +
-                            'px;transform:scale(' +
-                            ui.treeZoom +
-                            ');transform-origin:top left') },
-                        HemiGameUI.content(FV ? FV.styleTag(st, '#cpFocusTree') : ''),
+                HemiGameUI.jsx("div", { style: { width: `${maxX * ui.treeZoom}px`, height: `${maxY * ui.treeZoom}px` } },
+                    HemiGameUI.jsx("div", { className: 'cp-tree hf-scope', id: 'cpFocusTree', style: {
+                            width: `${maxX}px`,
+                            height: `${maxY}px`,
+                            transform: `scale(${ui.treeZoom})`,
+                            transformOrigin: 'top left',
+                        } },
+                        FV ? FV.styleTag(st, '#cpFocusTree') : '',
                         '\n            ',
-                        HemiGameUI.jsx("svg", { className: 'cp-tree-svg', width: HemiGameUI.label(maxX), height: HemiGameUI.label(maxY) }, lines),
+                        HemiGameUI.jsx("svg", { className: 'cp-tree-svg', width: String(maxX ?? ''), height: String(maxY ?? '') }, lines),
                         '\n            ',
                         list.map((f) => {
                             const p = pos(f), s = focusState(f), cur = R.focus.cur && R.focus.cur.id === f.id;
@@ -1488,25 +1434,17 @@
                                 ? clamp(((nd - (R.focus.cur.started ?? nd)) / R.focus.cur.days) * 100, 0, 100)
                                 : 0;
                             const daysText = s === 'done'
-                                ? esc(i18n('sim.campaign.90'))
+                                ? i18n('sim.campaign.90')
                                 : cur
-                                    ? esc(i18n('sim.campaign.93', {
+                                    ? i18n('sim.campaign.93', {
                                         nd: period(Math.max(0, R.focus.cur.days - (nd - (R.focus.cur.started ?? nd)))),
-                                    }))
+                                    })
                                     : `${period(Number(f.days) || 0)}`;
-                            return (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('cp-node hf-node hf-' + s + ' ' + (ui.sel === f.id ? 'sel' : '')), "data-node": f.id, style: HemiGameUI.style('left:' +
-                                    p.x +
-                                    'px;top:' +
-                                    p.y +
-                                    'px;width:' +
-                                    W +
-                                    'px;height:' +
-                                    H +
-                                    'px'), title: f.title || f.id },
+                            return (HemiGameUI.jsx("button", { type: 'button', className: 'cp-node hf-node hf-' + s + ' ' + (ui.sel === f.id ? 'sel' : ''), "data-node": f.id, style: { left: `${p.x}px`, top: `${p.y}px`, width: `${W}px`, height: `${H}px` }, title: f.title || f.id },
                                 '\n                    ',
-                                HemiGameUI.content(FV
+                                FV
                                     ? FV.inner(f, { status: s, daysText, progress: pct, current: cur }, st)
-                                    : esc(f.title || f.id))));
+                                    : String((f.title || f.id) ?? '')));
                         }),
                         '\n        '))),
             '\n        ',
@@ -1516,37 +1454,39 @@
                     HemiGameUI.jsx("b", null, sel.title || sel.id),
                     HemiGameUI.jsx("span", { className: 'cp-grow' }),
                     HemiGameUI.jsx("span", { className: 'cp-dim' },
-                        HemiGameUI.content(period(Number(sel.days) || 0)),
+                        period(Number(sel.days) || 0),
                         ' · ',
-                        HemiGameUI.content({
-                            done: esc(i18n('sim.campaign.90')),
-                            current: esc(i18n('sim.campaign.54')),
-                            available: esc(i18n('sim.campaign.79')),
-                            locked: esc(i18n('sim.campaign.94')),
-                            blocked: esc(i18n('sim.campaign.95')),
-                        }[focusState(sel)]))),
+                        {
+                            done: i18n('sim.campaign.90'),
+                            current: i18n('sim.campaign.54'),
+                            available: i18n('sim.campaign.79'),
+                            locked: i18n('sim.campaign.94'),
+                            blocked: i18n('sim.campaign.95'),
+                        }[focusState(sel)])),
                 '\n            ',
                 sel.desc ? HemiGameUI.jsx("div", { className: 'cp-crisis-desc' }, paras(fillT(sel.desc))) : '',
                 '\n            ',
                 (sel.prereq || []).length ? (HemiGameUI.jsx("div", { className: 'cp-dim' },
                     i18n('sim.campaign.96'),
                     ' ',
-                    HemiGameUI.content(sel.prereq.map((id) => esc((focusById(id) || {}).title || id)).join(', ')))) : (''),
+                    sel.prereq.map((id) => String(((focusById(id) || {}).title || id) ?? '')).join(', '))) : (''),
                 '\n            ',
                 (sel.any || []).length ? (HemiGameUI.jsx("div", { className: 'cp-dim' },
                     i18n('sim.campaign.97'),
                     ' ',
-                    HemiGameUI.content(sel.any.map((id) => esc((focusById(id) || {}).title || id)).join(', ')))) : (''),
+                    sel.any.map((id) => String(((focusById(id) || {}).title || id) ?? '')).join(', '))) : (''),
                 '\n            ',
                 (sel.exclusive || []).length ? (HemiGameUI.jsx("div", { className: 'cp-dim' },
                     i18n('sim.campaign.98'),
                     ' ',
-                    HemiGameUI.content(sel.exclusive.map((id) => esc((focusById(id) || {}).title || id)).join(', ')))) : (''),
+                    sel.exclusive
+                        .map((id) => String(((focusById(id) || {}).title || id) ?? ''))
+                        .join(', '))) : (''),
                 '\n            ',
                 focusState(sel) === 'available' ? (HemiGameUI.jsx("div", { className: 'cp-row' },
                     HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn cp-primary', "data-start-focus": sel.id },
                         i18n('sim.campaign.99'),
-                        HemiGameUI.content(period(Number(sel.days) || 0)),
+                        period(Number(sel.days) || 0),
                         ")"))) : (''))) : (HemiGameUI.jsx("div", { className: 'cp-dim cp-hint' }, i18n('sim.campaign.100')))));
         const wrap = box.querySelector('.cp-tree-wrap');
         box._treeViewport = HemiTreeViewport.mount(wrap, box.querySelector('#cpFocusTree'), {
@@ -1574,16 +1514,14 @@
         if (!list.length) {
             HemiGameUI.surface(box, HemiGameUI.jsx("div", { className: 'cp-empty' },
                 i18n('sim.campaign.101'),
-                HemiGameUI.content(crisisList().length
-                    ? esc(' ' + i18n('sim.campaign.102', { crisisList: crisisList().length }))
-                    : '')));
+                crisisList().length ? ' ' + i18n('sim.campaign.102', { crisisList: crisisList().length }) : ''));
             return;
         }
         const active = list.filter((c) => R.crises[c.id].status === 'active');
         const pick = list.find((c) => c.id === ui.sel) || active[0] || list[0];
         HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(list.length > 1 ? (HemiGameUI.jsx("div", { className: 'cp-row' }, list.map((c) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('cp-chip ' + (c === pick ? 'on' : '') + ' ' + R.crises[c.id].status), "data-pick": c.id }, c.title || c.id))))) : ('')),
-            HemiGameUI.content(crisisCard(pick, true))));
+            list.length > 1 ? (HemiGameUI.jsx("div", { className: 'cp-row' }, list.map((c) => (HemiGameUI.jsx("button", { type: 'button', className: 'cp-chip ' + (c === pick ? 'on' : '') + ' ' + R.crises[c.id].status, "data-pick": c.id }, c.title || c.id))))) : (''),
+            crisisCard(pick, true)));
         box.querySelectorAll('[data-pick]').forEach((b) => {
             b.onclick = () => {
                 ui.sel = b.dataset.pick;

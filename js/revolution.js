@@ -21,7 +21,6 @@
    presElectionMode, ideologyName, findIdeology */
 (function () {
     'use strict';
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const uid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
@@ -798,31 +797,29 @@
                 HemiGameUI.jsx("div", { className: 'rev-ec-head' },
                     i18n('sim.revolution.ecHead', { total: r.totalE, need: r.need }),
                     ' ',
-                    HemiGameUI.content(S.ec.alloc === 'prop'
-                        ? esc(i18n('sim.revolution.109'))
-                        : esc(i18n('sim.revolution.110'))),
-                    HemiGameUI.content(faithless ? esc(' ' + i18n('sim.revolution.111', { faithless })) : '')),
+                    S.ec.alloc === 'prop' ? i18n('sim.revolution.109') : i18n('sim.revolution.110'),
+                    faithless ? ' ' + i18n('sim.revolution.111', { faithless }) : ''),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'rev-ec-bar' },
                     r.round1
                         .filter((x) => x.electors > 0)
-                        .map((x) => (HemiGameUI.jsx("span", { style: HemiGameUI.style('width:' + x.pct + '%;background:' + color(x.partyId)), title: HemiGameUI.label(esc(name(x.partyId)) +
+                        .map((x) => (HemiGameUI.jsx("span", { style: { width: `${x.pct}%`, background: color(x.partyId) }, title: String(name(x.partyId) ?? '') +
                             ' ' +
-                            esc(i18n('sim.revolution.electorsTip', { count: x.electors }))) }))),
-                    HemiGameUI.jsx("i", { style: HemiGameUI.style('left:' + (r.need / r.totalE) * 100 + '%') })),
+                            i18n('sim.revolution.electorsTip', { count: x.electors }) }))),
+                    HemiGameUI.jsx("i", { style: { left: `${(r.need / r.totalE) * 100}%` } })),
                 '\n                ',
                 r.round1.map((x) => (HemiGameUI.jsx("div", { className: 'rev-ec-row' },
                     HemiGameUI.jsx("span", null,
-                        HemiGameUI.jsx("span", { className: 'rev-dot', style: HemiGameUI.style('background:' + color(x.partyId)) }),
+                        HemiGameUI.jsx("span", { className: 'rev-dot', style: { background: color(x.partyId) } }),
                         name(x.partyId)),
                     HemiGameUI.jsx("span", null,
                         i18n('sim.revolution.112'),
                         " ",
-                        HemiGameUI.jsx("b", null, HemiGameUI.content(x.electors)),
-                        ' ',
-                        i18n('sim.revolution.113'),
+                        HemiGameUI.jsx("b", null, x.electors),
                         " ",
-                        HemiGameUI.content(x.popPct.toFixed(1)),
+                        i18n('sim.revolution.113'),
+                        ' ',
+                        x.popPct.toFixed(1),
                         "%")))),
                 '\n                ',
                 r.contingent ? (HemiGameUI.jsx("div", { className: 'rev-ec-note' },
@@ -831,18 +828,18 @@
                     r.contingent.how === 'parliament' ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         i18n('sim.revolution.116'),
                         " ",
-                        HemiGameUI.content(r.contingent.top3.length),
+                        r.contingent.top3.length,
                         i18n('sim.revolution.117'),
                         chamberDisplayName(r.chamber),
                         " ",
                         i18n('sim.history.13'),
                         ' ',
-                        HemiGameUI.content(r.contingent.top3
+                        r.contingent.top3
                             .map((x) => i18n('sim.revolution.118', {
-                            partyId: esc(name(x.partyId)),
+                            partyId: String(name(x.partyId) ?? ''),
                             seats: x.seats,
                         }))
-                            .join(' · ')),
+                            .join(' · '),
                         ') → ',
                         HemiGameUI.jsx("b", null, name(r.winnerPartyId)))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         i18n('sim.revolution.119'),
@@ -853,37 +850,33 @@
                     name(winner.partyId),
                     " ",
                     i18n('sim.revolution.121'),
-                    HemiGameUI.content(winner.electors),
+                    winner.electors,
                     i18n('sim.revolution.122'))) : (''),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'rev-ec-map', "data-ec-map": '' }),
                 '\n                ',
                 HemiGameUI.jsx("details", { className: 'rev-ec-units' },
                     HemiGameUI.jsx("summary", null,
-                        HemiGameUI.content(r.unitMode === 'region'
-                            ? esc(i18n('sim.mainContentNation.3'))
-                            : esc(i18n('sim.contentTerritory.1'))),
+                        r.unitMode === 'region' ? i18n('sim.mainContentNation.3') : i18n('sim.contentTerritory.1'),
                         i18n('sim.revolution.123'),
-                        HemiGameUI.content(r.units.length),
+                        r.units.length,
                         ")"),
                     '\n                    ',
-                    r.units.map((u) => (HemiGameUI.jsx("div", { className: 'rev-ec-unit', style: HemiGameUI.style('border-left-color:' + color(u.winner)) },
+                    r.units.map((u) => (HemiGameUI.jsx("div", { className: 'rev-ec-unit', style: { borderLeftColor: color(u.winner) } },
                         HemiGameUI.jsx("b", null, u.name),
                         ' ',
                         HemiGameUI.jsx("span", { className: 'rev-dim' },
                             i18n('sim.revolution.112'),
                             " ",
-                            HemiGameUI.content(u.electors),
+                            u.electors,
                             i18n('sim.revolution.124')),
                         '\n                        ',
                         HemiGameUI.jsx("div", { className: 'rev-dim' },
-                            HemiGameUI.content(Object.entries(u.alloc)
+                            Object.entries(u.alloc)
                                 .filter(([, n]) => n > 0)
-                                .map(([id, n]) => `${esc(name(id))} ${n}`)
-                                .join(' · ')),
-                            HemiGameUI.content(u.faithless
-                                ? esc(' ' + i18n('sim.revolution.125', { faithless: u.faithless }))
-                                : ''))))),
+                                .map(([id, n]) => `${name(id) ?? ''} ${n}`)
+                                .join(' · '),
+                            u.faithless ? ' ' + i18n('sim.revolution.125', { faithless: u.faithless }) : '')))),
                     '\n                '),
                 '\n            ')));
     }
@@ -970,7 +963,7 @@
         const units = ecUnits(ch);
         const counts = ecElectorCounts(ch, units);
         const totalE = counts.reduce((a, b) => a + b, 0);
-        const radio = (field, v, t) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (e[field] === v ? 'active' : '')), "data-f": HemiGameUI.label(field), "data-v": HemiGameUI.label(v) }, HemiGameUI.content(t)));
+        const radio = (field, v, t) => (HemiGameUI.jsx("button", { type: 'button', className: 'system-radio-btn ' + (e[field] === v ? 'active' : ''), "data-f": String(field ?? ''), "data-v": String(v ?? '') }, t));
         HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
             '\n            ',
             HemiGameUI.jsx("div", { className: 'rev-ecset' },
@@ -980,44 +973,44 @@
                     ' ',
                     HemiGameUI.jsx("span", { className: 'rev-dim' },
                         '— ',
-                        HemiGameUI.content(units.length),
+                        units.length,
                         i18n('sim.revolution.128'),
                         " ",
-                        HemiGameUI.content(totalE),
+                        totalE,
                         i18n('sim.revolution.107'),
                         " ",
-                        HemiGameUI.content(Math.floor(totalE / 2) + 1),
+                        Math.floor(totalE / 2) + 1,
                         i18n('sim.revolution.124'))),
                 '\n                ',
                 HemiGameUI.jsx("label", { className: 'rev-dim' }, i18n('sim.revolution.129')),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'system-radio-group' },
-                    radio('unit', 'region', esc(i18n('sim.revolution.130'))),
-                    radio('unit', 'district', esc(i18n('sim.revolution.131')))),
+                    radio('unit', 'region', i18n('sim.revolution.130')),
+                    radio('unit', 'district', i18n('sim.revolution.131'))),
                 '\n                ',
                 e.unit === 'region' && !(simState.regions[ch] || []).length ? (HemiGameUI.jsx("div", { className: 'rev-dim rev-small' }, i18n('sim.revolution.132'))) : (''),
                 '\n                ',
                 HemiGameUI.jsx("label", { className: 'rev-dim' }, i18n('sim.revolution.133')),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'system-radio-group' },
-                    radio('electors', 'pop', esc(i18n('sim.revolution.134'))),
-                    radio('electors', 'seats', esc(i18n('sim.revolution.135'))),
-                    radio('electors', 'manual', esc(i18n('sim.revolution.136')))),
+                    radio('electors', 'pop', i18n('sim.revolution.134')),
+                    radio('electors', 'seats', i18n('sim.revolution.135')),
+                    radio('electors', 'manual', i18n('sim.revolution.136'))),
                 '\n                ',
                 e.electors === 'pop' ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("div", { className: 'rev-row' },
                         HemiGameUI.jsx("span", { className: 'rev-dim' }, i18n('sim.revolution.137')),
-                        HemiGameUI.jsx("input", { type: 'number', min: '1', "data-n": 'total', defaultValue: HemiGameUI.label(e.total) })),
+                        HemiGameUI.jsx("input", { type: 'number', min: '1', "data-n": 'total', defaultValue: e.total })),
                     HemiGameUI.jsx("div", { className: 'rev-dim rev-small' },
                         i18n('sim.revolution.138'),
                         " ",
-                        HemiGameUI.content(DEFAULT_POP.toLocaleString()),
+                        DEFAULT_POP.toLocaleString(),
                         i18n('sim.revolution.139')))) : (''),
                 '\n                ',
                 e.electors === 'seats' ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("div", { className: 'rev-row' },
                         HemiGameUI.jsx("span", { className: 'rev-dim' }, i18n('sim.revolution.140')),
-                        HemiGameUI.jsx("input", { type: 'number', min: '0', "data-n": 'bonus', defaultValue: HemiGameUI.label(e.bonus) })),
+                        HemiGameUI.jsx("input", { type: 'number', min: '0', "data-n": 'bonus', defaultValue: e.bonus })),
                     HemiGameUI.jsx("div", { className: 'rev-dim rev-small' },
                         i18n('sim.revolution.141'),
                         " ",
@@ -1025,27 +1018,27 @@
                         " ",
                         i18n('sim.revolution.142')))) : (''),
                 '\n                ',
-                e.electors === 'manual' ? (HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', { class: 'rev-manual', open: '' }) },
+                e.electors === 'manual' ? (HemiGameUI.jsx("details", { className: "rev-manual", open: true },
                     HemiGameUI.jsx("summary", { className: 'rev-dim' }, i18n('sim.revolution.143')),
                     units.map((u, i) => (HemiGameUI.jsx("div", { className: 'rev-row' },
                         HemiGameUI.jsx("span", null, u.name),
-                        HemiGameUI.jsx("input", { type: 'number', min: '0', "data-u": u.id, defaultValue: HemiGameUI.label(counts[i]) })))))) : (''),
+                        HemiGameUI.jsx("input", { type: 'number', min: '0', "data-u": u.id, defaultValue: String(counts[i] ?? '') })))))) : (''),
                 '\n                ',
                 HemiGameUI.jsx("label", { className: 'rev-dim' }, i18n('sim.revolution.144')),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'system-radio-group' },
-                    radio('alloc', 'wta', esc(i18n('sim.revolution.110'))),
-                    radio('alloc', 'prop', esc(i18n('sim.revolution.109')))),
+                    radio('alloc', 'wta', i18n('sim.revolution.110')),
+                    radio('alloc', 'prop', i18n('sim.revolution.109'))),
                 '\n                ',
                 HemiGameUI.jsx("label", { className: 'rev-dim' }, i18n('sim.revolution.145')),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'system-radio-group' },
-                    radio('noMajority', 'parliament', esc(i18n('sim.revolution.146'))),
-                    radio('noMajority', 'plurality', esc(i18n('sim.revolution.147')))),
+                    radio('noMajority', 'parliament', i18n('sim.revolution.146')),
+                    radio('noMajority', 'plurality', i18n('sim.revolution.147'))),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'rev-row' },
                     HemiGameUI.jsx("span", { className: 'rev-dim' }, i18n('sim.revolution.148')),
-                    HemiGameUI.jsx("input", { type: 'number', min: '0', max: '100', step: '0.5', "data-n": 'faithless', defaultValue: HemiGameUI.label(e.faithless) }),
+                    HemiGameUI.jsx("input", { type: 'number', min: '0', max: '100', step: '0.5', "data-n": 'faithless', defaultValue: e.faithless }),
                     HemiGameUI.jsx("span", { className: 'rev-dim' }, "%")),
                 '\n            ')));
         box.querySelectorAll('[data-f]').forEach((b) => {
@@ -1086,11 +1079,7 @@
         if (!bar)
             return;
         const after = document.getElementById('subTabCoup');
-        const btn = el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'sub-tab-btn',
-                onclick: "switchSubTab('cabinet','revolution')",
-                id: 'subTabRevolution',
-            }) }, i18n('sim.revolution.149')));
+        const btn = el(HemiGameUI.jsx("button", { className: "sub-tab-btn", id: "subTabRevolution", ref: HemiGameUI.inlineHandler('onclick', "switchSubTab('cabinet','revolution')") }, i18n('sim.revolution.149')));
         if (after && after.nextSibling)
             bar.insertBefore(btn, after.nextSibling);
         else
@@ -1126,9 +1115,7 @@
                     i18n('sim.revolution.151'),
                     " ",
                     HemiGameUI.jsx("b", null, simState.president.name || ''),
-                    HemiGameUI.content(S.partyState.since
-                        ? esc(' ' + i18n('sim.revolution.152', { since: S.partyState.since }))
-                        : ''))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    S.partyState.since ? ' ' + i18n('sim.revolution.152', { since: S.partyState.since }) : '')) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     i18n('sim.revolution.153'),
                     " ",
                     p.name,
@@ -1136,9 +1123,7 @@
                     i18n('sim.revolution.154'),
                     ' ',
                     HemiGameUI.jsx("b", null, simState.president.name || ''),
-                    HemiGameUI.content(S.partyState.since
-                        ? esc(' ' + i18n('sim.revolution.152', { since: S.partyState.since }))
-                        : ''))));
+                    S.partyState.since ? ' ' + i18n('sim.revolution.152', { since: S.partyState.since }) : '')));
             }
             else if (b)
                 b.remove();
@@ -1165,8 +1150,7 @@
             ui.partyId = '';
         if (kind === 'communist' && !ui.partyId) {
             const left = cands.filter((p) => /사회|공산|혁명|노동/.test((typeof ideologyName === 'function' ? ideologyName(p.ideologyId) : '') + p.name));
-            ui.partyId =
-                (left[0] || cands.slice().sort((a, b) => support(b.id) - support(a.id))[0] || {}).id || '';
+            ui.partyId = (left[0] || cands.slice().sort((a, b) => support(b.id) - support(a.id))[0] || {}).id || '';
         }
         const p = partyById(ui.partyId);
         const partners = coalitionOf(ui.partyId);
@@ -1175,11 +1159,11 @@
         const council = isCouncil();
         const blocList = council ? (S.partyState.bloc || []).map(partyById).filter(Boolean) : [];
         const status = junta
-            ? i18n('sim.revolution.156', { chairName: esc(junta.chairName) })
+            ? i18n('sim.revolution.156', { chairName: String(junta.chairName ?? '') })
             : ps
                 ? council
-                    ? i18n('sim.revolution.157', { blocList: esc(namesOf(blocList)) })
-                    : i18n('sim.revolution.158', { name: esc(ps.name) })
+                    ? i18n('sim.revolution.157', { blocList: String(namesOf(blocList) ?? '') })
+                    : i18n('sim.revolution.158', { name: String(ps.name ?? '') })
                 : simState.emergencyPowers?.martialLaw?.active
                     ? i18n('sim.revolution.159')
                     : i18n('sim.revolution.160');
@@ -1191,7 +1175,7 @@
             HemiGameUI.jsx("div", { className: 'rev-status' },
                 i18n('sim.revolution.162'),
                 " ",
-                HemiGameUI.jsx("b", null, HemiGameUI.content(status))),
+                HemiGameUI.jsx("b", null, status)),
             '\n            ',
             ps && council ? (HemiGameUI.jsx("div", { className: 'rev-ps' },
                 '\n                ',
@@ -1221,14 +1205,14 @@
                     simState.president.name || '',
                     ' ',
                     i18n('sim.revolution.167'),
-                    HemiGameUI.content((S.partyState.allies || []).length
-                        ? esc(' ' +
+                    (S.partyState.allies || []).length
+                        ? ' ' +
                             i18n('sim.revolution.168', {
                                 name: S.partyState.allies
-                                    .map((id) => esc(partyById(id)?.name || '?'))
+                                    .map((id) => String(partyById(id)?.name || '?'))
                                     .join(' · '),
-                            }))
-                        : '')),
+                            })
+                        : ''),
                 '\n                ',
                 HemiGameUI.jsx("button", { type: 'button', className: 'rev-btn', "data-act": 'yesno' }, i18n('sim.revolution.169')),
                 '\n                ',
@@ -1239,64 +1223,47 @@
             '\n            ',
             HemiGameUI.jsx("div", { className: 'system-radio-group' },
                 '\n                ',
-                HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (kind === 'democratic' ? 'active' : '')), "data-kind": 'democratic' }, i18n('sim.revolution.60')),
+                HemiGameUI.jsx("button", { type: 'button', className: 'system-radio-btn ' + (kind === 'democratic' ? 'active' : ''), "data-kind": 'democratic' }, i18n('sim.revolution.60')),
                 '\n                ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'system-radio-btn ' + (kind === 'communist' ? 'active' : ''),
-                        'data-kind': 'communist',
-                        ...HemiGameUI.props(ps ? 'disabled' : ''),
-                    }) }, i18n('sim.revolution.59')),
+                HemiGameUI.jsx("button", { type: "button", className: 'system-radio-btn ' + (kind === 'communist' ? 'active' : ''), "data-kind": "communist", disabled: Boolean(ps) }, i18n('sim.revolution.59')),
                 '\n            '),
             '\n            ',
             HemiGameUI.jsx("label", { className: 'rev-dim' },
                 i18n('sim.revolution.172'),
-                ' ',
-                HemiGameUI.content(kind === 'democratic' ? esc(i18n('sim.revolution.173')) : '')),
+                " ",
+                kind === 'democratic' ? i18n('sim.revolution.173') : ''),
             '\n            ',
             HemiGameUI.jsx("select", { "data-pick": 'party' },
                 '\n                ',
                 kind === 'democratic' ? HemiGameUI.jsx("option", { value: '' }, i18n('sim.revolution.174')) : '',
                 '\n                ',
-                cands.map((x) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                        value: esc(x.id),
-                        ...HemiGameUI.props(String(x.id) === String(ui.partyId) ? 'selected' : ''),
-                    }) },
+                cands.map((x) => (HemiGameUI.jsx("option", { value: x.id, ref: String(x.id) === String(ui.partyId) ? HemiGameUI.preselect : undefined },
                     pname(x) + stateTag(x),
                     ' · ',
                     typeof ideologyName === 'function' ? ideologyName(x.ideologyId) || '' : '',
                     ' ',
                     i18n('sim.revolution.175'),
                     " ",
-                    HemiGameUI.content(support(x.id)),
+                    support(x.id),
                     "%",
-                    HemiGameUI.content(isGovParty(x) ? esc(' ' + i18n('sim.revolution.176')) : '')))),
+                    isGovParty(x) ? ' ' + i18n('sim.revolution.176') : ''))),
                 '\n            '),
             '\n            ',
-            partnerPick.length ? (HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', {
-                    class: 'rev-allies rev-coalition',
-                    ...HemiGameUI.props(partners.length ? 'open' : ''),
-                }) },
+            partnerPick.length ? (HemiGameUI.jsx("details", { className: "rev-allies rev-coalition", open: Boolean(partners.length) },
                 HemiGameUI.jsx("summary", { className: 'rev-dim' },
                     i18n('sim.revolution.177'),
-                    HemiGameUI.content(partners.length
-                        ? esc(' ' + i18n('sim.revolution.178', { partners: partners.length }))
-                        : ''),
+                    partners.length ? ' ' + i18n('sim.revolution.178', { partners: partners.length }) : '',
                     ")"),
                 '\n                ',
                 partnerPick.map((x) => (HemiGameUI.jsx("label", { className: 'rev-row' },
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            'data-coal': esc(x.id),
-                            ...HemiGameUI.props(ui.coalition[x.id] ? 'checked' : ''),
-                        }) }),
+                    HemiGameUI.jsx("input", { type: "checkbox", "data-coal": x.id, defaultChecked: Boolean(ui.coalition[x.id]) }),
                     ' ',
                     pname(x) + stateTag(x),
                     ' ',
                     HemiGameUI.jsx("span", { className: 'rev-dim rev-small' },
                         i18n('sim.revolution.179'),
                         " ",
-                        HemiGameUI.content(support(x.id)),
+                        support(x.id),
                         "%")))),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'rev-dim rev-small' }, i18n('sim.revolution.180')),
@@ -1307,37 +1274,28 @@
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'system-radio-group' },
                     '\n                ',
-                    HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (ui.regime !== 'council' ? 'active' : '')), "data-regime": 'vanguard' }, i18n('sim.revolution.182')),
+                    HemiGameUI.jsx("button", { type: 'button', className: 'system-radio-btn ' + (ui.regime !== 'council' ? 'active' : ''), "data-regime": 'vanguard' }, i18n('sim.revolution.182')),
                     '\n                ',
-                    HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                            type: 'button',
-                            class: 'system-radio-btn ' + (ui.regime === 'council' ? 'active' : ''),
-                            'data-regime': 'council',
-                            ...HemiGameUI.props(partners.length ? '' : 'disabled'),
-                        }) }, i18n('sim.revolution.183')),
+                    HemiGameUI.jsx("button", { type: "button", className: 'system-radio-btn ' + (ui.regime === 'council' ? 'active' : ''), "data-regime": "council", disabled: !partners.length }, i18n('sim.revolution.183')),
                     '\n            '),
                 '\n            ',
-                HemiGameUI.jsx("div", { className: 'rev-dim rev-small' }, HemiGameUI.content(ui.regime === 'council' && partners.length
-                    ? esc(i18n('sim.revolution.184'))
+                HemiGameUI.jsx("div", { className: 'rev-dim rev-small' }, ui.regime === 'council' && partners.length
+                    ? i18n('sim.revolution.184')
                     : partners.length
-                        ? esc(i18n('sim.revolution.185'))
-                        : esc(i18n('sim.revolution.186')))),
+                        ? i18n('sim.revolution.185')
+                        : i18n('sim.revolution.186')),
                 '\n            ',
-                ui.regime !== 'council' || !partners.length ? (HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', { class: 'rev-allies', open: '' }) },
+                ui.regime !== 'council' || !partners.length ? (HemiGameUI.jsx("details", { className: "rev-allies", open: true },
                     HemiGameUI.jsx("summary", { className: 'rev-dim' },
                         i18n('sim.revolution.187'),
-                        HemiGameUI.content(partners.length ? esc(' ' + i18n('sim.revolution.188')) : '')),
+                        partners.length ? ' ' + i18n('sim.revolution.188') : ''),
                     '\n                ',
-                    HemiGameUI.content(partnerPick
+                    partnerPick
                         .filter((x) => !partners.includes(x) && activeParty(x))
                         .map((x) => (HemiGameUI.jsx("label", { className: 'rev-row' },
-                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                type: 'checkbox',
-                                'data-ally': esc(x.id),
-                                ...HemiGameUI.props(ui.allies[x.id] ? 'checked' : ''),
-                            }) }),
+                        HemiGameUI.jsx("input", { type: "checkbox", "data-ally": x.id, defaultChecked: Boolean(ui.allies[x.id]) }),
                         ' ',
-                        x.name))) || HemiGameUI.jsx("div", { className: 'rev-dim' }, i18n('sim.revolution.189'))),
+                        x.name))) || HemiGameUI.jsx("div", { className: 'rev-dim' }, i18n('sim.revolution.189')),
                     '\n            ')) : (''))) : (''),
             '\n            ',
             HemiGameUI.jsx("details", { className: 'rev-identity' },
@@ -1348,7 +1306,7 @@
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'rev-row' },
                     HemiGameUI.jsx("label", { className: 'leader-photo-box rev-flag', title: i18n('sim.revolution.192') },
-                        ui.newFlag ? (HemiGameUI.jsx("img", { src: HemiGameUI.label(ui.newFlag), alt: '' })) : (HemiGameUI.jsx("span", { className: 'photo-ph' }, "\uD83C\uDFF3\uFE0F")),
+                        ui.newFlag ? HemiGameUI.jsx("img", { src: ui.newFlag, alt: '' }) : HemiGameUI.jsx("span", { className: 'photo-ph' }, "\uD83C\uDFF3\uFE0F"),
                         HemiGameUI.jsx("input", { type: 'file', accept: 'image/*', "data-id": 'flag' })),
                     '\n                    ',
                     ui.newFlag ? (HemiGameUI.jsx("button", { type: 'button', className: 'rev-btn', "data-act": 'noflag' }, i18n('sim.revolution.193'))) : (HemiGameUI.jsx("span", { className: 'rev-dim rev-small' }, i18n('sim.revolution.194')))),
@@ -1359,17 +1317,17 @@
                 HemiGameUI.jsx("div", { className: 'rev-chance-head' },
                     HemiGameUI.jsx("span", null, i18n('sim.revolution.195')),
                     HemiGameUI.jsx("b", null,
-                        HemiGameUI.content(chance),
+                        chance,
                         "%")),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'rev-bar' },
-                    HemiGameUI.jsx("span", { style: HemiGameUI.style('width:' + chance + '%') })),
+                    HemiGameUI.jsx("span", { style: { width: `${chance}%` } })),
                 '\n                ',
                 factors.map((x) => (HemiGameUI.jsx("div", { className: 'rev-factor' },
                     HemiGameUI.jsx("span", null, x.label),
-                    HemiGameUI.jsx("span", { className: HemiGameUI.label(x.v >= 0 ? 'rev-plus' : 'rev-minus') },
-                        HemiGameUI.content(x.v >= 0 ? '+' : ''),
-                        HemiGameUI.content(x.v),
+                    HemiGameUI.jsx("span", { className: x.v >= 0 ? 'rev-plus' : 'rev-minus' },
+                        x.v >= 0 ? '+' : '',
+                        x.v,
                         "%p")))),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'rev-dim rev-small' }, i18n('sim.revolution.196')),
@@ -1377,18 +1335,18 @@
             '\n            ',
             HemiGameUI.jsx("button", { type: 'button', className: 'rev-go', "data-act": 'go' },
                 '✊ ',
-                HemiGameUI.content(kind === 'communist' ? esc(i18n('sim.revolution.59')) : esc(i18n('sim.revolution.60'))),
+                kind === 'communist' ? i18n('sim.revolution.59') : i18n('sim.revolution.60'),
                 ' ',
                 i18n('sim.revolution.197')),
             '\n            ',
-            last ? (HemiGameUI.jsx("div", { className: HemiGameUI.label('rev-result ' + (last.success ? 'ok' : 'fail')) },
+            last ? (HemiGameUI.jsx("div", { className: 'rev-result ' + (last.success ? 'ok' : 'fail') },
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'rev-result-head' },
-                    HemiGameUI.content(last.kind === 'yesno'
-                        ? esc(i18n('sim.revolution.198'))
+                    last.kind === 'yesno'
+                        ? i18n('sim.revolution.198')
                         : last.success
-                            ? esc(i18n('sim.revolution.199'))
-                            : esc(i18n('sim.revolution.200'))),
+                            ? i18n('sim.revolution.199')
+                            : i18n('sim.revolution.200'),
                     ' — ',
                     kindName(last.kind),
                     last.chance != null ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
@@ -1396,11 +1354,11 @@
                         HemiGameUI.jsx("span", { className: 'rev-dim' },
                             i18n('sim.revolution.201'),
                             " ",
-                            HemiGameUI.content(last.chance),
+                            last.chance,
                             "%)"))) : ('')),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'rev-dim' },
-                    HemiGameUI.content(last.party ? esc(i18n('sim.revolution.202', { party: last.party }) + ' ') : ''),
+                    last.party ? i18n('sim.revolution.202', { party: last.party }) + ' ' : '',
                     last.date || ''),
                 '\n                ',
                 HemiGameUI.jsx("ul", null, (last.effects || []).map((e) => (HemiGameUI.jsx("li", null, e)))))) : (''),
@@ -1408,15 +1366,15 @@
             S.log.length ? (HemiGameUI.jsx("details", { className: 'rev-log' },
                 HemiGameUI.jsx("summary", null,
                     i18n('sim.revolution.203'),
-                    HemiGameUI.content(S.log.length),
+                    S.log.length,
                     ")"),
                 S.log.map((x) => (HemiGameUI.jsx("div", { className: 'rev-log-row' },
-                    HemiGameUI.jsx("span", { className: HemiGameUI.label(x.kind === 'yesno' ? '' : x.success ? 'rev-plus' : 'rev-minus') }, HemiGameUI.content(x.kind === 'yesno' ? '🗳' : x.success ? '✔' : '✘')),
+                    HemiGameUI.jsx("span", { className: x.kind === 'yesno' ? '' : x.success ? 'rev-plus' : 'rev-minus' }, x.kind === 'yesno' ? '🗳' : x.success ? '✔' : '✘'),
                     HemiGameUI.jsx("span", null,
                         kindName(x.kind),
-                        HemiGameUI.content(x.party ? ` · ${esc(x.party)}` : ''),
-                        HemiGameUI.content(x.date ? ` · ${esc(x.date)}` : ''),
-                        HemiGameUI.content(x.chance != null ? ` · ${x.chance}%` : ''))))))) : ('')));
+                        x.party ? ` · ${x.party ?? ''}` : '',
+                        x.date ? ` · ${x.date ?? ''}` : '',
+                        x.chance != null ? ` · ${x.chance}%` : '')))))) : ('')));
         box.querySelectorAll('[data-kind]').forEach((b) => {
             b.onclick = () => {
                 ui.kind = b.dataset.kind;

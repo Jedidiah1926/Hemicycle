@@ -16,8 +16,6 @@
 (function () {
     'use strict';
     const root = document.documentElement;
-
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const nowDate = () => {
         try {
@@ -47,9 +45,7 @@
             simState.coalitions.some(
                 (c) =>
                     c.isRuling &&
-                    (c.members || []).some(
-                        (id) => String(id) === String(p.id) || String(id).startsWith(p.id + '__')
-                    )
+                    (c.members || []).some((id) => String(id) === String(p.id) || String(id).startsWith(p.id + '__'))
             ));
     const seatsOf = (p, ch) => Number(p[seatKeyFor(ch)]) || 0;
 
@@ -97,8 +93,7 @@
         // 저장된 순위가 없으면 (새 세이브 · 프리셋) 우리나라 이름을 보고 처음 목록을 만든다
         if (!src || !src.ranking || !Array.isArray(S.ranking && S.ranking.rows))
             S.ranking = defaultRanking(nationName());
-        if (!Array.isArray(S.blocs) || (!S.blocs.length && !(src && Array.isArray(src.blocs))))
-            S.blocs = base.blocs;
+        if (!Array.isArray(S.blocs) || (!S.blocs.length && !(src && Array.isArray(src.blocs)))) S.blocs = base.blocs;
         refresh();
         return r;
     };
@@ -241,8 +236,7 @@
                 sn.parties.forEach((p) => m.set(String(p.id), { id: p.id, name: p.name, color: p.color }))
             );
         simState.parties.forEach((p) => {
-            if (p.ideologyId !== 9999)
-                m.set(String(p.id), { id: p.id, name: partyOriginalName(p), color: p.color });
+            if (p.ideologyId !== 9999) m.set(String(p.id), { id: p.id, name: partyOriginalName(p), color: p.color });
         });
         return [...m.values()];
     }
@@ -294,14 +288,14 @@
     let histInfo = [];
     const infoTag = (title, rows) => {
         histInfo.push({ title, rows: rows.filter(Boolean) });
-        return ` data-histi="${histInfo.length - 1}"`;
+        return { 'data-histi': histInfo.length - 1 };
     };
     const gradient = (c1, c2, defs) => {
         const id = `histg${++gradSeq}`;
         defs.push(
-            <linearGradient id={HemiGameUI.label(id)} x1={'0'} y1={'0'} x2={'0'} y2={'1'}>
-                <stop {...HemiGameUI.fields('stop', { offset: '0', 'stop-color': esc(c1) })}></stop>
-                <stop {...HemiGameUI.fields('stop', { offset: '1', 'stop-color': esc(c2) })}></stop>
+            <linearGradient id={id} x1={'0'} y1={'0'} x2={'0'} y2={'1'}>
+                <stop offset="0" stopColor={String(c1 ?? '')}></stop>
+                <stop offset="1" stopColor={String(c2 ?? '')}></stop>
             </linearGradient>
         );
         return `url(#${id})`;
@@ -379,34 +373,31 @@
             const ribbon = (a0, a1, c0, c1, fill, title, rows) => {
                 flows = (
                     <>
-                        {HemiGameUI.content(flows)}
-                        {HemiGameUI.content(
-                            <path
-                                {...HemiGameUI.fields('path', {
-                                    d:
-                                        'M' +
-                                        a0 +
-                                        ',' +
-                                        yb +
-                                        ' L' +
-                                        a1 +
-                                        ',' +
-                                        yb +
-                                        ' ' +
-                                        side(a1, yb, c1, yt) +
-                                        ' L' +
-                                        c0 +
-                                        ',' +
-                                        yt +
-                                        ' ' +
-                                        side(c0, yt, a0, yb) +
-                                        ' Z',
-                                    fill: fill,
-                                    class: 'hist-h-hit hist-h-flow',
-                                    ...HemiGameUI.props(infoTag(title, rows)),
-                                })}
-                            ></path>
-                        )}
+                        {flows}
+                        <path
+                            d={
+                                'M' +
+                                a0 +
+                                ',' +
+                                yb +
+                                ' L' +
+                                a1 +
+                                ',' +
+                                yb +
+                                ' ' +
+                                side(a1, yb, c1, yt) +
+                                ' L' +
+                                c0 +
+                                ',' +
+                                yt +
+                                ' ' +
+                                side(c0, yt, a0, yb) +
+                                ' Z'
+                            }
+                            fill={String(fill ?? '')}
+                            className="hist-h-hit hist-h-flow"
+                            {...infoTag(title, rows)}
+                        ></path>
                     </>
                 );
             };
@@ -418,21 +409,25 @@
                 const pa = at(snaps[i], id),
                     pc = at(snaps[i + 1], id),
                     p = pc || pa || info(id);
-                const fill = pa && pc && pa.color !== pc.color ? gradient(pa.color, pc.color, defs) : esc(p.color);
+                const fill =
+                    pa && pc && pa.color !== pc.color ? gradient(pa.color, pc.color, defs) : String(p.color ?? '');
                 const s0 = seat(snaps[i], id),
                     s1 = seat(snaps[i + 1], id),
                     dd = s1 - s0;
                 ribbon(a0, a1, c0, c1, fill, i18n('sim.history.2', { name: p.name }), [
-                    i18n('sim.history.3', { snaps: esc(when(snaps[i])), snaps2: esc(when(snaps[i + 1])) }),
+                    i18n('sim.history.3', {
+                        snaps: String(when(snaps[i]) ?? ''),
+                        snaps2: String(when(snaps[i + 1]) ?? ''),
+                    }),
                     i18n('sim.history.5', {
                         s0,
                         s1,
                         dd: dd ? (
                             <>
                                 {' '}
-                                <b style={HemiGameUI.style('color:' + (dd > 0 ? '#2ecc71' : '#e74c3c'))}>
-                                    {HemiGameUI.content(dd > 0 ? '▲' : '▼')}
-                                    {HemiGameUI.content(Math.abs(dd))}
+                                <b style={{ color: dd > 0 ? '#2ecc71' : '#e74c3c' }}>
+                                    {dd > 0 ? '▲' : '▼'}
+                                    {Math.abs(dd)}
                                 </b>
                             </>
                         ) : (
@@ -444,7 +439,7 @@
                         total2: Math.round((s1 / (snaps[i + 1].total || 1)) * 1000) / 10,
                     }),
                     pa && pc && pa.name !== pc.name
-                        ? i18n('sim.history.7', { name: esc(pa.name), name2: esc(pc.name) })
+                        ? i18n('sim.history.7', { name: String(pa.name ?? ''), name2: String(pc.name ?? '') })
                         : '',
                     !pa ? i18n('sim.history.8') : !pc ? i18n('sim.history.9') : '',
                 ]);
@@ -452,20 +447,11 @@
                 if (pa && pc && pa.name !== pc.name)
                     notes = (
                         <>
-                            {HemiGameUI.content(notes)}
-                            {HemiGameUI.content(
-                                <text
-                                    {...HemiGameUI.fields('text', {
-                                        x: (a0 + a1 + c0 + c1) / 4,
-                                        y: ym + 4,
-                                        class: 'hist-h-note',
-                                        'text-anchor': 'middle',
-                                    })}
-                                >
-                                    {'→ '}
-                                    {pc.name}
-                                </text>
-                            )}
+                            {notes}
+                            <text x={(a0 + a1 + c0 + c1) / 4} y={ym + 4} className="hist-h-note" textAnchor="middle">
+                                {'→ '}
+                                {pc.name}
+                            </text>
                         </>
                     );
             });
@@ -480,26 +466,20 @@
                 const pf = info(l.from),
                     pt = info(l.to);
                 ribbon(a0, a1, c0, c1, gradient(pf.color, pt.color, defs), i18n('sim.history.10'), [
-                    `${esc(pf.name)} → ${esc(pt.name)}`,
-                    i18n('sim.history.3', { snaps: esc(when(snaps[i])), snaps2: esc(when(snaps[i + 1])) }),
+                    `${pf.name ?? ''} → ${pt.name ?? ''}`,
+                    i18n('sim.history.3', {
+                        snaps: String(when(snaps[i]) ?? ''),
+                        snaps2: String(when(snaps[i + 1]) ?? ''),
+                    }),
                     i18n('sim.history.11', { fa, tb }),
                 ]);
                 notes = (
                     <>
-                        {HemiGameUI.content(notes)}
-                        {HemiGameUI.content(
-                            <text
-                                {...HemiGameUI.fields('text', {
-                                    x: (a0 + a1 + c0 + c1) / 4,
-                                    y: ym + 4,
-                                    class: 'hist-h-note',
-                                    'text-anchor': 'middle',
-                                })}
-                            >
-                                {'→ '}
-                                {pt.name}
-                            </text>
-                        )}
+                        {notes}
+                        <text x={(a0 + a1 + c0 + c1) / 4} y={ym + 4} className="hist-h-note" textAnchor="middle">
+                            {'→ '}
+                            {pt.name}
+                        </text>
                     </>
                 );
             });
@@ -531,109 +511,84 @@
                             !seat(sn, l.from)
                     )
                     .map((l) => l.from);
-                const base =
-                    prev == null ? null : prev + preds.reduce((a2, pid) => a2 + seat(snaps[i - 1], pid), 0);
+                const base = prev == null ? null : prev + preds.reduce((a2, pid) => a2 + seat(snaps[i - 1], pid), 0);
                 const d = base == null || (base === 0 && !preds.length) ? null : n - base;
                 const share = Math.round((n / (sn.total || 1)) * 1000) / 10;
                 const coal = coals.find((c) => has(c.members, id));
                 bars = (
                     <>
-                        {HemiGameUI.content(bars)}
-                        {HemiGameUI.content(
-                            <rect
-                                {...HemiGameUI.fields('rect', {
-                                    x: x0,
-                                    y: y,
-                                    width: w,
-                                    height: BAR,
-                                    fill: esc(p.color),
-                                    class: 'hist-h-hit hist-h-bar',
-                                    ...HemiGameUI.props(
-                                        infoTag(`${gov ? '★ ' : ''}${p.name}`, [
-                                            i18n('sim.history.12', {
-                                                date: esc(sn.label || sn.date || `#${i + 1}`),
-                                                date2: sn.label && sn.date ? ` (${esc(sn.date)})` : '',
-                                            }),
-                                            <>
-                                                {i18n('sim.history.13')}{' '}
-                                                <b>
-                                                    {HemiGameUI.content(n)}
-                                                    {i18n('sim.party.11')}
-                                                </b>
-                                                {' / '}
-                                                {HemiGameUI.content(sn.total)}
-                                                {i18n('sim.district.160')}
-                                                {HemiGameUI.content(share)}
-                                                {'%)'}
-                                            </>,
-                                            d ? (
-                                                <>
-                                                    {i18n('sim.history.14')}{' '}
-                                                    <b
-                                                        style={HemiGameUI.style(
-                                                            'color:' + (d > 0 ? '#2ecc71' : '#e74c3c')
-                                                        )}
-                                                    >
-                                                        {HemiGameUI.content(d > 0 ? '▲' : '▼')}
-                                                        {HemiGameUI.content(Math.abs(d))}
-                                                    </b>
-                                                    {HemiGameUI.content(
-                                                        preds.length
-                                                            ? esc(
-                                                                  ' ' +
-                                                                      i18n('sim.history.15', {
-                                                                          name: preds
-                                                                              .map((pid) => esc(info(pid).name))
-                                                                              .join(', '),
-                                                                      })
-                                                              )
-                                                            : ''
-                                                    )}
-                                                </>
-                                            ) : i && base === 0 && !preds.length ? (
-                                                i18n('sim.history.16')
-                                            ) : (
-                                                ''
-                                            ),
-                                            share > 50 ? i18n('sim.history.17') : '',
-                                            gov ? i18n('sim.history.18') : extOf(id) ? esc(extName) : '',
-                                            coal ? (
-                                                <>
-                                                    {i18n('sim.history.coal')} <b>{coal.name}</b>
-                                                    {HemiGameUI.content(
-                                                        sameId(coal.lead, id)
-                                                            ? ` · ${esc(i18n('sim.history.lead'))}`
-                                                            : ''
-                                                    )}
-                                                </>
-                                            ) : (
-                                                ''
-                                            ),
-                                        ])
-                                    ),
-                                })}
-                            ></rect>
-                        )}
+                        {bars}
+                        <rect
+                            x={String(x0 ?? '')}
+                            y={y}
+                            width={w}
+                            height={BAR}
+                            fill={String(p.color ?? '')}
+                            className="hist-h-hit hist-h-bar"
+                            {...infoTag(`${gov ? '★ ' : ''}${p.name}`, [
+                                i18n('sim.history.12', {
+                                    date: String(sn.label || sn.date || `#${i + 1}`),
+                                    date2: sn.label && sn.date ? ` (${sn.date ?? ''})` : '',
+                                }),
+                                <>
+                                    {i18n('sim.history.13')}{' '}
+                                    <b>
+                                        {n}
+                                        {i18n('sim.party.11')}
+                                    </b>
+                                    {' / '}
+                                    {sn.total}
+                                    {i18n('sim.district.160')}
+                                    {share}
+                                    {'%)'}
+                                </>,
+                                d ? (
+                                    <>
+                                        {i18n('sim.history.14')}{' '}
+                                        <b style={{ color: d > 0 ? '#2ecc71' : '#e74c3c' }}>
+                                            {d > 0 ? '▲' : '▼'}
+                                            {Math.abs(d)}
+                                        </b>
+                                        {preds.length
+                                            ? ' ' +
+                                              i18n('sim.history.15', {
+                                                  name: preds.map((pid) => String(info(pid).name ?? '')).join(', '),
+                                              })
+                                            : ''}
+                                    </>
+                                ) : i && base === 0 && !preds.length ? (
+                                    i18n('sim.history.16')
+                                ) : (
+                                    ''
+                                ),
+                                share > 50 ? i18n('sim.history.17') : '',
+                                gov ? i18n('sim.history.18') : extOf(id) ? String(extName ?? '') : '',
+                                coal ? (
+                                    <>
+                                        {i18n('sim.history.coal')} <b>{coal.name}</b>
+                                        {sameId(coal.lead, id) ? ` · ${i18n('sim.history.lead')}` : ''}
+                                    </>
+                                ) : (
+                                    ''
+                                ),
+                            ])}
+                        ></rect>
                     </>
                 );
                 const txt = [`${p.name} ${n}`, String(n)].find((t) => labelW(t, 11.5) + 6 < w) || '';
                 if (txt)
                     bars = (
                         <>
-                            {HemiGameUI.content(bars)}
-                            {HemiGameUI.content(
-                                <text
-                                    {...HemiGameUI.fields('text', {
-                                        x: x0 + w / 2,
-                                        y: y + BAR / 2 + 4,
-                                        class: 'hist-h-seg',
-                                        style: 'fill:' + inkOn(p.color),
-                                        'text-anchor': 'middle',
-                                    })}
-                                >
-                                    {txt}
-                                </text>
-                            )}
+                            {bars}
+                            <text
+                                x={String(x0 + w / 2 ?? '')}
+                                y={y + BAR / 2 + 4}
+                                className="hist-h-seg"
+                                style={{ fill: inkOn(p.color) }}
+                                textAnchor="middle"
+                            >
+                                {txt}
+                            </text>
                         </>
                     );
                 // 증감은 막대 위에 작게
@@ -641,19 +596,10 @@
                 if (dTxt && labelW(dTxt, 10) < w)
                     bars = (
                         <>
-                            {HemiGameUI.content(bars)}
-                            {HemiGameUI.content(
-                                <text
-                                    {...HemiGameUI.fields('text', {
-                                        x: x0 + w / 2,
-                                        y: y - 5,
-                                        class: 'hist-h-delta',
-                                        'text-anchor': 'middle',
-                                    })}
-                                >
-                                    {HemiGameUI.content(dTxt)}
-                                </text>
-                            )}
+                            {bars}
+                            <text x={String(x0 + w / 2 ?? '')} y={y - 5} className="hist-h-delta" textAnchor="middle">
+                                {dTxt}
+                            </text>
                         </>
                     );
             });
@@ -677,23 +623,15 @@
                 runs.forEach(([x0, x1]) => {
                     bars = (
                         <>
-                            {HemiGameUI.content(bars)}
-                            {HemiGameUI.content(
-                                <line
-                                    {...HemiGameUI.fields('line', {
-                                        x1: x0,
-                                        x2: x1,
-                                        y1: ly,
-                                        y2: ly,
-                                        class: 'hist-h-under ' + cls,
-                                        ...HemiGameUI.props(
-                                            color
-                                                ? ` style="stroke:color-mix(in srgb, ${esc(color)} 80%, var(--hist-text))"`
-                                                : ''
-                                        ),
-                                    })}
-                                ></line>
-                            )}
+                            {bars}
+                            <line
+                                x1={String(x0 ?? '')}
+                                x2={String(x1 ?? '')}
+                                y1={ly}
+                                y2={ly}
+                                className={'hist-h-under ' + cls}
+                                style={color ? { stroke: `color-mix(in srgb, ${color} 80%, var(--hist-text))` } : {}}
+                            ></line>
                         </>
                     );
                 });
@@ -705,19 +643,10 @@
                 if (name && txt)
                     bars = (
                         <>
-                            {HemiGameUI.content(bars)}
-                            {HemiGameUI.content(
-                                <text
-                                    {...HemiGameUI.fields('text', {
-                                        x: (x0 + x1) / 2,
-                                        y: ly + 13,
-                                        class: 'hist-h-under-lab',
-                                        'text-anchor': 'middle',
-                                    })}
-                                >
-                                    {txt}
-                                </text>
-                            )}
+                            {bars}
+                            <text x={(x0 + x1) / 2} y={ly + 13} className="hist-h-under-lab" textAnchor="middle">
+                                {txt}
+                            </text>
                         </>
                     );
             };
@@ -742,45 +671,27 @@
             const dTot = i ? sn.total - snaps[i - 1].total : 0;
             labels = (
                 <>
-                    {HemiGameUI.content(labels)}
-                    {HemiGameUI.content(
-                        <text
-                            {...HemiGameUI.fields('text', {
-                                x: LW,
-                                y: y + 12,
-                                class: 'hist-h-lab',
-                                'text-anchor': 'end',
-                            })}
-                        >
-                            {(sn.label || sn.date || `#${i + 1}`).slice(0, 16)}
-                        </text>
-                    )}
+                    {labels}
+                    <text x={LW} y={y + 12} className="hist-h-lab" textAnchor="end">
+                        {(sn.label || sn.date || `#${i + 1}`).slice(0, 16)}
+                    </text>
                 </>
             );
             labels = (
                 <>
-                    {HemiGameUI.content(labels)}
-                    {HemiGameUI.content(
-                        <text
-                            {...HemiGameUI.fields('text', {
-                                x: LW,
-                                y: y + 26,
-                                class: 'hist-h-sub',
-                                'text-anchor': 'end',
-                            })}
-                        >
-                            {[
-                                sn.label ? sn.date : '',
-                                i18n('sim.history.19', {
-                                    total: sn.total,
-                                    dTot: dTot ? ` (${dTot > 0 ? '+' : ''}${dTot})` : '',
-                                }),
-                            ]
-                                .filter(Boolean)
-                                .join(' · ')
-                                .slice(0, 24)}
-                        </text>
-                    )}
+                    {labels}
+                    <text x={LW} y={y + 26} className="hist-h-sub" textAnchor="end">
+                        {[
+                            sn.label ? sn.date : '',
+                            i18n('sim.history.19', {
+                                total: sn.total,
+                                dTot: dTot ? ` (${dTot > 0 ? '+' : ''}${dTot})` : '',
+                            }),
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')
+                            .slice(0, 24)}
+                    </text>
                 </>
             );
             // 집권 세력 이름은 처음과 바뀐 기록에만 (늘 같은 이름이 되풀이되지 않게)
@@ -788,48 +699,22 @@
             if (govNames.length && (!i || govKey(sn) !== govKey(snaps[i - 1])))
                 labels = (
                     <>
-                        {HemiGameUI.content(labels)}
-                        {HemiGameUI.content(
-                            <text
-                                {...HemiGameUI.fields('text', {
-                                    x: LW,
-                                    y: y + BAR + 10,
-                                    class: 'hist-h-gov-lab',
-                                    'text-anchor': 'end',
-                                })}
-                            >
-                                {'★ '}
-                                {govNames.join('·').slice(0, 18)}
-                            </text>
-                        )}
+                        {labels}
+                        <text x={LW} y={y + BAR + 10} className="hist-h-gov-lab" textAnchor="end">
+                            {'★ '}
+                            {govNames.join('·').slice(0, 18)}
+                        </text>
                     </>
                 );
         });
         const hx = X0 + CW / 2,
-            half = (
-                <line
-                    x1={HemiGameUI.label(hx)}
-                    x2={HemiGameUI.label(hx)}
-                    y1={'15'}
-                    y2={HemiGameUI.label(H)}
-                    className={'hist-h-half'}
-                ></line>
-            );
+            half = <line x1={hx} x2={hx} y1={'15'} y2={H} className={'hist-h-half'}></line>;
         labels = (
             <>
-                {HemiGameUI.content(labels)}
-                {HemiGameUI.content(
-                    <text
-                        {...HemiGameUI.fields('text', {
-                            x: hx,
-                            y: '10',
-                            class: 'hist-h-sub',
-                            'text-anchor': 'middle',
-                        })}
-                    >
-                        {count ? i18n('sim.history.21', { maxTotal }) : i18n('sim.bill.7')}
-                    </text>
-                )}
+                {labels}
+                <text x={hx} y="10" className="hist-h-sub" textAnchor="middle">
+                    {count ? i18n('sim.history.21', { maxTotal }) : i18n('sim.bill.7')}
+                </text>
             </>
         );
         const legend = ids.map((id) => {
@@ -845,7 +730,7 @@
         const some = (f) => snaps.some((sn) => (sn.coals || []).some(f)),
             key = (cls, t) => (
                 <>
-                    <i className={HemiGameUI.label('hist-h-key ' + cls)}></i>
+                    <i className={'hist-h-key ' + cls}></i>
                     {t}
                 </>
             );
@@ -862,16 +747,16 @@
                 <div className={'hist-legend hist-h-legend'}>
                     {legend}
                     <span className={'hist-dim hist-h-hint'}>
-                        {HemiGameUI.content(keys)} {i18n('sim.history.22')}
+                        {keys} {i18n('sim.history.22')}
                         {' · '}
                         {i18n('sim.history.20')}
                     </span>
                 </div>
                 {'\n            '}
                 <svg
-                    viewBox={HemiGameUI.label('0 0 ' + W + ' ' + H)}
-                    width={HemiGameUI.label(W)}
-                    height={HemiGameUI.label(H)}
+                    viewBox={'0 0 ' + W + ' ' + H}
+                    width={W}
+                    height={H}
                     className={'hist-hist'}
                     role={'img'}
                     aria-label={i18n('sim.history.23')}
@@ -1029,8 +914,7 @@
                 .map(String)
                 .forEach((pid) => {
                     const l = laneOf[pid];
-                    if (lane < 0 && l != null && life[pid] && life[pid].last < first && free(l, first, last))
-                        lane = l;
+                    if (lane < 0 && l != null && life[pid] && life[pid].last < first && free(l, first, last)) lane = l;
                 });
             if (lane < 0) {
                 lane = lanes.findIndex((_, l) => free(l, first, last));
@@ -1044,8 +928,7 @@
         });
         // 줄 폭 — 이름표(창당 · 당명 변경 자리의 이름)가 다음 줄을 침범하지 않게 가장 긴 이름에 맞춘다 (최대 200px).
         // 정당이 많아 화면보다 넓어지면 가로로 스크롤하고, 그래도 긴 이름은 줄 폭에 맞춰 "…"로 줄인다 (전체 이름은 마우스를 올리거나 눌러서)
-        const textW = (t, px) =>
-            [...String(t)].reduce((w, c) => w + (/[\u1100-\uffff]/.test(c) ? px : px * 0.6), 0);
+        const textW = (t, px) => [...String(t)].reduce((w, c) => w + (/[\u1100-\uffff]/.test(c) ? px : px * 0.6), 0);
         const labelNames = (id) => {
             const out = [];
             let prev = null;
@@ -1089,51 +972,25 @@
         points.forEach((pt, k) => {
             rows = (
                 <>
-                    {HemiGameUI.content(rows)}
-                    {HemiGameUI.content(
-                        <line
-                            x1={HemiGameUI.label(LW + 4)}
-                            x2={HemiGameUI.label(W - 6)}
-                            y1={HemiGameUI.label(yOf(k))}
-                            y2={HemiGameUI.label(yOf(k))}
-                            className={'hist-l-row'}
-                        ></line>
-                    )}
+                    {rows}
+                    <line x1={LW + 4} x2={W - 6} y1={yOf(k)} y2={yOf(k)} className={'hist-l-row'}></line>
                 </>
             );
             rows = (
                 <>
-                    {HemiGameUI.content(rows)}
-                    {HemiGameUI.content(
-                        <text
-                            {...HemiGameUI.fields('text', {
-                                x: LW,
-                                y: yOf(k) + 4,
-                                class: 'hist-h-lab',
-                                'text-anchor': 'end',
-                            })}
-                        >
-                            {(pt.label || pt.date || `#${k + 1}`).slice(0, 14)}
-                        </text>
-                    )}
+                    {rows}
+                    <text x={LW} y={yOf(k) + 4} className="hist-h-lab" textAnchor="end">
+                        {(pt.label || pt.date || `#${k + 1}`).slice(0, 14)}
+                    </text>
                 </>
             );
             if (pt.label && pt.date)
                 rows = (
                     <>
-                        {HemiGameUI.content(rows)}
-                        {HemiGameUI.content(
-                            <text
-                                {...HemiGameUI.fields('text', {
-                                    x: LW,
-                                    y: yOf(k) + 17,
-                                    class: 'hist-h-sub',
-                                    'text-anchor': 'end',
-                                })}
-                            >
-                                {String(pt.date).slice(0, 16)}
-                            </text>
-                        )}
+                        {rows}
+                        <text x={LW} y={yOf(k) + 17} className="hist-h-sub" textAnchor="end">
+                            {String(pt.date).slice(0, 16)}
+                        </text>
                     </>
                 );
         });
@@ -1146,52 +1003,42 @@
                 if (!a || !b) {
                     lines = (
                         <>
-                            {HemiGameUI.content(lines)}
-                            {HemiGameUI.content(
-                                <line
-                                    {...HemiGameUI.fields('line', {
-                                        x1: x,
-                                        x2: x,
-                                        y1: yOf(k),
-                                        y2: yOf(k + 1),
-                                        stroke: esc((a || b || {}).color || '#888'),
-                                        'stroke-width': '2',
-                                        'stroke-dasharray': '3 4',
-                                    })}
-                                ></line>
-                            )}
+                            {lines}
+                            <line
+                                x1={x}
+                                x2={x}
+                                y1={yOf(k)}
+                                y2={yOf(k + 1)}
+                                stroke={String((a || b || {}).color || '#888')}
+                                strokeWidth="2"
+                                strokeDasharray="3 4"
+                            ></line>
                         </>
                     );
                     continue;
                 }
-                const fill = a.color !== b.color ? gradient(a.color, b.color, defs) : esc(b.color);
+                const fill = a.color !== b.color ? gradient(a.color, b.color, defs) : String(b.color ?? '');
                 lines = (
                     <>
-                        {HemiGameUI.content(lines)}
-                        {HemiGameUI.content(
-                            <rect
-                                {...HemiGameUI.fields('rect', {
-                                    x: x - BW / 2,
-                                    y: yOf(k),
-                                    width: BW,
-                                    height: ROW,
-                                    fill: fill,
-                                    class: 'hist-h-hit',
-                                    ...HemiGameUI.props(
-                                        infoTag(b.name, [
-                                            i18n('sim.history.26', {
-                                                date: esc(points[k].label || points[k].date || ''),
-                                                date2: esc(points[k + 1].label || points[k + 1].date || ''),
-                                            }),
-                                            i18n('sim.history.27', { seats: a.seats || 0, seats2: b.seats || 0 }),
-                                            a.name !== b.name
-                                                ? i18n('sim.history.7', { name: esc(a.name), name2: esc(b.name) })
-                                                : '',
-                                        ])
-                                    ),
-                                })}
-                            ></rect>
-                        )}
+                        {lines}
+                        <rect
+                            x={x - BW / 2}
+                            y={yOf(k)}
+                            width={BW}
+                            height={ROW}
+                            fill={String(fill ?? '')}
+                            className="hist-h-hit"
+                            {...infoTag(b.name, [
+                                i18n('sim.history.26', {
+                                    date: String(points[k].label || points[k].date || ''),
+                                    date2: String(points[k + 1].label || points[k + 1].date || ''),
+                                }),
+                                i18n('sim.history.27', { seats: a.seats || 0, seats2: b.seats || 0 }),
+                                a.name !== b.name
+                                    ? i18n('sim.history.7', { name: String(a.name ?? ''), name2: String(b.name ?? '') })
+                                    : '',
+                            ])}
+                        ></rect>
                     </>
                 );
             }
@@ -1211,49 +1058,35 @@
                 const subTxt = `${sub}${p.seats ? ' ' + i18n('sim.history.28', { seats: p.seats }) : ''}`;
                 nodes = (
                     <>
-                        {HemiGameUI.content(nodes)}
-                        {HemiGameUI.content(
-                            <g
-                                {...HemiGameUI.fields('g', {
-                                    class: 'hist-h-hit',
-                                    ...HemiGameUI.props(
-                                        infoTag(p.name, [
-                                            `${esc(sub)} · ${esc(points[k].label || points[k].date || `#${k + 1}`)}`,
-                                            p.seats ? i18n('sim.history.29', { seats: p.seats }) : '',
-                                            renamed
-                                                ? i18n('sim.history.7', {
-                                                      name: esc(prev.name),
-                                                      name2: esc(p.name),
-                                                  })
-                                                : '',
-                                        ])
-                                    ),
-                                })}
-                            >
-                                <title>{p.name}</title>
-                                <circle
-                                    cx={HemiGameUI.label(x)}
-                                    cy={HemiGameUI.label(yOf(k))}
-                                    r={HemiGameUI.label(isStart ? 7 : 6)}
-                                    fill={p.color}
-                                    className={'hist-l-node'}
-                                ></circle>
-                                <text
-                                    x={HemiGameUI.label(x + 11)}
-                                    y={HemiGameUI.label(yOf(k) - 2)}
-                                    className={'hist-l-name'}
-                                >
-                                    {fit(p.name, 12, nameRoom)}
-                                </text>
-                                <text
-                                    x={HemiGameUI.label(x + 11)}
-                                    y={HemiGameUI.label(yOf(k) + 11)}
-                                    className={'hist-h-sub'}
-                                >
-                                    {fit(subTxt, 10, nameRoom)}
-                                </text>
-                            </g>
-                        )}
+                        {nodes}
+                        <g
+                            className="hist-h-hit"
+                            {...infoTag(p.name, [
+                                `${sub ?? ''} · ${(points[k].label || points[k].date || `#${k + 1}`) ?? ''}`,
+                                p.seats ? i18n('sim.history.29', { seats: p.seats }) : '',
+                                renamed
+                                    ? i18n('sim.history.7', {
+                                          name: String(prev.name ?? ''),
+                                          name2: String(p.name ?? ''),
+                                      })
+                                    : '',
+                            ])}
+                        >
+                            <title>{p.name}</title>
+                            <circle
+                                cx={x}
+                                cy={yOf(k)}
+                                r={isStart ? 7 : 6}
+                                fill={p.color}
+                                className={'hist-l-node'}
+                            ></circle>
+                            <text x={x + 11} y={yOf(k) - 2} className={'hist-l-name'}>
+                                {fit(p.name, 12, nameRoom)}
+                            </text>
+                            <text x={x + 11} y={yOf(k) + 11} className={'hist-h-sub'}>
+                                {fit(subTxt, 10, nameRoom)}
+                            </text>
+                        </g>
                     </>
                 );
             }
@@ -1270,52 +1103,40 @@
                     // 아직 다음 기록이 없음 — 다음 기록에서 합쳐질 예정
                     links = (
                         <>
-                            {HemiGameUI.content(links)}
-                            {HemiGameUI.content(
-                                <path
-                                    {...HemiGameUI.fields('path', {
-                                        d:
-                                            'M' +
-                                            x +
-                                            ',' +
-                                            y1 +
-                                            ' C' +
-                                            x +
-                                            ',' +
-                                            (y1 + ROW * 0.45) +
-                                            ' ' +
-                                            x2 +
-                                            ',' +
-                                            (y1 + ROW * 0.35) +
-                                            ' ' +
-                                            x2 +
-                                            ',' +
-                                            (y1 + ROW * 0.8),
-                                        fill: 'none',
-                                        stroke: esc(pf ? pf.color : '#888'),
-                                        'stroke-width': '3',
-                                        'stroke-dasharray': '5 4',
-                                        opacity: '.7',
-                                    })}
-                                ></path>
-                            )}
+                            {links}
+                            <path
+                                d={
+                                    'M' +
+                                    x +
+                                    ',' +
+                                    y1 +
+                                    ' C' +
+                                    x +
+                                    ',' +
+                                    (y1 + ROW * 0.45) +
+                                    ' ' +
+                                    x2 +
+                                    ',' +
+                                    (y1 + ROW * 0.35) +
+                                    ' ' +
+                                    x2 +
+                                    ',' +
+                                    (y1 + ROW * 0.8)
+                                }
+                                fill="none"
+                                stroke={String((pf ? pf.color : '#888') ?? '')}
+                                strokeWidth="3"
+                                strokeDasharray="5 4"
+                                opacity=".7"
+                            ></path>
                         </>
                     );
                     nodes = (
                         <>
-                            {HemiGameUI.content(nodes)}
-                            {HemiGameUI.content(
-                                <text
-                                    {...HemiGameUI.fields('text', {
-                                        x: (x + x2) / 2,
-                                        y: y1 + ROW * 0.62,
-                                        class: 'hist-h-sub',
-                                        'text-anchor': 'middle',
-                                    })}
-                                >
-                                    {i18n('sim.history.30')}
-                                </text>
-                            )}
+                            {nodes}
+                            <text x={(x + x2) / 2} y={y1 + ROW * 0.62} className="hist-h-sub" textAnchor="middle">
+                                {i18n('sim.history.30')}
+                            </text>
                         </>
                     );
                     return;
@@ -1324,96 +1145,59 @@
                     y2 = yOf(k1);
                 const gid = `histlg${++gradSeq}`;
                 defs.push(
-                    <linearGradient
-                        {...HemiGameUI.fields('linearGradient', {
-                            id: gid,
-                            gradientUnits: 'userSpaceOnUse',
-                            x1: x,
-                            y1: y1,
-                            x2: x2,
-                            y2: y2,
-                        })}
-                    >
-                        <stop
-                            {...HemiGameUI.fields('stop', {
-                                offset: '0',
-                                'stop-color': esc(pf ? pf.color : '#888'),
-                            })}
-                        ></stop>
-                        <stop
-                            {...HemiGameUI.fields('stop', {
-                                offset: '1',
-                                'stop-color': esc(pt2 ? pt2.color : pf ? pf.color : '#888'),
-                            })}
-                        ></stop>
+                    <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1={x} y1={y1} x2={x2} y2={y2}>
+                        <stop offset="0" stopColor={String((pf ? pf.color : '#888') ?? '')}></stop>
+                        <stop offset="1" stopColor={String((pt2 ? pt2.color : pf ? pf.color : '#888') ?? '')}></stop>
                     </linearGradient>
                 );
                 links = (
                     <>
-                        {HemiGameUI.content(links)}
-                        {HemiGameUI.content(
-                            <path
-                                {...HemiGameUI.fields('path', {
-                                    d:
-                                        'M' +
-                                        x +
-                                        ',' +
-                                        y1 +
-                                        ' C' +
-                                        x +
-                                        ',' +
-                                        (y1 + ROW * 0.55) +
-                                        ' ' +
-                                        x2 +
-                                        ',' +
-                                        (y2 - ROW * 0.55) +
-                                        ' ' +
-                                        x2 +
-                                        ',' +
-                                        y2,
-                                    fill: 'none',
-                                    stroke: 'url(#' + gid + ')',
-                                    'stroke-width': BW,
-                                    class: 'hist-h-hit',
-                                    ...HemiGameUI.props(
-                                        infoTag(i18n('sim.history.10'), [
-                                            `${esc(pf ? pf.name : '')} → ${esc(pt2 ? pt2.name : '')}`,
-                                            i18n('sim.history.31', {
-                                                date: esc(points[k1].label || points[k1].date || ''),
-                                            }),
-                                        ])
-                                    ),
-                                })}
-                            ></path>
-                        )}
+                        {links}
+                        <path
+                            d={
+                                'M' +
+                                x +
+                                ',' +
+                                y1 +
+                                ' C' +
+                                x +
+                                ',' +
+                                (y1 + ROW * 0.55) +
+                                ' ' +
+                                x2 +
+                                ',' +
+                                (y2 - ROW * 0.55) +
+                                ' ' +
+                                x2 +
+                                ',' +
+                                y2
+                            }
+                            fill="none"
+                            stroke={'url(#' + gid + ')'}
+                            strokeWidth={BW}
+                            className="hist-h-hit"
+                            {...infoTag(i18n('sim.history.10'), [
+                                `${(pf ? pf.name : '') ?? ''} → ${(pt2 ? pt2.name : '') ?? ''}`,
+                                i18n('sim.history.31', {
+                                    date: String(points[k1].label || points[k1].date || ''),
+                                }),
+                            ])}
+                        ></path>
                     </>
                 );
             });
             if (!outs.some((l) => linkK(l) >= last) && last < points.length - 1) {
                 nodes = (
                     <>
-                        {HemiGameUI.content(nodes)}
-                        {HemiGameUI.content(
-                            <>
-                                <text
-                                    {...HemiGameUI.fields('text', {
-                                        x: x,
-                                        y: yOf(last) + 18,
-                                        class: 'hist-l-end',
-                                        'text-anchor': 'middle',
-                                    })}
-                                >
-                                    ✕
-                                </text>
-                                <text
-                                    x={HemiGameUI.label(x + 11)}
-                                    y={HemiGameUI.label(yOf(last) + 24)}
-                                    className={'hist-h-sub'}
-                                >
-                                    {i18n('sim.history.32')}
-                                </text>
-                            </>
-                        )}
+                        {nodes}
+                        <>
+                            <text x={x} y={yOf(last) + 18} className="hist-l-end" textAnchor="middle">
+                                ✕
+                            </text>
+                            <text x={x + 11} y={yOf(last) + 24} className={'hist-h-sub'}>
+                                {i18n('sim.history.32')}
+                            </text>
+                        </>
                     </>
                 );
             }
@@ -1442,9 +1226,9 @@
                 {'\n            '}
                 <div className={'hist-l-scroll'}>
                     <svg
-                        viewBox={HemiGameUI.label('0 0 ' + W + ' ' + H)}
-                        width={HemiGameUI.label(W)}
-                        height={HemiGameUI.label(H)}
+                        viewBox={'0 0 ' + W + ' ' + H}
+                        width={W}
+                        height={H}
                         className={'hist-hist'}
                         role={'img'}
                         aria-label={i18n('sim.history.34')}
@@ -1488,12 +1272,10 @@
             <div className={'hist-seg'}>
                 {items.map(([k, t]) => (
                     <button
-                        {...HemiGameUI.fields('button', {
-                            type: 'button',
-                            class: cur === k ? 'on' : '',
-                            ['data-' + attr]: k,
-                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => choose(attr, k))),
-                        })}
+                        type="button"
+                        className={cur === k ? 'on' : ''}
+                        {...{ ['data-' + attr]: k }}
+                        onClick={() => choose(attr, k)}
                     >
                         {t}
                     </button>
@@ -1544,16 +1326,14 @@
         HemiGameUI.surface(
             wrap,
             <>
-                {HemiGameUI.content(controls)}
-                {HemiGameUI.content(
-                    lineage
-                        ? S.timeline.length
-                            ? lineageChart(width)
-                            : empty
-                        : snaps.length
-                          ? seatsChart(snaps, width)
-                          : empty
-                )}
+                {controls}
+                {lineage
+                    ? S.timeline.length
+                        ? lineageChart(width)
+                        : empty
+                    : snaps.length
+                      ? seatsChart(snaps, width)
+                      : empty}
             </>
         );
         // 막대 · 흐름을 누르면 의석 정보 카드(좌석 클릭과 같은 카드)에 자세히 — 같은 조각을 다시 누르면 닫힘
@@ -1577,7 +1357,7 @@
             if (title) title.textContent = info.title;
             HemiGameUI.surface(
                 body,
-                info.rows.map((r) => <div>{HemiGameUI.content(r)}</div>)
+                info.rows.map((r) => <div>{r}</div>)
             );
             card.dataset.histi = t.dataset.histi;
             card.style.display = 'block';
@@ -1595,7 +1375,7 @@
         }
         setTimeout(renderHistory, 60);
     }
-    const dotHtml = (c) => <i className={'hist-dot'} style={HemiGameUI.style('background:' + esc(c))}></i>;
+    const dotHtml = (c) => <i className={'hist-dot'} style={{ background: String(c ?? '') }}></i>;
     function changeTable(snaps) {
         const show = snaps.slice(-8);
         const ids = [];
@@ -1641,16 +1421,12 @@
                                                 d = prev == null ? 0 : v - prev;
                                             const gov = (sn.ruling || []).some((x) => sameId(x, id));
                                             return (
-                                                <td className={HemiGameUI.label(gov ? 'hist-gov' : '')}>
-                                                    {HemiGameUI.content(v || '—')}
+                                                <td className={gov ? 'hist-gov' : ''}>
+                                                    {v || '—'}
                                                     {d ? (
-                                                        <small
-                                                            className={HemiGameUI.label(
-                                                                d > 0 ? 'hist-up' : 'hist-down'
-                                                            )}
-                                                        >
-                                                            {HemiGameUI.content(d > 0 ? '▲' : '▼')}
-                                                            {HemiGameUI.content(Math.abs(d))}
+                                                        <small className={d > 0 ? 'hist-up' : 'hist-down'}>
+                                                            {d > 0 ? '▲' : '▼'}
+                                                            {Math.abs(d)}
                                                         </small>
                                                     ) : (
                                                         ''
@@ -1678,18 +1454,12 @@
         if (ui.rbPid == null || !cur.some((p) => sameId(p.id, ui.rbPid))) ui.rbPid = cur[0] ? cur[0].id : null;
         const rbParty = cur.find((p) => sameId(p.id, ui.rbPid));
         return (
-            <details
-                {...HemiGameUI.fields('details', {
-                    class: 'hist-fold',
-                    ...HemiGameUI.props(ui.openSucc ? 'open' : ''),
-                    'data-fold': 'openSucc',
-                })}
-            >
+            <details className="hist-fold" open={Boolean(ui.openSucc)} data-fold="openSucc">
                 <summary>{i18n('sim.history.40')}</summary>
                 {'\n            '}
                 <div className={'hist-sub-title'}>{i18n('sim.history.41')}</div>
                 {'\n            '}
-                <div className={'hist-dim hist-small'} style={HemiGameUI.style('margin:0 0 6px')}>
+                <div className={'hist-dim hist-small'} style={{ margin: '0 0 6px' }}>
                     {i18n('sim.history.42')}
                 </div>
                 {'\n            '}
@@ -1697,12 +1467,7 @@
                     <span>{i18n('sim.mainContentSetup.2')}</span>
                     <select data-rb={'pid'}>
                         {cur.map((p) => (
-                            <option
-                                {...HemiGameUI.fields('option', {
-                                    value: esc(p.id),
-                                    ...HemiGameUI.props(sameId(p.id, ui.rbPid) ? 'selected' : ''),
-                                })}
-                            >
+                            <option value={p.id} ref={sameId(p.id, ui.rbPid) ? HemiGameUI.preselect : undefined}>
                                 {p.name}
                             </option>
                         ))}
@@ -1727,11 +1492,11 @@
                     {i18n('sim.history.10')}
                 </button>
                 {'\n            '}
-                <div className={'hist-sub-title'} style={HemiGameUI.style('margin-top:14px')}>
+                <div className={'hist-sub-title'} style={{ marginTop: '14px' }}>
                     {i18n('sim.history.45')}
                 </div>
                 {'\n            '}
-                <div className={'hist-dim hist-small'} style={HemiGameUI.style('margin:0 0 6px')}>
+                <div className={'hist-dim hist-small'} style={{ margin: '0 0 6px' }}>
                     {i18n('sim.history.46')}
                 </div>
                 {'\n            '}
@@ -1745,12 +1510,7 @@
                     {'\n                '}
                     <select data-sl={'to'}>
                         {known.map((k, i) => (
-                            <option
-                                {...HemiGameUI.fields('option', {
-                                    value: esc(k.id),
-                                    ...HemiGameUI.props(i === 1 ? 'selected' : ''),
-                                })}
-                            >
+                            <option value={String(k.id ?? '')} ref={i === 1 ? HemiGameUI.preselect : undefined}>
                                 {k.name}
                             </option>
                         ))}
@@ -1767,12 +1527,12 @@
                         <span>{nameOf(l.from)}</span>
                         <span className={'hist-dim'}>→</span>
                         {dotHtml(colorOf(l.to))}
-                        <span style={HemiGameUI.style('flex:1')}>{nameOf(l.to)}</span>
+                        <span style={{ flex: '1' }}>{nameOf(l.to)}</span>
                         <button
                             data-ic={''}
                             type={'button'}
                             className={'hist-x'}
-                            data-unlink={HemiGameUI.label(l.id)}
+                            data-unlink={String(l.id ?? '')}
                             title={i18n('sim.history.48')}
                         >
                             ✕
@@ -1803,10 +1563,8 @@
                         {chs.map((c) => (
                             <button
                                 type={'button'}
-                                className={HemiGameUI.label(
-                                    'system-radio-btn ' + (ui.tlChamber === c ? 'active' : '')
-                                )}
-                                data-tlch={HemiGameUI.label(c)}
+                                className={'system-radio-btn ' + (ui.tlChamber === c ? 'active' : '')}
+                                data-tlch={c}
                             >
                                 {chName(c)}
                             </button>
@@ -1822,16 +1580,9 @@
                         {i18n('sim.history.50')}
                     </button>
                     {'\n                '}
-                    <button
-                        {...HemiGameUI.fields('button', {
-                            type: 'button',
-                            class: 'hist-btn',
-                            'data-act': 'import',
-                            ...HemiGameUI.props(recCount ? '' : 'disabled'),
-                        })}
-                    >
+                    <button type="button" className="hist-btn" data-act="import" disabled={!recCount}>
                         {i18n('sim.history.51')}
-                        {HemiGameUI.content(recCount ? ` (${recCount})` : '')}
+                        {recCount ? ` (${recCount})` : ''}
                     </button>
                     {'\n            '}
                 </div>
@@ -1859,29 +1610,27 @@
                                     <input
                                         type={'text'}
                                         defaultValue={sn.label}
-                                        placeholder={sn.date || esc(i18n('sim.history.56'))}
-                                        data-label={HemiGameUI.label(sn.id)}
+                                        placeholder={sn.date || i18n('sim.history.56')}
+                                        data-label={String(sn.id ?? '')}
                                     />
                                     <span className={'hist-dim'}>
                                         {sn.date}
                                         {' · '}
-                                        {HemiGameUI.content(sn.total)}
+                                        {sn.total}
                                         {i18n('sim.party.11')}
-                                        {HemiGameUI.content(
-                                            sn.source === 'election'
-                                                ? esc(' ' + i18n('sim.history.57'))
-                                                : sn.source === 'succession'
-                                                  ? esc(' ' + i18n('sim.history.58'))
-                                                  : String(sn.source).startsWith('rec:')
-                                                    ? esc(' ' + i18n('sim.history.59'))
-                                                    : ''
-                                        )}
+                                        {sn.source === 'election'
+                                            ? ' ' + i18n('sim.history.57')
+                                            : sn.source === 'succession'
+                                              ? ' ' + i18n('sim.history.58')
+                                              : String(sn.source).startsWith('rec:')
+                                                ? ' ' + i18n('sim.history.59')
+                                                : ''}
                                     </span>
                                     <button
                                         data-ic={''}
                                         type={'button'}
                                         className={'hist-x'}
-                                        data-del={HemiGameUI.label(sn.id)}
+                                        data-del={String(sn.id ?? '')}
                                         title={i18n('sim.history.60')}
                                     >
                                         ✕
@@ -2036,9 +1785,7 @@
     };
     const wikiChs = (mode) => (mode === 'both' ? ['senate', 'house'] : [mode]);
     const wikiModeName = (mode) =>
-        mode === 'both'
-            ? i18n('sim.history.71', { senate: chName('senate'), house: chName('house') })
-            : chName(mode);
+        mode === 'both' ? i18n('sim.history.71', { senate: chName('senate'), house: chName('house') }) : chName(mode);
     function pmName() {
         try {
             const r = pmAutoSource();
@@ -2064,9 +1811,7 @@
         const min = Math.max(0, Number(S.wiki.groupMin) || 0);
         // 공동교섭단체(1.6.9 — js/politics.js)를 이뤄 기준을 넘긴 정당은 비교섭단체가 아니다
         const jointOf = (pid) => (window.HemiJointGroups ? window.HemiJointGroups.groupOf(pid, main) : null);
-        const minor = ps.filter(
-            (p) => p.ideologyId !== IND_ID && min > 0 && seatsOf(p, main) < min && !jointOf(p.id)
-        );
+        const minor = ps.filter((p) => p.ideologyId !== IND_ID && min > 0 && seatsOf(p, main) < min && !jointOf(p.id));
         const named = ps.filter((p) => p.ideologyId !== IND_ID && !minor.includes(p));
         const quotaOf = (ch) => {
             const el = document.getElementById(
@@ -2113,12 +1858,12 @@
     }
     const emblemSvg = (c) => (
         <svg viewBox={'0 0 64 40'} width={'64'} height={'40'} aria-hidden={'true'}>
-            <path d={'M8 16 Q32 -4 56 16Z'} fill={HemiGameUI.label(c)}></path>
-            <rect x={'6'} y={'16'} width={'52'} height={'3'} fill={HemiGameUI.label(c)}></rect>
+            <path d={'M8 16 Q32 -4 56 16Z'} fill={String(c ?? '')}></path>
+            <rect x={'6'} y={'16'} width={'52'} height={'3'} fill={String(c ?? '')}></rect>
             {[10, 16, 22, 28, 34, 40, 46, 52].map((x) => (
-                <rect x={HemiGameUI.label(x)} y={'20'} width={'3'} height={'14'} fill={HemiGameUI.label(c)}></rect>
+                <rect x={x} y={'20'} width={'3'} height={'14'} fill={String(c ?? '')}></rect>
             ))}
-            <rect x={'4'} y={'34'} width={'56'} height={'3'} fill={HemiGameUI.label(c)}></rect>
+            <rect x={'4'} y={'34'} width={'56'} height={'3'} fill={String(c ?? '')}></rect>
         </svg>
     );
     // 한 줄에 몇 칸씩: 3개까지는 한 줄, 그보다 많으면 세 칸씩 — 남는 수는 위쪽 줄을 두 칸으로 (예: 11개 → 2 · 3 · 3 · 3, 7개 → 2 · 2 · 3)
@@ -2206,19 +1951,19 @@
         const ink = light ? '#3d3d3d' : c;
         if (arr.length < 2)
             return (
-                <span className={'nb-seat'} style={HemiGameUI.style('color:' + esc(ink))}>
-                    {HemiGameUI.content(arr[0])}
+                <span className={'nb-seat'} style={{ color: String(ink ?? '') }}>
+                    {arr[0]}
                     {i18n('sim.party.11')}
                 </span>
             );
         return (
             <span className={'nb-seat split'}>
-                <span className={'a'} style={HemiGameUI.style('background:' + esc(light ? '#5c5c5c' : c))}>
-                    {HemiGameUI.content(arr[0])}
+                <span className={'a'} style={{ background: String((light ? '#5c5c5c' : c) ?? '') }}>
+                    {arr[0]}
                     {i18n('sim.party.11')}
                 </span>
-                <span className={'b'} style={HemiGameUI.style('color:' + esc(ink))}>
-                    {HemiGameUI.content(arr[1])}
+                <span className={'b'} style={{ color: String(ink ?? '') }}>
+                    {arr[1]}
                     {i18n('sim.party.11')}
                 </span>
             </span>
@@ -2231,14 +1976,12 @@
         const block = (p, k) => {
             const c = p.color || '#888',
                 fg = fgFor(c);
-            const sup = mark.get(p.id) ? <sup>{HemiGameUI.content(mark.get(p.id))}</sup> : '';
+            const sup = mark.get(p.id) ? <sup>{mark.get(p.id)}</sup> : '';
             return (
                 <div
-                    className={HemiGameUI.label('nb-party k' + k)}
-                    style={HemiGameUI.style('background:' + esc(c) + ';color:' + fg)}
-                    title={HemiGameUI.label(
-                        esc(p.name) + ' ' + esc(i18n('sim.history.seatsTip', { seats: d.seats(p).join(' | ') }))
-                    )}
+                    className={'nb-party k' + k}
+                    style={{ background: String(c ?? ''), color: fg }}
+                    title={String(p.name ?? '') + ' ' + i18n('sim.history.seatsTip', { seats: d.seats(p).join(' | ') })}
                 >
                     {'\n                '}
                     {p.logoPhoto ? (
@@ -2263,22 +2006,17 @@
         };
         const rows = (arr) =>
             splitRows(arr).map((row) => (
-                <div
-                    className={'nb-row'}
-                    style={HemiGameUI.style('grid-template-columns:repeat(' + row.length + ',1fr)')}
-                >
-                    {HemiGameUI.content(
-                        HemiGameUI.joinViews(
-                            row.map((p) => block(p, row.length)),
-                            ''
-                        )
+                <div className={'nb-row'} style={{ gridTemplateColumns: `repeat(${row.length},1fr)` }}>
+                    {HemiGameUI.joinViews(
+                        row.map((p) => block(p, row.length)),
+                        ''
                     )}
                 </div>
             ));
         const group = (label, arr) =>
             arr.length ? (
                 <>
-                    <div className={'nb-sec'}>{HemiGameUI.content(label)}</div>
+                    <div className={'nb-sec'}>{label}</div>
                     {rows(arr)}
                 </>
             ) : (
@@ -2292,10 +2030,10 @@
             d.chs.length > 1 ? (
                 <div className={'nb-legend'}>
                     <span className={'nb-seat split'}>
-                        <span className={'a'} style={HemiGameUI.style('background:#6b6b6b')}>
+                        <span className={'a'} style={{ background: '#6b6b6b' }}>
                             {chName(d.chs[0])} {i18n('sim.party.9')}
                         </span>
-                        <span className={'b'} style={HemiGameUI.style('color:#6b6b6b')}>
+                        <span className={'b'} style={{ color: '#6b6b6b' }}>
                             {chName(d.chs[1])} {i18n('sim.party.9')}
                         </span>
                     </span>
@@ -2306,13 +2044,11 @@
         const custom = (S.wiki.note || '').trim();
         const showNotes = notes.length || custom || legend;
         return (
-            <div className={'nbx2'} style={HemiGameUI.style('--nb-frame:' + esc(frame) + ';--nb-ffg:' + ffg)}>
+            <div className={'nbx2'} style={{ '--nb-frame': frame, '--nb-ffg': ffg }}>
                 {'\n            '}
                 <div className={'nb-head'}>
                     {'\n                '}
-                    <div className={'nb-emblem'}>
-                        {d.emblem ? <img src={d.emblem} alt={''} /> : emblemSvg(ffg)}
-                    </div>
+                    <div className={'nb-emblem'}>{d.emblem ? <img src={d.emblem} alt={''} /> : emblemSvg(ffg)}</div>
                     <i className={'nb-sep'}></i>
                     {'\n                '}
                     <div>
@@ -2322,7 +2058,7 @@
                     {'\n            '}
                 </div>
                 {'\n            '}
-                <details {...HemiGameUI.fields('details', { class: 'nb-body', open: '' })}>
+                <details className="nb-body" open>
                     <summary>{i18n('sim.history.81')}</summary>
                     {'\n                '}
                     {d.govName || d.period ? (
@@ -2336,23 +2072,17 @@
                     {'\n                '}
                     {d.gov.length ? (
                         <>
-                            {HemiGameUI.content(
-                                group(
-                                    d.gov.length > 1 ? esc(i18n('sim.history.82')) : esc(i18n('sim.district.163')),
-                                    d.gov
-                                )
-                            )}
-                            {HemiGameUI.content(group(esc(i18n('sim.district.164')), d.opp))}
+                            {group(d.gov.length > 1 ? i18n('sim.history.82') : i18n('sim.district.163'), d.gov)}
+                            {group(i18n('sim.district.164'), d.opp)}
                         </>
                     ) : (
-                        group(esc(i18n('sim.history.83')), d.opp)
+                        group(i18n('sim.history.83'), d.opp)
                     )}
                     {'\n                '}
                     {small.length ? (
                         <div className={'nb-small'}>
-                            {HemiGameUI.content(smallLabel)}
-                            {smallMark ? <sup>{HemiGameUI.content(smallMark)}</sup> : ''}{' '}
-                            {seatBadge(smallSeats, '#7f7f7f')}
+                            {smallLabel}
+                            {smallMark ? <sup>{smallMark}</sup> : ''} {seatBadge(smallSeats, '#7f7f7f')}
                         </div>
                     ) : (
                         ''
@@ -2364,7 +2094,7 @@
                             <>
                                 {' '}
                                 <small>
-                                    {i18n('sim.history.85')} {HemiGameUI.content(vac.join(' | '))})
+                                    {i18n('sim.history.85')} {vac.join(' | ')})
                                 </small>
                             </>
                         ) : (
@@ -2376,7 +2106,7 @@
                         <div className={'nb-notes'}>
                             {notes.map((t, i) => (
                                 <div>
-                                    {HemiGameUI.content(i + 1)}
+                                    {i + 1}
                                     {'. '}
                                     {t}
                                 </div>
@@ -2408,19 +2138,19 @@
         const b = (k, t) => (
             <button
                 type={'button'}
-                className={HemiGameUI.label('nb-fbtn' + (ui.wikiView === k ? ' on' : ''))}
-                data-wview={HemiGameUI.label(k)}
-                title={HemiGameUI.label(k === 'in' ? i18n('sim.history.86') : i18n('sim.history.87'))}
+                className={'nb-fbtn' + (ui.wikiView === k ? ' on' : '')}
+                data-wview={String(k ?? '')}
+                title={k === 'in' ? i18n('sim.history.86') : i18n('sim.history.87')}
             >
-                {HemiGameUI.content(t)}
+                {t}
             </button>
         );
         return (
             <div className={'nb-foot'}>
                 {i18n('sim.history.88')}
-                {b('in', esc(i18n('sim.history.89')))}
+                {b('in', i18n('sim.history.89'))}
                 {' · '}
-                {b('out', esc(i18n('sim.history.90')))})
+                {b('out', i18n('sim.history.90'))})
             </div>
         );
     }
@@ -2440,7 +2170,7 @@
                 p.logoBg === 'white' || p.logoBg === 'none' ? (
                     <img className={'nb-ologo'} src={p.logoPhoto} alt={''} />
                 ) : (
-                    <span className={'nb-ocard'} style={HemiGameUI.style('background:' + esc(c))}>
+                    <span className={'nb-ocard'} style={{ background: String(c ?? '') }}>
                         <img className={'nb-ologo'} src={p.logoPhoto} alt={''} />
                     </span>
                 )
@@ -2450,11 +2180,11 @@
             return (
                 <div className={'nb-ocell'}>
                     {logo}
-                    <div className={'nb-oname'} style={HemiGameUI.style('color:' + esc(inkFor(c)))}>
+                    <div className={'nb-oname'} style={{ color: String(inkFor(c) ?? '') }}>
                         {p.name}
                     </div>
                     {p.abbr ? (
-                        <div className={'nb-oabbr'} style={HemiGameUI.style('color:' + esc(inkFor(c)))}>
+                        <div className={'nb-oabbr'} style={{ color: String(inkFor(c) ?? '') }}>
                             ({p.abbr})
                         </div>
                     ) : (
@@ -2468,28 +2198,23 @@
             const chunk = outs.slice(i, i + 3);
             rows.push(
                 <div className={'nb-orow'}>
-                    {HemiGameUI.content(HemiGameUI.joinViews(chunk.map(cell), ''))}
-                    {HemiGameUI.content((<div className={'nb-ocell nb-oempty'}></div>).repeat(3 - chunk.length))}
+                    {HemiGameUI.joinViews(chunk.map(cell), '')}
+                    {(<div className={'nb-ocell nb-oempty'}></div>).repeat(3 - chunk.length)}
                 </div>
             );
         }
         return (
-            <div
-                className={'nbx2 nbx-out'}
-                style={HemiGameUI.style('--nb-frame:' + esc(frame) + ';--nb-ink:' + esc(ink))}
-            >
+            <div className={'nbx2 nbx-out'} style={{ '--nb-frame': frame, '--nb-ink': String(ink ?? '') }}>
                 {'\n            '}
                 <div className={'nb-ohead'}>
                     {'\n                '}
                     {d.emblem ? <img className={'nb-oflag'} src={d.emblem} alt={''} /> : ''}
                     {'\n                '}
-                    <div className={'nb-otitle'}>
-                        {i18n('sim.history.204', { title: nationName() || d.title })}
-                    </div>
+                    <div className={'nb-otitle'}>{i18n('sim.history.204', { title: nationName() || d.title })}</div>
                     {'\n            '}
                 </div>
                 {'\n            '}
-                <details {...HemiGameUI.fields('details', { class: 'nb-body', open: '' })}>
+                <details className="nb-body" open>
                     <summary>{i18n('sim.history.81')}</summary>
                     {'\n                '}
                     {d.govName || d.period ? (
@@ -2574,7 +2299,7 @@
         const full = (bg, body) => `||<-6><bgcolor=${bg}> ${body} ||`;
         const lines = [];
         lines.push(
-            `||<tablewidth=100%><tablebordercolor=${frame}><-6><bgcolor=${frame}> {{{${ffg} ${B}${d.title}${B}[br]{{{+2 ${B}${esc(i18n('sim.history.80'))}${B}}}}}}} ||`
+            `||<tablewidth=100%><tablebordercolor=${frame}><-6><bgcolor=${frame}> {{{${ffg} ${B}${d.title}${B}[br]{{{+2 ${B}${i18n('sim.history.80')}${B}}}}}}} ||`
         );
         if (d.govName || d.period)
             lines.push(
@@ -2706,12 +2431,10 @@
                         {modes.map((c) => (
                             <button
                                 type={'button'}
-                                className={HemiGameUI.label(
-                                    'system-radio-btn ' + (ui.wikiChamber === c ? 'active' : '')
-                                )}
-                                data-wch={HemiGameUI.label(c)}
+                                className={'system-radio-btn ' + (ui.wikiChamber === c ? 'active' : '')}
+                                data-wch={c}
                             >
-                                {c === 'both' ? esc(i18n('sim.history.103')) : chName(c)}
+                                {c === 'both' ? i18n('sim.history.103') : chName(c)}
                             </button>
                         ))}
                     </div>
@@ -2721,21 +2444,21 @@
                 {'\n            '}
                 <div className={'system-radio-group hist-tabs'}>
                     {[
-                        ['in', esc(i18n('sim.history.80'))],
-                        ['out', esc(i18n('sim.history.104'))],
+                        ['in', i18n('sim.history.80')],
+                        ['out', i18n('sim.history.104')],
                     ].map(([k, t]) => (
                         <button
                             type={'button'}
-                            className={HemiGameUI.label('system-radio-btn ' + (ui.wikiView === k ? 'active' : ''))}
-                            data-wv={HemiGameUI.label(k)}
+                            className={'system-radio-btn ' + (ui.wikiView === k ? 'active' : '')}
+                            data-wv={String(k ?? '')}
                         >
-                            {HemiGameUI.content(t)}
+                            {t}
                         </button>
                     ))}
                 </div>
                 {'\n            '}
                 {ui.wikiChamber === 'both' ? (
-                    <div className={'hist-dim hist-small'} style={HemiGameUI.style('margin:-4px 0 8px')}>
+                    <div className={'hist-dim hist-small'} style={{ margin: '-4px 0 8px' }}>
                         {i18n('sim.history.105')}
                         {chName('senate')}
                         {' | '}
@@ -2770,12 +2493,7 @@
                     {'\n                '}
                     <div className={'hist-field'}>
                         <span>{i18n('sim.history.110')}</span>
-                        <input
-                            type={'text'}
-                            data-w={'title'}
-                            defaultValue={S.wiki.title || ''}
-                            placeholder={d.title}
-                        />
+                        <input type={'text'} data-w={'title'} defaultValue={S.wiki.title || ''} placeholder={d.title} />
                     </div>
                     {'\n                '}
                     <div className={'hist-field'}>
@@ -2789,7 +2507,7 @@
                         </button>
                     </div>
                     {'\n                '}
-                    <div className={'hist-card-head'} style={HemiGameUI.style('margin-top:10px')}>
+                    <div className={'hist-card-head'} style={{ marginTop: '10px' }}>
                         <b>{i18n('sim.contentSystem.9')}</b>
                     </div>
                     {'\n                '}
@@ -2820,7 +2538,7 @@
                         />
                     </div>
                     {'\n                '}
-                    <div className={'hist-card-head'} style={HemiGameUI.style('margin-top:10px')}>
+                    <div className={'hist-card-head'} style={{ marginTop: '10px' }}>
                         <b>{i18n('sim.history.116')}</b>
                     </div>
                     {'\n                '}
@@ -2830,8 +2548,8 @@
                             type={'number'}
                             min={'0'}
                             data-w={'groupMin'}
-                            defaultValue={HemiGameUI.label(Number(S.wiki.groupMin) || 0)}
-                            style={HemiGameUI.style('width:5em')}
+                            defaultValue={Number(S.wiki.groupMin) || 0}
+                            style={{ width: '5em' }}
                         />
                         <span className={'hist-dim'}>{i18n('sim.history.118')}</span>
                     </div>
@@ -2846,14 +2564,8 @@
                         />
                     </div>
                     {'\n                '}
-                    <label className={'hist-field'} style={HemiGameUI.style('cursor:pointer')}>
-                        <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'checkbox',
-                                'data-w': 'footer',
-                                ...HemiGameUI.props(S.wiki.footer === false ? '' : 'checked'),
-                            })}
-                        />
+                    <label className={'hist-field'} style={{ cursor: 'pointer' }}>
+                        <input type="checkbox" data-w="footer" defaultChecked={Boolean(!(S.wiki.footer === false))} />
                         <span>{i18n('sim.history.121')}</span>
                     </label>
                     {'\n                '}
@@ -2863,7 +2575,7 @@
                 {'\n            '}
                 <details className={'hist-fold'}>
                     <summary>{i18n('sim.history.123')}</summary>
-                    <textarea {...HemiGameUI.fields('textarea', { class: 'hist-markup', readonly: '' })}>
+                    <textarea className="hist-markup" readOnly>
                         {wikiMarkupNow()}
                     </textarea>
                     <div className={'hist-dim hist-small'}>{i18n('sim.history.124')}</div>
@@ -2979,31 +2691,75 @@
             ideologies: [],
         };
     const ideoOf = (b, id) => (b.ideologies || []).find((x) => x.id === id) || null;
-    function briefDiplomacy(box,blocs){
-        const level=HemiPlay.depth('diplomacy');
-        if(level==='full') return false;
-        const label=v=>i18n('sim.groups.'+(v==='neutral'?'neutralState':v||'inherit'));
-        const relations=['','neutral','ally','hostile','war','overlord','subject'];
-        const rows=ranked().filter(r=>!r.self);
-        HemiGameUI.surface(box,<div className="hist-card" data-brief-diplomacy={level}>
-            <h3>{i18n('depth.diplomacy')} · {i18n('depth.'+level)}</h3>
-            <p>{i18n('depth.diplomacy.'+level)}</p>
-            {blocs ? S.blocs.map(b=><p key={b.id}><b>{b.name}</b> · {ranked().filter(r=>r.bloc===b.id).map(rowName).join(', ')||'—'}</p>) :
-                rows.map(r=><div key={r.id} style={{display:'flex',gap:10,justifyContent:'space-between',alignItems:'center',paddingBlock:6}}>
-                    <b>{rowName(r)}</b>
-                    {level==='auto'?<span>{label(r.relation)}</span>:
-                        <select aria-label={rowName(r)+' · '+i18n('sim.groups.relation')} defaultValue={r.relation||''}
-                            onChange={({currentTarget:el})=>{r.relation=el.value;relationsChanged();renderRankBoard()}}>
-                            {relations.map(v=><option key={v} value={v}>{label(v)}</option>)}
-                        </select>}
-                </div>)}
-        </div>);
+    function briefDiplomacy(box, blocs) {
+        const level = HemiPlay.depth('diplomacy');
+        if (level === 'full') return false;
+        const label = (v) => i18n('sim.groups.' + (v === 'neutral' ? 'neutralState' : v || 'inherit'));
+        const relations = ['', 'neutral', 'ally', 'hostile', 'war', 'overlord', 'subject'];
+        const rows = ranked().filter((r) => !r.self);
+        HemiGameUI.surface(
+            box,
+            <div className="hist-card" data-brief-diplomacy={level}>
+                <h3>
+                    {i18n('depth.diplomacy')} · {i18n('depth.' + level)}
+                </h3>
+                <p>{i18n('depth.diplomacy.' + level)}</p>
+                {blocs
+                    ? S.blocs.map((b) => (
+                          <p key={b.id}>
+                              <b>{b.name}</b> ·{' '}
+                              {ranked()
+                                  .filter((r) => r.bloc === b.id)
+                                  .map(rowName)
+                                  .join(', ') || '—'}
+                          </p>
+                      ))
+                    : rows.map((r) => (
+                          <div
+                              key={r.id}
+                              style={{
+                                  display: 'flex',
+                                  gap: 10,
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  paddingBlock: 6,
+                              }}
+                          >
+                              <b>{rowName(r)}</b>
+                              {level === 'auto' ? (
+                                  <span>{label(r.relation)}</span>
+                              ) : (
+                                  <select
+                                      aria-label={rowName(r) + ' · ' + i18n('sim.groups.relation')}
+                                      defaultValue={r.relation || ''}
+                                      onChange={({ currentTarget: el }) => {
+                                          r.relation = el.value;
+                                          relationsChanged();
+                                          renderRankBoard();
+                                      }}
+                                  >
+                                      {relations.map((v) => (
+                                          <option key={v} value={v}>
+                                              {label(v)}
+                                          </option>
+                                      ))}
+                                  </select>
+                              )}
+                          </div>
+                      ))}
+            </div>
+        );
         return true;
     }
-    HemiPlay.listen(id=>{if(id==='depth_diplomacy'){renderRanking();renderBlocs();}});
+    HemiPlay.listen((id) => {
+        if (id === 'depth_diplomacy') {
+            renderRanking();
+            renderBlocs();
+        }
+    });
     function renderBlocs() {
         const box = document.getElementById('contentBlocs');
-        if (!box || briefDiplomacy(box,true)) return;
+        if (!box || briefDiplomacy(box, true)) return;
         const rows = S.ranking.rows;
         const total = Math.max(1, rows.length);
         const members = (b) => rows.filter((r) => r.bloc === b.id);
@@ -3025,12 +2781,8 @@
                             const n = members(b).length;
                             return n ? (
                                 <span
-                                    style={HemiGameUI.style(
-                                        'width:' + (n / total) * 100 + '%;background:' + esc(b.color)
-                                    )}
-                                    title={HemiGameUI.label(
-                                        esc(b.name) + ' ' + esc(i18n('sim.history.countries', { count: n }))
-                                    )}
+                                    style={{ width: `${(n / total) * 100}%`, background: String(b.color ?? '') }}
+                                    title={String(b.name ?? '') + ' ' + i18n('sim.history.countries', { count: n })}
                                 ></span>
                             ) : (
                                 ''
@@ -3038,9 +2790,7 @@
                         })}
                         {unassigned.length ? (
                             <span
-                                style={HemiGameUI.style(
-                                    'width:' + (unassigned.length / total) * 100 + '%;background:#777'
-                                )}
+                                style={{ width: `${(unassigned.length / total) * 100}%`, background: '#777' }}
                                 title={i18n('sim.history.unassignedTip', { count: unassigned.length })}
                             ></span>
                         ) : (
@@ -3052,13 +2802,13 @@
                         {S.blocs.map((b) => (
                             <span>
                                 {dotHtml(b.color)}
-                                {b.name} {HemiGameUI.content(members(b).length)}
+                                {b.name} {members(b).length}
                             </span>
                         ))}
                         {unassigned.length ? (
                             <span>
                                 {dotHtml('#777')}
-                                {i18n('sim.history.145')} {HemiGameUI.content(unassigned.length)}
+                                {i18n('sim.history.145')} {unassigned.length}
                             </span>
                         ) : (
                             ''
@@ -3072,7 +2822,7 @@
                         .slice()
                         .sort((x, y) => (Number(y.score) || 0) - (Number(x.score) || 0));
                     return (
-                        <div className={'hist-bloc'} style={HemiGameUI.style('--bloc:' + esc(b.color))}>
+                        <div className={'hist-bloc'} style={{ '--bloc': String(b.color ?? '') }}>
                             {'\n                    '}
                             <div className={'hist-bloc-head'}>
                                 {'\n                        '}
@@ -3114,27 +2864,22 @@
                             <div className={'hist-sub-title'}>{i18n('sim.history.153')}</div>
                             {'\n                    '}
                             <div className={'hist-chips'}>
-                                {HemiGameUI.content(
-                                    (b.ideologies || []).map((x) => (
-                                        <span className={'hist-ichip'}>
-                                            {x.name}{' '}
-                                            <small>
-                                                {HemiGameUI.content(
-                                                    rows.filter((r) => r.bloc === b.id && r.ideo === x.id)
-                                                        .length || ''
-                                                )}
-                                            </small>
-                                            <button
-                                                data-ic={''}
-                                                type={'button'}
-                                                data-idel={HemiGameUI.label(esc(b.id) + '|' + esc(x.id))}
-                                                title={i18n('sim.history.60')}
-                                            >
-                                                ✕
-                                            </button>
-                                        </span>
-                                    )) || <span className={'hist-dim'}>{i18n('sim.contentVote.16')}</span>
-                                )}
+                                {(b.ideologies || []).map((x) => (
+                                    <span className={'hist-ichip'}>
+                                        {x.name}{' '}
+                                        <small>
+                                            {rows.filter((r) => r.bloc === b.id && r.ideo === x.id).length || ''}
+                                        </small>
+                                        <button
+                                            data-ic={''}
+                                            type={'button'}
+                                            data-idel={String(b.id ?? '') + '|' + String(x.id ?? '')}
+                                            title={i18n('sim.history.60')}
+                                        >
+                                            ✕
+                                        </button>
+                                    </span>
+                                )) || <span className={'hist-dim'}>{i18n('sim.contentVote.16')}</span>}
                             </div>
                             {'\n                    '}
                             <div className={'hist-succ-row'}>
@@ -3146,11 +2891,9 @@
                             {'\n                    '}
                             <div className={'hist-dim hist-small'}>
                                 {i18n('sim.history.155')}{' '}
-                                {HemiGameUI.content(
-                                    ms.length
-                                        ? ms.map((r) => esc(rowName(r))).join(', ')
-                                        : esc(i18n('sim.contentVote.16'))
-                                )}
+                                {ms.length
+                                    ? ms.map((r) => String(rowName(r) ?? '')).join(', ')
+                                    : i18n('sim.contentVote.16')}
                             </div>
                             {'\n                '}
                         </div>
@@ -3323,39 +3066,35 @@
     // 기본 국기 — 간단히 그린 SVG (이모지 국기는 Windows에서 글자로만 보여서). 직접 올린 그림(flagImg)이 있으면 그쪽을 쓴다
     const star = (cx, cy, r, fill, rot = -90) => (
         <polygon
-            {...HemiGameUI.fields('polygon', {
-                fill: fill,
-                points: Array.from({ length: 10 }, (_, i) => {
-                    const a = ((rot + i * 36) * Math.PI) / 180,
-                        rr = i % 2 ? r * 0.4 : r;
-                    return `${(cx + rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`;
-                }).join(' '),
-            })}
+            fill={String(fill ?? '')}
+            points={Array.from({ length: 10 }, (_, i) => {
+                const a = ((rot + i * 36) * Math.PI) / 180,
+                    rr = i % 2 ? r * 0.4 : r;
+                return `${(cx + rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`;
+            }).join(' ')}
         ></polygon>
     );
     const hband = (cols) =>
         cols.map((c, i) => (
             <rect
-                y={HemiGameUI.label((i * 20) / cols.length)}
+                y={(i * 20) / cols.length}
                 width={'30'}
-                height={HemiGameUI.label(20 / cols.length + 0.05)}
-                fill={HemiGameUI.label(c)}
+                height={20 / cols.length + 0.05}
+                fill={String(c ?? '')}
             ></rect>
         ));
     const vband = (cols) =>
-        cols.map((c, i) => (
-            <rect x={HemiGameUI.label(i * 10)} width={'10.05'} height={'20'} fill={HemiGameUI.label(c)}></rect>
-        ));
+        cols.map((c, i) => <rect x={i * 10} width={'10.05'} height={'20'} fill={String(c ?? '')}></rect>);
     const FLAG_SVG = {
         us: () => (
             <>
                 {HemiGameUI.joinViews(
                     Array.from({ length: 13 }, (_, i) => (
                         <rect
-                            y={HemiGameUI.label((i * 20) / 13)}
+                            y={(i * 20) / 13}
                             width={'30'}
-                            height={HemiGameUI.label(20 / 13 + 0.05)}
-                            fill={HemiGameUI.label(i % 2 ? '#fff' : '#b22234')}
+                            height={20 / 13 + 0.05}
+                            fill={i % 2 ? '#fff' : '#b22234'}
                         ></rect>
                     )),
                     ''
@@ -3364,8 +3103,8 @@
                 {HemiGameUI.joinViews(
                     Array.from({ length: 20 }, (_, i) => (
                         <circle
-                            cx={HemiGameUI.label(1.2 + (i % 5) * 2.4 + (Math.floor(i / 5) % 2) * 1.2)}
-                            cy={HemiGameUI.label(1.3 + Math.floor(i / 5) * 2.6)}
+                            cx={1.2 + (i % 5) * 2.4 + (Math.floor(i / 5) % 2) * 1.2}
+                            cy={1.3 + Math.floor(i / 5) * 2.6}
                             r={'.45'}
                             fill={'#fff'}
                         ></circle>
@@ -3379,30 +3118,14 @@
                 <rect width={'30'} height={'20'} fill={'#cc0000'}></rect>
                 {star(5.5, 2.6, 1.1, 'none')}
                 <polygon
-                    {...HemiGameUI.fields('polygon', {
-                        points: '5.5,1.4 5.85,2.3 6.8,2.3 6.05,2.85 6.35,3.75 5.5,3.2 4.65,3.75 4.95,2.85 4.2,2.3 5.15,2.3',
-                        fill: 'none',
-                        stroke: '#ffd700',
-                        'stroke-width': '.3',
-                    })}
+                    points="5.5,1.4 5.85,2.3 6.8,2.3 6.05,2.85 6.35,3.75 5.5,3.2 4.65,3.75 4.95,2.85 4.2,2.3 5.15,2.3"
+                    fill="none"
+                    stroke="#ffd700"
+                    strokeWidth=".3"
                 ></polygon>
-                <path
-                    d={'M4.2 7.6 A2.2 2.2 0 1 0 7.4 4.6'}
-                    fill={'none'}
-                    stroke={'#ffd700'}
-                    strokeWidth={'.8'}
-                ></path>
+                <path d={'M4.2 7.6 A2.2 2.2 0 1 0 7.4 4.6'} fill={'none'} stroke={'#ffd700'} strokeWidth={'.8'}></path>
                 <path d={'M4 4.6 L7.6 8.2'} stroke={'#ffd700'} strokeWidth={'.8'}></path>
-                <rect
-                    {...HemiGameUI.fields('rect', {
-                        x: '3.4',
-                        y: '4',
-                        width: '1.6',
-                        height: '.8',
-                        fill: '#ffd700',
-                        transform: 'rotate(45 4.2 4.4)',
-                    })}
-                ></rect>
+                <rect x="3.4" y="4" width="1.6" height=".8" fill="#ffd700" transform="rotate(45 4.2 4.4)"></rect>
             </>
         ),
         de: () => hband(['#000', '#dd0000', '#ffce00']),
@@ -3435,14 +3158,7 @@
         dd: () => (
             <>
                 {hband(['#000', '#dd0000', '#ffce00'])}
-                <circle
-                    cx={'15'}
-                    cy={'10'}
-                    r={'3.6'}
-                    fill={'#ffce00'}
-                    stroke={'#7a4b00'}
-                    strokeWidth={'.4'}
-                ></circle>
+                <circle cx={'15'} cy={'10'} r={'3.6'} fill={'#ffce00'} stroke={'#7a4b00'} strokeWidth={'.4'}></circle>
                 <path
                     d={'M13.2 10.6 L15 8 L16.8 10.6 M15 8 V12'}
                     stroke={'#000'}
@@ -3460,9 +3176,9 @@
         ),
         yu: () => (
             <>
-                {HemiGameUI.content(hband(['#003893', '#fff', '#de0000']))}
-                {HemiGameUI.content(star(15, 10, 4.6, '#fcd116'))}
-                {HemiGameUI.content(star(15, 10, 4, '#de0000'))}
+                {hband(['#003893', '#fff', '#de0000'])}
+                {star(15, 10, 4.6, '#fcd116')}
+                {star(15, 10, 4, '#de0000')}
             </>
         ),
     };
@@ -3547,8 +3263,8 @@
                         {counts.map(([b, n]) =>
                             n ? (
                                 <span>
-                                    <i style={HemiGameUI.style('background:' + esc(b.color))}></i>
-                                    {b.name} {HemiGameUI.content(n)}
+                                    <i style={{ background: String(b.color ?? '') }}></i>
+                                    {b.name} {n}
                                 </span>
                             ) : (
                                 ''
@@ -3563,12 +3279,12 @@
                         const ideo = ideoOf(b, r.ideo);
                         return (
                             <div
-                                className={HemiGameUI.label('hist-rk-row' + (r.self ? ' self' : ''))}
-                                style={HemiGameUI.style('--bloc:' + esc(b.color))}
-                                title={HemiGameUI.label(esc(b.name) + (ideo ? ' · ' + esc(ideo.name) : ''))}
+                                className={'hist-rk-row' + (r.self ? ' self' : '')}
+                                style={{ '--bloc': String(b.color ?? '') }}
+                                title={String(b.name ?? '') + (ideo ? ' · ' + String(ideo.name ?? '') : '')}
                             >
                                 {'\n                        '}
-                                <span className={'hist-rk-no'}>{HemiGameUI.content(rank)}</span>
+                                <span className={'hist-rk-no'}>{rank}</span>
                                 {flagHtml(r)}
                                 {'\n                        '}
                                 <span className={'hist-rk-name'}>
@@ -3578,22 +3294,14 @@
                                 {'\n                        '}
                                 <span className={'hist-rk-bar'}>
                                     <span
-                                        style={HemiGameUI.style(
-                                            'width:' + Math.max(2, Math.min(100, Number(r.score) || 0)) + '%'
-                                        )}
+                                        style={{ width: `${Math.max(2, Math.min(100, Number(r.score) || 0))}%` }}
                                     ></span>
                                 </span>
                                 {'\n                        '}
-                                <span className={'hist-rk-score'}>{HemiGameUI.content(Number(r.score) || 0)}</span>
+                                <span className={'hist-rk-score'}>{Number(r.score) || 0}</span>
                                 {'\n                        '}
-                                <span
-                                    className={HemiGameUI.label(
-                                        'hist-rk-mv ' + (mv > 0 ? 'up' : mv < 0 ? 'down' : '')
-                                    )}
-                                >
-                                    {HemiGameUI.content(
-                                        mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : r.prevRank ? '–' : ''
-                                    )}
+                                <span className={'hist-rk-mv ' + (mv > 0 ? 'up' : mv < 0 ? 'down' : '')}>
+                                    {mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : r.prevRank ? '–' : ''}
                                 </span>
                                 {'\n                    '}
                             </div>
@@ -3633,26 +3341,16 @@
         renderRankBoard();
         if (!box) return;
         clearTimeout(rankResort);
-        if(briefDiplomacy(box,false)) return;
+        if (briefDiplomacy(box, false)) return;
         const list = ranked();
         const blocOpts = (r) => (
             <>
                 {S.blocs.map((b) => (
-                    <option
-                        {...HemiGameUI.fields('option', {
-                            value: esc(b.id),
-                            ...HemiGameUI.props(r.bloc === b.id ? 'selected' : ''),
-                        })}
-                    >
+                    <option value={String(b.id ?? '')} ref={r.bloc === b.id ? HemiGameUI.preselect : undefined}>
                         {b.name}
                     </option>
                 ))}
-                <option
-                    {...HemiGameUI.fields('option', {
-                        value: '',
-                        ...HemiGameUI.props(S.blocs.some((b) => b.id === r.bloc) ? '' : 'selected'),
-                    })}
-                >
+                <option value="" ref={!S.blocs.some((b) => b.id === r.bloc) ? HemiGameUI.preselect : undefined}>
                     {i18n('sim.history.145')}
                 </option>
             </>
@@ -3661,12 +3359,7 @@
             <>
                 <option value={''}>{i18n('sim.history.176')}</option>
                 {blocOf(r.bloc).ideologies.map((x) => (
-                    <option
-                        {...HemiGameUI.fields('option', {
-                            value: esc(x.id),
-                            ...HemiGameUI.props(r.ideo === x.id ? 'selected' : ''),
-                        })}
-                    >
+                    <option value={String(x.id ?? '')} ref={r.ideo === x.id ? HemiGameUI.preselect : undefined}>
                         {x.name}
                     </option>
                 ))}
@@ -3724,12 +3417,12 @@
                         const b = blocOf(r.bloc);
                         return (
                             <div
-                                className={HemiGameUI.label('hist-re-row' + (r.self ? ' self' : ''))}
-                                style={HemiGameUI.style('--bloc:' + esc(b.color))}
-                                data-row={HemiGameUI.label(r.id)}
+                                className={'hist-re-row' + (r.self ? ' self' : '')}
+                                style={{ '--bloc': String(b.color ?? '') }}
+                                data-row={r.id}
                             >
                                 {'\n                    '}
-                                <span className={'hist-re-no'}>{HemiGameUI.content(i + 1)}</span>
+                                <span className={'hist-re-no'}>{i + 1}</span>
                                 {'\n                    '}
                                 {r.self ? (
                                     <span className={'hist-re-flag self'} title={i18n('sim.history.183')}>
@@ -3738,20 +3431,13 @@
                                 ) : (
                                     <label className={'hist-re-flag'} title={i18n('sim.history.184')}>
                                         {flagHtml(r)}
-                                        <input
-                                            {...HemiGameUI.fields('input', {
-                                                type: 'file',
-                                                accept: 'image/*',
-                                                'data-rflag': r.id,
-                                                hidden: '',
-                                            })}
-                                        />
+                                        <input type="file" accept="image/*" data-rflag={r.id} hidden />
                                         {r.flagImg ? (
                                             <button
                                                 data-ic={''}
                                                 type={'button'}
                                                 className={'hist-re-unflag'}
-                                                data-unflag={HemiGameUI.label(r.id)}
+                                                data-unflag={r.id}
                                                 title={i18n('sim.history.185')}
                                             >
                                                 ✕
@@ -3763,18 +3449,14 @@
                                 )}
                                 {'\n                    '}
                                 <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'text',
-                                        class: 'hist-re-name',
-                                        'data-rf': 'name',
-                                        'data-id': r.id,
-                                        value: esc(r.self ? rowName(r) : r.name),
-                                        ...HemiGameUI.props(
-                                            r.self
-                                                ? `disabled title="${esc(i18n('sim.history.186'))}"`
-                                                : `placeholder="${esc(i18n('sim.history.187'))}"`
-                                        ),
-                                    })}
+                                    type="text"
+                                    className="hist-re-name"
+                                    data-rf="name"
+                                    data-id={r.id}
+                                    defaultValue={String((r.self ? rowName(r) : r.name) ?? '')}
+                                    disabled={Boolean(r.self)}
+                                    title={r.self ? i18n('sim.history.186') : undefined}
+                                    placeholder={!r.self ? i18n('sim.history.187') : undefined}
                                 />
                                 {'\n                    '}
                                 <span className={'hist-re-score'}>
@@ -3782,7 +3464,7 @@
                                         data-ic={''}
                                         type={'button'}
                                         data-step={'-1'}
-                                        data-id={HemiGameUI.label(r.id)}
+                                        data-id={r.id}
                                         title={i18n('sim.history.188')}
                                     >
                                         ➖
@@ -3790,8 +3472,8 @@
                                     <input
                                         type={'number'}
                                         data-rf={'score'}
-                                        data-id={HemiGameUI.label(r.id)}
-                                        defaultValue={HemiGameUI.label(Number(r.score) || 0)}
+                                        data-id={r.id}
+                                        defaultValue={Number(r.score) || 0}
                                         min={'0'}
                                         max={'999'}
                                     />
@@ -3799,7 +3481,7 @@
                                         data-ic={''}
                                         type={'button'}
                                         data-step={'1'}
-                                        data-id={HemiGameUI.label(r.id)}
+                                        data-id={r.id}
                                         title={i18n('sim.history.189')}
                                     >
                                         ➕
@@ -3815,7 +3497,7 @@
                                         data-ic={''}
                                         type={'button'}
                                         className={'hist-x'}
-                                        data-rdel={HemiGameUI.label(r.id)}
+                                        data-rdel={r.id}
                                         title={i18n('sim.history.60')}
                                     >
                                         ✕
@@ -3824,49 +3506,78 @@
                                 {'\n                    '}
                                 <span className={'hist-re-meta'}>
                                     {'\n                        '}
-                                    <select
-                                        data-rf={'bloc'}
-                                        data-id={HemiGameUI.label(r.id)}
-                                        title={i18n('sim.history.191')}
-                                    >
+                                    <select data-rf={'bloc'} data-id={r.id} title={i18n('sim.history.191')}>
                                         {blocOpts(r)}
                                     </select>
                                     {'\n                        '}
                                     <select
-                                        {...HemiGameUI.fields('select', {
-                                            'data-rf': 'ideo',
-                                            'data-id': r.id,
-                                            title: esc(i18n('sim.history.153')),
-                                            ...HemiGameUI.props(b.ideologies.length ? '' : 'disabled'),
-                                        })}
+                                        data-rf="ideo"
+                                        data-id={r.id}
+                                        title={i18n('sim.history.153')}
+                                        disabled={!b.ideologies.length}
                                     >
                                         {ideoOpts(r)}
                                     </select>
-                                    {r.self ? <>
-                                        <label>
-                                            <input type="checkbox" data-rf="defenseBloc" data-id={r.id}
-                                                disabled={!r.bloc} defaultChecked={!!r.bloc && r.defenseBloc === r.bloc}
-                                                key={String(r.id) + ':' + r.bloc} />
-                                            {i18n('sim.groups.pact')}
-                                        </label>
-                                        <label>{i18n('sim.groups.members')}
-                                            <input type="text" data-rf="memberships" data-id={r.id}
-                                                defaultValue={r.memberships || ''} key={r.id}
-                                                placeholder={i18n('sim.groups.separate')} style={{width:'100%'}} />
-                                        </label>
-                                    </> : <>
-                                        <select data-rf="relation" data-id={r.id} key={r.id + ':' + (r.relation || '')}
-                                            aria-label={rowName(r) + ' · ' + i18n('sim.groups.relation')}
-                                            defaultValue={r.relation || ''}>
-                                            {['', 'neutral', 'ally', 'hostile', 'war', 'overlord', 'subject'].map(value =>
-                                                <option key={value} value={value}>{i18n('sim.groups.' + (value === 'neutral' ? 'neutralState' : value || 'inherit'))}</option>)}
-                                        </select>
-                                        <label>
-                                            <input type="checkbox" data-id={r.id} data-rf="investor"
-                                                key={r.id} defaultChecked={r.investor === true} />
-                                            {i18n('sim.groups.investor')}
-                                        </label>
-                                    </>}
+                                    {r.self ? (
+                                        <>
+                                            <label>
+                                                <input
+                                                    type="checkbox"
+                                                    data-rf="defenseBloc"
+                                                    data-id={r.id}
+                                                    disabled={!r.bloc}
+                                                    defaultChecked={!!r.bloc && r.defenseBloc === r.bloc}
+                                                    key={String(r.id) + ':' + r.bloc}
+                                                />
+                                                {i18n('sim.groups.pact')}
+                                            </label>
+                                            <label>
+                                                {i18n('sim.groups.members')}
+                                                <input
+                                                    type="text"
+                                                    data-rf="memberships"
+                                                    data-id={r.id}
+                                                    defaultValue={r.memberships || ''}
+                                                    key={r.id}
+                                                    placeholder={i18n('sim.groups.separate')}
+                                                    style={{ width: '100%' }}
+                                                />
+                                            </label>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <select
+                                                data-rf="relation"
+                                                data-id={r.id}
+                                                key={r.id + ':' + (r.relation || '')}
+                                                aria-label={rowName(r) + ' · ' + i18n('sim.groups.relation')}
+                                                defaultValue={r.relation || ''}
+                                            >
+                                                {['', 'neutral', 'ally', 'hostile', 'war', 'overlord', 'subject'].map(
+                                                    (value) => (
+                                                        <option key={value} value={value}>
+                                                            {i18n(
+                                                                'sim.groups.' +
+                                                                    (value === 'neutral'
+                                                                        ? 'neutralState'
+                                                                        : value || 'inherit')
+                                                            )}
+                                                        </option>
+                                                    )
+                                                )}
+                                            </select>
+                                            <label>
+                                                <input
+                                                    type="checkbox"
+                                                    data-id={r.id}
+                                                    data-rf="investor"
+                                                    key={r.id}
+                                                    defaultChecked={r.investor === true}
+                                                />
+                                                {i18n('sim.groups.investor')}
+                                            </label>
+                                        </>
+                                    )}
                                     {'\n                    '}
                                 </span>
                                 {'\n                '}
@@ -3905,7 +3616,7 @@
                     r.ideo = '';
                     if (r.self) r.defenseBloc = '';
                 }
-                if (['relation','investor','defenseBloc','memberships','bloc'].includes(f)) relationsChanged();
+                if (['relation', 'investor', 'defenseBloc', 'memberships', 'bloc'].includes(f)) relationsChanged();
                 renderRanking();
                 if (f === 'bloc') renderBlocs();
             };
@@ -3954,9 +3665,7 @@
                 if (!r) return;
                 // 영토 직접 수정이 잠긴 시나리오에서는 국가를 지워 영토를 미배정으로 만드는 길도 막는다 (js/campaign.js lockReason)
                 const locked =
-                    window.HemiCampaign &&
-                    window.HemiCampaign.lockReason &&
-                    window.HemiCampaign.lockReason('worldMap');
+                    window.HemiCampaign && window.HemiCampaign.lockReason && window.HemiCampaign.lockReason('worldMap');
                 if (
                     locked &&
                     !r.self &&
@@ -4024,19 +3733,17 @@
         if (!bar) return;
         const btn = el(
             <button
-                {...HemiGameUI.fields('button', {
-                    class: 'sub-tab-btn',
-                    onclick: "switchSubTab('" + main + "','" + sub + "')",
-                    id: 'subTab' + id,
-                })}
+                className="sub-tab-btn"
+                id={'subTab' + id}
+                ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('" + main + "','" + sub + "')")}
             >
-                {HemiGameUI.content(label)}
+                {label}
             </button>
         );
         const after = afterId && document.getElementById(afterId);
         if (after && after.nextSibling) bar.insertBefore(btn, after.nextSibling);
         else bar.appendChild(btn);
-        host.appendChild(el(<div id={HemiGameUI.label('content' + id)} className={'sub-tab-content'}></div>));
+        host.appendChild(el(<div id={'content' + id} className={'sub-tab-content'}></div>));
     }
     addTab('mainContentSetup', 'subTabList', 'setup', 'timeline', 'Timeline', i18n('sim.history.196'));
     // 오른쪽 시각 화면 탭 "세력 변화" — 정당 역사 도표 (아래로 스크롤)
@@ -4045,21 +3752,17 @@
         if (!after) return;
         const btn = el(
             <button
-                {...HemiGameUI.fields('button', {
-                    class: 'disp-tab-btn',
-                    id: 'dispTabTimeline',
-                    'data-tab': 'timeline',
-                    onclick: "switchDispTab('timeline')",
-                    style: 'display:none;',
-                })}
+                className="disp-tab-btn"
+                id="dispTabTimeline"
+                data-tab="timeline"
+                style={{ display: 'none' }}
+                ref={HemiGameUI.inlineHandler('onclick', "switchDispTab('timeline')")}
             >
                 <span className={'disp-tab-label'}>{i18n('sim.history.196')}</span>
                 <span
-                    {...HemiGameUI.fields('span', {
-                        'data-ic': '',
-                        class: 'disp-tab-close',
-                        onclick: "event.stopPropagation();closeDispTab('timeline')",
-                    })}
+                    data-ic=""
+                    className="disp-tab-close"
+                    ref={HemiGameUI.inlineHandler('onclick', "event.stopPropagation();closeDispTab('timeline')")}
                 >
                     ✕
                 </span>
@@ -4074,12 +3777,15 @@
                     <div className={'chamber-box hist-hist-box'}>
                         {'\n            '}
                         <div
-                            style={HemiGameUI.style(
-                                'display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;'
-                            )}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                marginBottom: '8px',
+                            }}
                         >
-                            <h3 style={HemiGameUI.style('margin:0;border:none;padding:0;')}>
-                                <span className={'tno-prompt'}>{'&gt; '}</span>
+                            <h3 style={{ margin: '0', border: 'none', padding: '0' }}>
+                                <span className={'tno-prompt'}>{'> '}</span>
                                 <span id={'histHistTitle'}>{i18n('sim.history.196')}</span>
                             </h3>
                         </div>
@@ -4098,21 +3804,17 @@
         after.parentElement.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'disp-tab-btn',
-                        id: 'dispTabRanking',
-                        'data-tab': 'ranking',
-                        onclick: "switchDispTab('ranking')",
-                        style: 'display:none;',
-                    })}
+                    className="disp-tab-btn"
+                    id="dispTabRanking"
+                    data-tab="ranking"
+                    style={{ display: 'none' }}
+                    ref={HemiGameUI.inlineHandler('onclick', "switchDispTab('ranking')")}
                 >
                     <span className={'disp-tab-label'}>{i18n('sim.history.197')}</span>
                     <span
-                        {...HemiGameUI.fields('span', {
-                            'data-ic': '',
-                            class: 'disp-tab-close',
-                            onclick: "event.stopPropagation();closeDispTab('ranking')",
-                        })}
+                        data-ic=""
+                        className="disp-tab-close"
+                        ref={HemiGameUI.inlineHandler('onclick', "event.stopPropagation();closeDispTab('ranking')")}
                     >
                         ✕
                     </span>
@@ -4128,12 +3830,15 @@
                     <div className={'chamber-box hist-rank-box'}>
                         {'\n            '}
                         <div
-                            style={HemiGameUI.style(
-                                'display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;'
-                            )}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                marginBottom: '8px',
+                            }}
                         >
-                            <h3 style={HemiGameUI.style('margin:0;border:none;padding:0;')}>
-                                <span className={'tno-prompt'}>{'&gt; '}</span>
+                            <h3 style={{ margin: '0', border: 'none', padding: '0' }}>
+                                <span className={'tno-prompt'}>{'> '}</span>
                                 <span id={'histRankTitle'}>{i18n('sim.history.197')}</span>
                             </h3>
                         </div>
@@ -4152,21 +3857,17 @@
         after.parentElement.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'disp-tab-btn',
-                        id: 'dispTabWiki',
-                        'data-tab': 'wiki',
-                        onclick: "switchDispTab('wiki')",
-                        style: 'display:none;',
-                    })}
+                    className="disp-tab-btn"
+                    id="dispTabWiki"
+                    data-tab="wiki"
+                    style={{ display: 'none' }}
+                    ref={HemiGameUI.inlineHandler('onclick', "switchDispTab('wiki')")}
                 >
                     <span className={'disp-tab-label'}>{i18n('sim.history.198')}</span>
                     <span
-                        {...HemiGameUI.fields('span', {
-                            'data-ic': '',
-                            class: 'disp-tab-close',
-                            onclick: "event.stopPropagation();closeDispTab('wiki')",
-                        })}
+                        data-ic=""
+                        className="disp-tab-close"
+                        ref={HemiGameUI.inlineHandler('onclick', "event.stopPropagation();closeDispTab('wiki')")}
                     >
                         ✕
                     </span>
@@ -4182,12 +3883,15 @@
                     <div className={'chamber-box'}>
                         {'\n            '}
                         <div
-                            style={HemiGameUI.style(
-                                'display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;'
-                            )}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                marginBottom: '8px',
+                            }}
                         >
-                            <h3 style={HemiGameUI.style('margin:0;border:none;padding:0;')}>
-                                <span className={'tno-prompt'}>{'&gt; '}</span>
+                            <h3 style={{ margin: '0', border: 'none', padding: '0' }}>
+                                <span className={'tno-prompt'}>{'> '}</span>
                                 {i18n('sim.history.198')}
                             </h3>
                         </div>
@@ -4208,12 +3912,10 @@
         // 경제 — 자리 · 색만 잡아 둔 잠긴 메뉴 (국가 다음, 세계 앞). 누르면 안내만 뜬다
         const eco = el(
             <button
-                {...HemiGameUI.fields('button', {
-                    class: 'main-tab-btn',
-                    onclick: 'histEconomyLocked()',
-                    id: 'mainTabEconomy',
-                    title: esc(i18n('sim.history.199')),
-                })}
+                className="main-tab-btn"
+                id="mainTabEconomy"
+                title={i18n('sim.history.199')}
+                ref={HemiGameUI.inlineHandler('onclick', 'histEconomyLocked()')}
             >
                 {i18n('sim.history.200')}
             </button>
@@ -4222,11 +3924,9 @@
         nationBtn.parentElement.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'main-tab-btn',
-                        onclick: "switchMainTab('world')",
-                        id: 'mainTabWorld',
-                    })}
+                    className="main-tab-btn"
+                    id="mainTabWorld"
+                    ref={HemiGameUI.inlineHandler('onclick', "switchMainTab('world')")}
                 >
                     {i18n('sim.history.201')}
                 </button>
@@ -4331,9 +4031,7 @@
     async function loadExportFont() {
         try {
             await Promise.race([
-                Promise.all(
-                    ['400', '700', '800'].map((w) => document.fonts.load(`${w} 16px ${FONT}`, '가나다ABC123'))
-                ),
+                Promise.all(['400', '700', '800'].map((w) => document.fonts.load(`${w} 16px ${FONT}`, '가나다ABC123'))),
                 new Promise((ok) => setTimeout(ok, 3000)),
             ]);
         } catch (e) {
@@ -4398,7 +4096,7 @@
             `<text x="${x0 + emW + gap * 2 + 1}" y="40" font-size="16" font-weight="700" fill="${ffg}">${X(d.title)}</text>`
         );
         parts.push(
-            `<text x="${x0 + emW + gap * 2 + 1}" y="70" font-size="24" font-weight="800" fill="${ffg}">${esc(i18n('sim.history.80'))}</text>`
+            `<text x="${x0 + emW + gap * 2 + 1}" y="70" font-size="24" font-weight="800" fill="${ffg}">${X(i18n('sim.history.80'))}</text>`
         );
         y = headH;
         const band = (h, fill, inner) => {
@@ -4523,8 +4221,7 @@
         if (small.length) {
             const smallSeats = d.chs.map((ch, i) => small.reduce((a, p) => a + d.seats(p)[i], 0));
             const label =
-                (d.minor.length ? i18n('sim.history.79') : i18n('sim.core.4')) +
-                (smallMark ? ` ${smallMark})` : '');
+                (d.minor.length ? i18n('sim.history.79') : i18n('sim.core.4')) + (smallMark ? ` ${smallMark})` : '');
             band(44, '#808080', (yy) => labelBadge(yy + 22, label, '#fff', smallSeats, '#7f7f7f'));
         }
         band(46, frame, (yy) => labelBadge(yy + 23, i18n('sim.history.84'), ffg, d.totals, frame));

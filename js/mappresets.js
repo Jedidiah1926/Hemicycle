@@ -8,7 +8,6 @@
     'use strict';
     const t = (s) => s; // 글자는 i18n()으로 이미 지금 언어
     const isEn = () => (typeof window.getLang === 'function' ? window.getLang() : 'kr') === 'en';
-    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     let loading = null, overlay = null;
     // 내장 지도(presets/maps.js) 뒤에 커뮤니티 지도(presets/maps-community.js, 제작자 표시)를 붙인다
     function loadScript(src, key) {
@@ -119,25 +118,17 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
         if (!overlay)
             return;
         const en = isEn();
-        HemiGameUI.surface(grid, maps.map((m, i) => (HemiGameUI.jsx("button", { type: 'button', className: 'hemi-mp-card', "data-i": HemiGameUI.label(i) },
+        HemiGameUI.surface(grid, maps.map((m, i) => (HemiGameUI.jsx("button", { type: 'button', className: 'hemi-mp-card', "data-i": String(i ?? '') },
             '\n            ',
-            HemiGameUI.jsx("svg", { ...HemiGameUI.fields('svg', {
-                    class: 'hemi-mp-thumb',
-                    viewBox: esc(m.viewBox),
-                    preserveAspectRatio: 'xMidYMid meet',
-                    'aria-hidden': 'true',
-                }) }, m.districts.map((d) => (HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                    d: d.d,
-                    ...HemiGameUI.props(HemiGameUI.joinViews(Object.entries(d.attrs || {}).map(([k, v]) => ` ${k}="${esc(v)}"`), '')),
-                }) })))),
+            HemiGameUI.jsx("svg", { className: "hemi-mp-thumb", viewBox: String(m.viewBox ?? ''), preserveAspectRatio: "xMidYMid meet", "aria-hidden": "true" }, m.districts.map((d) => (HemiGameUI.jsx("path", { d: String(d.d ?? ''), ...HemiGameUI.attributes(d.attrs || {}) })))),
             '\n            ',
             HemiGameUI.jsx("span", { className: 'hemi-mp-name' }, en ? m.name.en : m.name.ko),
             '\n            ',
             HemiGameUI.jsx("span", { className: 'hemi-mp-desc' },
                 en ? m.desc.en : m.desc.ko,
                 ' · ',
-                HemiGameUI.content(m.count),
-                HemiGameUI.content(en ? '' : i18n('sim.mappresets.5'))),
+                m.count,
+                en ? '' : i18n('sim.mappresets.5')),
             m.author ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 '\n            ',
                 HemiGameUI.jsx("span", { className: 'hemi-mp-author' },

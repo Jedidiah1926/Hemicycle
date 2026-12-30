@@ -26,7 +26,6 @@
         $('cpSaveStatus').textContent = i18n('maker.campaignEditor.2');
         return true;
     };
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const $ = (id) => document.getElementById(id);
     const alertBox = (m) => (window.HemiUI && HemiUI.alert ? HemiUI.alert(m) : Promise.resolve(alert(m)));
     const confirmBox = (m) => (window.HemiUI && HemiUI.confirm ? HemiUI.confirm(m) : Promise.resolve(confirm(m)));
@@ -134,8 +133,8 @@
         /* 무시 */
     }
     const modeSeg = () => (HemiGameUI.jsx("div", { className: 'scn-seg cpe-mode', title: i18n('maker.campaignEditor.10') },
-        HemiGameUI.jsx("button", { type: 'button', "data-mode": 'form', className: HemiGameUI.label(detailMode === 'form' ? 'on' : '') }, i18n('maker.campaignEditor.11')),
-        HemiGameUI.jsx("button", { type: 'button', "data-mode": 'json', className: HemiGameUI.label(detailMode === 'json' ? 'on' : '') }, i18n('maker.campaignEditor.12'))));
+        HemiGameUI.jsx("button", { type: 'button', "data-mode": 'form', className: detailMode === 'form' ? 'on' : '' }, i18n('maker.campaignEditor.11')),
+        HemiGameUI.jsx("button", { type: 'button', "data-mode": 'json', className: detailMode === 'json' ? 'on' : '' }, i18n('maker.campaignEditor.12'))));
     // 항목 하나(방향성 · 격변)를 통째로 JSON으로 — 저장할 때 큰 데이터(그림)는 그대로 보여 준다
     // 그림(data:image…)은 JSON 칸에서 짧은 자리표시로 — 고쳐도 그대로 다시 붙는다
     const imgStash = new Map();
@@ -149,14 +148,9 @@
     });
     const showImgs = (v) => JSON.parse(JSON.stringify(v), (k, x) => (typeof x === 'string' && imgStash.has(x) ? imgStash.get(x) : x));
     const objJson = (path, rows) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-        HemiGameUI.jsx("textarea", { ...HemiGameUI.fields('textarea', {
-                class: 'scn-in scn-code cpe-objjson',
-                rows: rows || 24,
-                spellcheck: 'false',
-                'data-objjson': esc(path),
-            }) }, JSON.stringify(hideImgs(getP(path)), null, 2)),
+        HemiGameUI.jsx("textarea", { className: "scn-in scn-code cpe-objjson", rows: String((rows || 24) ?? ''), spellCheck: "false", "data-objjson": String(path ?? '') }, JSON.stringify(hideImgs(getP(path)), null, 2)),
         HemiGameUI.jsx("div", { className: 'scn-err', "data-objerr": path })));
-    const iconHtml = (f, cls) => f.iconImage ? (HemiGameUI.jsx("img", { className: HemiGameUI.label(cls + '-img'), src: f.iconImage, alt: '' })) : f.icon ? (HemiGameUI.jsx("span", { className: HemiGameUI.label(cls + '-ico') }, f.icon)) : ('');
+    const iconHtml = (f, cls) => f.iconImage ? (HemiGameUI.jsx("img", { className: cls + '-img', src: f.iconImage, alt: '' })) : f.icon ? (HemiGameUI.jsx("span", { className: cls + '-ico' }, f.icon)) : ('');
     // 경로로 읽고 쓰기 — "crises.0.trigger" 같은
     const getP = (p) => p.split('.').reduce((o, k) => (o == null ? o : o[k]), S);
     const setP = (p, v) => {
@@ -206,10 +200,7 @@
             { message: { title: i18n('sim.history.110'), text: i18n('maker.campaignEditor.44') } },
         ],
         [i18n('maker.campaignEditor.45'), { economy: { indicator: 'mood', add: -5 } }],
-        [
-            i18n('maker.campaignEditor.46'),
-            { party_status: { party: i18n('maker.campaignEditor.15'), to: 'banned' } },
-        ],
+        [i18n('maker.campaignEditor.46'), { party_status: { party: i18n('maker.campaignEditor.15'), to: 'banned' } }],
     ];
     function jsonField(path, label, kind, rows) {
         const v = getP(path);
@@ -224,25 +215,18 @@
         const snips = kind === 'cond' ? COND_SNIP : kind === 'eff' ? EFF_SNIP : null;
         return (HemiGameUI.jsx("div", { className: 'cpe-json' },
             HemiGameUI.jsx("div", { className: 'scn-row' },
-                HemiGameUI.jsx("label", { className: 'scn-lab' }, HemiGameUI.content(label)),
+                HemiGameUI.jsx("label", { className: 'scn-lab' }, label),
                 HemiGameUI.jsx("span", { className: 'scn-grow' }),
                 '\n            ',
-                snips ? (HemiGameUI.jsx("select", { className: 'scn-in cpe-snip', "data-snip": path, "data-kind": HemiGameUI.label(kind) },
+                snips ? (HemiGameUI.jsx("select", { className: 'scn-in cpe-snip', "data-snip": path, "data-kind": String(kind ?? '') },
                     HemiGameUI.jsx("option", { value: '' }, i18n('maker.campaignEditor.47')),
-                    snips.map(([l], i) => (HemiGameUI.jsx("option", { value: HemiGameUI.label(i) }, l))))) : ('')),
+                    snips.map(([l], i) => (HemiGameUI.jsx("option", { value: i }, l))))) : ('')),
             '\n            ',
-            HemiGameUI.jsx("textarea", { ...HemiGameUI.fields('textarea', {
-                    class: 'scn-in scn-code',
-                    rows: rows || 3,
-                    spellcheck: 'false',
-                    'data-json': esc(path),
-                    'data-kind': kind,
-                    placeholder: kind === 'cond'
-                        ? i18n('maker.campaignEditor.48')
-                        : kind === 'eff'
-                            ? i18n('maker.campaignEditor.49')
-                            : '',
-                }) }, txt),
+            HemiGameUI.jsx("textarea", { className: "scn-in scn-code", rows: String((rows || 3) ?? ''), spellCheck: "false", "data-json": String(path ?? ''), "data-kind": String(kind ?? ''), placeholder: kind === 'cond'
+                    ? i18n('maker.campaignEditor.48')
+                    : kind === 'eff'
+                        ? i18n('maker.campaignEditor.49')
+                        : '' }, txt),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'scn-err', "data-err": path })));
         void empty;
@@ -265,118 +249,92 @@
         const pager = items.length > pageSize ? HemiGameUI.jsx("div", { "data-script-pages": path, "data-label": label }) : '';
         return (HemiGameUI.jsx("section", { className: 'scn-card' },
             HemiGameUI.jsx("div", { className: 'scn-h' }, label),
-            HemiGameUI.jsx("p", { className: 'scn-dim' }, HemiGameUI.content(events ? i18n('maker.campaignEditor.56') : i18n('maker.campaignEditor.57'))),
+            HemiGameUI.jsx("p", { className: 'scn-dim' }, events ? i18n('maker.campaignEditor.56') : i18n('maker.campaignEditor.57')),
             pager,
             page.map((e, offset) => {
                 const i = start + offset;
-                return (HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', { class: 'cpg-script', open: '' }) },
+                return (HemiGameUI.jsx("details", { className: "cpg-script", open: true },
                     HemiGameUI.jsx("summary", null, e.title || e.id),
                     HemiGameUI.jsx("div", { className: 'scn-grid2' },
                         HemiGameUI.jsx("label", { className: 'cpg-field' },
                             i18n('sim.history.110'),
-                            HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": HemiGameUI.label(path + '.' + i + '.title'), defaultValue: e.title })),
+                            HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": path + '.' + i + '.title', defaultValue: e.title })),
                         HemiGameUI.jsx("label", { className: 'cpg-field' },
                             "ID",
-                            HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": HemiGameUI.label(path + '.' + i + '.id'), defaultValue: e.id }))),
+                            HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": path + '.' + i + '.id', defaultValue: e.id }))),
                     HemiGameUI.jsx("label", { className: 'cpg-field' },
                         i18n('sim.news.40'),
-                        HemiGameUI.jsx("textarea", { className: 'scn-in', rows: '3', "data-script-field": HemiGameUI.label(path + '.' + i + '.desc') }, e.desc)),
+                        HemiGameUI.jsx("textarea", { className: 'scn-in', rows: '3', "data-script-field": path + '.' + i + '.desc' }, e.desc)),
                     events ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         HemiGameUI.jsx("label", { className: 'cpg-field' },
                             i18n('maker.campaignEditor.58'),
-                            HemiGameUI.jsx("select", { className: 'scn-in', "data-script-field": HemiGameUI.label(path + '.' + i + '.presentation') },
-                                HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                        value: 'narrative',
-                                        ...HemiGameUI.props(e.presentation !== 'standard' ? 'selected' : ''),
-                                    }) }, i18n('maker.campaignEditor.59')),
-                                HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                        value: 'standard',
-                                        ...HemiGameUI.props(e.presentation === 'standard' ? 'selected' : ''),
-                                    }) }, i18n('maker.campaignEditor.60')))),
+                            HemiGameUI.jsx("select", { className: 'scn-in', "data-script-field": path + '.' + i + '.presentation' },
+                                HemiGameUI.jsx("option", { value: "narrative", ref: e.presentation !== 'standard' ? HemiGameUI.preselect : undefined }, i18n('maker.campaignEditor.59')),
+                                HemiGameUI.jsx("option", { value: "standard", ref: e.presentation === 'standard' ? HemiGameUI.preselect : undefined }, i18n('maker.campaignEditor.60')))),
                         HemiGameUI.jsx("label", { className: 'cpg-field' },
                             i18n('maker.campaignEditor.61'),
-                            HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": HemiGameUI.label(path + '.' + i + '.image'), defaultValue: e.image || '' })),
+                            HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": path + '.' + i + '.image', defaultValue: e.image || '' })),
                         HemiGameUI.jsx("div", { className: 'scn-row' },
                             HemiGameUI.jsx("label", { className: 'scn-btn' },
                                 i18n('maker.campaignEditor.62'),
-                                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                        type: 'file',
-                                        accept: 'image/*',
-                                        'data-event-image': path + '.' + i + '.image',
-                                        hidden: '',
-                                    }) })),
-                            HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-event-preview": HemiGameUI.label(path + '.' + i) }, i18n('maker.campaignEditor.63')),
+                                HemiGameUI.jsx("input", { type: "file", accept: "image/*", "data-event-image": path + '.' + i + '.image', hidden: true })),
+                            HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-event-preview": path + '.' + i }, i18n('maker.campaignEditor.63')),
                             e.image ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                                 HemiGameUI.jsx("img", { className: 'cpe-thumb', src: e.image, alt: '' }),
-                                HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-event-clear-image": HemiGameUI.label(path + '.' + i + '.image') }, i18n('maker.campaignEditor.64')))) : ('')),
+                                HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-event-clear-image": path + '.' + i + '.image' }, i18n('maker.campaignEditor.64')))) : ('')),
                         HemiGameUI.jsx("label", { className: 'scn-check' },
-                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                    type: 'checkbox',
-                                    'data-script-bool': path + '.' + i + '.super',
-                                    ...HemiGameUI.props(e.super ? 'checked' : ''),
-                                }) }),
+                            HemiGameUI.jsx("input", { type: "checkbox", "data-script-bool": path + '.' + i + '.super', defaultChecked: Boolean(e.super) }),
                             i18n('maker.campaignEditor.65')),
                         HemiGameUI.jsx("label", { className: 'scn-check' },
-                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                    type: 'checkbox',
-                                    'data-script-bool': path + '.' + i + '.trigger_only',
-                                    ...HemiGameUI.props(e.trigger_only ? 'checked' : ''),
-                                }) }),
+                            HemiGameUI.jsx("input", { type: "checkbox", "data-script-bool": path + '.' + i + '.trigger_only', defaultChecked: Boolean(e.trigger_only) }),
                             i18n('maker.campaignEditor.66')),
                         HemiGameUI.jsx("label", { className: 'cpg-field' },
                             i18n('maker.campaignEditor.67'),
-                            HemiGameUI.jsx("select", { className: 'scn-in', "data-script-field": HemiGameUI.label(path + '.' + i + '.check') }, [
-                                ['date', esc(i18n('maker.campaignEditor.68'))],
-                                ['election', esc(i18n('maker.campaignEditor.69'))],
-                                ['world', esc(i18n('maker.campaignEditor.70'))],
-                                ['any', esc(i18n('maker.campaignEditor.71'))],
-                            ].map(([v, t]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                    value: v,
-                                    ...HemiGameUI.props((e.check || 'date') === v ? 'selected' : ''),
-                                }) }, HemiGameUI.content(t)))))),
-                        jsonField(`${path}.${i}.trigger`, esc(i18n('maker.campaignEditor.72')), 'cond'),
+                            HemiGameUI.jsx("select", { className: 'scn-in', "data-script-field": path + '.' + i + '.check' }, [
+                                ['date', i18n('maker.campaignEditor.68')],
+                                ['election', i18n('maker.campaignEditor.69')],
+                                ['world', i18n('maker.campaignEditor.70')],
+                                ['any', i18n('maker.campaignEditor.71')],
+                            ].map(([v, t]) => (HemiGameUI.jsx("option", { value: v, ref: (e.check || 'date') === v ? HemiGameUI.preselect : undefined }, t))))),
+                        jsonField(`${path}.${i}.trigger`, i18n('maker.campaignEditor.72'), 'cond'),
                         (e.options || []).map((o, j) => (HemiGameUI.jsx("div", { className: 'scn-cond' },
                             HemiGameUI.jsx("label", { className: 'cpg-field' },
                                 i18n('maker.campaignEditor.73'),
                                 " ",
-                                HemiGameUI.content(j + 1),
-                                HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": HemiGameUI.label(path + '.' + i + '.options.' + j + '.text'), defaultValue: o.text })),
-                            jsonField(`${path}.${i}.options.${j}.trigger`, esc(i18n('maker.campaignEditor.74')), 'cond'),
-                            jsonField(`${path}.${i}.options.${j}.effects`, esc(i18n('maker.campaignEditor.75')), 'eff'),
-                            HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-list-remove": HemiGameUI.label(path + '.' + i + '.options'), "data-index": HemiGameUI.label(j) }, i18n('maker.campaignEditor.76'))))),
-                        HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-option-add": HemiGameUI.label(path + '.' + i + '.options') }, i18n('maker.campaignEditor.77')))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                                j + 1,
+                                HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": path + '.' + i + '.options.' + j + '.text', defaultValue: o.text })),
+                            jsonField(`${path}.${i}.options.${j}.trigger`, i18n('maker.campaignEditor.74'), 'cond'),
+                            jsonField(`${path}.${i}.options.${j}.effects`, i18n('maker.campaignEditor.75'), 'eff'),
+                            HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-list-remove": path + '.' + i + '.options', "data-index": String(j ?? '') }, i18n('maker.campaignEditor.76'))))),
+                        HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-option-add": path + '.' + i + '.options' }, i18n('maker.campaignEditor.77')))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         HemiGameUI.jsx("label", { className: 'cpg-field' },
                             i18n('maker.campaignEditor.78'),
-                            HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": HemiGameUI.label(path + '.' + i + '.category'), defaultValue: e.category || '' })),
-                        jsonField(`${path}.${i}.visible`, esc(i18n('maker.campaignEditor.79')), 'cond'),
-                        jsonField(`${path}.${i}.available`, esc(i18n('maker.campaignEditor.80')), 'cond'),
+                            HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": path + '.' + i + '.category', defaultValue: e.category || '' })),
+                        jsonField(`${path}.${i}.visible`, i18n('maker.campaignEditor.79'), 'cond'),
+                        jsonField(`${path}.${i}.available`, i18n('maker.campaignEditor.80'), 'cond'),
                         HemiGameUI.jsx("label", { className: 'cpg-field' },
                             i18n('maker.campaignEditor.81'),
-                            HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": HemiGameUI.label(path + '.' + i + '.requirement_text'), defaultValue: e.requirement_text || '' })),
-                        HemiGameUI.content(window.HemiCampaignOpsEditor && (S.resources || []).length
-                            ? window.HemiCampaignOpsEditor.amountField(opsApi(), `${path}.${i}.cost`, esc(i18n('maker.campaignEditor.82')), e.cost)
-                            : ''),
-                        jsonField(`${path}.${i}.effects`, esc(i18n('maker.campaignEditor.83')), 'eff'),
+                            HemiGameUI.jsx("input", { className: 'scn-in', "data-script-field": path + '.' + i + '.requirement_text', defaultValue: e.requirement_text || '' })),
+                        window.HemiCampaignOpsEditor && (S.resources || []).length
+                            ? window.HemiCampaignOpsEditor.amountField(opsApi(), `${path}.${i}.cost`, i18n('maker.campaignEditor.82'), e.cost)
+                            : '',
+                        jsonField(`${path}.${i}.effects`, i18n('maker.campaignEditor.83'), 'eff'),
                         HemiGameUI.jsx("label", { className: 'scn-check' },
-                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                    type: 'checkbox',
-                                    'data-script-bool': path + '.' + i + '.once',
-                                    ...HemiGameUI.props(e.once !== false ? 'checked' : ''),
-                                }) }),
+                            HemiGameUI.jsx("input", { type: "checkbox", "data-script-bool": path + '.' + i + '.once', defaultChecked: Boolean(e.once !== false) }),
                             i18n('maker.campaignEditor.84')),
                         HemiGameUI.jsx("label", { className: 'cpg-field' },
                             i18n('maker.campaignEditor.85'),
-                            HemiGameUI.content(timeUnit()),
+                            timeUnit(),
                             ")",
-                            HemiGameUI.jsx("input", { className: 'scn-in', type: 'number', min: '0', "data-script-field": HemiGameUI.label(path + '.' + i + '.cooldown_days'), defaultValue: e.cooldown_days || 0 })))),
-                    HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-danger', "data-list-remove": HemiGameUI.label(path), "data-index": HemiGameUI.label(i) },
-                        HemiGameUI.content(events ? esc(i18n('sim.scriptmods.5')) : esc(i18n('sim.help.63'))),
-                        ' ',
+                            HemiGameUI.jsx("input", { className: 'scn-in', type: 'number', min: '0', "data-script-field": path + '.' + i + '.cooldown_days', defaultValue: e.cooldown_days || 0 })))),
+                    HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-danger', "data-list-remove": String(path ?? ''), "data-index": String(i ?? '') },
+                        events ? i18n('sim.scriptmods.5') : i18n('sim.help.63'),
+                        " ",
                         i18n('common.delete'))));
             }),
-            HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-script-add": HemiGameUI.label(path) },
+            HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-script-add": String(path ?? '') },
                 '+ ',
-                HemiGameUI.content(events ? i18n('sim.scriptmods.5') : i18n('sim.help.63')))));
+                events ? i18n('sim.scriptmods.5') : i18n('sim.help.63'))));
     }
     function bindScriptForms(body) {
         body.querySelectorAll('[data-script-pages]').forEach((host) => {
@@ -505,7 +463,7 @@
         ['adv', i18n('maker.campaignEditor.94')],
     ];
     // 국가 운영 탭(js/campaign-editor-ops.js)이 쓰는 편집기 기능
-    const opsApi = () => ({ S, getP, setP, touch, render, esc, jsonField, detailMode, uid });
+    const opsApi = () => ({ S, getP, setP, touch, render, jsonField, detailMode, uid });
     function studioBar() {
         HemiGameUI.studioBar($('cpStudioBar'), {
             t: i18n,
@@ -567,21 +525,20 @@
                 });
         HemiGameUI.surface($('cpIssues'), HemiGameUI.jsx("div", { className: 'cpe-issues' },
             HemiGameUI.jsx("div", { className: 'scn-row' },
-                HemiGameUI.jsx("b", null, HemiGameUI.content(head)),
+                HemiGameUI.jsx("b", null, head),
                 HemiGameUI.jsx("span", { className: 'scn-grow' }),
                 HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-close-issues": '', "aria-label": i18n('maker.campaignEditor.105') }, "\u2715")),
-            HemiGameUI.content(sorted.map((i, n) => {
+            sorted.map((i, n) => {
                 const where = Tools.describe(S, i.path);
-                return (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('cpe-issue cpe-issue-' + i.level), "data-issue": HemiGameUI.label(n) },
-                    HemiGameUI.jsx("span", { className: 'cpe-issue-level' }, HemiGameUI.content(LEVELS.find(([l]) => l === i.level)?.[1] ||
-                        esc(i18n('maker.campaignEditor.99')))),
+                return (HemiGameUI.jsx("button", { type: 'button', className: 'cpe-issue cpe-issue-' + i.level, "data-issue": String(n ?? '') },
+                    HemiGameUI.jsx("span", { className: 'cpe-issue-level' }, LEVELS.find(([l]) => l === i.level)?.[1] || i18n('maker.campaignEditor.99')),
                     HemiGameUI.jsx("span", { className: 'cpe-issue-text' },
                         where ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                             HemiGameUI.jsx("b", null, where),
                             ': ')) : (''),
                         i.message),
                     HemiGameUI.jsx("code", null, i.path)));
-            }) || HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditor.106'))),
+            }) || HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditor.106')),
             issues.length && !count('error') ? (HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditor.107'))) : ('')));
         $('cpIssues').querySelector('[data-close-issues]').onclick = () => $('cpIssues').replaceChildren();
         $('cpIssues')
@@ -615,8 +572,7 @@
             recruitSlots: 'ops',
         }[root] || 'info';
         if (nextTab === 'ops' && window.HemiCampaignOpsEditor)
-            window.HemiCampaignOpsEditor.section =
-                { buildSlots: 'facilities', recruitSlots: 'units' }[root] || root;
+            window.HemiCampaignOpsEditor.section = { buildSlots: 'facilities', recruitSlots: 'units' }[root] || root;
         if (root === 'focus' && S.focus[index])
             selFocus = S.focus[index].id;
         if (root === 'crises' && S.crises[index])
@@ -722,7 +678,7 @@
         if (window.HemiCampaignOpsEditor)
             window.HemiCampaignOpsEditor.bind(body, opsApi()); // 자원 양 칸은 결정 탭에도 있다
     }
-    const timeUnit = () => S.time?.mode === 'realtime' ? i18n('sim.contentDate.7') : i18n('maker.campaignEditor.109');
+    const timeUnit = () => (S.time?.mode === 'realtime' ? i18n('sim.contentDate.7') : i18n('maker.campaignEditor.109'));
     function infoHtml() {
         const time = HemiCampaignClock.config(S);
         return (HemiGameUI.jsx("div", { className: 'cpe-cols' },
@@ -754,14 +710,8 @@
                     HemiGameUI.jsx("label", { className: 'cpg-field' },
                         i18n('maker.campaignEditor.115'),
                         HemiGameUI.jsx("select", { className: 'scn-in', "data-time": 'mode' },
-                            HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                    value: 'turn',
-                                    ...HemiGameUI.props(time.mode === 'turn' ? 'selected' : ''),
-                                }) }, i18n('maker.campaignEditor.116')),
-                            HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                    value: 'realtime',
-                                    ...HemiGameUI.props(time.mode === 'realtime' ? 'selected' : ''),
-                                }) }, i18n('maker.campaignEditor.117')))),
+                            HemiGameUI.jsx("option", { value: "turn", ref: time.mode === 'turn' ? HemiGameUI.preselect : undefined }, i18n('maker.campaignEditor.116')),
+                            HemiGameUI.jsx("option", { value: "realtime", ref: time.mode === 'realtime' ? HemiGameUI.preselect : undefined }, i18n('maker.campaignEditor.117')))),
                     '\n        ',
                     HemiGameUI.jsx("label", { className: 'cpg-field' },
                         i18n('maker.campaignEditor.118'),
@@ -770,18 +720,13 @@
                     time.mode === 'realtime' ? (HemiGameUI.jsx("div", { className: 'scn-grid2' },
                         HemiGameUI.jsx("label", { className: 'cpg-field' },
                             i18n('maker.campaignEditor.119'),
-                            HemiGameUI.jsx("input", { className: 'scn-in', type: 'number', min: '0', max: '23', step: '1', "data-time": 'startHour', defaultValue: HemiGameUI.label(time.startHour) })),
+                            HemiGameUI.jsx("input", { className: 'scn-in', type: 'number', min: '0', max: '23', step: '1', "data-time": 'startHour', defaultValue: String(time.startHour ?? '') })),
                         HemiGameUI.jsx("label", { className: 'cpg-field' },
                             i18n('maker.campaignEditor.120'),
-                            HemiGameUI.jsx("select", { className: 'scn-in', "data-time": 'defaultSpeed' }, [1, 2, 3, 4, 5].map((n) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                    value: n,
-                                    ...HemiGameUI.props(time.defaultSpeed === n ? 'selected' : ''),
-                                }) }, HemiGameUI.content(n)))))))) : (''),
+                            HemiGameUI.jsx("select", { className: 'scn-in', "data-time": 'defaultSpeed' }, [1, 2, 3, 4, 5].map((n) => (HemiGameUI.jsx("option", { value: n, ref: time.defaultSpeed === n ? HemiGameUI.preselect : undefined }, n))))))) : (''),
                     '\n        ',
                     HemiGameUI.jsx("p", { className: 'scn-dim' },
-                        HemiGameUI.content(time.mode === 'turn'
-                            ? esc(i18n('maker.campaignEditor.121'))
-                            : esc(i18n('maker.campaignEditor.122'))),
+                        time.mode === 'turn' ? i18n('maker.campaignEditor.121') : i18n('maker.campaignEditor.122'),
                         ' ',
                         i18n('maker.campaignEditor.123'))),
                 '\n        ',
@@ -799,13 +744,13 @@
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-primary', "data-starter": '' }, i18n('maker.campaignEditor.127')),
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'cpe-launch-grid' }, [
-                    ['starts', '01', esc(i18n('maker.campaignEditor.91'))],
-                    ['focus', '02', esc(i18n('maker.campaignEditor.128'))],
-                    ['crises', '03', esc(i18n('maker.campaignEditor.129'))],
-                    ['endings', '04', esc(i18n('maker.campaignEditor.130'))],
-                ].map(([key, n, title]) => (HemiGameUI.jsx("button", { type: 'button', "data-go": HemiGameUI.label(key) },
-                    HemiGameUI.jsx("small", null, HemiGameUI.content(n)),
-                    HemiGameUI.jsx("b", null, HemiGameUI.content(title)),
+                    ['starts', '01', i18n('maker.campaignEditor.91')],
+                    ['focus', '02', i18n('maker.campaignEditor.128')],
+                    ['crises', '03', i18n('maker.campaignEditor.129')],
+                    ['endings', '04', i18n('maker.campaignEditor.130')],
+                ].map(([key, n, title]) => (HemiGameUI.jsx("button", { type: 'button', "data-go": key },
+                    HemiGameUI.jsx("small", null, n),
+                    HemiGameUI.jsx("b", null, title),
                     HemiGameUI.jsx("span", null, i18n('maker.campaignEditor.131')))))),
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('maker.campaignEditor.132')),
@@ -829,7 +774,7 @@
                         HemiGameUI.jsx("b", null, i18n('sim.campaign.49')),
                         " ",
                         i18n('maker.campaignEditor.136'),
-                        ' ',
+                        " ",
                         HemiGameUI.jsx("code", null, "add_var"),
                         i18n('maker.campaignEditor.137'),
                         " ",
@@ -859,12 +804,12 @@
             HemiGameUI.jsx("div", { className: 'scn-card' },
                 HemiGameUI.jsx("div", { className: 'scn-h' },
                     i18n('maker.campaignEditor.91'),
-                    ' ',
-                    HemiGameUI.jsx("span", { className: 'scn-n' }, HemiGameUI.content(S.starts.length))),
+                    " ",
+                    HemiGameUI.jsx("span", { className: 'scn-n' }, S.starts.length)),
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'scn-dim scn-small' }, i18n('maker.campaignEditor.143')),
                 '\n            ',
-                S.starts.map((s, i) => (HemiGameUI.jsx("div", { className: 'scn-cond', "data-start": HemiGameUI.label(i) },
+                S.starts.map((s, i) => (HemiGameUI.jsx("div", { className: 'scn-cond', "data-start": i },
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'scn-row' },
                         HemiGameUI.jsx("input", { className: 'scn-in scn-grow', "data-sf": 'name', defaultValue: s.name, placeholder: i18n('maker.campaignEditor.144') }),
@@ -874,29 +819,21 @@
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'scn-row' },
                         HemiGameUI.jsx("div", { className: 'scn-seg' },
-                            HemiGameUI.jsx("button", { type: 'button', "data-kind": 'preset', className: HemiGameUI.label(s.kind !== 'save' ? 'on' : '') }, i18n('maker.campaignEditor.146')),
-                            HemiGameUI.jsx("button", { type: 'button', "data-kind": 'save', className: HemiGameUI.label(s.kind === 'save' ? 'on' : '') }, i18n('maker.campaignEditor.147'))),
+                            HemiGameUI.jsx("button", { type: 'button', "data-kind": 'preset', className: s.kind !== 'save' ? 'on' : '' }, i18n('maker.campaignEditor.146')),
+                            HemiGameUI.jsx("button", { type: 'button', "data-kind": 'save', className: s.kind === 'save' ? 'on' : '' }, i18n('maker.campaignEditor.147'))),
                         '\n                    ',
                         s.kind === 'save' ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-pick": '' }, HemiGameUI.content(s.state
-                                ? esc(i18n('maker.campaignEditor.148'))
-                                : esc(i18n('maker.campaignEditor.149')))),
-                            HemiGameUI.jsx("span", { className: 'scn-dim' }, HemiGameUI.content(s.state
-                                ? `🏛 ${esc(s.state.config?.nationName || s.saveName || esc(i18n('maker.campaignEditor.150')))}`
-                                : '')),
-                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                    type: 'file',
-                                    accept: '.hemi,.json,application/json',
-                                    'data-file': '',
-                                    hidden: '',
-                                }) }))) : (HemiGameUI.jsx("select", { className: 'scn-in', "data-preset": '' }, presets
+                            HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-pick": '' }, s.state
+                                ? i18n('maker.campaignEditor.148')
+                                : i18n('maker.campaignEditor.149')),
+                            HemiGameUI.jsx("span", { className: 'scn-dim' }, s.state
+                                ? `🏛 ${(s.state.config?.nationName || s.saveName || i18n('maker.campaignEditor.150')) ?? ''}`
+                                : ''),
+                            HemiGameUI.jsx("input", { type: "file", accept: ".hemi,.json,application/json", "data-file": "", hidden: true }))) : (HemiGameUI.jsx("select", { className: 'scn-in', "data-preset": '' }, presets
                             .filter((p) => !p.comingSoon)
-                            .map((p) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                value: esc(p.id),
-                                ...HemiGameUI.props(p.id === s.preset ? 'selected' : ''),
-                            }) },
+                            .map((p) => (HemiGameUI.jsx("option", { value: String(p.id ?? ''), ref: p.id === s.preset ? HemiGameUI.preselect : undefined },
                             p.title,
-                            HemiGameUI.content(p.date ? ` — ${esc(p.date)}` : ''))))))),
+                            p.date ? ` — ${p.date ?? ''}` : '')))))),
                     '\n            '))),
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'scn-row' },
@@ -925,10 +862,7 @@
         'economicRegions',
     ]; // 규칙에 따라 플레이
     function playRulesHtml() {
-        const locks = S.playRules &&
-            typeof S.playRules === 'object' &&
-            S.playRules.locks &&
-            typeof S.playRules.locks === 'object'
+        const locks = S.playRules && typeof S.playRules === 'object' && S.playRules.locks && typeof S.playRules.locks === 'object'
             ? S.playRules.locks
             : {};
         return (HemiGameUI.jsx("section", { className: 'cpe-time-settings', "data-play-rules": '' },
@@ -941,15 +875,11 @@
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-lock-preset": 'free' }, i18n('maker.campaignEditor.170'))),
             '\n        ',
             Tools.LOCKS.map((k) => (HemiGameUI.jsx("label", { className: 'scn-check' },
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        type: 'checkbox',
-                        'data-lock': k,
-                        ...HemiGameUI.props(locks[k] === true ? 'checked' : ''),
-                    }) }),
+                HemiGameUI.jsx("input", { type: "checkbox", "data-lock": String(k ?? ''), defaultChecked: Boolean(locks[k] === true) }),
                 HemiGameUI.jsx("span", null,
-                    HemiGameUI.jsx("b", null, HemiGameUI.content(LOCK_LABEL[k][0])),
+                    HemiGameUI.jsx("b", null, LOCK_LABEL[k][0]),
                     ' — ',
-                    HemiGameUI.content(LOCK_LABEL[k][1])))))));
+                    LOCK_LABEL[k][1]))))));
     }
     function bindPlayRules(body) {
         body.querySelectorAll('[data-lock-preset]').forEach((b) => {
@@ -997,8 +927,8 @@
         return (HemiGameUI.jsx("div", { className: 'scn-card', "data-world-card": '' },
             HemiGameUI.jsx("div", { className: 'scn-h' },
                 i18n('maker.campaignEditor.171'),
-                ' ',
-                HemiGameUI.jsx("span", { className: 'scn-n' }, HemiGameUI.content(list.length))),
+                " ",
+                HemiGameUI.jsx("span", { className: 'scn-n' }, list.length)),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'scn-dim scn-small' },
                 i18n('maker.campaignEditor.172'),
@@ -1011,7 +941,7 @@
                 ' ',
                 i18n('maker.campaignEditor.176')),
             '\n            ',
-            list.map((c, i) => (HemiGameUI.jsx("div", { className: 'scn-row', "data-wc": HemiGameUI.label(i) },
+            list.map((c, i) => (HemiGameUI.jsx("div", { className: 'scn-row', "data-wc": String(i ?? '') },
                 HemiGameUI.jsx("input", { className: 'scn-in', "data-wckey": '', defaultValue: c.key, placeholder: i18n('maker.campaignEditor.177'), "aria-label": i18n('maker.campaignEditor.178') }),
                 HemiGameUI.jsx("input", { className: 'scn-in scn-grow', "data-wcname": '', defaultValue: c.name || '', placeholder: i18n('maker.campaignEditor.179'), "aria-label": i18n('sim.vassals.39') }),
                 HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-wcdel": '', title: i18n('sim.coup.71'), "aria-label": i18n('maker.campaignEditor.180') }, "\u2715")))),
@@ -1022,17 +952,17 @@
             list.length
                 ? S.starts.map((s, i) => {
                     const info = cat.starts[i];
-                    return (HemiGameUI.jsx("div", { className: 'scn-cond', "data-wb": HemiGameUI.label(i) },
+                    return (HemiGameUI.jsx("div", { className: 'scn-cond', "data-wb": i },
                         HemiGameUI.jsx("div", { className: 'scn-row' },
-                            HemiGameUI.jsx("b", null, s.name || esc(i18n('maker.campaignEditor.182'))),
-                            HemiGameUI.jsx("span", { className: 'scn-dim' }, HemiGameUI.content(!info.hasState
-                                ? esc(i18n('maker.campaignEditor.183'))
+                            HemiGameUI.jsx("b", null, s.name || i18n('maker.campaignEditor.182')),
+                            HemiGameUI.jsx("span", { className: 'scn-dim' }, !info.hasState
+                                ? i18n('maker.campaignEditor.183')
                                 : info.hasMap
-                                    ? esc(i18n('maker.campaignEditor.184', {
+                                    ? i18n('maker.campaignEditor.184', {
                                         regions: info.regions.length,
                                         rows: info.rows.length,
-                                    }))
-                                    : esc(i18n('maker.campaignEditor.185'))))),
+                                    })
+                                    : i18n('maker.campaignEditor.185'))),
                         '\n                ',
                         info.hasState ? (HemiGameUI.jsx("div", { className: 'scn-grid2' }, list.map((c) => {
                             const cur = (s.worldBindings && s.worldBindings[c.key]) || '';
@@ -1042,14 +972,8 @@
                                         name: c.name || c.key,
                                     }) },
                                     HemiGameUI.jsx("option", { value: '' }, i18n('maker.campaignEditor.186')),
-                                    info.rows.map((r) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                            value: esc(r.id),
-                                            ...HemiGameUI.props(r.id === cur ? 'selected' : ''),
-                                        }) }, r.name))),
-                                    cur && !info.rows.some((r) => r.id === cur) ? (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                            value: esc(cur),
-                                            selected: '',
-                                        }) },
+                                    info.rows.map((r) => (HemiGameUI.jsx("option", { value: String(r.id ?? ''), ref: r.id === cur ? HemiGameUI.preselect : undefined }, r.name))),
+                                    cur && !info.rows.some((r) => r.id === cur) ? (HemiGameUI.jsx("option", { value: String(cur ?? ''), ref: HemiGameUI.preselect },
                                         '⚠ ',
                                         cur,
                                         " ",
@@ -1152,12 +1076,8 @@
                 const p = fpos(a);
                 const x1 = p.x + FW / 2, y1 = p.y + FH, x2 = b.x + FW / 2, y2 = b.y, my = (y1 + y2) / 2;
                 lines = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(lines),
-                    HemiGameUI.content(HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                            d: 'M' + x1 + ',' + y1 + ' V' + my + ' H' + x2 + ' V' + y2,
-                            class: 'cpe-link',
-                            ...HemiGameUI.props(dash ? 'stroke-dasharray="5 4"' : ''),
-                        }) }))));
+                    lines,
+                    HemiGameUI.jsx("path", { d: 'M' + x1 + ',' + y1 + ' V' + my + ' H' + x2 + ' V' + y2, className: "cpe-link", strokeDasharray: dash ? '5 4' : undefined })));
             };
             (f.prereq || []).forEach((id) => link(id, false));
             (f.any || []).forEach((id) => link(id, true));
@@ -1167,46 +1087,27 @@
                     return;
                 const p = fpos(a);
                 lines = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(lines),
-                    HemiGameUI.content(HemiGameUI.jsx("line", { x1: HemiGameUI.label(p.x + FW / 2), y1: HemiGameUI.label(p.y + FH / 2), x2: HemiGameUI.label(b.x + FW / 2), y2: HemiGameUI.label(b.y + FH / 2), className: 'cpe-excl' }))));
+                    lines,
+                    HemiGameUI.jsx("line", { x1: p.x + FW / 2, y1: p.y + FH / 2, x2: b.x + FW / 2, y2: b.y + FH / 2, className: 'cpe-excl' })));
             });
         });
         const f = list.find((x) => x.id === selFocus);
         const others = list.filter((x) => f && x.id !== f.id);
-        const chips = (key) => others.map((o) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('cpe-chip ' + ((f[key] || []).includes(o.id) ? 'on' : '')), "data-chip": HemiGameUI.label(key), "data-id": o.id }, o.title || o.id))) || HemiGameUI.jsx("span", { className: 'scn-dim' }, i18n('maker.campaignEditor.189'));
+        const chips = (key) => others.map((o) => (HemiGameUI.jsx("button", { type: 'button', className: 'cpe-chip ' + ((f[key] || []).includes(o.id) ? 'on' : ''), "data-chip": String(key ?? ''), "data-id": o.id }, o.title || o.id))) || HemiGameUI.jsx("span", { className: 'scn-dim' }, i18n('maker.campaignEditor.189'));
         const fs = S.focusStyle || {};
         const design = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'scn-card' },
                 HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('maker.campaignEditor.190')),
                 HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditor.191')),
                 HemiGameUI.jsx("div", { className: 'cpe-style-choices' }, [
-                    [
-                        'illustration',
-                        esc(i18n('maker.campaignEditor.192')),
-                        esc(i18n('maker.campaignEditor.193')),
-                    ],
-                    [
-                        'default',
-                        esc(i18n('maker.campaignEditor.194')),
-                        esc(i18n('maker.campaignEditor.195')),
-                    ],
-                    [
-                        'dossier',
-                        esc(i18n('maker.campaignEditor.196')),
-                        esc(i18n('maker.campaignEditor.197')),
-                    ],
-                    [
-                        'medal',
-                        esc(i18n('maker.campaignEditor.198')),
-                        esc(i18n('maker.campaignEditor.199')),
-                    ],
-                ].map(([k, t, d]) => (HemiGameUI.jsx("button", { type: 'button', "data-style-preset": HemiGameUI.label(k) },
-                    HemiGameUI.jsx("b", null, HemiGameUI.content(t)),
-                    HemiGameUI.jsx("small", null, HemiGameUI.content(d))))))),
-            detailMode === 'json' ? (HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', {
-                    class: 'scn-card cpe-design',
-                    ...HemiGameUI.props(fs.template || fs.css ? 'open' : ''),
-                }) },
+                    ['illustration', i18n('maker.campaignEditor.192'), i18n('maker.campaignEditor.193')],
+                    ['default', i18n('maker.campaignEditor.194'), i18n('maker.campaignEditor.195')],
+                    ['dossier', i18n('maker.campaignEditor.196'), i18n('maker.campaignEditor.197')],
+                    ['medal', i18n('maker.campaignEditor.198'), i18n('maker.campaignEditor.199')],
+                ].map(([k, t, d]) => (HemiGameUI.jsx("button", { type: 'button', "data-style-preset": k },
+                    HemiGameUI.jsx("b", null, t),
+                    HemiGameUI.jsx("small", null, d)))))),
+            detailMode === 'json' ? (HemiGameUI.jsx("details", { className: "scn-card cpe-design", open: Boolean(fs.template || fs.css) },
                 HemiGameUI.jsx("summary", { className: 'scn-h' },
                     i18n('maker.campaignEditor.200'),
                     ' ',
@@ -1216,21 +1117,21 @@
                     i18n('maker.campaignEditor.203'),
                     " ",
                     HemiGameUI.jsx("code", null, '{{icon}}'),
-                    ' ',
-                    HemiGameUI.jsx("code", null, '{{iconUrl}}'),
                     " ",
+                    HemiGameUI.jsx("code", null, '{{iconUrl}}'),
+                    ' ',
                     HemiGameUI.jsx("code", null, '{{title}}'),
                     " ",
                     HemiGameUI.jsx("code", null, '{{daysText}}'),
-                    ' ',
-                    HemiGameUI.jsx("code", null, '{{days}}'),
                     " ",
+                    HemiGameUI.jsx("code", null, '{{days}}'),
+                    ' ',
                     HemiGameUI.jsx("code", null, '{{status}}'),
                     " ",
                     HemiGameUI.jsx("code", null, '{{statusText}}'),
-                    ' ',
-                    HemiGameUI.jsx("code", null, '{{progress}}'),
                     " ",
+                    HemiGameUI.jsx("code", null, '{{progress}}'),
+                    ' ',
                     HemiGameUI.jsx("code", null, '{{desc}}'),
                     " ",
                     HemiGameUI.jsx("code", null, '{{id}}'),
@@ -1249,22 +1150,10 @@
                     HemiGameUI.jsx("input", { className: 'scn-in scn-num', type: 'number', "data-fs": 'gapY', defaultValue: fs.gapY ?? '', placeholder: '30' })),
                 '\n            ',
                 HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.campaignEditor.210')),
-                HemiGameUI.jsx("textarea", { ...HemiGameUI.fields('textarea', {
-                        class: 'scn-in scn-code',
-                        rows: '3',
-                        spellcheck: 'false',
-                        'data-fs': 'template',
-                        placeholder: HemiFocusView.EXAMPLE.template,
-                    }) }, fs.template || ''),
+                HemiGameUI.jsx("textarea", { className: "scn-in scn-code", rows: "3", spellCheck: "false", "data-fs": "template", placeholder: String(HemiFocusView.EXAMPLE.template ?? '') }, fs.template || ''),
                 '\n            ',
                 HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.campaignEditor.211')),
-                HemiGameUI.jsx("textarea", { ...HemiGameUI.fields('textarea', {
-                        class: 'scn-in scn-code',
-                        rows: '6',
-                        spellcheck: 'false',
-                        'data-fs': 'css',
-                        placeholder: '.hf-node .medal { ... }  .hf-done .medal { ... }',
-                    }) }, fs.css || ''),
+                HemiGameUI.jsx("textarea", { className: "scn-in scn-code", rows: "6", spellCheck: "false", "data-fs": "css", placeholder: '.hf-node .medal { ... }  .hf-done .medal { ... }' }, fs.css || ''),
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'scn-row' },
                     HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-fs-example": '' }, i18n('maker.campaignEditor.212')),
@@ -1279,12 +1168,7 @@
                         HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('maker.campaignEditor.214')),
                         HemiGameUI.jsx("span", { className: 'scn-grow' }),
                         HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-primary', "data-add-focus": '' }, i18n('maker.campaignEditor.215')),
-                        HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                                type: 'button',
-                                class: 'scn-btn',
-                                'data-branch': '',
-                                ...HemiGameUI.props(f ? '' : 'disabled'),
-                            }) }, i18n('maker.campaignEditor.218')),
+                        HemiGameUI.jsx("button", { type: "button", className: "scn-btn", "data-branch": "", disabled: !f }, i18n('maker.campaignEditor.218')),
                         HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-layout": '' }, i18n('maker.campaignEditor.219'))),
                     '\n            ',
                     HemiGameUI.jsx("div", { className: 'cpe-canvas-tools' },
@@ -1292,63 +1176,53 @@
                         HemiGameUI.jsx("select", { className: 'scn-in', id: 'cpLinkTool', "aria-label": i18n('maker.campaignEditor.220') },
                             HemiGameUI.jsx("option", { value: '' }, i18n('maker.campaignEditor.221')),
                             [
-                                ['prereq', esc(i18n('maker.campaignEditor.222'))],
-                                ['any', esc(i18n('maker.campaignEditor.223'))],
-                                ['exclusive', esc(i18n('maker.campaignEditor.224'))],
-                            ].map(([k, t]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                    value: k,
-                                    ...HemiGameUI.props(linkTool === k ? 'selected' : ''),
-                                }) }, HemiGameUI.content(t))))),
+                                ['prereq', i18n('maker.campaignEditor.222')],
+                                ['any', i18n('maker.campaignEditor.223')],
+                                ['exclusive', i18n('maker.campaignEditor.224')],
+                            ].map(([k, t]) => (HemiGameUI.jsx("option", { value: k, ref: linkTool === k ? HemiGameUI.preselect : undefined }, t)))),
                         HemiGameUI.jsx("span", { className: 'scn-grow' }),
                         HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-btn', "data-zoom": 'out', "aria-label": i18n('sim.union.54') }, "\u2796"),
                         HemiGameUI.jsx("output", { id: 'cpZoomLabel' },
-                            HemiGameUI.content(Math.round(zoom * 100)),
+                            Math.round(zoom * 100),
                             "%"),
                         HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-btn', "data-zoom": 'in', "aria-label": i18n('sim.union.53') }, "\u2795"),
                         HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-fit": '' }, i18n('sim.campaign.92'))),
                     '\n            ',
-                    linkTool ? (HemiGameUI.jsx("p", { className: 'cpe-connect-hint' }, HemiGameUI.content(f
-                        ? i18n('maker.campaignEditor.225', { title: esc(f.title) })
-                        : esc(i18n('maker.campaignEditor.226'))))) : (''),
+                    linkTool ? (HemiGameUI.jsx("p", { className: 'cpe-connect-hint' }, f
+                        ? i18n('maker.campaignEditor.225', { title: String(f.title ?? '') })
+                        : i18n('maker.campaignEditor.226'))) : (''),
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'scn-dim scn-small' }, i18n('maker.campaignEditor.228')),
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'cpe-tree-wrap', tabIndex: '0', "aria-label": i18n('maker.campaignEditor.227') },
-                        HemiGameUI.jsx("div", { className: 'cpe-tree-scale', style: HemiGameUI.style('width:' + W * zoom + 'px;height:' + H * zoom + 'px') },
-                            HemiGameUI.jsx("div", { className: 'cpe-tree', id: 'cpeTree', style: HemiGameUI.style('width:' +
-                                    W +
-                                    'px;height:' +
-                                    H +
-                                    'px;transform:scale(' +
-                                    zoom +
-                                    ');transform-origin:top left;background-size:' +
-                                    (FW + FGX) +
-                                    'px ' +
-                                    (FH + FGY) +
-                                    'px') },
+                        HemiGameUI.jsx("div", { className: 'cpe-tree-scale', style: { width: `${W * zoom}px`, height: `${H * zoom}px` } },
+                            HemiGameUI.jsx("div", { className: 'cpe-tree', id: 'cpeTree', style: {
+                                    width: `${W}px`,
+                                    height: `${H}px`,
+                                    transform: `scale(${zoom})`,
+                                    transformOrigin: 'top left',
+                                    backgroundSize: `${FW + FGX}px ${FH + FGY}px`,
+                                } },
                                 window.HemiFocusView ? HemiFocusView.styleTag(st, '#cpeTree') : '',
                                 '\n                    ',
-                                HemiGameUI.jsx("svg", { width: HemiGameUI.label(W), height: HemiGameUI.label(H), className: 'cpe-tree-svg' }, lines),
+                                HemiGameUI.jsx("svg", { width: W, height: H, className: 'cpe-tree-svg' }, lines),
                                 '\n                    ',
                                 list.map((x) => {
                                     const p = fpos(x);
-                                    return (HemiGameUI.jsx("button", { type: 'button', "aria-label": x.title || x.id, "aria-pressed": HemiGameUI.label(x.id === selFocus), title: x.desc || x.title || x.id, className: HemiGameUI.label('cpe-node hf-node ' +
-                                            (x.id === selFocus ? 'hf-current sel' : 'hf-available')), "data-node": x.id, style: HemiGameUI.style('left:' +
-                                            p.x +
-                                            'px;top:' +
-                                            p.y +
-                                            'px;width:' +
-                                            FW +
-                                            'px;height:' +
-                                            FH +
-                                            'px') }, window.HemiFocusView
+                                    return (HemiGameUI.jsx("button", { type: 'button', "aria-label": x.title || x.id, "aria-pressed": String(x.id === selFocus ?? ''), title: x.desc || x.title || x.id, className: 'cpe-node hf-node ' +
+                                            (x.id === selFocus ? 'hf-current sel' : 'hf-available'), "data-node": x.id, style: {
+                                            left: `${p.x}px`,
+                                            top: `${p.y}px`,
+                                            width: `${FW}px`,
+                                            height: `${FH}px`,
+                                        } }, window.HemiFocusView
                                         ? HemiFocusView.inner(x, {
                                             status: x.id === selFocus ? 'current' : 'available',
-                                            daysText: esc(i18n('maker.campaignEditor.229', {
+                                            daysText: i18n('maker.campaignEditor.229', {
                                                 days: Number(x.days) || 0,
-                                            })),
+                                            }),
                                         }, st)
-                                        : esc(x.title || x.id)));
+                                        : String(x.title || x.id)));
                                 }),
                                 '\n                '))),
                     HemiGameUI.jsx("div", { className: 'cpe-canvas-foot' },
@@ -1356,14 +1230,14 @@
                         HemiGameUI.jsx("span", null, i18n('maker.campaignEditor.231')),
                         HemiGameUI.jsx("span", { className: 'cpe-red' }, i18n('maker.campaignEditor.232')),
                         HemiGameUI.jsx("span", { className: 'scn-grow' }),
-                        HemiGameUI.content(list.length),
+                        list.length,
                         i18n('maker.campaignEditor.233'))),
                 design),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'scn-card cpe-side' }, f ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'scn-row' },
-                    HemiGameUI.jsx("div", { className: 'scn-h' }, f.title || esc(i18n('sim.campaign.48'))),
+                    HemiGameUI.jsx("div", { className: 'scn-h' }, f.title || i18n('sim.campaign.48')),
                     HemiGameUI.jsx("span", { className: 'scn-grow' }),
                     modeSeg(),
                     HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-duplicate": '' }, i18n('maker.campaignEditor.234')),
@@ -1372,7 +1246,7 @@
                 detailMode === 'json' ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("div", { className: 'scn-dim scn-small' }, i18n('maker.campaignEditor.235')),
                     objJson(`focus.${list.indexOf(f)}`, 26),
-                    HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-primary', "data-objapply": HemiGameUI.label('focus.' + list.indexOf(f)) }, i18n('maker.campaignEditor.236')))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-primary', "data-objapply": 'focus.' + list.indexOf(f) }, i18n('maker.campaignEditor.236')))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'scn-grid2' },
                         HemiGameUI.jsx("div", null,
@@ -1381,34 +1255,19 @@
                         HemiGameUI.jsx("div", null,
                             HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.campaignEditor.238')),
                             HemiGameUI.jsx("div", { className: 'scn-row' },
-                                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                        class: 'scn-in',
-                                        'data-ff': 'icon',
-                                        maxlength: '4',
-                                        value: esc(f.icon || ''),
-                                        placeholder: '🏛',
-                                        style: 'width:60px',
-                                        ...HemiGameUI.props(f.iconImage
-                                            ? `disabled title="${esc(i18n('maker.campaignEditor.239'))}"`
-                                            : ''),
-                                    }) }),
+                                HemiGameUI.jsx("input", { className: "scn-in", "data-ff": "icon", maxLength: "4", defaultValue: f.icon || '', placeholder: "\uD83C\uDFDB", style: { width: '60px' }, disabled: Boolean(f.iconImage), title: f.iconImage ? i18n('maker.campaignEditor.239') : undefined }),
                                 f.iconImage ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                                     HemiGameUI.jsx("img", { className: 'cpe-icon-prev', src: f.iconImage, alt: '' }),
                                     HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-icon-del": '', title: i18n('maker.campaignEditor.64') }, "\u2715"))) : (''),
-                                HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-icon-img": '' }, HemiGameUI.content(f.iconImage
-                                    ? esc(i18n('maker.campaignEditor.240'))
-                                    : esc(i18n('maker.campaignEditor.241')))),
-                                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                        type: 'file',
-                                        accept: 'image/*',
-                                        'data-icon-file': '',
-                                        hidden: '',
-                                    }) })))),
+                                HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-icon-img": '' }, f.iconImage
+                                    ? i18n('maker.campaignEditor.240')
+                                    : i18n('maker.campaignEditor.241')),
+                                HemiGameUI.jsx("input", { type: "file", accept: "image/*", "data-icon-file": "", hidden: true })))),
                     '\n                ',
                     HemiGameUI.jsx("p", { className: 'scn-dim' },
-                        HemiGameUI.content(st.template || st.layout === 'classic'
-                            ? esc(i18n('maker.campaignEditor.242') + ' ')
-                            : ''),
+                        st.template || st.layout === 'classic'
+                            ? i18n('maker.campaignEditor.242') + ' '
+                            : '',
                         i18n('maker.campaignEditor.243')),
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'scn-grid2' },
@@ -1431,7 +1290,7 @@
                             HemiGameUI.jsx("label", { className: 'scn-lab' },
                                 i18n('maker.campaignEditor.248'),
                                 " ",
-                                HemiGameUI.content(timeUnit())),
+                                timeUnit()),
                             HemiGameUI.jsx("input", { className: 'scn-in', type: 'number', min: '0', "data-ff": 'days', defaultValue: f.days })),
                         HemiGameUI.jsx("div", null,
                             HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.campaignEditor.249')),
@@ -1441,26 +1300,23 @@
                         i18n('maker.campaignEditor.250'),
                         HemiGameUI.jsx("select", { className: 'scn-in', "data-ff": 'article' },
                             HemiGameUI.jsx("option", { value: '' }, i18n('sim.contentVote.16')),
-                            S.articles.map((a) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                    value: esc(a.id),
-                                    ...HemiGameUI.props(f.article === a.id ? 'selected' : ''),
-                                }) }, a.title || a.id))))),
+                            S.articles.map((a) => (HemiGameUI.jsx("option", { value: String(a.id ?? ''), ref: f.article === a.id ? HemiGameUI.preselect : undefined }, a.title || a.id))))),
                     '\n                ',
                     HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.campaignEditor.251')),
                     HemiGameUI.jsx("textarea", { className: 'scn-in', "data-ff": 'desc', rows: '3' }, f.desc),
                     '\n                ',
                     HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.campaignEditor.252')),
-                    HemiGameUI.jsx("div", { className: 'cpe-chips' }, HemiGameUI.content(chips('prereq'))),
+                    HemiGameUI.jsx("div", { className: 'cpe-chips' }, chips('prereq')),
                     '\n                ',
                     HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.campaignEditor.253')),
-                    HemiGameUI.jsx("div", { className: 'cpe-chips' }, HemiGameUI.content(chips('any'))),
+                    HemiGameUI.jsx("div", { className: 'cpe-chips' }, chips('any')),
                     '\n                ',
                     HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.campaignEditor.254')),
-                    HemiGameUI.jsx("div", { className: 'cpe-chips' }, HemiGameUI.content(chips('exclusive'))),
+                    HemiGameUI.jsx("div", { className: 'cpe-chips' }, chips('exclusive')),
                     '\n                ',
-                    jsonField(`focus.${list.indexOf(f)}.available`, esc(i18n('maker.campaignEditor.255')), 'cond', 2),
+                    jsonField(`focus.${list.indexOf(f)}.available`, i18n('maker.campaignEditor.255'), 'cond', 2),
                     '\n                ',
-                    jsonField(`focus.${list.indexOf(f)}.effects`, esc(i18n('maker.campaignEditor.256')), 'eff', 4))))) : (HemiGameUI.jsx("div", { className: 'cpe-inspector-empty' },
+                    jsonField(`focus.${list.indexOf(f)}.effects`, i18n('maker.campaignEditor.256'), 'eff', 4))))) : (HemiGameUI.jsx("div", { className: 'cpe-inspector-empty' },
                 HemiGameUI.jsx("span", null, "\u2316"),
                 HemiGameUI.jsx("h3", null, i18n('maker.campaignEditor.257')),
                 HemiGameUI.jsx("p", null, i18n('maker.campaignEditor.258')),
@@ -1474,18 +1330,18 @@
             selArticle = a.id;
         const i = list.indexOf(a);
         const field = (key, label, rows) => (HemiGameUI.jsx("label", { className: 'cpg-field' },
-            HemiGameUI.content(label),
-            rows ? (HemiGameUI.jsx("textarea", { className: 'scn-in', rows: HemiGameUI.label(rows), "data-af": HemiGameUI.label(key) }, a[key] || '')) : (HemiGameUI.jsx("input", { className: 'scn-in', "data-af": HemiGameUI.label(key), defaultValue: a[key] || '' }))));
+            label,
+            rows ? (HemiGameUI.jsx("textarea", { className: 'scn-in', rows: String(rows ?? ''), "data-af": String(key ?? '') }, a[key] || '')) : (HemiGameUI.jsx("input", { className: 'scn-in', "data-af": String(key ?? ''), defaultValue: a[key] || '' }))));
         return (HemiGameUI.jsx("div", { className: 'cpe-crisis' },
             HemiGameUI.jsx("section", { className: 'scn-card cpe-list' },
                 HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('sim.campaign.41')),
                 HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditor.260')),
-                HemiGameUI.content(list.map((a) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('cpe-item ' + (a.id === selArticle ? 'on' : '')), style: HemiGameUI.style('--c:var(--tno-neon)'), "data-article": a.id }, a.title || a.id))) || HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditor.261'))),
+                list.map((a) => (HemiGameUI.jsx("button", { type: 'button', className: 'cpe-item ' + (a.id === selArticle ? 'on' : ''), style: { '--c': 'var(--tno-neon)' }, "data-article": a.id }, a.title || a.id))) || HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditor.261')),
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-add-article": '' }, i18n('maker.campaignEditor.262'))),
             '\n        ',
             a ? (HemiGameUI.jsx("section", { className: 'scn-card cpe-crisis-main' },
                 HemiGameUI.jsx("div", { className: 'scn-row' },
-                    HemiGameUI.jsx("div", { className: 'scn-h' }, a.title || esc(i18n('sim.news.32'))),
+                    HemiGameUI.jsx("div", { className: 'scn-h' }, a.title || i18n('sim.news.32')),
                     HemiGameUI.jsx("span", { className: 'scn-grow' }),
                     modeSeg(),
                     HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-article-preview": '' }, i18n('maker.campaignEditor.63')),
@@ -1493,58 +1349,45 @@
                 '\n        ',
                 detailMode === 'json' ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     objJson(`articles.${i}`, 24),
-                    HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-primary', "data-objapply": HemiGameUI.label('articles.' + i) }, i18n('maker.campaignEditor.263')))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-primary', "data-objapply": 'articles.' + i }, i18n('maker.campaignEditor.263')))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     '\n        ',
                     HemiGameUI.jsx("div", { className: 'scn-grid2' },
-                        field('title', esc(i18n('sim.history.110'))),
-                        field('id', esc(i18n('maker.campaignEditor.264')))),
+                        field('title', i18n('sim.history.110')),
+                        field('id', i18n('maker.campaignEditor.264'))),
                     '\n        ',
-                    field('subtitle', esc(i18n('maker.campaignEditor.265'))),
-                    field('source', esc(i18n('maker.campaignEditor.266'))),
+                    field('subtitle', i18n('maker.campaignEditor.265')),
+                    field('source', i18n('maker.campaignEditor.266')),
                     '\n        ',
-                    field('body', esc(i18n('sim.news.40')), 10),
+                    field('body', i18n('sim.news.40'), 10),
                     '\n        ',
                     HemiGameUI.jsx("div", { className: 'scn-row' },
-                        HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-article-img": '' }, HemiGameUI.content(a.image
-                            ? esc(i18n('maker.campaignEditor.240'))
-                            : esc(i18n('maker.campaignEditor.267')))),
+                        HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-article-img": '' }, a.image ? i18n('maker.campaignEditor.240') : i18n('maker.campaignEditor.267')),
                         a.image ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                             HemiGameUI.jsx("img", { className: 'cpe-thumb', src: a.image, alt: '' }),
                             HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-article-img-del": '' }, i18n('maker.campaignEditor.64')))) : (''),
-                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                type: 'file',
-                                accept: 'image/*',
-                                'data-article-img-file': '',
-                                hidden: '',
-                            }) })),
+                        HemiGameUI.jsx("input", { type: "file", accept: "image/*", "data-article-img-file": "", hidden: true })),
                     '\n        ',
                     HemiGameUI.jsx("label", { className: 'cpg-field' },
                         i18n('maker.campaignEditor.268'),
                         HemiGameUI.jsx("select", { className: 'scn-in', "data-article-when": '' }, [
-                            ['start', esc(i18n('maker.campaignEditor.269'))],
-                            ['focus', esc(i18n('maker.campaignEditor.270'))],
-                            ['date', esc(i18n('maker.campaignEditor.271'))],
-                            ['condition', esc(i18n('maker.campaignEditor.272'))],
-                            ['manual', esc(i18n('maker.campaignEditor.273'))],
-                        ].map(([k, t]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                value: k,
-                                ...HemiGameUI.props(a.when === k ? 'selected' : ''),
-                            }) }, HemiGameUI.content(t)))))),
+                            ['start', i18n('maker.campaignEditor.269')],
+                            ['focus', i18n('maker.campaignEditor.270')],
+                            ['date', i18n('maker.campaignEditor.271')],
+                            ['condition', i18n('maker.campaignEditor.272')],
+                            ['manual', i18n('maker.campaignEditor.273')],
+                        ].map(([k, t]) => (HemiGameUI.jsx("option", { value: k, ref: a.when === k ? HemiGameUI.preselect : undefined }, t))))),
                     '\n        ',
                     a.when === 'focus' ? (HemiGameUI.jsx("label", { className: 'cpg-field' },
                         i18n('maker.campaignEditor.274'),
                         HemiGameUI.jsx("select", { className: 'scn-in', "data-article-focus": '' },
                             HemiGameUI.jsx("option", { value: '' }, i18n('maker.campaignEditor.275')),
-                            S.focus.map((f) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                    value: esc(f.id),
-                                    ...HemiGameUI.props(a.focus === f.id ? 'selected' : ''),
-                                }) }, f.title || f.id)))))) : (''),
+                            S.focus.map((f) => (HemiGameUI.jsx("option", { value: f.id, ref: a.focus === f.id ? HemiGameUI.preselect : undefined }, f.title || f.id)))))) : (''),
                     '\n        ',
-                    a.when === 'date' ? field('date', esc(i18n('maker.campaignEditor.276'))) : '',
+                    a.when === 'date' ? field('date', i18n('maker.campaignEditor.276')) : '',
                     '\n        ',
                     a.when !== 'manual' ? (jsonField(`articles.${i}.trigger`, a.when === 'condition'
-                        ? esc(i18n('maker.campaignEditor.277'))
-                        : esc(i18n('maker.campaignEditor.278')), 'cond')) : (HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditor.279'))),
+                        ? i18n('maker.campaignEditor.277')
+                        : i18n('maker.campaignEditor.278'), 'cond')) : (HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditor.279'))),
                     '\n        ',
                     HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditor.280')))))) : (HemiGameUI.jsx("section", { className: 'scn-card' },
                 HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('maker.campaignEditor.281')),
@@ -1643,13 +1486,13 @@
         if (c)
             selCrisis = c.id;
         const ci = S.crises.indexOf(c);
-        const rowsOf = (key, cols) => (c[key] || []).map((r, i) => (HemiGameUI.jsx("div", { className: 'scn-cond', "data-row": HemiGameUI.label(key), "data-i": HemiGameUI.label(i) }, HemiGameUI.content(cols(r, i)))));
+        const rowsOf = (key, cols) => (c[key] || []).map((r, i) => (HemiGameUI.jsx("div", { className: 'scn-cond', "data-row": String(key ?? ''), "data-i": String(i ?? '') }, cols(r, i))));
         return (HemiGameUI.jsx("div", { className: 'cpe-crisis' },
             '\n            ',
             HemiGameUI.jsx("div", { className: 'scn-card cpe-list' },
                 HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('sim.campaign.49')),
                 '\n                ',
-                HemiGameUI.content(S.crises.map((x) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('cpe-item ' + (x === c ? 'on' : '')), "data-crisis": x.id, style: HemiGameUI.style('--c:' + esc(x.color || '#e5484d')) }, x.title || x.id))) || HemiGameUI.jsx("div", { className: 'scn-dim' }, i18n('maker.campaignEditor.286'))),
+                S.crises.map((x) => (HemiGameUI.jsx("button", { type: 'button', className: 'cpe-item ' + (x === c ? 'on' : ''), "data-crisis": x.id, style: { '--c': String(x.color || '#e5484d') } }, x.title || x.id))) || HemiGameUI.jsx("div", { className: 'scn-dim' }, i18n('maker.campaignEditor.286')),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'scn-row' },
                     HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-add-crisis": '' }, i18n('maker.campaignEditor.287'))),
@@ -1666,7 +1509,7 @@
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'scn-dim scn-small' }, i18n('maker.campaignEditor.291')),
                     objJson(`crises.${ci}`, 40),
-                    HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-primary', "data-objapply": HemiGameUI.label('crises.' + ci) }, i18n('maker.campaignEditor.292'))))) : (''),
+                    HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-primary', "data-objapply": 'crises.' + ci }, i18n('maker.campaignEditor.292'))))) : (''),
             '\n            ',
             c && detailMode !== 'json' ? (HemiGameUI.jsx("div", { className: 'cpe-crisis-main' },
                 '\n                ',
@@ -1692,18 +1535,11 @@
                     HemiGameUI.jsx("textarea", { className: 'scn-in', "data-cf": 'desc', rows: '4' }, c.desc),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'scn-row' },
-                        HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-img": '' }, HemiGameUI.content(c.image
-                            ? esc(i18n('maker.campaignEditor.240'))
-                            : esc(i18n('maker.campaignEditor.267')))),
+                        HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-img": '' }, c.image ? i18n('maker.campaignEditor.240') : i18n('maker.campaignEditor.267')),
                         c.image ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                             HemiGameUI.jsx("img", { className: 'cpe-thumb', src: c.image, alt: '' }),
                             HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-img-del": '' }, i18n('maker.campaignEditor.64')))) : (''),
-                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                type: 'file',
-                                accept: 'image/*',
-                                'data-img-file': '',
-                                hidden: '',
-                            }) })),
+                        HemiGameUI.jsx("input", { type: "file", accept: "image/*", "data-img-file": "", hidden: true })),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'scn-grid2' },
                         HemiGameUI.jsx("div", null,
@@ -1713,15 +1549,15 @@
                             HemiGameUI.jsx("label", { className: 'scn-lab' }, i18n('maker.campaignEditor.296')),
                             HemiGameUI.jsx("input", { className: 'scn-in', "data-cf": 'intro', defaultValue: c.intro || '' }))),
                     '\n                    ',
-                    jsonField(`crises.${ci}.trigger`, esc(i18n('maker.campaignEditor.297')), 'cond', 2),
+                    jsonField(`crises.${ci}.trigger`, i18n('maker.campaignEditor.297'), 'cond', 2),
                     '\n                    ',
-                    jsonField(`crises.${ci}.onStart`, esc(i18n('maker.campaignEditor.298')), 'eff', 2)),
+                    jsonField(`crises.${ci}.onStart`, i18n('maker.campaignEditor.298'), 'eff', 2)),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'scn-card' },
                     HemiGameUI.jsx("div", { className: 'scn-h' },
                         i18n('maker.campaignEditor.299'),
                         ' ',
-                        HemiGameUI.jsx("span", { className: 'scn-n' }, HemiGameUI.content((c.meters || []).length))),
+                        HemiGameUI.jsx("span", { className: 'scn-n' }, (c.meters || []).length)),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'scn-dim scn-small' },
                         i18n('maker.campaignEditor.300'),
@@ -1734,7 +1570,7 @@
                     '\n                    ',
                     rowsOf('meters', (r) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         HemiGameUI.jsx("div", { className: 'scn-row' },
-                            HemiGameUI.jsx("input", { className: 'scn-in', "data-rf": 'id', defaultValue: r.id, placeholder: 'id', style: HemiGameUI.style('width:110px') }),
+                            HemiGameUI.jsx("input", { className: 'scn-in', "data-rf": 'id', defaultValue: r.id, placeholder: 'id', style: { width: '110px' } }),
                             HemiGameUI.jsx("input", { className: 'scn-in scn-grow', "data-rf": 'name', defaultValue: r.name, placeholder: i18n('sim.contentDate.11') }),
                             HemiGameUI.jsx("input", { className: 'scn-in', type: 'color', "data-rf": 'color', defaultValue: r.color || '#e5484d' }),
                             HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-del-row": '' }, "\u2715")),
@@ -1756,7 +1592,7 @@
                     HemiGameUI.jsx("div", { className: 'scn-h' },
                         i18n('maker.campaignEditor.308'),
                         ' ',
-                        HemiGameUI.jsx("span", { className: 'scn-n' }, HemiGameUI.content((c.missions || []).length))),
+                        HemiGameUI.jsx("span", { className: 'scn-n' }, (c.missions || []).length)),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'scn-dim scn-small' }, i18n('maker.campaignEditor.309')),
                     '\n                    ',
@@ -1765,27 +1601,23 @@
                             HemiGameUI.jsx("input", { className: 'scn-in scn-grow', "data-rf": 'title', defaultValue: r.title, placeholder: i18n('maker.campaignEditor.310') }),
                             HemiGameUI.jsx("span", { className: 'scn-dim' }, i18n('maker.campaignEditor.311')),
                             HemiGameUI.jsx("input", { className: 'scn-in scn-num', type: 'number', "data-rf": 'days', defaultValue: r.days }),
-                            HemiGameUI.jsx("span", { className: 'scn-dim' }, HemiGameUI.content(timeUnit())),
+                            HemiGameUI.jsx("span", { className: 'scn-dim' }, timeUnit()),
                             HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-del-row": '' }, "\u2715")),
                         '\n                        ',
                         HemiGameUI.jsx("input", { className: 'scn-in', "data-rf": 'desc', defaultValue: r.desc || '', placeholder: i18n('sim.worldMap.57') }),
                         '\n                        ',
-                        jsonField(`crises.${ci}.missions.${i}.condition`, esc(i18n('maker.campaignEditor.312')), 'cond', 2),
+                        jsonField(`crises.${ci}.missions.${i}.condition`, i18n('maker.campaignEditor.312'), 'cond', 2),
                         '\n                        ',
                         HemiGameUI.jsx("div", { className: 'scn-grid2' },
-                            jsonField(`crises.${ci}.missions.${i}.success`, esc(i18n('maker.campaignEditor.313')), 'eff', 2),
-                            jsonField(`crises.${ci}.missions.${i}.fail`, esc(i18n('maker.campaignEditor.314')), 'eff', 2)),
+                            jsonField(`crises.${ci}.missions.${i}.success`, i18n('maker.campaignEditor.313'), 'eff', 2),
+                            jsonField(`crises.${ci}.missions.${i}.fail`, i18n('maker.campaignEditor.314'), 'eff', 2)),
                         '\n                        ',
                         HemiGameUI.jsx("label", { className: 'scn-check' },
-                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                    type: 'checkbox',
-                                    'data-rb': 'later',
-                                    ...HemiGameUI.props(r.later ? 'checked' : ''),
-                                }) }),
+                            HemiGameUI.jsx("input", { type: "checkbox", "data-rb": "later", defaultChecked: Boolean(r.later) }),
                             ' ',
                             i18n('maker.campaignEditor.315')),
                         r.later
-                            ? jsonField(`crises.${ci}.missions.${i}.start`, esc(i18n('maker.campaignEditor.316')), 'cond', 2)
+                            ? jsonField(`crises.${ci}.missions.${i}.start`, i18n('maker.campaignEditor.316'), 'cond', 2)
                             : ''))),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'scn-row' },
@@ -1795,7 +1627,7 @@
                     HemiGameUI.jsx("div", { className: 'scn-h' },
                         i18n('maker.campaignEditor.93'),
                         ' ',
-                        HemiGameUI.jsx("span", { className: 'scn-n' }, HemiGameUI.content((c.outcomes || []).length))),
+                        HemiGameUI.jsx("span", { className: 'scn-n' }, (c.outcomes || []).length)),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'scn-dim scn-small' },
                         i18n('maker.campaignEditor.318'),
@@ -1808,15 +1640,15 @@
                     '\n                    ',
                     rowsOf('outcomes', (r, i) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         HemiGameUI.jsx("div", { className: 'scn-row' },
-                            HemiGameUI.jsx("input", { className: 'scn-in', "data-rf": 'id', defaultValue: r.id, placeholder: 'id', style: HemiGameUI.style('width:110px') }),
+                            HemiGameUI.jsx("input", { className: 'scn-in', "data-rf": 'id', defaultValue: r.id, placeholder: 'id', style: { width: '110px' } }),
                             HemiGameUI.jsx("input", { className: 'scn-in scn-grow', "data-rf": 'title', defaultValue: r.title, placeholder: i18n('maker.campaignEditor.320') }),
                             HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-del-row": '' }, "\u2715")),
                         '\n                        ',
                         HemiGameUI.jsx("textarea", { className: 'scn-in', "data-rf": 'text', rows: '2', placeholder: i18n('maker.campaignEditor.321') }, r.text || ''),
                         '\n                        ',
                         HemiGameUI.jsx("div", { className: 'scn-grid2' },
-                            jsonField(`crises.${ci}.outcomes.${i}.condition`, esc(i18n('maker.campaignEditor.322')), 'cond', 2),
-                            jsonField(`crises.${ci}.outcomes.${i}.effects`, esc(i18n('maker.campaignEditor.323')), 'eff', 2))))),
+                            jsonField(`crises.${ci}.outcomes.${i}.condition`, i18n('maker.campaignEditor.322'), 'cond', 2),
+                            jsonField(`crises.${ci}.outcomes.${i}.effects`, i18n('maker.campaignEditor.323'), 'eff', 2))))),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'scn-row' },
                         HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-add-row": 'outcomes' }, i18n('maker.campaignEditor.324')))),
@@ -1837,9 +1669,9 @@
                         HemiGameUI.jsx("code", null, "quote_author"),
                         ")."),
                     '\n                    ',
-                    jsonField(`crises.${ci}.events`, esc(i18n('maker.campaignEditor.328')), 'list', 8),
+                    jsonField(`crises.${ci}.events`, i18n('maker.campaignEditor.328'), 'list', 8),
                     '\n                    ',
-                    jsonField(`crises.${ci}.decisions`, esc(i18n('maker.campaignEditor.329')), 'list', 6),
+                    jsonField(`crises.${ci}.decisions`, i18n('maker.campaignEditor.329'), 'list', 6),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'scn-row' },
                         HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-crisis-example": '' }, i18n('maker.campaignEditor.330')))),
@@ -1850,19 +1682,19 @@
         return (HemiGameUI.jsx("div", { className: 'scn-card' },
             HemiGameUI.jsx("div", { className: 'scn-h' },
                 i18n('maker.campaignEditor.331'),
-                ' ',
-                HemiGameUI.jsx("span", { className: 'scn-n' }, HemiGameUI.content(S.endings.length))),
+                " ",
+                HemiGameUI.jsx("span", { className: 'scn-n' }, S.endings.length)),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'scn-dim scn-small' }, i18n('maker.campaignEditor.332')),
             '\n            ',
-            S.endings.map((e, i) => (HemiGameUI.jsx("div", { className: 'scn-cond', "data-ending": HemiGameUI.label(i) },
+            S.endings.map((e, i) => (HemiGameUI.jsx("div", { className: 'scn-cond', "data-ending": i },
                 HemiGameUI.jsx("div", { className: 'scn-row' },
-                    HemiGameUI.jsx("input", { className: 'scn-in', "data-ef": 'id', defaultValue: e.id, style: HemiGameUI.style('width:110px') }),
+                    HemiGameUI.jsx("input", { className: 'scn-in', "data-ef": 'id', defaultValue: e.id, style: { width: '110px' } }),
                     HemiGameUI.jsx("input", { className: 'scn-in scn-grow', "data-ef": 'title', defaultValue: e.title, placeholder: i18n('maker.campaignEditor.320') }),
                     HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-del": '' }, "\u2715")),
                 '\n                ',
                 HemiGameUI.jsx("textarea", { className: 'scn-in', "data-ef": 'text', rows: '3', placeholder: i18n('maker.campaignEditor.321') }, e.text || ''),
-                jsonField(`endings.${i}.condition`, esc(i18n('maker.campaignEditor.322')), 'cond', 2)))),
+                jsonField(`endings.${i}.condition`, i18n('maker.campaignEditor.322'), 'cond', 2)))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'scn-row' },
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-add-ending": '' }, i18n('maker.campaignEditor.324')))));
@@ -1874,7 +1706,7 @@
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'scn-dim scn-small' }, i18n('maker.campaignEditor.334')),
                 '\n            ',
-                jsonField('variables', esc(i18n('maker.campaignEditor.335')), 'obj', 3),
+                jsonField('variables', i18n('maker.campaignEditor.335'), 'obj', 3),
                 '\n            ',
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-go": 'events' }, i18n('maker.campaignEditor.336')),
                 '\n            ',
@@ -1887,12 +1719,7 @@
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'scn-dim scn-small' }, i18n('maker.campaignEditor.340')),
                 '\n                ',
-                HemiGameUI.jsx("textarea", { ...HemiGameUI.fields('textarea', {
-                        class: 'scn-in scn-code cpe-objjson',
-                        rows: '30',
-                        spellcheck: 'false',
-                        'data-wholejson': '',
-                    }) }, JSON.stringify(wholeView(), null, 2)),
+                HemiGameUI.jsx("textarea", { className: "scn-in scn-code cpe-objjson", rows: "30", spellCheck: "false", "data-wholejson": "" }, JSON.stringify(wholeView(), null, 2)),
                 HemiGameUI.jsx("div", { className: 'scn-err', "data-wholeerr": '' }),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'scn-row' },
@@ -2603,8 +2430,7 @@
             const key = row.dataset.row, i = +row.dataset.i, r = c[key][i];
             row.querySelectorAll('[data-rf]').forEach((inp) => {
                 inp.oninput = () => {
-                    r[inp.dataset.rf] =
-                        inp.type === 'number' ? (inp.value === '' ? '' : Number(inp.value)) : inp.value;
+                    r[inp.dataset.rf] = inp.type === 'number' ? (inp.value === '' ? '' : Number(inp.value)) : inp.value;
                     touch();
                 };
             });
@@ -2671,10 +2497,7 @@
                     options: [
                         {
                             text: i18n('maker.campaignEditor.371'),
-                            effects: [
-                                { add_var: { name: mid, value: -10 } },
-                                { approval: { of: 'cabinet', add: -2 } },
-                            ],
+                            effects: [{ add_var: { name: mid, value: -10 } }, { approval: { of: 'cabinet', add: -2 } }],
                         },
                         {
                             text: i18n('maker.campaignEditor.372'),
@@ -2793,14 +2616,11 @@
     async function refreshLibrary() {
         const all = (await dbTitles().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
         HemiGameUI.surface($('cpLibrary'), HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', { value: '', disabled: '' }) },
+            HemiGameUI.jsx("option", { value: "", disabled: true },
                 i18n('maker.campaignEditor.379'),
-                HemiGameUI.content(all.length),
-                ")")),
-            HemiGameUI.content(all.map((it) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                    value: esc(it.id),
-                    ...HemiGameUI.props(it.id === S.id ? 'selected' : ''),
-                }) }, it.title))))));
+                all.length,
+                ")"),
+            all.map((it) => (HemiGameUI.jsx("option", { value: String(it.id ?? ''), ref: it.id === S.id ? HemiGameUI.preselect : undefined }, it.title)))));
     }
     function normalize(d) {
         if (!d || d.format !== FORMAT)
@@ -2940,8 +2760,8 @@
             ov.className = 'cpe-overlay';
             HemiGameUI.surface(ov, HemiGameUI.jsx("div", { className: 'scn-card cpe-pick' },
                 HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('maker.campaignEditor.384')),
-                S.starts.map((s, i) => (HemiGameUI.jsx("button", { type: 'button', className: 'cpe-pick-item', "data-i": HemiGameUI.label(i) },
-                    HemiGameUI.jsx("b", null, s.name || esc(i18n('sim.core.7'))),
+                S.starts.map((s, i) => (HemiGameUI.jsx("button", { type: 'button', className: 'cpe-pick-item', "data-i": i },
+                    HemiGameUI.jsx("b", null, s.name || i18n('sim.core.7')),
                     HemiGameUI.jsx("span", { className: 'scn-dim' }, s.desc || '')))),
                 HemiGameUI.jsx("div", { className: 'scn-row' },
                     HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-cancel": '' }, i18n('common.cancel')))));

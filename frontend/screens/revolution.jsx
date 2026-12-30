@@ -20,8 +20,6 @@
    presElectionMode, ideologyName, findIdeology */
 (function () {
     'use strict';
-
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const uid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
@@ -51,9 +49,7 @@
     const isGovParty = (p) =>
         !!p &&
         (p.isRuling ||
-            simState.coalitions.some(
-                (c) => c.isRuling && (c.members || []).some((id) => String(id) === String(p.id))
-            ));
+            simState.coalitions.some((c) => c.isRuling && (c.members || []).some((id) => String(id) === String(p.id))));
     const DEFAULT_POP = 100000;
 
     // ---- 상태 (세이브의 revolution 칸 — 1.6.3 미리보기 세이브는 teaser63 칸) ----
@@ -787,12 +783,8 @@
                     {'\n                '}
                     <div className={'rev-ec-head'}>
                         {i18n('sim.revolution.ecHead', { total: r.totalE, need: r.need })}{' '}
-                        {HemiGameUI.content(
-                            S.ec.alloc === 'prop'
-                                ? esc(i18n('sim.revolution.109'))
-                                : esc(i18n('sim.revolution.110'))
-                        )}
-                        {HemiGameUI.content(faithless ? esc(' ' + i18n('sim.revolution.111', { faithless })) : '')}
+                        {S.ec.alloc === 'prop' ? i18n('sim.revolution.109') : i18n('sim.revolution.110')}
+                        {faithless ? ' ' + i18n('sim.revolution.111', { faithless }) : ''}
                     </div>
                     {'\n                '}
                     <div className={'rev-ec-bar'}>
@@ -800,29 +792,26 @@
                             .filter((x) => x.electors > 0)
                             .map((x) => (
                                 <span
-                                    style={HemiGameUI.style('width:' + x.pct + '%;background:' + color(x.partyId))}
-                                    title={HemiGameUI.label(
-                                        esc(name(x.partyId)) +
-                                            ' ' +
-                                            esc(i18n('sim.revolution.electorsTip', { count: x.electors }))
-                                    )}
+                                    style={{ width: `${x.pct}%`, background: color(x.partyId) }}
+                                    title={
+                                        String(name(x.partyId) ?? '') +
+                                        ' ' +
+                                        i18n('sim.revolution.electorsTip', { count: x.electors })
+                                    }
                                 ></span>
                             ))}
-                        <i style={HemiGameUI.style('left:' + (r.need / r.totalE) * 100 + '%')}></i>
+                        <i style={{ left: `${(r.need / r.totalE) * 100}%` }}></i>
                     </div>
                     {'\n                '}
                     {r.round1.map((x) => (
                         <div className={'rev-ec-row'}>
                             <span>
-                                <span
-                                    className={'rev-dot'}
-                                    style={HemiGameUI.style('background:' + color(x.partyId))}
-                                ></span>
+                                <span className={'rev-dot'} style={{ background: color(x.partyId) }}></span>
                                 {name(x.partyId)}
                             </span>
                             <span>
-                                {i18n('sim.revolution.112')} <b>{HemiGameUI.content(x.electors)}</b>{' '}
-                                {i18n('sim.revolution.113')} {HemiGameUI.content(x.popPct.toFixed(1))}%
+                                {i18n('sim.revolution.112')} <b>{x.electors}</b> {i18n('sim.revolution.113')}{' '}
+                                {x.popPct.toFixed(1)}%
                             </span>
                         </div>
                     ))}
@@ -832,19 +821,17 @@
                             {i18n('sim.revolution.ecShort', { need: r.need })}{' '}
                             {r.contingent.how === 'parliament' ? (
                                 <>
-                                    {i18n('sim.revolution.116')} {HemiGameUI.content(r.contingent.top3.length)}
+                                    {i18n('sim.revolution.116')} {r.contingent.top3.length}
                                     {i18n('sim.revolution.117')}
                                     {chamberDisplayName(r.chamber)} {i18n('sim.history.13')}{' '}
-                                    {HemiGameUI.content(
-                                        r.contingent.top3
-                                            .map((x) =>
-                                                i18n('sim.revolution.118', {
-                                                    partyId: esc(name(x.partyId)),
-                                                    seats: x.seats,
-                                                })
-                                            )
-                                            .join(' · ')
-                                    )}
+                                    {r.contingent.top3
+                                        .map((x) =>
+                                            i18n('sim.revolution.118', {
+                                                partyId: String(name(x.partyId) ?? ''),
+                                                seats: x.seats,
+                                            })
+                                        )
+                                        .join(' · ')}
                                     {') → '}
                                     <b>{name(r.winnerPartyId)}</b>
                                 </>
@@ -858,7 +845,7 @@
                     ) : winner ? (
                         <div className={'rev-ec-note'}>
                             {name(winner.partyId)} {i18n('sim.revolution.121')}
-                            {HemiGameUI.content(winner.electors)}
+                            {winner.electors}
                             {i18n('sim.revolution.122')}
                         </div>
                     ) : (
@@ -869,38 +856,25 @@
                     {'\n                '}
                     <details className={'rev-ec-units'}>
                         <summary>
-                            {HemiGameUI.content(
-                                r.unitMode === 'region'
-                                    ? esc(i18n('sim.mainContentNation.3'))
-                                    : esc(i18n('sim.contentTerritory.1'))
-                            )}
+                            {r.unitMode === 'region' ? i18n('sim.mainContentNation.3') : i18n('sim.contentTerritory.1')}
                             {i18n('sim.revolution.123')}
-                            {HemiGameUI.content(r.units.length)})
+                            {r.units.length})
                         </summary>
                         {'\n                    '}
                         {r.units.map((u) => (
-                            <div
-                                className={'rev-ec-unit'}
-                                style={HemiGameUI.style('border-left-color:' + color(u.winner))}
-                            >
+                            <div className={'rev-ec-unit'} style={{ borderLeftColor: color(u.winner) }}>
                                 <b>{u.name}</b>{' '}
                                 <span className={'rev-dim'}>
-                                    {i18n('sim.revolution.112')} {HemiGameUI.content(u.electors)}
+                                    {i18n('sim.revolution.112')} {u.electors}
                                     {i18n('sim.revolution.124')}
                                 </span>
                                 {'\n                        '}
                                 <div className={'rev-dim'}>
-                                    {HemiGameUI.content(
-                                        Object.entries(u.alloc)
-                                            .filter(([, n]) => n > 0)
-                                            .map(([id, n]) => `${esc(name(id))} ${n}`)
-                                            .join(' · ')
-                                    )}
-                                    {HemiGameUI.content(
-                                        u.faithless
-                                            ? esc(' ' + i18n('sim.revolution.125', { faithless: u.faithless }))
-                                            : ''
-                                    )}
+                                    {Object.entries(u.alloc)
+                                        .filter(([, n]) => n > 0)
+                                        .map(([id, n]) => `${name(id) ?? ''} ${n}`)
+                                        .join(' · ')}
+                                    {u.faithless ? ' ' + i18n('sim.revolution.125', { faithless: u.faithless }) : ''}
                                 </div>
                             </div>
                         ))}
@@ -1003,11 +977,11 @@
         const radio = (field, v, t) => (
             <button
                 type={'button'}
-                className={HemiGameUI.label('system-radio-btn ' + (e[field] === v ? 'active' : ''))}
-                data-f={HemiGameUI.label(field)}
-                data-v={HemiGameUI.label(v)}
+                className={'system-radio-btn ' + (e[field] === v ? 'active' : '')}
+                data-f={String(field ?? '')}
+                data-v={String(v ?? '')}
             >
-                {HemiGameUI.content(t)}
+                {t}
             </button>
         );
         HemiGameUI.surface(
@@ -1020,9 +994,9 @@
                         {i18n('sim.revolution.127')}{' '}
                         <span className={'rev-dim'}>
                             {'— '}
-                            {HemiGameUI.content(units.length)}
-                            {i18n('sim.revolution.128')} {HemiGameUI.content(totalE)}
-                            {i18n('sim.revolution.107')} {HemiGameUI.content(Math.floor(totalE / 2) + 1)}
+                            {units.length}
+                            {i18n('sim.revolution.128')} {totalE}
+                            {i18n('sim.revolution.107')} {Math.floor(totalE / 2) + 1}
                             {i18n('sim.revolution.124')}
                         </span>
                     </div>
@@ -1030,8 +1004,8 @@
                     <label className={'rev-dim'}>{i18n('sim.revolution.129')}</label>
                     {'\n                '}
                     <div className={'system-radio-group'}>
-                        {radio('unit', 'region', esc(i18n('sim.revolution.130')))}
-                        {radio('unit', 'district', esc(i18n('sim.revolution.131')))}
+                        {radio('unit', 'region', i18n('sim.revolution.130'))}
+                        {radio('unit', 'district', i18n('sim.revolution.131'))}
                     </div>
                     {'\n                '}
                     {e.unit === 'region' && !(simState.regions[ch] || []).length ? (
@@ -1043,24 +1017,19 @@
                     <label className={'rev-dim'}>{i18n('sim.revolution.133')}</label>
                     {'\n                '}
                     <div className={'system-radio-group'}>
-                        {radio('electors', 'pop', esc(i18n('sim.revolution.134')))}
-                        {radio('electors', 'seats', esc(i18n('sim.revolution.135')))}
-                        {radio('electors', 'manual', esc(i18n('sim.revolution.136')))}
+                        {radio('electors', 'pop', i18n('sim.revolution.134'))}
+                        {radio('electors', 'seats', i18n('sim.revolution.135'))}
+                        {radio('electors', 'manual', i18n('sim.revolution.136'))}
                     </div>
                     {'\n                '}
                     {e.electors === 'pop' ? (
                         <>
                             <div className={'rev-row'}>
                                 <span className={'rev-dim'}>{i18n('sim.revolution.137')}</span>
-                                <input
-                                    type={'number'}
-                                    min={'1'}
-                                    data-n={'total'}
-                                    defaultValue={HemiGameUI.label(e.total)}
-                                />
+                                <input type={'number'} min={'1'} data-n={'total'} defaultValue={e.total} />
                             </div>
                             <div className={'rev-dim rev-small'}>
-                                {i18n('sim.revolution.138')} {HemiGameUI.content(DEFAULT_POP.toLocaleString())}
+                                {i18n('sim.revolution.138')} {DEFAULT_POP.toLocaleString()}
                                 {i18n('sim.revolution.139')}
                             </div>
                         </>
@@ -1072,12 +1041,7 @@
                         <>
                             <div className={'rev-row'}>
                                 <span className={'rev-dim'}>{i18n('sim.revolution.140')}</span>
-                                <input
-                                    type={'number'}
-                                    min={'0'}
-                                    data-n={'bonus'}
-                                    defaultValue={HemiGameUI.label(e.bonus)}
-                                />
+                                <input type={'number'} min={'0'} data-n={'bonus'} defaultValue={e.bonus} />
                             </div>
                             <div className={'rev-dim rev-small'}>
                                 {i18n('sim.revolution.141')} {chamberDisplayName(ch)} {i18n('sim.revolution.142')}
@@ -1088,7 +1052,7 @@
                     )}
                     {'\n                '}
                     {e.electors === 'manual' ? (
-                        <details {...HemiGameUI.fields('details', { class: 'rev-manual', open: '' })}>
+                        <details className="rev-manual" open>
                             <summary className={'rev-dim'}>{i18n('sim.revolution.143')}</summary>
                             {units.map((u, i) => (
                                 <div className={'rev-row'}>
@@ -1097,7 +1061,7 @@
                                         type={'number'}
                                         min={'0'}
                                         data-u={u.id}
-                                        defaultValue={HemiGameUI.label(counts[i])}
+                                        defaultValue={String(counts[i] ?? '')}
                                     />
                                 </div>
                             ))}
@@ -1109,15 +1073,15 @@
                     <label className={'rev-dim'}>{i18n('sim.revolution.144')}</label>
                     {'\n                '}
                     <div className={'system-radio-group'}>
-                        {radio('alloc', 'wta', esc(i18n('sim.revolution.110')))}
-                        {radio('alloc', 'prop', esc(i18n('sim.revolution.109')))}
+                        {radio('alloc', 'wta', i18n('sim.revolution.110'))}
+                        {radio('alloc', 'prop', i18n('sim.revolution.109'))}
                     </div>
                     {'\n                '}
                     <label className={'rev-dim'}>{i18n('sim.revolution.145')}</label>
                     {'\n                '}
                     <div className={'system-radio-group'}>
-                        {radio('noMajority', 'parliament', esc(i18n('sim.revolution.146')))}
-                        {radio('noMajority', 'plurality', esc(i18n('sim.revolution.147')))}
+                        {radio('noMajority', 'parliament', i18n('sim.revolution.146'))}
+                        {radio('noMajority', 'plurality', i18n('sim.revolution.147'))}
                     </div>
                     {'\n                '}
                     <div className={'rev-row'}>
@@ -1128,7 +1092,7 @@
                             max={'100'}
                             step={'0.5'}
                             data-n={'faithless'}
-                            defaultValue={HemiGameUI.label(e.faithless)}
+                            defaultValue={e.faithless}
                         />
                         <span className={'rev-dim'}>%</span>
                     </div>
@@ -1176,11 +1140,9 @@
         const after = document.getElementById('subTabCoup');
         const btn = el(
             <button
-                {...HemiGameUI.fields('button', {
-                    class: 'sub-tab-btn',
-                    onclick: "switchSubTab('cabinet','revolution')",
-                    id: 'subTabRevolution',
-                })}
+                className="sub-tab-btn"
+                id="subTabRevolution"
+                ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('cabinet','revolution')")}
             >
                 {i18n('sim.revolution.149')}
             </button>
@@ -1215,21 +1177,13 @@
                             {i18n('sim.revolution.150')}{' '}
                             {namesOf((S.partyState.bloc || []).map(partyById).filter(Boolean))}{' '}
                             {i18n('sim.revolution.151')} <b>{simState.president.name || ''}</b>
-                            {HemiGameUI.content(
-                                S.partyState.since
-                                    ? esc(' ' + i18n('sim.revolution.152', { since: S.partyState.since }))
-                                    : ''
-                            )}
+                            {S.partyState.since ? ' ' + i18n('sim.revolution.152', { since: S.partyState.since }) : ''}
                         </>
                     ) : (
                         <>
                             {i18n('sim.revolution.153')} {p.name} {i18n('sim.revolution.154')}{' '}
                             <b>{simState.president.name || ''}</b>
-                            {HemiGameUI.content(
-                                S.partyState.since
-                                    ? esc(' ' + i18n('sim.revolution.152', { since: S.partyState.since }))
-                                    : ''
-                            )}
+                            {S.partyState.since ? ' ' + i18n('sim.revolution.152', { since: S.partyState.since }) : ''}
                         </>
                     )
                 );
@@ -1260,8 +1214,7 @@
                     (typeof ideologyName === 'function' ? ideologyName(p.ideologyId) : '') + p.name
                 )
             );
-            ui.partyId =
-                (left[0] || cands.slice().sort((a, b) => support(b.id) - support(a.id))[0] || {}).id || '';
+            ui.partyId = (left[0] || cands.slice().sort((a, b) => support(b.id) - support(a.id))[0] || {}).id || '';
         }
         const p = partyById(ui.partyId);
         const partners = coalitionOf(ui.partyId);
@@ -1270,11 +1223,11 @@
         const council = isCouncil();
         const blocList = council ? (S.partyState.bloc || []).map(partyById).filter(Boolean) : [];
         const status = junta
-            ? i18n('sim.revolution.156', { chairName: esc(junta.chairName) })
+            ? i18n('sim.revolution.156', { chairName: String(junta.chairName ?? '') })
             : ps
               ? council
-                  ? i18n('sim.revolution.157', { blocList: esc(namesOf(blocList)) })
-                  : i18n('sim.revolution.158', { name: esc(ps.name) })
+                  ? i18n('sim.revolution.157', { blocList: String(namesOf(blocList) ?? '') })
+                  : i18n('sim.revolution.158', { name: String(ps.name ?? '') })
               : simState.emergencyPowers?.martialLaw?.active
                 ? i18n('sim.revolution.159')
                 : i18n('sim.revolution.160');
@@ -1286,7 +1239,7 @@
                 <div className={'rev-intro'}>{i18n('sim.revolution.161')}</div>
                 {'\n            '}
                 <div className={'rev-status'}>
-                    {i18n('sim.revolution.162')} <b>{HemiGameUI.content(status)}</b>
+                    {i18n('sim.revolution.162')} <b>{status}</b>
                 </div>
                 {'\n            '}
                 {ps && council ? (
@@ -1310,18 +1263,14 @@
                         <div className={'rev-dim'}>
                             {ps.name} {i18n('sim.revolution.154')} {simState.president.name || ''}{' '}
                             {i18n('sim.revolution.167')}
-                            {HemiGameUI.content(
-                                (S.partyState.allies || []).length
-                                    ? esc(
-                                          ' ' +
-                                              i18n('sim.revolution.168', {
-                                                  name: S.partyState.allies
-                                                      .map((id) => esc(partyById(id)?.name || '?'))
-                                                      .join(' · '),
-                                              })
-                                      )
-                                    : ''
-                            )}
+                            {(S.partyState.allies || []).length
+                                ? ' ' +
+                                  i18n('sim.revolution.168', {
+                                      name: S.partyState.allies
+                                          .map((id) => String(partyById(id)?.name || '?'))
+                                          .join(' · '),
+                                  })
+                                : ''}
                         </div>
                         {'\n                '}
                         <button type={'button'} className={'rev-btn'} data-act={'yesno'}>
@@ -1341,19 +1290,17 @@
                     {'\n                '}
                     <button
                         type={'button'}
-                        className={HemiGameUI.label('system-radio-btn ' + (kind === 'democratic' ? 'active' : ''))}
+                        className={'system-radio-btn ' + (kind === 'democratic' ? 'active' : '')}
                         data-kind={'democratic'}
                     >
                         {i18n('sim.revolution.60')}
                     </button>
                     {'\n                '}
                     <button
-                        {...HemiGameUI.fields('button', {
-                            type: 'button',
-                            class: 'system-radio-btn ' + (kind === 'communist' ? 'active' : ''),
-                            'data-kind': 'communist',
-                            ...HemiGameUI.props(ps ? 'disabled' : ''),
-                        })}
+                        type="button"
+                        className={'system-radio-btn ' + (kind === 'communist' ? 'active' : '')}
+                        data-kind="communist"
+                        disabled={Boolean(ps)}
                     >
                         {i18n('sim.revolution.59')}
                     </button>
@@ -1361,8 +1308,7 @@
                 </div>
                 {'\n            '}
                 <label className={'rev-dim'}>
-                    {i18n('sim.revolution.172')}{' '}
-                    {HemiGameUI.content(kind === 'democratic' ? esc(i18n('sim.revolution.173')) : '')}
+                    {i18n('sim.revolution.172')} {kind === 'democratic' ? i18n('sim.revolution.173') : ''}
                 </label>
                 {'\n            '}
                 <select data-pick={'party'}>
@@ -1371,50 +1317,32 @@
                     {'\n                '}
                     {cands.map((x) => (
                         <option
-                            {...HemiGameUI.fields('option', {
-                                value: esc(x.id),
-                                ...HemiGameUI.props(String(x.id) === String(ui.partyId) ? 'selected' : ''),
-                            })}
+                            value={x.id}
+                            ref={String(x.id) === String(ui.partyId) ? HemiGameUI.preselect : undefined}
                         >
                             {pname(x) + stateTag(x)}
                             {' · '}
                             {typeof ideologyName === 'function' ? ideologyName(x.ideologyId) || '' : ''}{' '}
-                            {i18n('sim.revolution.175')} {HemiGameUI.content(support(x.id))}%
-                            {HemiGameUI.content(isGovParty(x) ? esc(' ' + i18n('sim.revolution.176')) : '')}
+                            {i18n('sim.revolution.175')} {support(x.id)}%
+                            {isGovParty(x) ? ' ' + i18n('sim.revolution.176') : ''}
                         </option>
                     ))}
                     {'\n            '}
                 </select>
                 {'\n            '}
                 {partnerPick.length ? (
-                    <details
-                        {...HemiGameUI.fields('details', {
-                            class: 'rev-allies rev-coalition',
-                            ...HemiGameUI.props(partners.length ? 'open' : ''),
-                        })}
-                    >
+                    <details className="rev-allies rev-coalition" open={Boolean(partners.length)}>
                         <summary className={'rev-dim'}>
                             {i18n('sim.revolution.177')}
-                            {HemiGameUI.content(
-                                partners.length
-                                    ? esc(' ' + i18n('sim.revolution.178', { partners: partners.length }))
-                                    : ''
-                            )}
-                            )
+                            {partners.length ? ' ' + i18n('sim.revolution.178', { partners: partners.length }) : ''})
                         </summary>
                         {'\n                '}
                         {partnerPick.map((x) => (
                             <label className={'rev-row'}>
-                                <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'checkbox',
-                                        'data-coal': esc(x.id),
-                                        ...HemiGameUI.props(ui.coalition[x.id] ? 'checked' : ''),
-                                    })}
-                                />{' '}
+                                <input type="checkbox" data-coal={x.id} defaultChecked={Boolean(ui.coalition[x.id])} />{' '}
                                 {pname(x) + stateTag(x)}{' '}
                                 <span className={'rev-dim rev-small'}>
-                                    {i18n('sim.revolution.179')} {HemiGameUI.content(support(x.id))}%
+                                    {i18n('sim.revolution.179')} {support(x.id)}%
                                 </span>
                             </label>
                         ))}
@@ -1434,21 +1362,17 @@
                             {'\n                '}
                             <button
                                 type={'button'}
-                                className={HemiGameUI.label(
-                                    'system-radio-btn ' + (ui.regime !== 'council' ? 'active' : '')
-                                )}
+                                className={'system-radio-btn ' + (ui.regime !== 'council' ? 'active' : '')}
                                 data-regime={'vanguard'}
                             >
                                 {i18n('sim.revolution.182')}
                             </button>
                             {'\n                '}
                             <button
-                                {...HemiGameUI.fields('button', {
-                                    type: 'button',
-                                    class: 'system-radio-btn ' + (ui.regime === 'council' ? 'active' : ''),
-                                    'data-regime': 'council',
-                                    ...HemiGameUI.props(partners.length ? '' : 'disabled'),
-                                })}
+                                type="button"
+                                className={'system-radio-btn ' + (ui.regime === 'council' ? 'active' : '')}
+                                data-regime="council"
+                                disabled={!partners.length}
                             >
                                 {i18n('sim.revolution.183')}
                             </button>
@@ -1456,40 +1380,32 @@
                         </div>
                         {'\n            '}
                         <div className={'rev-dim rev-small'}>
-                            {HemiGameUI.content(
-                                ui.regime === 'council' && partners.length
-                                    ? esc(i18n('sim.revolution.184'))
-                                    : partners.length
-                                      ? esc(i18n('sim.revolution.185'))
-                                      : esc(i18n('sim.revolution.186'))
-                            )}
+                            {ui.regime === 'council' && partners.length
+                                ? i18n('sim.revolution.184')
+                                : partners.length
+                                  ? i18n('sim.revolution.185')
+                                  : i18n('sim.revolution.186')}
                         </div>
                         {'\n            '}
                         {ui.regime !== 'council' || !partners.length ? (
-                            <details {...HemiGameUI.fields('details', { class: 'rev-allies', open: '' })}>
+                            <details className="rev-allies" open>
                                 <summary className={'rev-dim'}>
                                     {i18n('sim.revolution.187')}
-                                    {HemiGameUI.content(
-                                        partners.length ? esc(' ' + i18n('sim.revolution.188')) : ''
-                                    )}
+                                    {partners.length ? ' ' + i18n('sim.revolution.188') : ''}
                                 </summary>
                                 {'\n                '}
-                                {HemiGameUI.content(
-                                    partnerPick
-                                        .filter((x) => !partners.includes(x) && activeParty(x))
-                                        .map((x) => (
-                                            <label className={'rev-row'}>
-                                                <input
-                                                    {...HemiGameUI.fields('input', {
-                                                        type: 'checkbox',
-                                                        'data-ally': esc(x.id),
-                                                        ...HemiGameUI.props(ui.allies[x.id] ? 'checked' : ''),
-                                                    })}
-                                                />{' '}
-                                                {x.name}
-                                            </label>
-                                        )) || <div className={'rev-dim'}>{i18n('sim.revolution.189')}</div>
-                                )}
+                                {partnerPick
+                                    .filter((x) => !partners.includes(x) && activeParty(x))
+                                    .map((x) => (
+                                        <label className={'rev-row'}>
+                                            <input
+                                                type="checkbox"
+                                                data-ally={x.id}
+                                                defaultChecked={Boolean(ui.allies[x.id])}
+                                            />{' '}
+                                            {x.name}
+                                        </label>
+                                    )) || <div className={'rev-dim'}>{i18n('sim.revolution.189')}</div>}
                                 {'\n            '}
                             </details>
                         ) : (
@@ -1514,11 +1430,7 @@
                     {'\n                '}
                     <div className={'rev-row'}>
                         <label className={'leader-photo-box rev-flag'} title={i18n('sim.revolution.192')}>
-                            {ui.newFlag ? (
-                                <img src={HemiGameUI.label(ui.newFlag)} alt={''} />
-                            ) : (
-                                <span className={'photo-ph'}>🏳️</span>
-                            )}
+                            {ui.newFlag ? <img src={ui.newFlag} alt={''} /> : <span className={'photo-ph'}>🏳️</span>}
                             <input type={'file'} accept={'image/*'} data-id={'flag'} />
                         </label>
                         {'\n                    '}
@@ -1537,19 +1449,19 @@
                     {'\n                '}
                     <div className={'rev-chance-head'}>
                         <span>{i18n('sim.revolution.195')}</span>
-                        <b>{HemiGameUI.content(chance)}%</b>
+                        <b>{chance}%</b>
                     </div>
                     {'\n                '}
                     <div className={'rev-bar'}>
-                        <span style={HemiGameUI.style('width:' + chance + '%')}></span>
+                        <span style={{ width: `${chance}%` }}></span>
                     </div>
                     {'\n                '}
                     {factors.map((x) => (
                         <div className={'rev-factor'}>
                             <span>{x.label}</span>
-                            <span className={HemiGameUI.label(x.v >= 0 ? 'rev-plus' : 'rev-minus')}>
-                                {HemiGameUI.content(x.v >= 0 ? '+' : '')}
-                                {HemiGameUI.content(x.v)}%p
+                            <span className={x.v >= 0 ? 'rev-plus' : 'rev-minus'}>
+                                {x.v >= 0 ? '+' : ''}
+                                {x.v}%p
                             </span>
                         </div>
                     ))}
@@ -1560,30 +1472,26 @@
                 {'\n            '}
                 <button type={'button'} className={'rev-go'} data-act={'go'}>
                     {'✊ '}
-                    {HemiGameUI.content(
-                        kind === 'communist' ? esc(i18n('sim.revolution.59')) : esc(i18n('sim.revolution.60'))
-                    )}{' '}
+                    {kind === 'communist' ? i18n('sim.revolution.59') : i18n('sim.revolution.60')}{' '}
                     {i18n('sim.revolution.197')}
                 </button>
                 {'\n            '}
                 {last ? (
-                    <div className={HemiGameUI.label('rev-result ' + (last.success ? 'ok' : 'fail'))}>
+                    <div className={'rev-result ' + (last.success ? 'ok' : 'fail')}>
                         {'\n                '}
                         <div className={'rev-result-head'}>
-                            {HemiGameUI.content(
-                                last.kind === 'yesno'
-                                    ? esc(i18n('sim.revolution.198'))
-                                    : last.success
-                                      ? esc(i18n('sim.revolution.199'))
-                                      : esc(i18n('sim.revolution.200'))
-                            )}
+                            {last.kind === 'yesno'
+                                ? i18n('sim.revolution.198')
+                                : last.success
+                                  ? i18n('sim.revolution.199')
+                                  : i18n('sim.revolution.200')}
                             {' — '}
                             {kindName(last.kind)}
                             {last.chance != null ? (
                                 <>
                                     {' '}
                                     <span className={'rev-dim'}>
-                                        {i18n('sim.revolution.201')} {HemiGameUI.content(last.chance)}%)
+                                        {i18n('sim.revolution.201')} {last.chance}%)
                                     </span>
                                 </>
                             ) : (
@@ -1592,9 +1500,7 @@
                         </div>
                         {'\n                '}
                         <div className={'rev-dim'}>
-                            {HemiGameUI.content(
-                                last.party ? esc(i18n('sim.revolution.202', { party: last.party }) + ' ') : ''
-                            )}
+                            {last.party ? i18n('sim.revolution.202', { party: last.party }) + ' ' : ''}
                             {last.date || ''}
                         </div>
                         {'\n                '}
@@ -1612,22 +1518,18 @@
                     <details className={'rev-log'}>
                         <summary>
                             {i18n('sim.revolution.203')}
-                            {HemiGameUI.content(S.log.length)})
+                            {S.log.length})
                         </summary>
                         {S.log.map((x) => (
                             <div className={'rev-log-row'}>
-                                <span
-                                    className={HemiGameUI.label(
-                                        x.kind === 'yesno' ? '' : x.success ? 'rev-plus' : 'rev-minus'
-                                    )}
-                                >
-                                    {HemiGameUI.content(x.kind === 'yesno' ? '🗳' : x.success ? '✔' : '✘')}
+                                <span className={x.kind === 'yesno' ? '' : x.success ? 'rev-plus' : 'rev-minus'}>
+                                    {x.kind === 'yesno' ? '🗳' : x.success ? '✔' : '✘'}
                                 </span>
                                 <span>
                                     {kindName(x.kind)}
-                                    {HemiGameUI.content(x.party ? ` · ${esc(x.party)}` : '')}
-                                    {HemiGameUI.content(x.date ? ` · ${esc(x.date)}` : '')}
-                                    {HemiGameUI.content(x.chance != null ? ` · ${x.chance}%` : '')}
+                                    {x.party ? ` · ${x.party ?? ''}` : ''}
+                                    {x.date ? ` · ${x.date ?? ''}` : ''}
+                                    {x.chance != null ? ` · ${x.chance}%` : ''}
                                 </span>
                             </div>
                         ))}
@@ -1771,9 +1673,9 @@
     // 튜토리얼(미리보기 과정)이 진행 상황을 읽는 창구
     window.HemiRevolution = {
         dissolve() {
-            if(S.partyState) endPartyState();
+            if (S.partyState) endPartyState();
             restoreRevBanned();
-            if(simState.emergencyPowers?.martialLaw?.active) liftMartialLaw();
+            if (simState.emergencyPowers?.martialLaw?.active) liftMartialLaw();
             refresh();
         },
         get log() {

@@ -3,7 +3,6 @@
     'use strict';
     const store = window.HemiMakerStore, types = store.types;
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     let filter = new URLSearchParams(location.search).get('type') || 'all', projects = [], failures = [], loadId = 0;
     if (!Object.hasOwn(types, filter))
         filter = 'all';
@@ -21,19 +20,19 @@
     const thumb = (p) => {
         if (p.kind !== 'map' || !p.data?.svg)
             return (HemiGameUI.jsx("div", { className: 'maker-thumb', "aria-hidden": 'true' },
-                HemiGameUI.jsx("span", null, HemiGameUI.content(ICON[p.kind]))));
+                HemiGameUI.jsx("span", null, ICON[p.kind])));
         const url = URL.createObjectURL(new Blob([p.data.svg], { type: 'image/svg+xml' }));
         urls.push(url);
         return (HemiGameUI.jsx("div", { className: 'maker-thumb', "aria-hidden": 'true' },
-            HemiGameUI.jsx("img", { ...HemiGameUI.fields('img', { src: url, alt: '', loading: 'lazy', decoding: 'async' }) })));
+            HemiGameUI.jsx("img", { src: url, alt: "", loading: "lazy", decoding: "async" })));
     };
     function render() {
         urls.forEach((u) => URL.revokeObjectURL(u));
         urls = [];
-        HemiGameUI.surface($('makerTabs'), [['all', i18n('sim.contentVote.21')], ...Object.entries(types).map(([k, t]) => [k, t.name])].map(([k, title]) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('cpe-tab ' + (k === filter ? 'on' : '')), "aria-pressed": HemiGameUI.label(k === filter), "data-filter": HemiGameUI.label(k) },
-            HemiGameUI.content(title),
+        HemiGameUI.surface($('makerTabs'), [['all', i18n('sim.contentVote.21')], ...Object.entries(types).map(([k, t]) => [k, t.name])].map(([k, title]) => (HemiGameUI.jsx("button", { type: 'button', className: 'cpe-tab ' + (k === filter ? 'on' : ''), "aria-pressed": String(k === filter ?? ''), "data-filter": String(k ?? '') },
+            title,
             ' ',
-            HemiGameUI.jsx("span", { className: 'scn-n' }, HemiGameUI.content(projects.filter((p) => k === 'all' || p.kind === k).length))))));
+            HemiGameUI.jsx("span", { className: 'scn-n' }, projects.filter((p) => k === 'all' || p.kind === k).length)))));
         $('makerTabs')
             .querySelectorAll('[data-filter]')
             .forEach((b) => (b.onclick = () => {
@@ -50,27 +49,27 @@
             : i18n('maker.makerHub.3', { rows: rows.length }) +
                 (bad.length ? ' · ' + i18n('maker.makerHub.badFolder', { names: bad.join(', ') }) : '');
         $('makerStatus').classList.toggle('maker-error', !!(failures.length || bad.length));
-        HemiGameUI.surface($('makerProjects'), rows.length ? (rows.map((p, i) => (HemiGameUI.jsx("article", { className: 'scn-card maker-project', "data-kind": HemiGameUI.label(p.kind) },
+        HemiGameUI.surface($('makerProjects'), rows.length ? (rows.map((p, i) => (HemiGameUI.jsx("article", { className: 'scn-card maker-project', "data-kind": String(p.kind ?? '') },
             thumb(p),
             HemiGameUI.jsx("div", { className: 'maker-project-meta' },
-                HemiGameUI.jsx("span", { className: 'maker-kind' }, HemiGameUI.content(types[p.kind].name)),
+                HemiGameUI.jsx("span", { className: 'maker-kind' }, types[p.kind].name),
                 HemiGameUI.jsx("span", { className: 'scn-grow' }),
                 HemiGameUI.jsx("time", null, stamp(p.updatedAt))),
-            HemiGameUI.jsx("h2", null, p.title || esc(i18n('sim.news.8'))),
+            HemiGameUI.jsx("h2", null, p.title || i18n('sim.news.8')),
             HemiGameUI.jsx("p", { className: 'scn-dim' }, p.data?.description ||
                 (p.kind === 'map'
-                    ? esc(i18n('maker.makerHub.4', { shapes: p.data?.shapes?.length || 0 }))
-                    : esc(i18n('maker.makerHub.5')))),
+                    ? i18n('maker.makerHub.4', { shapes: p.data?.shapes?.length || 0 })
+                    : i18n('maker.makerHub.5'))),
             p.data?.author ? HemiGameUI.jsx("span", { className: 'scn-dim' }, p.data.author) : '',
             HemiGameUI.jsx("div", { className: 'maker-project-actions' },
                 demo && p.kind === 'map' ? (HemiGameUI.jsx("span", { className: 'scn-dim' }, i18n('maker.makerHub.6'))) : (HemiGameUI.jsx("a", { className: 'scn-btn scn-primary', href: store.url(p.kind, p.id), "data-edit": '' }, i18n('maker.makerHub.7'))),
-                HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-danger', "data-delete": HemiGameUI.label(i), "aria-label": i18n('maker.hub.deleteOf', { title: p.title }) }, i18n('common.delete'))))))) : (HemiGameUI.jsx("div", { className: 'maker-empty' },
-            HemiGameUI.jsx("h2", null, HemiGameUI.content(query
+                HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-danger', "data-delete": i, "aria-label": i18n('maker.hub.deleteOf', { title: p.title }) }, i18n('common.delete'))))))) : (HemiGameUI.jsx("div", { className: 'maker-empty' },
+            HemiGameUI.jsx("h2", null, query
                 ? i18n('common.noResults')
                 : failures.length
                     ? i18n('maker.makerHub.8')
-                    : i18n('maker.makerHub.9'))),
-            HemiGameUI.jsx("p", { className: 'scn-dim' }, HemiGameUI.content(query ? i18n('maker.makerHub.10') : i18n('maker.makerHub.11'))))));
+                    : i18n('maker.makerHub.9')),
+            HemiGameUI.jsx("p", { className: 'scn-dim' }, query ? i18n('maker.makerHub.10') : i18n('maker.makerHub.11')))));
         $('makerProjects')
             .querySelectorAll('[data-delete]')
             .forEach((b) => (b.onclick = async () => {

@@ -273,15 +273,19 @@ function tendencyBuildPartyWrap(p, allCvs) {
         wrap,
         <>
             {'\n                '}
-            <div style={HemiGameUI.style('display:flex;align-items:center;gap:6px;margin-bottom:4px;')}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
                 {'\n                    '}
                 <span
-                    style={HemiGameUI.style(
-                        'width:10px;height:10px;background:' + p.color + ';border-radius:50%;flex-shrink:0;'
-                    )}
+                    style={{
+                        width: '10px',
+                        height: '10px',
+                        background: String(p.color ?? ''),
+                        borderRadius: '50%',
+                        flexShrink: '0',
+                    }}
                 ></span>
                 {'\n                    '}
-                <span style={HemiGameUI.style('color:#aaa;font-size:0.8rem;')}>{HemiGameUI.content(p.name)}</span>
+                <span style={{ color: '#aaa', fontSize: '0.8rem' }}>{p.name}</span>
                 {'\n                '}
             </div>
         </>
@@ -312,8 +316,7 @@ function tendencyBuildPartyWrap(p, allCvs) {
             const cq = (minQ + maxQ) / 2,
                 cr = (minR + maxR) / 2;
             p._tendOffset.x = w2 / 2 - sz * ((3 / 2) * cq);
-            p._tendOffset.y =
-                (c.offsetHeight || w2 * 0.6) / 2 - sz * ((Math.sqrt(3) / 2) * cq + Math.sqrt(3) * cr);
+            p._tendOffset.y = (c.offsetHeight || w2 * 0.6) / 2 - sz * ((Math.sqrt(3) / 2) * cq + Math.sqrt(3) * cr);
             p._tendOffset.size = sz;
         }
         return p._tendOffset;
@@ -456,25 +459,17 @@ function tendencyRegisterTiePattern(patternDefs, colors, scope) {
         const tile = 0.3; // 도형 경계상자 대비 패턴 한 칸의 비율 — 작을수록 줄무늬가 촘촘해짐
         const bandW = tile / n;
         const rects = colors.map((c, i) => (
-            <rect
-                x={HemiGameUI.label(i * bandW)}
-                y={'0'}
-                width={HemiGameUI.label(bandW)}
-                height={HemiGameUI.label(tile)}
-                fill={HemiGameUI.label(c)}
-            ></rect>
+            <rect x={i * bandW} y={'0'} width={bandW} height={tile} fill={String(c ?? '')}></rect>
         ));
         patternDefs.set(
             id,
             <pattern
-                {...HemiGameUI.fields('pattern', {
-                    id: id,
-                    width: tile,
-                    height: tile,
-                    patternUnits: 'objectBoundingBox',
-                    patternContentUnits: 'objectBoundingBox',
-                    patternTransform: 'rotate(-45)',
-                })}
+                id={id}
+                width={tile}
+                height={tile}
+                patternUnits="objectBoundingBox"
+                patternContentUnits="objectBoundingBox"
+                patternTransform="rotate(-45)"
             >
                 {rects}
             </pattern>
@@ -567,9 +562,7 @@ function tendencySvgBuildPartyFill(p) {
         const eff = districtTendencyFor(key, viewState.tendencySvgChamber);
         const val = Number(eff.values[p.id]) || 0;
         fillMap[key] =
-            val > 0
-                ? tendencyColorForPct(p.color, maxVal > 0 ? (val / maxVal) * 100 : 0)
-                : 'rgba(255,255,255,0.05)';
+            val > 0 ? tendencyColorForPct(p.color, maxVal > 0 ? (val / maxVal) * 100 : 0) : 'rgba(255,255,255,0.05)';
         titleMap[key] =
             `${nm}: ${p.name} ${val}%${eff.source === 'region' ? ' ' + i18n('sim.district.37', { name: eff.region.name }) : ''}`;
     });
@@ -600,9 +593,14 @@ function tendencyRegionPanelHtml() {
     if (!regs.length)
         return (
             <div
-                style={HemiGameUI.style(
-                    'color:#666;font-size:0.8rem;padding:12px;border:1px solid #222;background:#0a0c10;line-height:1.6;'
-                )}
+                style={{
+                    color: '#666',
+                    fontSize: '0.8rem',
+                    padding: '12px',
+                    border: '1px solid #222',
+                    background: '#0a0c10',
+                    lineHeight: '1.6',
+                }}
             >
                 {chamberDisplayName(ch)}
                 {i18n('sim.district.41')}
@@ -621,20 +619,24 @@ function tendencyRegionPanelHtml() {
         <>
             {'\n                '}
             <select
-                {...HemiGameUI.fields('select', {
-                    ...HemiGameUI.props(
-                        HemiGameUI.bindControl('change', (field) => tendencySelectRegion(field.value))
-                    ),
-                    style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;',
-                })}
+                style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    background: '#000',
+                    border: '1px solid #333',
+                    color: 'var(--tno-neon)',
+                    fontFamily: 'inherit',
+                    fontSize: '0.85rem',
+                    padding: '6px',
+                    marginBottom: '8px',
+                }}
+                ref={HemiGameUI.onCommit((field) => tendencySelectRegion(field.value))}
             >
                 {'\n                    '}
                 {regs.map((x) => (
                     <option
-                        {...HemiGameUI.fields('option', {
-                            value: escapeHtmlText(x.id),
-                            ...HemiGameUI.props(String(x.id) === String(r.id) ? 'selected' : ''),
-                        })}
+                        value={String(x.id ?? '')}
+                        ref={String(x.id) === String(r.id) ? HemiGameUI.preselect : undefined}
                     >
                         {x.name}
                     </option>
@@ -642,33 +644,39 @@ function tendencyRegionPanelHtml() {
                 {'\n                '}
             </select>
             {'\n                '}
-            <div style={HemiGameUI.style('color:#888;font-size:0.76rem;margin-bottom:8px;line-height:1.5;')}>
+            <div style={{ color: '#888', fontSize: '0.76rem', marginBottom: '8px', lineHeight: '1.5' }}>
                 {'\n                    '}
                 <span
-                    style={HemiGameUI.style(
-                        'display:inline-block;width:10px;height:10px;background:' +
-                            r.color +
-                            ';border-radius:2px;margin-right:4px;vertical-align:-1px;'
-                    )}
+                    style={{
+                        display: 'inline-block',
+                        width: '10px',
+                        height: '10px',
+                        background: String(r.color ?? ''),
+                        borderRadius: '2px',
+                        marginRight: '4px',
+                        verticalAlign: '-1px',
+                    }}
                 ></span>
                 {r.name} {i18n('sim.district.42', { count: keys.length })}
                 {'\n                    '}
-                {HemiGameUI.content(
-                    own.length
-                        ? escapeHtmlText(' ' + i18n('sim.district.44', { own: own.length }))
-                        : escapeHtmlText(' ' + i18n('sim.district.45'))
-                )}
+                {own.length ? ' ' + i18n('sim.district.44', { own: own.length }) : ' ' + i18n('sim.district.45')}
                 {'\n                '}
             </div>
             {'\n                '}
             <div
-                style={HemiGameUI.style(
-                    'display:grid;grid-template-columns:1fr 75px;gap:6px;padding:0 2px;margin-bottom:4px;color:#555;font-size:0.8rem;'
-                )}
+                style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 75px',
+                    gap: '6px',
+                    padding: '0 2px',
+                    marginBottom: '4px',
+                    color: '#555',
+                    fontSize: '0.8rem',
+                }}
             >
                 {'\n                    '}
                 <span>{i18n('sim.fraud.33')}</span>
-                <span style={HemiGameUI.style('text-align:center;')}>{i18n('sim.district.46')}</span>
+                <span style={{ textAlign: 'center' }}>{i18n('sim.district.46')}</span>
                 {'\n                '}
             </div>
             {'\n                '}
@@ -676,25 +684,34 @@ function tendencyRegionPanelHtml() {
                 <>
                     {'\n                    '}
                     <div
-                        style={HemiGameUI.style(
-                            'display:grid;grid-template-columns:1fr 75px;gap:6px;margin-bottom:7px;align-items:center;'
-                        )}
+                        style={{
+                            display: 'grid',
+                            gridTemplateColumns: '1fr 75px',
+                            gap: '6px',
+                            marginBottom: '7px',
+                            alignItems: 'center',
+                        }}
                     >
                         {'\n                        '}
-                        <div style={HemiGameUI.style('display:flex;align-items:center;gap:6px;min-width:0;')}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: '0' }}>
                             {'\n                            '}
                             <span
-                                style={HemiGameUI.style(
-                                    'width:10px;height:10px;background:' +
-                                        p.color +
-                                        ';border-radius:50%;flex-shrink:0;'
-                                )}
+                                style={{
+                                    width: '10px',
+                                    height: '10px',
+                                    background: p.color,
+                                    borderRadius: '50%',
+                                    flexShrink: '0',
+                                }}
                             ></span>
                             {'\n                            '}
                             <span
-                                style={HemiGameUI.style(
-                                    'font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
-                                )}
+                                style={{
+                                    fontSize: '0.85rem',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                }}
                                 title={p.name}
                             >
                                 {p.name}
@@ -703,18 +720,24 @@ function tendencyRegionPanelHtml() {
                         </div>
                         {'\n                        '}
                         <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'number',
-                                min: '0',
-                                max: '100',
-                                value: Number(rt[p.id]) || 0,
-                                style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;',
-                                ...HemiGameUI.props(
-                                    HemiGameUI.bindControl('change', (field) => {
-                                        regionSetTendency(ch, r.id, p.id, field.value);
-                                        tendencyRenderMaps();
-                                    })
-                                ),
+                            type="number"
+                            min="0"
+                            max="100"
+                            defaultValue={Number(rt[p.id]) || 0}
+                            style={{
+                                width: '100%',
+                                boxSizing: 'border-box',
+                                background: '#000',
+                                border: '1px solid #333',
+                                color: 'var(--tno-neon)',
+                                fontFamily: 'inherit',
+                                fontSize: '0.9rem',
+                                padding: '6px 4px',
+                                textAlign: 'center',
+                            }}
+                            ref={HemiGameUI.onCommit((field) => {
+                                regionSetTendency(ch, r.id, p.id, field.value);
+                                tendencyRenderMaps();
                             })}
                         />
                         {'\n                    '}
@@ -731,30 +754,33 @@ function tendencyRegionPanelHtml() {
             })}
             {'\n                '}
             <div
-                style={HemiGameUI.style(
-                    'color:' +
-                        (total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0) > 0 &&
+                style={{
+                    color:
+                        total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0) > 0 &&
                         Math.abs(total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0) - 100) > 0.01
                             ? '#a07a3a'
-                            : '#555') +
-                        ';font-size:0.74rem;margin:2px 0 8px;'
-                )}
+                            : '#555',
+                    fontSize: '0.74rem',
+                    margin: '2px 0 8px',
+                }}
             >
                 {i18n('sim.party.10')}{' '}
-                {HemiGameUI.content(
-                    Math.round((total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0)) * 10) / 10
-                )}
-                %
+                {Math.round((total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0)) * 10) / 10}%
             </div>
             {'\n                '}
             {own.length ? (
                 <button
-                    {...HemiGameUI.fields('button', {
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('click', () => regionClearDistrictTendencies(ch, r.id))
-                        ),
-                        style: 'width:100%;background:transparent;border:1px solid #333;color:#888;padding:5px;font-family:inherit;font-size:0.78rem;cursor:pointer;',
-                    })}
+                    onClick={HemiGameUI.handle(() => regionClearDistrictTendencies(ch, r.id))}
+                    style={{
+                        width: '100%',
+                        background: 'transparent',
+                        border: '1px solid #333',
+                        color: '#888',
+                        padding: '5px',
+                        fontFamily: 'inherit',
+                        fontSize: '0.78rem',
+                        cursor: 'pointer',
+                    }}
                 >
                     {i18n('sim.district.47', { count: own.length })}
                 </button>
@@ -762,7 +788,7 @@ function tendencyRegionPanelHtml() {
                 ''
             )}
             {'\n                '}
-            <div style={HemiGameUI.style('color:#555;font-size:0.72rem;margin-top:8px;line-height:1.5;')}>
+            <div style={{ color: '#555', fontSize: '0.72rem', marginTop: '8px', lineHeight: '1.5' }}>
                 {i18n('sim.district.48')}
             </div>
         </>
@@ -777,48 +803,61 @@ function undecidedRowHtml(opts, partyTotal) {
         <>
             {'\n                '}
             <div
-                style={HemiGameUI.style(
-                    'display:grid;grid-template-columns:1fr 75px;gap:6px;margin-bottom:4px;align-items:center;border-top:1px dashed #333;padding-top:8px;margin-top:4px;'
-                )}
+                style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 75px',
+                    gap: '6px',
+                    marginBottom: '4px',
+                    alignItems: 'center',
+                    borderTop: '1px dashed #333',
+                    paddingTop: '8px',
+                    marginTop: '4px',
+                }}
             >
                 {'\n                    '}
-                <div style={HemiGameUI.style('display:flex;align-items:center;gap:6px;min-width:0;')}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: '0' }}>
                     {'\n                        '}
                     <span
-                        style={HemiGameUI.style(
-                            'width:10px;height:10px;border:1px dashed #888;border-radius:50%;flex-shrink:0;box-sizing:border-box;'
-                        )}
+                        style={{
+                            width: '10px',
+                            height: '10px',
+                            border: '1px dashed #888',
+                            borderRadius: '50%',
+                            flexShrink: '0',
+                            boxSizing: 'border-box',
+                        }}
                     ></span>
                     {'\n                        '}
-                    <span style={HemiGameUI.style('font-size:0.85rem;color:#aaa;')}>
-                        {i18n('sim.district.49')}
-                    </span>
+                    <span style={{ fontSize: '0.85rem', color: '#aaa' }}>{i18n('sim.district.49')}</span>
                     {'\n                    '}
                 </div>
                 {'\n                    '}
                 <input
-                    {...HemiGameUI.fields('input', {
-                        type: 'number',
-                        min: '0',
-                        max: '100',
-                        value: opts.value,
-                        ...HemiGameUI.props(
-                            opts.value === '' ? `placeholder="${und}" data-region-fallback="1"` : ''
-                        ),
-                        style: 'width:100%;box-sizing:border-box;background:#000;border:1px dashed #555;color:#ccc;font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;',
-                        ...HemiGameUI.props(HemiGameUI.bindControl('change', opts.onchange)),
-                    })}
+                    type="number"
+                    min="0"
+                    max="100"
+                    defaultValue={String(opts.value ?? '')}
+                    placeholder={opts.value === '' ? String(und) : undefined}
+                    data-region-fallback={opts.value === '' ? '1' : undefined}
+                    style={{
+                        width: '100%',
+                        boxSizing: 'border-box',
+                        background: '#000',
+                        border: '1px dashed #555',
+                        color: '#ccc',
+                        fontFamily: 'inherit',
+                        fontSize: '0.9rem',
+                        padding: '6px 4px',
+                        textAlign: 'center',
+                    }}
+                    ref={HemiGameUI.onCommit(opts.onchange)}
                 />
                 {'\n                '}
             </div>
             {'\n                '}
-            <div style={HemiGameUI.style('color:#555;font-size:0.72rem;margin-bottom:6px;line-height:1.5;')}>
+            <div style={{ color: '#555', fontSize: '0.72rem', marginBottom: '6px', lineHeight: '1.5' }}>
                 {i18n('sim.district.50')}
-                {HemiGameUI.content(
-                    sum != null && sum > 0
-                        ? escapeHtmlText(' ' + i18n('sim.district.51', { sum: Math.round(sum * 10) / 10 }))
-                        : ''
-                )}
+                {sum != null && sum > 0 ? ' ' + i18n('sim.district.51', { sum: Math.round(sum * 10) / 10 }) : ''}
             </div>
         </>
     );
@@ -860,8 +899,7 @@ function tendencyQuickRepaint() {
                 svg.insertBefore(districtSelectedOverlay(s, '1.5'), svg.querySelector(':scope > text'));
         });
         if (m.label)
-            m.label.textContent =
-                f.maxVal > 0 ? `${i18n('sim.district.54')} ${Math.round(f.maxVal * 10) / 10}%` : '';
+            m.label.textContent = f.maxVal > 0 ? `${i18n('sim.district.54')} ${Math.round(f.maxVal * 10) / 10}%` : '';
     });
     return true;
 }
@@ -911,7 +949,7 @@ function tendencySvgRenderMaps(quick) {
         overallWrap.style.cssText = 'margin-bottom:12px;';
         HemiGameUI.surface(
             overallWrap,
-            <div style={HemiGameUI.style('color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;')}>
+            <div style={{ color: '#888', fontSize: '0.8rem', marginBottom: '4px', letterSpacing: '1px' }}>
                 {i18n('sim.district.53')}
             </div>
         );
@@ -949,24 +987,22 @@ function tendencySvgRenderMaps(quick) {
             pWrap.style.cssText = 'margin-bottom:12px;';
             HemiGameUI.surface(
                 pWrap,
-                <div style={HemiGameUI.style('display:flex;align-items:center;gap:6px;margin-bottom:4px;')}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
                     {'\n                    '}
                     <span
-                        style={HemiGameUI.style(
-                            'width:10px;height:10px;background:' + p.color + ';border-radius:50%;flex-shrink:0;'
-                        )}
+                        style={{
+                            width: '10px',
+                            height: '10px',
+                            background: p.color,
+                            borderRadius: '50%',
+                            flexShrink: '0',
+                        }}
                     ></span>
                     {'\n                    '}
-                    <span style={HemiGameUI.style('color:#aaa;font-size:0.8rem;')}>
-                        {HemiGameUI.content(p.name)}
-                    </span>
+                    <span style={{ color: '#aaa', fontSize: '0.8rem' }}>{p.name}</span>
                     {'\n                    '}
-                    <span data-max={''} style={HemiGameUI.style('color:#666;font-size:0.72rem;margin-left:auto;')}>
-                        {HemiGameUI.content(
-                            pf.maxVal > 0
-                                ? `${escapeHtmlText(i18n('sim.district.54'))} ${Math.round(pf.maxVal * 10) / 10}%`
-                                : ''
-                        )}
+                    <span data-max={''} style={{ color: '#666', fontSize: '0.72rem', marginLeft: 'auto' }}>
+                        {pf.maxVal > 0 ? `${i18n('sim.district.54')} ${Math.round(pf.maxVal * 10) / 10}%` : ''}
                     </span>
                     {'\n                '}
                 </div>
@@ -999,22 +1035,18 @@ function tendencySvgRenderMaps(quick) {
 
     if (!panel) return;
     const modeHtml = (
-        <div className={'sub-tab-container-3'} style={HemiGameUI.style('margin-bottom:8px;')}>
+        <div className={'sub-tab-container-3'} style={{ marginBottom: '8px' }}>
             {'\n                    '}
             <button
-                {...HemiGameUI.fields('button', {
-                    class: 'sub-tab-btn-3 ' + (regionMode ? '' : 'active'),
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => tendencySetSvgMode('district'))),
-                })}
+                className={'sub-tab-btn-3 ' + (regionMode ? '' : 'active')}
+                onClick={HemiGameUI.handle(() => tendencySetSvgMode('district'))}
             >
                 {i18n('sim.district.55')}
             </button>
             {'\n                    '}
             <button
-                {...HemiGameUI.fields('button', {
-                    class: 'sub-tab-btn-3 ' + (regionMode ? 'active' : ''),
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => tendencySetSvgMode('region'))),
-                })}
+                className={'sub-tab-btn-3 ' + (regionMode ? 'active' : '')}
+                onClick={HemiGameUI.handle(() => tendencySetSvgMode('region'))}
             >
                 {i18n('sim.district.56')}
             </button>
@@ -1025,8 +1057,8 @@ function tendencySvgRenderMaps(quick) {
         HemiGameUI.surface(
             panel,
             <>
-                {HemiGameUI.content(modeHtml)}
-                {HemiGameUI.content(tendencyRegionPanelHtml())}
+                {modeHtml}
+                {tendencyRegionPanelHtml()}
             </>
         );
         return;
@@ -1037,24 +1069,25 @@ function tendencySvgRenderMaps(quick) {
         <>
             {'\n                '}
             <select
-                {...HemiGameUI.fields('select', {
-                    ...HemiGameUI.props(
-                        HemiGameUI.bindControl('change', (field) => tendencySvgSelectDistrict(field.value))
-                    ),
-                    style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;',
-                })}
+                style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    background: '#000',
+                    border: '1px solid #333',
+                    color: 'var(--tno-neon)',
+                    fontFamily: 'inherit',
+                    fontSize: '0.85rem',
+                    padding: '6px',
+                    marginBottom: '8px',
+                }}
+                ref={HemiGameUI.onCommit((field) => tendencySvgSelectDistrict(field.value))}
             >
                 {'\n                    '}
                 <option value={''}>{i18n('sim.district.57')}</option>
                 {'\n                    '}
                 {tendencyMap.shapes.map((s) => (
-                    <option
-                        {...HemiGameUI.fields('option', {
-                            value: s.key,
-                            ...HemiGameUI.props(s.key === key ? ' selected' : ''),
-                        })}
-                    >
-                        {HemiGameUI.content(simState.districtNames.house[s.key] || s.key)}
+                    <option value={String(s.key ?? '')} ref={s.key === key ? HemiGameUI.preselect : undefined}>
+                        {simState.districtNames.house[s.key] || s.key}
                     </option>
                 ))}
                 {'\n                '}
@@ -1066,21 +1099,22 @@ function tendencySvgRenderMaps(quick) {
         HemiGameUI.surface(
             panel,
             <>
-                {HemiGameUI.content(
-                    <>
-                        {HemiGameUI.content(modeHtml)}
-                        {HemiGameUI.content(pickerHtml)}
-                    </>
-                )}
-                {HemiGameUI.content(
-                    <div
-                        style={HemiGameUI.style(
-                            'color:#444;font-size:0.78rem;text-align:center;padding:14px;border:1px solid #222;background:#0a0c10;'
-                        )}
-                    >
-                        {i18n('sim.district.58')}
-                    </div>
-                )}
+                <>
+                    {modeHtml}
+                    {pickerHtml}
+                </>
+                <div
+                    style={{
+                        color: '#444',
+                        fontSize: '0.78rem',
+                        textAlign: 'center',
+                        padding: '14px',
+                        border: '1px solid #222',
+                        background: '#0a0c10',
+                    }}
+                >
+                    {i18n('sim.district.58')}
+                </div>
             </>
         );
         return;
@@ -1095,14 +1129,14 @@ function tendencySvgRenderMaps(quick) {
     const effT = districtTendencyFor(key, viewState.tendencySvgChamber);
     const regionHint =
         effT.source === 'region' ? (
-            <div style={HemiGameUI.style('color:#8a8a5a;font-size:0.74rem;margin-bottom:6px;line-height:1.5;')}>
+            <div style={{ color: '#8a8a5a', fontSize: '0.74rem', marginBottom: '6px', lineHeight: '1.5' }}>
                 {i18n('sim.district.59')} <b>{effT.region.name}</b>
                 {i18n('sim.district.60')}
             </div>
         ) : effT.source === 'district' &&
           effT.region &&
           tendencyHasAny(simState.regionTendency[viewState.tendencySvgChamber]?.[effT.region.id]) ? (
-            <div style={HemiGameUI.style('color:#666;font-size:0.74rem;margin-bottom:6px;')}>
+            <div style={{ color: '#666', fontSize: '0.74rem', marginBottom: '6px' }}>
                 {i18n('sim.district.61', { region: effT.region.name })}
             </div>
         ) : (
@@ -1111,159 +1145,168 @@ function tendencySvgRenderMaps(quick) {
     HemiGameUI.surface(
         panel,
         <>
-            {HemiGameUI.content(
-                <>
-                    {HemiGameUI.content(modeHtml)}
-                    {HemiGameUI.content(pickerHtml)}
-                </>
-            )}
-            {HemiGameUI.content(
-                <>
-                    {'\n                '}
-                    <div
-                        style={HemiGameUI.style(
-                            'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;'
-                        )}
+            <>
+                {modeHtml}
+                {pickerHtml}
+            </>
+            <>
+                {'\n                '}
+                <div
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        marginBottom: '6px',
+                    }}
+                >
+                    {'\n                    '}
+                    <span style={{ color: '#888', fontSize: '0.78rem' }}>
+                        {i18n('sim.district.16')} <span style={{ color: 'var(--tno-neon)' }}>{nm}</span>
+                    </span>
+                    {'\n                    '}
+                    <button
+                        onClick={HemiGameUI.handle(() => clearSelectedDistrict())}
+                        style={{
+                            background: 'transparent',
+                            border: '1px solid #333',
+                            color: '#888',
+                            padding: '3px 8px',
+                            fontFamily: 'inherit',
+                            fontSize: '0.72rem',
+                            cursor: 'pointer',
+                            flexShrink: '0',
+                        }}
                     >
+                        {i18n('sim.fraud.15')}
+                    </button>
+                    {'\n                '}
+                </div>
+                {'\n                '}
+                {seats <= 0 ? (
+                    <div style={{ color: '#664444', fontSize: '0.75rem', marginBottom: '6px' }}>
+                        {i18n('sim.district.63', { ch: chLabel[viewState.tendencySvgChamber] })}
+                    </div>
+                ) : (
+                    ''
+                )}
+                {'\n                '}
+                {regionHint}
+                {'\n                '}
+                <div
+                    style={{
+                        display: 'grid',
+                        gridTemplateColumns: '1fr 75px',
+                        gap: '6px',
+                        padding: '0 2px',
+                        marginBottom: '4px',
+                        color: '#555',
+                        fontSize: '0.8rem',
+                    }}
+                >
+                    {'\n                    '}
+                    <span>{i18n('sim.fraud.33')}</span>
+                    <span style={{ textAlign: 'center' }}>{i18n('sim.district.46')}</span>
+                    {'\n                '}
+                </div>
+                {'\n                '}
+                {livingParties().map((p) => (
+                    <>
                         {'\n                    '}
-                        <span style={HemiGameUI.style('color:#888;font-size:0.78rem;')}>
-                            {i18n('sim.district.16')}{' '}
-                            <span style={HemiGameUI.style('color:var(--tno-neon);')}>
-                                {HemiGameUI.content(nm)}
-                            </span>
-                        </span>
-                        {'\n                    '}
-                        <button
-                            {...HemiGameUI.fields('button', {
-                                ...HemiGameUI.props(
-                                    HemiGameUI.bindControl('click', () => clearSelectedDistrict())
-                                ),
-                                style: 'background:transparent;border:1px solid #333;color:#888;padding:3px 8px;font-family:inherit;font-size:0.72rem;cursor:pointer;flex-shrink:0;',
-                            })}
+                        <div
+                            style={{
+                                display: 'grid',
+                                gridTemplateColumns: '1fr 75px',
+                                gap: '6px',
+                                marginBottom: '7px',
+                                alignItems: 'center',
+                            }}
                         >
-                            {i18n('sim.fraud.15')}
-                        </button>
-                        {'\n                '}
-                    </div>
-                    {'\n                '}
-                    {seats <= 0 ? (
-                        <div style={HemiGameUI.style('color:#664444;font-size:0.75rem;margin-bottom:6px;')}>
-                            {i18n('sim.district.63', { ch: chLabel[viewState.tendencySvgChamber] })}
-                        </div>
-                    ) : (
-                        ''
-                    )}
-                    {'\n                '}
-                    {regionHint}
-                    {'\n                '}
-                    <div
-                        style={HemiGameUI.style(
-                            'display:grid;grid-template-columns:1fr 75px;gap:6px;padding:0 2px;margin-bottom:4px;color:#555;font-size:0.8rem;'
-                        )}
-                    >
-                        {'\n                    '}
-                        <span>{i18n('sim.fraud.33')}</span>
-                        <span style={HemiGameUI.style('text-align:center;')}>{i18n('sim.district.46')}</span>
-                        {'\n                '}
-                    </div>
-                    {'\n                '}
-                    {livingParties().map((p) => (
-                        <>
-                            {'\n                    '}
-                            <div
-                                style={HemiGameUI.style(
-                                    'display:grid;grid-template-columns:1fr 75px;gap:6px;margin-bottom:7px;align-items:center;'
-                                )}
-                            >
-                                {'\n                        '}
-                                <div
-                                    style={HemiGameUI.style(
-                                        'display:flex;align-items:center;gap:6px;min-width:0;'
-                                    )}
+                            {'\n                        '}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: '0' }}>
+                                {'\n                            '}
+                                <span
+                                    style={{
+                                        width: '10px',
+                                        height: '10px',
+                                        background: p.color,
+                                        borderRadius: '50%',
+                                        flexShrink: '0',
+                                    }}
+                                ></span>
+                                {'\n                            '}
+                                <span
+                                    style={{
+                                        fontSize: '0.85rem',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                    }}
+                                    title={String(p.name ?? '')}
                                 >
-                                    {'\n                            '}
-                                    <span
-                                        style={HemiGameUI.style(
-                                            'width:10px;height:10px;background:' +
-                                                p.color +
-                                                ';border-radius:50%;flex-shrink:0;'
-                                        )}
-                                    ></span>
-                                    {'\n                            '}
-                                    <span
-                                        style={HemiGameUI.style(
-                                            'font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
-                                        )}
-                                        title={HemiGameUI.label(p.name)}
-                                    >
-                                        {HemiGameUI.content(p.name)}
-                                    </span>
-                                    {'\n                        '}
-                                </div>
+                                    {p.name}
+                                </span>
                                 {'\n                        '}
-                                <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'number',
-                                        min: '0',
-                                        max: '100',
-                                        value:
-                                            effT.source === 'region'
-                                                ? ''
-                                                : simState.districtSvgTendency[key]?.[
-                                                      viewState.tendencySvgChamber
-                                                  ]?.[p.id] || 0,
-                                        ...HemiGameUI.props(
-                                            effT.source === 'region'
-                                                ? `placeholder="${Number(effT.values[p.id]) || 0}" data-region-fallback="1"`
-                                                : ''
-                                        ),
-                                        style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;',
-                                        ...HemiGameUI.props(
-                                            HemiGameUI.bindControl('change', (field) => {
-                                                districtSvgSetTendency(
-                                                    key,
-                                                    viewState.tendencySvgChamber,
-                                                    p.id,
-                                                    field.value
-                                                );
-                                                tendencyRenderMaps(true);
-                                            })
-                                        ),
-                                    })}
-                                />
-                                {'\n                    '}
                             </div>
-                            {'\n                '}
-                        </>
-                    ))}
-                    {'\n                '}
-                    {undecidedRowHtml(
-                        simState.districtUndecided[key]?.[viewState.tendencySvgChamber] == null &&
-                            effT.source === 'region'
-                            ? {
-                                  value: '',
-                                  placeholder:
-                                      Number(
-                                          simState.regionUndecided[viewState.tendencySvgChamber]?.[effT.region.id]
-                                      ) || 0,
-                                  onchange: (field) => {
-                                      districtSetUndecided(key, viewState.tendencySvgChamber, field.value);
-                                      tendencyRenderMaps(true);
-                                  },
-                              }
-                            : {
-                                  value:
-                                      Number(simState.districtUndecided[key]?.[viewState.tendencySvgChamber]) || 0,
-                                  onchange: (field) => {
-                                      districtSetUndecided(key, viewState.tendencySvgChamber, field.value);
-                                      tendencyRenderMaps(true);
-                                  },
+                            {'\n                        '}
+                            <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                defaultValue={String(
+                                    (effT.source === 'region'
+                                        ? ''
+                                        : simState.districtSvgTendency[key]?.[viewState.tendencySvgChamber]?.[p.id] ||
+                                          0) ?? ''
+                                )}
+                                placeholder={
+                                    effT.source === 'region' ? String(Number(effT.values[p.id]) || 0) : undefined
+                                }
+                                data-region-fallback={effT.source === 'region' ? '1' : undefined}
+                                style={{
+                                    width: '100%',
+                                    boxSizing: 'border-box',
+                                    background: '#000',
+                                    border: '1px solid #333',
+                                    color: 'var(--tno-neon)',
+                                    fontFamily: 'inherit',
+                                    fontSize: '0.9rem',
+                                    padding: '6px 4px',
+                                    textAlign: 'center',
+                                }}
+                                ref={HemiGameUI.onCommit((field) => {
+                                    districtSvgSetTendency(key, viewState.tendencySvgChamber, p.id, field.value);
+                                    tendencyRenderMaps(true);
+                                })}
+                            />
+                            {'\n                    '}
+                        </div>
+                        {'\n                '}
+                    </>
+                ))}
+                {'\n                '}
+                {undecidedRowHtml(
+                    simState.districtUndecided[key]?.[viewState.tendencySvgChamber] == null && effT.source === 'region'
+                        ? {
+                              value: '',
+                              placeholder:
+                                  Number(simState.regionUndecided[viewState.tendencySvgChamber]?.[effT.region.id]) || 0,
+                              onchange: (field) => {
+                                  districtSetUndecided(key, viewState.tendencySvgChamber, field.value);
+                                  tendencyRenderMaps(true);
                               },
-                        simState.parties.reduce((a, p) => a + (Number(effT.values[p.id]) || 0), 0)
-                    )}
-                    {'\n            '}
-                </>
-            )}
+                          }
+                        : {
+                              value: Number(simState.districtUndecided[key]?.[viewState.tendencySvgChamber]) || 0,
+                              onchange: (field) => {
+                                  districtSetUndecided(key, viewState.tendencySvgChamber, field.value);
+                                  tendencyRenderMaps(true);
+                              },
+                          },
+                    simState.parties.reduce((a, p) => a + (Number(effT.values[p.id]) || 0), 0)
+                )}
+                {'\n            '}
+            </>
         </>
     );
 }
@@ -1289,7 +1332,7 @@ function tendencyRenderMaps(quick) {
         const allWrap = document.createElement('div');
         HemiGameUI.surface(
             allWrap,
-            <div style={HemiGameUI.style('color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;')}>
+            <div style={{ color: '#888', fontSize: '0.8rem', marginBottom: '4px', letterSpacing: '1px' }}>
                 {i18n('sim.district.53')}
             </div>
         );
@@ -1318,7 +1361,7 @@ function tendencyRenderMaps(quick) {
     allWrap.style.cssText = 'margin-bottom:12px;';
     HemiGameUI.surface(
         allWrap,
-        <div style={HemiGameUI.style('color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;')}>
+        <div style={{ color: '#888', fontSize: '0.8rem', marginBottom: '4px', letterSpacing: '1px' }}>
             {i18n('sim.district.53')}
         </div>
     );

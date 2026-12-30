@@ -1,15 +1,10 @@
 // Shared event reader for gameplay and maker previews. Choice effects stay in the caller.
 (function () {
     'use strict';
-    const esc = (s) =>
-        String(s ?? '').replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-        );
     const paragraphs = (s) =>
         String(s)
             .split(/\n{2,}/)
-            .map((p) => <p>{HemiGameUI.content(HemiGameUI.joinViews(esc(p).split(/\n/), <br />))}</p>);
+            .map((p) => <p>{HemiGameUI.joinViews(p.split(/\n/), <br />)}</p>);
     let current = null;
     function show(ev, options = {}) {
         current?.close();
@@ -28,9 +23,7 @@
         HemiGameUI.surface(
             ov,
             <article
-                className={HemiGameUI.label(
-                    'sm-event ' + (sup ? 'sm-super' : '') + ' ' + (narrative ? 'sm-narrative' : '')
-                )}
+                className={'sm-event ' + (sup ? 'sm-super' : '') + ' ' + (narrative ? 'sm-narrative' : '')}
                 role={'dialog'}
                 aria-modal={'true'}
                 aria-labelledby={'smEvTitle'}
@@ -55,9 +48,7 @@
                 {!narrative && img ? <img className={'sm-ev-img'} src={img} alt={''} /> : ''}
                 {'\n        '}
                 {!narrative ? (
-                    <div className={'sm-ev-mod'}>
-                        {ev.kicker || options.modName || i18n('sim.campaignEvents.3')}
-                    </div>
+                    <div className={'sm-ev-mod'}>{ev.kicker || options.modName || i18n('sim.campaignEvents.3')}</div>
                 ) : (
                     ''
                 )}
@@ -84,11 +75,11 @@
                 {'\n        '}
                 <div className={'sm-ev-desc'}>{paragraphs(fill(ev.desc || ev.description || ''))}</div>
                 {'\n        '}
-                <footer className={HemiGameUI.label('ce-event-footer ' + (img ? 'ce-has-image' : ''))}>
+                <footer className={'ce-event-footer ' + (img ? 'ce-has-image' : '')}>
                     {narrative && img ? <img className={'ce-portrait'} src={img} alt={''} /> : ''}
                     <div className={'sm-ev-opts'}>
                         {choices.map(({ o, i }) => (
-                            <button type={'button'} className={'sm-ev-opt'} data-i={HemiGameUI.label(i)}>
+                            <button type={'button'} className={'sm-ev-opt'} data-i={String(i ?? '')}>
                                 {fill(o.text || i18n('common.ok'))}
                             </button>
                         ))}

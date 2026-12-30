@@ -1,50 +1,11 @@
 import { Fragment, createElement, isValidElement, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
-export { Fragment, createElement as jsx }
-import { decodeHTML } from 'entities'
 import css from 'style-to-js'
+export { Fragment, createElement as jsx }
 
-type Attributes = Record<string, unknown>
-const plain = (x: unknown) => {
-  const s = String(x ?? '')
-  return s.includes('&') ? decodeHTML(s) : s
-}
-const bool = new Set(
-  'disabled checked selected multiple readonly required autofocus hidden open controls autoplay loop muted'.split(
-    ' ',
-  ),
-)
-const names: Record<string, string> = {
-  class: 'className',
-  for: 'htmlFor',
-  tabindex: 'tabIndex',
-  readonly: 'readOnly',
-  autofocus: 'autoFocus',
-  maxlength: 'maxLength',
-  minlength: 'minLength',
-  colspan: 'colSpan',
-  rowspan: 'rowSpan',
-  spellcheck: 'spellCheck',
-  autocomplete: 'autoComplete',
-  inputmode: 'inputMode',
-  crossorigin: 'crossOrigin',
-  contenteditable: 'contentEditable',
-  srcset: 'srcSet',
-}
-const camel = (k: string) =>
-  names[k] ||
-  (/^(stroke-|fill-|clip-|font-|text-|stop-|dominant-)/.test(k)
-    ? k.replace(/-([a-z])/g, (_, c) => c.toUpperCase())
-    : k)
-
-export const label = plain
-export function content(value: ReactNode): ReactNode {
-  return typeof value === 'string' ? plain(value) : value
-}
-// Some formatters are shared by labels and views. Preserve scalar operations
-// for labels, while keeping React children intact when composing a view.
-function visual(v: unknown) {
+// Formatters shared by plain labels and views: strings stay strings, elements stay elements.
+function visual(v: unknown): boolean {
   return isValidElement(v) || (Array.isArray(v) && v.some(visual))
 }
 export function joinViews(items: ReactNode[], separator: ReactNode) {
@@ -53,13 +14,15 @@ export function joinViews(items: ReactNode[], separator: ReactNode) {
   return items.map((item, i) => (
     <Fragment key={i}>
       {i ? separator : null}
-      {content(item)}
+      {item}
     </Fragment>
   ))
 }
 export function viewKey(value: ReactNode) {
   return JSON.stringify(value, (key, v) => (key === '_owner' ? undefined : v))
 }
+// One-off nodes for places that own their DOM (toolbar slots, SVG export).
+// The clones carry no React events, so controls inside must use inlineHandler or delegation.
 export function nativeNodes(view: ReactNode, svg = false) {
   const host = svg
     ? document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -78,83 +41,64 @@ export function nativeNodes(view: ReactNode, svg = false) {
 export function firstNode(view: ReactNode) {
   return nativeNodes(view).firstElementChild
 }
-export function props(value: string | Attributes): Attributes {
-  if (typeof value === 'object' && value) return value
-  const out: Attributes = {}
-  for (const [, key, a, b, c] of String(value ?? '').matchAll(
-    /([^\s=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s]+)))?/g,
-  ))
-    out[key] = a ?? b ?? c ?? ''
-  return out
+// A standalone file for download. React treats <html> and <head> as the live page,
+// so only the body is rendered here and the shell belongs to a separate document.
+export function pageFile(title: string, styles: string, body: ReactNode) {
+  const page = document.implementation.createHTMLDocument(title)
+  page.documentElement.lang = document.documentElement.lang || 'ko'
+  const charset = page.createElement('meta')
+  charset.setAttribute('charset', 'utf-8')
+  page.head.prepend(charset)
+  const sheet = page.createElement('style')
+  sheet.textContent = styles
+  page.head.append(sheet)
+  page.body.append(nativeNodes(body))
+  return '<!DOCTYPE html>' + page.documentElement.outerHTML
 }
-type Binding = (
+
+type Handler = (
   element: HTMLElement,
   event: Event | React.SyntheticEvent<HTMLElement>,
 ) => unknown
-export function bindControl(kind: string, handler: Binding) {
-  return { ['control:' + kind]: handler }
-}
-export function fields(name: string, attrs: Attributes) {
-  const p: Attributes = {}
-  const handlers: [string, string][] = []
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k.startsWith('control:')) continue
-    const text = plain(v)
-    if (k === 'style') {
-      p.style = css(text, { reactCompat: true })
-      continue
-    }
-    if (k === 'selected') continue
-    if (k === 'value' && ['input', 'textarea', 'select'].includes(name)) {
-      p.defaultValue = text
-      continue
-    }
-    if (k === 'checked') {
-      p.defaultChecked = true
-      continue
-    }
-    if (k === 'onclick' || k === 'onchange') {
-      handlers.push([k, text])
-      continue
-    }
-    p[camel(k)] = bool.has(k) ? true : text
+// Game handlers take the control first and return false to cancel the browser action.
+export const handle =
+  (handler: Handler) => (event: React.SyntheticEvent<HTMLElement>) => {
+    if (handler(event.currentTarget, event) === false) event.preventDefault()
   }
-  const bindings = ['click', 'input', 'mousedown', 'keydown', 'change'].map(
-    (kind) => [kind, attrs['control:' + kind] as Binding | undefined] as const,
+// React's onChange fires on every keystroke. Text and range fields commit on the native change.
+export const onCommit = (handler: Handler) => (el: HTMLElement | null) => {
+  if (!el) return
+  const commit = (event: Event) => handler(el, event)
+  el.addEventListener('change', commit)
+  return () => el.removeEventListener('change', commit)
+}
+export function preselect(el: HTMLOptionElement | null) {
+  if (el) el.defaultSelected = true
+}
+// Tab buttons are cloned into static HTML and found by their onclick text in saved tutorials.
+export const inlineHandler =
+  (name: 'onclick' | 'onchange', code: string) => (el: HTMLElement | null) => {
+    el?.setAttribute(name, code)
+  }
+
+const names: Record<string, string> = {
+  class: 'className',
+  for: 'htmlFor',
+  tabindex: 'tabIndex',
+  colspan: 'colSpan',
+  rowspan: 'rowSpan',
+  srcset: 'srcSet',
+}
+// Attributes stored as data: imported map shapes and scenario focus templates.
+export function attributes(source: Record<string, unknown>) {
+  return Object.fromEntries(
+    Object.entries(source).map(([key, value]) => {
+      const text = String(value ?? '')
+      if (key === 'style') return [key, css(text, { reactCompat: true })]
+      const name = /^(stroke-|fill-|clip-|font-|text-|stop-|dominant-)/.test(key)
+        ? key.replace(/-([a-z])/g, (_, c) => c.toUpperCase())
+        : names[key] || key
+      return [name, text]
+    }),
   )
-  for (const [kind, cb] of bindings)
-    if (cb && kind !== 'change') {
-      const prop = {
-        click: 'onClick',
-        input: 'onInput',
-        mousedown: 'onMouseDown',
-        keydown: 'onKeyDown',
-      }[kind]
-      p[prop!] = (e: React.SyntheticEvent<HTMLElement>) => {
-        if (cb(e.currentTarget, e) === false) e.preventDefault()
-      }
-    }
-  const change = bindings[4][1]
-  if (
-    handlers.length ||
-    change ||
-    'selected' in attrs ||
-    String(attrs.style).includes('!important')
-  ) {
-    p.ref = (el: HTMLElement | null) => {
-      if (!el) return
-      for (const [k, text] of handlers) el.setAttribute(k, text)
-      if ('selected' in attrs) (el as HTMLOptionElement).defaultSelected = true
-      if (String(attrs.style).includes('!important'))
-        el.style.cssText = plain(attrs.style)
-      if (change) {
-        const commit = (e: Event) => change(el, e)
-        el.addEventListener('change', commit)
-        return () => el.removeEventListener('change', commit)
-      }
-    }
-  }
-  return p
 }
-export const style = (value: unknown) =>
-  css(plain(value), { reactCompat: true })

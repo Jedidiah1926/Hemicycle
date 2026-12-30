@@ -20,11 +20,12 @@ window.HemiSaveBackupList = (function () {
         const list = await listSaveBackups(id);
         if (id !== localState.activeSlotId)
             return;
-        const rows = list.map(b => (HemiGameUI.jsx("button", { type: "button", className: "add-btn", "data-backup": b.id, style: { marginTop: '6px', padding: '6px 10px', fontSize: '0.8rem', textAlign: 'left' }, onClick: () => showCustomConfirm(i18n('sim.backup.confirm', { time: new Date(b.at).toLocaleString() }), () => restoreSaveBackup(id, b.id)) },
+        const rows = list.map((b) => (HemiGameUI.jsx("button", { type: "button", className: "add-btn", "data-backup": b.id, style: { marginTop: '6px', padding: '6px 10px', fontSize: '0.8rem', textAlign: 'left' }, onClick: () => showCustomConfirm(i18n('sim.backup.confirm', { time: new Date(b.at).toLocaleString() }), () => restoreSaveBackup(id, b.id)) },
             new Date(b.at).toLocaleString(),
-            " \u00B7 ",
+            " \u00B7",
+            ' ',
             i18n(b.kind === 'upgrade' ? 'sim.backup.kindUpgrade' : 'sim.backup.kindAuto'))));
-        HemiGameUI.surface(box, HemiGameUI.jsx("div", { style: { display: 'flex', flexDirection: 'column' } }, rows.length ? rows : HemiGameUI.jsx("div", { style: { color: '#666', fontSize: '0.75rem', marginTop: '6px' } }, i18n('sim.backup.none'))));
+        HemiGameUI.surface(box, HemiGameUI.jsx("div", { style: { display: 'flex', flexDirection: 'column' } }, rows.length ? (rows) : (HemiGameUI.jsx("div", { style: { color: '#666', fontSize: '0.75rem', marginTop: '6px' } }, i18n('sim.backup.none')))));
     }
     return { toggle, close };
 })();

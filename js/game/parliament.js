@@ -140,57 +140,14 @@ function ideologyParentOf(id) {
     const par = simState.ideologies.find((i) => (i.subs || []).some((sb) => sb.id === id));
     return par ? par.id : id;
 }
-function ideologyPairHtml(currentId, setExpr, { excludeInd = true, allowNone = false, attrs = '', selStyle = '' } = {}) {
-    const parentId = ideologyParentOf(currentId);
-    const subs = simState.ideologies.find((i) => i.id === parentId)?.subs || [];
-    const tops = simState.ideologies.filter((ide) => !excludeInd || ide.id !== IND_IDEOLOGY_ID || ide.id === parentId);
-    const sel1 = (HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-            ...HemiGameUI.props(attrs),
-            title: escapeHtmlText(i18n('sim.main.26')),
-            style: 'flex:1;min-width:0;' + selStyle,
-            onchange: setExpr(allowNone ? 'this.value?parseInt(this.value):null' : 'parseInt(this.value)'),
-        }) },
-        allowNone ? (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                value: '',
-                ...HemiGameUI.props(parentId == null ? 'selected' : ''),
-            }) }, i18n('sim.auto.15'))) : (''),
-        tops.map((i) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                value: i.id,
-                ...HemiGameUI.props(parentId === i.id ? 'selected' : ''),
-            }) }, i.name)))));
-    const sel2 = (HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-            ...HemiGameUI.props(attrs),
-            title: escapeHtmlText(i18n('sim.auto.16')),
-            style: 'flex:1;min-width:0;' + selStyle,
-            ...HemiGameUI.props(subs.length ? '' : 'disabled'),
-            onchange: setExpr('parseInt(this.value)'),
-        }) },
-        HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                value: parentId ?? '',
-                ...HemiGameUI.props(currentId === parentId ? 'selected' : ''),
-            }) }, HemiGameUI.content(subs.length ? i18n('sim.auto.17') : i18n('sim.auto.17'))),
-        subs.map((sb) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                value: sb.id,
-                ...HemiGameUI.props(currentId === sb.id ? 'selected' : ''),
-            }) }, sb.name)))));
-    return (HemiGameUI.jsx("div", { className: 'ideo-pair', style: HemiGameUI.style('display:flex;gap:5px;') },
-        sel1,
-        sel2));
-}
 function ideologyOptionsHtml(selectedId, { excludeInd = true } = {}) {
     return simState.ideologies
         .filter((ide) => !excludeInd || ide.id !== IND_IDEOLOGY_ID)
         .map((ide) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-        HemiGameUI.content(HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                value: ide.id,
-                ...HemiGameUI.props(selectedId === ide.id ? 'selected' : ''),
-            }) }, HemiGameUI.content(ide.name))),
-        HemiGameUI.content((ide.subs || []).map((sub) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                value: sub.id,
-                ...HemiGameUI.props(selectedId === sub.id ? 'selected' : ''),
-            }) },
+        HemiGameUI.jsx("option", { value: ide.id, ref: selectedId === ide.id ? HemiGameUI.preselect : undefined }, ide.name),
+        (ide.subs || []).map((sub) => (HemiGameUI.jsx("option", { value: String(sub.id ?? ''), ref: selectedId === sub.id ? HemiGameUI.preselect : undefined },
             '  └ ',
-            HemiGameUI.content(sub.name))))))));
+            sub.name))))));
 }
 simState.parties = [
     {

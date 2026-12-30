@@ -18,7 +18,6 @@
    selectedDistrictKey, districtChamber */
 (function () {
     'use strict';
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const uid = () => 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
     const sameId = (a, b) => a != null && b != null && String(a) === String(b);
@@ -468,7 +467,7 @@
                     return;
                 const pick = cands.find((p) => !used.has(p.id) && sameId(p.partyId, m.partyId)) ||
                     incumbents
-                        .map((x) => x.base === base && sameId(x.partyId, m.partyId) ? personById(x.personId) : null)
+                        .map((x) => (x.base === base && sameId(x.partyId, m.partyId) ? personById(x.personId) : null))
                         .find((p) => p &&
                         !used.has(p.id) &&
                         !cands.some((c) => sameId(c.partyId, p.partyId) && c.id !== p.id));
@@ -589,11 +588,7 @@
         if (!bar)
             return;
         const settingsBtn = document.getElementById('subTabNationSettings');
-        bar.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'sub-tab-btn',
-                onclick: "switchSubTab('nation','people')",
-                id: 'subTabPeople',
-            }) }, i18n('sim.people.20'))), settingsBtn);
+        bar.insertBefore(el(HemiGameUI.jsx("button", { className: "sub-tab-btn", id: "subTabPeople", ref: HemiGameUI.inlineHandler('onclick', "switchSubTab('nation','people')") }, i18n('sim.people.20'))), settingsBtn);
         nation.appendChild(el(HemiGameUI.jsx("div", { id: 'contentPeople', className: 'sub-tab-content' })));
     })();
     const origSwitch = window.switchSubTab;
@@ -606,14 +601,8 @@
     function ideologyOptions(cur) {
         const opts = [HemiGameUI.jsx("option", { value: '' }, i18n('sim.people.21'))];
         (simState.ideologies || []).forEach((i) => {
-            opts.push(HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                    value: i.id,
-                    ...HemiGameUI.props(sameId(i.id, cur) ? 'selected' : ''),
-                }) }, i.name));
-            (i.subs || []).forEach((sb) => opts.push(HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                    value: sb.id,
-                    ...HemiGameUI.props(sameId(sb.id, cur) ? 'selected' : ''),
-                }) },
+            opts.push(HemiGameUI.jsx("option", { value: i.id, ref: sameId(i.id, cur) ? HemiGameUI.preselect : undefined }, i.name));
+            (i.subs || []).forEach((sb) => opts.push(HemiGameUI.jsx("option", { value: String(sb.id ?? ''), ref: sameId(sb.id, cur) ? HemiGameUI.preselect : undefined },
                 '　└ ',
                 sb.name)));
         });
@@ -632,14 +621,14 @@
                 groups.set(s.group, []);
             groups.get(s.group).push(HemiGameUI.jsx("option", { value: s.key },
                 s.label,
-                HemiGameUI.content(now ? ' ' + i18n('sim.people.22', { now: esc(now) }) : '')));
+                now ? ' ' + i18n('sim.people.22', { now: String(now ?? '') }) : ''));
         });
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(HemiGameUI.jsx("option", { value: '' }, i18n('sim.people.23'))),
-                HemiGameUI.content([...groups.entries()].map(([g, o]) => (HemiGameUI.jsx("optgroup", { ...HemiGameUI.fields('optgroup', { label: esc(g) }) }, HemiGameUI.content(HemiGameUI.joinViews(o, '')))))))),
-            HemiGameUI.content(HemiGameUI.jsx("optgroup", { ...HemiGameUI.fields('optgroup', { label: esc(i18n('sim.people.grpCabinet')) }) },
-                HemiGameUI.jsx("option", { value: '__newcm' }, i18n('sim.people.24'))))));
+            HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                HemiGameUI.jsx("option", { value: '' }, i18n('sim.people.23')),
+                [...groups.entries()].map(([g, o]) => (HemiGameUI.jsx("optgroup", { label: String(g ?? '') }, HemiGameUI.joinViews(o, ''))))),
+            HemiGameUI.jsx("optgroup", { label: i18n('sim.people.grpCabinet') },
+                HemiGameUI.jsx("option", { value: '__newcm' }, i18n('sim.people.24')))));
     }
     function candOptions() {
         const out = [HemiGameUI.jsx("option", { value: '' }, i18n('sim.people.25'))];
@@ -647,7 +636,7 @@
             const keys = typeof districtSortedKeys === 'function' ? districtSortedKeys(ch) : [];
             if (!keys.length)
                 return;
-            out.push(HemiGameUI.jsx("optgroup", { ...HemiGameUI.fields('optgroup', { label: esc(chName(ch)) }) }, keys.map((k) => (HemiGameUI.jsx("option", { value: HemiGameUI.label(esc(ch) + '|' + esc(k)) }, (simState.districtNames[ch] && simState.districtNames[ch][k]) || k)))));
+            out.push(HemiGameUI.jsx("optgroup", { label: String(chName(ch) ?? '') }, keys.map((k) => (HemiGameUI.jsx("option", { value: ch + '|' + String(k ?? '') }, (simState.districtNames[ch] && simState.districtNames[ch][k]) || k)))));
         });
         return HemiGameUI.joinViews(out, '');
     }
@@ -708,20 +697,20 @@
             popSummaryHtml(),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'system-radio-group people-filter' }, [
-                ['all', esc(i18n('sim.contentVote.21'))],
-                ['seated', esc(i18n('sim.people.31'))],
-                ['none', esc(i18n('sim.people.32'))],
-                ['cand', esc(i18n('sim.people.33'))],
-            ].map(([k, t]) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (ui.filter === k ? 'active' : '')), "data-filter": HemiGameUI.label(k) },
-                HemiGameUI.content(t),
-                ' ',
-                HemiGameUI.jsx("span", { className: 'people-n' }, HemiGameUI.content(counts[k])))))),
+                ['all', i18n('sim.contentVote.21')],
+                ['seated', i18n('sim.people.31')],
+                ['none', i18n('sim.people.32')],
+                ['cand', i18n('sim.people.33')],
+            ].map(([k, t]) => (HemiGameUI.jsx("button", { type: 'button', className: 'system-radio-btn ' + (ui.filter === k ? 'active' : ''), "data-filter": String(k ?? '') },
+                t,
+                " ",
+                HemiGameUI.jsx("span", { className: 'people-n' }, counts[k]))))),
             '\n            ',
             le ? (HemiGameUI.jsx("div", { className: 'people-result' },
                 HemiGameUI.jsx("b", null,
                     i18n('sim.people.34'),
                     le.chamber,
-                    HemiGameUI.content(le.date ? ` · ${esc(le.date)}` : ''),
+                    le.date ? ` · ${le.date ?? ''}` : '',
                     ")"),
                 '\n                ',
                 le.elected.length ? (HemiGameUI.jsx("div", null,
@@ -751,8 +740,8 @@
                 HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'people-x', "data-act": 'clearres', title: i18n('sim.main.2') }, "\u2715"))) : (''),
             '\n            ',
             HemiGameUI.jsx("div", { id: 'peopleList', className: 'people-list' }, list.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(HemiGameUI.joinViews(shown.map((p) => card(p, posMap.get(p.id) || [])), '')),
-                HemiGameUI.content(moreBtn(shown.length, list.length)))) : (HemiGameUI.jsx("div", { className: 'people-empty' }, HemiGameUI.content(S.people.length ? esc(i18n('sim.people.38')) : esc(i18n('sim.people.39'))))))));
+                HemiGameUI.joinViews(shown.map((p) => card(p, posMap.get(p.id) || [])), ''),
+                moreBtn(shown.length, list.length))) : (HemiGameUI.jsx("div", { className: 'people-empty' }, S.people.length ? i18n('sim.people.38') : i18n('sim.people.39'))))));
         bind(box);
         bindMore(box, list, posMap);
         box.querySelector('[data-act="migrants"]')?.addEventListener('click', () => {
@@ -805,14 +794,14 @@
         const facs = party ? party.factions || [] : [];
         const cands = candidaciesOf(p.id);
         const open = ui.openId === p.id;
-        return (HemiGameUI.jsx("div", { className: HemiGameUI.label('people-card ' + (open ? 'open' : '')), "data-id": p.id, style: HemiGameUI.style('--pc:' + esc(color)) },
+        return (HemiGameUI.jsx("div", { className: 'people-card ' + (open ? 'open' : ''), "data-id": p.id, style: { '--pc': color } },
             '\n            ',
             HemiGameUI.jsx("div", { className: 'people-head' },
                 '\n                ',
                 HemiGameUI.jsx("span", { className: 'drag-handle people-handle', title: i18n('sim.people.42') }, "\u22EE\u22EE"),
                 '\n                ',
                 HemiGameUI.jsx("label", { className: 'leader-photo-box people-photo', title: i18n('sim.coup.74') },
-                    p.photo ? (HemiGameUI.jsx("img", { src: HemiGameUI.label(p.photo), alt: '' })) : (HemiGameUI.jsx("div", { className: 'photo-ph' }, "\uD83D\uDC64")),
+                    p.photo ? HemiGameUI.jsx("img", { src: String(p.photo ?? ''), alt: '' }) : HemiGameUI.jsx("div", { className: 'photo-ph' }, "\uD83D\uDC64"),
                     HemiGameUI.jsx("input", { type: 'file', accept: 'image/*', "data-f": 'photo' })),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'people-main' },
@@ -821,14 +810,14 @@
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'people-sub' },
                         HemiGameUI.jsx("i", { className: 'people-dot' }),
-                        party ? party.name : esc(i18n('sim.people.43')),
-                        HemiGameUI.content(p.ideologyId != null && ideologyName(+p.ideologyId)
-                            ? ` · ${esc(ideologyName(+p.ideologyId))}`
-                            : '')),
+                        party ? party.name : i18n('sim.people.43'),
+                        p.ideologyId != null && ideologyName(+p.ideologyId)
+                            ? ` · ${ideologyName(+p.ideologyId) ?? ''}`
+                            : ''),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'people-chips' },
                         pos.map((s) => (HemiGameUI.jsx("span", { className: 'people-chip' },
-                            HemiGameUI.content(KIND_ICON[s.kind] || '•'),
+                            KIND_ICON[s.kind] || '•',
                             ' ',
                             s.kind === 'district' || s.kind === 'list' || s.kind === 'independent'
                                 ? `${s.group} · ${s.label}`
@@ -840,12 +829,12 @@
                             placeName(c.ch, c.key),
                             " ",
                             i18n('sim.mainContentVote.6'),
-                            HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-uncand": HemiGameUI.label(esc(c.ch) + '|' + esc(c.key)), title: i18n('sim.people.45') }, "\u2715")))),
+                            HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-uncand": String(c.ch ?? '') + '|' + String(c.key ?? ''), title: i18n('sim.people.45') }, "\u2715")))),
                         '\n                        ',
                         !pos.length && !cands.length ? (HemiGameUI.jsx("span", { className: 'people-none' }, i18n('sim.people.32'))) : ('')),
                     '\n                '),
                 '\n                ',
-                HemiGameUI.jsx("button", { type: 'button', className: 'people-more', "data-act": 'toggle', title: i18n('sim.people.46') }, HemiGameUI.content(open ? '▴' : '▾')),
+                HemiGameUI.jsx("button", { type: 'button', className: 'people-more', "data-act": 'toggle', title: i18n('sim.people.46') }, open ? '▴' : '▾'),
                 '\n            '),
             '\n            ',
             open ? (HemiGameUI.jsx("div", { className: 'people-body' },
@@ -862,22 +851,13 @@
                             HemiGameUI.jsx("option", { value: '' }, i18n('sim.people.48')),
                             livingParties([p.partyId])
                                 .filter((x) => x.ideologyId !== IND)
-                                .map((x) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                    value: esc(x.id),
-                                    ...HemiGameUI.props(sameId(x.id, p.partyId) ? 'selected' : ''),
-                                }) }, x.name))))),
+                                .map((x) => (HemiGameUI.jsx("option", { value: x.id, ref: sameId(x.id, p.partyId) ? HemiGameUI.preselect : undefined }, x.name))))),
                     '\n                    ',
                     HemiGameUI.jsx("label", null,
                         i18n('sim.people.13'),
-                        HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                                'data-f': 'factionId',
-                                ...HemiGameUI.props(facs.length ? '' : 'disabled'),
-                            }) },
+                        HemiGameUI.jsx("select", { "data-f": "factionId", disabled: !facs.length },
                             HemiGameUI.jsx("option", { value: '' }, i18n('sim.people.49')),
-                            facs.map((f) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                    value: esc(f.id),
-                                    ...HemiGameUI.props(sameId(f.id, p.factionId) ? 'selected' : ''),
-                                }) }, f.name))))),
+                            facs.map((f) => (HemiGameUI.jsx("option", { value: String(f.id ?? ''), ref: sameId(f.id, p.factionId) ? HemiGameUI.preselect : undefined }, f.name))))),
                     '\n                '),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'people-stack' },
@@ -1246,9 +1226,7 @@
         if (typeof orig !== 'function')
             return;
         window[n] = function () {
-            const basis = typeof simState.presElectionChamberBasis !== 'undefined'
-                ? simState.presElectionChamberBasis
-                : 'house'; // eslint-disable-line no-undef
+            const basis = typeof simState.presElectionChamberBasis !== 'undefined' ? simState.presElectionChamberBasis : 'house'; // eslint-disable-line no-undef
             return withNationalMix('presidential', [basis], () => orig.apply(this, arguments));
         };
     });
@@ -1329,26 +1307,15 @@
             const html = origPopHtml.apply(this, arguments);
             const pop = popRaw(ch, key);
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(html),
-                HemiGameUI.content(HemiGameUI.jsx("div", { className: 'people-cit-row', style: HemiGameUI.style(extraStyle || '') },
+                html,
+                HemiGameUI.jsx("div", { className: 'people-cit-row', style: extraStyle },
                     '\n                    ',
                     HemiGameUI.jsx("span", null, i18n('sim.people.57')),
                     '\n                    ',
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'number',
-                            min: '0',
-                            step: '1',
-                            placeholder: pop == null
-                                ? esc(i18n('sim.people.59'))
-                                : esc(i18n('sim.people.60', { pop: fmtN(pop) })),
-                            value: citRaw(ch, key) ?? '',
-                            ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => peopleSetCitizens(ch, key, field.value))),
-                        }) }),
+                    HemiGameUI.jsx("input", { type: "number", min: "0", step: "1", placeholder: pop == null ? i18n('sim.people.59') : i18n('sim.people.60', { pop: fmtN(pop) }), defaultValue: String(citRaw(ch, key) ?? ''), ref: HemiGameUI.onCommit((field) => peopleSetCitizens(ch, key, field.value)) }),
                     '\n                    ',
-                    HemiGameUI.jsx("span", { className: 'people-dim' }, HemiGameUI.content(pop == null
-                        ? ''
-                        : esc(i18n('sim.people.61', { key: fmtN(migrantsOf(ch, key)) })))),
-                    '\n                '))));
+                    HemiGameUI.jsx("span", { className: 'people-dim' }, pop == null ? '' : i18n('sim.people.61', { key: fmtN(migrantsOf(ch, key)) })),
+                    '\n                ')));
         };
     }
     // ---- 사람 탭 위쪽 요약 ----
@@ -1363,25 +1330,25 @@
                 HemiGameUI.jsx("b", null,
                     i18n('sim.people.57'),
                     " ",
-                    HemiGameUI.content(fmtN(t.cit))),
+                    fmtN(t.cit)),
                 ' ',
                 i18n('sim.people.62'),
                 " ",
-                HemiGameUI.content(fmtN(t.pop)),
+                fmtN(t.pop),
                 " ",
                 i18n('sim.people.63'),
-                ' ',
-                HemiGameUI.content(fmtN(t.mig)),
+                " ",
+                fmtN(t.mig),
                 ' ',
                 HemiGameUI.jsx("span", { className: 'people-dim' },
                     "(",
-                    HemiGameUI.content(t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0),
+                    t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0,
                     "%)")),
             '\n                ',
             HemiGameUI.jsx("div", { className: 'people-dim' },
                 i18n('sim.people.64'),
-                ' ',
-                HemiGameUI.content(on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16'))),
+                " ",
+                on.length ? on.join(' · ') : i18n('sim.contentVote.16'),
                 ' ',
                 i18n('sim.people.65')),
             '\n                ',
@@ -1552,16 +1519,16 @@
                 const all = cit + mig > 0 ? (cit * c + mig * m) / (cit + mig) : c;
                 return (HemiGameUI.jsx("tr", null,
                     HemiGameUI.jsx("td", null,
-                        HemiGameUI.jsx("span", { className: 'people-dot', style: HemiGameUI.style('--pc:' + esc(p.color)) }),
+                        HemiGameUI.jsx("span", { className: 'people-dot', style: { '--pc': p.color } }),
                         p.name),
                     HemiGameUI.jsx("td", null,
-                        HemiGameUI.content(fmtP(c)),
+                        fmtP(c),
                         "%"),
-                    HemiGameUI.jsx("td", { className: HemiGameUI.label(split && m !== c ? 'op-diff' : 'op-same') },
-                        HemiGameUI.content(fmtP(m)),
+                    HemiGameUI.jsx("td", { className: split && m !== c ? 'op-diff' : 'op-same' },
+                        fmtP(m),
                         "%"),
                     HemiGameUI.jsx("td", null,
-                        HemiGameUI.content(fmtP(all)),
+                        fmtP(all),
                         "%")));
             });
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
@@ -1582,13 +1549,13 @@
                 return (HemiGameUI.jsx("tr", null,
                     HemiGameUI.jsx("td", null, tg.label),
                     HemiGameUI.jsx("td", null,
-                        HemiGameUI.content(fmtP(c)),
+                        fmtP(c),
                         "%"),
-                    HemiGameUI.jsx("td", { className: HemiGameUI.label(m !== c ? 'op-diff' : 'op-same') },
-                        HemiGameUI.content(fmtP(m)),
+                    HemiGameUI.jsx("td", { className: m !== c ? 'op-diff' : 'op-same' },
+                        fmtP(m),
                         "%"),
                     HemiGameUI.jsx("td", null,
-                        HemiGameUI.content(fmtP(all)),
+                        fmtP(all),
                         "%")));
             })
             : '';
@@ -1607,15 +1574,11 @@
             HemiGameUI.jsx("div", { className: 'op-card' },
                 '\n                ',
                 HemiGameUI.jsx("label", { className: 'op-toggle' },
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            'data-op': 'split',
-                            ...HemiGameUI.props(split ? 'checked' : ''),
-                        }) }),
+                    HemiGameUI.jsx("input", { type: "checkbox", "data-op": "split", defaultChecked: Boolean(split) }),
                     ' ',
                     i18n('sim.people.73')),
                 '\n                ',
-                HemiGameUI.jsx("div", { className: 'people-dim people-small' }, HemiGameUI.content(split ? esc(i18n('sim.people.74')) : esc(i18n('sim.people.75')))),
+                HemiGameUI.jsx("div", { className: 'people-dim people-small' }, split ? i18n('sim.people.74') : i18n('sim.people.75')),
                 '\n            '),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'op-card' },
@@ -1624,25 +1587,25 @@
                     HemiGameUI.jsx("b", null,
                         i18n('sim.people.57'),
                         " ",
-                        HemiGameUI.content(fmtN(t.cit))),
+                        fmtN(t.cit)),
                     ' ',
                     i18n('sim.people.62'),
                     " ",
-                    HemiGameUI.content(fmtN(t.pop)),
+                    fmtN(t.pop),
                     " ",
                     i18n('sim.people.63'),
-                    ' ',
-                    HemiGameUI.content(fmtN(t.mig)),
+                    " ",
+                    fmtN(t.mig),
                     ' ',
                     HemiGameUI.jsx("span", { className: 'people-dim' },
                         "(",
-                        HemiGameUI.content(t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0),
-                        "%)"))) : (esc(i18n('sim.people.76')))),
+                        t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0,
+                        "%)"))) : (i18n('sim.people.76'))),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'people-dim' },
                     i18n('sim.people.64'),
-                    ' ',
-                    HemiGameUI.content(on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16')))),
+                    " ",
+                    on.length ? on.join(' · ') : i18n('sim.contentVote.16')),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'people-row' },
                     HemiGameUI.jsx("button", { type: 'button', className: 'people-btn', "data-op": 'territory' }, i18n('sim.people.77')),
@@ -1652,7 +1615,7 @@
             HemiGameUI.jsx("div", { className: 'op-card' },
                 HemiGameUI.jsx("div", { className: 'op-title' }, i18n('sim.people.79')),
                 tables,
-                HemiGameUI.content(apprTable))));
+                apprTable)));
         box.querySelector('[data-op="split"]').onchange = (e) => setSplit(e.target.checked);
         box.querySelector('[data-op="territory"]').onclick = () => switchSubTab('nation', 'territory');
         box.querySelector('[data-op="method"]').onclick = () => switchSubTab('vote', 'elecSettings');
@@ -1681,19 +1644,15 @@
                 HemiGameUI.jsx("span", { className: 'people-dim' }, i18n('sim.people.81'))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'people-dim people-small' },
-                HemiGameUI.content(t.pop
-                    ? esc(i18n('sim.people.82', { cit: fmtN(t.cit), pop: fmtN(t.pop), mig: fmtN(t.mig) }))
-                    : esc(i18n('sim.people.76'))),
-                HemiGameUI.content(t.pop && !t.mig ? esc(' ' + i18n('sim.people.83')) : '')),
+                t.pop
+                    ? i18n('sim.people.82', { cit: fmtN(t.cit), pop: fmtN(t.pop), mig: fmtN(t.mig) })
+                    : i18n('sim.people.76'),
+                t.pop && !t.mig ? ' ' + i18n('sim.people.83') : ''),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'people-mig-kinds' }, VOTE_KINDS.map(([k, n]) => (HemiGameUI.jsx("label", { className: 'people-mig-kind' },
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        type: 'checkbox',
-                        'data-kind': k,
-                        ...HemiGameUI.props(migrantsVote(k) ? 'checked' : ''),
-                    }) }),
+                HemiGameUI.jsx("input", { type: "checkbox", "data-kind": String(k ?? ''), defaultChecked: Boolean(migrantsVote(k)) }),
                 ' ',
-                HemiGameUI.content(n))))),
+                n)))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'people-dim people-small' }, i18n('sim.people.84')),
             '\n            ',

@@ -6,8 +6,6 @@
     'use strict';
     const C = window.HemiCalendar,
         L = (k, v) => i18n('sim.calendar.' + k, v);
-    const esc = (s) =>
-        String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const same = (n, days) => Array.from({ length: n }, () => ({ name: '', days }));
     const earth = () => [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31].map((days) => ({ name: '', days }));
     const TEMPLATES = {
@@ -29,10 +27,10 @@
     const inp = (key, value, min, max) => (
         <input
             type={'number'}
-            data-k={HemiGameUI.label(key)}
-            defaultValue={HemiGameUI.label(value)}
-            min={HemiGameUI.label(min)}
-            max={HemiGameUI.label(max)}
+            data-k={String(key ?? '')}
+            defaultValue={String(value ?? '')}
+            min={String(min ?? '')}
+            max={String(max ?? '')}
         />
     );
 
@@ -131,7 +129,7 @@
                         <select data-k={'template'}>
                             <option value={''}>{L('templatePick')}</option>
                             {Object.keys(TEMPLATES).map((k) => (
-                                <option value={HemiGameUI.label(k)}>{L('t_' + k)}</option>
+                                <option value={k}>{L('t_' + k)}</option>
                             ))}
                         </select>
                     </div>
@@ -149,11 +147,11 @@
                     <div className={'cal-months'}>
                         {draft.months.map((x, i) => (
                             <div className={'cal-month'}>
-                                <b>{HemiGameUI.content(i + 1)}</b>
+                                <b>{i + 1}</b>
                                 <input
                                     type={'text'}
                                     data-k={'name'}
-                                    data-i={HemiGameUI.label(i)}
+                                    data-i={String(i ?? '')}
                                     maxLength={'20'}
                                     defaultValue={x.name}
                                     placeholder={i18n('sim.calendar.monthNo', { n: i + 1 })}
@@ -162,10 +160,10 @@
                                 <input
                                     type={'number'}
                                     data-k={'days'}
-                                    data-i={HemiGameUI.label(i)}
-                                    defaultValue={HemiGameUI.label(x.days)}
+                                    data-i={String(i ?? '')}
+                                    defaultValue={String(x.days ?? '')}
                                     min={'1'}
-                                    max={HemiGameUI.label(M.days)}
+                                    max={String(M.days ?? '')}
                                     aria-label={L('daysOf', { n: i + 1 })}
                                 />
                                 <span>{L('day')}</span>
@@ -175,14 +173,7 @@
                     {'\n            '}
                     <div className={'cal-row'}>
                         <label className={'cal-check'}>
-                            <input
-                                {...HemiGameUI.fields('input', {
-                                    type: 'checkbox',
-                                    'data-k': 'leap',
-                                    ...HemiGameUI.props(lp ? 'checked' : ''),
-                                })}
-                            />{' '}
-                            {L('leap')}
+                            <input type="checkbox" data-k="leap" defaultChecked={Boolean(lp)} /> {L('leap')}
                         </label>
                         {lp ? (
                             <>
@@ -191,10 +182,8 @@
                                 <select data-k={'leapMonth'}>
                                     {draft.months.map((x, i) => (
                                         <option
-                                            {...HemiGameUI.fields('option', {
-                                                value: i + 1,
-                                                ...HemiGameUI.props(lp.month === i + 1 ? 'selected' : ''),
-                                            })}
+                                            value={String(i + 1 ?? '')}
+                                            ref={lp.month === i + 1 ? HemiGameUI.preselect : undefined}
                                         >
                                             {monthLabel(i)}
                                         </option>

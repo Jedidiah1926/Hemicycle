@@ -177,7 +177,7 @@ function loadImageAsync(src) {
 // 실제 화면의 object-fit:cover와 동일하게, 원본 비율을 유지한 채 대상 박스를 꽉 채우도록(넘치는 부분은 크롭) 그림
 // 로고 그림: 잘리지 않게(contain) 로고 바탕(당색 · 흰 바탕) 위에 — #fefefe는 테마가 인라인 #fff를 바꾸지 않게
 function logoBgColor(p) { return p && p.logoBg === 'white' ? '#fefefe' : p && p.logoBg === 'none' ? 'transparent' : ((p && p.color) || '#888888'); }
-function logoImgStyle(p) { return `width:100%;height:100%;object-fit:contain;display:block;background:${logoBgColor(p)};padding:3px;box-sizing:border-box;`; }
+function logoImgStyle(p) { return { width: '100%', height: '100%', objectFit: 'contain', display: 'block', background: logoBgColor(p), padding: '3px', boxSizing: 'border-box' }; }
 function drawImageContain(ctx, img, x, y, w, h, pad = 0) {
     const iw = w - pad * 2, ih = h - pad * 2;
     const k = Math.min(iw / img.width, ih / img.height);

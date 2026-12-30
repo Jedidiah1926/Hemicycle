@@ -24,17 +24,11 @@ function updateStats(id, map, total) {
         if (isVacantSeat(m))
             return;
         // 카드는 언제나 연정 또는 정당 단위 — 파벌은 카드를 따로 만들지 않고 그 안에 적는다
-        let k = m.coalitionName
-            ? 'c_' + m.coalitionName
-            : m.externalSupport
-                ? 'e_' + m.partyName
-                : 'p_' + m.partyName;
+        let k = m.coalitionName ? 'c_' + m.coalitionName : m.externalSupport ? 'e_' + m.partyName : 'p_' + m.partyName;
         const displayName = m.coalitionName || m.partyName;
         // partyColor: 당/연정 본래 색 (골드 stroke 아닌 실제 색)
         const party = simState.parties.find((p) => p.name === m.partyName);
-        const coalObjForColor = m.coalitionName
-            ? simState.coalitions.find((c) => c.name === m.coalitionName)
-            : null;
+        const coalObjForColor = m.coalitionName ? simState.coalitions.find((c) => c.name === m.coalitionName) : null;
         // legend-pill 등에는 멤버 정당의 실제 색을 그대로 사용 (연정 색과 무관)
         const partyColor = party?.color || m.color;
         // 카드 좌측 띠 색: 연정이면 연정 자체 색(집권 시 골드), 일반 정당이면 정당 색
@@ -91,55 +85,52 @@ function updateStats(id, map, total) {
         if (diff === 0)
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 ' ',
-                HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#666;font-size:0.85rem;') }, "(0)")));
+                HemiGameUI.jsx("span", { style: { color: '#666', fontSize: '0.85rem' } }, "(0)")));
         const color = diff > 0 ? 'var(--vote-yea)' : 'var(--vote-nay)';
         const sign = diff > 0 ? '▲' : '▼';
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             ' ',
-            HemiGameUI.jsx("span", { style: HemiGameUI.style('color:' + color + ';font-size:0.85rem;font-weight:bold;') },
+            HemiGameUI.jsx("span", { style: { color: color, fontSize: '0.85rem', fontWeight: 'bold' } },
                 "(",
-                HemiGameUI.content(sign),
-                HemiGameUI.content(Math.abs(diff)),
+                sign,
+                Math.abs(diff),
                 ")")));
     }
     // "[여당 GOV]" 꼴 — 네온은 글자 그대로, 라이트/다크는 대괄호와 영문 약자를 숨긴 칩 (css/modern.css .seat-tag)
     function seatTag(kind, text, title) {
-        const m = String(text).match(/^\[(.+?)( [A-Z&]{2,4})?\]$/), e = escapeHtmlText;
-        return (HemiGameUI.jsx("span", { ...HemiGameUI.fields('span', {
-                class: 'seat-tag ' + kind,
-                ...HemiGameUI.props(title ? ` title="${e(title)}"` : ''),
-            }) }, m ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+        const m = String(text).match(/^\[(.+?)( [A-Z&]{2,4})?\]$/);
+        return (HemiGameUI.jsx("span", { className: 'seat-tag ' + kind, title: title ? String(title ?? '') : undefined }, m ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("i", null, "["),
-            HemiGameUI.content(e(m[1])),
-            m[2] ? HemiGameUI.jsx("i", null, HemiGameUI.content(e(m[2]))) : '',
-            HemiGameUI.jsx("i", null, "]"))) : (e(text))));
+            m[1],
+            m[2] ? HemiGameUI.jsx("i", null, m[2]) : '',
+            HemiGameUI.jsx("i", null, "]"))) : (text)));
     }
     function renderCard(s) {
         let statusHtml = '';
         let extNoteHtml = '';
         if (s.isRuling) {
             const effectiveCount = s.count + extSupportTotal;
+            statusHtml = HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                seatTag('gov', i18n('sim.district.156')),
+                " ");
             statusHtml = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(seatTag('gov', i18n('sim.district.156'))),
-                HemiGameUI.content(' ')));
-            statusHtml = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(statusHtml),
-                HemiGameUI.content(effectiveCount >= maj
+                statusHtml,
+                effectiveCount >= maj
                     ? seatTag('maj', i18n('sim.district.157'))
-                    : seatTag('min', i18n('sim.district.158')))));
+                    : seatTag('min', i18n('sim.district.158'))));
             if (extSupportTotal > 0) {
                 const pct = ((effectiveCount / total) * 100).toFixed(1);
                 const extLabel = extArr[0]?.externalSupport || i18n('sim.auto.23');
                 extNoteHtml = (HemiGameUI.jsx("div", { className: 'seat-ext-note' },
                     '+ ',
-                    HemiGameUI.content(extLabel),
+                    extLabel,
                     " ",
-                    HemiGameUI.content(extSupportTotal),
+                    extSupportTotal,
                     i18n('sim.district.159'),
                     " ",
-                    HemiGameUI.content(effectiveCount),
+                    effectiveCount,
                     i18n('sim.district.160'),
-                    HemiGameUI.content(pct),
+                    pct,
                     "%)"));
             }
         }
@@ -169,10 +160,10 @@ function updateStats(id, map, total) {
         };
         const fAbbrOf = (pn, fn) => simState.parties.find((x) => x.name === pn)?.factions?.find((f) => f.name === fn)?.abbr || fn;
         const pill = (title, color, text, n) => (HemiGameUI.jsx("span", { className: 'legend-pill', title: title },
-            HemiGameUI.jsx("span", { style: HemiGameUI.style('background:' + color + ';width:8px;height:8px;display:inline-block;') }),
-            HemiGameUI.content(text),
+            HemiGameUI.jsx("span", { style: { background: String(color ?? ''), width: '8px', height: '8px', display: 'inline-block' } }),
+            text,
             "(",
-            HemiGameUI.content(n),
+            n,
             ")"));
         // 정당 순서대로 — 파벌을 나눠 보이는 정당은 파벌들 다음에 파벌 밖 의석. 정당이 하나뿐인 카드는 파벌 이름만 적는다
         subs = HemiGameUI.joinViews(partyEntries.map(([n, d]) => {
@@ -182,8 +173,8 @@ function updateStats(id, map, total) {
             const rem = d.n - fs.reduce((a, f) => a + f.n, 0);
             const pre = partyEntries.length > 1 ? `${abbrOf(n)} — ` : '';
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(HemiGameUI.joinViews(fs.map((f) => pill(`${n} — ${f.name}`, f.c, pre + fAbbrOf(n, f.name), f.n)), '')),
-                HemiGameUI.content(rem > 0 ? pill(n, d.c, abbrOf(n), rem) : '')));
+                HemiGameUI.joinViews(fs.map((f) => pill(`${n} — ${f.name}`, f.c, pre + fAbbrOf(n, f.name), f.n)), ''),
+                rem > 0 ? pill(n, d.c, abbrOf(n), rem) : ''));
         }), '');
         // 사진/이름 결정
         let photo = '', leaderName = '', floorLeaderName = '', isLogo = false, hidePhotoBox = false;
@@ -235,94 +226,139 @@ function updateStats(id, map, total) {
                 .filter((x) => x.chamber === chamber)
                 .sort((a, b) => a.seatIndex - b.seatIndex);
             const panelId = `indPanel_${id}_${chamber}`;
-            independentToggleHtml = (HemiGameUI.jsx("span", { ...HemiGameUI.fields('span', {
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', (field, event) => {
-                        event.stopPropagation();
-                        toggleIndependentPanel(panelId);
-                    })),
-                    style: 'cursor:pointer;color:#888;font-size:0.85rem;user-select:none;flex-shrink:0;',
-                    id: panelId + '_arrow',
-                }) }, "\u25B6"));
-            independentListHtml = (HemiGameUI.jsx("div", { id: HemiGameUI.label(panelId), style: HemiGameUI.style('display:none;margin-top:6px;border-top:1px dashed #333;padding-top:6px;') },
+            independentToggleHtml = (HemiGameUI.jsx("span", { onClick: HemiGameUI.handle((field, event) => {
+                    event.stopPropagation();
+                    toggleIndependentPanel(panelId);
+                }), style: {
+                    cursor: 'pointer',
+                    color: '#888',
+                    fontSize: '0.85rem',
+                    userSelect: 'none',
+                    flexShrink: '0',
+                }, id: panelId + '_arrow' }, "\u25B6"));
+            independentListHtml = (HemiGameUI.jsx("div", { id: panelId, style: { display: 'none', marginTop: '6px', borderTop: '1px dashed #333', paddingTop: '6px' } },
                 '\n                        ',
-                listItems.length === 0 ? (HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#444;font-size:0.78rem;') }, i18n('sim.district.162'))) : (listItems.map((ind) => {
+                listItems.length === 0 ? (HemiGameUI.jsx("div", { style: { color: '#444', fontSize: '0.78rem' } }, i18n('sim.district.162'))) : (listItems.map((ind) => {
                     const indIdeo = ind.ideologyId ? ideologyName(ind.ideologyId) : null;
                     const districtLabel = ind.districtKey
                         ? simState.districtNames[chamber]?.[ind.districtKey] || ind.districtKey
                         : null;
-                    return (HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;gap:6px;padding:3px 0;font-size:0.8rem;color:#aaa;border-bottom:1px solid #1a1a1a;') },
+                    return (HemiGameUI.jsx("div", { style: {
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '3px 0',
+                            fontSize: '0.8rem',
+                            color: '#aaa',
+                            borderBottom: '1px solid #1a1a1a',
+                        } },
                         '\n                                ',
-                        HemiGameUI.jsx("div", { style: HemiGameUI.style('width:22px;height:27px;flex-shrink:0;background:#0a0c10;border:1px solid #333;overflow:hidden;') },
+                        HemiGameUI.jsx("div", { style: {
+                                width: '22px',
+                                height: '27px',
+                                flexShrink: '0',
+                                background: '#0a0c10',
+                                border: '1px solid #333',
+                                overflow: 'hidden',
+                            } },
                             '\n                                    ',
-                            ind.photo ? (HemiGameUI.jsx("img", { src: HemiGameUI.label(ind.photo), style: HemiGameUI.style('width:100%;height:100%;object-fit:cover;') })) : (''),
+                            ind.photo ? (HemiGameUI.jsx("img", { src: String(ind.photo ?? ''), style: { width: '100%', height: '100%', objectFit: 'cover' } })) : (''),
                             '\n                                '),
                         '\n                                ',
-                        HemiGameUI.jsx("span", { style: HemiGameUI.style('width:24px;color:#666;flex-shrink:0;') },
+                        HemiGameUI.jsx("span", { style: { width: '24px', color: '#666', flexShrink: '0' } },
                             "#",
-                            HemiGameUI.content(ind.seatIndex)),
+                            ind.seatIndex),
                         '\n                                ',
-                        HemiGameUI.jsx("span", { style: HemiGameUI.style('flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;') }, HemiGameUI.content(ind.name || i18n('sim.union.50'))),
+                        HemiGameUI.jsx("span", { style: {
+                                flex: '1',
+                                minWidth: '0',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                            } }, ind.name || i18n('sim.union.50')),
                         '\n                                ',
-                        HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#666;font-size:0.75rem;flex-shrink:0;') },
-                            HemiGameUI.content(indIdeo || '무소속'),
-                            HemiGameUI.content(districtLabel ? ` (${districtLabel})` : '')),
+                        HemiGameUI.jsx("span", { style: { color: '#666', fontSize: '0.75rem', flexShrink: '0' } },
+                            indIdeo || '무소속',
+                            districtLabel ? ` (${districtLabel})` : ''),
                         '\n                                ',
-                        ind.status === 'banned' ? (HemiGameUI.jsx("span", { className: 'party-status-badge status-banned', style: HemiGameUI.style('flex-shrink:0;') }, i18n('sim.vote.32'))) : (''),
+                        ind.status === 'banned' ? (HemiGameUI.jsx("span", { className: 'party-status-badge status-banned', style: { flexShrink: '0' } }, i18n('sim.vote.32'))) : (''),
                         '\n                            '));
                 })),
                 '\n                    '));
         }
-        return (HemiGameUI.jsx("div", { className: HemiGameUI.label('stat-block' + (s.coalitionName && s.isRuling ? ' ruling' : '')), style: HemiGameUI.style('border-left-color:' +
-                (s.coalitionName && s.isRuling ? 'var(--tno-gold)' : s.partyColor || s.color) +
-                ';') },
+        return (HemiGameUI.jsx("div", { className: 'stat-block' + (s.coalitionName && s.isRuling ? ' ruling' : ''), style: {
+                borderLeftColor: String((s.coalitionName && s.isRuling ? 'var(--tno-gold)' : s.partyColor || s.color) ?? ''),
+            } },
             '\n                    ',
-            HemiGameUI.jsx("div", { className: 'dyn-row', style: HemiGameUI.style('display:flex;gap:8px;align-items:stretch;') },
+            HemiGameUI.jsx("div", { className: 'dyn-row', style: { display: 'flex', gap: '8px', alignItems: 'stretch' } },
                 '\n                        ',
                 '\n                        ',
-                hidePhotoBox ? ('') : (HemiGameUI.jsx("div", { className: 'leader-photo-box dyn-photo', "data-ratio": HemiGameUI.label(isLogo || logoParty ? '1' : '0.75'), style: HemiGameUI.style('flex-shrink:0;background:#0a0c10;border:1px solid #222;overflow:hidden;') },
+                hidePhotoBox ? ('') : (HemiGameUI.jsx("div", { className: 'leader-photo-box dyn-photo', "data-ratio": isLogo || logoParty ? '1' : '0.75', style: {
+                        flexShrink: '0',
+                        background: '#0a0c10',
+                        border: '1px solid #222',
+                        overflow: 'hidden',
+                    } },
                     '\n                            ',
-                    photo ? (HemiGameUI.jsx("img", { ...HemiGameUI.fields('img', {
-                            src: photo,
-                            alt: '',
-                            ...HemiGameUI.props(logoParty && photo === logoParty.logoPhoto
-                                ? `data-logo="1" style="${logoImgStyle(logoParty)}"`
-                                : 'style="width:100%;height:100%;object-fit:cover;display:block;"'),
-                        }) })) : (''),
+                    photo ? (HemiGameUI.jsx("img", { src: photo, alt: "", "data-logo": logoParty && photo === logoParty.logoPhoto ? '1' : undefined, style: logoParty && photo === logoParty.logoPhoto
+                            ? logoImgStyle(logoParty)
+                            : { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } })) : (''),
                     '\n                        ')),
                 '\n                        ',
                 '\n                        ',
-                HemiGameUI.jsx("div", { className: 'dyn-ref', style: HemiGameUI.style('flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;') },
+                HemiGameUI.jsx("div", { className: 'dyn-ref', style: { flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '4px' } },
                     '\n                            ',
                     '\n                            ',
-                    HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;') },
+                    HemiGameUI.jsx("div", { style: {
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'baseline',
+                            gap: '6px',
+                            flexWrap: 'wrap',
+                        } },
                         '\n                                ',
-                        HemiGameUI.jsx("span", { style: HemiGameUI.style('font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;display:flex;align-items:center;gap:6px;') },
+                        HemiGameUI.jsx("span", { style: {
+                                fontSize: '1.1rem',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                minWidth: '0',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                            } },
                             independentToggleHtml,
-                            HemiGameUI.content(s.name),
+                            s.name,
                             ' : ',
-                            HemiGameUI.content(s.count),
+                            s.count,
                             ' ',
-                            HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#888;font-size:0.85rem;') },
+                            HemiGameUI.jsx("span", { style: { color: '#888', fontSize: '0.85rem' } },
                                 "(",
-                                HemiGameUI.content(((s.count / total) * 100).toFixed(1)),
+                                ((s.count / total) * 100).toFixed(1),
                                 "%)"),
                             seatChangeHtml(s)),
                         '\n                                ',
-                        HemiGameUI.jsx("span", { style: HemiGameUI.style('flex-shrink:0;font-size:0.9rem;') }, statusHtml),
+                        HemiGameUI.jsx("span", { style: { flexShrink: '0', fontSize: '0.9rem' } }, statusHtml),
                         '\n                            '),
                     '\n                            ',
                     extNoteHtml,
                     '\n                            ',
                     '\n                            ',
-                    HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#888;font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;') },
-                        HemiGameUI.content(leaderName || (floorLeaderName ? '' : '　')),
-                        floorLeaderName ? (HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#666;') },
-                            HemiGameUI.content(leaderName ? ' · ' : ''),
+                    HemiGameUI.jsx("div", { style: {
+                            color: '#888',
+                            fontSize: '0.82rem',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                        } },
+                        leaderName || (floorLeaderName ? '' : '　'),
+                        floorLeaderName ? (HemiGameUI.jsx("span", { style: { color: '#666' } },
+                            leaderName ? ' · ' : '',
                             '원내대표 ',
-                            HemiGameUI.content(floorLeaderName))) : ('')),
+                            floorLeaderName)) : ('')),
                     '\n                            ',
                     '\n                            ',
-                    HemiGameUI.jsx("div", { style: HemiGameUI.style('opacity:0.8;line-height:1.8;flex-wrap:wrap;display:flex;gap:2px;') }, HemiGameUI.content(subs)),
+                    HemiGameUI.jsx("div", { style: { opacity: '0.8', lineHeight: '1.8', flexWrap: 'wrap', display: 'flex', gap: '2px' } }, subs),
                     '\n                            ',
                     independentListHtml,
                     '\n                        '),
@@ -330,43 +366,43 @@ function updateStats(id, map, total) {
             '\n                '));
     }
     function renderSectionHeader(label) {
-        return (HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;gap:8px;margin:10px 0 6px;') },
+        return (HemiGameUI.jsx("div", { style: { display: 'flex', alignItems: 'center', gap: '8px', margin: '10px 0 6px' } },
             '\n                    ',
-            HemiGameUI.jsx("div", { style: HemiGameUI.style('flex:1;height:1px;background:#333;') }),
+            HemiGameUI.jsx("div", { style: { flex: '1', height: '1px', background: '#333' } }),
             '\n                    ',
-            HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#666;font-size:0.78rem;letter-spacing:2px;white-space:nowrap;') }, HemiGameUI.content(label)),
+            HemiGameUI.jsx("span", { style: { color: '#666', fontSize: '0.78rem', letterSpacing: '2px', whiteSpace: 'nowrap' } }, label),
             '\n                    ',
-            HemiGameUI.jsx("div", { style: HemiGameUI.style('flex:1;height:1px;background:#333;') }),
+            HemiGameUI.jsx("div", { style: { flex: '1', height: '1px', background: '#333' } }),
             '\n                '));
     }
     let html = '';
     if (govArr.length > 0) {
         html = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(html),
-            HemiGameUI.content(renderSectionHeader(i18n('sim.district.163')))));
+            html,
+            renderSectionHeader(i18n('sim.district.163'))));
         govArr.forEach((s) => (html = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(html),
-            HemiGameUI.content(renderCard(s))))));
+            html,
+            renderCard(s)))));
     }
     if (extArr.length > 0) {
         html = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(html),
-            HemiGameUI.content(renderSectionHeader(extArr[0]?.externalSupport || i18n('sim.auto.23')))));
+            html,
+            renderSectionHeader(extArr[0]?.externalSupport || i18n('sim.auto.23'))));
         extArr.forEach((s) => (html = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(html),
-            HemiGameUI.content(renderCard(s))))));
+            html,
+            renderCard(s)))));
     }
     if (oppArr.length > 0) {
         html = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(html),
-            HemiGameUI.content(renderSectionHeader(i18n('sim.district.164')))));
+            html,
+            renderSectionHeader(i18n('sim.district.164'))));
         oppArr.forEach((s) => (html = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(html),
-            HemiGameUI.content(renderCard(s))))));
+            html,
+            renderCard(s)))));
     }
     html = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-        HemiGameUI.content(html),
-        HemiGameUI.content(renderExtraPartiesSection(inferChamberFromStatsId(id)))));
+        html,
+        renderExtraPartiesSection(inferChamberFromStatsId(id))));
     HemiGameUI.surface(el, html);
     fitDynPhotos(el);
 }

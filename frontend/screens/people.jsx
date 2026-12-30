@@ -17,8 +17,6 @@
    selectedDistrictKey, districtChamber */
 (function () {
     'use strict';
-
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const uid = () => 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
     const sameId = (a, b) => a != null && b != null && String(a) === String(b);
@@ -435,8 +433,7 @@
         seatPerson(s, person);
         rerender();
         render();
-        if (prev)
-            showCustomAlert(i18n('sim.people.16', { label: s.label, name: prev.name || i18n('sim.core.7') }));
+        if (prev) showCustomAlert(i18n('sim.people.16', { label: s.label, name: prev.name || i18n('sim.core.7') }));
     }
     function unassign(seatKey) {
         const s = seats().find((x) => x.key === seatKey);
@@ -464,8 +461,7 @@
         const elected = [],
             lost = [];
         const dm = simState.districtMembers[ch] || {};
-        const bases =
-            onlyBases || Array.from(new Set([...Object.keys(candOf(ch)), ...incumbents.map((x) => x.base)]));
+        const bases = onlyBases || Array.from(new Set([...Object.keys(candOf(ch)), ...incumbents.map((x) => x.base)]));
         bases.forEach((base) => {
             const keys = districtMemberKeysOf(ch, base).filter((k) => dm[k] && !dm[k].vacant);
             const cands = (candOf(ch)[base] || []).map(personById).filter(Boolean);
@@ -476,9 +472,7 @@
                 const pick =
                     cands.find((p) => !used.has(p.id) && sameId(p.partyId, m.partyId)) ||
                     incumbents
-                        .map((x) =>
-                            x.base === base && sameId(x.partyId, m.partyId) ? personById(x.personId) : null
-                        )
+                        .map((x) => (x.base === base && sameId(x.partyId, m.partyId) ? personById(x.personId) : null))
                         .find(
                             (p) =>
                                 p &&
@@ -609,11 +603,9 @@
         bar.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        onclick: "switchSubTab('nation','people')",
-                        id: 'subTabPeople',
-                    })}
+                    className="sub-tab-btn"
+                    id="subTabPeople"
+                    ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('nation','people')")}
                 >
                     {i18n('sim.people.20')}
                 </button>
@@ -633,23 +625,13 @@
         const opts = [<option value={''}>{i18n('sim.people.21')}</option>];
         (simState.ideologies || []).forEach((i) => {
             opts.push(
-                <option
-                    {...HemiGameUI.fields('option', {
-                        value: i.id,
-                        ...HemiGameUI.props(sameId(i.id, cur) ? 'selected' : ''),
-                    })}
-                >
+                <option value={i.id} ref={sameId(i.id, cur) ? HemiGameUI.preselect : undefined}>
                     {i.name}
                 </option>
             );
             (i.subs || []).forEach((sb) =>
                 opts.push(
-                    <option
-                        {...HemiGameUI.fields('option', {
-                            value: sb.id,
-                            ...HemiGameUI.props(sameId(sb.id, cur) ? 'selected' : ''),
-                        })}
-                    >
+                    <option value={String(sb.id ?? '')} ref={sameId(sb.id, cur) ? HemiGameUI.preselect : undefined}>
                         {'　└ '}
                         {sb.name}
                     </option>
@@ -663,36 +645,27 @@
         seats().forEach((s) => {
             const holder = pidOf(s) ? personById(pidOf(s)) : null;
             if (holder && holder.id === person.id) return;
-            if (['leader', 'floor'].includes(s.kind) && (partyById(s.partyId) || {}).status === 'dissolved')
-                return; // 해산된 정당의 당직에는 새로 앉히지 않는다
+            if (['leader', 'floor'].includes(s.kind) && (partyById(s.partyId) || {}).status === 'dissolved') return; // 해산된 정당의 당직에는 새로 앉히지 않는다
             const now = holder ? holder.name : s.name();
             if (!groups.has(s.group)) groups.set(s.group, []);
             groups.get(s.group).push(
                 <option value={s.key}>
                     {s.label}
-                    {HemiGameUI.content(now ? ' ' + i18n('sim.people.22', { now: esc(now) }) : '')}
+                    {now ? ' ' + i18n('sim.people.22', { now: String(now ?? '') }) : ''}
                 </option>
             );
         });
         return (
             <>
-                {HemiGameUI.content(
-                    <>
-                        {HemiGameUI.content(<option value={''}>{i18n('sim.people.23')}</option>)}
-                        {HemiGameUI.content(
-                            [...groups.entries()].map(([g, o]) => (
-                                <optgroup {...HemiGameUI.fields('optgroup', { label: esc(g) })}>
-                                    {HemiGameUI.content(HemiGameUI.joinViews(o, ''))}
-                                </optgroup>
-                            ))
-                        )}
-                    </>
-                )}
-                {HemiGameUI.content(
-                    <optgroup {...HemiGameUI.fields('optgroup', { label: esc(i18n('sim.people.grpCabinet')) })}>
-                        <option value={'__newcm'}>{i18n('sim.people.24')}</option>
-                    </optgroup>
-                )}
+                <>
+                    <option value={''}>{i18n('sim.people.23')}</option>
+                    {[...groups.entries()].map(([g, o]) => (
+                        <optgroup label={String(g ?? '')}>{HemiGameUI.joinViews(o, '')}</optgroup>
+                    ))}
+                </>
+                <optgroup label={i18n('sim.people.grpCabinet')}>
+                    <option value={'__newcm'}>{i18n('sim.people.24')}</option>
+                </optgroup>
             </>
         );
     }
@@ -702,9 +675,9 @@
             const keys = typeof districtSortedKeys === 'function' ? districtSortedKeys(ch) : [];
             if (!keys.length) return;
             out.push(
-                <optgroup {...HemiGameUI.fields('optgroup', { label: esc(chName(ch)) })}>
+                <optgroup label={String(chName(ch) ?? '')}>
                     {keys.map((k) => (
-                        <option value={HemiGameUI.label(esc(ch) + '|' + esc(k))}>
+                        <option value={ch + '|' + String(k ?? '')}>
                             {(simState.districtNames[ch] && simState.districtNames[ch][k]) || k}
                         </option>
                     ))}
@@ -760,12 +733,7 @@
                         {i18n('sim.people.29')}
                     </button>
                     {'\n                '}
-                    <button
-                        type={'button'}
-                        className={'people-btn'}
-                        data-act={'import'}
-                        title={i18n('sim.people.26')}
-                    >
+                    <button type={'button'} className={'people-btn'} data-act={'import'} title={i18n('sim.people.26')}>
                         {i18n('sim.people.30')}
                     </button>
                     {'\n                '}
@@ -783,18 +751,17 @@
                 {'\n            '}
                 <div className={'system-radio-group people-filter'}>
                     {[
-                        ['all', esc(i18n('sim.contentVote.21'))],
-                        ['seated', esc(i18n('sim.people.31'))],
-                        ['none', esc(i18n('sim.people.32'))],
-                        ['cand', esc(i18n('sim.people.33'))],
+                        ['all', i18n('sim.contentVote.21')],
+                        ['seated', i18n('sim.people.31')],
+                        ['none', i18n('sim.people.32')],
+                        ['cand', i18n('sim.people.33')],
                     ].map(([k, t]) => (
                         <button
                             type={'button'}
-                            className={HemiGameUI.label('system-radio-btn ' + (ui.filter === k ? 'active' : ''))}
-                            data-filter={HemiGameUI.label(k)}
+                            className={'system-radio-btn ' + (ui.filter === k ? 'active' : '')}
+                            data-filter={String(k ?? '')}
                         >
-                            {HemiGameUI.content(t)}{' '}
-                            <span className={'people-n'}>{HemiGameUI.content(counts[k])}</span>
+                            {t} <span className={'people-n'}>{counts[k]}</span>
                         </button>
                     ))}
                 </div>
@@ -804,7 +771,7 @@
                         <b>
                             {i18n('sim.people.34')}
                             {le.chamber}
-                            {HemiGameUI.content(le.date ? ` · ${esc(le.date)}` : '')})
+                            {le.date ? ` · ${le.date ?? ''}` : ''})
                         </b>
                         {'\n                '}
                         {le.elected.length ? (
@@ -859,19 +826,15 @@
                 <div id={'peopleList'} className={'people-list'}>
                     {list.length ? (
                         <>
-                            {HemiGameUI.content(
-                                HemiGameUI.joinViews(
-                                    shown.map((p) => card(p, posMap.get(p.id) || [])),
-                                    ''
-                                )
+                            {HemiGameUI.joinViews(
+                                shown.map((p) => card(p, posMap.get(p.id) || [])),
+                                ''
                             )}
-                            {HemiGameUI.content(moreBtn(shown.length, list.length))}
+                            {moreBtn(shown.length, list.length)}
                         </>
                     ) : (
                         <div className={'people-empty'}>
-                            {HemiGameUI.content(
-                                S.people.length ? esc(i18n('sim.people.38')) : esc(i18n('sim.people.39'))
-                            )}
+                            {S.people.length ? i18n('sim.people.38') : i18n('sim.people.39')}
                         </div>
                     )}
                 </div>
@@ -881,10 +844,7 @@
         bindMore(box, list, posMap);
         box.querySelector('[data-act="migrants"]')?.addEventListener('click', () => {
             switchSubTab('vote', 'elecSettings');
-            setTimeout(
-                () => document.getElementById('peopleMigrantCard')?.scrollIntoView({ block: 'center' }),
-                50
-            );
+            setTimeout(() => document.getElementById('peopleMigrantCard')?.scrollIntoView({ block: 'center' }), 50);
         });
     }
     const moreBtn = (n, total) =>
@@ -943,11 +903,7 @@
         const cands = candidaciesOf(p.id);
         const open = ui.openId === p.id;
         return (
-            <div
-                className={HemiGameUI.label('people-card ' + (open ? 'open' : ''))}
-                data-id={p.id}
-                style={HemiGameUI.style('--pc:' + esc(color))}
-            >
+            <div className={'people-card ' + (open ? 'open' : '')} data-id={p.id} style={{ '--pc': color }}>
                 {'\n            '}
                 <div className={'people-head'}>
                     {'\n                '}
@@ -956,11 +912,7 @@
                     </span>
                     {'\n                '}
                     <label className={'leader-photo-box people-photo'} title={i18n('sim.coup.74')}>
-                        {p.photo ? (
-                            <img src={HemiGameUI.label(p.photo)} alt={''} />
-                        ) : (
-                            <div className={'photo-ph'}>👤</div>
-                        )}
+                        {p.photo ? <img src={String(p.photo ?? '')} alt={''} /> : <div className={'photo-ph'}>👤</div>}
                         <input type={'file'} accept={'image/*'} data-f={'photo'} />
                     </label>
                     {'\n                '}
@@ -976,18 +928,16 @@
                         {'\n                    '}
                         <div className={'people-sub'}>
                             <i className={'people-dot'}></i>
-                            {party ? party.name : esc(i18n('sim.people.43'))}
-                            {HemiGameUI.content(
-                                p.ideologyId != null && ideologyName(+p.ideologyId)
-                                    ? ` · ${esc(ideologyName(+p.ideologyId))}`
-                                    : ''
-                            )}
+                            {party ? party.name : i18n('sim.people.43')}
+                            {p.ideologyId != null && ideologyName(+p.ideologyId)
+                                ? ` · ${ideologyName(+p.ideologyId) ?? ''}`
+                                : ''}
                         </div>
                         {'\n                    '}
                         <div className={'people-chips'}>
                             {pos.map((s) => (
                                 <span className={'people-chip'}>
-                                    {HemiGameUI.content(KIND_ICON[s.kind] || '•')}{' '}
+                                    {KIND_ICON[s.kind] || '•'}{' '}
                                     {s.kind === 'district' || s.kind === 'list' || s.kind === 'independent'
                                         ? `${s.group} · ${s.label}`
                                         : s.label}
@@ -1009,7 +959,7 @@
                                     <button
                                         data-ic={''}
                                         type={'button'}
-                                        data-uncand={HemiGameUI.label(esc(c.ch) + '|' + esc(c.key))}
+                                        data-uncand={String(c.ch ?? '') + '|' + String(c.key ?? '')}
                                         title={i18n('sim.people.45')}
                                     >
                                         ✕
@@ -1026,13 +976,8 @@
                         {'\n                '}
                     </div>
                     {'\n                '}
-                    <button
-                        type={'button'}
-                        className={'people-more'}
-                        data-act={'toggle'}
-                        title={i18n('sim.people.46')}
-                    >
-                        {HemiGameUI.content(open ? '▴' : '▾')}
+                    <button type={'button'} className={'people-more'} data-act={'toggle'} title={i18n('sim.people.46')}>
+                        {open ? '▴' : '▾'}
                     </button>
                     {'\n            '}
                 </div>
@@ -1055,10 +1000,8 @@
                                         .filter((x) => x.ideologyId !== IND)
                                         .map((x) => (
                                             <option
-                                                {...HemiGameUI.fields('option', {
-                                                    value: esc(x.id),
-                                                    ...HemiGameUI.props(sameId(x.id, p.partyId) ? 'selected' : ''),
-                                                })}
+                                                value={x.id}
+                                                ref={sameId(x.id, p.partyId) ? HemiGameUI.preselect : undefined}
                                             >
                                                 {x.name}
                                             </option>
@@ -1068,19 +1011,12 @@
                             {'\n                    '}
                             <label>
                                 {i18n('sim.people.13')}
-                                <select
-                                    {...HemiGameUI.fields('select', {
-                                        'data-f': 'factionId',
-                                        ...HemiGameUI.props(facs.length ? '' : 'disabled'),
-                                    })}
-                                >
+                                <select data-f="factionId" disabled={!facs.length}>
                                     <option value={''}>{i18n('sim.people.49')}</option>
                                     {facs.map((f) => (
                                         <option
-                                            {...HemiGameUI.fields('option', {
-                                                value: esc(f.id),
-                                                ...HemiGameUI.props(sameId(f.id, p.factionId) ? 'selected' : ''),
-                                            })}
+                                            value={String(f.id ?? '')}
+                                            ref={sameId(f.id, p.factionId) ? HemiGameUI.preselect : undefined}
                                         >
                                             {f.name}
                                         </option>
@@ -1346,8 +1282,7 @@
         const M = S.opinion.migrant;
         const own = sharesOf(M.svgTendency[key] && M.svgTendency[key][ch]);
         if (own) return own;
-        const rid =
-            typeof simState.districtRegionMap !== 'undefined' ? simState.districtRegionMap[ch]?.[key] : null;
+        const rid = typeof simState.districtRegionMap !== 'undefined' ? simState.districtRegionMap[ch]?.[key] : null;
         const reg = rid != null ? sharesOf(M.regionTendency[ch] && M.regionTendency[ch][rid]) : null;
         return reg || sharesOf(probVals(M.prob[ch]));
     }
@@ -1453,9 +1388,7 @@
         if (typeof orig !== 'function') return;
         window[n] = function () {
             const basis =
-                typeof simState.presElectionChamberBasis !== 'undefined'
-                    ? simState.presElectionChamberBasis
-                    : 'house'; // eslint-disable-line no-undef
+                typeof simState.presElectionChamberBasis !== 'undefined' ? simState.presElectionChamberBasis : 'house'; // eslint-disable-line no-undef
             return withNationalMix('presidential', [basis], () => orig.apply(this, arguments));
         };
     });
@@ -1532,40 +1465,27 @@
             const pop = popRaw(ch, key);
             return (
                 <>
-                    {HemiGameUI.content(html)}
-                    {HemiGameUI.content(
-                        <div className={'people-cit-row'} style={HemiGameUI.style(extraStyle || '')}>
-                            {'\n                    '}
-                            <span>{i18n('sim.people.57')}</span>
-                            {'\n                    '}
-                            <input
-                                {...HemiGameUI.fields('input', {
-                                    type: 'number',
-                                    min: '0',
-                                    step: '1',
-                                    placeholder:
-                                        pop == null
-                                            ? esc(i18n('sim.people.59'))
-                                            : esc(i18n('sim.people.60', { pop: fmtN(pop) })),
-                                    value: citRaw(ch, key) ?? '',
-                                    ...HemiGameUI.props(
-                                        HemiGameUI.bindControl('change', (field) =>
-                                            peopleSetCitizens(ch, key, field.value)
-                                        )
-                                    ),
-                                })}
-                            />
-                            {'\n                    '}
-                            <span className={'people-dim'}>
-                                {HemiGameUI.content(
-                                    pop == null
-                                        ? ''
-                                        : esc(i18n('sim.people.61', { key: fmtN(migrantsOf(ch, key)) }))
-                                )}
-                            </span>
-                            {'\n                '}
-                        </div>
-                    )}
+                    {html}
+                    <div className={'people-cit-row'} style={extraStyle}>
+                        {'\n                    '}
+                        <span>{i18n('sim.people.57')}</span>
+                        {'\n                    '}
+                        <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            placeholder={
+                                pop == null ? i18n('sim.people.59') : i18n('sim.people.60', { pop: fmtN(pop) })
+                            }
+                            defaultValue={String(citRaw(ch, key) ?? '')}
+                            ref={HemiGameUI.onCommit((field) => peopleSetCitizens(ch, key, field.value))}
+                        />
+                        {'\n                    '}
+                        <span className={'people-dim'}>
+                            {pop == null ? '' : i18n('sim.people.61', { key: fmtN(migrantsOf(ch, key)) })}
+                        </span>
+                        {'\n                '}
+                    </div>
                 </>
             );
         };
@@ -1581,18 +1501,14 @@
                 {'\n                '}
                 <div>
                     <b>
-                        {i18n('sim.people.57')} {HemiGameUI.content(fmtN(t.cit))}
+                        {i18n('sim.people.57')} {fmtN(t.cit)}
                     </b>{' '}
-                    {i18n('sim.people.62')} {HemiGameUI.content(fmtN(t.pop))} {i18n('sim.people.63')}{' '}
-                    {HemiGameUI.content(fmtN(t.mig))}{' '}
-                    <span className={'people-dim'}>
-                        ({HemiGameUI.content(t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0)}%)
-                    </span>
+                    {i18n('sim.people.62')} {fmtN(t.pop)} {i18n('sim.people.63')} {fmtN(t.mig)}{' '}
+                    <span className={'people-dim'}>({t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0}%)</span>
                 </div>
                 {'\n                '}
                 <div className={'people-dim'}>
-                    {i18n('sim.people.64')}{' '}
-                    {HemiGameUI.content(on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16')))}{' '}
+                    {i18n('sim.people.64')} {on.length ? on.join(' · ') : i18n('sim.contentVote.16')}{' '}
                     {i18n('sim.people.65')}
                 </div>
                 {'\n                '}
@@ -1769,14 +1685,12 @@
                 return (
                     <tr>
                         <td>
-                            <span className={'people-dot'} style={HemiGameUI.style('--pc:' + esc(p.color))}></span>
+                            <span className={'people-dot'} style={{ '--pc': p.color }}></span>
                             {p.name}
                         </td>
-                        <td>{HemiGameUI.content(fmtP(c))}%</td>
-                        <td className={HemiGameUI.label(split && m !== c ? 'op-diff' : 'op-same')}>
-                            {HemiGameUI.content(fmtP(m))}%
-                        </td>
-                        <td>{HemiGameUI.content(fmtP(all))}%</td>
+                        <td>{fmtP(c)}%</td>
+                        <td className={split && m !== c ? 'op-diff' : 'op-same'}>{fmtP(m)}%</td>
+                        <td>{fmtP(all)}%</td>
                     </tr>
                 );
             });
@@ -1805,11 +1719,9 @@
                       return (
                           <tr>
                               <td>{tg.label}</td>
-                              <td>{HemiGameUI.content(fmtP(c))}%</td>
-                              <td className={HemiGameUI.label(m !== c ? 'op-diff' : 'op-same')}>
-                                  {HemiGameUI.content(fmtP(m))}%
-                              </td>
-                              <td>{HemiGameUI.content(fmtP(all))}%</td>
+                              <td>{fmtP(c)}%</td>
+                              <td className={m !== c ? 'op-diff' : 'op-same'}>{fmtP(m)}%</td>
+                              <td>{fmtP(all)}%</td>
                           </tr>
                       );
                   })
@@ -1837,18 +1749,12 @@
                 <div className={'op-card'}>
                     {'\n                '}
                     <label className={'op-toggle'}>
-                        <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'checkbox',
-                                'data-op': 'split',
-                                ...HemiGameUI.props(split ? 'checked' : ''),
-                            })}
-                        />{' '}
+                        <input type="checkbox" data-op="split" defaultChecked={Boolean(split)} />{' '}
                         {i18n('sim.people.73')}
                     </label>
                     {'\n                '}
                     <div className={'people-dim people-small'}>
-                        {HemiGameUI.content(split ? esc(i18n('sim.people.74')) : esc(i18n('sim.people.75')))}
+                        {split ? i18n('sim.people.74') : i18n('sim.people.75')}
                     </div>
                     {'\n            '}
                 </div>
@@ -1859,22 +1765,20 @@
                         {t.pop ? (
                             <>
                                 <b>
-                                    {i18n('sim.people.57')} {HemiGameUI.content(fmtN(t.cit))}
+                                    {i18n('sim.people.57')} {fmtN(t.cit)}
                                 </b>{' '}
-                                {i18n('sim.people.62')} {HemiGameUI.content(fmtN(t.pop))} {i18n('sim.people.63')}{' '}
-                                {HemiGameUI.content(fmtN(t.mig))}{' '}
+                                {i18n('sim.people.62')} {fmtN(t.pop)} {i18n('sim.people.63')} {fmtN(t.mig)}{' '}
                                 <span className={'people-dim'}>
-                                    ({HemiGameUI.content(t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0)}%)
+                                    ({t.pop ? ((t.mig / t.pop) * 100).toFixed(1) : 0}%)
                                 </span>
                             </>
                         ) : (
-                            esc(i18n('sim.people.76'))
+                            i18n('sim.people.76')
                         )}
                     </div>
                     {'\n                '}
                     <div className={'people-dim'}>
-                        {i18n('sim.people.64')}{' '}
-                        {HemiGameUI.content(on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16')))}
+                        {i18n('sim.people.64')} {on.length ? on.join(' · ') : i18n('sim.contentVote.16')}
                     </div>
                     {'\n                '}
                     <div className={'people-row'}>
@@ -1891,7 +1795,7 @@
                 <div className={'op-card'}>
                     <div className={'op-title'}>{i18n('sim.people.79')}</div>
                     {tables}
-                    {HemiGameUI.content(apprTable)}
+                    {apprTable}
                 </div>
             </>
         );
@@ -1923,25 +1827,21 @@
                 </label>
                 {'\n            '}
                 <div className={'people-dim people-small'}>
-                    {HemiGameUI.content(
-                        t.pop
-                            ? esc(i18n('sim.people.82', { cit: fmtN(t.cit), pop: fmtN(t.pop), mig: fmtN(t.mig) }))
-                            : esc(i18n('sim.people.76'))
-                    )}
-                    {HemiGameUI.content(t.pop && !t.mig ? esc(' ' + i18n('sim.people.83')) : '')}
+                    {t.pop
+                        ? i18n('sim.people.82', { cit: fmtN(t.cit), pop: fmtN(t.pop), mig: fmtN(t.mig) })
+                        : i18n('sim.people.76')}
+                    {t.pop && !t.mig ? ' ' + i18n('sim.people.83') : ''}
                 </div>
                 {'\n            '}
                 <div className={'people-mig-kinds'}>
                     {VOTE_KINDS.map(([k, n]) => (
                         <label className={'people-mig-kind'}>
                             <input
-                                {...HemiGameUI.fields('input', {
-                                    type: 'checkbox',
-                                    'data-kind': k,
-                                    ...HemiGameUI.props(migrantsVote(k) ? 'checked' : ''),
-                                })}
+                                type="checkbox"
+                                data-kind={String(k ?? '')}
+                                defaultChecked={Boolean(migrantsVote(k))}
                             />{' '}
-                            {HemiGameUI.content(n)}
+                            {n}
                         </label>
                     ))}
                 </div>

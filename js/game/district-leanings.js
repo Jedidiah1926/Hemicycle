@@ -264,11 +264,17 @@ function tendencyBuildPartyWrap(p, allCvs) {
     wrap.style.cssText = 'margin-bottom:12px;';
     HemiGameUI.surface(wrap, HemiGameUI.jsx(HemiGameUI.Fragment, null,
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;gap:6px;margin-bottom:4px;') },
+        HemiGameUI.jsx("div", { style: { display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' } },
             '\n                    ',
-            HemiGameUI.jsx("span", { style: HemiGameUI.style('width:10px;height:10px;background:' + p.color + ';border-radius:50%;flex-shrink:0;') }),
+            HemiGameUI.jsx("span", { style: {
+                    width: '10px',
+                    height: '10px',
+                    background: String(p.color ?? ''),
+                    borderRadius: '50%',
+                    flexShrink: '0',
+                } }),
             '\n                    ',
-            HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#aaa;font-size:0.8rem;') }, HemiGameUI.content(p.name)),
+            HemiGameUI.jsx("span", { style: { color: '#aaa', fontSize: '0.8rem' } }, p.name),
             '\n                ')));
     const cvs = document.createElement('canvas');
     cvs.style.cssText = 'width:100%;display:block;background:#0a0c10;border:1px solid #222;cursor:crosshair;';
@@ -291,8 +297,7 @@ function tendencyBuildPartyWrap(p, allCvs) {
             const sz = Math.min(sizeByW, sizeByH, 20);
             const cq = (minQ + maxQ) / 2, cr = (minR + maxR) / 2;
             p._tendOffset.x = w2 / 2 - sz * ((3 / 2) * cq);
-            p._tendOffset.y =
-                (c.offsetHeight || w2 * 0.6) / 2 - sz * ((Math.sqrt(3) / 2) * cq + Math.sqrt(3) * cr);
+            p._tendOffset.y = (c.offsetHeight || w2 * 0.6) / 2 - sz * ((Math.sqrt(3) / 2) * cq + Math.sqrt(3) * cr);
             p._tendOffset.size = sz;
         }
         return p._tendOffset;
@@ -444,15 +449,8 @@ function tendencyRegisterTiePattern(patternDefs, colors, scope) {
         const n = colors.length;
         const tile = 0.3; // 도형 경계상자 대비 패턴 한 칸의 비율 — 작을수록 줄무늬가 촘촘해짐
         const bandW = tile / n;
-        const rects = colors.map((c, i) => (HemiGameUI.jsx("rect", { x: HemiGameUI.label(i * bandW), y: '0', width: HemiGameUI.label(bandW), height: HemiGameUI.label(tile), fill: HemiGameUI.label(c) })));
-        patternDefs.set(id, HemiGameUI.jsx("pattern", { ...HemiGameUI.fields('pattern', {
-                id: id,
-                width: tile,
-                height: tile,
-                patternUnits: 'objectBoundingBox',
-                patternContentUnits: 'objectBoundingBox',
-                patternTransform: 'rotate(-45)',
-            }) }, rects));
+        const rects = colors.map((c, i) => (HemiGameUI.jsx("rect", { x: i * bandW, y: '0', width: bandW, height: tile, fill: String(c ?? '') })));
+        patternDefs.set(id, HemiGameUI.jsx("pattern", { id: id, width: tile, height: tile, patternUnits: "objectBoundingBox", patternContentUnits: "objectBoundingBox", patternTransform: "rotate(-45)" }, rects));
     }
     return `url(#${id})`;
 }
@@ -535,9 +533,7 @@ function tendencySvgBuildPartyFill(p) {
         const eff = districtTendencyFor(key, viewState.tendencySvgChamber);
         const val = Number(eff.values[p.id]) || 0;
         fillMap[key] =
-            val > 0
-                ? tendencyColorForPct(p.color, maxVal > 0 ? (val / maxVal) * 100 : 0)
-                : 'rgba(255,255,255,0.05)';
+            val > 0 ? tendencyColorForPct(p.color, maxVal > 0 ? (val / maxVal) * 100 : 0) : 'rgba(255,255,255,0.05)';
         titleMap[key] =
             `${nm}: ${p.name} ${val}%${eff.source === 'region' ? ' ' + i18n('sim.district.37', { name: eff.region.name }) : ''}`;
     });
@@ -565,7 +561,14 @@ function tendencyRegionPanelHtml() {
     const ch = viewState.tendencySvgChamber;
     const regs = simState.regions[ch] || [];
     if (!regs.length)
-        return (HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#666;font-size:0.8rem;padding:12px;border:1px solid #222;background:#0a0c10;line-height:1.6;') },
+        return (HemiGameUI.jsx("div", { style: {
+                color: '#666',
+                fontSize: '0.8rem',
+                padding: '12px',
+                border: '1px solid #222',
+                background: '#0a0c10',
+                lineHeight: '1.6',
+            } },
             chamberDisplayName(ch),
             i18n('sim.district.41')));
     if (!regs.some((r) => String(r.id) === String(viewState.tendencyRegionSelected)))
@@ -577,60 +580,94 @@ function tendencyRegionPanelHtml() {
     const total = simState.parties.reduce((a, p) => a + (Number(rt[p.id]) || 0), 0);
     return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
         '\n                ',
-        HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => tendencySelectRegion(field.value))),
-                style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;',
-            }) },
+        HemiGameUI.jsx("select", { style: {
+                width: '100%',
+                boxSizing: 'border-box',
+                background: '#000',
+                border: '1px solid #333',
+                color: 'var(--tno-neon)',
+                fontFamily: 'inherit',
+                fontSize: '0.85rem',
+                padding: '6px',
+                marginBottom: '8px',
+            }, ref: HemiGameUI.onCommit((field) => tendencySelectRegion(field.value)) },
             '\n                    ',
-            regs.map((x) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                    value: escapeHtmlText(x.id),
-                    ...HemiGameUI.props(String(x.id) === String(r.id) ? 'selected' : ''),
-                }) }, x.name))),
+            regs.map((x) => (HemiGameUI.jsx("option", { value: String(x.id ?? ''), ref: String(x.id) === String(r.id) ? HemiGameUI.preselect : undefined }, x.name))),
             '\n                '),
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#888;font-size:0.76rem;margin-bottom:8px;line-height:1.5;') },
+        HemiGameUI.jsx("div", { style: { color: '#888', fontSize: '0.76rem', marginBottom: '8px', lineHeight: '1.5' } },
             '\n                    ',
-            HemiGameUI.jsx("span", { style: HemiGameUI.style('display:inline-block;width:10px;height:10px;background:' +
-                    r.color +
-                    ';border-radius:2px;margin-right:4px;vertical-align:-1px;') }),
+            HemiGameUI.jsx("span", { style: {
+                    display: 'inline-block',
+                    width: '10px',
+                    height: '10px',
+                    background: String(r.color ?? ''),
+                    borderRadius: '2px',
+                    marginRight: '4px',
+                    verticalAlign: '-1px',
+                } }),
             r.name,
             " ",
             i18n('sim.district.42', { count: keys.length }),
             '\n                    ',
-            HemiGameUI.content(own.length
-                ? escapeHtmlText(' ' + i18n('sim.district.44', { own: own.length }))
-                : escapeHtmlText(' ' + i18n('sim.district.45'))),
+            own.length ? ' ' + i18n('sim.district.44', { own: own.length }) : ' ' + i18n('sim.district.45'),
             '\n                '),
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('display:grid;grid-template-columns:1fr 75px;gap:6px;padding:0 2px;margin-bottom:4px;color:#555;font-size:0.8rem;') },
+        HemiGameUI.jsx("div", { style: {
+                display: 'grid',
+                gridTemplateColumns: '1fr 75px',
+                gap: '6px',
+                padding: '0 2px',
+                marginBottom: '4px',
+                color: '#555',
+                fontSize: '0.8rem',
+            } },
             '\n                    ',
             HemiGameUI.jsx("span", null, i18n('sim.fraud.33')),
-            HemiGameUI.jsx("span", { style: HemiGameUI.style('text-align:center;') }, i18n('sim.district.46')),
+            HemiGameUI.jsx("span", { style: { textAlign: 'center' } }, i18n('sim.district.46')),
             '\n                '),
         '\n                ',
         livingParties().map((p) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             '\n                    ',
-            HemiGameUI.jsx("div", { style: HemiGameUI.style('display:grid;grid-template-columns:1fr 75px;gap:6px;margin-bottom:7px;align-items:center;') },
+            HemiGameUI.jsx("div", { style: {
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 75px',
+                    gap: '6px',
+                    marginBottom: '7px',
+                    alignItems: 'center',
+                } },
                 '\n                        ',
-                HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;gap:6px;min-width:0;') },
+                HemiGameUI.jsx("div", { style: { display: 'flex', alignItems: 'center', gap: '6px', minWidth: '0' } },
                     '\n                            ',
-                    HemiGameUI.jsx("span", { style: HemiGameUI.style('width:10px;height:10px;background:' +
-                            p.color +
-                            ';border-radius:50%;flex-shrink:0;') }),
+                    HemiGameUI.jsx("span", { style: {
+                            width: '10px',
+                            height: '10px',
+                            background: p.color,
+                            borderRadius: '50%',
+                            flexShrink: '0',
+                        } }),
                     '\n                            ',
-                    HemiGameUI.jsx("span", { style: HemiGameUI.style('font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'), title: p.name }, p.name),
+                    HemiGameUI.jsx("span", { style: {
+                            fontSize: '0.85rem',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                        }, title: p.name }, p.name),
                     '\n                        '),
                 '\n                        ',
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        type: 'number',
-                        min: '0',
-                        max: '100',
-                        value: Number(rt[p.id]) || 0,
-                        style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;',
-                        ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => {
-                            regionSetTendency(ch, r.id, p.id, field.value);
-                            tendencyRenderMaps();
-                        })),
+                HemiGameUI.jsx("input", { type: "number", min: "0", max: "100", defaultValue: Number(rt[p.id]) || 0, style: {
+                        width: '100%',
+                        boxSizing: 'border-box',
+                        background: '#000',
+                        border: '1px solid #333',
+                        color: 'var(--tno-neon)',
+                        fontFamily: 'inherit',
+                        fontSize: '0.9rem',
+                        padding: '6px 4px',
+                        textAlign: 'center',
+                    }, ref: HemiGameUI.onCommit((field) => {
+                        regionSetTendency(ch, r.id, p.id, field.value);
+                        tendencyRenderMaps();
                     }) }),
                 '\n                    ')))),
         '\n                ',
@@ -642,23 +679,31 @@ function tendencyRegionPanelHtml() {
             },
         }),
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('color:' +
-                (total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0) > 0 &&
+        HemiGameUI.jsx("div", { style: {
+                color: total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0) > 0 &&
                     Math.abs(total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0) - 100) > 0.01
                     ? '#a07a3a'
-                    : '#555') +
-                ';font-size:0.74rem;margin:2px 0 8px;') },
+                    : '#555',
+                fontSize: '0.74rem',
+                margin: '2px 0 8px',
+            } },
             i18n('sim.party.10'),
             ' ',
-            HemiGameUI.content(Math.round((total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0)) * 10) / 10),
+            Math.round((total + (Number(simState.regionUndecided[ch]?.[r.id]) || 0)) * 10) / 10,
             "%"),
         '\n                ',
-        own.length ? (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => regionClearDistrictTendencies(ch, r.id))),
-                style: 'width:100%;background:transparent;border:1px solid #333;color:#888;padding:5px;font-family:inherit;font-size:0.78rem;cursor:pointer;',
-            }) }, i18n('sim.district.47', { count: own.length }))) : (''),
+        own.length ? (HemiGameUI.jsx("button", { onClick: HemiGameUI.handle(() => regionClearDistrictTendencies(ch, r.id)), style: {
+                width: '100%',
+                background: 'transparent',
+                border: '1px solid #333',
+                color: '#888',
+                padding: '5px',
+                fontFamily: 'inherit',
+                fontSize: '0.78rem',
+                cursor: 'pointer',
+            } }, i18n('sim.district.47', { count: own.length }))) : (''),
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#555;font-size:0.72rem;margin-top:8px;line-height:1.5;') }, i18n('sim.district.48'))));
+        HemiGameUI.jsx("div", { style: { color: '#555', fontSize: '0.72rem', marginTop: '8px', lineHeight: '1.5' } }, i18n('sim.district.48'))));
 }
 // 성향 입력 칸 아래 무당층 줄 — opts: { value, placeholder?, onchange }, partyTotal을 주면 합계(정당 + 무당층)도 보여 줌
 function undecidedRowHtml(opts, partyTotal) {
@@ -666,31 +711,47 @@ function undecidedRowHtml(opts, partyTotal) {
     const sum = partyTotal != null ? partyTotal + und : null;
     return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('display:grid;grid-template-columns:1fr 75px;gap:6px;margin-bottom:4px;align-items:center;border-top:1px dashed #333;padding-top:8px;margin-top:4px;') },
+        HemiGameUI.jsx("div", { style: {
+                display: 'grid',
+                gridTemplateColumns: '1fr 75px',
+                gap: '6px',
+                marginBottom: '4px',
+                alignItems: 'center',
+                borderTop: '1px dashed #333',
+                paddingTop: '8px',
+                marginTop: '4px',
+            } },
             '\n                    ',
-            HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;gap:6px;min-width:0;') },
+            HemiGameUI.jsx("div", { style: { display: 'flex', alignItems: 'center', gap: '6px', minWidth: '0' } },
                 '\n                        ',
-                HemiGameUI.jsx("span", { style: HemiGameUI.style('width:10px;height:10px;border:1px dashed #888;border-radius:50%;flex-shrink:0;box-sizing:border-box;') }),
+                HemiGameUI.jsx("span", { style: {
+                        width: '10px',
+                        height: '10px',
+                        border: '1px dashed #888',
+                        borderRadius: '50%',
+                        flexShrink: '0',
+                        boxSizing: 'border-box',
+                    } }),
                 '\n                        ',
-                HemiGameUI.jsx("span", { style: HemiGameUI.style('font-size:0.85rem;color:#aaa;') }, i18n('sim.district.49')),
+                HemiGameUI.jsx("span", { style: { fontSize: '0.85rem', color: '#aaa' } }, i18n('sim.district.49')),
                 '\n                    '),
             '\n                    ',
-            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                    type: 'number',
-                    min: '0',
-                    max: '100',
-                    value: opts.value,
-                    ...HemiGameUI.props(opts.value === '' ? `placeholder="${und}" data-region-fallback="1"` : ''),
-                    style: 'width:100%;box-sizing:border-box;background:#000;border:1px dashed #555;color:#ccc;font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('change', opts.onchange)),
-                }) }),
+            HemiGameUI.jsx("input", { type: "number", min: "0", max: "100", defaultValue: String(opts.value ?? ''), placeholder: opts.value === '' ? String(und) : undefined, "data-region-fallback": opts.value === '' ? '1' : undefined, style: {
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    background: '#000',
+                    border: '1px dashed #555',
+                    color: '#ccc',
+                    fontFamily: 'inherit',
+                    fontSize: '0.9rem',
+                    padding: '6px 4px',
+                    textAlign: 'center',
+                }, ref: HemiGameUI.onCommit(opts.onchange) }),
             '\n                '),
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#555;font-size:0.72rem;margin-bottom:6px;line-height:1.5;') },
+        HemiGameUI.jsx("div", { style: { color: '#555', fontSize: '0.72rem', marginBottom: '6px', lineHeight: '1.5' } },
             i18n('sim.district.50'),
-            HemiGameUI.content(sum != null && sum > 0
-                ? escapeHtmlText(' ' + i18n('sim.district.51', { sum: Math.round(sum * 10) / 10 }))
-                : ''))));
+            sum != null && sum > 0 ? ' ' + i18n('sim.district.51', { sum: Math.round(sum * 10) / 10 }) : '')));
 }
 // 지도 모양은 그대로이고 성향 값이나 고른 지역구만 바뀌었을 때 — 지도(종합 + 정당 수만큼)를 새로 만들지 않고 색 · 선택 표시만 고친다.
 // 지역구 250곳 · 정당 20개면 도형 5천 개를 값 하나 고칠 때마다 새로 만들던 것. 조건이 조금이라도 다르면 false → 처음부터 그린다
@@ -726,8 +787,7 @@ function tendencyQuickRepaint() {
                 svg.insertBefore(districtSelectedOverlay(s, '1.5'), svg.querySelector(':scope > text'));
         });
         if (m.label)
-            m.label.textContent =
-                f.maxVal > 0 ? `${i18n('sim.district.54')} ${Math.round(f.maxVal * 10) / 10}%` : '';
+            m.label.textContent = f.maxVal > 0 ? `${i18n('sim.district.54')} ${Math.round(f.maxVal * 10) / 10}%` : '';
     });
     return true;
 }
@@ -775,7 +835,7 @@ function tendencySvgRenderMaps(quick) {
         const overall = tendencySvgBuildOverallFill(), overallLive = { title: overall.getTitle };
         const overallWrap = document.createElement('div');
         overallWrap.style.cssText = 'margin-bottom:12px;';
-        HemiGameUI.surface(overallWrap, HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;') }, i18n('sim.district.53')));
+        HemiGameUI.surface(overallWrap, HemiGameUI.jsx("div", { style: { color: '#888', fontSize: '0.8rem', marginBottom: '4px', letterSpacing: '1px' } }, i18n('sim.district.53')));
         const overallMapDiv = document.createElement('div');
         overallWrap.appendChild(overallMapDiv);
         container.appendChild(overallWrap);
@@ -805,15 +865,19 @@ function tendencySvgRenderMaps(quick) {
             const pf = tendencySvgBuildPartyFill(p), live = { title: pf.getTitle };
             const pWrap = document.createElement('div');
             pWrap.style.cssText = 'margin-bottom:12px;';
-            HemiGameUI.surface(pWrap, HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;gap:6px;margin-bottom:4px;') },
+            HemiGameUI.surface(pWrap, HemiGameUI.jsx("div", { style: { display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' } },
                 '\n                    ',
-                HemiGameUI.jsx("span", { style: HemiGameUI.style('width:10px;height:10px;background:' + p.color + ';border-radius:50%;flex-shrink:0;') }),
+                HemiGameUI.jsx("span", { style: {
+                        width: '10px',
+                        height: '10px',
+                        background: p.color,
+                        borderRadius: '50%',
+                        flexShrink: '0',
+                    } }),
                 '\n                    ',
-                HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#aaa;font-size:0.8rem;') }, HemiGameUI.content(p.name)),
+                HemiGameUI.jsx("span", { style: { color: '#aaa', fontSize: '0.8rem' } }, p.name),
                 '\n                    ',
-                HemiGameUI.jsx("span", { "data-max": '', style: HemiGameUI.style('color:#666;font-size:0.72rem;margin-left:auto;') }, HemiGameUI.content(pf.maxVal > 0
-                    ? `${escapeHtmlText(i18n('sim.district.54'))} ${Math.round(pf.maxVal * 10) / 10}%`
-                    : '')),
+                HemiGameUI.jsx("span", { "data-max": '', style: { color: '#666', fontSize: '0.72rem', marginLeft: 'auto' } }, pf.maxVal > 0 ? `${i18n('sim.district.54')} ${Math.round(pf.maxVal * 10) / 10}%` : ''),
                 '\n                '));
             const pMapDiv = document.createElement('div');
             pWrap.appendChild(pMapDiv);
@@ -843,47 +907,52 @@ function tendencySvgRenderMaps(quick) {
     }
     if (!panel)
         return;
-    const modeHtml = (HemiGameUI.jsx("div", { className: 'sub-tab-container-3', style: HemiGameUI.style('margin-bottom:8px;') },
+    const modeHtml = (HemiGameUI.jsx("div", { className: 'sub-tab-container-3', style: { marginBottom: '8px' } },
         '\n                    ',
-        HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'sub-tab-btn-3 ' + (regionMode ? '' : 'active'),
-                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => tendencySetSvgMode('district'))),
-            }) }, i18n('sim.district.55')),
+        HemiGameUI.jsx("button", { className: 'sub-tab-btn-3 ' + (regionMode ? '' : 'active'), onClick: HemiGameUI.handle(() => tendencySetSvgMode('district')) }, i18n('sim.district.55')),
         '\n                    ',
-        HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'sub-tab-btn-3 ' + (regionMode ? 'active' : ''),
-                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => tendencySetSvgMode('region'))),
-            }) }, i18n('sim.district.56')),
+        HemiGameUI.jsx("button", { className: 'sub-tab-btn-3 ' + (regionMode ? 'active' : ''), onClick: HemiGameUI.handle(() => tendencySetSvgMode('region')) }, i18n('sim.district.56')),
         '\n                '));
     if (regionMode) {
         HemiGameUI.surface(panel, HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(modeHtml),
-            HemiGameUI.content(tendencyRegionPanelHtml())));
+            modeHtml,
+            tendencyRegionPanelHtml()));
         return;
     }
     const key = viewState.selectedDistrictKey;
     // 지도에서 직접 클릭하는 것 외에, 이름으로 바로 찾아 바꿀 수 있는 선택 목록 — 항상 표시
     const pickerHtml = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
         '\n                ',
-        HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => tendencySvgSelectDistrict(field.value))),
-                style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;',
-            }) },
+        HemiGameUI.jsx("select", { style: {
+                width: '100%',
+                boxSizing: 'border-box',
+                background: '#000',
+                border: '1px solid #333',
+                color: 'var(--tno-neon)',
+                fontFamily: 'inherit',
+                fontSize: '0.85rem',
+                padding: '6px',
+                marginBottom: '8px',
+            }, ref: HemiGameUI.onCommit((field) => tendencySvgSelectDistrict(field.value)) },
             '\n                    ',
             HemiGameUI.jsx("option", { value: '' }, i18n('sim.district.57')),
             '\n                    ',
-            tendencyMap.shapes.map((s) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                    value: s.key,
-                    ...HemiGameUI.props(s.key === key ? ' selected' : ''),
-                }) }, HemiGameUI.content(simState.districtNames.house[s.key] || s.key)))),
+            tendencyMap.shapes.map((s) => (HemiGameUI.jsx("option", { value: String(s.key ?? ''), ref: s.key === key ? HemiGameUI.preselect : undefined }, simState.districtNames.house[s.key] || s.key))),
             '\n                '),
         '\n            '));
     if (!key || !tendencyMap.shapes.some((s) => s.key === key)) {
         HemiGameUI.surface(panel, HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(modeHtml),
-                HemiGameUI.content(pickerHtml))),
-            HemiGameUI.content(HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#444;font-size:0.78rem;text-align:center;padding:14px;border:1px solid #222;background:#0a0c10;') }, i18n('sim.district.58')))));
+            HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                modeHtml,
+                pickerHtml),
+            HemiGameUI.jsx("div", { style: {
+                    color: '#444',
+                    fontSize: '0.78rem',
+                    textAlign: 'center',
+                    padding: '14px',
+                    border: '1px solid #222',
+                    background: '#0a0c10',
+                } }, i18n('sim.district.58'))));
         return;
     }
     const nm = simState.districtNames.house[key] || key;
@@ -894,76 +963,111 @@ function tendencySvgRenderMaps(quick) {
         third: document.getElementById('thirdNameInput')?.value || i18n('sim.contentSettings.7'),
     };
     const effT = districtTendencyFor(key, viewState.tendencySvgChamber);
-    const regionHint = effT.source === 'region' ? (HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#8a8a5a;font-size:0.74rem;margin-bottom:6px;line-height:1.5;') },
+    const regionHint = effT.source === 'region' ? (HemiGameUI.jsx("div", { style: { color: '#8a8a5a', fontSize: '0.74rem', marginBottom: '6px', lineHeight: '1.5' } },
         i18n('sim.district.59'),
         " ",
         HemiGameUI.jsx("b", null, effT.region.name),
         i18n('sim.district.60'))) : effT.source === 'district' &&
         effT.region &&
-        tendencyHasAny(simState.regionTendency[viewState.tendencySvgChamber]?.[effT.region.id]) ? (HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#666;font-size:0.74rem;margin-bottom:6px;') }, i18n('sim.district.61', { region: effT.region.name }))) : ('');
+        tendencyHasAny(simState.regionTendency[viewState.tendencySvgChamber]?.[effT.region.id]) ? (HemiGameUI.jsx("div", { style: { color: '#666', fontSize: '0.74rem', marginBottom: '6px' } }, i18n('sim.district.61', { region: effT.region.name }))) : ('');
     HemiGameUI.surface(panel, HemiGameUI.jsx(HemiGameUI.Fragment, null,
-        HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(modeHtml),
-            HemiGameUI.content(pickerHtml))),
-        HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+        HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            modeHtml,
+            pickerHtml),
+        HemiGameUI.jsx(HemiGameUI.Fragment, null,
             '\n                ',
-            HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;') },
+            HemiGameUI.jsx("div", { style: {
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '8px',
+                    marginBottom: '6px',
+                } },
                 '\n                    ',
-                HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#888;font-size:0.78rem;') },
+                HemiGameUI.jsx("span", { style: { color: '#888', fontSize: '0.78rem' } },
                     i18n('sim.district.16'),
-                    ' ',
-                    HemiGameUI.jsx("span", { style: HemiGameUI.style('color:var(--tno-neon);') }, HemiGameUI.content(nm))),
+                    " ",
+                    HemiGameUI.jsx("span", { style: { color: 'var(--tno-neon)' } }, nm)),
                 '\n                    ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        ...HemiGameUI.props(HemiGameUI.bindControl('click', () => clearSelectedDistrict())),
-                        style: 'background:transparent;border:1px solid #333;color:#888;padding:3px 8px;font-family:inherit;font-size:0.72rem;cursor:pointer;flex-shrink:0;',
-                    }) }, i18n('sim.fraud.15')),
+                HemiGameUI.jsx("button", { onClick: HemiGameUI.handle(() => clearSelectedDistrict()), style: {
+                        background: 'transparent',
+                        border: '1px solid #333',
+                        color: '#888',
+                        padding: '3px 8px',
+                        fontFamily: 'inherit',
+                        fontSize: '0.72rem',
+                        cursor: 'pointer',
+                        flexShrink: '0',
+                    } }, i18n('sim.fraud.15')),
                 '\n                '),
             '\n                ',
-            seats <= 0 ? (HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#664444;font-size:0.75rem;margin-bottom:6px;') }, i18n('sim.district.63', { ch: chLabel[viewState.tendencySvgChamber] }))) : (''),
+            seats <= 0 ? (HemiGameUI.jsx("div", { style: { color: '#664444', fontSize: '0.75rem', marginBottom: '6px' } }, i18n('sim.district.63', { ch: chLabel[viewState.tendencySvgChamber] }))) : (''),
             '\n                ',
             regionHint,
             '\n                ',
-            HemiGameUI.jsx("div", { style: HemiGameUI.style('display:grid;grid-template-columns:1fr 75px;gap:6px;padding:0 2px;margin-bottom:4px;color:#555;font-size:0.8rem;') },
+            HemiGameUI.jsx("div", { style: {
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 75px',
+                    gap: '6px',
+                    padding: '0 2px',
+                    marginBottom: '4px',
+                    color: '#555',
+                    fontSize: '0.8rem',
+                } },
                 '\n                    ',
                 HemiGameUI.jsx("span", null, i18n('sim.fraud.33')),
-                HemiGameUI.jsx("span", { style: HemiGameUI.style('text-align:center;') }, i18n('sim.district.46')),
+                HemiGameUI.jsx("span", { style: { textAlign: 'center' } }, i18n('sim.district.46')),
                 '\n                '),
             '\n                ',
             livingParties().map((p) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 '\n                    ',
-                HemiGameUI.jsx("div", { style: HemiGameUI.style('display:grid;grid-template-columns:1fr 75px;gap:6px;margin-bottom:7px;align-items:center;') },
+                HemiGameUI.jsx("div", { style: {
+                        display: 'grid',
+                        gridTemplateColumns: '1fr 75px',
+                        gap: '6px',
+                        marginBottom: '7px',
+                        alignItems: 'center',
+                    } },
                     '\n                        ',
-                    HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;gap:6px;min-width:0;') },
+                    HemiGameUI.jsx("div", { style: { display: 'flex', alignItems: 'center', gap: '6px', minWidth: '0' } },
                         '\n                            ',
-                        HemiGameUI.jsx("span", { style: HemiGameUI.style('width:10px;height:10px;background:' +
-                                p.color +
-                                ';border-radius:50%;flex-shrink:0;') }),
+                        HemiGameUI.jsx("span", { style: {
+                                width: '10px',
+                                height: '10px',
+                                background: p.color,
+                                borderRadius: '50%',
+                                flexShrink: '0',
+                            } }),
                         '\n                            ',
-                        HemiGameUI.jsx("span", { style: HemiGameUI.style('font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'), title: HemiGameUI.label(p.name) }, HemiGameUI.content(p.name)),
+                        HemiGameUI.jsx("span", { style: {
+                                fontSize: '0.85rem',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                            }, title: String(p.name ?? '') }, p.name),
                         '\n                        '),
                     '\n                        ',
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'number',
-                            min: '0',
-                            max: '100',
-                            value: effT.source === 'region'
-                                ? ''
-                                : simState.districtSvgTendency[key]?.[viewState.tendencySvgChamber]?.[p.id] || 0,
-                            ...HemiGameUI.props(effT.source === 'region'
-                                ? `placeholder="${Number(effT.values[p.id]) || 0}" data-region-fallback="1"`
-                                : ''),
-                            style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;',
-                            ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => {
-                                districtSvgSetTendency(key, viewState.tendencySvgChamber, p.id, field.value);
-                                tendencyRenderMaps(true);
-                            })),
+                    HemiGameUI.jsx("input", { type: "number", min: "0", max: "100", defaultValue: String((effT.source === 'region'
+                            ? ''
+                            : simState.districtSvgTendency[key]?.[viewState.tendencySvgChamber]?.[p.id] ||
+                                0) ?? ''), placeholder: effT.source === 'region' ? String(Number(effT.values[p.id]) || 0) : undefined, "data-region-fallback": effT.source === 'region' ? '1' : undefined, style: {
+                            width: '100%',
+                            boxSizing: 'border-box',
+                            background: '#000',
+                            border: '1px solid #333',
+                            color: 'var(--tno-neon)',
+                            fontFamily: 'inherit',
+                            fontSize: '0.9rem',
+                            padding: '6px 4px',
+                            textAlign: 'center',
+                        }, ref: HemiGameUI.onCommit((field) => {
+                            districtSvgSetTendency(key, viewState.tendencySvgChamber, p.id, field.value);
+                            tendencyRenderMaps(true);
                         }) }),
                     '\n                    '),
                 '\n                '))),
             '\n                ',
-            undecidedRowHtml(simState.districtUndecided[key]?.[viewState.tendencySvgChamber] == null &&
-                effT.source === 'region'
+            undecidedRowHtml(simState.districtUndecided[key]?.[viewState.tendencySvgChamber] == null && effT.source === 'region'
                 ? {
                     value: '',
                     placeholder: Number(simState.regionUndecided[viewState.tendencySvgChamber]?.[effT.region.id]) || 0,
@@ -979,7 +1083,7 @@ function tendencySvgRenderMaps(quick) {
                         tendencyRenderMaps(true);
                     },
                 }, simState.parties.reduce((a, p) => a + (Number(effT.values[p.id]) || 0), 0)),
-            '\n            '))));
+            '\n            ')));
 }
 function tendencyRenderMaps(quick) {
     // quick: 성향 값 · 고른 지역구만 바뀜
@@ -1001,7 +1105,7 @@ function tendencyRenderMaps(quick) {
     if (viewState.tendencyView === 'overall') {
         // 종합 지도만
         const allWrap = document.createElement('div');
-        HemiGameUI.surface(allWrap, HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;') }, i18n('sim.district.53')));
+        HemiGameUI.surface(allWrap, HemiGameUI.jsx("div", { style: { color: '#888', fontSize: '0.8rem', marginBottom: '4px', letterSpacing: '1px' } }, i18n('sim.district.53')));
         const allCvs = document.createElement('canvas');
         allCvs.style.cssText = 'width:100%;display:block;background:#0a0c10;border:1px solid #222;cursor:default;';
         allWrap.appendChild(allCvs);
@@ -1023,7 +1127,7 @@ function tendencyRenderMaps(quick) {
     // 전체 뷰: 종합(전체 너비) + 당별 지도(2열 그리드)
     const allWrap = document.createElement('div');
     allWrap.style.cssText = 'margin-bottom:12px;';
-    HemiGameUI.surface(allWrap, HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;') }, i18n('sim.district.53')));
+    HemiGameUI.surface(allWrap, HemiGameUI.jsx("div", { style: { color: '#888', fontSize: '0.8rem', marginBottom: '4px', letterSpacing: '1px' } }, i18n('sim.district.53')));
     const allCvs = document.createElement('canvas');
     allCvs.style.cssText = 'width:100%;display:block;background:#0a0c10;border:1px solid #222;cursor:default;';
     allWrap.appendChild(allCvs);

@@ -310,9 +310,7 @@ function cabinetPostList() {
         simState.deputyPms.forEach((d, i) => out.push({
             id: 'dpm:' + d.id,
             label: d.position ||
-                (simState.deputyPms.length > 1
-                    ? `${effRoleLabel('deputyPm')}${i + 1}`
-                    : effRoleLabel('deputyPm')),
+                (simState.deputyPms.length > 1 ? `${effRoleLabel('deputyPm')}${i + 1}` : effRoleLabel('deputyPm')),
             post: d,
         }));
     }
@@ -331,7 +329,7 @@ const seatLinkValue = (l) => l.type === 'district'
         : `independent:${l.memberId}`;
 // 의원 · 비례 탭 카드의 내각 칸 — 임명하거나 끊으면 보이는 카드의 이 칸만 고친다 (다른 의원이 맡던 자리를 넘겨받을 수 있어 모두)
 function memberCabinetHtml(link) {
-    return linkCabinetHtml(link, `data-seat-link="${escapeHtmlText(seatLinkValue(link)).replace(/"/g, '&quot;')}"`, (field) => appointLinkToPost(link, field.value));
+    return linkCabinetHtml(link, { 'data-seat-link': seatLinkValue(link) }, (field) => appointLinkToPost(link, field.value));
 }
 function refreshMemberCabinetChips() {
     HemiGameUI.refreshMemberCabinets();
@@ -421,19 +419,17 @@ function memberPickerOptionsHtml(filterPartyId) {
                 return;
             const party = simState.parties.find((p) => p.id === m.partyId);
             const isInd = party?.ideologyId === IND_IDEOLOGY_ID;
-            const ind = isInd
-                ? simState.independents.find((x) => x.chamber === ch && x.districtKey === key)
-                : null;
+            const ind = isInd ? simState.independents.find((x) => x.chamber === ch && x.districtKey === key) : null;
             const nm = isInd ? ind?.name || '무소속' : m.name || i18n('sim.core.7');
-            opts.push(HemiGameUI.jsx("option", { value: HemiGameUI.label('district:' + ch + ':' + key) },
+            opts.push(HemiGameUI.jsx("option", { value: 'district:' + ch + ':' + key },
                 "[",
-                HemiGameUI.content(chLabel),
+                chLabel,
                 "] #",
-                HemiGameUI.content(seatNo ?? '—'),
+                seatNo ?? '—',
                 " ",
-                HemiGameUI.content(nm),
+                nm,
                 ' (',
-                HemiGameUI.content(party?.name || ''),
+                party?.name || '',
                 ")"));
         });
         simState.parties
@@ -442,15 +438,15 @@ function memberPickerOptionsHtml(filterPartyId) {
             (simState.listMembers[ch]?.[p.id] || []).forEach((m) => {
                 if (m.vacant)
                     return;
-                opts.push(HemiGameUI.jsx("option", { value: HemiGameUI.label('list:' + ch + ':' + p.id + ':' + m.id) },
+                opts.push(HemiGameUI.jsx("option", { value: 'list:' + ch + ':' + p.id + ':' + m.id },
                     "[",
-                    HemiGameUI.content(chLabel),
+                    chLabel,
                     " ",
                     i18n('sim.core.8'),
-                    ' ',
-                    HemiGameUI.content(m.name || escapeHtmlText(i18n('sim.core.7'))),
+                    " ",
+                    m.name || i18n('sim.core.7'),
                     ' (',
-                    HemiGameUI.content(p.name),
+                    p.name,
                     ")"));
             });
         });
@@ -459,13 +455,13 @@ function memberPickerOptionsHtml(filterPartyId) {
                 .filter((x) => x.chamber === ch && !x.districtKey)
                 .forEach((ind) => {
                 const label = ind.name || `#${independentSeatNo(ind) ?? '—'}`;
-                opts.push(HemiGameUI.jsx("option", { value: HemiGameUI.label('independent:' + ind.id) },
+                opts.push(HemiGameUI.jsx("option", { value: 'independent:' + ind.id },
                     "[",
-                    HemiGameUI.content(chLabel),
+                    chLabel,
                     " ",
                     i18n('sim.core.9'),
                     " ",
-                    HemiGameUI.content(label)));
+                    label));
             });
         }
     });
@@ -477,7 +473,7 @@ function memberPickerLazyHtml(filterPartyId) {
     return HemiGameUI.jsx("option", { value: '' }, i18n('sim.core.6'));
 }
 function memberPickerLazyAttr(filterPartyId) {
-    return `data-member-picker="${filterPartyId === undefined ? '*' : filterPartyId}"`;
+    return { 'data-member-picker': filterPartyId === undefined ? '*' : filterPartyId };
 }
 function setLazyMemberPicker(picker, filterPartyId) {
     if (!picker)

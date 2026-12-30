@@ -23,7 +23,6 @@
    legisSetState, startDragReorder, updatePresidentRoleLabels, updatePmRoleLabels, runPresidentialElection */
 (function () {
     'use strict';
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const uid = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
@@ -265,8 +264,7 @@
                 : '';
         if (rep && rep !== nationName())
             setNationName(rep);
-        setGovType(gov ||
-            (prev && prev.prevGovType && prev.prevGovType !== 'monarchy' ? prev.prevGovType : 'parliamentary'));
+        setGovType(gov || (prev && prev.prevGovType && prev.prevGovType !== 'monarchy' ? prev.prevGovType : 'parliamentary'));
         Object.assign(simState.president, { name: '', photo: '', partyId: null, linkedSeat: null });
         if (prev) {
             try {
@@ -762,11 +760,7 @@
         if (!bar)
             return;
         const before = document.getElementById('subTabCouncil');
-        bar.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'sub-tab-btn',
-                onclick: "switchSubTab('cabinet','royal')",
-                id: 'subTabRoyal',
-            }) }, i18n('sim.royal.103'))), before);
+        bar.insertBefore(el(HemiGameUI.jsx("button", { className: "sub-tab-btn", id: "subTabRoyal", ref: HemiGameUI.inlineHandler('onclick', "switchSubTab('cabinet','royal')") }, i18n('sim.royal.103'))), before);
         cab.appendChild(el(HemiGameUI.jsx("div", { id: 'contentRoyal', className: 'sub-tab-content' })));
     })();
     const origSwitch = window.switchSubTab;
@@ -790,14 +784,14 @@
                 }
                 HemiGameUI.surface(b, HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     '👑 ',
-                    HemiGameUI.content(S.monarchy.kind === 'absolute' ? i18n('sim.royal.60') : i18n('sim.contentSystem.5')),
+                    S.monarchy.kind === 'absolute' ? i18n('sim.royal.60') : i18n('sim.contentSystem.5'),
                     ' — ',
                     S.monarchy.title,
                     " ",
                     HemiGameUI.jsx("b", null, x ? x.c.name : i18n('sim.export.18')),
-                    HemiGameUI.content(x ? ` · ${esc(x.d.name)}` : ''),
-                    HemiGameUI.content(S.monarchy.since ? ' ' + i18n('sim.royal.104', { since: esc(S.monarchy.since) }) : ''),
-                    HemiGameUI.content(S.dispute ? ' ' + i18n('sim.royal.105') : '')));
+                    x ? ` · ${x.d.name ?? ''}` : '',
+                    S.monarchy.since ? ' ' + i18n('sim.royal.104', { since: String(S.monarchy.since ?? '') }) : '',
+                    S.dispute ? ' ' + i18n('sim.royal.105') : ''));
                 b.style.setProperty('--royal-c', (x && x.d.color) || '#7a1f2b');
             }
             else if (b)
@@ -811,17 +805,17 @@
             HemiGameUI.jsx("div", { className: 'royal-chance-head' },
                 HemiGameUI.jsx("span", null, i18n('sim.royal.106')),
                 HemiGameUI.jsx("b", null,
-                    HemiGameUI.content(chance),
+                    chance,
                     "%")),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'royal-bar' },
-                HemiGameUI.jsx("span", { style: HemiGameUI.style('width:' + chance + '%') })),
+                HemiGameUI.jsx("span", { style: { width: `${chance}%` } })),
             '\n            ',
             factors.map((f) => (HemiGameUI.jsx("div", { className: 'royal-factor' },
                 HemiGameUI.jsx("span", null, f.label),
-                HemiGameUI.jsx("span", { className: HemiGameUI.label(f.v >= 0 ? 'royal-plus' : 'royal-minus') },
-                    HemiGameUI.content(f.v >= 0 ? '+' : ''),
-                    HemiGameUI.content(f.v),
+                HemiGameUI.jsx("span", { className: f.v >= 0 ? 'royal-plus' : 'royal-minus' },
+                    f.v >= 0 ? '+' : '',
+                    f.v,
                     "%p"))))));
     }
     const KIND_NAME = {
@@ -843,7 +837,7 @@
                 const i = line.findIndex((c) => c.id === id);
                 return i < 0 ? null : i + 1;
             };
-            return (HemiGameUI.jsx("div", { className: 'royal-dyn', style: HemiGameUI.style('--royal-c:' + esc(d.color)), "data-dyn": d.id },
+            return (HemiGameUI.jsx("div", { className: 'royal-dyn', style: { '--royal-c': String(d.color ?? '') }, "data-dyn": d.id },
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'royal-row' },
                     '\n                    ',
@@ -856,40 +850,31 @@
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'royal-row' },
                     HemiGameUI.jsx("span", { className: 'royal-dim' }, i18n('sim.royal.119')),
-                    HemiGameUI.jsx("select", { "data-df": 'rule', className: 'royal-grow' }, Object.entries(RULES).map(([k, t]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            value: k,
-                            ...HemiGameUI.props(d.rule === k ? 'selected' : ''),
-                        }) }, HemiGameUI.content(t)))))),
+                    HemiGameUI.jsx("select", { "data-df": 'rule', className: 'royal-grow' }, Object.entries(RULES).map(([k, t]) => (HemiGameUI.jsx("option", { value: k, ref: d.rule === k ? HemiGameUI.preselect : undefined }, t))))),
                 '\n                ',
-                HemiGameUI.jsx("div", { id: HemiGameUI.label('royalCl_' + esc(d.id)), className: 'royal-claimants' },
+                HemiGameUI.jsx("div", { id: 'royalCl_' + String(d.id ?? ''), className: 'royal-claimants' },
                     '\n                ',
                     d.claimants.map((c) => {
                         const isKing = mx && mx.c.id === c.id, r = rank(c.id);
-                        return (HemiGameUI.jsx("div", { className: HemiGameUI.label('royal-cl ' + (isKing ? 'king' : '')), "data-cl": c.id },
+                        return (HemiGameUI.jsx("div", { className: 'royal-cl ' + (isKing ? 'king' : ''), "data-cl": c.id },
                             '\n                        ',
                             HemiGameUI.jsx("span", { className: 'drag-handle royal-handle', title: i18n('sim.royal.120') }, "\u22EE\u22EE"),
                             '\n                        ',
                             HemiGameUI.jsx("label", { className: 'leader-photo-box royal-photo', title: i18n('sim.royal.121') },
-                                c.photo ? (HemiGameUI.jsx("img", { src: HemiGameUI.label(c.photo), alt: '' })) : (HemiGameUI.jsx("div", { className: 'photo-ph' }, "\uD83D\uDC64")),
+                                c.photo ? (HemiGameUI.jsx("img", { src: String(c.photo ?? ''), alt: '' })) : (HemiGameUI.jsx("div", { className: 'photo-ph' }, "\uD83D\uDC64")),
                                 HemiGameUI.jsx("input", { type: 'file', accept: 'image/*', "data-cf": 'photo' })),
                             '\n                        ',
                             HemiGameUI.jsx("div", { className: 'royal-cl-main' },
                                 '\n                            ',
                                 HemiGameUI.jsx("div", { className: 'royal-row' },
                                     '\n                                ',
-                                    HemiGameUI.jsx("span", { className: 'royal-rank' }, HemiGameUI.content(isKing ? '👑' : r ? esc(i18n('sim.royal.122', { r })) : '—')),
+                                    HemiGameUI.jsx("span", { className: 'royal-rank' }, isKing ? '👑' : r ? i18n('sim.royal.122', { r }) : '—'),
                                     '\n                                ',
                                     HemiGameUI.jsx("input", { type: 'text', defaultValue: c.name, "data-cf": 'name', placeholder: i18n('sim.contentDate.11'), className: 'royal-grow' }),
                                     '\n                                ',
                                     HemiGameUI.jsx("select", { "data-cf": 'gender', title: i18n('sim.royal.123') },
-                                        HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                                value: 'm',
-                                                ...HemiGameUI.props(c.gender !== 'f' ? 'selected' : ''),
-                                            }) }, i18n('sim.royal.124')),
-                                        HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                                value: 'f',
-                                                ...HemiGameUI.props(c.gender === 'f' ? 'selected' : ''),
-                                            }) }, i18n('sim.royal.126'))),
+                                        HemiGameUI.jsx("option", { value: "m", ref: c.gender !== 'f' ? HemiGameUI.preselect : undefined }, i18n('sim.royal.124')),
+                                        HemiGameUI.jsx("option", { value: "f", ref: c.gender === 'f' ? HemiGameUI.preselect : undefined }, i18n('sim.royal.126'))),
                                     '\n                                ',
                                     HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'royal-x', "data-cact": 'del', title: i18n('sim.royal.125') }, "\u2715"),
                                     '\n                            '),
@@ -899,7 +884,7 @@
                                 HemiGameUI.jsx("div", { className: 'royal-chips' },
                                     (c.partyIds || []).map((pid) => {
                                         const p = partyById(pid);
-                                        return p ? (HemiGameUI.jsx("span", { className: 'royal-chip', style: HemiGameUI.style('--pc:' + esc(p.color)) },
+                                        return p ? (HemiGameUI.jsx("span", { className: 'royal-chip', style: { '--pc': p.color } },
                                             p.abbr || p.name,
                                             HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-unback": pid, title: i18n('sim.royal.128') }, "\u2715"))) : ('');
                                     }),
@@ -925,21 +910,17 @@
         if (!box)
             return;
         const mx = monarchX();
-        const claimOpts = (sel) => allClaimants().map(({ c, d }) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                value: esc(c.id),
-                ...HemiGameUI.props(c.id === sel ? 'selected' : ''),
-            }) },
-            c.name || esc(i18n('sim.core.7')),
+        const claimOpts = (sel) => allClaimants().map(({ c, d }) => (HemiGameUI.jsx("option", { value: String(c.id ?? ''), ref: c.id === sel ? HemiGameUI.preselect : undefined },
+            c.name || i18n('sim.core.7'),
             ' · ',
             d.name,
             " ",
             i18n('sim.royal.131'),
             " ",
-            HemiGameUI.content(Math.round(backingSeats(c) * 100)),
+            Math.round(backingSeats(c) * 100),
             "%")));
         if (!allClaimants().some((x) => x.c.id === ui.claimantId))
-            ui.claimantId =
-                (allClaimants().sort((a, b) => strength(b.c) - strength(a.c))[0] || { c: {} }).c.id || '';
+            ui.claimantId = (allClaimants().sort((a, b) => strength(b.c) - strength(a.c))[0] || { c: {} }).c.id || '';
         let action = '';
         if (!S.monarchy) {
             const x = findClaimant(ui.claimantId);
@@ -952,28 +933,23 @@
                 allClaimants().length ? (HemiGameUI.jsx("select", { "data-ui": 'claimantId' }, claimOpts(ui.claimantId))) : (HemiGameUI.jsx("div", { className: 'royal-dim' }, i18n('sim.royal.134'))),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'system-radio-group' },
-                    HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (ui.method === 'parliament' ? 'active' : '')), "data-method": 'parliament' }, i18n('sim.royal.135')),
-                    HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (ui.method === 'coup' ? 'active' : '')), "data-method": 'coup' }, i18n('sim.royal.136'))),
+                    HemiGameUI.jsx("button", { type: 'button', className: 'system-radio-btn ' + (ui.method === 'parliament' ? 'active' : ''), "data-method": 'parliament' }, i18n('sim.royal.135')),
+                    HemiGameUI.jsx("button", { type: 'button', className: 'system-radio-btn ' + (ui.method === 'coup' ? 'active' : ''), "data-method": 'coup' }, i18n('sim.royal.136'))),
                 '\n                ',
                 ui.method === 'parliament' ? (HemiGameUI.jsx("div", { className: 'royal-dim' },
                     i18n('sim.royal.137'),
-                    ' ',
+                    " ",
                     HemiGameUI.jsx("b", null,
-                        HemiGameUI.content(x ? Math.round(backingSeats(x.c) * 100) : 0),
+                        x ? Math.round(backingSeats(x.c) * 100) : 0,
                         "%"),
                     ' ',
                     i18n('sim.royal.138'))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("div", { className: 'system-radio-group' },
-                        HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (ui.kind === 'constitutional' ? 'active' : '')), "data-kind": 'constitutional' }, i18n('sim.contentSystem.5')),
-                        HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (ui.kind === 'absolute' ? 'active' : '')), "data-kind": 'absolute' }, i18n('sim.royal.60'))),
+                        HemiGameUI.jsx("button", { type: 'button', className: 'system-radio-btn ' + (ui.kind === 'constitutional' ? 'active' : ''), "data-kind": 'constitutional' }, i18n('sim.contentSystem.5')),
+                        HemiGameUI.jsx("button", { type: 'button', className: 'system-radio-btn ' + (ui.kind === 'absolute' ? 'active' : ''), "data-kind": 'absolute' }, i18n('sim.royal.60'))),
                     chanceBox(restorationChance(x)))),
                 '\n                ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'royal-go',
-                        'data-act': 'restore',
-                        ...HemiGameUI.props(allClaimants().length ? '' : 'disabled'),
-                    }) }, i18n('sim.royal.132')),
+                HemiGameUI.jsx("button", { type: "button", className: "royal-go", "data-act": "restore", disabled: !allClaimants().length }, i18n('sim.royal.132')),
                 '\n            '));
         }
         else {
@@ -983,36 +959,32 @@
             if (!rivals.some((y) => y.c.id === ui.rivalId))
                 ui.rivalId = (rivals[0] || { c: {} }).c.id || '';
             const repParties = simState.parties.filter(activeParty);
-            action = (HemiGameUI.jsx("div", { className: 'royal-card royal-reign', style: HemiGameUI.style('--royal-c:' + esc((mx && mx.d.color) || '#7a1f2b')) },
+            action = (HemiGameUI.jsx("div", { className: 'royal-card royal-reign', style: { '--royal-c': String((mx && mx.d.color) || '#7a1f2b') } },
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'royal-head' },
                     '👑 ',
-                    HemiGameUI.content(abs ? esc(i18n('sim.royal.60')) : esc(i18n('sim.contentSystem.5')))),
+                    abs ? i18n('sim.royal.60') : i18n('sim.contentSystem.5')),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'royal-row' },
                     HemiGameUI.jsx("span", { className: 'royal-dim' }, i18n('sim.royal.139')),
-                    HemiGameUI.jsx("select", { "data-ui": 'title' }, [...new Set([S.monarchy.title, ...TITLES])].map((t) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            ...HemiGameUI.props(t === S.monarchy.title ? 'selected' : ''),
-                        }) }, t)))),
+                    HemiGameUI.jsx("select", { "data-ui": 'title' }, [...new Set([S.monarchy.title, ...TITLES])].map((t) => (HemiGameUI.jsx("option", { ref: t === S.monarchy.title ? HemiGameUI.preselect : undefined }, t)))),
                     '\n                    ',
-                    HemiGameUI.jsx("b", { className: 'royal-grow' }, mx ? mx.c.name : esc(i18n('sim.export.18'))),
+                    HemiGameUI.jsx("b", { className: 'royal-grow' }, mx ? mx.c.name : i18n('sim.export.18')),
                     HemiGameUI.jsx("span", { className: 'royal-dim' },
                         mx ? mx.d.name : '',
-                        HemiGameUI.content(S.monarchy.since
-                            ? esc(' ' + i18n('sim.royal.104', { since: S.monarchy.since }))
-                            : ''))),
+                        S.monarchy.since ? ' ' + i18n('sim.royal.104', { since: S.monarchy.since }) : '')),
                 '\n                ',
-                HemiGameUI.jsx("div", { className: 'royal-dim' }, HemiGameUI.content(abs ? esc(i18n('sim.royal.140')) : esc(i18n('sim.royal.141')))),
+                HemiGameUI.jsx("div", { className: 'royal-dim' }, abs ? i18n('sim.royal.140') : i18n('sim.royal.141')),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'royal-sub' }, i18n('sim.royal.112')),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'royal-dim' },
                     i18n('sim.royal.142'),
                     ' ',
-                    HemiGameUI.jsx("b", null, HemiGameUI.content((() => {
+                    HemiGameUI.jsx("b", null, (() => {
                         const n = mx ? lineOf(mx.d, mx.c.id)[0] : null;
-                        return n ? esc(n.name || esc(i18n('sim.core.7'))) : esc(i18n('sim.royal.143'));
-                    })())),
+                        return n ? String(n.name || i18n('sim.core.7')) : i18n('sim.royal.143');
+                    })()),
                     ' (',
                     mx ? RULES[mx.d.rule] || '' : '',
                     ")"),
@@ -1028,8 +1000,8 @@
                             mx ? mx.c.name : '',
                             HemiGameUI.jsx("small", null,
                                 i18n('sim.royal.145'),
-                                ' ',
-                                HemiGameUI.content(mx ? Math.round(backingSeats(mx.c) * 100) : 0),
+                                " ",
+                                mx ? Math.round(backingSeats(mx.c) * 100) : 0,
                                 "%")),
                         HemiGameUI.jsx("b", null, "vs"),
                         HemiGameUI.jsx("span", null,
@@ -1037,23 +1009,20 @@
                             rival.c.name,
                             HemiGameUI.jsx("small", null,
                                 i18n('sim.royal.145'),
-                                ' ',
-                                HemiGameUI.content(Math.round(backingSeats(rival.c) * 100)),
+                                " ",
+                                Math.round(backingSeats(rival.c) * 100),
                                 "%"))),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'royal-row' },
                         HemiGameUI.jsx("button", { type: 'button', className: 'royal-btn', "data-act": 'vote' }, i18n('sim.royal.146')),
                         HemiGameUI.jsx("button", { type: 'button', className: 'royal-btn', "data-act": 'war' }, i18n('sim.royal.147'))))) : rivals.length ? (HemiGameUI.jsx("div", { className: 'royal-row' },
-                    HemiGameUI.jsx("select", { "data-ui": 'rivalId', className: 'royal-grow' }, rivals.map(({ c, d }) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            value: esc(c.id),
-                            ...HemiGameUI.props(c.id === ui.rivalId ? 'selected' : ''),
-                        }) },
-                        c.name || esc(i18n('sim.core.7')),
+                    HemiGameUI.jsx("select", { "data-ui": 'rivalId', className: 'royal-grow' }, rivals.map(({ c, d }) => (HemiGameUI.jsx("option", { value: String(c.id ?? ''), ref: c.id === ui.rivalId ? HemiGameUI.preselect : undefined },
+                        c.name || i18n('sim.core.7'),
                         ' · ',
                         d.name)))),
                     HemiGameUI.jsx("button", { type: 'button', className: 'royal-btn', "data-act": 'dispute' }, i18n('sim.royal.148')))) : (HemiGameUI.jsx("div", { className: 'royal-dim' }, i18n('sim.royal.149'))),
                 '\n                ',
-                HemiGameUI.jsx("div", { className: 'royal-sub' }, HemiGameUI.content(abs ? esc(i18n('sim.royal.150')) : esc(i18n('sim.royal.151')))),
+                HemiGameUI.jsx("div", { className: 'royal-sub' }, abs ? i18n('sim.royal.150') : i18n('sim.royal.151')),
                 '\n                ',
                 abs ? (HemiGameUI.jsx("button", { type: 'button', className: 'royal-btn', "data-act": 'reform' }, i18n('sim.royal.152'))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     chanceBox(selfCoupChance()),
@@ -1062,21 +1031,15 @@
                 HemiGameUI.jsx("div", { className: 'royal-row' },
                     HemiGameUI.jsx("select", { "data-ui": 'repParty', className: 'royal-grow' },
                         HemiGameUI.jsx("option", { value: '' }, i18n('sim.royal.154')),
-                        repParties.map((p) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                value: esc(p.id),
-                                ...HemiGameUI.props(String(p.id) === String(ui.repParty) ? 'selected' : ''),
-                            }) },
+                        repParties.map((p) => (HemiGameUI.jsx("option", { value: p.id, ref: String(p.id) === String(ui.repParty) ? HemiGameUI.preselect : undefined },
                             p.name,
                             " ",
                             i18n('sim.royal.155'),
                             " ",
-                            HemiGameUI.content(support(p.id)),
+                            support(p.id),
                             "%")))),
                     '\n                    ',
-                    HemiGameUI.jsx("select", { "data-ui": 'repGov' }, ['parliamentary', 'presidential', 'semi'].map((g) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            value: g,
-                            ...HemiGameUI.props(ui.repGov === g ? 'selected' : ''),
-                        }) }, HemiGameUI.content(GOV_NAME[g])))))),
+                    HemiGameUI.jsx("select", { "data-ui": 'repGov' }, ['parliamentary', 'presidential', 'semi'].map((g) => (HemiGameUI.jsx("option", { value: g, ref: ui.repGov === g ? HemiGameUI.preselect : undefined }, GOV_NAME[g]))))),
                 '\n                ',
                 chanceBox(republicChance(ui.repParty)),
                 '\n                ',
@@ -1089,9 +1052,9 @@
             '\n            ',
             action,
             '\n            ',
-            last ? (HemiGameUI.jsx("div", { className: HemiGameUI.label('royal-result ' + (last.success ? 'ok' : 'fail')) },
+            last ? (HemiGameUI.jsx("div", { className: 'royal-result ' + (last.success ? 'ok' : 'fail') },
                 HemiGameUI.jsx("div", { className: 'royal-head' },
-                    HemiGameUI.content(last.success ? '✔' : '✘'),
+                    last.success ? '✔' : '✘',
                     " ",
                     KIND_NAME[last.kind] || last.kind,
                     last.chance != null ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
@@ -1099,7 +1062,7 @@
                         HemiGameUI.jsx("span", { className: 'royal-dim' },
                             i18n('sim.royal.158'),
                             " ",
-                            HemiGameUI.content(last.chance),
+                            last.chance,
                             "%)"))) : ('')),
                 HemiGameUI.jsx("ul", null, (last.effects || []).map((e) => (HemiGameUI.jsx("li", null, e)))))) : (''),
             '\n            ',
@@ -1114,16 +1077,16 @@
             S.log.length ? (HemiGameUI.jsx("details", { className: 'royal-log' },
                 HemiGameUI.jsx("summary", null,
                     i18n('sim.royal.162'),
-                    HemiGameUI.content(S.log.length),
+                    S.log.length,
                     ")"),
                 S.log.map((x) => (HemiGameUI.jsx("div", { className: 'royal-log-row' },
-                    HemiGameUI.jsx("span", { className: HemiGameUI.label(x.success ? 'royal-plus' : 'royal-minus') }, HemiGameUI.content(x.success ? '✔' : '✘')),
+                    HemiGameUI.jsx("span", { className: x.success ? 'royal-plus' : 'royal-minus' }, x.success ? '✔' : '✘'),
                     HemiGameUI.jsx("span", null,
                         KIND_NAME[x.kind] || x.kind,
                         ' · ',
                         x.who || '',
-                        HemiGameUI.content(x.date ? ` · ${esc(x.date)}` : ''),
-                        HemiGameUI.content(x.chance != null ? ` · ${x.chance}%` : ''))))))) : ('')));
+                        x.date ? ` · ${x.date ?? ''}` : '',
+                        x.chance != null ? ` · ${x.chance}%` : '')))))) : ('')));
         bind(box);
     }
     function bind(box) {
@@ -1327,7 +1290,7 @@
     }
     window.HemiRoyal = {
         transfer() {
-            if (!S.monarchy || !allClaimants().some(x => x.c.id !== S.monarchy.claimantId))
+            if (!S.monarchy || !allClaimants().some((x) => x.c.id !== S.monarchy.claimantId))
                 return false;
             const msg = succession(true);
             if (msg)

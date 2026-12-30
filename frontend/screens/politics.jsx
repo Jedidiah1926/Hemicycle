@@ -13,7 +13,6 @@
     'use strict';
     const root = document.documentElement;
     const H = window.HemiCandMethods;
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
     const seatsIn = (p, ch) => Number(p?.[seatKeyFor(ch || 'house')]) || 0;
 
@@ -106,9 +105,7 @@
         i18n('sim.help.14');
     const groupSeats = (g, ch) => membersOf(g).reduce((a, p) => a + seatsIn(p, ch || g.chamber), 0);
     const isValid = (g, ch) =>
-        membersOf(g).length >= 2 &&
-        (ch || g.chamber) === g.chamber &&
-        groupSeats(g, ch) >= Math.max(1, minSeats());
+        membersOf(g).length >= 2 && (ch || g.chamber) === g.chamber && groupSeats(g, ch) >= Math.max(1, minSeats());
     window.HemiJointGroups = {
         // 기준을 넘긴 공동교섭단체 — 위키 틀(js/history.js)이 쓴다
         validGroups: (ch) =>
@@ -168,7 +165,7 @@
                 ? live.filter((p) => seatsIn(p, ch0) >= min && !inValid.has(String(p.id)))
                 : live.filter((p) => !inValid.has(String(p.id)));
         const minor = min > 0 ? live.filter((p) => seatsIn(p, ch0) < min && !inValid.has(String(p.id))) : [];
-        const dot = (c) => <span className={'jg-dot'} style={HemiGameUI.style('background:' + esc(c))}></span>;
+        const dot = (c) => <span className={'jg-dot'} style={{ background: String(c ?? '') }}></span>;
         HemiGameUI.surface(
             box,
             <>
@@ -181,22 +178,16 @@
                 {'\n            '}
                 <div className={'jg-row'}>
                     <span className={'jg-dim'}>{i18n('sim.history.117')}</span>
-                    <input
-                        type={'number'}
-                        min={'0'}
-                        className={'jg-num'}
-                        data-act={'min'}
-                        defaultValue={HemiGameUI.label(min)}
-                    />
+                    <input type={'number'} min={'0'} className={'jg-num'} data-act={'min'} defaultValue={min} />
                     <span className={'jg-dim'}>
-                        {i18n('sim.party.11')} {HemiGameUI.content(min ? '' : esc(i18n('sim.politics.15')))}
+                        {i18n('sim.party.11')} {min ? '' : i18n('sim.politics.15')}
                     </span>
                     {'\n                '}
                     {min ? (
                         ''
                     ) : (
                         <button type={'button'} className={'jg-btn'} data-act={'min20'}>
-                            {HemiGameUI.content(DEFAULT_MIN)}
+                            {DEFAULT_MIN}
                             {i18n('sim.politics.16')}
                         </button>
                     )}
@@ -210,7 +201,7 @@
                         (p) => seatsIn(p, g.chamber) > 0 && p.status !== 'dissolved' && p.status !== 'banned'
                     );
                     return (
-                        <div className={HemiGameUI.label('jg-card' + (ok ? ' jg-ok' : ''))} data-id={g.id}>
+                        <div className={'jg-card' + (ok ? ' jg-ok' : '')} data-id={g.id}>
                             {'\n                    '}
                             <div className={'jg-row'}>
                                 <input
@@ -224,12 +215,7 @@
                                 {chs.length > 1 ? (
                                     <select data-f={'chamber'}>
                                         {chs.map((c) => (
-                                            <option
-                                                {...HemiGameUI.fields('option', {
-                                                    value: c,
-                                                    ...HemiGameUI.props(c === g.chamber ? 'selected' : ''),
-                                                })}
-                                            >
+                                            <option value={c} ref={c === g.chamber ? HemiGameUI.preselect : undefined}>
                                                 {chName(c)}
                                             </option>
                                         ))}
@@ -250,46 +236,34 @@
                             </div>
                             {'\n                    '}
                             <div className={'jg-parties'}>
-                                {HemiGameUI.content(
-                                    cand.map((p) => (
-                                        <label
-                                            className={HemiGameUI.label(
-                                                'jg-party' + (used(g, p.id) ? ' jg-off' : '')
-                                            )}
-                                        >
-                                            <input
-                                                {...HemiGameUI.fields('input', {
-                                                    type: 'checkbox',
-                                                    'data-p': esc(p.id),
-                                                    ...HemiGameUI.props(
-                                                        g.partyIds.includes(String(p.id)) ? 'checked' : ''
-                                                    ),
-                                                    ...HemiGameUI.props(used(g, p.id) ? 'disabled' : ''),
-                                                })}
-                                            />
-                                            {dot(p.color)}
-                                            {p.name}{' '}
-                                            <span className={'jg-dim'}>
-                                                {HemiGameUI.content(seatsIn(p, g.chamber))}
-                                                {i18n('sim.party.11')}
-                                            </span>
-                                        </label>
-                                    )) || <span className={'jg-dim'}>{i18n('sim.politics.19')}</span>
-                                )}
+                                {cand.map((p) => (
+                                    <label className={'jg-party' + (used(g, p.id) ? ' jg-off' : '')}>
+                                        <input
+                                            type="checkbox"
+                                            data-p={p.id}
+                                            defaultChecked={Boolean(g.partyIds.includes(String(p.id)))}
+                                            disabled={Boolean(used(g, p.id))}
+                                        />
+                                        {dot(p.color)}
+                                        {p.name}{' '}
+                                        <span className={'jg-dim'}>
+                                            {seatsIn(p, g.chamber)}
+                                            {i18n('sim.party.11')}
+                                        </span>
+                                    </label>
+                                )) || <span className={'jg-dim'}>{i18n('sim.politics.19')}</span>}
                             </div>
                             {'\n                    '}
                             <div className={'jg-status'}>
-                                {HemiGameUI.content(
-                                    ms.length < 2
-                                        ? esc(i18n('sim.vassals.93'))
-                                        : ok
-                                          ? i18n('sim.politics.20', {
-                                                groupName: esc(groupName(g)),
-                                                seats,
-                                                v: Math.max(1, min),
-                                            })
-                                          : esc(i18n('sim.politics.21', { seats, v: Math.max(1, min) }))
-                                )}
+                                {ms.length < 2
+                                    ? i18n('sim.vassals.93')
+                                    : ok
+                                      ? i18n('sim.politics.20', {
+                                            groupName: String(groupName(g) ?? ''),
+                                            seats,
+                                            v: Math.max(1, min),
+                                        })
+                                      : i18n('sim.politics.21', { seats, v: Math.max(1, min) })}
                             </div>
                             {'\n                '}
                         </div>
@@ -311,7 +285,7 @@
                             {dot(p.color)}
                             {p.name}{' '}
                             <span className={'jg-dim'}>
-                                {HemiGameUI.content(seatsIn(p, ch0))}
+                                {seatsIn(p, ch0)}
                                 {i18n('sim.party.11')}
                             </span>
                         </div>
@@ -321,15 +295,13 @@
                         .filter((g) => isValid(g, ch0))
                         .map((g) => (
                             <div className={'jg-line'}>
-                                {HemiGameUI.content(
-                                    HemiGameUI.joinViews(
-                                        membersOf(g).map((p) => dot(p.color)),
-                                        ''
-                                    )
+                                {HemiGameUI.joinViews(
+                                    membersOf(g).map((p) => dot(p.color)),
+                                    ''
                                 )}
                                 {groupName(g)}{' '}
                                 <span className={'jg-dim'}>
-                                    {i18n('sim.politics.24')} {HemiGameUI.content(groupSeats(g, ch0))}
+                                    {i18n('sim.politics.24')} {groupSeats(g, ch0)}
                                     {i18n('sim.party.11')}
                                 </span>
                             </div>
@@ -338,13 +310,11 @@
                     {minor.length ? (
                         <div className={'jg-line jg-dim'}>
                             {i18n('sim.politics.25')}{' '}
-                            {HemiGameUI.content(
-                                minor
-                                    .map((p) =>
-                                        i18n('sim.politics.26', { name: esc(p.name), ch0: seatsIn(p, ch0) })
-                                    )
-                                    .join(', ')
-                            )}
+                            {minor
+                                .map((p) =>
+                                    i18n('sim.politics.26', { name: String(p.name ?? ''), ch0: seatsIn(p, ch0) })
+                                )
+                                .join(', ')}
                         </div>
                     ) : (
                         ''
@@ -391,9 +361,7 @@
             card.querySelectorAll('[data-p]').forEach((c) => {
                 c.onchange = () => {
                     const pid = String(c.dataset.p);
-                    g.partyIds = c.checked
-                        ? [...new Set([...g.partyIds, pid])]
-                        : g.partyIds.filter((x) => x !== pid);
+                    g.partyIds = c.checked ? [...new Set([...g.partyIds, pid])] : g.partyIds.filter((x) => x !== pid);
                     render();
                 };
             });
@@ -462,7 +430,6 @@
 (function () {
     'use strict';
     const root = document.documentElement;
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     let managed = false; // 군정 관제 선거 허용
     const isGov = (p) =>
         !!p &&
@@ -600,10 +567,10 @@
                     {'\n               '}
                     <div className={'fr-dim'}>
                         {R.sideLabel} {i18n('sim.politics.40')}
-                        {HemiGameUI.content(R.side)} {i18n('sim.politics.41')} {R.sideText}
+                        {R.side} {i18n('sim.politics.41')} {R.sideText}
                         <br />
                         {i18n('sim.politics.42')}
-                        {HemiGameUI.content(R.opp)} {i18n('sim.politics.41')} {OPP_TEXT[r]}
+                        {R.opp} {i18n('sim.politics.41')} {OPP_TEXT[r]}
                     </div>
                     {'\n               '}
                     {tries.length ? (
@@ -615,13 +582,11 @@
                                     <div>
                                         {p.name}{' '}
                                         <span className={'fr-dim'}>
-                                            {HemiGameUI.content(
-                                                onSide(p, r) ? esc(R.sideLabel) : esc(i18n('sim.district.164'))
-                                            )}
+                                            {onSide(p, r) ? String(R.sideLabel ?? '') : i18n('sim.district.164')}
                                         </span>{' '}
-                                        {i18n('sim.politics.43')} <b>{HemiGameUI.content(eff)}%</b>{' '}
+                                        {i18n('sim.politics.43')} <b>{eff}%</b>{' '}
                                         <span className={'fr-dim'}>
-                                            {i18n('sim.politics.44')} {HemiGameUI.content(base)}%)
+                                            {i18n('sim.politics.44')} {base}%)
                                         </span>
                                     </div>
                                 );
@@ -662,13 +627,7 @@
             box,
             <>
                 <label className={'fr-row'}>
-                    <input
-                        {...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            ...HemiGameUI.props(managed ? 'checked' : ''),
-                        })}
-                    />{' '}
-                    {i18n('sim.politics.45')}
+                    <input type="checkbox" defaultChecked={Boolean(managed)} /> {i18n('sim.politics.45')}
                 </label>
                 {'\n            '}
                 <div className={'fr-dim'}>{i18n('sim.politics.46')}</div>

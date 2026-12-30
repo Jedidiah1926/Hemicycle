@@ -24,21 +24,26 @@ function renderExtraPartiesSection(chamber) {
     const list = extraParliamentaryPartyList(chamber);
     let h = (
         <div
-            {...HemiGameUI.fields('div', {
-                'data-extra-parties': '',
-                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => toggleExtraPartiesCollapse())),
-                style: 'display:flex;align-items:center;gap:8px;margin:10px 0 6px;cursor:pointer;user-select:none;',
-            })}
+            data-extra-parties=""
+            onClick={HemiGameUI.handle(() => toggleExtraPartiesCollapse())}
+            style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                margin: '10px 0 6px',
+                cursor: 'pointer',
+                userSelect: 'none',
+            }}
         >
             {'\n                '}
-            <div style={HemiGameUI.style('flex:1;height:1px;background:#333;')}></div>
+            <div style={{ flex: '1', height: '1px', background: '#333' }}></div>
             {'\n                '}
-            <span style={HemiGameUI.style('color:#666;font-size:0.78rem;letter-spacing:2px;white-space:nowrap;')}>
-                {HemiGameUI.content(viewState.extraPartiesCollapsed ? '▶' : '▼')} {i18n('sim.extraParl.1')}
-                {HemiGameUI.content(list.length)})
+            <span style={{ color: '#666', fontSize: '0.78rem', letterSpacing: '2px', whiteSpace: 'nowrap' }}>
+                {viewState.extraPartiesCollapsed ? '▶' : '▼'} {i18n('sim.extraParl.1')}
+                {list.length})
             </span>
             {'\n                '}
-            <div style={HemiGameUI.style('flex:1;height:1px;background:#333;')}></div>
+            <div style={{ flex: '1', height: '1px', background: '#333' }}></div>
             {'\n            '}
         </div>
     );
@@ -53,93 +58,99 @@ function renderExtraPartiesSection(chamber) {
         const ideoName = ideologyName(p.ideologyId) || '';
         h = (
             <>
-                {HemiGameUI.content(h)}
-                {HemiGameUI.content(
-                    <div className={'stat-block'} style={HemiGameUI.style('border-left-color:' + p.color + ';')}>
-                        {'\n                    '}
-                        <div
-                            className={'dyn-row'}
-                            style={HemiGameUI.style('display:flex;gap:8px;align-items:stretch;')}
-                        >
-                            {'\n                        '}
-                            {p.hideStatsPhoto ? (
-                                ''
-                            ) : (
-                                <div
-                                    className={'leader-photo-box dyn-photo'}
-                                    data-ratio={HemiGameUI.label(
-                                        isLogo || (photo && photo === p.logoPhoto) ? '1' : '0.75'
-                                    )}
-                                    style={HemiGameUI.style(
-                                        'flex-shrink:0;background:#0a0c10;border:1px solid #222;overflow:hidden;'
-                                    )}
-                                >
-                                    {'\n                            '}
-                                    {photo ? (
-                                        <img
-                                            {...HemiGameUI.fields('img', {
-                                                src: photo,
-                                                alt: '',
-                                                ...HemiGameUI.props(
-                                                    photo === p.logoPhoto
-                                                        ? `data-logo="1" style="${logoImgStyle(p)}"`
-                                                        : 'style="width:100%;height:100%;object-fit:cover;display:block;"'
-                                                ),
-                                            })}
-                                        />
-                                    ) : (
-                                        ''
-                                    )}
-                                    {'\n                        '}
-                                </div>
-                            )}
-                            {'\n                        '}
+                {h}
+                <div className={'stat-block'} style={{ borderLeftColor: p.color }}>
+                    {'\n                    '}
+                    <div className={'dyn-row'} style={{ display: 'flex', gap: '8px', alignItems: 'stretch' }}>
+                        {'\n                        '}
+                        {p.hideStatsPhoto ? (
+                            ''
+                        ) : (
                             <div
-                                className={'dyn-ref'}
-                                style={HemiGameUI.style(
-                                    'flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;'
-                                )}
+                                className={'leader-photo-box dyn-photo'}
+                                data-ratio={isLogo || (photo && photo === p.logoPhoto) ? '1' : '0.75'}
+                                style={{
+                                    flexShrink: '0',
+                                    background: '#0a0c10',
+                                    border: '1px solid #222',
+                                    overflow: 'hidden',
+                                }}
                             >
                                 {'\n                            '}
-                                <div
-                                    style={HemiGameUI.style(
-                                        'display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;'
-                                    )}
-                                >
-                                    {'\n                                '}
-                                    <span
-                                        style={HemiGameUI.style(
-                                            'font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;'
-                                        )}
-                                    >
-                                        {HemiGameUI.content(p.name)}
-                                        {HemiGameUI.content(p.abbr ? ` (${p.abbr})` : '')}
-                                    </span>
-                                    {'\n                                '}
-                                    <span style={HemiGameUI.style('flex-shrink:0;font-size:0.9rem;')}>
-                                        {partyStatusBadge(p)}
-                                    </span>
-                                    {'\n                            '}
-                                </div>
-                                {'\n                            '}
-                                <div style={HemiGameUI.style('color:#888;font-size:0.82rem;')}>
-                                    {HemiGameUI.content(ideoName)}
-                                </div>
-                                {'\n                            '}
-                                <div
-                                    style={HemiGameUI.style(
-                                        'color:#888;font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
-                                    )}
-                                >
-                                    {HemiGameUI.content(p.leaderName || '　')}
-                                </div>
+                                {photo ? (
+                                    <img
+                                        src={photo}
+                                        alt=""
+                                        data-logo={photo === p.logoPhoto ? '1' : undefined}
+                                        style={
+                                            photo === p.logoPhoto
+                                                ? logoImgStyle(p)
+                                                : {
+                                                      width: '100%',
+                                                      height: '100%',
+                                                      objectFit: 'cover',
+                                                      display: 'block',
+                                                  }
+                                        }
+                                    />
+                                ) : (
+                                    ''
+                                )}
                                 {'\n                        '}
                             </div>
-                            {'\n                    '}
+                        )}
+                        {'\n                        '}
+                        <div
+                            className={'dyn-ref'}
+                            style={{ flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '4px' }}
+                        >
+                            {'\n                            '}
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'baseline',
+                                    gap: '6px',
+                                    flexWrap: 'wrap',
+                                }}
+                            >
+                                {'\n                                '}
+                                <span
+                                    style={{
+                                        fontSize: '1.1rem',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                        minWidth: '0',
+                                    }}
+                                >
+                                    {p.name}
+                                    {p.abbr ? ` (${p.abbr})` : ''}
+                                </span>
+                                {'\n                                '}
+                                <span style={{ flexShrink: '0', fontSize: '0.9rem' }}>{partyStatusBadge(p)}</span>
+                                {'\n                            '}
+                            </div>
+                            {'\n                            '}
+                            <div style={{ color: '#888', fontSize: '0.82rem' }}>{ideoName}</div>
+                            {'\n                            '}
+                            <div
+                                style={{
+                                    color: '#888',
+                                    fontSize: '0.82rem',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                }}
+                            >
+                                {p.leaderName || '　'}
+                            </div>
+                            {'\n                        '}
                         </div>
-                        {'\n                '}
+                        {'\n                    '}
                     </div>
-                )}
+                    {'\n                '}
+                </div>
             </>
         );
     });
@@ -150,8 +161,7 @@ function renderExtraPartiesSection(chamber) {
 function partyStatusBadge(p) {
     if (p.status === 'dissolved')
         return <span className={'party-status-badge status-dissolved'}>{i18n('sim.export.3')}</span>;
-    if (p.status === 'banned')
-        return <span className={'party-status-badge status-banned'}>{i18n('sim.vote.32')}</span>;
+    if (p.status === 'banned') return <span className={'party-status-badge status-banned'}>{i18n('sim.vote.32')}</span>;
     return '';
 }
 

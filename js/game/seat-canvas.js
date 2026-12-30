@@ -111,10 +111,10 @@ function showSeatInfoCard(chamber, hit, clientX, clientY) {
     }
     const rows = [];
     if (seated && seated.name && d.partyName !== '무소속')
-        rows.push(i18n('sim.export.6', { name: escapeHtmlText(seated.name) }));
+        rows.push(i18n('sim.export.6', { name: String(seated.name ?? '') }));
     if (seated)
         rows.push(seated.kind === 'district'
-            ? i18n('sim.export.7', { place: escapeHtmlText(seated.place) })
+            ? i18n('sim.export.7', { place: String(seated.place ?? '') })
             : i18n('sim.mainContentSetup.6'));
     if (d.partyName !== '무소속')
         rows.push(i18n('sim.export.8', { nameLabel }));
@@ -127,8 +127,8 @@ function showSeatInfoCard(chamber, hit, clientX, clientY) {
         rows.push(HemiGameUI.jsx(HemiGameUI.Fragment, null,
             i18n('sim.export.13'),
             ' ',
-            HemiGameUI.jsx("span", { style: HemiGameUI.style('color:var(--tno-gold);font-weight:bold;border-bottom:2px dashed var(--tno-gold);'), title: i18n('sim.export.12') },
-                HemiGameUI.content(d.externalSupport),
+            HemiGameUI.jsx("span", { style: { color: 'var(--tno-gold)', fontWeight: 'bold', borderBottom: '2px dashed var(--tno-gold)' }, title: i18n('sim.export.12') },
+                d.externalSupport,
                 ' (C&S)')));
     if (d.partyStatus === 'dissolved')
         rows.push(HemiGameUI.jsx(HemiGameUI.Fragment, null,
@@ -141,8 +141,8 @@ function showSeatInfoCard(chamber, hit, clientX, clientY) {
             ' ',
             HemiGameUI.jsx("span", { className: 'party-status-badge status-banned' }, i18n('sim.vote.32'))));
     HemiGameUI.surface(body, HemiGameUI.jsx(HemiGameUI.Fragment, null,
-        HemiGameUI.content(rows.map((r) => HemiGameUI.jsx("div", null, HemiGameUI.content(r)))),
-        HemiGameUI.content(seatCabinetHtml(chamber, hit))));
+        rows.map((r) => (HemiGameUI.jsx("div", null, r))),
+        seatCabinetHtml(chamber, hit)));
     viewState.lastSeatCardPos = { x: clientX, y: clientY };
     const prevTarget = viewState.seatInfoCardTarget;
     viewState.seatInfoCardTarget = { chamber, hit };
@@ -168,56 +168,47 @@ function redrawSeatChambers(chs) {
 }
 // 좌석 정보 카드 아래 — 이 의원이 맡은 내각 자리 (끊기 ×) · "내각에 임명" 고르기
 function seatCabinetHtml(chamber, hit) {
-    return linkCabinetHtml(seatLinkFromSeat(chamber, hit), '', (field) => appointSeatToPost(chamber, hit, field.value));
+    return linkCabinetHtml(seatLinkFromSeat(chamber, hit), {}, (field) => appointSeatToPost(chamber, hit, field.value));
 }
 function linkCabinetHtml(link, attrs, appointCall) {
     if (!link || !resolveLinkedSeat(link))
         return '';
     const posts = cabinetPostList();
     const held = posts.filter((x) => sameSeatLink(x.post.linkedSeat, link));
-    const esc = escapeHtmlText;
     const heldHtml = held.length ? (HemiGameUI.jsx("div", { className: 'seat-cab-held' },
         i18n('sim.export.15'),
         ' ',
         HemiGameUI.joinViews(held.map((x) => (HemiGameUI.jsx("span", { className: 'seat-cab-chip' },
             x.label,
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    'data-ic': '',
-                    type: 'button',
-                    title: escapeHtmlText(i18n('sim.export.16')),
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => unlinkPostFromSeat(x.id))),
-                }) }, "\u2715")))), ' '))) : ('');
-    return (HemiGameUI.jsx("div", { ...HemiGameUI.fields('div', { class: 'seat-cab', ...HemiGameUI.props(attrs) }) },
+            HemiGameUI.jsx("button", { "data-ic": "", type: "button", title: i18n('sim.export.16'), onClick: HemiGameUI.handle(() => unlinkPostFromSeat(x.id)) }, "\u2715")))), ' '))) : ('');
+    return (HemiGameUI.jsx("div", { className: "seat-cab", ...attrs },
         heldHtml,
-        HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                'data-cab-link': esc(seatLinkValue(link)).replace(/"/g, '&quot;'),
-                ...HemiGameUI.props(HemiGameUI.bindControl('change', appointCall)),
-            }) },
+        HemiGameUI.jsx("select", { "data-cab-link": String(seatLinkValue(link).replace(/"/g, '&quot;') ?? ''), ref: HemiGameUI.onCommit(appointCall) },
             HemiGameUI.jsx("option", { value: '' }, i18n('sim.export.20')))));
 }
 // 내각 자리 목록은 누를 때 채운다 (fillMemberPicker와 같은 때) — 의원 카드마다 자리 수십 개를 미리 만들면 의원 탭이 느려진다
 function fillCabinetPicker(sel) {
-    const link = parseMemberPickerValue(sel.dataset.cabLink), esc = escapeHtmlText;
+    const link = parseMemberPickerValue(sel.dataset.cabLink);
     sel.removeAttribute('data-cab-link');
     const posts = cabinetPostList();
     const held = posts.filter((x) => sameSeatLink(x.post.linkedSeat, link));
     const opts = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-        HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(posts
+        HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            posts
                 .filter((x) => !held.includes(x))
                 .map((x) => (HemiGameUI.jsx("option", { value: x.id },
                 x.label,
-                HemiGameUI.content(postHolderName(x.post)
-                    ? ' ' + i18n('sim.export.17', { post: esc(postHolderName(x.post)) })
-                    : ' ' + i18n('sim.export.18')))))),
-            HemiGameUI.content(simState.govType !== 'collective' ? (HemiGameUI.jsx("option", { value: 'dpm:new' },
+                postHolderName(x.post)
+                    ? ' ' + i18n('sim.export.17', { post: String(postHolderName(x.post) ?? '') })
+                    : ' ' + i18n('sim.export.18')))),
+            simState.govType !== 'collective' ? (HemiGameUI.jsx("option", { value: 'dpm:new' },
                 i18n('sim.export.19'),
                 " ",
-                effRoleLabel('deputyPm'))) : ('')))),
-        HemiGameUI.content(HemiGameUI.jsx("option", { value: 'cm:new' },
+                effRoleLabel('deputyPm'))) : ('')),
+        HemiGameUI.jsx("option", { value: 'cm:new' },
             i18n('sim.export.19'),
             " ",
-            effRoleLabel('cabinetMember')))));
+            effRoleLabel('cabinetMember'))));
     sel.append(HemiGameUI.nativeNodes(opts));
 }
 function closeSeatInfoCard() {

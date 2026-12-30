@@ -31,22 +31,8 @@
     };
     const WARN_ICON = (HemiGameUI.jsx("span", { className: 'mn-item-icon' },
         HemiGameUI.jsx("svg", { "data-px": 'warning', viewBox: '0 0 20 20', width: '16', height: '16', "aria-hidden": 'true' },
-            HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                    d: 'M10 2.8 18.2 17H1.8Z',
-                    fill: 'none',
-                    stroke: 'currentColor',
-                    'stroke-width': '1.6',
-                    'stroke-linejoin': 'round',
-                }) }),
-            HemiGameUI.jsx("line", { ...HemiGameUI.fields('line', {
-                    x1: '10',
-                    y1: '8',
-                    x2: '10',
-                    y2: '12.2',
-                    stroke: 'currentColor',
-                    'stroke-width': '1.7',
-                    'stroke-linecap': 'round',
-                }) }),
+            HemiGameUI.jsx("path", { d: "M10 2.8 18.2 17H1.8Z", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinejoin: "round" }),
+            HemiGameUI.jsx("line", { x1: "10", y1: "8", x2: "10", y2: "12.2", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round" }),
             HemiGameUI.jsx("circle", { cx: '10', cy: '14.6', r: '1', fill: 'currentColor' }))));
     // ── 최신 Teaser(1.7.9) 기준 전체 메뉴 — 이 화면(본 게임 · 각 Teaser)에 아직 없는 기능도 제자리에 🔒로 보여 준다 ──
     // 실제 탭 버튼이 있으면 그대로 쓰고, 없을 때만 잠긴 항목을 끼워 넣는다 (그래서 버전마다 따로 적을 필요가 없음).
@@ -266,7 +252,7 @@
             HemiGameUI.jsx("span", { className: 'mn-text' },
                 LOCK_SVG,
                 HemiGameUI.jsx("span", { className: 'mn-locked-label' }),
-                HemiGameUI.jsx("span", { className: 'mn-lock-ver' }, HemiGameUI.content(ver)))));
+                HemiGameUI.jsx("span", { className: 'mn-lock-ver' }, ver))));
         it.querySelector('.mn-locked-label').textContent = label;
         it.addEventListener('click', () => lockedInfo(label, ver, id));
         return it;
@@ -338,14 +324,7 @@
         }
     }
     const CHEV = (HemiGameUI.jsx("svg", { "data-px": 'chevron-up', className: 'mn-chev', viewBox: '0 0 12 12', width: '12', height: '12', "aria-hidden": 'true' },
-        HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                d: 'M3 7.5 6 4.5 9 7.5',
-                fill: 'none',
-                stroke: 'currentColor',
-                'stroke-width': '1.6',
-                'stroke-linecap': 'round',
-                'stroke-linejoin': 'round',
-            }) })));
+        HemiGameUI.jsx("path", { d: "M3 7.5 6 4.5 9 7.5", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" })));
     // 폴더 안의 폴더 — 머리를 누르면 그 화면으로(이미 보고 있으면 여닫기), 화살표는 언제나 여닫기
     function subFolder(head, src, show) {
         const wrap = document.createElement('div'), kids = document.createElement('div'), f = { wrap, kids, views: VIEWS[src.id], rows: [], on: false };
@@ -567,32 +546,11 @@
                 '\n                ',
                 HemiGameUI.jsx("svg", { "data-px": 'search', className: 'mn-search-icon', viewBox: '0 0 20 20', width: '14', height: '14', "aria-hidden": 'true' },
                     HemiGameUI.jsx("circle", { cx: '8.5', cy: '8.5', r: '5.5', fill: 'none', stroke: 'currentColor', strokeWidth: '1.7' }),
-                    HemiGameUI.jsx("line", { ...HemiGameUI.fields('line', {
-                            x1: '12.6',
-                            y1: '12.6',
-                            x2: '17',
-                            y2: '17',
-                            stroke: 'currentColor',
-                            'stroke-width': '1.7',
-                            'stroke-linecap': 'round',
-                        }) })),
+                    HemiGameUI.jsx("line", { x1: "12.6", y1: "12.6", x2: "17", y2: "17", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round" })),
                 '\n                ',
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        type: 'search',
-                        id: 'mnSearchInput',
-                        placeholder: escapeHtmlText(i18n('sim.sidenav.12')),
-                        autocomplete: 'off',
-                        spellcheck: 'false',
-                        'aria-label': escapeHtmlText(i18n('sim.sidenav.13')),
-                        'aria-controls': 'mnSearchResults',
-                    }) }),
+                HemiGameUI.jsx("input", { type: "search", id: "mnSearchInput", placeholder: i18n('sim.sidenav.12'), autoComplete: "off", spellCheck: "false", "aria-label": i18n('sim.sidenav.13'), "aria-controls": "mnSearchResults" }),
                 '\n                ',
-                HemiGameUI.jsx("div", { ...HemiGameUI.fields('div', {
-                        class: 'mn-search-results',
-                        id: 'mnSearchResults',
-                        role: 'listbox',
-                        hidden: '',
-                    }) }),
+                HemiGameUI.jsx("div", { className: "mn-search-results", id: "mnSearchResults", role: "listbox", hidden: true }),
                 '\n            '),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'mn-groups', id: 'mnGroups' })));
@@ -675,16 +633,9 @@
                     HemiGameUI.jsx("span", { className: 'mn-label' }),
                     HemiGameUI.jsx("span", { className: 'mn-lock-badge', title: i18n('sim.sidenav.14') },
                         LOCK_SVG,
-                        HemiGameUI.jsx("span", { className: 'mn-lock-ver' }, HemiGameUI.content(fg.ver))),
+                        HemiGameUI.jsx("span", { className: 'mn-lock-ver' }, fg.ver)),
                     fg.items ? (HemiGameUI.jsx("svg", { "data-px": 'chevron-up', className: 'mn-chev', viewBox: '0 0 12 12', width: '12', height: '12', "aria-hidden": 'true' },
-                        HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                                d: 'M3 7.5 6 4.5 9 7.5',
-                                fill: 'none',
-                                stroke: 'currentColor',
-                                'stroke-width': '1.6',
-                                'stroke-linecap': 'round',
-                                'stroke-linejoin': 'round',
-                            }) }))) : (''),
+                        HemiGameUI.jsx("path", { d: "M3 7.5 6 4.5 9 7.5", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }))) : (''),
                     '\n                '),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'mn-items' })));
@@ -964,18 +915,7 @@
     const SEARCH_ALIASES = {
         subTabAssembly: ['의회 설정', '의장석', '의장', '부의장', '의장단', '반원 중앙', '집권 세력 강조'],
         subTabIdeology: ['이념', '서브 이념', '정치 성향'],
-        subTabParty: [
-            '파벌',
-            '합당',
-            '분당',
-            '신당',
-            '당수',
-            '창당',
-            '해산',
-            '활동 금지',
-            '정당 로고',
-            '원내대표',
-        ],
+        subTabParty: ['파벌', '합당', '분당', '신당', '당수', '창당', '해산', '활동 금지', '정당 로고', '원내대표'],
         subTabSettings: [
             '의회 구성',
             '원 구성',
@@ -1005,16 +945,7 @@
         elecSubTabOverview: ['여론 종합', '시민 이민자'],
         elecSubTabIssues: ['이슈', '사건', '사고', '재난', '현안', '대처', '행동 연동', '정당 성향'],
         elecSubTabTendency: ['지역구 - 시민', '성향', '지역구 성향', '권역 성향'],
-        elecSubTabProb: [
-            '지지율 - 시민',
-            '지지율',
-            '봉쇄조항',
-            '연동형',
-            '병립형',
-            '무당파',
-            '오차',
-            '비례대표 방식',
-        ],
+        elecSubTabProb: ['지지율 - 시민', '지지율', '봉쇄조항', '연동형', '병립형', '무당파', '오차', '비례대표 방식'],
         elecSubTabMtendency: ['이민자 성향'],
         elecSubTabMprob: ['이민자 지지율'],
         subTabElecPresidential: ['대선', '대통령 선거', '결선투표', '총리 직선'],
@@ -1119,17 +1050,7 @@
         ],
         elecSubTabCampaigning: ['선거운동', '유세', '광고', '토론', '토론회', '공약', '선거 자금', '후원금'],
         subTabCompact: ['연정 협상', '신임공급', '합의서', '의제', '직책 배분', '신뢰도', '연정 붕괴'],
-        subTabLocalgov: [
-            '지방정부',
-            '지방의회',
-            '단체장',
-            '조례',
-            '교부금',
-            '지방채',
-            '자치도',
-            '연방',
-            '지역자치',
-        ],
+        subTabLocalgov: ['지방정부', '지방의회', '단체장', '조례', '교부금', '지방채', '자치도', '연방', '지역자치'],
         subTabPoliticians: ['정치인', '경력', '평판', '인지도', '호감도', '스캔들', '은퇴', '후임'],
         subTabSupreme: ['최고 법원', '대법원', '헌법재판소', '재판관', '사법부 독립', '재판'],
         subTabReview: ['위헌 심판', '헌법 재판', '정당 해산 심판', '위헌'],
@@ -1279,9 +1200,7 @@
             });
         });
         // 다음 업데이트에서 열리는 기능 (잠긴 메뉴)
-        document
-            .querySelectorAll('#sideNav .mn-locked, #sideNav .mn-group-locked > .mn-group-head')
-            .forEach((l) => {
+        document.querySelectorAll('#sideNav .mn-locked, #sideNav .mn-group-locked > .mn-group-head').forEach((l) => {
             const label = (l.querySelector('.mn-locked-label, .mn-label') || l).textContent.trim();
             const ver = (l.querySelector('.mn-lock-ver') || {}).textContent || '';
             const id = l.dataset.lockedId;

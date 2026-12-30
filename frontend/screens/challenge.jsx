@@ -11,11 +11,6 @@
 
     const FORMAT = 'hemicycle-challenge@1';
     const OLD_FORMAT = 'hemicycle-scenario@1';
-    const esc = (s) =>
-        String(s ?? '').replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-        );
     const toast = (t) => {
         if (typeof showKbdToast === 'function') showKbdToast(t);
     };
@@ -151,9 +146,7 @@
     // ---------------------------------------------------------------
     // 화면: 오른쪽 아래 목표 카드 · 브리핑 · 결과
     // ---------------------------------------------------------------
-    const box = el(
-        <div id={'scTracker'} className={'sc-tracker'} style={HemiGameUI.style('display:none;')}></div>
-    );
+    const box = el(<div id={'scTracker'} className={'sc-tracker'} style={{ display: 'none' }}></div>);
     document.body.appendChild(box);
     function render() {
         if (!SC) {
@@ -174,20 +167,16 @@
                 {'\n            '}
                 <button type={'button'} className={'sc-pill'} data-toggle={''} title={i18n('sim.challenge.6')}>
                     {'\n                '}
-                    <span className={'sc-ico'}>
-                        {HemiGameUI.content(st === 'won' ? '🏆' : st === 'lost' ? '✖' : '🎯')}
-                    </span>
+                    <span className={'sc-ico'}>{st === 'won' ? '🏆' : st === 'lost' ? '✖' : '🎯'}</span>
                     {'\n                '}
-                    <span className={'sc-pill-t'}>{d.title || esc(i18n('sim.challenge.1'))}</span>
+                    <span className={'sc-pill-t'}>{d.title || i18n('sim.challenge.1')}</span>
                     {'\n                '}
                     <span className={'sc-pill-n'}>
-                        {HemiGameUI.content(
-                            st === 'playing'
-                                ? `${n}/${req.length}`
-                                : st === 'won'
-                                  ? esc(i18n('sim.challenge.7'))
-                                  : esc(i18n('sim.challenge.8'))
-                        )}
+                        {st === 'playing'
+                            ? `${n}/${req.length}`
+                            : st === 'won'
+                              ? i18n('sim.challenge.7')
+                              : i18n('sim.challenge.8')}
                     </span>
                     {'\n            '}
                 </button>
@@ -206,9 +195,7 @@
                         {dl != null ? (
                             <div className={'sc-dim'}>
                                 {i18n('sim.challenge.10')} {labelOf(dl)}
-                                {HemiGameUI.content(
-                                    d.surviveToDeadline ? esc(' ' + i18n('sim.challenge.11')) : ''
-                                )}
+                                {d.surviveToDeadline ? ' ' + i18n('sim.challenge.11') : ''}
                             </div>
                         ) : (
                             ''
@@ -217,34 +204,30 @@
                         <div className={'sc-h'}>{i18n('sim.challenge.12')}</div>
                         {'\n                '}
                         <ul className={'sc-list'}>
-                            {HemiGameUI.content(
-                                goals.map((g) => (
-                                    <li className={HemiGameUI.label(SC.done[g.id] ? 'done' : '')}>
-                                        <span className={'sc-chk'}>
-                                            {HemiGameUI.content(SC.done[g.id] ? '✔' : '○')}
-                                        </span>
-                                        <span>
-                                            {g.text || g.id}
-                                            {g.required === false ? (
-                                                <>
-                                                    {' '}
-                                                    <span className={'sc-dim'}>{i18n('sim.news.38')}</span>
-                                                </>
-                                            ) : (
-                                                ''
-                                            )}
-                                            {g.hold ? (
-                                                <>
-                                                    {' '}
-                                                    <span className={'sc-dim'}>{i18n('sim.challenge.13')}</span>
-                                                </>
-                                            ) : (
-                                                ''
-                                            )}
-                                        </span>
-                                    </li>
-                                )) || <li className={'sc-dim'}>{i18n('sim.challenge.14')}</li>
-                            )}
+                            {goals.map((g) => (
+                                <li className={SC.done[g.id] ? 'done' : ''}>
+                                    <span className={'sc-chk'}>{SC.done[g.id] ? '✔' : '○'}</span>
+                                    <span>
+                                        {g.text || g.id}
+                                        {g.required === false ? (
+                                            <>
+                                                {' '}
+                                                <span className={'sc-dim'}>{i18n('sim.news.38')}</span>
+                                            </>
+                                        ) : (
+                                            ''
+                                        )}
+                                        {g.hold ? (
+                                            <>
+                                                {' '}
+                                                <span className={'sc-dim'}>{i18n('sim.challenge.13')}</span>
+                                            </>
+                                        ) : (
+                                            ''
+                                        )}
+                                    </span>
+                                </li>
+                            )) || <li className={'sc-dim'}>{i18n('sim.challenge.14')}</li>}
                         </ul>
                         {'\n                '}
                         {(d.failures || []).length ? (
@@ -254,7 +237,7 @@
                                     {d.failures.map((f) => (
                                         <li>
                                             <span className={'sc-chk'}>!</span>
-                                            <span>{f.text || esc(i18n('sim.challenge.4'))}</span>
+                                            <span>{f.text || i18n('sim.challenge.4')}</span>
                                         </li>
                                     ))}
                                 </ul>
@@ -264,13 +247,9 @@
                         )}
                         {'\n                '}
                         {st !== 'playing' ? (
-                            <div className={HemiGameUI.label('sc-result ' + st)}>
-                                {HemiGameUI.content(
-                                    st === 'won' ? esc(i18n('sim.challenge.16')) : esc(i18n('sim.challenge.17'))
-                                )}
-                                {HemiGameUI.content(
-                                    SC.result && SC.result.reason ? ` — ${esc(SC.result.reason)}` : ''
-                                )}
+                            <div className={'sc-result ' + st}>
+                                {st === 'won' ? i18n('sim.challenge.16') : i18n('sim.challenge.17')}
+                                {SC.result && SC.result.reason ? ` — ${SC.result.reason ?? ''}` : ''}
                             </div>
                         ) : (
                             ''
@@ -337,13 +316,13 @@
         const ov = el(
             <div className={'sc-overlay'}>
                 <div className={'sc-modal'} role={'dialog'} aria-modal={'true'}>
-                    {HemiGameUI.content(html)}
+                    {html}
                     <div className={'sc-row sc-end'}>
                         {buttons.map((b, i) => (
                             <button
                                 type={'button'}
-                                className={HemiGameUI.label('sc-btn ' + (b.primary ? 'sc-primary' : ''))}
-                                data-i={HemiGameUI.label(i)}
+                                className={'sc-btn ' + (b.primary ? 'sc-primary' : '')}
+                                data-i={String(i ?? '')}
                             >
                                 {b.text}
                             </button>
@@ -374,9 +353,9 @@
         ov.querySelector('.sc-primary, [data-i]')?.focus();
     }
     const paras = (t) =>
-        esc(t || '')
+        String(t || '')
             .split(/\n{2,}/)
-            .map((p) => <p>{HemiGameUI.content(HemiGameUI.joinViews(p.split(/\n/), <br />))}</p>);
+            .map((p) => <p>{HemiGameUI.joinViews(p.split(/\n/), <br />)}</p>);
     function showBrief() {
         if (!SC) return;
         const d = SC.data,
@@ -385,34 +364,32 @@
             <>
                 <div className={'sc-kicker'}>
                     {i18n('sim.challenge.1')}
-                    {HemiGameUI.content(d.author ? esc(' ' + i18n('sim.challenge.26', { author: d.author })) : '')}
+                    {d.author ? ' ' + i18n('sim.challenge.26', { author: d.author }) : ''}
                 </div>
-                <h2 className={'sc-title'}>{d.title || esc(i18n('sim.challenge.1'))}</h2>
+                <h2 className={'sc-title'}>{d.title || i18n('sim.challenge.1')}</h2>
                 {'\n            '}
                 <div className={'sc-body'}>{paras(d.briefing || d.description || '')}</div>
                 {'\n            '}
                 <div className={'sc-h'}>{i18n('sim.challenge.12')}</div>
                 <ul className={'sc-list'}>
-                    {HemiGameUI.content(
-                        (d.goals || [])
-                            .filter((g) => g && g.id)
-                            .map((g) => (
-                                <li>
-                                    <span className={'sc-chk'}>○</span>
-                                    <span>
-                                        {g.text || g.id}
-                                        {g.required === false ? (
-                                            <>
-                                                {' '}
-                                                <span className={'sc-dim'}>{i18n('sim.news.38')}</span>
-                                            </>
-                                        ) : (
-                                            ''
-                                        )}
-                                    </span>
-                                </li>
-                            )) || <li className={'sc-dim'}>{i18n('sim.challenge.27')}</li>
-                    )}
+                    {(d.goals || [])
+                        .filter((g) => g && g.id)
+                        .map((g) => (
+                            <li>
+                                <span className={'sc-chk'}>○</span>
+                                <span>
+                                    {g.text || g.id}
+                                    {g.required === false ? (
+                                        <>
+                                            {' '}
+                                            <span className={'sc-dim'}>{i18n('sim.news.38')}</span>
+                                        </>
+                                    ) : (
+                                        ''
+                                    )}
+                                </span>
+                            </li>
+                        )) || <li className={'sc-dim'}>{i18n('sim.challenge.27')}</li>}
                 </ul>
                 {'\n            '}
                 {dl != null ? (
@@ -434,8 +411,8 @@
         modal(
             <>
                 <div className={'sc-kicker'}>{d.title || i18n('sim.challenge.1')}</div>
-                <h2 className={HemiGameUI.label('sc-title ' + (won ? 'won' : 'lost'))}>
-                    {HemiGameUI.content(won ? i18n('sim.challenge.16') : i18n('sim.challenge.17'))}
+                <h2 className={'sc-title ' + (won ? 'won' : 'lost')}>
+                    {won ? i18n('sim.challenge.16') : i18n('sim.challenge.17')}
                 </h2>
                 {'\n            '}
                 <div className={'sc-body'}>
@@ -445,8 +422,8 @@
                 {'\n            '}
                 <ul className={'sc-list'}>
                     {goals.map((g) => (
-                        <li className={HemiGameUI.label(SC.done[g.id] ? 'done' : '')}>
-                            <span className={'sc-chk'}>{HemiGameUI.content(SC.done[g.id] ? '✔' : '○')}</span>
+                        <li className={SC.done[g.id] ? 'done' : ''}>
+                            <span className={'sc-chk'}>{SC.done[g.id] ? '✔' : '○'}</span>
                             <span>
                                 {g.text || g.id}
                                 {SC.done[g.id] && SC.done[g.id] > 1 ? (

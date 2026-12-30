@@ -17,7 +17,6 @@
 (function () {
     'use strict';
     const root = document.documentElement;
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const nowDate = () => {
         try {
@@ -285,13 +284,13 @@
     let histInfo = [];
     const infoTag = (title, rows) => {
         histInfo.push({ title, rows: rows.filter(Boolean) });
-        return ` data-histi="${histInfo.length - 1}"`;
+        return { 'data-histi': histInfo.length - 1 };
     };
     const gradient = (c1, c2, defs) => {
         const id = `histg${++gradSeq}`;
-        defs.push(HemiGameUI.jsx("linearGradient", { id: HemiGameUI.label(id), x1: '0', y1: '0', x2: '0', y2: '1' },
-            HemiGameUI.jsx("stop", { ...HemiGameUI.fields('stop', { offset: '0', 'stop-color': esc(c1) }) }),
-            HemiGameUI.jsx("stop", { ...HemiGameUI.fields('stop', { offset: '1', 'stop-color': esc(c2) }) })));
+        defs.push(HemiGameUI.jsx("linearGradient", { id: id, x1: '0', y1: '0', x2: '0', y2: '1' },
+            HemiGameUI.jsx("stop", { offset: "0", stopColor: String(c1 ?? '') }),
+            HemiGameUI.jsx("stop", { offset: "1", stopColor: String(c2 ?? '') })));
         return `url(#${id})`;
     };
     const hexRgb = (c) => /^#[0-9a-f]{6}$/i.test(c || '') ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : null;
@@ -353,29 +352,24 @@
             };
             const ribbon = (a0, a1, c0, c1, fill, title, rows) => {
                 flows = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(flows),
-                    HemiGameUI.content(HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                            d: 'M' +
-                                a0 +
-                                ',' +
-                                yb +
-                                ' L' +
-                                a1 +
-                                ',' +
-                                yb +
-                                ' ' +
-                                side(a1, yb, c1, yt) +
-                                ' L' +
-                                c0 +
-                                ',' +
-                                yt +
-                                ' ' +
-                                side(c0, yt, a0, yb) +
-                                ' Z',
-                            fill: fill,
-                            class: 'hist-h-hit hist-h-flow',
-                            ...HemiGameUI.props(infoTag(title, rows)),
-                        }) }))));
+                    flows,
+                    HemiGameUI.jsx("path", { d: 'M' +
+                            a0 +
+                            ',' +
+                            yb +
+                            ' L' +
+                            a1 +
+                            ',' +
+                            yb +
+                            ' ' +
+                            side(a1, yb, c1, yt) +
+                            ' L' +
+                            c0 +
+                            ',' +
+                            yt +
+                            ' ' +
+                            side(c0, yt, a0, yb) +
+                            ' Z', fill: String(fill ?? ''), className: "hist-h-hit hist-h-flow", ...infoTag(title, rows) })));
             };
             const when = (sn) => sn.label || sn.date || '';
             ids.forEach((id) => {
@@ -383,40 +377,38 @@
                 if (a1 - a0 < 0.2 && c1 - c0 < 0.2)
                     return;
                 const pa = at(snaps[i], id), pc = at(snaps[i + 1], id), p = pc || pa || info(id);
-                const fill = pa && pc && pa.color !== pc.color ? gradient(pa.color, pc.color, defs) : esc(p.color);
+                const fill = pa && pc && pa.color !== pc.color ? gradient(pa.color, pc.color, defs) : String(p.color ?? '');
                 const s0 = seat(snaps[i], id), s1 = seat(snaps[i + 1], id), dd = s1 - s0;
                 ribbon(a0, a1, c0, c1, fill, i18n('sim.history.2', { name: p.name }), [
-                    i18n('sim.history.3', { snaps: esc(when(snaps[i])), snaps2: esc(when(snaps[i + 1])) }),
+                    i18n('sim.history.3', {
+                        snaps: String(when(snaps[i]) ?? ''),
+                        snaps2: String(when(snaps[i + 1]) ?? ''),
+                    }),
                     i18n('sim.history.5', {
                         s0,
                         s1,
                         dd: dd ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                             ' ',
-                            HemiGameUI.jsx("b", { style: HemiGameUI.style('color:' + (dd > 0 ? '#2ecc71' : '#e74c3c')) },
-                                HemiGameUI.content(dd > 0 ? '▲' : '▼'),
-                                HemiGameUI.content(Math.abs(dd))))) : (' ' + i18n('sim.history.4')),
+                            HemiGameUI.jsx("b", { style: { color: dd > 0 ? '#2ecc71' : '#e74c3c' } },
+                                dd > 0 ? '▲' : '▼',
+                                Math.abs(dd)))) : (' ' + i18n('sim.history.4')),
                     }),
                     i18n('sim.history.6', {
                         total: Math.round((s0 / (snaps[i].total || 1)) * 1000) / 10,
                         total2: Math.round((s1 / (snaps[i + 1].total || 1)) * 1000) / 10,
                     }),
                     pa && pc && pa.name !== pc.name
-                        ? i18n('sim.history.7', { name: esc(pa.name), name2: esc(pc.name) })
+                        ? i18n('sim.history.7', { name: String(pa.name ?? ''), name2: String(pc.name ?? '') })
                         : '',
                     !pa ? i18n('sim.history.8') : !pc ? i18n('sim.history.9') : '',
                 ]);
                 // 같은 정당이 당명을 바꿈 → 흐름 가운데에 새 이름
                 if (pa && pc && pa.name !== pc.name)
                     notes = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(notes),
-                        HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                                x: (a0 + a1 + c0 + c1) / 4,
-                                y: ym + 4,
-                                class: 'hist-h-note',
-                                'text-anchor': 'middle',
-                            }) },
+                        notes,
+                        HemiGameUI.jsx("text", { x: (a0 + a1 + c0 + c1) / 4, y: ym + 4, className: "hist-h-note", textAnchor: "middle" },
                             '→ ',
-                            pc.name))));
+                            pc.name)));
             });
             // 승계: 잇기를 누른 다음 기록에서 앞 정당 띠가 뒤 정당 띠로 합쳐짐
             (S.succession || []).forEach((l) => {
@@ -428,20 +420,18 @@
                 const [a0, a1] = inset(spans[i][l.from] || [0, 0]), [c0, c1] = inset(spans[i + 1][l.to] || [0, 0]);
                 const pf = info(l.from), pt = info(l.to);
                 ribbon(a0, a1, c0, c1, gradient(pf.color, pt.color, defs), i18n('sim.history.10'), [
-                    `${esc(pf.name)} → ${esc(pt.name)}`,
-                    i18n('sim.history.3', { snaps: esc(when(snaps[i])), snaps2: esc(when(snaps[i + 1])) }),
+                    `${pf.name ?? ''} → ${pt.name ?? ''}`,
+                    i18n('sim.history.3', {
+                        snaps: String(when(snaps[i]) ?? ''),
+                        snaps2: String(when(snaps[i + 1]) ?? ''),
+                    }),
                     i18n('sim.history.11', { fa, tb }),
                 ]);
                 notes = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(notes),
-                    HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                            x: (a0 + a1 + c0 + c1) / 4,
-                            y: ym + 4,
-                            class: 'hist-h-note',
-                            'text-anchor': 'middle',
-                        }) },
+                    notes,
+                    HemiGameUI.jsx("text", { x: (a0 + a1 + c0 + c1) / 4, y: ym + 4, className: "hist-h-note", textAnchor: "middle" },
                         '→ ',
-                        pt.name))));
+                        pt.name)));
             });
         }
         snaps.forEach((sn, i) => {
@@ -469,77 +459,54 @@
                 const share = Math.round((n / (sn.total || 1)) * 1000) / 10;
                 const coal = coals.find((c) => has(c.members, id));
                 bars = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(bars),
-                    HemiGameUI.content(HemiGameUI.jsx("rect", { ...HemiGameUI.fields('rect', {
-                            x: x0,
-                            y: y,
-                            width: w,
-                            height: BAR,
-                            fill: esc(p.color),
-                            class: 'hist-h-hit hist-h-bar',
-                            ...HemiGameUI.props(infoTag(`${gov ? '★ ' : ''}${p.name}`, [
-                                i18n('sim.history.12', {
-                                    date: esc(sn.label || sn.date || `#${i + 1}`),
-                                    date2: sn.label && sn.date ? ` (${esc(sn.date)})` : '',
-                                }),
-                                HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                                    i18n('sim.history.13'),
-                                    ' ',
-                                    HemiGameUI.jsx("b", null,
-                                        HemiGameUI.content(n),
-                                        i18n('sim.party.11')),
-                                    ' / ',
-                                    HemiGameUI.content(sn.total),
-                                    i18n('sim.district.160'),
-                                    HemiGameUI.content(share),
-                                    '%)'),
-                                d ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                                    i18n('sim.history.14'),
-                                    ' ',
-                                    HemiGameUI.jsx("b", { style: HemiGameUI.style('color:' + (d > 0 ? '#2ecc71' : '#e74c3c')) },
-                                        HemiGameUI.content(d > 0 ? '▲' : '▼'),
-                                        HemiGameUI.content(Math.abs(d))),
-                                    HemiGameUI.content(preds.length
-                                        ? esc(' ' +
-                                            i18n('sim.history.15', {
-                                                name: preds
-                                                    .map((pid) => esc(info(pid).name))
-                                                    .join(', '),
-                                            }))
-                                        : ''))) : i && base === 0 && !preds.length ? (i18n('sim.history.16')) : (''),
-                                share > 50 ? i18n('sim.history.17') : '',
-                                gov ? i18n('sim.history.18') : extOf(id) ? esc(extName) : '',
-                                coal ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                                    i18n('sim.history.coal'),
-                                    " ",
-                                    HemiGameUI.jsx("b", null, coal.name),
-                                    HemiGameUI.content(sameId(coal.lead, id)
-                                        ? ` · ${esc(i18n('sim.history.lead'))}`
-                                        : ''))) : (''),
-                            ])),
-                        }) }))));
+                    bars,
+                    HemiGameUI.jsx("rect", { x: String(x0 ?? ''), y: y, width: w, height: BAR, fill: String(p.color ?? ''), className: "hist-h-hit hist-h-bar", ...infoTag(`${gov ? '★ ' : ''}${p.name}`, [
+                            i18n('sim.history.12', {
+                                date: String(sn.label || sn.date || `#${i + 1}`),
+                                date2: sn.label && sn.date ? ` (${sn.date ?? ''})` : '',
+                            }),
+                            HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                                i18n('sim.history.13'),
+                                ' ',
+                                HemiGameUI.jsx("b", null,
+                                    n,
+                                    i18n('sim.party.11')),
+                                ' / ',
+                                sn.total,
+                                i18n('sim.district.160'),
+                                share,
+                                '%)'),
+                            d ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                                i18n('sim.history.14'),
+                                ' ',
+                                HemiGameUI.jsx("b", { style: { color: d > 0 ? '#2ecc71' : '#e74c3c' } },
+                                    d > 0 ? '▲' : '▼',
+                                    Math.abs(d)),
+                                preds.length
+                                    ? ' ' +
+                                        i18n('sim.history.15', {
+                                            name: preds.map((pid) => String(info(pid).name ?? '')).join(', '),
+                                        })
+                                    : '')) : i && base === 0 && !preds.length ? (i18n('sim.history.16')) : (''),
+                            share > 50 ? i18n('sim.history.17') : '',
+                            gov ? i18n('sim.history.18') : extOf(id) ? String(extName ?? '') : '',
+                            coal ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                                i18n('sim.history.coal'),
+                                " ",
+                                HemiGameUI.jsx("b", null, coal.name),
+                                sameId(coal.lead, id) ? ` · ${i18n('sim.history.lead')}` : '')) : (''),
+                        ]) })));
                 const txt = [`${p.name} ${n}`, String(n)].find((t) => labelW(t, 11.5) + 6 < w) || '';
                 if (txt)
                     bars = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(bars),
-                        HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                                x: x0 + w / 2,
-                                y: y + BAR / 2 + 4,
-                                class: 'hist-h-seg',
-                                style: 'fill:' + inkOn(p.color),
-                                'text-anchor': 'middle',
-                            }) }, txt))));
+                        bars,
+                        HemiGameUI.jsx("text", { x: String(x0 + w / 2 ?? ''), y: y + BAR / 2 + 4, className: "hist-h-seg", style: { fill: inkOn(p.color) }, textAnchor: "middle" }, txt)));
                 // 증감은 막대 위에 작게
                 const dTxt = d ? `${d > 0 ? '▲' : '▼'}${Math.abs(d)}` : '';
                 if (dTxt && labelW(dTxt, 10) < w)
                     bars = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(bars),
-                        HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                                x: x0 + w / 2,
-                                y: y - 5,
-                                class: 'hist-h-delta',
-                                'text-anchor': 'middle',
-                            }) }, HemiGameUI.content(dTxt)))));
+                        bars,
+                        HemiGameUI.jsx("text", { x: String(x0 + w / 2 ?? ''), y: y - 5, className: "hist-h-delta", textAnchor: "middle" }, dTxt)));
             });
             // 막대 아래 선 — 집권(금색) · 각외협력(금색 점선) · 그 밖의 연정(연정 색). 붙어 있는 정당은 한 줄로, 떨어져 있으면 나눠 긋고 이름은 가장 긴 줄에
             const under = (list, cls, color, name) => {
@@ -564,29 +531,15 @@
                 const ly = y + BAR + 5;
                 runs.forEach(([x0, x1]) => {
                     bars = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(bars),
-                        HemiGameUI.content(HemiGameUI.jsx("line", { ...HemiGameUI.fields('line', {
-                                x1: x0,
-                                x2: x1,
-                                y1: ly,
-                                y2: ly,
-                                class: 'hist-h-under ' + cls,
-                                ...HemiGameUI.props(color
-                                    ? ` style="stroke:color-mix(in srgb, ${esc(color)} 80%, var(--hist-text))"`
-                                    : ''),
-                            }) }))));
+                        bars,
+                        HemiGameUI.jsx("line", { x1: String(x0 ?? ''), x2: String(x1 ?? ''), y1: ly, y2: ly, className: 'hist-h-under ' + cls, style: color ? { stroke: `color-mix(in srgb, ${color} 80%, var(--hist-text))` } : {} })));
                 });
                 const [x0, x1] = runs.slice().sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0], sum = on.reduce((n, id) => n + seat(sn, id), 0);
                 const txt = [`${name} ${sum}`, on.length > 1 ? String(sum) : ''].find((t) => t && labelW(t, 10) + 4 < x1 - x0);
                 if (name && txt)
                     bars = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(bars),
-                        HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                                x: (x0 + x1) / 2,
-                                y: ly + 13,
-                                class: 'hist-h-under-lab',
-                                'text-anchor': 'middle',
-                            }) }, txt))));
+                        bars,
+                        HemiGameUI.jsx("text", { x: (x0 + x1) / 2, y: ly + 13, className: "hist-h-under-lab", textAnchor: "middle" }, txt)));
             };
             coals
                 .filter((c) => !c.gov)
@@ -597,21 +550,11 @@
             const govNames = sn.parties.filter((p) => ruling.has(String(p.id))).map((p) => p.name);
             const dTot = i ? sn.total - snaps[i - 1].total : 0;
             labels = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(labels),
-                HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                        x: LW,
-                        y: y + 12,
-                        class: 'hist-h-lab',
-                        'text-anchor': 'end',
-                    }) }, (sn.label || sn.date || `#${i + 1}`).slice(0, 16)))));
+                labels,
+                HemiGameUI.jsx("text", { x: LW, y: y + 12, className: "hist-h-lab", textAnchor: "end" }, (sn.label || sn.date || `#${i + 1}`).slice(0, 16))));
             labels = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(labels),
-                HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                        x: LW,
-                        y: y + 26,
-                        class: 'hist-h-sub',
-                        'text-anchor': 'end',
-                    }) }, [
+                labels,
+                HemiGameUI.jsx("text", { x: LW, y: y + 26, className: "hist-h-sub", textAnchor: "end" }, [
                     sn.label ? sn.date : '',
                     i18n('sim.history.19', {
                         total: sn.total,
@@ -620,30 +563,20 @@
                 ]
                     .filter(Boolean)
                     .join(' · ')
-                    .slice(0, 24)))));
+                    .slice(0, 24))));
             // 집권 세력 이름은 처음과 바뀐 기록에만 (늘 같은 이름이 되풀이되지 않게)
             const govKey = (x) => [...new Set((x.ruling || []).map(String))].sort().join();
             if (govNames.length && (!i || govKey(sn) !== govKey(snaps[i - 1])))
                 labels = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(labels),
-                    HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                            x: LW,
-                            y: y + BAR + 10,
-                            class: 'hist-h-gov-lab',
-                            'text-anchor': 'end',
-                        }) },
+                    labels,
+                    HemiGameUI.jsx("text", { x: LW, y: y + BAR + 10, className: "hist-h-gov-lab", textAnchor: "end" },
                         '★ ',
-                        govNames.join('·').slice(0, 18)))));
+                        govNames.join('·').slice(0, 18))));
         });
-        const hx = X0 + CW / 2, half = (HemiGameUI.jsx("line", { x1: HemiGameUI.label(hx), x2: HemiGameUI.label(hx), y1: '15', y2: HemiGameUI.label(H), className: 'hist-h-half' }));
+        const hx = X0 + CW / 2, half = HemiGameUI.jsx("line", { x1: hx, x2: hx, y1: '15', y2: H, className: 'hist-h-half' });
         labels = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(labels),
-            HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                    x: hx,
-                    y: '10',
-                    class: 'hist-h-sub',
-                    'text-anchor': 'middle',
-                }) }, count ? i18n('sim.history.21', { maxTotal }) : i18n('sim.bill.7')))));
+            labels,
+            HemiGameUI.jsx("text", { x: hx, y: "10", className: "hist-h-sub", textAnchor: "middle" }, count ? i18n('sim.history.21', { maxTotal }) : i18n('sim.bill.7'))));
         const legend = ids.map((id) => {
             const p = info(id);
             return (HemiGameUI.jsx("span", null,
@@ -652,7 +585,7 @@
         });
         // 선 설명은 도표에 나온 것만
         const some = (f) => snaps.some((sn) => (sn.coals || []).some(f)), key = (cls, t) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.jsx("i", { className: HemiGameUI.label('hist-h-key ' + cls) }),
+            HemiGameUI.jsx("i", { className: 'hist-h-key ' + cls }),
             t));
         const keys = HemiGameUI.joinViews([
             key('', i18n('sim.history.18')),
@@ -663,13 +596,13 @@
             HemiGameUI.jsx("div", { className: 'hist-legend hist-h-legend' },
                 legend,
                 HemiGameUI.jsx("span", { className: 'hist-dim hist-h-hint' },
-                    HemiGameUI.content(keys),
+                    keys,
                     " ",
                     i18n('sim.history.22'),
                     ' · ',
                     i18n('sim.history.20'))),
             '\n            ',
-            HemiGameUI.jsx("svg", { viewBox: HemiGameUI.label('0 0 ' + W + ' ' + H), width: HemiGameUI.label(W), height: HemiGameUI.label(H), className: 'hist-hist', role: 'img', "aria-label": i18n('sim.history.23') },
+            HemiGameUI.jsx("svg", { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, className: 'hist-hist', role: 'img', "aria-label": i18n('sim.history.23') },
                 HemiGameUI.jsx("defs", null, HemiGameUI.joinViews(defs, '')),
                 flows,
                 half,
@@ -877,25 +810,15 @@
         let rows = '', lines = '', links = '', nodes = '';
         points.forEach((pt, k) => {
             rows = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(rows),
-                HemiGameUI.content(HemiGameUI.jsx("line", { x1: HemiGameUI.label(LW + 4), x2: HemiGameUI.label(W - 6), y1: HemiGameUI.label(yOf(k)), y2: HemiGameUI.label(yOf(k)), className: 'hist-l-row' }))));
+                rows,
+                HemiGameUI.jsx("line", { x1: LW + 4, x2: W - 6, y1: yOf(k), y2: yOf(k), className: 'hist-l-row' })));
             rows = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(rows),
-                HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                        x: LW,
-                        y: yOf(k) + 4,
-                        class: 'hist-h-lab',
-                        'text-anchor': 'end',
-                    }) }, (pt.label || pt.date || `#${k + 1}`).slice(0, 14)))));
+                rows,
+                HemiGameUI.jsx("text", { x: LW, y: yOf(k) + 4, className: "hist-h-lab", textAnchor: "end" }, (pt.label || pt.date || `#${k + 1}`).slice(0, 14))));
             if (pt.label && pt.date)
                 rows = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(rows),
-                    HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                            x: LW,
-                            y: yOf(k) + 17,
-                            class: 'hist-h-sub',
-                            'text-anchor': 'end',
-                        }) }, String(pt.date).slice(0, 16)))));
+                    rows,
+                    HemiGameUI.jsx("text", { x: LW, y: yOf(k) + 17, className: "hist-h-sub", textAnchor: "end" }, String(pt.date).slice(0, 16))));
         });
         ids.forEach((id) => {
             const { first, last } = life[id], x = xOf(id);
@@ -903,39 +826,23 @@
                 const a = points[k].alive.get(id), b = points[k + 1].alive.get(id);
                 if (!a || !b) {
                     lines = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(lines),
-                        HemiGameUI.content(HemiGameUI.jsx("line", { ...HemiGameUI.fields('line', {
-                                x1: x,
-                                x2: x,
-                                y1: yOf(k),
-                                y2: yOf(k + 1),
-                                stroke: esc((a || b || {}).color || '#888'),
-                                'stroke-width': '2',
-                                'stroke-dasharray': '3 4',
-                            }) }))));
+                        lines,
+                        HemiGameUI.jsx("line", { x1: x, x2: x, y1: yOf(k), y2: yOf(k + 1), stroke: String((a || b || {}).color || '#888'), strokeWidth: "2", strokeDasharray: "3 4" })));
                     continue;
                 }
-                const fill = a.color !== b.color ? gradient(a.color, b.color, defs) : esc(b.color);
+                const fill = a.color !== b.color ? gradient(a.color, b.color, defs) : String(b.color ?? '');
                 lines = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(lines),
-                    HemiGameUI.content(HemiGameUI.jsx("rect", { ...HemiGameUI.fields('rect', {
-                            x: x - BW / 2,
-                            y: yOf(k),
-                            width: BW,
-                            height: ROW,
-                            fill: fill,
-                            class: 'hist-h-hit',
-                            ...HemiGameUI.props(infoTag(b.name, [
-                                i18n('sim.history.26', {
-                                    date: esc(points[k].label || points[k].date || ''),
-                                    date2: esc(points[k + 1].label || points[k + 1].date || ''),
-                                }),
-                                i18n('sim.history.27', { seats: a.seats || 0, seats2: b.seats || 0 }),
-                                a.name !== b.name
-                                    ? i18n('sim.history.7', { name: esc(a.name), name2: esc(b.name) })
-                                    : '',
-                            ])),
-                        }) }))));
+                    lines,
+                    HemiGameUI.jsx("rect", { x: x - BW / 2, y: yOf(k), width: BW, height: ROW, fill: String(fill ?? ''), className: "hist-h-hit", ...infoTag(b.name, [
+                            i18n('sim.history.26', {
+                                date: String(points[k].label || points[k].date || ''),
+                                date2: String(points[k + 1].label || points[k + 1].date || ''),
+                            }),
+                            i18n('sim.history.27', { seats: a.seats || 0, seats2: b.seats || 0 }),
+                            a.name !== b.name
+                                ? i18n('sim.history.7', { name: String(a.name ?? ''), name2: String(b.name ?? '') })
+                                : '',
+                        ]) })));
             }
             // 이름표: 창당한 자리 · 당명이 바뀐 자리
             for (let k = first; k <= last; k++) {
@@ -953,24 +860,21 @@
                     : `← ${prev.name}`;
                 const subTxt = `${sub}${p.seats ? ' ' + i18n('sim.history.28', { seats: p.seats }) : ''}`;
                 nodes = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(nodes),
-                    HemiGameUI.content(HemiGameUI.jsx("g", { ...HemiGameUI.fields('g', {
-                            class: 'hist-h-hit',
-                            ...HemiGameUI.props(infoTag(p.name, [
-                                `${esc(sub)} · ${esc(points[k].label || points[k].date || `#${k + 1}`)}`,
-                                p.seats ? i18n('sim.history.29', { seats: p.seats }) : '',
-                                renamed
-                                    ? i18n('sim.history.7', {
-                                        name: esc(prev.name),
-                                        name2: esc(p.name),
-                                    })
-                                    : '',
-                            ])),
-                        }) },
+                    nodes,
+                    HemiGameUI.jsx("g", { className: "hist-h-hit", ...infoTag(p.name, [
+                            `${sub ?? ''} · ${(points[k].label || points[k].date || `#${k + 1}`) ?? ''}`,
+                            p.seats ? i18n('sim.history.29', { seats: p.seats }) : '',
+                            renamed
+                                ? i18n('sim.history.7', {
+                                    name: String(prev.name ?? ''),
+                                    name2: String(p.name ?? ''),
+                                })
+                                : '',
+                        ]) },
                         HemiGameUI.jsx("title", null, p.name),
-                        HemiGameUI.jsx("circle", { cx: HemiGameUI.label(x), cy: HemiGameUI.label(yOf(k)), r: HemiGameUI.label(isStart ? 7 : 6), fill: p.color, className: 'hist-l-node' }),
-                        HemiGameUI.jsx("text", { x: HemiGameUI.label(x + 11), y: HemiGameUI.label(yOf(k) - 2), className: 'hist-l-name' }, fit(p.name, 12, nameRoom)),
-                        HemiGameUI.jsx("text", { x: HemiGameUI.label(x + 11), y: HemiGameUI.label(yOf(k) + 11), className: 'hist-h-sub' }, fit(subTxt, 10, nameRoom))))));
+                        HemiGameUI.jsx("circle", { cx: x, cy: yOf(k), r: isStart ? 7 : 6, fill: p.color, className: 'hist-l-node' }),
+                        HemiGameUI.jsx("text", { x: x + 11, y: yOf(k) - 2, className: 'hist-l-name' }, fit(p.name, 12, nameRoom)),
+                        HemiGameUI.jsx("text", { x: x + 11, y: yOf(k) + 11, className: 'hist-h-sub' }, fit(subTxt, 10, nameRoom)))));
             }
             // 끝: 승계로 합쳐지거나, 마지막 기록 전에 사라졌으면 소멸
             const outs = (S.succession || []).filter((l) => sameId(l.from, id) && life[String(l.to)]);
@@ -980,100 +884,63 @@
                 if (k1 >= points.length) {
                     // 아직 다음 기록이 없음 — 다음 기록에서 합쳐질 예정
                     links = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(links),
-                        HemiGameUI.content(HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                                d: 'M' +
-                                    x +
-                                    ',' +
-                                    y1 +
-                                    ' C' +
-                                    x +
-                                    ',' +
-                                    (y1 + ROW * 0.45) +
-                                    ' ' +
-                                    x2 +
-                                    ',' +
-                                    (y1 + ROW * 0.35) +
-                                    ' ' +
-                                    x2 +
-                                    ',' +
-                                    (y1 + ROW * 0.8),
-                                fill: 'none',
-                                stroke: esc(pf ? pf.color : '#888'),
-                                'stroke-width': '3',
-                                'stroke-dasharray': '5 4',
-                                opacity: '.7',
-                            }) }))));
-                    nodes = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(nodes),
-                        HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                                x: (x + x2) / 2,
-                                y: y1 + ROW * 0.62,
-                                class: 'hist-h-sub',
-                                'text-anchor': 'middle',
-                            }) }, i18n('sim.history.30')))));
-                    return;
-                }
-                const pt2 = points[k1].alive.get(t), y2 = yOf(k1);
-                const gid = `histlg${++gradSeq}`;
-                defs.push(HemiGameUI.jsx("linearGradient", { ...HemiGameUI.fields('linearGradient', {
-                        id: gid,
-                        gradientUnits: 'userSpaceOnUse',
-                        x1: x,
-                        y1: y1,
-                        x2: x2,
-                        y2: y2,
-                    }) },
-                    HemiGameUI.jsx("stop", { ...HemiGameUI.fields('stop', {
-                            offset: '0',
-                            'stop-color': esc(pf ? pf.color : '#888'),
-                        }) }),
-                    HemiGameUI.jsx("stop", { ...HemiGameUI.fields('stop', {
-                            offset: '1',
-                            'stop-color': esc(pt2 ? pt2.color : pf ? pf.color : '#888'),
-                        }) })));
-                links = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(links),
-                    HemiGameUI.content(HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                            d: 'M' +
+                        links,
+                        HemiGameUI.jsx("path", { d: 'M' +
                                 x +
                                 ',' +
                                 y1 +
                                 ' C' +
                                 x +
                                 ',' +
-                                (y1 + ROW * 0.55) +
+                                (y1 + ROW * 0.45) +
                                 ' ' +
                                 x2 +
                                 ',' +
-                                (y2 - ROW * 0.55) +
+                                (y1 + ROW * 0.35) +
                                 ' ' +
                                 x2 +
                                 ',' +
-                                y2,
-                            fill: 'none',
-                            stroke: 'url(#' + gid + ')',
-                            'stroke-width': BW,
-                            class: 'hist-h-hit',
-                            ...HemiGameUI.props(infoTag(i18n('sim.history.10'), [
-                                `${esc(pf ? pf.name : '')} → ${esc(pt2 ? pt2.name : '')}`,
-                                i18n('sim.history.31', {
-                                    date: esc(points[k1].label || points[k1].date || ''),
-                                }),
-                            ])),
-                        }) }))));
+                                (y1 + ROW * 0.8), fill: "none", stroke: String((pf ? pf.color : '#888') ?? ''), strokeWidth: "3", strokeDasharray: "5 4", opacity: ".7" })));
+                    nodes = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        nodes,
+                        HemiGameUI.jsx("text", { x: (x + x2) / 2, y: y1 + ROW * 0.62, className: "hist-h-sub", textAnchor: "middle" }, i18n('sim.history.30'))));
+                    return;
+                }
+                const pt2 = points[k1].alive.get(t), y2 = yOf(k1);
+                const gid = `histlg${++gradSeq}`;
+                defs.push(HemiGameUI.jsx("linearGradient", { id: gid, gradientUnits: "userSpaceOnUse", x1: x, y1: y1, x2: x2, y2: y2 },
+                    HemiGameUI.jsx("stop", { offset: "0", stopColor: String((pf ? pf.color : '#888') ?? '') }),
+                    HemiGameUI.jsx("stop", { offset: "1", stopColor: String((pt2 ? pt2.color : pf ? pf.color : '#888') ?? '') })));
+                links = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    links,
+                    HemiGameUI.jsx("path", { d: 'M' +
+                            x +
+                            ',' +
+                            y1 +
+                            ' C' +
+                            x +
+                            ',' +
+                            (y1 + ROW * 0.55) +
+                            ' ' +
+                            x2 +
+                            ',' +
+                            (y2 - ROW * 0.55) +
+                            ' ' +
+                            x2 +
+                            ',' +
+                            y2, fill: "none", stroke: 'url(#' + gid + ')', strokeWidth: BW, className: "hist-h-hit", ...infoTag(i18n('sim.history.10'), [
+                            `${(pf ? pf.name : '') ?? ''} → ${(pt2 ? pt2.name : '') ?? ''}`,
+                            i18n('sim.history.31', {
+                                date: String(points[k1].label || points[k1].date || ''),
+                            }),
+                        ]) })));
             });
             if (!outs.some((l) => linkK(l) >= last) && last < points.length - 1) {
                 nodes = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(nodes),
-                    HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                                x: x,
-                                y: yOf(last) + 18,
-                                class: 'hist-l-end',
-                                'text-anchor': 'middle',
-                            }) }, "\u2715"),
-                        HemiGameUI.jsx("text", { x: HemiGameUI.label(x + 11), y: HemiGameUI.label(yOf(last) + 24), className: 'hist-h-sub' }, i18n('sim.history.32'))))));
+                    nodes,
+                    HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        HemiGameUI.jsx("text", { x: x, y: yOf(last) + 18, className: "hist-l-end", textAnchor: "middle" }, "\u2715"),
+                        HemiGameUI.jsx("text", { x: x + 11, y: yOf(last) + 24, className: 'hist-h-sub' }, i18n('sim.history.32')))));
             }
         });
         // 범례 — 정당마다 마지막 이름 · 색 (도표의 이름표가 줄어들어도 여기서 전체 이름을 본다)
@@ -1092,7 +959,7 @@
                 HemiGameUI.jsx("span", { className: 'hist-dim' }, i18n('sim.history.33'))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'hist-l-scroll' },
-                HemiGameUI.jsx("svg", { viewBox: HemiGameUI.label('0 0 ' + W + ' ' + H), width: HemiGameUI.label(W), height: HemiGameUI.label(H), className: 'hist-hist', role: 'img', "aria-label": i18n('sim.history.34') },
+                HemiGameUI.jsx("svg", { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, className: 'hist-hist', role: 'img', "aria-label": i18n('sim.history.34') },
                     HemiGameUI.jsx("defs", null, HemiGameUI.joinViews(defs, '')),
                     rows,
                     links,
@@ -1127,12 +994,7 @@
                 ui.seatMode = value;
             renderHistory();
         };
-        const seg = (items, cur, attr) => (HemiGameUI.jsx("div", { className: 'hist-seg' }, items.map(([k, t]) => (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                type: 'button',
-                class: cur === k ? 'on' : '',
-                ['data-' + attr]: k,
-                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => choose(attr, k))),
-            }) }, t)))));
+        const seg = (items, cur, attr) => (HemiGameUI.jsx("div", { className: 'hist-seg' }, items.map(([k, t]) => (HemiGameUI.jsx("button", { type: "button", className: cur === k ? 'on' : '', ['data-' + attr]: k, onClick: () => choose(attr, k) }, t)))));
         const controls = (HemiGameUI.jsx("div", { className: 'hist-h-controls' },
             seg([
                 ['seats', i18n('sim.history.23')],
@@ -1158,14 +1020,14 @@
         if (typeof closeSeatInfoCard === 'function')
             closeSeatInfoCard();
         HemiGameUI.surface(wrap, HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(controls),
-            HemiGameUI.content(lineage
+            controls,
+            lineage
                 ? S.timeline.length
                     ? lineageChart(width)
                     : empty
                 : snaps.length
                     ? seatsChart(snaps, width)
-                    : empty)));
+                    : empty));
         // 막대 · 흐름을 누르면 의석 정보 카드(좌석 클릭과 같은 카드)에 자세히 — 같은 조각을 다시 누르면 닫힘
         wrap.onclick = (e) => {
             const t = e.target.closest && e.target.closest('[data-histi]');
@@ -1187,7 +1049,7 @@
                 closeSeatInfoCard();
             if (title)
                 title.textContent = info.title;
-            HemiGameUI.surface(body, info.rows.map((r) => HemiGameUI.jsx("div", null, HemiGameUI.content(r))));
+            HemiGameUI.surface(body, info.rows.map((r) => HemiGameUI.jsx("div", null, r)));
             card.dataset.histi = t.dataset.histi;
             card.style.display = 'block';
             t.classList.add('hist-h-sel');
@@ -1207,7 +1069,7 @@
         }
         setTimeout(renderHistory, 60);
     }
-    const dotHtml = (c) => HemiGameUI.jsx("i", { className: 'hist-dot', style: HemiGameUI.style('background:' + esc(c)) });
+    const dotHtml = (c) => HemiGameUI.jsx("i", { className: 'hist-dot', style: { background: String(c ?? '') } });
     function changeTable(snaps) {
         const show = snaps.slice(-8);
         const ids = [];
@@ -1242,11 +1104,11 @@
                             show.map((sn, i) => {
                                 const v = seat(sn, id), prev = i ? seat(show[i - 1], id) : null, d = prev == null ? 0 : v - prev;
                                 const gov = (sn.ruling || []).some((x) => sameId(x, id));
-                                return (HemiGameUI.jsx("td", { className: HemiGameUI.label(gov ? 'hist-gov' : '') },
-                                    HemiGameUI.content(v || '—'),
-                                    d ? (HemiGameUI.jsx("small", { className: HemiGameUI.label(d > 0 ? 'hist-up' : 'hist-down') },
-                                        HemiGameUI.content(d > 0 ? '▲' : '▼'),
-                                        HemiGameUI.content(Math.abs(d)))) : ('')));
+                                return (HemiGameUI.jsx("td", { className: gov ? 'hist-gov' : '' },
+                                    v || '—',
+                                    d ? (HemiGameUI.jsx("small", { className: d > 0 ? 'hist-up' : 'hist-down' },
+                                        d > 0 ? '▲' : '▼',
+                                        Math.abs(d))) : ('')));
                             })));
                     })))),
             '\n            ',
@@ -1260,23 +1122,16 @@
         if (ui.rbPid == null || !cur.some((p) => sameId(p.id, ui.rbPid)))
             ui.rbPid = cur[0] ? cur[0].id : null;
         const rbParty = cur.find((p) => sameId(p.id, ui.rbPid));
-        return (HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', {
-                class: 'hist-fold',
-                ...HemiGameUI.props(ui.openSucc ? 'open' : ''),
-                'data-fold': 'openSucc',
-            }) },
+        return (HemiGameUI.jsx("details", { className: "hist-fold", open: Boolean(ui.openSucc), "data-fold": "openSucc" },
             HemiGameUI.jsx("summary", null, i18n('sim.history.40')),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'hist-sub-title' }, i18n('sim.history.41')),
             '\n            ',
-            HemiGameUI.jsx("div", { className: 'hist-dim hist-small', style: HemiGameUI.style('margin:0 0 6px') }, i18n('sim.history.42')),
+            HemiGameUI.jsx("div", { className: 'hist-dim hist-small', style: { margin: '0 0 6px' } }, i18n('sim.history.42')),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'hist-field' },
                 HemiGameUI.jsx("span", null, i18n('sim.mainContentSetup.2')),
-                HemiGameUI.jsx("select", { "data-rb": 'pid' }, cur.map((p) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                        value: esc(p.id),
-                        ...HemiGameUI.props(sameId(p.id, ui.rbPid) ? 'selected' : ''),
-                    }) }, p.name))))),
+                HemiGameUI.jsx("select", { "data-rb": 'pid' }, cur.map((p) => (HemiGameUI.jsx("option", { value: p.id, ref: sameId(p.id, ui.rbPid) ? HemiGameUI.preselect : undefined }, p.name))))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'hist-field' },
                 HemiGameUI.jsx("span", null, i18n('sim.history.43')),
@@ -1288,18 +1143,15 @@
             '\n            ',
             HemiGameUI.jsx("button", { type: 'button', className: 'hist-btn primary', "data-act": 'rebrand' }, i18n('sim.history.10')),
             '\n            ',
-            HemiGameUI.jsx("div", { className: 'hist-sub-title', style: HemiGameUI.style('margin-top:14px') }, i18n('sim.history.45')),
+            HemiGameUI.jsx("div", { className: 'hist-sub-title', style: { marginTop: '14px' } }, i18n('sim.history.45')),
             '\n            ',
-            HemiGameUI.jsx("div", { className: 'hist-dim hist-small', style: HemiGameUI.style('margin:0 0 6px') }, i18n('sim.history.46')),
+            HemiGameUI.jsx("div", { className: 'hist-dim hist-small', style: { margin: '0 0 6px' } }, i18n('sim.history.46')),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'hist-succ-row' },
                 HemiGameUI.jsx("select", { "data-sl": 'from' }, known.map((k) => (HemiGameUI.jsx("option", { value: k.id }, k.name)))),
                 HemiGameUI.jsx("span", null, "\u2192"),
                 '\n                ',
-                HemiGameUI.jsx("select", { "data-sl": 'to' }, known.map((k, i) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                        value: esc(k.id),
-                        ...HemiGameUI.props(i === 1 ? 'selected' : ''),
-                    }) }, k.name)))),
+                HemiGameUI.jsx("select", { "data-sl": 'to' }, known.map((k, i) => (HemiGameUI.jsx("option", { value: String(k.id ?? ''), ref: i === 1 ? HemiGameUI.preselect : undefined }, k.name)))),
                 '\n                ',
                 HemiGameUI.jsx("button", { type: 'button', className: 'hist-btn', "data-act": 'link' }, i18n('sim.history.47'))),
             '\n            ',
@@ -1308,8 +1160,8 @@
                 HemiGameUI.jsx("span", null, nameOf(l.from)),
                 HemiGameUI.jsx("span", { className: 'hist-dim' }, "\u2192"),
                 dotHtml(colorOf(l.to)),
-                HemiGameUI.jsx("span", { style: HemiGameUI.style('flex:1') }, nameOf(l.to)),
-                HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'hist-x', "data-unlink": HemiGameUI.label(l.id), title: i18n('sim.history.48') }, "\u2715")))),
+                HemiGameUI.jsx("span", { style: { flex: '1' } }, nameOf(l.to)),
+                HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'hist-x', "data-unlink": String(l.id ?? ''), title: i18n('sim.history.48') }, "\u2715")))),
             '\n        '));
     }
     function renderTimeline() {
@@ -1324,20 +1176,15 @@
         HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'hist-intro' }, i18n('sim.history.49')),
             '\n            ',
-            chs.length > 1 ? (HemiGameUI.jsx("div", { className: 'system-radio-group hist-tabs' }, chs.map((c) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (ui.tlChamber === c ? 'active' : '')), "data-tlch": HemiGameUI.label(c) }, chName(c)))))) : (''),
+            chs.length > 1 ? (HemiGameUI.jsx("div", { className: 'system-radio-group hist-tabs' }, chs.map((c) => (HemiGameUI.jsx("button", { type: 'button', className: 'system-radio-btn ' + (ui.tlChamber === c ? 'active' : ''), "data-tlch": c }, chName(c)))))) : (''),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'hist-actions' },
                 '\n                ',
                 HemiGameUI.jsx("button", { type: 'button', className: 'hist-btn primary', "data-act": 'snap' }, i18n('sim.history.50')),
                 '\n                ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'hist-btn',
-                        'data-act': 'import',
-                        ...HemiGameUI.props(recCount ? '' : 'disabled'),
-                    }) },
+                HemiGameUI.jsx("button", { type: "button", className: "hist-btn", "data-act": "import", disabled: !recCount },
                     i18n('sim.history.51'),
-                    HemiGameUI.content(recCount ? ` (${recCount})` : '')),
+                    recCount ? ` (${recCount})` : ''),
                 '\n            '),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'hist-card hist-histnote' },
@@ -1355,20 +1202,20 @@
                     .slice()
                     .reverse()
                     .map((sn) => (HemiGameUI.jsx("div", { className: 'hist-snap' },
-                    HemiGameUI.jsx("input", { type: 'text', defaultValue: sn.label, placeholder: sn.date || esc(i18n('sim.history.56')), "data-label": HemiGameUI.label(sn.id) }),
+                    HemiGameUI.jsx("input", { type: 'text', defaultValue: sn.label, placeholder: sn.date || i18n('sim.history.56'), "data-label": String(sn.id ?? '') }),
                     HemiGameUI.jsx("span", { className: 'hist-dim' },
                         sn.date,
                         ' · ',
-                        HemiGameUI.content(sn.total),
+                        sn.total,
                         i18n('sim.party.11'),
-                        HemiGameUI.content(sn.source === 'election'
-                            ? esc(' ' + i18n('sim.history.57'))
+                        sn.source === 'election'
+                            ? ' ' + i18n('sim.history.57')
                             : sn.source === 'succession'
-                                ? esc(' ' + i18n('sim.history.58'))
+                                ? ' ' + i18n('sim.history.58')
                                 : String(sn.source).startsWith('rec:')
-                                    ? esc(' ' + i18n('sim.history.59'))
-                                    : '')),
-                    HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'hist-x', "data-del": HemiGameUI.label(sn.id), title: i18n('sim.history.60') }, "\u2715")))),
+                                    ? ' ' + i18n('sim.history.59')
+                                    : ''),
+                    HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'hist-x', "data-del": String(sn.id ?? ''), title: i18n('sim.history.60') }, "\u2715")))),
                 '\n            ')) : (HemiGameUI.jsx("div", { className: 'hist-empty' },
                 HemiGameUI.jsx("div", { className: 'hist-empty-icon' }, "\uD83D\uDCC8"),
                 i18n('sim.history.37'),
@@ -1501,9 +1348,7 @@
         return chs.includes('senate') ? [...chs, 'both'] : chs;
     };
     const wikiChs = (mode) => (mode === 'both' ? ['senate', 'house'] : [mode]);
-    const wikiModeName = (mode) => mode === 'both'
-        ? i18n('sim.history.71', { senate: chName('senate'), house: chName('house') })
-        : chName(mode);
+    const wikiModeName = (mode) => mode === 'both' ? i18n('sim.history.71', { senate: chName('senate'), house: chName('house') }) : chName(mode);
     function pmName() {
         try {
             const r = pmAutoSource();
@@ -1571,10 +1416,10 @@
         return 0.299 * r + 0.587 * g + 0.114 * bl > 165 ? '#1a1a1a' : '#fff';
     }
     const emblemSvg = (c) => (HemiGameUI.jsx("svg", { viewBox: '0 0 64 40', width: '64', height: '40', "aria-hidden": 'true' },
-        HemiGameUI.jsx("path", { d: 'M8 16 Q32 -4 56 16Z', fill: HemiGameUI.label(c) }),
-        HemiGameUI.jsx("rect", { x: '6', y: '16', width: '52', height: '3', fill: HemiGameUI.label(c) }),
-        [10, 16, 22, 28, 34, 40, 46, 52].map((x) => (HemiGameUI.jsx("rect", { x: HemiGameUI.label(x), y: '20', width: '3', height: '14', fill: HemiGameUI.label(c) }))),
-        HemiGameUI.jsx("rect", { x: '4', y: '34', width: '56', height: '3', fill: HemiGameUI.label(c) })));
+        HemiGameUI.jsx("path", { d: 'M8 16 Q32 -4 56 16Z', fill: String(c ?? '') }),
+        HemiGameUI.jsx("rect", { x: '6', y: '16', width: '52', height: '3', fill: String(c ?? '') }),
+        [10, 16, 22, 28, 34, 40, 46, 52].map((x) => (HemiGameUI.jsx("rect", { x: x, y: '20', width: '3', height: '14', fill: String(c ?? '') }))),
+        HemiGameUI.jsx("rect", { x: '4', y: '34', width: '56', height: '3', fill: String(c ?? '') })));
     // 한 줄에 몇 칸씩: 3개까지는 한 줄, 그보다 많으면 세 칸씩 — 남는 수는 위쪽 줄을 두 칸으로 (예: 11개 → 2 · 3 · 3 · 3, 7개 → 2 · 2 · 3)
     function rowSizes(n) {
         if (n <= 3)
@@ -1656,15 +1501,15 @@
         const c = color || '#5c5c5c', light = fgFor(c) !== '#fff';
         const ink = light ? '#3d3d3d' : c;
         if (arr.length < 2)
-            return (HemiGameUI.jsx("span", { className: 'nb-seat', style: HemiGameUI.style('color:' + esc(ink)) },
-                HemiGameUI.content(arr[0]),
+            return (HemiGameUI.jsx("span", { className: 'nb-seat', style: { color: String(ink ?? '') } },
+                arr[0],
                 i18n('sim.party.11')));
         return (HemiGameUI.jsx("span", { className: 'nb-seat split' },
-            HemiGameUI.jsx("span", { className: 'a', style: HemiGameUI.style('background:' + esc(light ? '#5c5c5c' : c)) },
-                HemiGameUI.content(arr[0]),
+            HemiGameUI.jsx("span", { className: 'a', style: { background: String((light ? '#5c5c5c' : c) ?? '') } },
+                arr[0],
                 i18n('sim.party.11')),
-            HemiGameUI.jsx("span", { className: 'b', style: HemiGameUI.style('color:' + esc(ink)) },
-                HemiGameUI.content(arr[1]),
+            HemiGameUI.jsx("span", { className: 'b', style: { color: String(ink ?? '') } },
+                arr[1],
                 i18n('sim.party.11'))));
     }
     function namuBox(d) {
@@ -1672,8 +1517,8 @@
         const { notes, mark, smallMark } = wikiNotes(d);
         const block = (p, k) => {
             const c = p.color || '#888', fg = fgFor(c);
-            const sup = mark.get(p.id) ? HemiGameUI.jsx("sup", null, HemiGameUI.content(mark.get(p.id))) : '';
-            return (HemiGameUI.jsx("div", { className: HemiGameUI.label('nb-party k' + k), style: HemiGameUI.style('background:' + esc(c) + ';color:' + fg), title: HemiGameUI.label(esc(p.name) + ' ' + esc(i18n('sim.history.seatsTip', { seats: d.seats(p).join(' | ') }))) },
+            const sup = mark.get(p.id) ? HemiGameUI.jsx("sup", null, mark.get(p.id)) : '';
+            return (HemiGameUI.jsx("div", { className: 'nb-party k' + k, style: { background: String(c ?? ''), color: fg }, title: String(p.name ?? '') + ' ' + i18n('sim.history.seatsTip', { seats: d.seats(p).join(' | ') }) },
                 '\n                ',
                 p.logoPhoto ? (p.logoBg === 'white' ? (HemiGameUI.jsx("span", { className: 'nb-logo-card' },
                     HemiGameUI.jsx("img", { className: 'nb-logo', src: p.logoPhoto, alt: '' }))) : (HemiGameUI.jsx("img", { className: 'nb-logo', src: p.logoPhoto, alt: '' }))) : (''),
@@ -1683,9 +1528,9 @@
                     sup),
                 seatBadge(d.seats(p), c)));
         };
-        const rows = (arr) => splitRows(arr).map((row) => (HemiGameUI.jsx("div", { className: 'nb-row', style: HemiGameUI.style('grid-template-columns:repeat(' + row.length + ',1fr)') }, HemiGameUI.content(HemiGameUI.joinViews(row.map((p) => block(p, row.length)), '')))));
+        const rows = (arr) => splitRows(arr).map((row) => (HemiGameUI.jsx("div", { className: 'nb-row', style: { gridTemplateColumns: `repeat(${row.length},1fr)` } }, HemiGameUI.joinViews(row.map((p) => block(p, row.length)), ''))));
         const group = (label, arr) => arr.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.jsx("div", { className: 'nb-sec' }, HemiGameUI.content(label)),
+            HemiGameUI.jsx("div", { className: 'nb-sec' }, label),
             rows(arr))) : ('');
         const small = [...d.minor, ...d.ind];
         const smallSeats = d.chs.map((ch, i) => small.reduce((a, p) => a + d.seats(p)[i], 0));
@@ -1693,17 +1538,17 @@
         const vac = d.quotas.map((q, i) => (q && q > d.totals[i] ? q - d.totals[i] : 0));
         const legend = d.chs.length > 1 ? (HemiGameUI.jsx("div", { className: 'nb-legend' },
             HemiGameUI.jsx("span", { className: 'nb-seat split' },
-                HemiGameUI.jsx("span", { className: 'a', style: HemiGameUI.style('background:#6b6b6b') },
+                HemiGameUI.jsx("span", { className: 'a', style: { background: '#6b6b6b' } },
                     chName(d.chs[0]),
                     " ",
                     i18n('sim.party.9')),
-                HemiGameUI.jsx("span", { className: 'b', style: HemiGameUI.style('color:#6b6b6b') },
+                HemiGameUI.jsx("span", { className: 'b', style: { color: '#6b6b6b' } },
                     chName(d.chs[1]),
                     " ",
                     i18n('sim.party.9'))))) : ('');
         const custom = (S.wiki.note || '').trim();
         const showNotes = notes.length || custom || legend;
-        return (HemiGameUI.jsx("div", { className: 'nbx2', style: HemiGameUI.style('--nb-frame:' + esc(frame) + ';--nb-ffg:' + ffg) },
+        return (HemiGameUI.jsx("div", { className: 'nbx2', style: { '--nb-frame': frame, '--nb-ffg': ffg } },
             '\n            ',
             HemiGameUI.jsx("div", { className: 'nb-head' },
                 '\n                ',
@@ -1715,7 +1560,7 @@
                     HemiGameUI.jsx("div", { className: 'nb-title' }, i18n('sim.history.80'))),
                 '\n            '),
             '\n            ',
-            HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', { class: 'nb-body', open: '' }) },
+            HemiGameUI.jsx("details", { className: "nb-body", open: true },
                 HemiGameUI.jsx("summary", null, i18n('sim.history.81')),
                 '\n                ',
                 d.govName || d.period ? (HemiGameUI.jsx("div", { className: 'nb-cab' },
@@ -1723,13 +1568,13 @@
                     d.period ? HemiGameUI.jsx("small", null, d.period) : '')) : (''),
                 '\n                ',
                 d.gov.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(group(d.gov.length > 1 ? esc(i18n('sim.history.82')) : esc(i18n('sim.district.163')), d.gov)),
-                    HemiGameUI.content(group(esc(i18n('sim.district.164')), d.opp)))) : (group(esc(i18n('sim.history.83')), d.opp)),
+                    group(d.gov.length > 1 ? i18n('sim.history.82') : i18n('sim.district.163'), d.gov),
+                    group(i18n('sim.district.164'), d.opp))) : (group(i18n('sim.history.83'), d.opp)),
                 '\n                ',
                 small.length ? (HemiGameUI.jsx("div", { className: 'nb-small' },
-                    HemiGameUI.content(smallLabel),
-                    smallMark ? HemiGameUI.jsx("sup", null, HemiGameUI.content(smallMark)) : '',
-                    ' ',
+                    smallLabel,
+                    smallMark ? HemiGameUI.jsx("sup", null, smallMark) : '',
+                    " ",
                     seatBadge(smallSeats, '#7f7f7f'))) : (''),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'nb-total' },
@@ -1741,12 +1586,12 @@
                         HemiGameUI.jsx("small", null,
                             i18n('sim.history.85'),
                             " ",
-                            HemiGameUI.content(vac.join(' | ')),
+                            vac.join(' | '),
                             ")"))) : ('')),
                 '\n                ',
                 showNotes ? (HemiGameUI.jsx("div", { className: 'nb-notes' },
                     notes.map((t, i) => (HemiGameUI.jsx("div", null,
-                        HemiGameUI.content(i + 1),
+                        i + 1,
                         '. ',
                         t))),
                     custom ? (HemiGameUI.jsx("div", null,
@@ -1762,12 +1607,12 @@
     function wikiFoot() {
         if (S.wiki.footer === false)
             return '';
-        const b = (k, t) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('nb-fbtn' + (ui.wikiView === k ? ' on' : '')), "data-wview": HemiGameUI.label(k), title: HemiGameUI.label(k === 'in' ? i18n('sim.history.86') : i18n('sim.history.87')) }, HemiGameUI.content(t)));
+        const b = (k, t) => (HemiGameUI.jsx("button", { type: 'button', className: 'nb-fbtn' + (ui.wikiView === k ? ' on' : ''), "data-wview": String(k ?? ''), title: k === 'in' ? i18n('sim.history.86') : i18n('sim.history.87') }, t));
         return (HemiGameUI.jsx("div", { className: 'nb-foot' },
             i18n('sim.history.88'),
-            b('in', esc(i18n('sim.history.89'))),
+            b('in', i18n('sim.history.89')),
             ' · ',
-            b('out', esc(i18n('sim.history.90'))),
+            b('out', i18n('sim.history.90')),
             ")"));
     }
     // 원외정당: 고른 원(양원이면 두 원 모두)에 의석이 없는 정당 (무소속 · 해산한 정당 제외)
@@ -1778,12 +1623,12 @@
         const outs = outParties(d);
         const cell = (p) => {
             const c = p.color || '#888';
-            const logo = p.logoPhoto ? (p.logoBg === 'white' || p.logoBg === 'none' ? (HemiGameUI.jsx("img", { className: 'nb-ologo', src: p.logoPhoto, alt: '' })) : (HemiGameUI.jsx("span", { className: 'nb-ocard', style: HemiGameUI.style('background:' + esc(c)) },
+            const logo = p.logoPhoto ? (p.logoBg === 'white' || p.logoBg === 'none' ? (HemiGameUI.jsx("img", { className: 'nb-ologo', src: p.logoPhoto, alt: '' })) : (HemiGameUI.jsx("span", { className: 'nb-ocard', style: { background: String(c ?? '') } },
                 HemiGameUI.jsx("img", { className: 'nb-ologo', src: p.logoPhoto, alt: '' })))) : ('');
             return (HemiGameUI.jsx("div", { className: 'nb-ocell' },
                 logo,
-                HemiGameUI.jsx("div", { className: 'nb-oname', style: HemiGameUI.style('color:' + esc(inkFor(c))) }, p.name),
-                p.abbr ? (HemiGameUI.jsx("div", { className: 'nb-oabbr', style: HemiGameUI.style('color:' + esc(inkFor(c))) },
+                HemiGameUI.jsx("div", { className: 'nb-oname', style: { color: String(inkFor(c) ?? '') } }, p.name),
+                p.abbr ? (HemiGameUI.jsx("div", { className: 'nb-oabbr', style: { color: String(inkFor(c) ?? '') } },
                     "(",
                     p.abbr,
                     ")")) : ('')));
@@ -1792,10 +1637,10 @@
         for (let i = 0; i < outs.length; i += 3) {
             const chunk = outs.slice(i, i + 3);
             rows.push(HemiGameUI.jsx("div", { className: 'nb-orow' },
-                HemiGameUI.content(HemiGameUI.joinViews(chunk.map(cell), '')),
-                HemiGameUI.content((HemiGameUI.jsx("div", { className: 'nb-ocell nb-oempty' })).repeat(3 - chunk.length))));
+                HemiGameUI.joinViews(chunk.map(cell), ''),
+                (HemiGameUI.jsx("div", { className: 'nb-ocell nb-oempty' })).repeat(3 - chunk.length)));
         }
-        return (HemiGameUI.jsx("div", { className: 'nbx2 nbx-out', style: HemiGameUI.style('--nb-frame:' + esc(frame) + ';--nb-ink:' + esc(ink)) },
+        return (HemiGameUI.jsx("div", { className: 'nbx2 nbx-out', style: { '--nb-frame': frame, '--nb-ink': String(ink ?? '') } },
             '\n            ',
             HemiGameUI.jsx("div", { className: 'nb-ohead' },
                 '\n                ',
@@ -1804,7 +1649,7 @@
                 HemiGameUI.jsx("div", { className: 'nb-otitle' }, i18n('sim.history.204', { title: nationName() || d.title })),
                 '\n            '),
             '\n            ',
-            HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', { class: 'nb-body', open: '' }) },
+            HemiGameUI.jsx("details", { className: "nb-body", open: true },
                 HemiGameUI.jsx("summary", null, i18n('sim.history.81')),
                 '\n                ',
                 d.govName || d.period ? (HemiGameUI.jsx("div", { className: 'nb-cab' },
@@ -1860,7 +1705,7 @@
         };
         const full = (bg, body) => `||<-6><bgcolor=${bg}> ${body} ||`;
         const lines = [];
-        lines.push(`||<tablewidth=100%><tablebordercolor=${frame}><-6><bgcolor=${frame}> {{{${ffg} ${B}${d.title}${B}[br]{{{+2 ${B}${esc(i18n('sim.history.80'))}${B}}}}}}} ||`);
+        lines.push(`||<tablewidth=100%><tablebordercolor=${frame}><-6><bgcolor=${frame}> {{{${ffg} ${B}${d.title}${B}[br]{{{+2 ${B}${i18n('sim.history.80')}${B}}}}}}} ||`);
         if (d.govName || d.period)
             lines.push(full('#dddddd', `${d.govName ? `${B}${d.govName}${B}` : ''}${d.govName && d.period ? '[br]' : ''}${d.period ? `{{{-1 ${d.period}}}}` : ''}`));
         const group = (label, arr) => {
@@ -1970,14 +1815,14 @@
         HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'hist-intro' }, i18n('sim.history.102')),
             '\n            ',
-            modes.length > 1 ? (HemiGameUI.jsx("div", { className: 'system-radio-group hist-tabs' }, modes.map((c) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (ui.wikiChamber === c ? 'active' : '')), "data-wch": HemiGameUI.label(c) }, c === 'both' ? esc(i18n('sim.history.103')) : chName(c)))))) : (''),
+            modes.length > 1 ? (HemiGameUI.jsx("div", { className: 'system-radio-group hist-tabs' }, modes.map((c) => (HemiGameUI.jsx("button", { type: 'button', className: 'system-radio-btn ' + (ui.wikiChamber === c ? 'active' : ''), "data-wch": c }, c === 'both' ? i18n('sim.history.103') : chName(c)))))) : (''),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'system-radio-group hist-tabs' }, [
-                ['in', esc(i18n('sim.history.80'))],
-                ['out', esc(i18n('sim.history.104'))],
-            ].map(([k, t]) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('system-radio-btn ' + (ui.wikiView === k ? 'active' : '')), "data-wv": HemiGameUI.label(k) }, HemiGameUI.content(t))))),
+                ['in', i18n('sim.history.80')],
+                ['out', i18n('sim.history.104')],
+            ].map(([k, t]) => (HemiGameUI.jsx("button", { type: 'button', className: 'system-radio-btn ' + (ui.wikiView === k ? 'active' : ''), "data-wv": String(k ?? '') }, t)))),
             '\n            ',
-            ui.wikiChamber === 'both' ? (HemiGameUI.jsx("div", { className: 'hist-dim hist-small', style: HemiGameUI.style('margin:-4px 0 8px') },
+            ui.wikiChamber === 'both' ? (HemiGameUI.jsx("div", { className: 'hist-dim hist-small', style: { margin: '-4px 0 8px' } },
                 i18n('sim.history.105'),
                 chName('senate'),
                 ' | ',
@@ -2008,7 +1853,7 @@
                     HemiGameUI.jsx("button", { type: 'button', className: 'hist-btn', "data-frame": '#ffffff' }, i18n('sim.party.29')),
                     HemiGameUI.jsx("button", { type: 'button', className: 'hist-btn', "data-frame": '#2b3a67' }, i18n('sim.history.112'))),
                 '\n                ',
-                HemiGameUI.jsx("div", { className: 'hist-card-head', style: HemiGameUI.style('margin-top:10px') },
+                HemiGameUI.jsx("div", { className: 'hist-card-head', style: { marginTop: '10px' } },
                     HemiGameUI.jsx("b", null, i18n('sim.contentSystem.9'))),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'hist-field' },
@@ -2021,24 +1866,20 @@
                     HemiGameUI.jsx("span", null, "~"),
                     HemiGameUI.jsx("input", { type: 'text', "data-w": 'termEnd', defaultValue: S.wiki.termEnd || '', placeholder: i18n('sim.history.115') })),
                 '\n                ',
-                HemiGameUI.jsx("div", { className: 'hist-card-head', style: HemiGameUI.style('margin-top:10px') },
+                HemiGameUI.jsx("div", { className: 'hist-card-head', style: { marginTop: '10px' } },
                     HemiGameUI.jsx("b", null, i18n('sim.history.116'))),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'hist-field' },
                     HemiGameUI.jsx("span", null, i18n('sim.history.117')),
-                    HemiGameUI.jsx("input", { type: 'number', min: '0', "data-w": 'groupMin', defaultValue: HemiGameUI.label(Number(S.wiki.groupMin) || 0), style: HemiGameUI.style('width:5em') }),
+                    HemiGameUI.jsx("input", { type: 'number', min: '0', "data-w": 'groupMin', defaultValue: Number(S.wiki.groupMin) || 0, style: { width: '5em' } }),
                     HemiGameUI.jsx("span", { className: 'hist-dim' }, i18n('sim.history.118'))),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'hist-field' },
                     HemiGameUI.jsx("span", null, i18n('sim.history.119')),
                     HemiGameUI.jsx("input", { type: 'text', "data-w": 'note', defaultValue: S.wiki.note || '', placeholder: i18n('sim.history.120') })),
                 '\n                ',
-                HemiGameUI.jsx("label", { className: 'hist-field', style: HemiGameUI.style('cursor:pointer') },
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            'data-w': 'footer',
-                            ...HemiGameUI.props(S.wiki.footer === false ? '' : 'checked'),
-                        }) }),
+                HemiGameUI.jsx("label", { className: 'hist-field', style: { cursor: 'pointer' } },
+                    HemiGameUI.jsx("input", { type: "checkbox", "data-w": "footer", defaultChecked: Boolean(!(S.wiki.footer === false)) }),
                     HemiGameUI.jsx("span", null, i18n('sim.history.121'))),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'hist-dim hist-small' }, i18n('sim.history.122')),
@@ -2046,7 +1887,7 @@
             '\n            ',
             HemiGameUI.jsx("details", { className: 'hist-fold' },
                 HemiGameUI.jsx("summary", null, i18n('sim.history.123')),
-                HemiGameUI.jsx("textarea", { ...HemiGameUI.fields('textarea', { class: 'hist-markup', readonly: '' }) }, wikiMarkupNow()),
+                HemiGameUI.jsx("textarea", { className: "hist-markup", readOnly: true }, wikiMarkupNow()),
                 HemiGameUI.jsx("div", { className: 'hist-dim hist-small' }, i18n('sim.history.124')))));
         box.querySelectorAll('[data-wch]').forEach((b) => {
             b.onclick = () => {
@@ -2160,29 +2001,45 @@
         const level = HemiPlay.depth('diplomacy');
         if (level === 'full')
             return false;
-        const label = v => i18n('sim.groups.' + (v === 'neutral' ? 'neutralState' : v || 'inherit'));
+        const label = (v) => i18n('sim.groups.' + (v === 'neutral' ? 'neutralState' : v || 'inherit'));
         const relations = ['', 'neutral', 'ally', 'hostile', 'war', 'overlord', 'subject'];
-        const rows = ranked().filter(r => !r.self);
+        const rows = ranked().filter((r) => !r.self);
         HemiGameUI.surface(box, HemiGameUI.jsx("div", { className: "hist-card", "data-brief-diplomacy": level },
             HemiGameUI.jsx("h3", null,
                 i18n('depth.diplomacy'),
                 " \u00B7 ",
                 i18n('depth.' + level)),
             HemiGameUI.jsx("p", null, i18n('depth.diplomacy.' + level)),
-            blocs ? S.blocs.map(b => HemiGameUI.jsx("p", { key: b.id },
-                HemiGameUI.jsx("b", null, b.name),
-                " \u00B7 ",
-                ranked().filter(r => r.bloc === b.id).map(rowName).join(', ') || '—')) :
-                rows.map(r => HemiGameUI.jsx("div", { key: r.id, style: { display: 'flex', gap: 10, justifyContent: 'space-between', alignItems: 'center', paddingBlock: 6 } },
+            blocs
+                ? S.blocs.map((b) => (HemiGameUI.jsx("p", { key: b.id },
+                    HemiGameUI.jsx("b", null, b.name),
+                    " \u00B7",
+                    ' ',
+                    ranked()
+                        .filter((r) => r.bloc === b.id)
+                        .map(rowName)
+                        .join(', ') || '—')))
+                : rows.map((r) => (HemiGameUI.jsx("div", { key: r.id, style: {
+                        display: 'flex',
+                        gap: 10,
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        paddingBlock: 6,
+                    } },
                     HemiGameUI.jsx("b", null, rowName(r)),
-                    level === 'auto' ? HemiGameUI.jsx("span", null, label(r.relation)) :
-                        HemiGameUI.jsx("select", { "aria-label": rowName(r) + ' · ' + i18n('sim.groups.relation'), defaultValue: r.relation || '', onChange: ({ currentTarget: el }) => { r.relation = el.value; relationsChanged(); renderRankBoard(); } }, relations.map(v => HemiGameUI.jsx("option", { key: v, value: v }, label(v))))))));
+                    level === 'auto' ? (HemiGameUI.jsx("span", null, label(r.relation))) : (HemiGameUI.jsx("select", { "aria-label": rowName(r) + ' · ' + i18n('sim.groups.relation'), defaultValue: r.relation || '', onChange: ({ currentTarget: el }) => {
+                            r.relation = el.value;
+                            relationsChanged();
+                            renderRankBoard();
+                        } }, relations.map((v) => (HemiGameUI.jsx("option", { key: v, value: v }, label(v)))))))))));
         return true;
     }
-    HemiPlay.listen(id => { if (id === 'depth_diplomacy') {
-        renderRanking();
-        renderBlocs();
-    } });
+    HemiPlay.listen((id) => {
+        if (id === 'depth_diplomacy') {
+            renderRanking();
+            renderBlocs();
+        }
+    });
     function renderBlocs() {
         const box = document.getElementById('contentBlocs');
         if (!box || briefDiplomacy(box, true))
@@ -2203,28 +2060,28 @@
                 HemiGameUI.jsx("div", { className: 'hist-bloc-bar' },
                     S.blocs.map((b) => {
                         const n = members(b).length;
-                        return n ? (HemiGameUI.jsx("span", { style: HemiGameUI.style('width:' + (n / total) * 100 + '%;background:' + esc(b.color)), title: HemiGameUI.label(esc(b.name) + ' ' + esc(i18n('sim.history.countries', { count: n }))) })) : ('');
+                        return n ? (HemiGameUI.jsx("span", { style: { width: `${(n / total) * 100}%`, background: String(b.color ?? '') }, title: String(b.name ?? '') + ' ' + i18n('sim.history.countries', { count: n }) })) : ('');
                     }),
-                    unassigned.length ? (HemiGameUI.jsx("span", { style: HemiGameUI.style('width:' + (unassigned.length / total) * 100 + '%;background:#777'), title: i18n('sim.history.unassignedTip', { count: unassigned.length }) })) : ('')),
+                    unassigned.length ? (HemiGameUI.jsx("span", { style: { width: `${(unassigned.length / total) * 100}%`, background: '#777' }, title: i18n('sim.history.unassignedTip', { count: unassigned.length }) })) : ('')),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'hist-legend' },
                     S.blocs.map((b) => (HemiGameUI.jsx("span", null,
                         dotHtml(b.color),
                         b.name,
                         " ",
-                        HemiGameUI.content(members(b).length)))),
+                        members(b).length))),
                     unassigned.length ? (HemiGameUI.jsx("span", null,
                         dotHtml('#777'),
                         i18n('sim.history.145'),
                         " ",
-                        HemiGameUI.content(unassigned.length))) : ('')),
+                        unassigned.length)) : ('')),
                 '\n            '),
             '\n            ',
             S.blocs.map((b) => {
                 const ms = members(b)
                     .slice()
                     .sort((x, y) => (Number(y.score) || 0) - (Number(x.score) || 0));
-                return (HemiGameUI.jsx("div", { className: 'hist-bloc', style: HemiGameUI.style('--bloc:' + esc(b.color)) },
+                return (HemiGameUI.jsx("div", { className: 'hist-bloc', style: { '--bloc': String(b.color ?? '') } },
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'hist-bloc-head' },
                         '\n                        ',
@@ -2239,12 +2096,11 @@
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'hist-sub-title' }, i18n('sim.history.153')),
                     '\n                    ',
-                    HemiGameUI.jsx("div", { className: 'hist-chips' }, HemiGameUI.content((b.ideologies || []).map((x) => (HemiGameUI.jsx("span", { className: 'hist-ichip' },
+                    HemiGameUI.jsx("div", { className: 'hist-chips' }, (b.ideologies || []).map((x) => (HemiGameUI.jsx("span", { className: 'hist-ichip' },
                         x.name,
                         ' ',
-                        HemiGameUI.jsx("small", null, HemiGameUI.content(rows.filter((r) => r.bloc === b.id && r.ideo === x.id)
-                            .length || '')),
-                        HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-idel": HemiGameUI.label(esc(b.id) + '|' + esc(x.id)), title: i18n('sim.history.60') }, "\u2715")))) || HemiGameUI.jsx("span", { className: 'hist-dim' }, i18n('sim.contentVote.16')))),
+                        HemiGameUI.jsx("small", null, rows.filter((r) => r.bloc === b.id && r.ideo === x.id).length || ''),
+                        HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-idel": String(b.id ?? '') + '|' + String(x.id ?? ''), title: i18n('sim.history.60') }, "\u2715")))) || HemiGameUI.jsx("span", { className: 'hist-dim' }, i18n('sim.contentVote.16'))),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'hist-succ-row' },
                         HemiGameUI.jsx("input", { type: 'text', placeholder: i18n('sim.history.154'), "data-iadd": b.id }),
@@ -2253,9 +2109,9 @@
                     HemiGameUI.jsx("div", { className: 'hist-dim hist-small' },
                         i18n('sim.history.155'),
                         ' ',
-                        HemiGameUI.content(ms.length
-                            ? ms.map((r) => esc(rowName(r))).join(', ')
-                            : esc(i18n('sim.contentVote.16')))),
+                        ms.length
+                            ? ms.map((r) => String(rowName(r) ?? '')).join(', ')
+                            : i18n('sim.contentVote.16')),
                     '\n                '));
             }),
             '\n            ',
@@ -2418,39 +2274,24 @@
     const rowName = (r) => (r.self ? nationName() || i18n('sim.history.173') : r.name);
     const ranked = () => S.ranking.rows.slice().sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
     // 기본 국기 — 간단히 그린 SVG (이모지 국기는 Windows에서 글자로만 보여서). 직접 올린 그림(flagImg)이 있으면 그쪽을 쓴다
-    const star = (cx, cy, r, fill, rot = -90) => (HemiGameUI.jsx("polygon", { ...HemiGameUI.fields('polygon', {
-            fill: fill,
-            points: Array.from({ length: 10 }, (_, i) => {
-                const a = ((rot + i * 36) * Math.PI) / 180, rr = i % 2 ? r * 0.4 : r;
-                return `${(cx + rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`;
-            }).join(' '),
-        }) }));
-    const hband = (cols) => cols.map((c, i) => (HemiGameUI.jsx("rect", { y: HemiGameUI.label((i * 20) / cols.length), width: '30', height: HemiGameUI.label(20 / cols.length + 0.05), fill: HemiGameUI.label(c) })));
-    const vband = (cols) => cols.map((c, i) => (HemiGameUI.jsx("rect", { x: HemiGameUI.label(i * 10), width: '10.05', height: '20', fill: HemiGameUI.label(c) })));
+    const star = (cx, cy, r, fill, rot = -90) => (HemiGameUI.jsx("polygon", { fill: String(fill ?? ''), points: Array.from({ length: 10 }, (_, i) => {
+            const a = ((rot + i * 36) * Math.PI) / 180, rr = i % 2 ? r * 0.4 : r;
+            return `${(cx + rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`;
+        }).join(' ') }));
+    const hband = (cols) => cols.map((c, i) => (HemiGameUI.jsx("rect", { y: (i * 20) / cols.length, width: '30', height: 20 / cols.length + 0.05, fill: String(c ?? '') })));
+    const vband = (cols) => cols.map((c, i) => HemiGameUI.jsx("rect", { x: i * 10, width: '10.05', height: '20', fill: String(c ?? '') }));
     const FLAG_SVG = {
         us: () => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.joinViews(Array.from({ length: 13 }, (_, i) => (HemiGameUI.jsx("rect", { y: HemiGameUI.label((i * 20) / 13), width: '30', height: HemiGameUI.label(20 / 13 + 0.05), fill: HemiGameUI.label(i % 2 ? '#fff' : '#b22234') }))), ''),
+            HemiGameUI.joinViews(Array.from({ length: 13 }, (_, i) => (HemiGameUI.jsx("rect", { y: (i * 20) / 13, width: '30', height: 20 / 13 + 0.05, fill: i % 2 ? '#fff' : '#b22234' }))), ''),
             HemiGameUI.jsx("rect", { width: '12', height: '10.77', fill: '#3c3b6e' }),
-            HemiGameUI.joinViews(Array.from({ length: 20 }, (_, i) => (HemiGameUI.jsx("circle", { cx: HemiGameUI.label(1.2 + (i % 5) * 2.4 + (Math.floor(i / 5) % 2) * 1.2), cy: HemiGameUI.label(1.3 + Math.floor(i / 5) * 2.6), r: '.45', fill: '#fff' }))), ''))),
+            HemiGameUI.joinViews(Array.from({ length: 20 }, (_, i) => (HemiGameUI.jsx("circle", { cx: 1.2 + (i % 5) * 2.4 + (Math.floor(i / 5) % 2) * 1.2, cy: 1.3 + Math.floor(i / 5) * 2.6, r: '.45', fill: '#fff' }))), ''))),
         su: () => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("rect", { width: '30', height: '20', fill: '#cc0000' }),
             star(5.5, 2.6, 1.1, 'none'),
-            HemiGameUI.jsx("polygon", { ...HemiGameUI.fields('polygon', {
-                    points: '5.5,1.4 5.85,2.3 6.8,2.3 6.05,2.85 6.35,3.75 5.5,3.2 4.65,3.75 4.95,2.85 4.2,2.3 5.15,2.3',
-                    fill: 'none',
-                    stroke: '#ffd700',
-                    'stroke-width': '.3',
-                }) }),
+            HemiGameUI.jsx("polygon", { points: "5.5,1.4 5.85,2.3 6.8,2.3 6.05,2.85 6.35,3.75 5.5,3.2 4.65,3.75 4.95,2.85 4.2,2.3 5.15,2.3", fill: "none", stroke: "#ffd700", strokeWidth: ".3" }),
             HemiGameUI.jsx("path", { d: 'M4.2 7.6 A2.2 2.2 0 1 0 7.4 4.6', fill: 'none', stroke: '#ffd700', strokeWidth: '.8' }),
             HemiGameUI.jsx("path", { d: 'M4 4.6 L7.6 8.2', stroke: '#ffd700', strokeWidth: '.8' }),
-            HemiGameUI.jsx("rect", { ...HemiGameUI.fields('rect', {
-                    x: '3.4',
-                    y: '4',
-                    width: '1.6',
-                    height: '.8',
-                    fill: '#ffd700',
-                    transform: 'rotate(45 4.2 4.4)',
-                }) }))),
+            HemiGameUI.jsx("rect", { x: "3.4", y: "4", width: "1.6", height: ".8", fill: "#ffd700", transform: "rotate(45 4.2 4.4)" }))),
         de: () => hband(['#000', '#dd0000', '#ffce00']),
         jp: () => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("rect", { width: '30', height: '20', fill: '#fff' }),
@@ -2478,9 +2319,9 @@
             HemiGameUI.jsx("circle", { cx: '15', cy: '10', r: '2.3', fill: 'none', stroke: '#000080', strokeWidth: '.5' }),
             HemiGameUI.jsx("circle", { cx: '15', cy: '10', r: '.5', fill: '#000080' }))),
         yu: () => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(hband(['#003893', '#fff', '#de0000'])),
-            HemiGameUI.content(star(15, 10, 4.6, '#fcd116')),
-            HemiGameUI.content(star(15, 10, 4, '#de0000')))),
+            hband(['#003893', '#fff', '#de0000']),
+            star(15, 10, 4.6, '#fcd116'),
+            star(15, 10, 4, '#de0000'))),
     };
     const FLAG_BY_NAME = {
         미합중국: 'us',
@@ -2561,18 +2402,18 @@
             HemiGameUI.jsx("div", { className: 'hist-rk-title' }, S.ranking.title || i18n('sim.history.172')),
             '\n                ',
             HemiGameUI.jsx("div", { className: 'hist-rk-blocs' }, counts.map(([b, n]) => n ? (HemiGameUI.jsx("span", null,
-                HemiGameUI.jsx("i", { style: HemiGameUI.style('background:' + esc(b.color)) }),
+                HemiGameUI.jsx("i", { style: { background: String(b.color ?? '') } }),
                 b.name,
                 " ",
-                HemiGameUI.content(n))) : (''))),
+                n)) : (''))),
             '\n                ',
             list.map((r, i) => {
                 const rank = i + 1, b = blocOf(r.bloc);
                 const mv = r.prevRank ? r.prevRank - rank : 0;
                 const ideo = ideoOf(b, r.ideo);
-                return (HemiGameUI.jsx("div", { className: HemiGameUI.label('hist-rk-row' + (r.self ? ' self' : '')), style: HemiGameUI.style('--bloc:' + esc(b.color)), title: HemiGameUI.label(esc(b.name) + (ideo ? ' · ' + esc(ideo.name) : '')) },
+                return (HemiGameUI.jsx("div", { className: 'hist-rk-row' + (r.self ? ' self' : ''), style: { '--bloc': String(b.color ?? '') }, title: String(b.name ?? '') + (ideo ? ' · ' + String(ideo.name ?? '') : '') },
                     '\n                        ',
-                    HemiGameUI.jsx("span", { className: 'hist-rk-no' }, HemiGameUI.content(rank)),
+                    HemiGameUI.jsx("span", { className: 'hist-rk-no' }, rank),
                     flagHtml(r),
                     '\n                        ',
                     HemiGameUI.jsx("span", { className: 'hist-rk-name' },
@@ -2580,11 +2421,11 @@
                         ideo ? HemiGameUI.jsx("small", { className: 'hist-rk-ideo' }, ideo.name) : ''),
                     '\n                        ',
                     HemiGameUI.jsx("span", { className: 'hist-rk-bar' },
-                        HemiGameUI.jsx("span", { style: HemiGameUI.style('width:' + Math.max(2, Math.min(100, Number(r.score) || 0)) + '%') })),
+                        HemiGameUI.jsx("span", { style: { width: `${Math.max(2, Math.min(100, Number(r.score) || 0))}%` } })),
                     '\n                        ',
-                    HemiGameUI.jsx("span", { className: 'hist-rk-score' }, HemiGameUI.content(Number(r.score) || 0)),
+                    HemiGameUI.jsx("span", { className: 'hist-rk-score' }, Number(r.score) || 0),
                     '\n                        ',
-                    HemiGameUI.jsx("span", { className: HemiGameUI.label('hist-rk-mv ' + (mv > 0 ? 'up' : mv < 0 ? 'down' : '')) }, HemiGameUI.content(mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : r.prevRank ? '–' : '')),
+                    HemiGameUI.jsx("span", { className: 'hist-rk-mv ' + (mv > 0 ? 'up' : mv < 0 ? 'down' : '') }, mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : r.prevRank ? '–' : ''),
                     '\n                    '));
             }),
             '\n            ')) : (HemiGameUI.jsx("div", { className: 'hist-empty' },
@@ -2623,20 +2464,11 @@
             return;
         const list = ranked();
         const blocOpts = (r) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            S.blocs.map((b) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                    value: esc(b.id),
-                    ...HemiGameUI.props(r.bloc === b.id ? 'selected' : ''),
-                }) }, b.name))),
-            HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                    value: '',
-                    ...HemiGameUI.props(S.blocs.some((b) => b.id === r.bloc) ? '' : 'selected'),
-                }) }, i18n('sim.history.145'))));
+            S.blocs.map((b) => (HemiGameUI.jsx("option", { value: String(b.id ?? ''), ref: r.bloc === b.id ? HemiGameUI.preselect : undefined }, b.name))),
+            HemiGameUI.jsx("option", { value: "", ref: !S.blocs.some((b) => b.id === r.bloc) ? HemiGameUI.preselect : undefined }, i18n('sim.history.145'))));
         const ideoOpts = (r) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("option", { value: '' }, i18n('sim.history.176')),
-            blocOf(r.bloc).ideologies.map((x) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                    value: esc(x.id),
-                    ...HemiGameUI.props(r.ideo === x.id ? 'selected' : ''),
-                }) }, x.name)))));
+            blocOf(r.bloc).ideologies.map((x) => (HemiGameUI.jsx("option", { value: String(x.id ?? ''), ref: r.ideo === x.id ? HemiGameUI.preselect : undefined }, x.name)))));
         HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'hist-intro' }, i18n('sim.history.177')),
             '\n            ',
@@ -2664,59 +2496,43 @@
                 '\n            ',
                 list.map((r, i) => {
                     const b = blocOf(r.bloc);
-                    return (HemiGameUI.jsx("div", { className: HemiGameUI.label('hist-re-row' + (r.self ? ' self' : '')), style: HemiGameUI.style('--bloc:' + esc(b.color)), "data-row": HemiGameUI.label(r.id) },
+                    return (HemiGameUI.jsx("div", { className: 'hist-re-row' + (r.self ? ' self' : ''), style: { '--bloc': String(b.color ?? '') }, "data-row": r.id },
                         '\n                    ',
-                        HemiGameUI.jsx("span", { className: 'hist-re-no' }, HemiGameUI.content(i + 1)),
+                        HemiGameUI.jsx("span", { className: 'hist-re-no' }, i + 1),
                         '\n                    ',
                         r.self ? (HemiGameUI.jsx("span", { className: 'hist-re-flag self', title: i18n('sim.history.183') }, flagHtml(r))) : (HemiGameUI.jsx("label", { className: 'hist-re-flag', title: i18n('sim.history.184') },
                             flagHtml(r),
-                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                    type: 'file',
-                                    accept: 'image/*',
-                                    'data-rflag': r.id,
-                                    hidden: '',
-                                }) }),
-                            r.flagImg ? (HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'hist-re-unflag', "data-unflag": HemiGameUI.label(r.id), title: i18n('sim.history.185') }, "\u2715")) : (''))),
+                            HemiGameUI.jsx("input", { type: "file", accept: "image/*", "data-rflag": r.id, hidden: true }),
+                            r.flagImg ? (HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'hist-re-unflag', "data-unflag": r.id, title: i18n('sim.history.185') }, "\u2715")) : (''))),
                         '\n                    ',
-                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                type: 'text',
-                                class: 'hist-re-name',
-                                'data-rf': 'name',
-                                'data-id': r.id,
-                                value: esc(r.self ? rowName(r) : r.name),
-                                ...HemiGameUI.props(r.self
-                                    ? `disabled title="${esc(i18n('sim.history.186'))}"`
-                                    : `placeholder="${esc(i18n('sim.history.187'))}"`),
-                            }) }),
+                        HemiGameUI.jsx("input", { type: "text", className: "hist-re-name", "data-rf": "name", "data-id": r.id, defaultValue: String((r.self ? rowName(r) : r.name) ?? ''), disabled: Boolean(r.self), title: r.self ? i18n('sim.history.186') : undefined, placeholder: !r.self ? i18n('sim.history.187') : undefined }),
                         '\n                    ',
                         HemiGameUI.jsx("span", { className: 'hist-re-score' },
-                            HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-step": '-1', "data-id": HemiGameUI.label(r.id), title: i18n('sim.history.188') }, "\u2796"),
-                            HemiGameUI.jsx("input", { type: 'number', "data-rf": 'score', "data-id": HemiGameUI.label(r.id), defaultValue: HemiGameUI.label(Number(r.score) || 0), min: '0', max: '999' }),
-                            HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-step": '1', "data-id": HemiGameUI.label(r.id), title: i18n('sim.history.189') }, "\u2795")),
+                            HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-step": '-1', "data-id": r.id, title: i18n('sim.history.188') }, "\u2796"),
+                            HemiGameUI.jsx("input", { type: 'number', "data-rf": 'score', "data-id": r.id, defaultValue: Number(r.score) || 0, min: '0', max: '999' }),
+                            HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-step": '1', "data-id": r.id, title: i18n('sim.history.189') }, "\u2795")),
                         '\n                    ',
-                        r.self ? (HemiGameUI.jsx("span", { className: 'hist-re-me', title: i18n('sim.history.190') }, "\u2605")) : (HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'hist-x', "data-rdel": HemiGameUI.label(r.id), title: i18n('sim.history.60') }, "\u2715")),
+                        r.self ? (HemiGameUI.jsx("span", { className: 'hist-re-me', title: i18n('sim.history.190') }, "\u2605")) : (HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'hist-x', "data-rdel": r.id, title: i18n('sim.history.60') }, "\u2715")),
                         '\n                    ',
                         HemiGameUI.jsx("span", { className: 'hist-re-meta' },
                             '\n                        ',
-                            HemiGameUI.jsx("select", { "data-rf": 'bloc', "data-id": HemiGameUI.label(r.id), title: i18n('sim.history.191') }, blocOpts(r)),
+                            HemiGameUI.jsx("select", { "data-rf": 'bloc', "data-id": r.id, title: i18n('sim.history.191') }, blocOpts(r)),
                             '\n                        ',
-                            HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                                    'data-rf': 'ideo',
-                                    'data-id': r.id,
-                                    title: esc(i18n('sim.history.153')),
-                                    ...HemiGameUI.props(b.ideologies.length ? '' : 'disabled'),
-                                }) }, ideoOpts(r)),
-                            r.self ? HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                            HemiGameUI.jsx("select", { "data-rf": "ideo", "data-id": r.id, title: i18n('sim.history.153'), disabled: !b.ideologies.length }, ideoOpts(r)),
+                            r.self ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                                 HemiGameUI.jsx("label", null,
                                     HemiGameUI.jsx("input", { type: "checkbox", "data-rf": "defenseBloc", "data-id": r.id, disabled: !r.bloc, defaultChecked: !!r.bloc && r.defenseBloc === r.bloc, key: String(r.id) + ':' + r.bloc }),
                                     i18n('sim.groups.pact')),
                                 HemiGameUI.jsx("label", null,
                                     i18n('sim.groups.members'),
-                                    HemiGameUI.jsx("input", { type: "text", "data-rf": "memberships", "data-id": r.id, defaultValue: r.memberships || '', key: r.id, placeholder: i18n('sim.groups.separate'), style: { width: '100%' } }))) : HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                                HemiGameUI.jsx("select", { "data-rf": "relation", "data-id": r.id, key: r.id + ':' + (r.relation || ''), "aria-label": rowName(r) + ' · ' + i18n('sim.groups.relation'), defaultValue: r.relation || '' }, ['', 'neutral', 'ally', 'hostile', 'war', 'overlord', 'subject'].map(value => HemiGameUI.jsx("option", { key: value, value: value }, i18n('sim.groups.' + (value === 'neutral' ? 'neutralState' : value || 'inherit'))))),
+                                    HemiGameUI.jsx("input", { type: "text", "data-rf": "memberships", "data-id": r.id, defaultValue: r.memberships || '', key: r.id, placeholder: i18n('sim.groups.separate'), style: { width: '100%' } })))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                                HemiGameUI.jsx("select", { "data-rf": "relation", "data-id": r.id, key: r.id + ':' + (r.relation || ''), "aria-label": rowName(r) + ' · ' + i18n('sim.groups.relation'), defaultValue: r.relation || '' }, ['', 'neutral', 'ally', 'hostile', 'war', 'overlord', 'subject'].map((value) => (HemiGameUI.jsx("option", { key: value, value: value }, i18n('sim.groups.' +
+                                    (value === 'neutral'
+                                        ? 'neutralState'
+                                        : value || 'inherit')))))),
                                 HemiGameUI.jsx("label", null,
                                     HemiGameUI.jsx("input", { type: "checkbox", "data-id": r.id, "data-rf": "investor", key: r.id, defaultChecked: r.investor === true }),
-                                    i18n('sim.groups.investor'))),
+                                    i18n('sim.groups.investor')))),
                             '\n                    '),
                         '\n                '));
                 }),
@@ -2811,9 +2627,7 @@
                 if (!r)
                     return;
                 // 영토 직접 수정이 잠긴 시나리오에서는 국가를 지워 영토를 미배정으로 만드는 길도 막는다 (js/campaign.js lockReason)
-                const locked = window.HemiCampaign &&
-                    window.HemiCampaign.lockReason &&
-                    window.HemiCampaign.lockReason('worldMap');
+                const locked = window.HemiCampaign && window.HemiCampaign.lockReason && window.HemiCampaign.lockReason('worldMap');
                 if (locked &&
                     !r.self &&
                     window.HemiWorldMap &&
@@ -2876,17 +2690,13 @@
         const bar = host && host.querySelector(':scope > .sub-tab-container');
         if (!bar)
             return;
-        const btn = el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'sub-tab-btn',
-                onclick: "switchSubTab('" + main + "','" + sub + "')",
-                id: 'subTab' + id,
-            }) }, HemiGameUI.content(label)));
+        const btn = el(HemiGameUI.jsx("button", { className: "sub-tab-btn", id: 'subTab' + id, ref: HemiGameUI.inlineHandler('onclick', "switchSubTab('" + main + "','" + sub + "')") }, label));
         const after = afterId && document.getElementById(afterId);
         if (after && after.nextSibling)
             bar.insertBefore(btn, after.nextSibling);
         else
             bar.appendChild(btn);
-        host.appendChild(el(HemiGameUI.jsx("div", { id: HemiGameUI.label('content' + id), className: 'sub-tab-content' })));
+        host.appendChild(el(HemiGameUI.jsx("div", { id: 'content' + id, className: 'sub-tab-content' })));
     }
     addTab('mainContentSetup', 'subTabList', 'setup', 'timeline', 'Timeline', i18n('sim.history.196'));
     // 오른쪽 시각 화면 탭 "세력 변화" — 정당 역사 도표 (아래로 스크롤)
@@ -2894,19 +2704,9 @@
         const after = document.getElementById('dispTabRegion') || document.getElementById('dispTabCabinet');
         if (!after)
             return;
-        const btn = el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'disp-tab-btn',
-                id: 'dispTabTimeline',
-                'data-tab': 'timeline',
-                onclick: "switchDispTab('timeline')",
-                style: 'display:none;',
-            }) },
+        const btn = el(HemiGameUI.jsx("button", { className: "disp-tab-btn", id: "dispTabTimeline", "data-tab": "timeline", style: { display: 'none' }, ref: HemiGameUI.inlineHandler('onclick', "switchDispTab('timeline')") },
             HemiGameUI.jsx("span", { className: 'disp-tab-label' }, i18n('sim.history.196')),
-            HemiGameUI.jsx("span", { ...HemiGameUI.fields('span', {
-                    'data-ic': '',
-                    class: 'disp-tab-close',
-                    onclick: "event.stopPropagation();closeDispTab('timeline')",
-                }) }, "\u2715")));
+            HemiGameUI.jsx("span", { "data-ic": "", className: "disp-tab-close", ref: HemiGameUI.inlineHandler('onclick', "event.stopPropagation();closeDispTab('timeline')") }, "\u2715")));
         after.parentElement.insertBefore(btn, after.nextSibling);
         const ref = document.getElementById('dispPanelRegion') || document.getElementById('dispPanelCabinet');
         if (!ref)
@@ -2914,9 +2714,14 @@
         ref.parentElement.insertBefore(el(HemiGameUI.jsx("div", { className: 'disp-panel', id: 'dispPanelTimeline' },
             HemiGameUI.jsx("div", { className: 'chamber-box hist-hist-box' },
                 '\n            ',
-                HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;') },
-                    HemiGameUI.jsx("h3", { style: HemiGameUI.style('margin:0;border:none;padding:0;') },
-                        HemiGameUI.jsx("span", { className: 'tno-prompt' }, '&gt; '),
+                HemiGameUI.jsx("div", { style: {
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        marginBottom: '8px',
+                    } },
+                    HemiGameUI.jsx("h3", { style: { margin: '0', border: 'none', padding: '0' } },
+                        HemiGameUI.jsx("span", { className: 'tno-prompt' }, '> '),
                         HemiGameUI.jsx("span", { id: 'histHistTitle' }, i18n('sim.history.196')))),
                 '\n            ',
                 HemiGameUI.jsx("div", { id: 'histHistWrap' })))), ref.nextSibling);
@@ -2926,28 +2731,23 @@
         const after = document.getElementById('dispTabTimeline') || document.getElementById('dispTabCabinet');
         if (!after)
             return;
-        after.parentElement.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'disp-tab-btn',
-                id: 'dispTabRanking',
-                'data-tab': 'ranking',
-                onclick: "switchDispTab('ranking')",
-                style: 'display:none;',
-            }) },
+        after.parentElement.insertBefore(el(HemiGameUI.jsx("button", { className: "disp-tab-btn", id: "dispTabRanking", "data-tab": "ranking", style: { display: 'none' }, ref: HemiGameUI.inlineHandler('onclick', "switchDispTab('ranking')") },
             HemiGameUI.jsx("span", { className: 'disp-tab-label' }, i18n('sim.history.197')),
-            HemiGameUI.jsx("span", { ...HemiGameUI.fields('span', {
-                    'data-ic': '',
-                    class: 'disp-tab-close',
-                    onclick: "event.stopPropagation();closeDispTab('ranking')",
-                }) }, "\u2715"))), after.nextSibling);
+            HemiGameUI.jsx("span", { "data-ic": "", className: "disp-tab-close", ref: HemiGameUI.inlineHandler('onclick', "event.stopPropagation();closeDispTab('ranking')") }, "\u2715"))), after.nextSibling);
         const ref = document.getElementById('dispPanelTimeline') || document.getElementById('dispPanelCabinet');
         if (!ref)
             return;
         ref.parentElement.insertBefore(el(HemiGameUI.jsx("div", { className: 'disp-panel', id: 'dispPanelRanking' },
             HemiGameUI.jsx("div", { className: 'chamber-box hist-rank-box' },
                 '\n            ',
-                HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;') },
-                    HemiGameUI.jsx("h3", { style: HemiGameUI.style('margin:0;border:none;padding:0;') },
-                        HemiGameUI.jsx("span", { className: 'tno-prompt' }, '&gt; '),
+                HemiGameUI.jsx("div", { style: {
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        marginBottom: '8px',
+                    } },
+                    HemiGameUI.jsx("h3", { style: { margin: '0', border: 'none', padding: '0' } },
+                        HemiGameUI.jsx("span", { className: 'tno-prompt' }, '> '),
                         HemiGameUI.jsx("span", { id: 'histRankTitle' }, i18n('sim.history.197')))),
                 '\n            ',
                 HemiGameUI.jsx("div", { id: 'histRankWrap' })))), ref.nextSibling);
@@ -2957,28 +2757,23 @@
         const after = document.getElementById('dispTabTimeline') || document.getElementById('dispTabCabinet');
         if (!after)
             return;
-        after.parentElement.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'disp-tab-btn',
-                id: 'dispTabWiki',
-                'data-tab': 'wiki',
-                onclick: "switchDispTab('wiki')",
-                style: 'display:none;',
-            }) },
+        after.parentElement.insertBefore(el(HemiGameUI.jsx("button", { className: "disp-tab-btn", id: "dispTabWiki", "data-tab": "wiki", style: { display: 'none' }, ref: HemiGameUI.inlineHandler('onclick', "switchDispTab('wiki')") },
             HemiGameUI.jsx("span", { className: 'disp-tab-label' }, i18n('sim.history.198')),
-            HemiGameUI.jsx("span", { ...HemiGameUI.fields('span', {
-                    'data-ic': '',
-                    class: 'disp-tab-close',
-                    onclick: "event.stopPropagation();closeDispTab('wiki')",
-                }) }, "\u2715"))), after.nextSibling);
+            HemiGameUI.jsx("span", { "data-ic": "", className: "disp-tab-close", ref: HemiGameUI.inlineHandler('onclick', "event.stopPropagation();closeDispTab('wiki')") }, "\u2715"))), after.nextSibling);
         const ref = document.getElementById('dispPanelTimeline') || document.getElementById('dispPanelCabinet');
         if (!ref)
             return;
         ref.parentElement.insertBefore(el(HemiGameUI.jsx("div", { className: 'disp-panel', id: 'dispPanelWiki' },
             HemiGameUI.jsx("div", { className: 'chamber-box' },
                 '\n            ',
-                HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;') },
-                    HemiGameUI.jsx("h3", { style: HemiGameUI.style('margin:0;border:none;padding:0;') },
-                        HemiGameUI.jsx("span", { className: 'tno-prompt' }, '&gt; '),
+                HemiGameUI.jsx("div", { style: {
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        marginBottom: '8px',
+                    } },
+                    HemiGameUI.jsx("h3", { style: { margin: '0', border: 'none', padding: '0' } },
+                        HemiGameUI.jsx("span", { className: 'tno-prompt' }, '> '),
                         i18n('sim.history.198'))),
                 '\n            ',
                 HemiGameUI.jsx("div", { id: 'histWikiWrap' })))), ref.nextSibling);
@@ -2990,18 +2785,9 @@
         if (!nationBtn || !nationContent)
             return;
         // 경제 — 자리 · 색만 잡아 둔 잠긴 메뉴 (국가 다음, 세계 앞). 누르면 안내만 뜬다
-        const eco = el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'main-tab-btn',
-                onclick: 'histEconomyLocked()',
-                id: 'mainTabEconomy',
-                title: esc(i18n('sim.history.199')),
-            }) }, i18n('sim.history.200')));
+        const eco = el(HemiGameUI.jsx("button", { className: "main-tab-btn", id: "mainTabEconomy", title: i18n('sim.history.199'), ref: HemiGameUI.inlineHandler('onclick', 'histEconomyLocked()') }, i18n('sim.history.200')));
         nationBtn.parentElement.insertBefore(eco, nationBtn.nextSibling);
-        nationBtn.parentElement.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'main-tab-btn',
-                onclick: "switchMainTab('world')",
-                id: 'mainTabWorld',
-            }) }, i18n('sim.history.201'))), eco.nextSibling);
+        nationBtn.parentElement.insertBefore(el(HemiGameUI.jsx("button", { className: "main-tab-btn", id: "mainTabWorld", ref: HemiGameUI.inlineHandler('onclick', "switchMainTab('world')") }, i18n('sim.history.201'))), eco.nextSibling);
         nationContent.parentElement.insertBefore(el(HemiGameUI.jsx("div", { id: 'mainContentWorld', className: 'main-tab-content' },
             HemiGameUI.jsx("div", { className: 'sub-tab-container' }))), nationContent.nextSibling);
         try {
@@ -3158,7 +2944,7 @@
             : ['<g transform="translate(', x0 + 13, ',26)">', serializeSvg(emblemSvg(ffg)), '</g>'].join(''));
         parts.push(`<rect x="${x0 + emW + gap}" y="14" width="1" height="64" fill="${ffg}" opacity=".35"/>`);
         parts.push(`<text x="${x0 + emW + gap * 2 + 1}" y="40" font-size="16" font-weight="700" fill="${ffg}">${X(d.title)}</text>`);
-        parts.push(`<text x="${x0 + emW + gap * 2 + 1}" y="70" font-size="24" font-weight="800" fill="${ffg}">${esc(i18n('sim.history.80'))}</text>`);
+        parts.push(`<text x="${x0 + emW + gap * 2 + 1}" y="70" font-size="24" font-weight="800" fill="${ffg}">${X(i18n('sim.history.80'))}</text>`);
         y = headH;
         const band = (h, fill, inner) => {
             parts.push(`<rect x="0" y="${y}" width="${W}" height="${h}" fill="${fill}"/>` + inner(y));
@@ -3255,8 +3041,7 @@
         const small = [...d.minor, ...d.ind];
         if (small.length) {
             const smallSeats = d.chs.map((ch, i) => small.reduce((a, p) => a + d.seats(p)[i], 0));
-            const label = (d.minor.length ? i18n('sim.history.79') : i18n('sim.core.4')) +
-                (smallMark ? ` ${smallMark})` : '');
+            const label = (d.minor.length ? i18n('sim.history.79') : i18n('sim.core.4')) + (smallMark ? ` ${smallMark})` : '');
             band(44, '#808080', (yy) => labelBadge(yy + 22, label, '#fff', smallSeats, '#7f7f7f'));
         }
         band(46, frame, (yy) => labelBadge(yy + 23, i18n('sim.history.84'), ffg, d.totals, frame));

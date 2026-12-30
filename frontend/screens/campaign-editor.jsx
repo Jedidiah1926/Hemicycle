@@ -32,11 +32,6 @@
         $('cpSaveStatus').textContent = i18n('maker.campaignEditor.2');
         return true;
     };
-    const esc = (s) =>
-        String(s ?? '').replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-        );
     const $ = (id) => document.getElementById(id);
     const alertBox = (m) => (window.HemiUI && HemiUI.alert ? HemiUI.alert(m) : Promise.resolve(alert(m)));
     const confirmBox = (m) => (window.HemiUI && HemiUI.confirm ? HemiUI.confirm(m) : Promise.resolve(confirm(m)));
@@ -154,18 +149,10 @@
     }
     const modeSeg = () => (
         <div className={'scn-seg cpe-mode'} title={i18n('maker.campaignEditor.10')}>
-            <button
-                type={'button'}
-                data-mode={'form'}
-                className={HemiGameUI.label(detailMode === 'form' ? 'on' : '')}
-            >
+            <button type={'button'} data-mode={'form'} className={detailMode === 'form' ? 'on' : ''}>
                 {i18n('maker.campaignEditor.11')}
             </button>
-            <button
-                type={'button'}
-                data-mode={'json'}
-                className={HemiGameUI.label(detailMode === 'json' ? 'on' : '')}
-            >
+            <button type={'button'} data-mode={'json'} className={detailMode === 'json' ? 'on' : ''}>
                 {i18n('maker.campaignEditor.12')}
             </button>
         </div>
@@ -187,12 +174,10 @@
     const objJson = (path, rows) => (
         <>
             <textarea
-                {...HemiGameUI.fields('textarea', {
-                    class: 'scn-in scn-code cpe-objjson',
-                    rows: rows || 24,
-                    spellcheck: 'false',
-                    'data-objjson': esc(path),
-                })}
+                className="scn-in scn-code cpe-objjson"
+                rows={String((rows || 24) ?? '')}
+                spellCheck="false"
+                data-objjson={String(path ?? '')}
             >
                 {JSON.stringify(hideImgs(getP(path)), null, 2)}
             </textarea>
@@ -201,9 +186,9 @@
     );
     const iconHtml = (f, cls) =>
         f.iconImage ? (
-            <img className={HemiGameUI.label(cls + '-img')} src={f.iconImage} alt={''} />
+            <img className={cls + '-img'} src={f.iconImage} alt={''} />
         ) : f.icon ? (
-            <span className={HemiGameUI.label(cls + '-ico')}>{f.icon}</span>
+            <span className={cls + '-ico'}>{f.icon}</span>
         ) : (
             ''
         );
@@ -258,10 +243,7 @@
             { message: { title: i18n('sim.history.110'), text: i18n('maker.campaignEditor.44') } },
         ],
         [i18n('maker.campaignEditor.45'), { economy: { indicator: 'mood', add: -5 } }],
-        [
-            i18n('maker.campaignEditor.46'),
-            { party_status: { party: i18n('maker.campaignEditor.15'), to: 'banned' } },
-        ],
+        [i18n('maker.campaignEditor.46'), { party_status: { party: i18n('maker.campaignEditor.15'), to: 'banned' } }],
     ];
     function jsonField(path, label, kind, rows) {
         const v = getP(path);
@@ -271,20 +253,19 @@
         if (detailMode === 'form' && (kind === 'cond' || kind === 'eff'))
             return HemiCampaignGuide.rules(path, label, kind, v, S);
         const empty = kind === 'cond' ? null : [];
-        const txt =
-            v == null || (Array.isArray(v) && !v.length && kind !== 'list') ? '' : JSON.stringify(v, null, 1);
+        const txt = v == null || (Array.isArray(v) && !v.length && kind !== 'list') ? '' : JSON.stringify(v, null, 1);
         const snips = kind === 'cond' ? COND_SNIP : kind === 'eff' ? EFF_SNIP : null;
         return (
             <div className={'cpe-json'}>
                 <div className={'scn-row'}>
-                    <label className={'scn-lab'}>{HemiGameUI.content(label)}</label>
+                    <label className={'scn-lab'}>{label}</label>
                     <span className={'scn-grow'}></span>
                     {'\n            '}
                     {snips ? (
-                        <select className={'scn-in cpe-snip'} data-snip={path} data-kind={HemiGameUI.label(kind)}>
+                        <select className={'scn-in cpe-snip'} data-snip={path} data-kind={String(kind ?? '')}>
                             <option value={''}>{i18n('maker.campaignEditor.47')}</option>
                             {snips.map(([l], i) => (
-                                <option value={HemiGameUI.label(i)}>{l}</option>
+                                <option value={i}>{l}</option>
                             ))}
                         </select>
                     ) : (
@@ -293,19 +274,18 @@
                 </div>
                 {'\n            '}
                 <textarea
-                    {...HemiGameUI.fields('textarea', {
-                        class: 'scn-in scn-code',
-                        rows: rows || 3,
-                        spellcheck: 'false',
-                        'data-json': esc(path),
-                        'data-kind': kind,
-                        placeholder:
-                            kind === 'cond'
-                                ? i18n('maker.campaignEditor.48')
-                                : kind === 'eff'
-                                  ? i18n('maker.campaignEditor.49')
-                                  : '',
-                    })}
+                    className="scn-in scn-code"
+                    rows={String((rows || 3) ?? '')}
+                    spellCheck="false"
+                    data-json={String(path ?? '')}
+                    data-kind={String(kind ?? '')}
+                    placeholder={
+                        kind === 'cond'
+                            ? i18n('maker.campaignEditor.48')
+                            : kind === 'eff'
+                              ? i18n('maker.campaignEditor.49')
+                              : ''
+                    }
                 >
                     {txt}
                 </textarea>
@@ -365,22 +345,20 @@
             <section className={'scn-card'}>
                 <div className={'scn-h'}>{label}</div>
                 <p className={'scn-dim'}>
-                    {HemiGameUI.content(
-                        events ? i18n('maker.campaignEditor.56') : i18n('maker.campaignEditor.57')
-                    )}
+                    {events ? i18n('maker.campaignEditor.56') : i18n('maker.campaignEditor.57')}
                 </p>
                 {pager}
                 {page.map((e, offset) => {
                     const i = start + offset;
                     return (
-                        <details {...HemiGameUI.fields('details', { class: 'cpg-script', open: '' })}>
+                        <details className="cpg-script" open>
                             <summary>{e.title || e.id}</summary>
                             <div className={'scn-grid2'}>
                                 <label className={'cpg-field'}>
                                     {i18n('sim.history.110')}
                                     <input
                                         className={'scn-in'}
-                                        data-script-field={HemiGameUI.label(path + '.' + i + '.title')}
+                                        data-script-field={path + '.' + i + '.title'}
                                         defaultValue={e.title}
                                     />
                                 </label>
@@ -388,18 +366,14 @@
                                     ID
                                     <input
                                         className={'scn-in'}
-                                        data-script-field={HemiGameUI.label(path + '.' + i + '.id')}
+                                        data-script-field={path + '.' + i + '.id'}
                                         defaultValue={e.id}
                                     />
                                 </label>
                             </div>
                             <label className={'cpg-field'}>
                                 {i18n('sim.news.40')}
-                                <textarea
-                                    className={'scn-in'}
-                                    rows={'3'}
-                                    data-script-field={HemiGameUI.label(path + '.' + i + '.desc')}
-                                >
+                                <textarea className={'scn-in'} rows={'3'} data-script-field={path + '.' + i + '.desc'}>
                                     {e.desc}
                                 </textarea>
                             </label>
@@ -409,25 +383,17 @@
                                         {i18n('maker.campaignEditor.58')}
                                         <select
                                             className={'scn-in'}
-                                            data-script-field={HemiGameUI.label(path + '.' + i + '.presentation')}
+                                            data-script-field={path + '.' + i + '.presentation'}
                                         >
                                             <option
-                                                {...HemiGameUI.fields('option', {
-                                                    value: 'narrative',
-                                                    ...HemiGameUI.props(
-                                                        e.presentation !== 'standard' ? 'selected' : ''
-                                                    ),
-                                                })}
+                                                value="narrative"
+                                                ref={e.presentation !== 'standard' ? HemiGameUI.preselect : undefined}
                                             >
                                                 {i18n('maker.campaignEditor.59')}
                                             </option>
                                             <option
-                                                {...HemiGameUI.fields('option', {
-                                                    value: 'standard',
-                                                    ...HemiGameUI.props(
-                                                        e.presentation === 'standard' ? 'selected' : ''
-                                                    ),
-                                                })}
+                                                value="standard"
+                                                ref={e.presentation === 'standard' ? HemiGameUI.preselect : undefined}
                                             >
                                                 {i18n('maker.campaignEditor.60')}
                                             </option>
@@ -437,7 +403,7 @@
                                         {i18n('maker.campaignEditor.61')}
                                         <input
                                             className={'scn-in'}
-                                            data-script-field={HemiGameUI.label(path + '.' + i + '.image')}
+                                            data-script-field={path + '.' + i + '.image'}
                                             defaultValue={e.image || ''}
                                         />
                                     </label>
@@ -445,18 +411,16 @@
                                         <label className={'scn-btn'}>
                                             {i18n('maker.campaignEditor.62')}
                                             <input
-                                                {...HemiGameUI.fields('input', {
-                                                    type: 'file',
-                                                    accept: 'image/*',
-                                                    'data-event-image': path + '.' + i + '.image',
-                                                    hidden: '',
-                                                })}
+                                                type="file"
+                                                accept="image/*"
+                                                data-event-image={path + '.' + i + '.image'}
+                                                hidden
                                             />
                                         </label>
                                         <button
                                             type={'button'}
                                             className={'scn-btn'}
-                                            data-event-preview={HemiGameUI.label(path + '.' + i)}
+                                            data-event-preview={path + '.' + i}
                                         >
                                             {i18n('maker.campaignEditor.63')}
                                         </button>
@@ -466,9 +430,7 @@
                                                 <button
                                                     type={'button'}
                                                     className={'scn-btn'}
-                                                    data-event-clear-image={HemiGameUI.label(
-                                                        path + '.' + i + '.image'
-                                                    )}
+                                                    data-event-clear-image={path + '.' + i + '.image'}
                                                 >
                                                     {i18n('maker.campaignEditor.64')}
                                                 </button>
@@ -479,81 +441,64 @@
                                     </div>
                                     <label className={'scn-check'}>
                                         <input
-                                            {...HemiGameUI.fields('input', {
-                                                type: 'checkbox',
-                                                'data-script-bool': path + '.' + i + '.super',
-                                                ...HemiGameUI.props(e.super ? 'checked' : ''),
-                                            })}
+                                            type="checkbox"
+                                            data-script-bool={path + '.' + i + '.super'}
+                                            defaultChecked={Boolean(e.super)}
                                         />
                                         {i18n('maker.campaignEditor.65')}
                                     </label>
                                     <label className={'scn-check'}>
                                         <input
-                                            {...HemiGameUI.fields('input', {
-                                                type: 'checkbox',
-                                                'data-script-bool': path + '.' + i + '.trigger_only',
-                                                ...HemiGameUI.props(e.trigger_only ? 'checked' : ''),
-                                            })}
+                                            type="checkbox"
+                                            data-script-bool={path + '.' + i + '.trigger_only'}
+                                            defaultChecked={Boolean(e.trigger_only)}
                                         />
                                         {i18n('maker.campaignEditor.66')}
                                     </label>
                                     <label className={'cpg-field'}>
                                         {i18n('maker.campaignEditor.67')}
-                                        <select
-                                            className={'scn-in'}
-                                            data-script-field={HemiGameUI.label(path + '.' + i + '.check')}
-                                        >
+                                        <select className={'scn-in'} data-script-field={path + '.' + i + '.check'}>
                                             {[
-                                                ['date', esc(i18n('maker.campaignEditor.68'))],
-                                                ['election', esc(i18n('maker.campaignEditor.69'))],
-                                                ['world', esc(i18n('maker.campaignEditor.70'))],
-                                                ['any', esc(i18n('maker.campaignEditor.71'))],
+                                                ['date', i18n('maker.campaignEditor.68')],
+                                                ['election', i18n('maker.campaignEditor.69')],
+                                                ['world', i18n('maker.campaignEditor.70')],
+                                                ['any', i18n('maker.campaignEditor.71')],
                                             ].map(([v, t]) => (
                                                 <option
-                                                    {...HemiGameUI.fields('option', {
-                                                        value: v,
-                                                        ...HemiGameUI.props(
-                                                            (e.check || 'date') === v ? 'selected' : ''
-                                                        ),
-                                                    })}
+                                                    value={v}
+                                                    ref={(e.check || 'date') === v ? HemiGameUI.preselect : undefined}
                                                 >
-                                                    {HemiGameUI.content(t)}
+                                                    {t}
                                                 </option>
                                             ))}
                                         </select>
                                     </label>
-                                    {jsonField(
-                                        `${path}.${i}.trigger`,
-                                        esc(i18n('maker.campaignEditor.72')),
-                                        'cond'
-                                    )}
+                                    {jsonField(`${path}.${i}.trigger`, i18n('maker.campaignEditor.72'), 'cond')}
                                     {(e.options || []).map((o, j) => (
                                         <div className={'scn-cond'}>
                                             <label className={'cpg-field'}>
-                                                {i18n('maker.campaignEditor.73')} {HemiGameUI.content(j + 1)}
+                                                {i18n('maker.campaignEditor.73')} {j + 1}
                                                 <input
                                                     className={'scn-in'}
-                                                    data-script-field={HemiGameUI.label(
-                                                        path + '.' + i + '.options.' + j + '.text'
-                                                    )}
+                                                    data-script-field={path + '.' + i + '.options.' + j + '.text'}
                                                     defaultValue={o.text}
                                                 />
                                             </label>
                                             {jsonField(
                                                 `${path}.${i}.options.${j}.trigger`,
-                                                esc(i18n('maker.campaignEditor.74')),
+                                                i18n('maker.campaignEditor.74'),
                                                 'cond'
                                             )}
                                             {jsonField(
                                                 `${path}.${i}.options.${j}.effects`,
-                                                esc(i18n('maker.campaignEditor.75')),
+                                                i18n('maker.campaignEditor.75'),
                                                 'eff'
                                             )}
                                             <button
                                                 type={'button'}
                                                 className={'scn-btn'}
-                                                data-list-remove={HemiGameUI.label(path + '.' + i + '.options')}
-                                                data-index={HemiGameUI.label(j)}
+                                                data-list-remove={path + '.' + i + '.options'}
+                                                data-index={String(j ?? '')}
                                             >
                                                 {i18n('maker.campaignEditor.76')}
                                             </button>
@@ -562,7 +507,7 @@
                                     <button
                                         type={'button'}
                                         className={'scn-btn'}
-                                        data-option-add={HemiGameUI.label(path + '.' + i + '.options')}
+                                        data-option-add={path + '.' + i + '.options'}
                                     >
                                         {i18n('maker.campaignEditor.77')}
                                     </button>
@@ -573,63 +518,45 @@
                                         {i18n('maker.campaignEditor.78')}
                                         <input
                                             className={'scn-in'}
-                                            data-script-field={HemiGameUI.label(path + '.' + i + '.category')}
+                                            data-script-field={path + '.' + i + '.category'}
                                             defaultValue={e.category || ''}
                                         />
                                     </label>
-                                    {jsonField(
-                                        `${path}.${i}.visible`,
-                                        esc(i18n('maker.campaignEditor.79')),
-                                        'cond'
-                                    )}
-                                    {jsonField(
-                                        `${path}.${i}.available`,
-                                        esc(i18n('maker.campaignEditor.80')),
-                                        'cond'
-                                    )}
+                                    {jsonField(`${path}.${i}.visible`, i18n('maker.campaignEditor.79'), 'cond')}
+                                    {jsonField(`${path}.${i}.available`, i18n('maker.campaignEditor.80'), 'cond')}
                                     <label className={'cpg-field'}>
                                         {i18n('maker.campaignEditor.81')}
                                         <input
                                             className={'scn-in'}
-                                            data-script-field={HemiGameUI.label(
-                                                path + '.' + i + '.requirement_text'
-                                            )}
+                                            data-script-field={path + '.' + i + '.requirement_text'}
                                             defaultValue={e.requirement_text || ''}
                                         />
                                     </label>
-                                    {HemiGameUI.content(
-                                        window.HemiCampaignOpsEditor && (S.resources || []).length
-                                            ? window.HemiCampaignOpsEditor.amountField(
-                                                  opsApi(),
-                                                  `${path}.${i}.cost`,
-                                                  esc(i18n('maker.campaignEditor.82')),
-                                                  e.cost
-                                              )
-                                            : ''
-                                    )}
-                                    {jsonField(
-                                        `${path}.${i}.effects`,
-                                        esc(i18n('maker.campaignEditor.83')),
-                                        'eff'
-                                    )}
+                                    {window.HemiCampaignOpsEditor && (S.resources || []).length
+                                        ? window.HemiCampaignOpsEditor.amountField(
+                                              opsApi(),
+                                              `${path}.${i}.cost`,
+                                              i18n('maker.campaignEditor.82'),
+                                              e.cost
+                                          )
+                                        : ''}
+                                    {jsonField(`${path}.${i}.effects`, i18n('maker.campaignEditor.83'), 'eff')}
                                     <label className={'scn-check'}>
                                         <input
-                                            {...HemiGameUI.fields('input', {
-                                                type: 'checkbox',
-                                                'data-script-bool': path + '.' + i + '.once',
-                                                ...HemiGameUI.props(e.once !== false ? 'checked' : ''),
-                                            })}
+                                            type="checkbox"
+                                            data-script-bool={path + '.' + i + '.once'}
+                                            defaultChecked={Boolean(e.once !== false)}
                                         />
                                         {i18n('maker.campaignEditor.84')}
                                     </label>
                                     <label className={'cpg-field'}>
                                         {i18n('maker.campaignEditor.85')}
-                                        {HemiGameUI.content(timeUnit())})
+                                        {timeUnit()})
                                         <input
                                             className={'scn-in'}
                                             type={'number'}
                                             min={'0'}
-                                            data-script-field={HemiGameUI.label(path + '.' + i + '.cooldown_days')}
+                                            data-script-field={path + '.' + i + '.cooldown_days'}
                                             defaultValue={e.cooldown_days || 0}
                                         />
                                     </label>
@@ -638,20 +565,17 @@
                             <button
                                 type={'button'}
                                 className={'scn-btn scn-danger'}
-                                data-list-remove={HemiGameUI.label(path)}
-                                data-index={HemiGameUI.label(i)}
+                                data-list-remove={String(path ?? '')}
+                                data-index={String(i ?? '')}
                             >
-                                {HemiGameUI.content(
-                                    events ? esc(i18n('sim.scriptmods.5')) : esc(i18n('sim.help.63'))
-                                )}{' '}
-                                {i18n('common.delete')}
+                                {events ? i18n('sim.scriptmods.5') : i18n('sim.help.63')} {i18n('common.delete')}
                             </button>
                         </details>
                     );
                 })}
-                <button type={'button'} className={'scn-btn'} data-script-add={HemiGameUI.label(path)}>
+                <button type={'button'} className={'scn-btn'} data-script-add={String(path ?? '')}>
                     {'+ '}
-                    {HemiGameUI.content(events ? i18n('sim.scriptmods.5') : i18n('sim.help.63'))}
+                    {events ? i18n('sim.scriptmods.5') : i18n('sim.help.63')}
                 </button>
             </section>
         );
@@ -705,10 +629,7 @@
         body.querySelectorAll('[data-script-field]').forEach(
             (el) =>
                 (el.oninput = () => {
-                    setP(
-                        el.dataset.scriptField,
-                        el.type === 'number' ? Math.max(0, Number(el.value) || 0) : el.value
-                    );
+                    setP(el.dataset.scriptField, el.type === 'number' ? Math.max(0, Number(el.value) || 0) : el.value);
                     touch();
                 })
         );
@@ -814,7 +735,7 @@
         ['adv', i18n('maker.campaignEditor.94')],
     ];
     // 국가 운영 탭(js/campaign-editor-ops.js)이 쓰는 편집기 기능
-    const opsApi = () => ({ S, getP, setP, touch, render, esc, jsonField, detailMode, uid });
+    const opsApi = () => ({ S, getP, setP, touch, render, jsonField, detailMode, uid });
     function studioBar() {
         HemiGameUI.studioBar($('cpStudioBar'), {
             t: i18n,
@@ -879,7 +800,7 @@
             $('cpIssues'),
             <div className={'cpe-issues'}>
                 <div className={'scn-row'}>
-                    <b>{HemiGameUI.content(head)}</b>
+                    <b>{head}</b>
                     <span className={'scn-grow'}></span>
                     <button
                         data-ic={''}
@@ -891,37 +812,32 @@
                         ✕
                     </button>
                 </div>
-                {HemiGameUI.content(
-                    sorted.map((i, n) => {
-                        const where = Tools.describe(S, i.path);
-                        return (
-                            <button
-                                type={'button'}
-                                className={HemiGameUI.label('cpe-issue cpe-issue-' + i.level)}
-                                data-issue={HemiGameUI.label(n)}
-                            >
-                                <span className={'cpe-issue-level'}>
-                                    {HemiGameUI.content(
-                                        LEVELS.find(([l]) => l === i.level)?.[1] ||
-                                            esc(i18n('maker.campaignEditor.99'))
-                                    )}
-                                </span>
-                                <span className={'cpe-issue-text'}>
-                                    {where ? (
-                                        <>
-                                            <b>{where}</b>
-                                            {': '}
-                                        </>
-                                    ) : (
-                                        ''
-                                    )}
-                                    {i.message}
-                                </span>
-                                <code>{i.path}</code>
-                            </button>
-                        );
-                    }) || <p className={'scn-dim'}>{i18n('maker.campaignEditor.106')}</p>
-                )}
+                {sorted.map((i, n) => {
+                    const where = Tools.describe(S, i.path);
+                    return (
+                        <button
+                            type={'button'}
+                            className={'cpe-issue cpe-issue-' + i.level}
+                            data-issue={String(n ?? '')}
+                        >
+                            <span className={'cpe-issue-level'}>
+                                {LEVELS.find(([l]) => l === i.level)?.[1] || i18n('maker.campaignEditor.99')}
+                            </span>
+                            <span className={'cpe-issue-text'}>
+                                {where ? (
+                                    <>
+                                        <b>{where}</b>
+                                        {': '}
+                                    </>
+                                ) : (
+                                    ''
+                                )}
+                                {i.message}
+                            </span>
+                            <code>{i.path}</code>
+                        </button>
+                    );
+                }) || <p className={'scn-dim'}>{i18n('maker.campaignEditor.106')}</p>}
                 {issues.length && !count('error') ? (
                     <p className={'scn-dim'}>{i18n('maker.campaignEditor.107')}</p>
                 ) : (
@@ -964,8 +880,7 @@
                 recruitSlots: 'ops',
             }[root] || 'info';
         if (nextTab === 'ops' && window.HemiCampaignOpsEditor)
-            window.HemiCampaignOpsEditor.section =
-                { buildSlots: 'facilities', recruitSlots: 'units' }[root] || root;
+            window.HemiCampaignOpsEditor.section = { buildSlots: 'facilities', recruitSlots: 'units' }[root] || root;
         if (root === 'focus' && S.focus[index]) selFocus = S.focus[index].id;
         if (root === 'crises' && S.crises[index]) selCrisis = S.crises[index].id;
         if (root === 'articles' && S.articles[index]) selArticle = S.articles[index].id;
@@ -1073,8 +988,7 @@
         })[tab](body);
         if (window.HemiCampaignOpsEditor) window.HemiCampaignOpsEditor.bind(body, opsApi()); // 자원 양 칸은 결정 탭에도 있다
     }
-    const timeUnit = () =>
-        S.time?.mode === 'realtime' ? i18n('sim.contentDate.7') : i18n('maker.campaignEditor.109');
+    const timeUnit = () => (S.time?.mode === 'realtime' ? i18n('sim.contentDate.7') : i18n('maker.campaignEditor.109'));
     function infoHtml() {
         const time = HemiCampaignClock.config(S);
         return (
@@ -1084,42 +998,22 @@
                     <div className={'scn-h'}>{i18n('maker.campaignEditor.110')}</div>
                     {'\n            '}
                     <label className={'scn-lab'}>{i18n('sim.history.110')}</label>
-                    <input
-                        className={'scn-in scn-title'}
-                        data-f={'title'}
-                        maxLength={'80'}
-                        defaultValue={S.title}
-                    />
+                    <input className={'scn-in scn-title'} data-f={'title'} maxLength={'80'} defaultValue={S.title} />
                     {'\n            '}
                     <div className={'scn-grid2'}>
                         <div>
                             <label className={'scn-lab'}>{i18n('sim.mappresets.6')}</label>
-                            <input
-                                className={'scn-in'}
-                                data-f={'author'}
-                                maxLength={'60'}
-                                defaultValue={S.author}
-                            />
+                            <input className={'scn-in'} data-f={'author'} maxLength={'60'} defaultValue={S.author} />
                         </div>
                         {'\n                '}
                         <div>
                             <label className={'scn-lab'}>{i18n('maker.campaignEditor.111')}</label>
-                            <input
-                                className={'scn-in'}
-                                data-f={'version'}
-                                maxLength={'20'}
-                                defaultValue={S.version}
-                            />
+                            <input className={'scn-in'} data-f={'version'} maxLength={'20'} defaultValue={S.version} />
                         </div>
                     </div>
                     {'\n            '}
                     <label className={'scn-lab'}>{i18n('maker.campaignEditor.112')}</label>
-                    <input
-                        className={'scn-in'}
-                        data-f={'description'}
-                        maxLength={'200'}
-                        defaultValue={S.description}
-                    />
+                    <input className={'scn-in'} data-f={'description'} maxLength={'200'} defaultValue={S.description} />
                     {'\n            '}
                     <label className={'scn-lab'}>{i18n('maker.campaignEditor.113')}</label>
                     <textarea className={'scn-in'} data-f={'lore'} rows={'12'}>
@@ -1132,19 +1026,12 @@
                         <label className={'cpg-field'}>
                             {i18n('maker.campaignEditor.115')}
                             <select className={'scn-in'} data-time={'mode'}>
-                                <option
-                                    {...HemiGameUI.fields('option', {
-                                        value: 'turn',
-                                        ...HemiGameUI.props(time.mode === 'turn' ? 'selected' : ''),
-                                    })}
-                                >
+                                <option value="turn" ref={time.mode === 'turn' ? HemiGameUI.preselect : undefined}>
                                     {i18n('maker.campaignEditor.116')}
                                 </option>
                                 <option
-                                    {...HemiGameUI.fields('option', {
-                                        value: 'realtime',
-                                        ...HemiGameUI.props(time.mode === 'realtime' ? 'selected' : ''),
-                                    })}
+                                    value="realtime"
+                                    ref={time.mode === 'realtime' ? HemiGameUI.preselect : undefined}
                                 >
                                     {i18n('maker.campaignEditor.117')}
                                 </option>
@@ -1174,7 +1061,7 @@
                                         max={'23'}
                                         step={'1'}
                                         data-time={'startHour'}
-                                        defaultValue={HemiGameUI.label(time.startHour)}
+                                        defaultValue={String(time.startHour ?? '')}
                                     />
                                 </label>
                                 <label className={'cpg-field'}>
@@ -1182,12 +1069,10 @@
                                     <select className={'scn-in'} data-time={'defaultSpeed'}>
                                         {[1, 2, 3, 4, 5].map((n) => (
                                             <option
-                                                {...HemiGameUI.fields('option', {
-                                                    value: n,
-                                                    ...HemiGameUI.props(time.defaultSpeed === n ? 'selected' : ''),
-                                                })}
+                                                value={n}
+                                                ref={time.defaultSpeed === n ? HemiGameUI.preselect : undefined}
                                             >
-                                                {HemiGameUI.content(n)}
+                                                {n}
                                             </option>
                                         ))}
                                     </select>
@@ -1198,11 +1083,7 @@
                         )}
                         {'\n        '}
                         <p className={'scn-dim'}>
-                            {HemiGameUI.content(
-                                time.mode === 'turn'
-                                    ? esc(i18n('maker.campaignEditor.121'))
-                                    : esc(i18n('maker.campaignEditor.122'))
-                            )}{' '}
+                            {time.mode === 'turn' ? i18n('maker.campaignEditor.121') : i18n('maker.campaignEditor.122')}{' '}
                             {i18n('maker.campaignEditor.123')}
                         </p>
                     </section>
@@ -1226,14 +1107,14 @@
                     {'\n            '}
                     <div className={'cpe-launch-grid'}>
                         {[
-                            ['starts', '01', esc(i18n('maker.campaignEditor.91'))],
-                            ['focus', '02', esc(i18n('maker.campaignEditor.128'))],
-                            ['crises', '03', esc(i18n('maker.campaignEditor.129'))],
-                            ['endings', '04', esc(i18n('maker.campaignEditor.130'))],
+                            ['starts', '01', i18n('maker.campaignEditor.91')],
+                            ['focus', '02', i18n('maker.campaignEditor.128')],
+                            ['crises', '03', i18n('maker.campaignEditor.129')],
+                            ['endings', '04', i18n('maker.campaignEditor.130')],
                         ].map(([key, n, title]) => (
-                            <button type={'button'} data-go={HemiGameUI.label(key)}>
-                                <small>{HemiGameUI.content(n)}</small>
-                                <b>{HemiGameUI.content(title)}</b>
+                            <button type={'button'} data-go={key}>
+                                <small>{n}</small>
+                                <b>{title}</b>
                                 <span>{i18n('maker.campaignEditor.131')}</span>
                             </button>
                         ))}
@@ -1254,8 +1135,7 @@
                         </li>
                         {'\n                '}
                         <li>
-                            <b>{i18n('sim.campaign.49')}</b> {i18n('maker.campaignEditor.136')}{' '}
-                            <code>add_var</code>
+                            <b>{i18n('sim.campaign.49')}</b> {i18n('maker.campaignEditor.136')} <code>add_var</code>
                             {i18n('maker.campaignEditor.137')} <code>var</code>
                             {i18n('maker.campaignEditor.138')} <code>{i18n('maker.campaignEditor.24')}</code>.
                         </li>
@@ -1282,14 +1162,13 @@
             <>
                 <div className={'scn-card'}>
                     <div className={'scn-h'}>
-                        {i18n('maker.campaignEditor.91')}{' '}
-                        <span className={'scn-n'}>{HemiGameUI.content(S.starts.length)}</span>
+                        {i18n('maker.campaignEditor.91')} <span className={'scn-n'}>{S.starts.length}</span>
                     </div>
                     {'\n            '}
                     <div className={'scn-dim scn-small'}>{i18n('maker.campaignEditor.143')}</div>
                     {'\n            '}
                     {S.starts.map((s, i) => (
-                        <div className={'scn-cond'} data-start={HemiGameUI.label(i)}>
+                        <div className={'scn-cond'} data-start={i}>
                             {'\n                '}
                             <div className={'scn-row'}>
                                 <input
@@ -1323,14 +1202,14 @@
                                     <button
                                         type={'button'}
                                         data-kind={'preset'}
-                                        className={HemiGameUI.label(s.kind !== 'save' ? 'on' : '')}
+                                        className={s.kind !== 'save' ? 'on' : ''}
                                     >
                                         {i18n('maker.campaignEditor.146')}
                                     </button>
                                     <button
                                         type={'button'}
                                         data-kind={'save'}
-                                        className={HemiGameUI.label(s.kind === 'save' ? 'on' : '')}
+                                        className={s.kind === 'save' ? 'on' : ''}
                                     >
                                         {i18n('maker.campaignEditor.147')}
                                     </button>
@@ -1339,27 +1218,16 @@
                                 {s.kind === 'save' ? (
                                     <>
                                         <button type={'button'} className={'scn-btn'} data-pick={''}>
-                                            {HemiGameUI.content(
-                                                s.state
-                                                    ? esc(i18n('maker.campaignEditor.148'))
-                                                    : esc(i18n('maker.campaignEditor.149'))
-                                            )}
+                                            {s.state
+                                                ? i18n('maker.campaignEditor.148')
+                                                : i18n('maker.campaignEditor.149')}
                                         </button>
                                         <span className={'scn-dim'}>
-                                            {HemiGameUI.content(
-                                                s.state
-                                                    ? `🏛 ${esc(s.state.config?.nationName || s.saveName || esc(i18n('maker.campaignEditor.150')))}`
-                                                    : ''
-                                            )}
+                                            {s.state
+                                                ? `🏛 ${(s.state.config?.nationName || s.saveName || i18n('maker.campaignEditor.150')) ?? ''}`
+                                                : ''}
                                         </span>
-                                        <input
-                                            {...HemiGameUI.fields('input', {
-                                                type: 'file',
-                                                accept: '.hemi,.json,application/json',
-                                                'data-file': '',
-                                                hidden: '',
-                                            })}
-                                        />
+                                        <input type="file" accept=".hemi,.json,application/json" data-file="" hidden />
                                     </>
                                 ) : (
                                     <select className={'scn-in'} data-preset={''}>
@@ -1367,13 +1235,11 @@
                                             .filter((p) => !p.comingSoon)
                                             .map((p) => (
                                                 <option
-                                                    {...HemiGameUI.fields('option', {
-                                                        value: esc(p.id),
-                                                        ...HemiGameUI.props(p.id === s.preset ? 'selected' : ''),
-                                                    })}
+                                                    value={String(p.id ?? '')}
+                                                    ref={p.id === s.preset ? HemiGameUI.preselect : undefined}
                                                 >
                                                     {p.title}
-                                                    {HemiGameUI.content(p.date ? ` — ${esc(p.date)}` : '')}
+                                                    {p.date ? ` — ${p.date ?? ''}` : ''}
                                                 </option>
                                             ))}
                                     </select>
@@ -1416,10 +1282,7 @@
     ]; // 규칙에 따라 플레이
     function playRulesHtml() {
         const locks =
-            S.playRules &&
-            typeof S.playRules === 'object' &&
-            S.playRules.locks &&
-            typeof S.playRules.locks === 'object'
+            S.playRules && typeof S.playRules === 'object' && S.playRules.locks && typeof S.playRules.locks === 'object'
                 ? S.playRules.locks
                 : {};
         return (
@@ -1440,16 +1303,14 @@
                 {Tools.LOCKS.map((k) => (
                     <label className={'scn-check'}>
                         <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'checkbox',
-                                'data-lock': k,
-                                ...HemiGameUI.props(locks[k] === true ? 'checked' : ''),
-                            })}
+                            type="checkbox"
+                            data-lock={String(k ?? '')}
+                            defaultChecked={Boolean(locks[k] === true)}
                         />
                         <span>
-                            <b>{HemiGameUI.content(LOCK_LABEL[k][0])}</b>
+                            <b>{LOCK_LABEL[k][0]}</b>
                             {' — '}
-                            {HemiGameUI.content(LOCK_LABEL[k][1])}
+                            {LOCK_LABEL[k][1]}
                         </span>
                     </label>
                 ))}
@@ -1500,8 +1361,7 @@
         return (
             <div className={'scn-card'} data-world-card={''}>
                 <div className={'scn-h'}>
-                    {i18n('maker.campaignEditor.171')}{' '}
-                    <span className={'scn-n'}>{HemiGameUI.content(list.length)}</span>
+                    {i18n('maker.campaignEditor.171')} <span className={'scn-n'}>{list.length}</span>
                 </div>
                 {'\n            '}
                 <div className={'scn-dim scn-small'}>
@@ -1511,7 +1371,7 @@
                 </div>
                 {'\n            '}
                 {list.map((c, i) => (
-                    <div className={'scn-row'} data-wc={HemiGameUI.label(i)}>
+                    <div className={'scn-row'} data-wc={String(i ?? '')}>
                         <input
                             className={'scn-in'}
                             data-wckey={''}
@@ -1549,22 +1409,18 @@
                     ? S.starts.map((s, i) => {
                           const info = cat.starts[i];
                           return (
-                              <div className={'scn-cond'} data-wb={HemiGameUI.label(i)}>
+                              <div className={'scn-cond'} data-wb={i}>
                                   <div className={'scn-row'}>
-                                      <b>{s.name || esc(i18n('maker.campaignEditor.182'))}</b>
+                                      <b>{s.name || i18n('maker.campaignEditor.182')}</b>
                                       <span className={'scn-dim'}>
-                                          {HemiGameUI.content(
-                                              !info.hasState
-                                                  ? esc(i18n('maker.campaignEditor.183'))
-                                                  : info.hasMap
-                                                    ? esc(
-                                                          i18n('maker.campaignEditor.184', {
-                                                              regions: info.regions.length,
-                                                              rows: info.rows.length,
-                                                          })
-                                                      )
-                                                    : esc(i18n('maker.campaignEditor.185'))
-                                          )}
+                                          {!info.hasState
+                                              ? i18n('maker.campaignEditor.183')
+                                              : info.hasMap
+                                                ? i18n('maker.campaignEditor.184', {
+                                                      regions: info.regions.length,
+                                                      rows: info.rows.length,
+                                                  })
+                                                : i18n('maker.campaignEditor.185')}
                                       </span>
                                   </div>
                                   {'\n                '}
@@ -1582,27 +1438,19 @@
                                                               name: c.name || c.key,
                                                           })}
                                                       >
-                                                          <option value={''}>
-                                                              {i18n('maker.campaignEditor.186')}
-                                                          </option>
+                                                          <option value={''}>{i18n('maker.campaignEditor.186')}</option>
                                                           {info.rows.map((r) => (
                                                               <option
-                                                                  {...HemiGameUI.fields('option', {
-                                                                      value: esc(r.id),
-                                                                      ...HemiGameUI.props(
-                                                                          r.id === cur ? 'selected' : ''
-                                                                      ),
-                                                                  })}
+                                                                  value={String(r.id ?? '')}
+                                                                  ref={r.id === cur ? HemiGameUI.preselect : undefined}
                                                               >
                                                                   {r.name}
                                                               </option>
                                                           ))}
                                                           {cur && !info.rows.some((r) => r.id === cur) ? (
                                                               <option
-                                                                  {...HemiGameUI.fields('option', {
-                                                                      value: esc(cur),
-                                                                      selected: '',
-                                                                  })}
+                                                                  value={String(cur ?? '')}
+                                                                  ref={HemiGameUI.preselect}
                                                               >
                                                                   {'⚠ '}
                                                                   {cur} {i18n('maker.campaignEditor.187')}
@@ -1724,16 +1572,12 @@
                     my = (y1 + y2) / 2;
                 lines = (
                     <>
-                        {HemiGameUI.content(lines)}
-                        {HemiGameUI.content(
-                            <path
-                                {...HemiGameUI.fields('path', {
-                                    d: 'M' + x1 + ',' + y1 + ' V' + my + ' H' + x2 + ' V' + y2,
-                                    class: 'cpe-link',
-                                    ...HemiGameUI.props(dash ? 'stroke-dasharray="5 4"' : ''),
-                                })}
-                            ></path>
-                        )}
+                        {lines}
+                        <path
+                            d={'M' + x1 + ',' + y1 + ' V' + my + ' H' + x2 + ' V' + y2}
+                            className="cpe-link"
+                            strokeDasharray={dash ? '5 4' : undefined}
+                        ></path>
                     </>
                 );
             };
@@ -1745,16 +1589,14 @@
                 const p = fpos(a);
                 lines = (
                     <>
-                        {HemiGameUI.content(lines)}
-                        {HemiGameUI.content(
-                            <line
-                                x1={HemiGameUI.label(p.x + FW / 2)}
-                                y1={HemiGameUI.label(p.y + FH / 2)}
-                                x2={HemiGameUI.label(b.x + FW / 2)}
-                                y2={HemiGameUI.label(b.y + FH / 2)}
-                                className={'cpe-excl'}
-                            ></line>
-                        )}
+                        {lines}
+                        <line
+                            x1={p.x + FW / 2}
+                            y1={p.y + FH / 2}
+                            x2={b.x + FW / 2}
+                            y2={b.y + FH / 2}
+                            className={'cpe-excl'}
+                        ></line>
                     </>
                 );
             });
@@ -1765,8 +1607,8 @@
             others.map((o) => (
                 <button
                     type={'button'}
-                    className={HemiGameUI.label('cpe-chip ' + ((f[key] || []).includes(o.id) ? 'on' : ''))}
-                    data-chip={HemiGameUI.label(key)}
+                    className={'cpe-chip ' + ((f[key] || []).includes(o.id) ? 'on' : '')}
+                    data-chip={String(key ?? '')}
                     data-id={o.id}
                 >
                     {o.title || o.id}
@@ -1780,41 +1622,20 @@
                     <p className={'scn-dim'}>{i18n('maker.campaignEditor.191')}</p>
                     <div className={'cpe-style-choices'}>
                         {[
-                            [
-                                'illustration',
-                                esc(i18n('maker.campaignEditor.192')),
-                                esc(i18n('maker.campaignEditor.193')),
-                            ],
-                            [
-                                'default',
-                                esc(i18n('maker.campaignEditor.194')),
-                                esc(i18n('maker.campaignEditor.195')),
-                            ],
-                            [
-                                'dossier',
-                                esc(i18n('maker.campaignEditor.196')),
-                                esc(i18n('maker.campaignEditor.197')),
-                            ],
-                            [
-                                'medal',
-                                esc(i18n('maker.campaignEditor.198')),
-                                esc(i18n('maker.campaignEditor.199')),
-                            ],
+                            ['illustration', i18n('maker.campaignEditor.192'), i18n('maker.campaignEditor.193')],
+                            ['default', i18n('maker.campaignEditor.194'), i18n('maker.campaignEditor.195')],
+                            ['dossier', i18n('maker.campaignEditor.196'), i18n('maker.campaignEditor.197')],
+                            ['medal', i18n('maker.campaignEditor.198'), i18n('maker.campaignEditor.199')],
                         ].map(([k, t, d]) => (
-                            <button type={'button'} data-style-preset={HemiGameUI.label(k)}>
-                                <b>{HemiGameUI.content(t)}</b>
-                                <small>{HemiGameUI.content(d)}</small>
+                            <button type={'button'} data-style-preset={k}>
+                                <b>{t}</b>
+                                <small>{d}</small>
                             </button>
                         ))}
                     </div>
                 </div>
                 {detailMode === 'json' ? (
-                    <details
-                        {...HemiGameUI.fields('details', {
-                            class: 'scn-card cpe-design',
-                            ...HemiGameUI.props(fs.template || fs.css ? 'open' : ''),
-                        })}
-                    >
+                    <details className="scn-card cpe-design" open={Boolean(fs.template || fs.css)}>
                         <summary className={'scn-h'}>
                             {i18n('maker.campaignEditor.200')}{' '}
                             {fs.template || fs.css ? (
@@ -1825,10 +1646,10 @@
                         </summary>
                         {'\n            '}
                         <div className={'scn-dim scn-small'}>
-                            {i18n('maker.campaignEditor.203')} <code>{'{{icon}}'}</code>{' '}
-                            <code>{'{{iconUrl}}'}</code> <code>{'{{title}}'}</code> <code>{'{{daysText}}'}</code>{' '}
-                            <code>{'{{days}}'}</code> <code>{'{{status}}'}</code> <code>{'{{statusText}}'}</code>{' '}
-                            <code>{'{{progress}}'}</code> <code>{'{{desc}}'}</code> <code>{'{{id}}'}</code>
+                            {i18n('maker.campaignEditor.203')} <code>{'{{icon}}'}</code> <code>{'{{iconUrl}}'}</code>{' '}
+                            <code>{'{{title}}'}</code> <code>{'{{daysText}}'}</code> <code>{'{{days}}'}</code>{' '}
+                            <code>{'{{status}}'}</code> <code>{'{{statusText}}'}</code> <code>{'{{progress}}'}</code>{' '}
+                            <code>{'{{desc}}'}</code> <code>{'{{id}}'}</code>
                             {i18n('maker.campaignEditor.204')} <code>{i18n('maker.campaignEditor.205')}</code>
                             {i18n('maker.campaignEditor.206')}
                         </div>
@@ -1869,26 +1690,22 @@
                         {'\n            '}
                         <label className={'scn-lab'}>{i18n('maker.campaignEditor.210')}</label>
                         <textarea
-                            {...HemiGameUI.fields('textarea', {
-                                class: 'scn-in scn-code',
-                                rows: '3',
-                                spellcheck: 'false',
-                                'data-fs': 'template',
-                                placeholder: HemiFocusView.EXAMPLE.template,
-                            })}
+                            className="scn-in scn-code"
+                            rows="3"
+                            spellCheck="false"
+                            data-fs="template"
+                            placeholder={String(HemiFocusView.EXAMPLE.template ?? '')}
                         >
                             {fs.template || ''}
                         </textarea>
                         {'\n            '}
                         <label className={'scn-lab'}>{i18n('maker.campaignEditor.211')}</label>
                         <textarea
-                            {...HemiGameUI.fields('textarea', {
-                                class: 'scn-in scn-code',
-                                rows: '6',
-                                spellcheck: 'false',
-                                'data-fs': 'css',
-                                placeholder: '.hf-node .medal { ... }  .hf-done .medal { ... }',
-                            })}
+                            className="scn-in scn-code"
+                            rows="6"
+                            spellCheck="false"
+                            data-fs="css"
+                            placeholder={'.hf-node .medal { ... }  .hf-done .medal { ... }'}
                         >
                             {fs.css || ''}
                         </textarea>
@@ -1922,14 +1739,7 @@
                             <button type={'button'} className={'scn-btn scn-primary'} data-add-focus={''}>
                                 {i18n('maker.campaignEditor.215')}
                             </button>
-                            <button
-                                {...HemiGameUI.fields('button', {
-                                    type: 'button',
-                                    class: 'scn-btn',
-                                    'data-branch': '',
-                                    ...HemiGameUI.props(f ? '' : 'disabled'),
-                                })}
-                            >
+                            <button type="button" className="scn-btn" data-branch="" disabled={!f}>
                                 {i18n('maker.campaignEditor.218')}
                             </button>
                             <button type={'button'} className={'scn-btn'} data-layout={''}>
@@ -1953,17 +1763,12 @@
                             >
                                 <option value={''}>{i18n('maker.campaignEditor.221')}</option>
                                 {[
-                                    ['prereq', esc(i18n('maker.campaignEditor.222'))],
-                                    ['any', esc(i18n('maker.campaignEditor.223'))],
-                                    ['exclusive', esc(i18n('maker.campaignEditor.224'))],
+                                    ['prereq', i18n('maker.campaignEditor.222')],
+                                    ['any', i18n('maker.campaignEditor.223')],
+                                    ['exclusive', i18n('maker.campaignEditor.224')],
                                 ].map(([k, t]) => (
-                                    <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: k,
-                                            ...HemiGameUI.props(linkTool === k ? 'selected' : ''),
-                                        })}
-                                    >
-                                        {HemiGameUI.content(t)}
+                                    <option value={k} ref={linkTool === k ? HemiGameUI.preselect : undefined}>
+                                        {t}
                                     </option>
                                 ))}
                             </select>
@@ -1977,7 +1782,7 @@
                             >
                                 ➖
                             </button>
-                            <output id={'cpZoomLabel'}>{HemiGameUI.content(Math.round(zoom * 100))}%</output>
+                            <output id={'cpZoomLabel'}>{Math.round(zoom * 100)}%</output>
                             <button
                                 data-ic={''}
                                 type={'button'}
@@ -1994,11 +1799,9 @@
                         {'\n            '}
                         {linkTool ? (
                             <p className={'cpe-connect-hint'}>
-                                {HemiGameUI.content(
-                                    f
-                                        ? i18n('maker.campaignEditor.225', { title: esc(f.title) })
-                                        : esc(i18n('maker.campaignEditor.226'))
-                                )}
+                                {f
+                                    ? i18n('maker.campaignEditor.225', { title: String(f.title ?? '') })
+                                    : i18n('maker.campaignEditor.226')}
                             </p>
                         ) : (
                             ''
@@ -2006,39 +1809,25 @@
                         {'\n                '}
                         <div className={'scn-dim scn-small'}>{i18n('maker.campaignEditor.228')}</div>
                         {'\n                '}
-                        <div
-                            className={'cpe-tree-wrap'}
-                            tabIndex={'0'}
-                            aria-label={i18n('maker.campaignEditor.227')}
-                        >
+                        <div className={'cpe-tree-wrap'} tabIndex={'0'} aria-label={i18n('maker.campaignEditor.227')}>
                             <div
                                 className={'cpe-tree-scale'}
-                                style={HemiGameUI.style('width:' + W * zoom + 'px;height:' + H * zoom + 'px')}
+                                style={{ width: `${W * zoom}px`, height: `${H * zoom}px` }}
                             >
                                 <div
                                     className={'cpe-tree'}
                                     id={'cpeTree'}
-                                    style={HemiGameUI.style(
-                                        'width:' +
-                                            W +
-                                            'px;height:' +
-                                            H +
-                                            'px;transform:scale(' +
-                                            zoom +
-                                            ');transform-origin:top left;background-size:' +
-                                            (FW + FGX) +
-                                            'px ' +
-                                            (FH + FGY) +
-                                            'px'
-                                    )}
+                                    style={{
+                                        width: `${W}px`,
+                                        height: `${H}px`,
+                                        transform: `scale(${zoom})`,
+                                        transformOrigin: 'top left',
+                                        backgroundSize: `${FW + FGX}px ${FH + FGY}px`,
+                                    }}
                                 >
                                     {window.HemiFocusView ? HemiFocusView.styleTag(st, '#cpeTree') : ''}
                                     {'\n                    '}
-                                    <svg
-                                        width={HemiGameUI.label(W)}
-                                        height={HemiGameUI.label(H)}
-                                        className={'cpe-tree-svg'}
-                                    >
+                                    <svg width={W} height={H} className={'cpe-tree-svg'}>
                                         {lines}
                                     </svg>
                                     {'\n                    '}
@@ -2048,39 +1837,32 @@
                                             <button
                                                 type={'button'}
                                                 aria-label={x.title || x.id}
-                                                aria-pressed={HemiGameUI.label(x.id === selFocus)}
+                                                aria-pressed={String(x.id === selFocus ?? '')}
                                                 title={x.desc || x.title || x.id}
-                                                className={HemiGameUI.label(
+                                                className={
                                                     'cpe-node hf-node ' +
-                                                        (x.id === selFocus ? 'hf-current sel' : 'hf-available')
-                                                )}
+                                                    (x.id === selFocus ? 'hf-current sel' : 'hf-available')
+                                                }
                                                 data-node={x.id}
-                                                style={HemiGameUI.style(
-                                                    'left:' +
-                                                        p.x +
-                                                        'px;top:' +
-                                                        p.y +
-                                                        'px;width:' +
-                                                        FW +
-                                                        'px;height:' +
-                                                        FH +
-                                                        'px'
-                                                )}
+                                                style={{
+                                                    left: `${p.x}px`,
+                                                    top: `${p.y}px`,
+                                                    width: `${FW}px`,
+                                                    height: `${FH}px`,
+                                                }}
                                             >
                                                 {window.HemiFocusView
                                                     ? HemiFocusView.inner(
                                                           x,
                                                           {
                                                               status: x.id === selFocus ? 'current' : 'available',
-                                                              daysText: esc(
-                                                                  i18n('maker.campaignEditor.229', {
-                                                                      days: Number(x.days) || 0,
-                                                                  })
-                                                              ),
+                                                              daysText: i18n('maker.campaignEditor.229', {
+                                                                  days: Number(x.days) || 0,
+                                                              }),
                                                           },
                                                           st
                                                       )
-                                                    : esc(x.title || x.id)}
+                                                    : String(x.title || x.id)}
                                             </button>
                                         );
                                     })}
@@ -2093,7 +1875,7 @@
                             <span>{i18n('maker.campaignEditor.231')}</span>
                             <span className={'cpe-red'}>{i18n('maker.campaignEditor.232')}</span>
                             <span className={'scn-grow'}></span>
-                            {HemiGameUI.content(list.length)}
+                            {list.length}
                             {i18n('maker.campaignEditor.233')}
                         </div>
                     </div>
@@ -2105,7 +1887,7 @@
                         <>
                             {'\n                '}
                             <div className={'scn-row'}>
-                                <div className={'scn-h'}>{f.title || esc(i18n('sim.campaign.48'))}</div>
+                                <div className={'scn-h'}>{f.title || i18n('sim.campaign.48')}</div>
                                 <span className={'scn-grow'}></span>
                                 {modeSeg()}
                                 <button type={'button'} className={'scn-btn'} data-duplicate={''}>
@@ -2123,7 +1905,7 @@
                                     <button
                                         type={'button'}
                                         className={'scn-btn scn-primary'}
-                                        data-objapply={HemiGameUI.label('focus.' + list.indexOf(f))}
+                                        data-objapply={'focus.' + list.indexOf(f)}
                                     >
                                         {i18n('maker.campaignEditor.236')}
                                     </button>
@@ -2140,27 +1922,18 @@
                                             <label className={'scn-lab'}>{i18n('maker.campaignEditor.238')}</label>
                                             <div className={'scn-row'}>
                                                 <input
-                                                    {...HemiGameUI.fields('input', {
-                                                        class: 'scn-in',
-                                                        'data-ff': 'icon',
-                                                        maxlength: '4',
-                                                        value: esc(f.icon || ''),
-                                                        placeholder: '🏛',
-                                                        style: 'width:60px',
-                                                        ...HemiGameUI.props(
-                                                            f.iconImage
-                                                                ? `disabled title="${esc(i18n('maker.campaignEditor.239'))}"`
-                                                                : ''
-                                                        ),
-                                                    })}
+                                                    className="scn-in"
+                                                    data-ff="icon"
+                                                    maxLength="4"
+                                                    defaultValue={f.icon || ''}
+                                                    placeholder="🏛"
+                                                    style={{ width: '60px' }}
+                                                    disabled={Boolean(f.iconImage)}
+                                                    title={f.iconImage ? i18n('maker.campaignEditor.239') : undefined}
                                                 />
                                                 {f.iconImage ? (
                                                     <>
-                                                        <img
-                                                            className={'cpe-icon-prev'}
-                                                            src={f.iconImage}
-                                                            alt={''}
-                                                        />
+                                                        <img className={'cpe-icon-prev'} src={f.iconImage} alt={''} />
                                                         <button
                                                             data-ic={''}
                                                             type={'button'}
@@ -2175,30 +1948,19 @@
                                                     ''
                                                 )}
                                                 <button type={'button'} className={'scn-btn'} data-icon-img={''}>
-                                                    {HemiGameUI.content(
-                                                        f.iconImage
-                                                            ? esc(i18n('maker.campaignEditor.240'))
-                                                            : esc(i18n('maker.campaignEditor.241'))
-                                                    )}
+                                                    {f.iconImage
+                                                        ? i18n('maker.campaignEditor.240')
+                                                        : i18n('maker.campaignEditor.241')}
                                                 </button>
-                                                <input
-                                                    {...HemiGameUI.fields('input', {
-                                                        type: 'file',
-                                                        accept: 'image/*',
-                                                        'data-icon-file': '',
-                                                        hidden: '',
-                                                    })}
-                                                />
+                                                <input type="file" accept="image/*" data-icon-file="" hidden />
                                             </div>
                                         </div>
                                     </div>
                                     {'\n                '}
                                     <p className={'scn-dim'}>
-                                        {HemiGameUI.content(
-                                            st.template || st.layout === 'classic'
-                                                ? esc(i18n('maker.campaignEditor.242') + ' ')
-                                                : ''
-                                        )}
+                                        {st.template || st.layout === 'classic'
+                                            ? i18n('maker.campaignEditor.242') + ' '
+                                            : ''}
                                         {i18n('maker.campaignEditor.243')}
                                     </p>
                                     {'\n                '}
@@ -2247,7 +2009,7 @@
                                     <div className={'scn-grid2'}>
                                         <div>
                                             <label className={'scn-lab'}>
-                                                {i18n('maker.campaignEditor.248')} {HemiGameUI.content(timeUnit())}
+                                                {i18n('maker.campaignEditor.248')} {timeUnit()}
                                             </label>
                                             <input
                                                 className={'scn-in'}
@@ -2273,10 +2035,8 @@
                                             <option value={''}>{i18n('sim.contentVote.16')}</option>
                                             {S.articles.map((a) => (
                                                 <option
-                                                    {...HemiGameUI.fields('option', {
-                                                        value: esc(a.id),
-                                                        ...HemiGameUI.props(f.article === a.id ? 'selected' : ''),
-                                                    })}
+                                                    value={String(a.id ?? '')}
+                                                    ref={f.article === a.id ? HemiGameUI.preselect : undefined}
                                                 >
                                                     {a.title || a.id}
                                                 </option>
@@ -2290,24 +2050,24 @@
                                     </textarea>
                                     {'\n                '}
                                     <label className={'scn-lab'}>{i18n('maker.campaignEditor.252')}</label>
-                                    <div className={'cpe-chips'}>{HemiGameUI.content(chips('prereq'))}</div>
+                                    <div className={'cpe-chips'}>{chips('prereq')}</div>
                                     {'\n                '}
                                     <label className={'scn-lab'}>{i18n('maker.campaignEditor.253')}</label>
-                                    <div className={'cpe-chips'}>{HemiGameUI.content(chips('any'))}</div>
+                                    <div className={'cpe-chips'}>{chips('any')}</div>
                                     {'\n                '}
                                     <label className={'scn-lab'}>{i18n('maker.campaignEditor.254')}</label>
-                                    <div className={'cpe-chips'}>{HemiGameUI.content(chips('exclusive'))}</div>
+                                    <div className={'cpe-chips'}>{chips('exclusive')}</div>
                                     {'\n                '}
                                     {jsonField(
                                         `focus.${list.indexOf(f)}.available`,
-                                        esc(i18n('maker.campaignEditor.255')),
+                                        i18n('maker.campaignEditor.255'),
                                         'cond',
                                         2
                                     )}
                                     {'\n                '}
                                     {jsonField(
                                         `focus.${list.indexOf(f)}.effects`,
-                                        esc(i18n('maker.campaignEditor.256')),
+                                        i18n('maker.campaignEditor.256'),
                                         'eff',
                                         4
                                     )}
@@ -2334,13 +2094,13 @@
         const i = list.indexOf(a);
         const field = (key, label, rows) => (
             <label className={'cpg-field'}>
-                {HemiGameUI.content(label)}
+                {label}
                 {rows ? (
-                    <textarea className={'scn-in'} rows={HemiGameUI.label(rows)} data-af={HemiGameUI.label(key)}>
+                    <textarea className={'scn-in'} rows={String(rows ?? '')} data-af={String(key ?? '')}>
                         {a[key] || ''}
                     </textarea>
                 ) : (
-                    <input className={'scn-in'} data-af={HemiGameUI.label(key)} defaultValue={a[key] || ''} />
+                    <input className={'scn-in'} data-af={String(key ?? '')} defaultValue={a[key] || ''} />
                 )}
             </label>
         );
@@ -2349,18 +2109,16 @@
                 <section className={'scn-card cpe-list'}>
                     <div className={'scn-h'}>{i18n('sim.campaign.41')}</div>
                     <p className={'scn-dim'}>{i18n('maker.campaignEditor.260')}</p>
-                    {HemiGameUI.content(
-                        list.map((a) => (
-                            <button
-                                type={'button'}
-                                className={HemiGameUI.label('cpe-item ' + (a.id === selArticle ? 'on' : ''))}
-                                style={HemiGameUI.style('--c:var(--tno-neon)')}
-                                data-article={a.id}
-                            >
-                                {a.title || a.id}
-                            </button>
-                        )) || <p className={'scn-dim'}>{i18n('maker.campaignEditor.261')}</p>
-                    )}
+                    {list.map((a) => (
+                        <button
+                            type={'button'}
+                            className={'cpe-item ' + (a.id === selArticle ? 'on' : '')}
+                            style={{ '--c': 'var(--tno-neon)' }}
+                            data-article={a.id}
+                        >
+                            {a.title || a.id}
+                        </button>
+                    )) || <p className={'scn-dim'}>{i18n('maker.campaignEditor.261')}</p>}
                     <button type={'button'} className={'scn-btn'} data-add-article={''}>
                         {i18n('maker.campaignEditor.262')}
                     </button>
@@ -2369,7 +2127,7 @@
                 {a ? (
                     <section className={'scn-card cpe-crisis-main'}>
                         <div className={'scn-row'}>
-                            <div className={'scn-h'}>{a.title || esc(i18n('sim.news.32'))}</div>
+                            <div className={'scn-h'}>{a.title || i18n('sim.news.32')}</div>
                             <span className={'scn-grow'}></span>
                             {modeSeg()}
                             <button type={'button'} className={'scn-btn'} data-article-preview={''}>
@@ -2386,7 +2144,7 @@
                                 <button
                                     type={'button'}
                                     className={'scn-btn scn-primary'}
-                                    data-objapply={HemiGameUI.label('articles.' + i)}
+                                    data-objapply={'articles.' + i}
                                 >
                                     {i18n('maker.campaignEditor.263')}
                                 </button>
@@ -2395,64 +2153,44 @@
                             <>
                                 {'\n        '}
                                 <div className={'scn-grid2'}>
-                                    {field('title', esc(i18n('sim.history.110')))}
-                                    {field('id', esc(i18n('maker.campaignEditor.264')))}
+                                    {field('title', i18n('sim.history.110'))}
+                                    {field('id', i18n('maker.campaignEditor.264'))}
                                 </div>
                                 {'\n        '}
-                                {field('subtitle', esc(i18n('maker.campaignEditor.265')))}
-                                {field('source', esc(i18n('maker.campaignEditor.266')))}
+                                {field('subtitle', i18n('maker.campaignEditor.265'))}
+                                {field('source', i18n('maker.campaignEditor.266'))}
                                 {'\n        '}
-                                {field('body', esc(i18n('sim.news.40')), 10)}
+                                {field('body', i18n('sim.news.40'), 10)}
                                 {'\n        '}
                                 <div className={'scn-row'}>
                                     <button type={'button'} className={'scn-btn'} data-article-img={''}>
-                                        {HemiGameUI.content(
-                                            a.image
-                                                ? esc(i18n('maker.campaignEditor.240'))
-                                                : esc(i18n('maker.campaignEditor.267'))
-                                        )}
+                                        {a.image ? i18n('maker.campaignEditor.240') : i18n('maker.campaignEditor.267')}
                                     </button>
                                     {a.image ? (
                                         <>
                                             <img className={'cpe-thumb'} src={a.image} alt={''} />
-                                            <button
-                                                type={'button'}
-                                                className={'scn-btn'}
-                                                data-article-img-del={''}
-                                            >
+                                            <button type={'button'} className={'scn-btn'} data-article-img-del={''}>
                                                 {i18n('maker.campaignEditor.64')}
                                             </button>
                                         </>
                                     ) : (
                                         ''
                                     )}
-                                    <input
-                                        {...HemiGameUI.fields('input', {
-                                            type: 'file',
-                                            accept: 'image/*',
-                                            'data-article-img-file': '',
-                                            hidden: '',
-                                        })}
-                                    />
+                                    <input type="file" accept="image/*" data-article-img-file="" hidden />
                                 </div>
                                 {'\n        '}
                                 <label className={'cpg-field'}>
                                     {i18n('maker.campaignEditor.268')}
                                     <select className={'scn-in'} data-article-when={''}>
                                         {[
-                                            ['start', esc(i18n('maker.campaignEditor.269'))],
-                                            ['focus', esc(i18n('maker.campaignEditor.270'))],
-                                            ['date', esc(i18n('maker.campaignEditor.271'))],
-                                            ['condition', esc(i18n('maker.campaignEditor.272'))],
-                                            ['manual', esc(i18n('maker.campaignEditor.273'))],
+                                            ['start', i18n('maker.campaignEditor.269')],
+                                            ['focus', i18n('maker.campaignEditor.270')],
+                                            ['date', i18n('maker.campaignEditor.271')],
+                                            ['condition', i18n('maker.campaignEditor.272')],
+                                            ['manual', i18n('maker.campaignEditor.273')],
                                         ].map(([k, t]) => (
-                                            <option
-                                                {...HemiGameUI.fields('option', {
-                                                    value: k,
-                                                    ...HemiGameUI.props(a.when === k ? 'selected' : ''),
-                                                })}
-                                            >
-                                                {HemiGameUI.content(t)}
+                                            <option value={k} ref={a.when === k ? HemiGameUI.preselect : undefined}>
+                                                {t}
                                             </option>
                                         ))}
                                     </select>
@@ -2465,10 +2203,8 @@
                                             <option value={''}>{i18n('maker.campaignEditor.275')}</option>
                                             {S.focus.map((f) => (
                                                 <option
-                                                    {...HemiGameUI.fields('option', {
-                                                        value: esc(f.id),
-                                                        ...HemiGameUI.props(a.focus === f.id ? 'selected' : ''),
-                                                    })}
+                                                    value={f.id}
+                                                    ref={a.focus === f.id ? HemiGameUI.preselect : undefined}
                                                 >
                                                     {f.title || f.id}
                                                 </option>
@@ -2479,14 +2215,14 @@
                                     ''
                                 )}
                                 {'\n        '}
-                                {a.when === 'date' ? field('date', esc(i18n('maker.campaignEditor.276'))) : ''}
+                                {a.when === 'date' ? field('date', i18n('maker.campaignEditor.276')) : ''}
                                 {'\n        '}
                                 {a.when !== 'manual' ? (
                                     jsonField(
                                         `articles.${i}.trigger`,
                                         a.when === 'condition'
-                                            ? esc(i18n('maker.campaignEditor.277'))
-                                            : esc(i18n('maker.campaignEditor.278')),
+                                            ? i18n('maker.campaignEditor.277')
+                                            : i18n('maker.campaignEditor.278'),
                                         'cond'
                                     )
                                 ) : (
@@ -2597,8 +2333,8 @@
         const ci = S.crises.indexOf(c);
         const rowsOf = (key, cols) =>
             (c[key] || []).map((r, i) => (
-                <div className={'scn-cond'} data-row={HemiGameUI.label(key)} data-i={HemiGameUI.label(i)}>
-                    {HemiGameUI.content(cols(r, i))}
+                <div className={'scn-cond'} data-row={String(key ?? '')} data-i={String(i ?? '')}>
+                    {cols(r, i)}
                 </div>
             ));
         return (
@@ -2607,18 +2343,16 @@
                 <div className={'scn-card cpe-list'}>
                     <div className={'scn-h'}>{i18n('sim.campaign.49')}</div>
                     {'\n                '}
-                    {HemiGameUI.content(
-                        S.crises.map((x) => (
-                            <button
-                                type={'button'}
-                                className={HemiGameUI.label('cpe-item ' + (x === c ? 'on' : ''))}
-                                data-crisis={x.id}
-                                style={HemiGameUI.style('--c:' + esc(x.color || '#e5484d'))}
-                            >
-                                {x.title || x.id}
-                            </button>
-                        )) || <div className={'scn-dim'}>{i18n('maker.campaignEditor.286')}</div>
-                    )}
+                    {S.crises.map((x) => (
+                        <button
+                            type={'button'}
+                            className={'cpe-item ' + (x === c ? 'on' : '')}
+                            data-crisis={x.id}
+                            style={{ '--c': String(x.color || '#e5484d') }}
+                        >
+                            {x.title || x.id}
+                        </button>
+                    )) || <div className={'scn-dim'}>{i18n('maker.campaignEditor.286')}</div>}
                     {'\n                '}
                     <div className={'scn-row'}>
                         <button type={'button'} className={'scn-btn'} data-add-crisis={''}>
@@ -2643,11 +2377,7 @@
                             {'\n                '}
                             <div className={'scn-dim scn-small'}>{i18n('maker.campaignEditor.291')}</div>
                             {objJson(`crises.${ci}`, 40)}
-                            <button
-                                type={'button'}
-                                className={'scn-btn scn-primary'}
-                                data-objapply={HemiGameUI.label('crises.' + ci)}
-                            >
+                            <button type={'button'} className={'scn-btn scn-primary'} data-objapply={'crises.' + ci}>
                                 {i18n('maker.campaignEditor.292')}
                             </button>
                         </div>
@@ -2695,11 +2425,7 @@
                             {'\n                    '}
                             <div className={'scn-row'}>
                                 <button type={'button'} className={'scn-btn'} data-img={''}>
-                                    {HemiGameUI.content(
-                                        c.image
-                                            ? esc(i18n('maker.campaignEditor.240'))
-                                            : esc(i18n('maker.campaignEditor.267'))
-                                    )}
+                                    {c.image ? i18n('maker.campaignEditor.240') : i18n('maker.campaignEditor.267')}
                                 </button>
                                 {c.image ? (
                                     <>
@@ -2711,14 +2437,7 @@
                                 ) : (
                                     ''
                                 )}
-                                <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'file',
-                                        accept: 'image/*',
-                                        'data-img-file': '',
-                                        hidden: '',
-                                    })}
-                                />
+                                <input type="file" accept="image/*" data-img-file="" hidden />
                             </div>
                             {'\n                    '}
                             <div className={'scn-grid2'}>
@@ -2732,15 +2451,15 @@
                                 </div>
                             </div>
                             {'\n                    '}
-                            {jsonField(`crises.${ci}.trigger`, esc(i18n('maker.campaignEditor.297')), 'cond', 2)}
+                            {jsonField(`crises.${ci}.trigger`, i18n('maker.campaignEditor.297'), 'cond', 2)}
                             {'\n                    '}
-                            {jsonField(`crises.${ci}.onStart`, esc(i18n('maker.campaignEditor.298')), 'eff', 2)}
+                            {jsonField(`crises.${ci}.onStart`, i18n('maker.campaignEditor.298'), 'eff', 2)}
                         </div>
                         {'\n                '}
                         <div className={'scn-card'}>
                             <div className={'scn-h'}>
                                 {i18n('maker.campaignEditor.299')}{' '}
-                                <span className={'scn-n'}>{HemiGameUI.content((c.meters || []).length)}</span>
+                                <span className={'scn-n'}>{(c.meters || []).length}</span>
                             </div>
                             {'\n                    '}
                             <div className={'scn-dim scn-small'}>
@@ -2759,7 +2478,7 @@
                                             data-rf={'id'}
                                             defaultValue={r.id}
                                             placeholder={'id'}
-                                            style={HemiGameUI.style('width:110px')}
+                                            style={{ width: '110px' }}
                                         />
                                         <input
                                             className={'scn-in scn-grow'}
@@ -2822,7 +2541,7 @@
                         <div className={'scn-card'}>
                             <div className={'scn-h'}>
                                 {i18n('maker.campaignEditor.308')}{' '}
-                                <span className={'scn-n'}>{HemiGameUI.content((c.missions || []).length)}</span>
+                                <span className={'scn-n'}>{(c.missions || []).length}</span>
                             </div>
                             {'\n                    '}
                             <div className={'scn-dim scn-small'}>{i18n('maker.campaignEditor.309')}</div>
@@ -2843,7 +2562,7 @@
                                             data-rf={'days'}
                                             defaultValue={r.days}
                                         />
-                                        <span className={'scn-dim'}>{HemiGameUI.content(timeUnit())}</span>
+                                        <span className={'scn-dim'}>{timeUnit()}</span>
                                         <button data-ic={''} type={'button'} className={'scn-x'} data-del-row={''}>
                                             ✕
                                         </button>
@@ -2858,7 +2577,7 @@
                                     {'\n                        '}
                                     {jsonField(
                                         `crises.${ci}.missions.${i}.condition`,
-                                        esc(i18n('maker.campaignEditor.312')),
+                                        i18n('maker.campaignEditor.312'),
                                         'cond',
                                         2
                                     )}
@@ -2866,32 +2585,26 @@
                                     <div className={'scn-grid2'}>
                                         {jsonField(
                                             `crises.${ci}.missions.${i}.success`,
-                                            esc(i18n('maker.campaignEditor.313')),
+                                            i18n('maker.campaignEditor.313'),
                                             'eff',
                                             2
                                         )}
                                         {jsonField(
                                             `crises.${ci}.missions.${i}.fail`,
-                                            esc(i18n('maker.campaignEditor.314')),
+                                            i18n('maker.campaignEditor.314'),
                                             'eff',
                                             2
                                         )}
                                     </div>
                                     {'\n                        '}
                                     <label className={'scn-check'}>
-                                        <input
-                                            {...HemiGameUI.fields('input', {
-                                                type: 'checkbox',
-                                                'data-rb': 'later',
-                                                ...HemiGameUI.props(r.later ? 'checked' : ''),
-                                            })}
-                                        />{' '}
+                                        <input type="checkbox" data-rb="later" defaultChecked={Boolean(r.later)} />{' '}
                                         {i18n('maker.campaignEditor.315')}
                                     </label>
                                     {r.later
                                         ? jsonField(
                                               `crises.${ci}.missions.${i}.start`,
-                                              esc(i18n('maker.campaignEditor.316')),
+                                              i18n('maker.campaignEditor.316'),
                                               'cond',
                                               2
                                           )
@@ -2909,7 +2622,7 @@
                         <div className={'scn-card'}>
                             <div className={'scn-h'}>
                                 {i18n('maker.campaignEditor.93')}{' '}
-                                <span className={'scn-n'}>{HemiGameUI.content((c.outcomes || []).length)}</span>
+                                <span className={'scn-n'}>{(c.outcomes || []).length}</span>
                             </div>
                             {'\n                    '}
                             <div className={'scn-dim scn-small'}>
@@ -2929,7 +2642,7 @@
                                             data-rf={'id'}
                                             defaultValue={r.id}
                                             placeholder={'id'}
-                                            style={HemiGameUI.style('width:110px')}
+                                            style={{ width: '110px' }}
                                         />
                                         <input
                                             className={'scn-in scn-grow'}
@@ -2954,13 +2667,13 @@
                                     <div className={'scn-grid2'}>
                                         {jsonField(
                                             `crises.${ci}.outcomes.${i}.condition`,
-                                            esc(i18n('maker.campaignEditor.322')),
+                                            i18n('maker.campaignEditor.322'),
                                             'cond',
                                             2
                                         )}
                                         {jsonField(
                                             `crises.${ci}.outcomes.${i}.effects`,
-                                            esc(i18n('maker.campaignEditor.323')),
+                                            i18n('maker.campaignEditor.323'),
                                             'eff',
                                             2
                                         )}
@@ -2987,9 +2700,9 @@
                                 <code>quote_author</code>).
                             </div>
                             {'\n                    '}
-                            {jsonField(`crises.${ci}.events`, esc(i18n('maker.campaignEditor.328')), 'list', 8)}
+                            {jsonField(`crises.${ci}.events`, i18n('maker.campaignEditor.328'), 'list', 8)}
                             {'\n                    '}
-                            {jsonField(`crises.${ci}.decisions`, esc(i18n('maker.campaignEditor.329')), 'list', 6)}
+                            {jsonField(`crises.${ci}.decisions`, i18n('maker.campaignEditor.329'), 'list', 6)}
                             {'\n                    '}
                             <div className={'scn-row'}>
                                 <button type={'button'} className={'scn-btn'} data-crisis-example={''}>
@@ -3010,21 +2723,15 @@
         return (
             <div className={'scn-card'}>
                 <div className={'scn-h'}>
-                    {i18n('maker.campaignEditor.331')}{' '}
-                    <span className={'scn-n'}>{HemiGameUI.content(S.endings.length)}</span>
+                    {i18n('maker.campaignEditor.331')} <span className={'scn-n'}>{S.endings.length}</span>
                 </div>
                 {'\n            '}
                 <div className={'scn-dim scn-small'}>{i18n('maker.campaignEditor.332')}</div>
                 {'\n            '}
                 {S.endings.map((e, i) => (
-                    <div className={'scn-cond'} data-ending={HemiGameUI.label(i)}>
+                    <div className={'scn-cond'} data-ending={i}>
                         <div className={'scn-row'}>
-                            <input
-                                className={'scn-in'}
-                                data-ef={'id'}
-                                defaultValue={e.id}
-                                style={HemiGameUI.style('width:110px')}
-                            />
+                            <input className={'scn-in'} data-ef={'id'} defaultValue={e.id} style={{ width: '110px' }} />
                             <input
                                 className={'scn-in scn-grow'}
                                 data-ef={'title'}
@@ -3044,7 +2751,7 @@
                         >
                             {e.text || ''}
                         </textarea>
-                        {jsonField(`endings.${i}.condition`, esc(i18n('maker.campaignEditor.322')), 'cond', 2)}
+                        {jsonField(`endings.${i}.condition`, i18n('maker.campaignEditor.322'), 'cond', 2)}
                     </div>
                 ))}
                 {'\n            '}
@@ -3064,7 +2771,7 @@
                     {'\n            '}
                     <div className={'scn-dim scn-small'}>{i18n('maker.campaignEditor.334')}</div>
                     {'\n            '}
-                    {jsonField('variables', esc(i18n('maker.campaignEditor.335')), 'obj', 3)}
+                    {jsonField('variables', i18n('maker.campaignEditor.335'), 'obj', 3)}
                     {'\n            '}
                     <button type={'button'} className={'scn-btn'} data-go={'events'}>
                         {i18n('maker.campaignEditor.336')}
@@ -3085,12 +2792,10 @@
                         <div className={'scn-dim scn-small'}>{i18n('maker.campaignEditor.340')}</div>
                         {'\n                '}
                         <textarea
-                            {...HemiGameUI.fields('textarea', {
-                                class: 'scn-in scn-code cpe-objjson',
-                                rows: '30',
-                                spellcheck: 'false',
-                                'data-wholejson': '',
-                            })}
+                            className="scn-in scn-code cpe-objjson"
+                            rows="30"
+                            spellCheck="false"
+                            data-wholejson=""
                         >
                             {JSON.stringify(wholeView(), null, 2)}
                         </textarea>
@@ -3152,8 +2857,7 @@
                     const draft = Tools.clone(S),
                         [kind, idx] = p.split('.'),
                         old = draft[kind][+idx];
-                    if (!v || typeof v !== 'object' || Array.isArray(v))
-                        throw Error(i18n('maker.campaignEditor.346'));
+                    if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error(i18n('maker.campaignEditor.346'));
                     if (kind === 'focus' && old.id !== v.id) {
                         if (!Tools.renameFocus(draft, old.id, v.id)) throw Error(i18n('maker.campaignEditor.347'));
                         ['prereq', 'any', 'exclusive'].forEach((k) => {
@@ -3284,11 +2988,7 @@
                 const snip = JSON.parse(JSON.stringify((kind === 'cond' ? COND_SNIP : EFF_SNIP)[+i][1]));
                 const cur = getP(p);
                 if (kind === 'eff') setP(p, [...(Array.isArray(cur) ? cur : []), snip]);
-                else
-                    setP(
-                        p,
-                        cur && typeof cur === 'object' && Object.keys(cur).length ? { all: [cur, snip] } : snip
-                    );
+                else setP(p, cur && typeof cur === 'object' && Object.keys(cur).length ? { all: [cur, snip] } : snip);
                 touch();
                 render();
             };
@@ -3624,9 +3324,7 @@
                             if (!f.exclusive.includes(id)) o.exclusive = o.exclusive.filter((x) => x !== f.id);
                         }
                     }
-                    const errors = Tools.validate(S).filter(
-                        (i) => i.level === 'error' && i.path.startsWith('focus')
-                    );
+                    const errors = Tools.validate(S).filter((i) => i.level === 'error' && i.path.startsWith('focus'));
                     if (errors.length) {
                         S = before;
                         alertBox(errors[0].message);
@@ -3804,8 +3502,7 @@
                 r = c[key][i];
             row.querySelectorAll('[data-rf]').forEach((inp) => {
                 inp.oninput = () => {
-                    r[inp.dataset.rf] =
-                        inp.type === 'number' ? (inp.value === '' ? '' : Number(inp.value)) : inp.value;
+                    r[inp.dataset.rf] = inp.type === 'number' ? (inp.value === '' ? '' : Number(inp.value)) : inp.value;
                     touch();
                 };
             });
@@ -3875,10 +3572,7 @@
                     options: [
                         {
                             text: i18n('maker.campaignEditor.371'),
-                            effects: [
-                                { add_var: { name: mid, value: -10 } },
-                                { approval: { of: 'cabinet', add: -2 } },
-                            ],
+                            effects: [{ add_var: { name: mid, value: -10 } }, { approval: { of: 'cabinet', add: -2 } }],
                         },
                         {
                             text: i18n('maker.campaignEditor.372'),
@@ -3996,24 +3690,15 @@
         HemiGameUI.surface(
             $('cpLibrary'),
             <>
-                {HemiGameUI.content(
-                    <option {...HemiGameUI.fields('option', { value: '', disabled: '' })}>
-                        {i18n('maker.campaignEditor.379')}
-                        {HemiGameUI.content(all.length)})
+                <option value="" disabled>
+                    {i18n('maker.campaignEditor.379')}
+                    {all.length})
+                </option>
+                {all.map((it) => (
+                    <option value={String(it.id ?? '')} ref={it.id === S.id ? HemiGameUI.preselect : undefined}>
+                        {it.title}
                     </option>
-                )}
-                {HemiGameUI.content(
-                    all.map((it) => (
-                        <option
-                            {...HemiGameUI.fields('option', {
-                                value: esc(it.id),
-                                ...HemiGameUI.props(it.id === S.id ? 'selected' : ''),
-                            })}
-                        >
-                            {it.title}
-                        </option>
-                    ))
-                )}
+                ))}
             </>
         );
     }
@@ -4024,8 +3709,7 @@
             if (!Array.isArray(out[k])) out[k] = [];
         });
         if (!out.starts.length) out.starts = blank().starts;
-        if (!out.variables || typeof out.variables !== 'object' || Array.isArray(out.variables))
-            out.variables = {};
+        if (!out.variables || typeof out.variables !== 'object' || Array.isArray(out.variables)) out.variables = {};
         return out;
     }
     function open(it) {
@@ -4146,8 +3830,8 @@
                 <div className={'scn-card cpe-pick'}>
                     <div className={'scn-h'}>{i18n('maker.campaignEditor.384')}</div>
                     {S.starts.map((s, i) => (
-                        <button type={'button'} className={'cpe-pick-item'} data-i={HemiGameUI.label(i)}>
-                            <b>{s.name || esc(i18n('sim.core.7'))}</b>
+                        <button type={'button'} className={'cpe-pick-item'} data-i={i}>
+                            <b>{s.name || i18n('sim.core.7')}</b>
                             <span className={'scn-dim'}>{s.desc || ''}</span>
                         </button>
                     ))}

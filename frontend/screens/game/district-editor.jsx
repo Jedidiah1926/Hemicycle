@@ -6,19 +6,12 @@ function districtSeatList(ch, key) {
 function districtManualSeatsHtml(key, chambers, chLabel) {
     const opts = (sel) => (
         <>
-            {HemiGameUI.content(<option value={''}>{i18n('sim.district.24')}</option>)}
-            {HemiGameUI.content(
-                livingParties([sel]).map((p) => (
-                    <option
-                        {...HemiGameUI.fields('option', {
-                            value: p.id,
-                            ...HemiGameUI.props(String(p.id) === String(sel) ? 'selected' : ''),
-                        })}
-                    >
-                        {p.name}
-                    </option>
-                ))
-            )}
+            <option value={''}>{i18n('sim.district.24')}</option>
+            {livingParties([sel]).map((p) => (
+                <option value={p.id} ref={String(p.id) === String(sel) ? HemiGameUI.preselect : undefined}>
+                    {p.name}
+                </option>
+            ))}
         </>
     );
     return (
@@ -26,14 +19,11 @@ function districtManualSeatsHtml(key, chambers, chLabel) {
             {'\n                '}
             <div
                 className={'dist-manual'}
-                style={HemiGameUI.style(
-                    'margin-bottom:10px;padding:8px;background:#0a0c10;border:1px solid #222;'
-                )}
+                style={{ marginBottom: '10px', padding: '8px', background: '#0a0c10', border: '1px solid #222' }}
             >
                 {'\n                    '}
-                <div style={HemiGameUI.style('color:#888;font-size:0.75rem;margin-bottom:6px;')}>
-                    {i18n('sim.district.25')}{' '}
-                    <span style={HemiGameUI.style('color:#555;')}>{i18n('sim.district.26')}</span>
+                <div style={{ color: '#888', fontSize: '0.75rem', marginBottom: '6px' }}>
+                    {i18n('sim.district.25')} <span style={{ color: '#555' }}>{i18n('sim.district.26')}</span>
                 </div>
                 {'\n                    '}
                 {chambers.map((ch) => {
@@ -42,21 +32,21 @@ function districtManualSeatsHtml(key, chambers, chLabel) {
                     return (
                         <>
                             {'\n                            '}
-                            <div style={HemiGameUI.style('margin-bottom:6px;')}>
+                            <div style={{ marginBottom: '6px' }}>
                                 {'\n                                '}
-                                <div style={HemiGameUI.style('font-size:0.72rem;color:#666;margin-bottom:3px;')}>
+                                <div style={{ fontSize: '0.72rem', color: '#666', marginBottom: '3px' }}>
                                     {chLabel[ch]}
                                     {' ('}
-                                    {HemiGameUI.content(n)}
+                                    {n}
                                     {i18n('sim.bill.46')}
                                 </div>
                                 {'\n                                '}
                                 <div
-                                    style={HemiGameUI.style(
-                                        'display:grid;grid-template-columns:repeat(' +
-                                            Math.min(n, 2) +
-                                            ',1fr);gap:4px;'
-                                    )}
+                                    style={{
+                                        display: 'grid',
+                                        gridTemplateColumns: `repeat(${Math.min(n, 2)},1fr)`,
+                                        gap: '4px',
+                                    }}
                                 >
                                     {'\n                                    '}
                                     {HemiGameUI.joinViews(
@@ -64,14 +54,19 @@ function districtManualSeatsHtml(key, chambers, chLabel) {
                                             <>
                                                 {'\n                                        '}
                                                 <select
-                                                    {...HemiGameUI.fields('select', {
-                                                        ...HemiGameUI.props(
-                                                            HemiGameUI.bindControl('change', (field) =>
-                                                                districtManualSetSeat(key, ch, i, field.value)
-                                                            )
-                                                        ),
-                                                        style: 'width:100%;min-width:0;background:#000;border:1px solid #333;color:var(--tno-text);font-family:inherit;font-size:0.8rem;padding:4px;',
-                                                    })}
+                                                    style={{
+                                                        width: '100%',
+                                                        minWidth: '0',
+                                                        background: '#000',
+                                                        border: '1px solid #333',
+                                                        color: 'var(--tno-text)',
+                                                        fontFamily: 'inherit',
+                                                        fontSize: '0.8rem',
+                                                        padding: '4px',
+                                                    }}
+                                                    ref={HemiGameUI.onCommit((field) =>
+                                                        districtManualSetSeat(key, ch, i, field.value)
+                                                    )}
                                                 >
                                                     {opts(cur[i])}
                                                 </select>
@@ -138,8 +133,7 @@ function clearSelectedDistrict() {
 
 function districtSetName(name) {
     if (!viewState.selectedDistrictKey) return;
-    if (name.trim())
-        simState.districtNames[viewState.districtChamber][viewState.selectedDistrictKey] = name.trim();
+    if (name.trim()) simState.districtNames[viewState.districtChamber][viewState.selectedDistrictKey] = name.trim();
     else delete simState.districtNames[viewState.districtChamber][viewState.selectedDistrictKey];
     renderDistrictListPanel();
 }
@@ -166,8 +160,7 @@ function renderDistrictListPanel() {
         const btn = document.getElementById('innerTabDistList' + c.charAt(0).toUpperCase() + c.slice(1));
         if (btn) btn.style.display = chambers.includes(c) ? '' : 'none';
     });
-    if (!chambers.includes(viewState.districtListInnerTab))
-        viewState.districtListInnerTab = chambers[0] || 'house';
+    if (!chambers.includes(viewState.districtListInnerTab)) viewState.districtListInnerTab = chambers[0] || 'house';
     ['house', 'senate', 'third'].forEach((c) => {
         document
             .getElementById('innerTabDistList' + c.charAt(0).toUpperCase() + c.slice(1))
@@ -203,43 +196,58 @@ function renderDistrictListPanel() {
                 <span className={'drag-handle'}>⋮⋮</span>
                 {'\n                    '}
                 <span
-                    style={HemiGameUI.style(
-                        'color:#555;font-size:0.75rem;flex-shrink:0;width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
-                    )}
+                    style={{
+                        color: '#555',
+                        fontSize: '0.75rem',
+                        flexShrink: '0',
+                        width: '56px',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                    }}
                     title={districtShapeLabel(key)}
                 >
                     {districtShapeLabel(key)}
                 </span>
                 {'\n                    '}
                 <input
-                    {...HemiGameUI.fields('input', {
-                        type: 'text',
-                        value: name,
-                        placeholder: escapeHtmlText(i18n('sim.core.7')),
-                        style: 'flex:1;min-width:0;background:#000;border:1px solid #2a2a2a;color:#ddd;font-family:inherit;font-size:0.85rem;padding:4px 6px;',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('change', (field) => districtSetNameByKey(ch, key, field.value))
-                        ),
-                    })}
+                    type="text"
+                    defaultValue={String(name ?? '')}
+                    placeholder={i18n('sim.core.7')}
+                    style={{
+                        flex: '1',
+                        minWidth: '0',
+                        background: '#000',
+                        border: '1px solid #2a2a2a',
+                        color: '#ddd',
+                        fontFamily: 'inherit',
+                        fontSize: '0.85rem',
+                        padding: '4px 6px',
+                    }}
+                    ref={HemiGameUI.onCommit((field) => districtSetNameByKey(ch, key, field.value))}
                 />
                 {'\n                    '}
                 <input
-                    {...HemiGameUI.fields('input', {
-                        type: 'number',
-                        min: '0',
-                        step: '1',
-                        value: simState.districtPopulation[ch][key] ?? '',
-                        placeholder: escapeHtmlText(i18n('sim.district.29')),
-                        title: escapeHtmlText(i18n('sim.district.29')),
-                        style: 'width:96px;flex-shrink:0;background:#000;border:1px solid #2a2a2a;color:#aaa;font-family:inherit;font-size:0.8rem;padding:4px 6px;text-align:right;',
-                        'data-ch': escapeHtmlText(ch),
-                        'data-key': escapeHtmlText(key),
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('change', (field) =>
-                                districtSetPopulation(ch, key, field.value)
-                            )
-                        ),
-                    })}
+                    type="number"
+                    min="0"
+                    step="1"
+                    defaultValue={String(simState.districtPopulation[ch][key] ?? '')}
+                    placeholder={i18n('sim.district.29')}
+                    title={i18n('sim.district.29')}
+                    style={{
+                        width: '96px',
+                        flexShrink: '0',
+                        background: '#000',
+                        border: '1px solid #2a2a2a',
+                        color: '#aaa',
+                        fontFamily: 'inherit',
+                        fontSize: '0.8rem',
+                        padding: '4px 6px',
+                        textAlign: 'right',
+                    }}
+                    data-ch={ch}
+                    data-key={String(key ?? '')}
+                    ref={HemiGameUI.onCommit((field) => districtSetPopulation(ch, key, field.value))}
                 />
                 {'\n                '}
             </>
@@ -269,26 +277,30 @@ function districtSetPopulation(ch, key, value) {
 
 function districtPopulationInputHtml(ch, key, extraStyle) {
     return (
-        <div style={HemiGameUI.style('display:flex;align-items:center;gap:6px;' + (extraStyle || ''))}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', ...extraStyle }}>
             {'\n                    '}
-            <span style={HemiGameUI.style('color:#666;font-size:0.75rem;flex-shrink:0;')}>
-                {i18n('sim.district.29')}
-            </span>
+            <span style={{ color: '#666', fontSize: '0.75rem', flexShrink: '0' }}>{i18n('sim.district.29')}</span>
             {'\n                    '}
             <input
-                {...HemiGameUI.fields('input', {
-                    type: 'number',
-                    min: '0',
-                    step: '1',
-                    placeholder: escapeHtmlText(i18n('sim.district.30')),
-                    value: simState.districtPopulation[ch]?.[key] ?? '',
-                    style: 'flex:1;min-width:0;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-text);font-family:inherit;font-size:0.85rem;padding:6px;',
-                    'data-ch': escapeHtmlText(ch),
-                    'data-key': escapeHtmlText(key),
-                    ...HemiGameUI.props(
-                        HemiGameUI.bindControl('change', (field) => districtSetPopulation(ch, key, field.value))
-                    ),
-                })}
+                type="number"
+                min="0"
+                step="1"
+                placeholder={i18n('sim.district.30')}
+                defaultValue={String(simState.districtPopulation[ch]?.[key] ?? '')}
+                style={{
+                    flex: '1',
+                    minWidth: '0',
+                    boxSizing: 'border-box',
+                    background: '#000',
+                    border: '1px solid #333',
+                    color: 'var(--tno-text)',
+                    fontFamily: 'inherit',
+                    fontSize: '0.85rem',
+                    padding: '6px',
+                }}
+                data-ch={String(ch ?? '')}
+                data-key={String(key ?? '')}
+                ref={HemiGameUI.onCommit((field) => districtSetPopulation(ch, key, field.value))}
             />
             {'\n                '}
         </div>
@@ -359,8 +371,7 @@ function districtDrawCanvas() {
 
     const size = HEX_SIZE * viewState.districtView.zoom;
     const { panX, panY } = viewState.districtView;
-    const neonColor =
-        getComputedStyle(document.documentElement).getPropertyValue('--tno-neon').trim() || '#00ffff';
+    const neonColor = getComputedStyle(document.documentElement).getPropertyValue('--tno-neon').trim() || '#00ffff';
 
     // 화면 네 모서리의 axial 좌표를 모두 구해서 그리드 범위 결정
     const corners4 = [
@@ -379,8 +390,7 @@ function districtDrawCanvas() {
     for (let r = minR; r <= maxR; r++) {
         for (let q = minQ; q <= maxQ; q++) {
             const [cx, cy] = districtAxialToPixel(q, r, size, panX, panY);
-            if (cx < -size * 2 || cx > cvs.width + size * 2 || cy < -size * 2 || cy > cvs.height + size * 2)
-                continue;
+            if (cx < -size * 2 || cx > cvs.width + size * 2 || cy < -size * 2 || cy > cvs.height + size * 2) continue;
 
             const key = `${q},${r}`;
             const activeHouse = !!simState.districtGrid.house[key];
@@ -393,13 +403,7 @@ function districtDrawCanvas() {
             ctx.moveTo(...corners[0]);
             corners.slice(1).forEach((c) => ctx.lineTo(...c));
             ctx.closePath();
-            ctx.fillStyle = activeHouse
-                ? '#0a2020'
-                : activeSenate
-                  ? '#1a1500'
-                  : activeThird
-                    ? '#1a0022'
-                    : '#0a0c10';
+            ctx.fillStyle = activeHouse ? '#0a2020' : activeSenate ? '#1a1500' : activeThird ? '#1a0022' : '#0a0c10';
             ctx.fill();
 
             if (activeHouse) {
@@ -563,10 +567,7 @@ function districtInitCanvas() {
         viewState.districtView.panX = w / 2;
         viewState.districtView.panY = h / 2;
         // 활성 칸 있으면 자동으로 맞추기
-        const allKeys = [
-            ...Object.keys(simState.districtGrid.house),
-            ...Object.keys(simState.districtGrid.senate),
-        ];
+        const allKeys = [...Object.keys(simState.districtGrid.house), ...Object.keys(simState.districtGrid.senate)];
         if (allKeys.length > 0) {
             setTimeout(() => districtFitView(), 0);
         }
@@ -675,8 +676,7 @@ function districtInitCanvas() {
             const tip = document.getElementById('tooltipBox');
             if (tip && simState.districtGrid[viewState.districtChamber][hkey]) {
                 const nm = simState.districtNames[viewState.districtChamber][hkey];
-                const text =
-                    (nm ? nm : `(${hkey})`) + districtMembersTooltipSuffix(viewState.districtChamber, hkey);
+                const text = (nm ? nm : `(${hkey})`) + districtMembersTooltipSuffix(viewState.districtChamber, hkey);
                 positionTooltip(tip, text, e.clientX, e.clientY);
             } else if (tip) {
                 tip.style.display = 'none';

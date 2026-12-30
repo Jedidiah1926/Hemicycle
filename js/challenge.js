@@ -11,7 +11,6 @@
     'use strict';
     const FORMAT = 'hemicycle-challenge@1';
     const OLD_FORMAT = 'hemicycle-scenario@1';
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const toast = (t) => {
         if (typeof showKbdToast === 'function')
             showKbdToast(t);
@@ -150,7 +149,7 @@
     // ---------------------------------------------------------------
     // 화면: 오른쪽 아래 목표 카드 · 브리핑 · 결과
     // ---------------------------------------------------------------
-    const box = el(HemiGameUI.jsx("div", { id: 'scTracker', className: 'sc-tracker', style: HemiGameUI.style('display:none;') }));
+    const box = el(HemiGameUI.jsx("div", { id: 'scTracker', className: 'sc-tracker', style: { display: 'none' } }));
     document.body.appendChild(box);
     function render() {
         if (!SC) {
@@ -169,15 +168,15 @@
             '\n            ',
             HemiGameUI.jsx("button", { type: 'button', className: 'sc-pill', "data-toggle": '', title: i18n('sim.challenge.6') },
                 '\n                ',
-                HemiGameUI.jsx("span", { className: 'sc-ico' }, HemiGameUI.content(st === 'won' ? '🏆' : st === 'lost' ? '✖' : '🎯')),
+                HemiGameUI.jsx("span", { className: 'sc-ico' }, st === 'won' ? '🏆' : st === 'lost' ? '✖' : '🎯'),
                 '\n                ',
-                HemiGameUI.jsx("span", { className: 'sc-pill-t' }, d.title || esc(i18n('sim.challenge.1'))),
+                HemiGameUI.jsx("span", { className: 'sc-pill-t' }, d.title || i18n('sim.challenge.1')),
                 '\n                ',
-                HemiGameUI.jsx("span", { className: 'sc-pill-n' }, HemiGameUI.content(st === 'playing'
+                HemiGameUI.jsx("span", { className: 'sc-pill-n' }, st === 'playing'
                     ? `${n}/${req.length}`
                     : st === 'won'
-                        ? esc(i18n('sim.challenge.7'))
-                        : esc(i18n('sim.challenge.8')))),
+                        ? i18n('sim.challenge.7')
+                        : i18n('sim.challenge.8')),
                 '\n            '),
             '\n            ',
             open ? (HemiGameUI.jsx("div", { className: 'sc-panel' },
@@ -191,12 +190,12 @@
                     i18n('sim.challenge.10'),
                     " ",
                     labelOf(dl),
-                    HemiGameUI.content(d.surviveToDeadline ? esc(' ' + i18n('sim.challenge.11')) : ''))) : (''),
+                    d.surviveToDeadline ? ' ' + i18n('sim.challenge.11') : '')) : (''),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'sc-h' }, i18n('sim.challenge.12')),
                 '\n                ',
-                HemiGameUI.jsx("ul", { className: 'sc-list' }, HemiGameUI.content(goals.map((g) => (HemiGameUI.jsx("li", { className: HemiGameUI.label(SC.done[g.id] ? 'done' : '') },
-                    HemiGameUI.jsx("span", { className: 'sc-chk' }, HemiGameUI.content(SC.done[g.id] ? '✔' : '○')),
+                HemiGameUI.jsx("ul", { className: 'sc-list' }, goals.map((g) => (HemiGameUI.jsx("li", { className: SC.done[g.id] ? 'done' : '' },
+                    HemiGameUI.jsx("span", { className: 'sc-chk' }, SC.done[g.id] ? '✔' : '○'),
                     HemiGameUI.jsx("span", null,
                         g.text || g.id,
                         g.required === false ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
@@ -204,17 +203,17 @@
                             HemiGameUI.jsx("span", { className: 'sc-dim' }, i18n('sim.news.38')))) : (''),
                         g.hold ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                             ' ',
-                            HemiGameUI.jsx("span", { className: 'sc-dim' }, i18n('sim.challenge.13')))) : (''))))) || HemiGameUI.jsx("li", { className: 'sc-dim' }, i18n('sim.challenge.14')))),
+                            HemiGameUI.jsx("span", { className: 'sc-dim' }, i18n('sim.challenge.13')))) : (''))))) || HemiGameUI.jsx("li", { className: 'sc-dim' }, i18n('sim.challenge.14'))),
                 '\n                ',
                 (d.failures || []).length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("div", { className: 'sc-h' }, i18n('sim.challenge.15')),
                     HemiGameUI.jsx("ul", { className: 'sc-list fail' }, d.failures.map((f) => (HemiGameUI.jsx("li", null,
                         HemiGameUI.jsx("span", { className: 'sc-chk' }, "!"),
-                        HemiGameUI.jsx("span", null, f.text || esc(i18n('sim.challenge.4'))))))))) : (''),
+                        HemiGameUI.jsx("span", null, f.text || i18n('sim.challenge.4')))))))) : (''),
                 '\n                ',
-                st !== 'playing' ? (HemiGameUI.jsx("div", { className: HemiGameUI.label('sc-result ' + st) },
-                    HemiGameUI.content(st === 'won' ? esc(i18n('sim.challenge.16')) : esc(i18n('sim.challenge.17'))),
-                    HemiGameUI.content(SC.result && SC.result.reason ? ` — ${esc(SC.result.reason)}` : ''))) : (''),
+                st !== 'playing' ? (HemiGameUI.jsx("div", { className: 'sc-result ' + st },
+                    st === 'won' ? i18n('sim.challenge.16') : i18n('sim.challenge.17'),
+                    SC.result && SC.result.reason ? ` — ${SC.result.reason ?? ''}` : '')) : (''),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'sc-row' },
                     '\n                    ',
@@ -249,8 +248,8 @@
     function modal(html, buttons) {
         const ov = el(HemiGameUI.jsx("div", { className: 'sc-overlay' },
             HemiGameUI.jsx("div", { className: 'sc-modal', role: 'dialog', "aria-modal": 'true' },
-                HemiGameUI.content(html),
-                HemiGameUI.jsx("div", { className: 'sc-row sc-end' }, buttons.map((b, i) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('sc-btn ' + (b.primary ? 'sc-primary' : '')), "data-i": HemiGameUI.label(i) }, b.text)))))));
+                html,
+                HemiGameUI.jsx("div", { className: 'sc-row sc-end' }, buttons.map((b, i) => (HemiGameUI.jsx("button", { type: 'button', className: 'sc-btn ' + (b.primary ? 'sc-primary' : ''), "data-i": String(i ?? '') }, b.text)))))));
         const close = () => {
             ov.remove();
             document.removeEventListener('keydown', onKey, true);
@@ -273,9 +272,9 @@
         document.body.appendChild(ov);
         ov.querySelector('.sc-primary, [data-i]')?.focus();
     }
-    const paras = (t) => esc(t || '')
+    const paras = (t) => String(t || '')
         .split(/\n{2,}/)
-        .map((p) => HemiGameUI.jsx("p", null, HemiGameUI.content(HemiGameUI.joinViews(p.split(/\n/), HemiGameUI.jsx("br", null)))));
+        .map((p) => HemiGameUI.jsx("p", null, HemiGameUI.joinViews(p.split(/\n/), HemiGameUI.jsx("br", null))));
     function showBrief() {
         if (!SC)
             return;
@@ -283,13 +282,13 @@
         modal(HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'sc-kicker' },
                 i18n('sim.challenge.1'),
-                HemiGameUI.content(d.author ? esc(' ' + i18n('sim.challenge.26', { author: d.author })) : '')),
-            HemiGameUI.jsx("h2", { className: 'sc-title' }, d.title || esc(i18n('sim.challenge.1'))),
+                d.author ? ' ' + i18n('sim.challenge.26', { author: d.author }) : ''),
+            HemiGameUI.jsx("h2", { className: 'sc-title' }, d.title || i18n('sim.challenge.1')),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'sc-body' }, paras(d.briefing || d.description || '')),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'sc-h' }, i18n('sim.challenge.12')),
-            HemiGameUI.jsx("ul", { className: 'sc-list' }, HemiGameUI.content((d.goals || [])
+            HemiGameUI.jsx("ul", { className: 'sc-list' }, (d.goals || [])
                 .filter((g) => g && g.id)
                 .map((g) => (HemiGameUI.jsx("li", null,
                 HemiGameUI.jsx("span", { className: 'sc-chk' }, "\u25CB"),
@@ -297,7 +296,7 @@
                     g.text || g.id,
                     g.required === false ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         ' ',
-                        HemiGameUI.jsx("span", { className: 'sc-dim' }, i18n('sim.news.38')))) : (''))))) || HemiGameUI.jsx("li", { className: 'sc-dim' }, i18n('sim.challenge.27')))),
+                        HemiGameUI.jsx("span", { className: 'sc-dim' }, i18n('sim.news.38')))) : (''))))) || HemiGameUI.jsx("li", { className: 'sc-dim' }, i18n('sim.challenge.27'))),
             '\n            ',
             dl != null ? (HemiGameUI.jsx("div", { className: 'sc-dim' },
                 i18n('sim.challenge.28'),
@@ -311,14 +310,14 @@
         const goals = (d.goals || []).filter((g) => g && g.id);
         modal(HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'sc-kicker' }, d.title || i18n('sim.challenge.1')),
-            HemiGameUI.jsx("h2", { className: HemiGameUI.label('sc-title ' + (won ? 'won' : 'lost')) }, HemiGameUI.content(won ? i18n('sim.challenge.16') : i18n('sim.challenge.17'))),
+            HemiGameUI.jsx("h2", { className: 'sc-title ' + (won ? 'won' : 'lost') }, won ? i18n('sim.challenge.16') : i18n('sim.challenge.17')),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'sc-body' },
                 paras(won ? d.winText || i18n('sim.challenge.30') : d.loseText || ''),
                 !won && SC.result && SC.result.reason ? HemiGameUI.jsx("p", { className: 'sc-dim' }, SC.result.reason) : ''),
             '\n            ',
-            HemiGameUI.jsx("ul", { className: 'sc-list' }, goals.map((g) => (HemiGameUI.jsx("li", { className: HemiGameUI.label(SC.done[g.id] ? 'done' : '') },
-                HemiGameUI.jsx("span", { className: 'sc-chk' }, HemiGameUI.content(SC.done[g.id] ? '✔' : '○')),
+            HemiGameUI.jsx("ul", { className: 'sc-list' }, goals.map((g) => (HemiGameUI.jsx("li", { className: SC.done[g.id] ? 'done' : '' },
+                HemiGameUI.jsx("span", { className: 'sc-chk' }, SC.done[g.id] ? '✔' : '○'),
                 HemiGameUI.jsx("span", null,
                     g.text || g.id,
                     SC.done[g.id] && SC.done[g.id] > 1 ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,

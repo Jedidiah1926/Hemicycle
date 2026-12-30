@@ -47,9 +47,6 @@
         },
     };
     const ge = (id) => document.getElementById(id);
-    const esc = (s) => typeof escapeHtmlText === 'function'
-        ? escapeHtmlText(String(s == null ? '' : s))
-        : String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
     const pct = (a, b) => (b > 0 ? (a / b) * 100 : 0);
     const rand = (a) => (gameSession.random() * 2 - 1) * a;
@@ -254,8 +251,15 @@
                 for (const [id, n] of Object.entries(result.votes))
                     totals.set(id, (totals.get(id) || 0) + n);
         api?.registerBallot?.('local', perception, Array.from(totals, ([id, n]) => ({ id, n })), {
-            chamber: ch, doRegion: L.doRegion, doDistrict: L.doDistrict, title: L.title, year: L.year,
-            turnout: L.turnout, noise: L.noise, officeDistrict: L.officeDistrict, officeRegion: L.officeRegion
+            chamber: ch,
+            doRegion: L.doRegion,
+            doDistrict: L.doDistrict,
+            title: L.title,
+            year: L.year,
+            turnout: L.turnout,
+            noise: L.noise,
+            officeDistrict: L.officeDistrict,
+            officeRegion: L.officeRegion,
         });
         L.last = rec;
         rec.perception = perception;
@@ -317,38 +321,30 @@
                     ' ',
                     HemiGameUI.jsx("span", { className: 'pv-dim' },
                         '— ',
-                        HemiGameUI.content(levels
-                            .map((l) => i18n('sim.popvote.9', { office: esc(l.office), results: l.results.length }))
-                            .join(' · ')))),
+                        levels
+                            .map((l) => i18n('sim.popvote.9', { office: String(l.office ?? ''), results: l.results.length }))
+                            .join(' · '))),
                 '\n                ',
                 first ? (HemiGameUI.jsx("div", { className: 'pv-dim pv-small' },
                     i18n('sim.popvote.10'),
-                    ' ',
-                    HemiGameUI.content(pct(first.voters, first.electorate).toFixed(1)),
+                    " ",
+                    pct(first.voters, first.electorate).toFixed(1),
                     i18n('sim.popvote.11'),
                     " ",
-                    HemiGameUI.content(fmt(first.electorate)),
+                    fmt(first.electorate),
                     i18n('sim.popvote.12'),
                     " ",
-                    HemiGameUI.content(fmt(first.voters)),
+                    fmt(first.voters),
                     i18n('sim.legis.26'),
-                    HemiGameUI.content(missing
-                        ? esc(' ' + i18n('sim.popvote.13', { missing, DEFAULT_POP: fmt(DEFAULT_POP) }))
-                        : ''))) : (''),
+                    missing ? ' ' + i18n('sim.popvote.13', { missing, DEFAULT_POP: fmt(DEFAULT_POP) }) : '')) : (''),
                 '\n                ',
-                rec.applied ? (HemiGameUI.jsx("div", { className: 'pv-applied' }, i18n('sim.popvote.14'))) : (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'pv-apply',
-                        ...HemiGameUI.props(HemiGameUI.bindControl('click', () => PopVote.applyLocal(rec.id))),
-                    }) }, i18n('sim.popvote.15'))),
+                rec.applied ? (HemiGameUI.jsx("div", { className: 'pv-applied' }, i18n('sim.popvote.14'))) : (HemiGameUI.jsx("button", { type: "button", className: "pv-apply", onClick: HemiGameUI.handle(() => PopVote.applyLocal(rec.id)) }, i18n('sim.popvote.15'))),
                 '\n                ',
                 withMap ? HemiGameUI.jsx("div", { className: 'pv-map', "data-map": 'local' }) : '',
                 '\n                ',
                 levels.map((lv) => {
                     const sum = levelSummary(lv);
-                    const unitWord = lv.unit === 'region'
-                        ? i18n('sim.mainContentNation.3')
-                        : i18n('sim.contentTerritory.1');
+                    const unitWord = lv.unit === 'region' ? i18n('sim.mainContentNation.3') : i18n('sim.contentTerritory.1');
                     return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         '\n                ',
                         HemiGameUI.jsx("div", { className: 'pv-level-head' },
@@ -356,9 +352,9 @@
                             ' ',
                             HemiGameUI.jsx("span", { className: 'pv-dim' },
                                 "(",
-                                HemiGameUI.content(unitWord),
+                                unitWord,
                                 " ",
-                                HemiGameUI.content(lv.results.length),
+                                lv.results.length,
                                 i18n('sim.popvote.16'))),
                         '\n                ',
                         HemiGameUI.jsx("table", { className: 'pv-table' },
@@ -376,22 +372,22 @@
                                     '\n                        ',
                                     HemiGameUI.jsx("tr", null,
                                         HemiGameUI.jsx("td", null,
-                                            HemiGameUI.jsx("span", { className: 'pv-dot', style: HemiGameUI.style('background:' + (p ? p.color : '#888')) }),
+                                            HemiGameUI.jsx("span", { className: 'pv-dot', style: { background: p ? p.color : '#888' } }),
                                             p ? p.name : '?'),
                                         '\n                        ',
-                                        HemiGameUI.jsx("td", null, HemiGameUI.content(r.won)),
-                                        HemiGameUI.jsx("td", null, HemiGameUI.content(fmt(r.votes))),
+                                        HemiGameUI.jsx("td", null, r.won),
+                                        HemiGameUI.jsx("td", null, fmt(r.votes)),
                                         HemiGameUI.jsx("td", null,
-                                            HemiGameUI.content(pct(r.votes, sum.allVotes).toFixed(1)),
+                                            pct(r.votes, sum.allVotes).toFixed(1),
                                             "%"))));
                             })),
                             '\n                '),
                         '\n                ',
-                        HemiGameUI.jsx("details", { className: HemiGameUI.label('pv-details' + (canToggle ? ' pv-units-host' : '')), "data-level": HemiGameUI.label(levels.indexOf(lv)) },
+                        HemiGameUI.jsx("details", { className: 'pv-details' + (canToggle ? ' pv-units-host' : ''), "data-level": String(levels.indexOf(lv) ?? '') },
                             HemiGameUI.jsx("summary", null,
-                                HemiGameUI.content(unitWord),
+                                unitWord,
                                 i18n('sim.popvote.19'),
-                                HemiGameUI.content(lv.results.length),
+                                lv.results.length,
                                 ")"),
                             '\n                    ',
                             canToggle ? unitsToggleHtml() : '',
@@ -402,7 +398,7 @@
                                     .sort((a, b) => b[1] - a[1])
                                     .slice(0, 3);
                                 const all = Object.values(r.votes).reduce((a, b) => a + b, 0);
-                                return (HemiGameUI.jsx("div", { className: 'pv-unit', style: HemiGameUI.style('border-left-color:' + (p ? p.color : '#888')) },
+                                return (HemiGameUI.jsx("div", { className: 'pv-unit', style: { borderLeftColor: p ? p.color : '#888' } },
                                     '\n                            ',
                                     HemiGameUI.jsx("div", null,
                                         HemiGameUI.jsx("b", null, r.name),
@@ -410,20 +406,20 @@
                                             ' ',
                                             HemiGameUI.jsx("span", { className: 'pv-dim' }, r.office))) : (''),
                                         ' — ',
-                                        p ? p.name : esc(i18n('sim.popvote.20'))),
+                                        p ? p.name : i18n('sim.popvote.20')),
                                     '\n                            ',
                                     HemiGameUI.jsx("div", { className: 'pv-dim pv-small' },
-                                        HemiGameUI.content(top
+                                        top
                                             .map(([pid, v]) => i18n('sim.popvote.21', {
-                                            name: esc(partyById(pid)?.name || '?'),
+                                            name: String(partyById(pid)?.name || '?'),
                                             v: fmt(v),
                                             all: pct(v, all).toFixed(1),
                                         }))
-                                            .join(' · ')),
+                                            .join(' · '),
                                         ' ',
                                         i18n('sim.popvote.22'),
                                         ' ',
-                                        HemiGameUI.content(pct(r.voters, r.electorate).toFixed(1)),
+                                        pct(r.voters, r.electorate).toFixed(1),
                                         "%"),
                                     '\n                            ',
                                     (r.alliances || []).map((a) => (HemiGameUI.jsx("div", { className: 'pv-dim pv-small' },
@@ -434,20 +430,20 @@
                                         ' ',
                                         HemiGameUI.jsx("b", null, partyById(a.nominee)?.name || '?'),
                                         ' — ',
-                                        HemiGameUI.content(a.method === 'primary'
+                                        a.method === 'primary'
                                             ? i18n('sim.popvote.24', {
                                                 name: Object.entries(a.scores)
                                                     .sort((x, y) => y[1] - x[1])
-                                                    .map(([pid, v]) => `${esc(partyById(pid)?.name || '?')} ${v}%`)
+                                                    .map(([pid, v]) => `${(partyById(pid)?.name || '?') ?? ''} ${v}%`)
                                                     .join(' · '),
                                             })
                                             : a.method === 'top' || !a.methodLabel
-                                                ? esc(i18n('sim.popvote.25'))
-                                                : esc(a.methodLabel)),
+                                                ? i18n('sim.popvote.25')
+                                                : String(a.methodLabel ?? ''),
                                         ' ',
                                         i18n('sim.popvote.26'),
-                                        ' ',
-                                        HemiGameUI.content(a.transfer),
+                                        " ",
+                                        a.transfer,
                                         "%"))),
                                     '\n                        '));
                             })),
@@ -496,8 +492,7 @@
     const holderKey = (unit, ch, id) => `${unit}:${ch}:${id}`;
     // 개표 결과를 현직으로 — 같은 정당이 다시 이기면 이름 · 사진은 그대로(재선), 바뀌면 비워서 새로 적게 한다
     function applyLocal(id) {
-        const rec = S.local.records.find((r) => r.id === id) ||
-            (S.local.last && S.local.last.id === id ? S.local.last : null);
+        const rec = S.local.records.find((r) => r.id === id) || (S.local.last && S.local.last.id === id ? S.local.last : null);
         if (!rec || rec.applied)
             return;
         if (rec.perception?.voided || window.HemiKit?.mods.links?.api?.ballotBlocked?.('local', rec.perception))
@@ -564,7 +559,7 @@
             const ph = card.querySelector('.pv-holder-photo');
             const input = ph && ph.querySelector('input');
             if (ph) {
-                HemiGameUI.surface(ph, value ? HemiGameUI.jsx("img", { src: HemiGameUI.label(value), alt: '' }) : '👤');
+                HemiGameUI.surface(ph, value ? HemiGameUI.jsx("img", { src: String(value ?? ''), alt: '' }) : '👤');
                 if (input)
                     ph.appendChild(input);
             }
@@ -617,28 +612,20 @@
     }
     function partyOptions(sel) {
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(HemiGameUI.jsx("option", { value: '' }, i18n('sim.popvote.27'))),
-            HemiGameUI.content(livingParties([sel]).map((p) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                    value: p.id,
-                    ...HemiGameUI.props(String(p.id) === String(sel) ? 'selected' : ''),
-                }) }, p.name))))));
+            HemiGameUI.jsx("option", { value: '' }, i18n('sim.popvote.27')),
+            livingParties([sel]).map((p) => (HemiGameUI.jsx("option", { value: p.id, ref: String(p.id) === String(sel) ? HemiGameUI.preselect : undefined }, p.name)))));
     }
     const filledH = (h) => !!(h && h.partyId !== '' && h.partyId != null);
     function holderEditRow(key, name, h, office, big) {
         const p = h ? partyById(h.partyId) : null;
         const [unit] = String(key).split(':');
         const custom = String(S.local.offices[key] || '');
-        return (HemiGameUI.jsx("div", { className: HemiGameUI.label('pv-holder' + (big ? ' pv-holder-big' : '')), style: HemiGameUI.style('border-left-color:' + (p ? p.color : '#555')) },
+        return (HemiGameUI.jsx("div", { className: 'pv-holder' + (big ? ' pv-holder-big' : ''), style: { borderLeftColor: p ? p.color : '#555' } },
             '\n            ',
             HemiGameUI.jsx("label", { className: 'pv-holder-photo', title: i18n('sim.coup.74') },
-                h && h.photo ? HemiGameUI.jsx("img", { src: HemiGameUI.label(h.photo), alt: '' }) : '👤',
+                h && h.photo ? HemiGameUI.jsx("img", { src: String(h.photo ?? ''), alt: '' }) : '👤',
                 '\n                ',
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        type: 'file',
-                        accept: 'image/*',
-                        'data-key': esc(key),
-                        ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => PopVote.uploadHolderPhoto(field, field.dataset.key))),
-                    }) })),
+                HemiGameUI.jsx("input", { type: "file", accept: "image/*", "data-key": String(key ?? ''), ref: HemiGameUI.onCommit((field) => PopVote.uploadHolderPhoto(field, field.dataset.key)) })),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'pv-holder-main' },
                 '\n                ',
@@ -646,20 +633,12 @@
                     name,
                     '\n                    ',
                     HemiGameUI.jsx("span", { className: 'pv-dim pv-small' }, i18n('sim.popvote.28')),
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'text',
-                            class: 'pv-holder-office',
-                            value: esc(custom),
-                            placeholder: esc(custom ? officeOf(unit) : office),
-                            title: esc(i18n('sim.popvote.29', {
-                                unit: unit === 'region'
-                                    ? i18n('sim.mainContentNation.3')
-                                    : i18n('sim.contentTerritory.1'),
-                                office: officeOf(unit),
-                            })),
-                            'data-key': esc(key),
-                            ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => PopVote.setOffice(field.dataset.key, field.value))),
-                        }) }),
+                    HemiGameUI.jsx("input", { type: "text", className: "pv-holder-office", defaultValue: custom, placeholder: String((custom ? officeOf(unit) : office) ?? ''), title: i18n('sim.popvote.29', {
+                            unit: unit === 'region'
+                                ? i18n('sim.mainContentNation.3')
+                                : i18n('sim.contentTerritory.1'),
+                            office: officeOf(unit),
+                        }), "data-key": String(key ?? ''), ref: HemiGameUI.onCommit((field) => PopVote.setOffice(field.dataset.key, field.value)) }),
                     '\n                    ',
                     h && h.since ? HemiGameUI.jsx("span", { className: 'pv-dim' },
                         h.since,
@@ -667,18 +646,9 @@
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'pv-holder-fields' },
                     '\n                    ',
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'text',
-                            value: esc(h ? h.name : ''),
-                            placeholder: esc(i18n('sim.contentDate.11')),
-                            'data-key': esc(key),
-                            ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => PopVote.setHolder(field.dataset.key, 'name', field.value))),
-                        }) }),
+                    HemiGameUI.jsx("input", { type: "text", defaultValue: String((h ? h.name : '') ?? ''), placeholder: i18n('sim.contentDate.11'), "data-key": String(key ?? ''), ref: HemiGameUI.onCommit((field) => PopVote.setHolder(field.dataset.key, 'name', field.value)) }),
                     '\n                    ',
-                    HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                            'data-key': esc(key),
-                            ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => PopVote.setHolder(field.dataset.key, 'partyId', field.value))),
-                        }) }, partyOptions(h ? h.partyId : '')),
+                    HemiGameUI.jsx("select", { "data-key": String(key ?? ''), ref: HemiGameUI.onCommit((field) => PopVote.setHolder(field.dataset.key, 'partyId', field.value)) }, partyOptions(h ? h.partyId : '')),
                     '\n                '),
                 '\n            '),
             '\n        '));
@@ -697,23 +667,16 @@
         const filled = all.filter(filledH).length;
         HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
             '\n            ',
-            HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', {
-                    class: 'pv-details pv-holders',
-                    ...HemiGameUI.props(filled ? 'open' : ''),
-                }) },
+            HemiGameUI.jsx("details", { className: "pv-details pv-holders", open: Boolean(filled) },
                 '\n                ',
                 HemiGameUI.jsx("summary", null,
                     i18n('sim.popvote.30'),
-                    HemiGameUI.content(filled),
+                    filled,
                     ' / ',
-                    HemiGameUI.content(all.length),
+                    all.length,
                     ")"),
                 '\n                ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'pv-holders-map',
-                        ...HemiGameUI.props(HemiGameUI.bindControl('click', () => PopVote.showHolders())),
-                    }) }, i18n('sim.popvote.31')),
+                HemiGameUI.jsx("button", { type: "button", className: "pv-holders-map", onClick: HemiGameUI.handle(() => PopVote.showHolders()) }, i18n('sim.popvote.31')),
                 '\n                ',
                 groups.map((g) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     '\n                ',
@@ -724,12 +687,12 @@
                         HemiGameUI.jsx("details", { className: 'pv-holder-sub' },
                             HemiGameUI.jsx("summary", null,
                                 officeOf('district'),
-                                ' ',
-                                HemiGameUI.content(g.districts.filter((d) => filledH(d.h)).length),
+                                " ",
+                                g.districts.filter((d) => filledH(d.h)).length,
                                 ' / ',
-                                HemiGameUI.content(g.districts.length)),
+                                g.districts.length),
                             '\n                        ',
-                            HemiGameUI.jsx("div", { className: 'pv-holder-list' }, HemiGameUI.content(HemiGameUI.joinViews(g.districts.map((d) => holderEditRow(d.key, d.name, d.h, holderOffice('district', ch, d.id, d.h), false)), ''))),
+                            HemiGameUI.jsx("div", { className: 'pv-holder-list' }, HemiGameUI.joinViews(g.districts.map((d) => holderEditRow(d.key, d.name, d.h, holderOffice('district', ch, d.id, d.h), false)), '')),
                             '\n                    '),
                         '\n                ')))),
                 '\n            ')));
@@ -738,21 +701,12 @@
     // key가 있으면 사진을 눌러 올리고 이름을 바로 적을 수 있는 카드 (현직 단체장 칸을 일일이 열지 않아도 되게)
     function holderCard(name, h, office, big, key) {
         const p = h ? partyById(h.partyId) : null;
-        const k = key ? esc(key) : '';
-        return (HemiGameUI.jsx("div", { ...HemiGameUI.fields('div', {
-                class: 'pv-hcard' + (big ? ' pv-hcard-big' : ''),
-                style: 'border-left-color:' + (p ? p.color : '#555'),
-                ...HemiGameUI.props(key ? ` data-key="${k}"` : ''),
-            }) },
+        const k = key ? String(key ?? '') : '';
+        return (HemiGameUI.jsx("div", { className: 'pv-hcard' + (big ? ' pv-hcard-big' : ''), style: { borderLeftColor: p ? p.color : '#555' }, "data-key": key ? String(k ?? '') : undefined },
             '\n            ',
-            key ? (HemiGameUI.jsx("label", { className: HemiGameUI.label('pv-holder-photo pv-hcard-photo' + (big ? '' : ' pv-holder-photo-sm')), title: i18n('sim.popvote.33') },
-                h && h.photo ? HemiGameUI.jsx("img", { src: HemiGameUI.label(h.photo), alt: '' }) : '👤',
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        type: 'file',
-                        accept: 'image/*',
-                        'data-key': k,
-                        ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => PopVote.uploadHolderPhotoQuick(field, field.dataset.key))),
-                    }) }))) : (HemiGameUI.jsx("span", { className: HemiGameUI.label('pv-holder-photo' + (big ? '' : ' pv-holder-photo-sm')) }, h && h.photo ? HemiGameUI.jsx("img", { src: HemiGameUI.label(h.photo), alt: '' }) : '👤')),
+            key ? (HemiGameUI.jsx("label", { className: 'pv-holder-photo pv-hcard-photo' + (big ? '' : ' pv-holder-photo-sm'), title: i18n('sim.popvote.33') },
+                h && h.photo ? HemiGameUI.jsx("img", { src: String(h.photo ?? ''), alt: '' }) : '👤',
+                HemiGameUI.jsx("input", { type: "file", accept: "image/*", "data-key": String(k ?? ''), ref: HemiGameUI.onCommit((field) => PopVote.uploadHolderPhotoQuick(field, field.dataset.key)) }))) : (HemiGameUI.jsx("span", { className: 'pv-holder-photo' + (big ? '' : ' pv-holder-photo-sm') }, h && h.photo ? HemiGameUI.jsx("img", { src: String(h.photo ?? ''), alt: '' }) : '👤')),
             '\n            ',
             HemiGameUI.jsx("span", { className: 'pv-hcard-main' },
                 '\n                ',
@@ -761,21 +715,13 @@
                     " ",
                     office),
                 '\n                ',
-                key ? (HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        type: 'text',
-                        class: 'pv-hcard-name pv-hcard-name-input',
-                        value: esc(h && h.name ? h.name : ''),
-                        placeholder: filledH(h) ? i18n('sim.popvote.34') : i18n('sim.popvote.35'),
-                        'data-key': k,
-                        ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => PopVote.setHolderQuick(field.dataset.key, 'name', field.value.trim()))),
-                        ...HemiGameUI.props(HemiGameUI.bindControl('keydown', (field, event) => {
-                            if (event.key === 'Enter')
-                                field.blur();
-                        })),
-                    }) })) : (HemiGameUI.jsx("b", { className: 'pv-hcard-name' }, h && h.name ? h.name : filledH(h) ? i18n('sim.popvote.36') : i18n('sim.core.41'))),
+                key ? (HemiGameUI.jsx("input", { type: "text", className: "pv-hcard-name pv-hcard-name-input", defaultValue: String((h && h.name ? h.name : '') ?? ''), placeholder: filledH(h) ? i18n('sim.popvote.34') : i18n('sim.popvote.35'), "data-key": String(k ?? ''), onKeyDown: HemiGameUI.handle((field, event) => {
+                        if (event.key === 'Enter')
+                            field.blur();
+                    }), ref: HemiGameUI.onCommit((field) => PopVote.setHolderQuick(field.dataset.key, 'name', field.value.trim())) })) : (HemiGameUI.jsx("b", { className: 'pv-hcard-name' }, h && h.name ? h.name : filledH(h) ? i18n('sim.popvote.36') : i18n('sim.core.41'))),
                 '\n                ',
                 p ? (HemiGameUI.jsx("span", { className: 'pv-hcard-party' },
-                    HemiGameUI.jsx("span", { className: 'pv-dot', style: HemiGameUI.style('background:' + p.color) }),
+                    HemiGameUI.jsx("span", { className: 'pv-dot', style: { background: p.color } }),
                     p.name)) : (''),
                 '\n            '),
             '\n        '));
@@ -811,10 +757,10 @@
             .map((pid) => {
             const p = partyById(pid);
             return (HemiGameUI.jsx("span", { className: 'pv-count-chip' },
-                HemiGameUI.jsx("span", { className: 'pv-dot', style: HemiGameUI.style('background:' + (p ? p.color : '#888')) }),
+                HemiGameUI.jsx("span", { className: 'pv-dot', style: { background: p ? p.color : '#888' } }),
                 p ? p.name : i18n('sim.core.41'),
                 " ",
-                HemiGameUI.content(c[pid])));
+                c[pid]));
         });
         const heads = groups.filter((g) => g.region).map((g) => g.head);
         const dists = groups.flatMap((g) => g.districts.map((d) => d.h));
@@ -830,7 +776,7 @@
                     HemiGameUI.jsx("div", { className: 'pv-level-head' },
                         officeOf('region'),
                         " ",
-                        HemiGameUI.content(heads.length),
+                        heads.length,
                         i18n('sim.legis.26')),
                     HemiGameUI.jsx("div", { className: 'pv-holder-counts' }, chips(counts(heads))))) : (''),
                 '\n                ',
@@ -838,14 +784,14 @@
                     HemiGameUI.jsx("div", { className: 'pv-level-head' },
                         officeOf('district'),
                         " ",
-                        HemiGameUI.content(dists.length),
+                        dists.length,
                         i18n('sim.legis.26')),
                     HemiGameUI.jsx("div", { className: 'pv-holder-counts' }, chips(counts(dists))))) : (''),
                 '\n                ',
                 heads.some(filledH) && dists.some(filledH) ? (HemiGameUI.jsx("div", { className: 'pv-view-toggle pv-holders-view', role: 'group' }, [
-                    ['region', esc(i18n('sim.district.56'))],
-                    ['district', esc(i18n('sim.district.55'))],
-                ].map(([v, t]) => (HemiGameUI.jsx("button", { type: 'button', "data-v": HemiGameUI.label(v) }, HemiGameUI.content(t)))))) : (''),
+                    ['region', i18n('sim.district.56')],
+                    ['district', i18n('sim.district.55')],
+                ].map(([v, t]) => (HemiGameUI.jsx("button", { type: 'button', "data-v": String(v ?? '') }, t))))) : (''),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'pv-map', "data-map": 'holders' }),
                 '\n                ',
@@ -855,7 +801,7 @@
                         '\n                    ',
                         g.region ? (holderCard(g.region.name, g.head, holderOffice('region', ch, g.region.id, g.head), true, g.rKey)) : (HemiGameUI.jsx("div", { className: 'pv-holder-nogroup' }, i18n('sim.popvote.32'))),
                         '\n                    ',
-                        HemiGameUI.jsx("div", { className: 'pv-hgrid' }, HemiGameUI.content(HemiGameUI.joinViews(g.districts.map((d) => holderCard(d.name, d.h, holderOffice('district', ch, d.id, d.h), false, d.key)), ''))),
+                        HemiGameUI.jsx("div", { className: 'pv-hgrid' }, HemiGameUI.joinViews(g.districts.map((d) => holderCard(d.name, d.h, holderOffice('district', ch, d.id, d.h), false, d.key)), '')),
                         '\n                ')))),
                 '\n            ')));
         // 지도: 권역별(권역장 정당 색 · 권역 안쪽 경계 없이 바깥 둘레만) / 지역구별(지역구장 정당 색 · 지역구 경계 그대로)
@@ -889,11 +835,9 @@
             return p ? tendencyColorForPct(p.color, 75) : 'transparent';
         };
         const line = (label, h) => `${label}: ${h && h.name ? h.name + ' ' : ''}${filledH(h) ? `(${partyById(h.partyId)?.name || '?'})` : i18n('sim.core.41')}`;
-        drawMap(mapEl, ch, (key) => view === 'region' ? colorOf(regionOfKey[key]?.head) : colorOf(H[holderKey('district', ch, key)]), (key) => {
+        drawMap(mapEl, ch, (key) => (view === 'region' ? colorOf(regionOfKey[key]?.head) : colorOf(H[holderKey('district', ch, key)])), (key) => {
             const g = regionOfKey[key];
-            const dl = dists.length
-                ? line(nameOf(ch, key), H[holderKey('district', ch, key)])
-                : nameOf(ch, key);
+            const dl = dists.length ? line(nameOf(ch, key), H[holderKey('district', ch, key)]) : nameOf(ch, key);
             const rl = g ? line(g.region.name, g.head) : '';
             return (view === 'region' ? [rl, dl] : [dl, rl]).filter(Boolean).join(' · ');
         }, view === 'region' ? (key) => regionOfKey[key]?.region.id ?? null : null);
@@ -966,7 +910,8 @@
             at: Date.now(),
         };
         window.HemiKit?.mods.links?.api?.registerBallot?.('ref', perception, [
-            { id: 'yes', name: i18n('sim.ballot.yes'), n: rec.yes }, { id: 'no', name: i18n('sim.ballot.no'), n: rec.no }
+            { id: 'yes', name: i18n('sim.ballot.yes'), n: rec.yes },
+            { id: 'no', name: i18n('sim.ballot.no'), n: rec.no },
         ], { winner: rec.passed ? 'yes' : 'no' });
         R.last = rec;
         rec.perception = perception;
@@ -1001,81 +946,80 @@
                             rec.year,
                             ")"))) : ('')),
                 '\n                ',
-                HemiGameUI.jsx("div", { className: HemiGameUI.label('pv-verdict ' + (rec.passed ? 'pv-yes' : 'pv-no')) }, HemiGameUI.content(verdict)),
+                HemiGameUI.jsx("div", { className: 'pv-verdict ' + (rec.passed ? 'pv-yes' : 'pv-no') }, verdict),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'pv-bar' },
-                    HemiGameUI.jsx("span", { className: 'pv-bar-yes', style: HemiGameUI.style('width:' + yesP + '%') }),
-                    HemiGameUI.jsx("span", { className: 'pv-bar-no', style: HemiGameUI.style('width:' + noP + '%') })),
+                    HemiGameUI.jsx("span", { className: 'pv-bar-yes', style: { width: `${yesP}%` } }),
+                    HemiGameUI.jsx("span", { className: 'pv-bar-no', style: { width: `${noP}%` } })),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'pv-ref-nums' },
                     '\n                    ',
                     HemiGameUI.jsx("div", null,
                         HemiGameUI.jsx("span", { className: 'pv-dim' }, i18n('sim.contentVote.23')),
-                        ' ',
-                        HemiGameUI.jsx("b", null, HemiGameUI.content(fmt(rec.yes))),
+                        " ",
+                        HemiGameUI.jsx("b", null, fmt(rec.yes)),
                         i18n('sim.popvote.43'),
-                        HemiGameUI.content(yesP.toFixed(1)),
+                        yesP.toFixed(1),
                         "%)"),
                     '\n                    ',
                     HemiGameUI.jsx("div", null,
                         HemiGameUI.jsx("span", { className: 'pv-dim' }, i18n('sim.contentVote.24')),
-                        ' ',
-                        HemiGameUI.jsx("b", null, HemiGameUI.content(fmt(rec.no))),
+                        " ",
+                        HemiGameUI.jsx("b", null, fmt(rec.no)),
                         i18n('sim.popvote.43'),
-                        HemiGameUI.content(noP.toFixed(1)),
+                        noP.toFixed(1),
                         "%)"),
                     '\n                '),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'pv-dim pv-small' },
                     i18n('sim.popvote.10'),
                     " ",
-                    HemiGameUI.content(pct(rec.voters, rec.electorate).toFixed(1)),
+                    pct(rec.voters, rec.electorate).toFixed(1),
                     "% (",
-                    HemiGameUI.content(fmt(rec.voters)),
+                    fmt(rec.voters),
                     ' / ',
-                    HemiGameUI.content(fmt(rec.electorate)),
+                    fmt(rec.electorate),
                     i18n('sim.revolution.122'),
-                    HemiGameUI.content(rec.quorumOn ? esc(' ' + i18n('sim.popvote.44', { quorum: rec.quorum })) : ''),
-                    HemiGameUI.content(rec.missingPop
-                        ? esc(' ' +
+                    rec.quorumOn ? ' ' + i18n('sim.popvote.44', { quorum: rec.quorum }) : '',
+                    rec.missingPop
+                        ? ' ' +
                             i18n('sim.popvote.45', {
                                 missingPop: rec.missingPop,
                                 DEFAULT_POP: fmt(DEFAULT_POP),
-                            }))
-                        : '')),
+                            })
+                        : ''),
                 '\n                ',
                 withMap && (rec.parts.length > 1 || rec.parts[0]?.key) ? (HemiGameUI.jsx("div", { className: 'pv-map', "data-map": 'ref' })) : (''),
                 '\n                ',
-                rec.parts.length > 1 ? (HemiGameUI.jsx("details", { className: HemiGameUI.label('pv-details' + (canToggle ? ' pv-units-host' : '')) },
+                rec.parts.length > 1 ? (HemiGameUI.jsx("details", { className: 'pv-details' + (canToggle ? ' pv-units-host' : '') },
                     HemiGameUI.jsx("summary", null,
                         i18n('sim.popvote.46'),
-                        HemiGameUI.content(rec.parts.length),
+                        rec.parts.length,
                         ")"),
                     canToggle ? unitsToggleHtml() : '',
                     HemiGameUI.jsx("div", { className: 'pv-units' }, rec.parts.map((x) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         '\n                    ',
-                        HemiGameUI.jsx("div", { className: 'pv-unit', style: HemiGameUI.style('border-left-color:' +
-                                (x.yes > x.no ? 'var(--pv-yes)' : 'var(--pv-no)')) },
+                        HemiGameUI.jsx("div", { className: 'pv-unit', style: { borderLeftColor: x.yes > x.no ? 'var(--pv-yes)' : 'var(--pv-no)' } },
                             HemiGameUI.jsx("div", null,
                                 HemiGameUI.jsx("b", null, x.name),
                                 " ",
                                 i18n('sim.popvote.47'),
                                 ' ',
-                                HemiGameUI.content(pct(x.yes, x.voters).toFixed(1)),
+                                pct(x.yes, x.voters).toFixed(1),
                                 "%"),
                             '\n                    ',
                             HemiGameUI.jsx("div", { className: 'pv-dim pv-small' },
                                 i18n('sim.contentVote.23'),
                                 " ",
-                                HemiGameUI.content(fmt(x.yes)),
-                                ' ',
-                                i18n('sim.legis.20'),
+                                fmt(x.yes),
                                 " ",
-                                HemiGameUI.content(fmt(x.no)),
+                                i18n('sim.legis.20'),
                                 ' ',
+                                fmt(x.no),
+                                " ",
                                 i18n('sim.popvote.22'),
                                 ' ',
-                                HemiGameUI.content(pct(x.voters, x.electorate).toFixed(1)),
+                                pct(x.voters, x.electorate).toFixed(1),
                                 "%")))))),
                     canToggle ? HemiGameUI.jsx("div", { className: 'pv-map', "data-map": 'ref-units' }) : '')) : (''),
                 '\n            ')));
@@ -1146,11 +1090,7 @@
         return (HemiGameUI.jsx("div", { className: 'pv-view-toggle', role: 'group' }, [
             ['list', i18n('sim.popvote.50')],
             ['map', i18n('sim.popvote.51')],
-        ].map(([v, t]) => (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                type: 'button',
-                'data-v': v,
-                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => PopVote.setUnitsView(v))),
-            }) }, HemiGameUI.content(t))))));
+        ].map(([v, t]) => (HemiGameUI.jsx("button", { type: "button", "data-v": String(v ?? ''), onClick: HemiGameUI.handle(() => PopVote.setUnitsView(v)) }, t)))));
     }
     function setupUnitsHost(host, draw) {
         const mapEl = host.querySelector('.pv-map');
@@ -1250,7 +1190,7 @@
     }
     // ===================== 화면 =====================
     function chamberOptions(sel) {
-        return chamberList().map((c) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', { value: c, ...HemiGameUI.props(c === sel ? 'selected' : '') }) }, chamberDisplayName(c))));
+        return chamberList().map((c) => (HemiGameUI.jsx("option", { value: c, ref: c === sel ? HemiGameUI.preselect : undefined }, chamberDisplayName(c))));
     }
     function readLocalInputs() {
         const L = S.local;
@@ -1310,7 +1250,7 @@
                 '\n                ',
                 HemiGameUI.jsx("div", null,
                     HemiGameUI.jsx("label", { className: 'pv-label' }, i18n('sim.contentElecPresidential.3')),
-                    HemiGameUI.jsx("input", { type: 'number', id: 'pvLocalYear', defaultValue: L.year, placeholder: HemiGameUI.label(autoYear() ? i18n('sim.popvote.57', { autoYear: esc(autoYear()) }) : '1995') })),
+                    HemiGameUI.jsx("input", { type: 'number', id: 'pvLocalYear', defaultValue: L.year, placeholder: autoYear() ? i18n('sim.popvote.57', { autoYear: String(autoYear() ?? '') }) : '1995' })),
                 '\n            '),
             '\n            ',
             HemiGameUI.jsx("label", { className: 'pv-label pv-label-block' }, i18n('sim.popvote.58')),
@@ -1318,22 +1258,14 @@
             HemiGameUI.jsx("div", { className: 'pv-offices' },
                 '\n                ',
                 HemiGameUI.jsx("label", { className: 'pv-office' },
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            id: 'pvLocalDoRegion',
-                            ...HemiGameUI.props(L.doRegion ? 'checked' : ''),
-                        }) }),
+                    HemiGameUI.jsx("input", { type: "checkbox", id: "pvLocalDoRegion", defaultChecked: Boolean(L.doRegion) }),
                     ' ',
                     i18n('sim.revolution.130'),
                     '\n                    ',
                     HemiGameUI.jsx("input", { type: 'text', id: 'pvLocalOfficeRegion', defaultValue: L.officeRegion, placeholder: i18n('sim.popvote.59') })),
                 '\n                ',
                 HemiGameUI.jsx("label", { className: 'pv-office' },
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            id: 'pvLocalDoDistrict',
-                            ...HemiGameUI.props(L.doDistrict ? 'checked' : ''),
-                        }) }),
+                    HemiGameUI.jsx("input", { type: "checkbox", id: "pvLocalDoDistrict", defaultChecked: Boolean(L.doDistrict) }),
                     ' ',
                     i18n('sim.revolution.131'),
                     '\n                    ',
@@ -1346,18 +1278,15 @@
                 '\n                ',
                 HemiGameUI.jsx("div", null,
                     HemiGameUI.jsx("label", { className: 'pv-label' }, i18n('sim.popvote.62')),
-                    HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                            id: 'pvLocalChamber',
-                            ...HemiGameUI.props(HemiGameUI.bindControl('change', () => PopVote.refresh())),
-                        }) }, chamberOptions(L.chamber))),
+                    HemiGameUI.jsx("select", { id: "pvLocalChamber", ref: HemiGameUI.onCommit(() => PopVote.refresh()) }, chamberOptions(L.chamber))),
                 '\n                ',
                 HemiGameUI.jsx("div", null,
                     HemiGameUI.jsx("label", { className: 'pv-label' }, i18n('sim.popvote.63')),
-                    HemiGameUI.jsx("input", { type: 'number', id: 'pvLocalTurnout', min: '1', max: '100', defaultValue: HemiGameUI.label(L.turnout) })),
+                    HemiGameUI.jsx("input", { type: 'number', id: 'pvLocalTurnout', min: '1', max: '100', defaultValue: L.turnout })),
                 '\n                ',
                 HemiGameUI.jsx("div", null,
                     HemiGameUI.jsx("label", { className: 'pv-label' }, i18n('sim.contentElecGeneral.16')),
-                    HemiGameUI.jsx("input", { type: 'number', id: 'pvLocalNoise', min: '0', max: '50', defaultValue: HemiGameUI.label(L.noise) })),
+                    HemiGameUI.jsx("input", { type: 'number', id: 'pvLocalNoise', min: '0', max: '50', defaultValue: L.noise })),
                 '\n            '),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'pv-note' },
@@ -1367,12 +1296,7 @@
             '\n            ',
             HemiGameUI.jsx("div", { id: 'pvLocalAlliances' }),
             '\n            ',
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'pv-run',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => PopVote.runLocal())),
-                    'data-modern-label': esc(i18n('sim.district.142')),
-                }) }, i18n('sim.contentElecPresidential.8')),
+            HemiGameUI.jsx("button", { type: "button", className: "pv-run", onClick: HemiGameUI.handle(() => PopVote.runLocal()), "data-modern-label": i18n('sim.district.142') }, i18n('sim.contentElecPresidential.8')),
             '\n            ',
             HemiGameUI.jsx("div", { id: 'pvLocalResult' }),
             '\n            ',
@@ -1400,32 +1324,25 @@
                 '\n                ',
                 HemiGameUI.jsx("div", null,
                     HemiGameUI.jsx("label", { className: 'pv-label' }, i18n('sim.contentElecPresidential.3')),
-                    HemiGameUI.jsx("input", { type: 'number', id: 'pvRefYear', defaultValue: R.year, placeholder: HemiGameUI.label(autoYear() ? i18n('sim.popvote.57', { autoYear: esc(autoYear()) }) : '1987') })),
+                    HemiGameUI.jsx("input", { type: 'number', id: 'pvRefYear', defaultValue: R.year, placeholder: autoYear() ? i18n('sim.popvote.57', { autoYear: String(autoYear() ?? '') }) : '1987' })),
                 '\n            '),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'pv-grid3' },
                 '\n                ',
                 HemiGameUI.jsx("div", null,
                     HemiGameUI.jsx("label", { className: 'pv-label' }, i18n('sim.popvote.62')),
-                    HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                            id: 'pvRefChamber',
-                            ...HemiGameUI.props(HemiGameUI.bindControl('change', () => PopVote.refresh())),
-                        }) }, chamberOptions(R.chamber))),
+                    HemiGameUI.jsx("select", { id: "pvRefChamber", ref: HemiGameUI.onCommit(() => PopVote.refresh()) }, chamberOptions(R.chamber))),
                 '\n                ',
                 HemiGameUI.jsx("div", null,
                     HemiGameUI.jsx("label", { className: 'pv-label' }, i18n('sim.popvote.63')),
-                    HemiGameUI.jsx("input", { type: 'number', id: 'pvRefTurnout', min: '1', max: '100', defaultValue: HemiGameUI.label(R.turnout) })),
+                    HemiGameUI.jsx("input", { type: 'number', id: 'pvRefTurnout', min: '1', max: '100', defaultValue: R.turnout })),
                 '\n                ',
                 HemiGameUI.jsx("div", null,
                     HemiGameUI.jsx("label", { className: 'pv-label' },
-                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                type: 'checkbox',
-                                id: 'pvRefQuorumOn',
-                                ...HemiGameUI.props(R.quorumOn ? 'checked' : ''),
-                            }) }),
+                        HemiGameUI.jsx("input", { type: "checkbox", id: "pvRefQuorumOn", defaultChecked: Boolean(R.quorumOn) }),
                         ' ',
                         i18n('sim.popvote.67')),
-                    HemiGameUI.jsx("input", { type: 'number', id: 'pvRefQuorum', min: '0', max: '100', defaultValue: HemiGameUI.label(R.quorum) })),
+                    HemiGameUI.jsx("input", { type: 'number', id: 'pvRefQuorum', min: '0', max: '100', defaultValue: R.quorum })),
                 '\n            '),
             '\n            ',
             HemiGameUI.jsx("label", { className: 'pv-label pv-label-block' },
@@ -1436,31 +1353,25 @@
             HemiGameUI.jsx("div", { id: 'pvRefStances', className: 'pv-stances' }, list.length ? (list.map((p) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'pv-stance' },
-                    HemiGameUI.jsx("span", { className: 'pv-dot', style: HemiGameUI.style('background:' + p.color) }),
+                    HemiGameUI.jsx("span", { className: 'pv-dot', style: { background: p.color } }),
                     HemiGameUI.jsx("span", { className: 'pv-stance-name' }, p.name),
                     '\n                    ',
-                    HemiGameUI.jsx("select", { "data-pid": HemiGameUI.label(p.id) }, [
-                        ['yes', esc(i18n('sim.contentVote.23'))],
-                        ['neutral', esc(i18n('sim.popvote.70'))],
-                        ['no', esc(i18n('sim.contentVote.24'))],
-                    ].map(([v, t]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            value: v,
-                            ...HemiGameUI.props((R.stances[p.id] || 'neutral') === v ? 'selected' : ''),
-                        }) }, HemiGameUI.content(t)))))))))) : (HemiGameUI.jsx("div", { className: 'pv-dim' }, i18n('sim.popvote.71')))),
+                    HemiGameUI.jsx("select", { "data-pid": p.id }, [
+                        ['yes', i18n('sim.contentVote.23')],
+                        ['neutral', i18n('sim.popvote.70')],
+                        ['no', i18n('sim.contentVote.24')],
+                    ].map(([v, t]) => (HemiGameUI.jsx("option", { value: String(v ?? ''), ref: (R.stances[p.id] || 'neutral') === v
+                            ? HemiGameUI.preselect
+                            : undefined }, t))))))))) : (HemiGameUI.jsx("div", { className: 'pv-dim' }, i18n('sim.popvote.71')))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'pv-note' },
                 districtKeys(R.chamber).length
                     ? popStatus(R.chamber, 'district')
-                    : esc(i18n('sim.popvote.72', { NATION_VOTERS: fmt(NATION_VOTERS) })),
+                    : i18n('sim.popvote.72', { NATION_VOTERS: fmt(NATION_VOTERS) }),
                 HemiGameUI.jsx("br", null),
                 i18n('sim.popvote.73')),
             '\n            ',
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'pv-run',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => PopVote.runRef())),
-                    'data-modern-label': esc(i18n('sim.district.142')),
-                }) }, i18n('sim.contentElecPresidential.8')),
+            HemiGameUI.jsx("button", { type: "button", className: "pv-run", onClick: HemiGameUI.handle(() => PopVote.runRef()), "data-modern-label": i18n('sim.district.142') }, i18n('sim.contentElecPresidential.8')),
             '\n            ',
             HemiGameUI.jsx("div", { id: 'pvRefResult' }),
             '\n'));
@@ -1502,11 +1413,7 @@
                 ].join(' '),
             };
         }
-        const verdict = r.quorumFail
-            ? i18n('sim.popvote.74')
-            : r.passed
-                ? i18n('sim.core.73')
-                : i18n('sim.core.74');
+        const verdict = r.quorumFail ? i18n('sim.popvote.74') : r.passed ? i18n('sim.core.73') : i18n('sim.core.74');
         return {
             at: r.at || 0,
             title: r.question || i18n('sim.mainContentVote.4'),
@@ -1521,7 +1428,12 @@
     }
     function records() {
         return [
-            ...S.local.records.map((r) => ({ kind: 'local', id: r.id, perception: r.perception, ...recordInfo('local', r) })),
+            ...S.local.records.map((r) => ({
+                kind: 'local',
+                id: r.id,
+                perception: r.perception,
+                ...recordInfo('local', r),
+            })),
             ...S.ref.records.map((r) => ({ kind: 'ref', id: r.id, perception: r.perception, ...recordInfo('ref', r) })),
         ];
     }

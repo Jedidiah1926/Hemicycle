@@ -3,11 +3,6 @@
     const store = window.HemiMakerStore,
         types = store.types;
     const $ = (id) => document.getElementById(id);
-    const esc = (s) =>
-        String(s ?? '').replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-        );
     let filter = new URLSearchParams(location.search).get('type') || 'all',
         projects = [],
         failures = [],
@@ -29,14 +24,14 @@
         if (p.kind !== 'map' || !p.data?.svg)
             return (
                 <div className={'maker-thumb'} aria-hidden={'true'}>
-                    <span>{HemiGameUI.content(ICON[p.kind])}</span>
+                    <span>{ICON[p.kind]}</span>
                 </div>
             );
         const url = URL.createObjectURL(new Blob([p.data.svg], { type: 'image/svg+xml' }));
         urls.push(url);
         return (
             <div className={'maker-thumb'} aria-hidden={'true'}>
-                <img {...HemiGameUI.fields('img', { src: url, alt: '', loading: 'lazy', decoding: 'async' })} />
+                <img src={url} alt="" loading="lazy" decoding="async" />
             </div>
         );
     };
@@ -49,14 +44,12 @@
                 ([k, title]) => (
                     <button
                         type={'button'}
-                        className={HemiGameUI.label('cpe-tab ' + (k === filter ? 'on' : ''))}
-                        aria-pressed={HemiGameUI.label(k === filter)}
-                        data-filter={HemiGameUI.label(k)}
+                        className={'cpe-tab ' + (k === filter ? 'on' : '')}
+                        aria-pressed={String(k === filter ?? '')}
+                        data-filter={String(k ?? '')}
                     >
-                        {HemiGameUI.content(title)}{' '}
-                        <span className={'scn-n'}>
-                            {HemiGameUI.content(projects.filter((p) => k === 'all' || p.kind === k).length)}
-                        </span>
+                        {title}{' '}
+                        <span className={'scn-n'}>{projects.filter((p) => k === 'all' || p.kind === k).length}</span>
                     </button>
                 )
             )
@@ -67,11 +60,7 @@
                 (b) =>
                     (b.onclick = () => {
                         filter = b.dataset.filter;
-                        history.replaceState(
-                            null,
-                            '',
-                            filter === 'all' ? 'maker.html' : 'maker.html?type=' + filter
-                        );
+                        history.replaceState(null, '', filter === 'all' ? 'maker.html' : 'maker.html?type=' + filter);
                         render();
                     })
             );
@@ -91,19 +80,19 @@
             $('makerProjects'),
             rows.length ? (
                 rows.map((p, i) => (
-                    <article className={'scn-card maker-project'} data-kind={HemiGameUI.label(p.kind)}>
+                    <article className={'scn-card maker-project'} data-kind={String(p.kind ?? '')}>
                         {thumb(p)}
                         <div className={'maker-project-meta'}>
-                            <span className={'maker-kind'}>{HemiGameUI.content(types[p.kind].name)}</span>
+                            <span className={'maker-kind'}>{types[p.kind].name}</span>
                             <span className={'scn-grow'}></span>
                             <time>{stamp(p.updatedAt)}</time>
                         </div>
-                        <h2>{p.title || esc(i18n('sim.news.8'))}</h2>
+                        <h2>{p.title || i18n('sim.news.8')}</h2>
                         <p className={'scn-dim'}>
                             {p.data?.description ||
                                 (p.kind === 'map'
-                                    ? esc(i18n('maker.makerHub.4', { shapes: p.data?.shapes?.length || 0 }))
-                                    : esc(i18n('maker.makerHub.5')))}
+                                    ? i18n('maker.makerHub.4', { shapes: p.data?.shapes?.length || 0 })
+                                    : i18n('maker.makerHub.5'))}
                         </p>
                         {p.data?.author ? <span className={'scn-dim'}>{p.data.author}</span> : ''}
                         <div className={'maker-project-actions'}>
@@ -117,7 +106,7 @@
                             <button
                                 type={'button'}
                                 className={'scn-btn scn-danger'}
-                                data-delete={HemiGameUI.label(i)}
+                                data-delete={i}
                                 aria-label={i18n('maker.hub.deleteOf', { title: p.title })}
                             >
                                 {i18n('common.delete')}
@@ -128,17 +117,13 @@
             ) : (
                 <div className={'maker-empty'}>
                     <h2>
-                        {HemiGameUI.content(
-                            query
-                                ? i18n('common.noResults')
-                                : failures.length
-                                  ? i18n('maker.makerHub.8')
-                                  : i18n('maker.makerHub.9')
-                        )}
+                        {query
+                            ? i18n('common.noResults')
+                            : failures.length
+                              ? i18n('maker.makerHub.8')
+                              : i18n('maker.makerHub.9')}
                     </h2>
-                    <p className={'scn-dim'}>
-                        {HemiGameUI.content(query ? i18n('maker.makerHub.10') : i18n('maker.makerHub.11'))}
-                    </p>
+                    <p className={'scn-dim'}>{query ? i18n('maker.makerHub.10') : i18n('maker.makerHub.11')}</p>
                 </div>
             )
         );
@@ -175,9 +160,7 @@
     async function load() {
         const id = ++loadId;
         $('makerStatus').textContent = i18n('maker.makerHub.15');
-        const results = await Promise.allSettled(
-            Object.keys(types).map((kind) => store.list(kind, { light: true }))
-        );
+        const results = await Promise.allSettled(Object.keys(types).map((kind) => store.list(kind, { light: true })));
         if (id !== loadId) return;
         projects = [];
         failures = [];

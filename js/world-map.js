@@ -4,7 +4,7 @@
     'use strict';
     if (!document.getElementById('mainContentWorld'))
         return;
-    const D = HemiWorldMapData, NS = 'http://www.w3.org/2000/svg', esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const D = HemiWorldMapData, NS = 'http://www.w3.org/2000/svg';
     const palette = ['#437fa2', '#c34e4e', '#8f72ac', '#b49c47', '#5b986d', '#bf8052', '#599e9d', '#a76c8e'];
     // 직접 고른 국가 색 { 국가 id: 색 } — 세계지도 파일이 없어도 정할 수 있게 지도(S)와 따로 두고 worldColors 칸에 저장한다. 고르지 않은 나라는 기본 색(autoColor)
     let C = Object.create(null);
@@ -43,8 +43,7 @@
     const chosenColors = (colors, list) => Object.assign(Object.create(null), Object.fromEntries(Object.entries(colors || {}).filter(([id, hex]) => {
         const i = list.findIndex((r) => String(r.id) === id), named = i < 0 ? '' : D.nationColor(list[i].name || name(list[i]));
         return (D.color(hex) &&
-            !(named &&
-                (hex.toLowerCase() === named || hex.toLowerCase() === palette[i % palette.length])));
+            !(named && (hex.toLowerCase() === named || hex.toLowerCase() === palette[i % palette.length])));
     })));
     const allColors = () => Object.fromEntries(rows().map((r) => [String(r.id), colorOf(r.id)])); // 지도 파일 · 세이브의 지도 칸에는 보이는 색을 모두 적는다 (맵 메이커와 예전 판이 읽는다)
     const ownerOf = (key) => (S && Object.hasOwn(S.owners, key) ? S.owners[key] : '');
@@ -79,15 +78,10 @@
         HemiGameUI.jsx("div", { className: 'wm-row' },
             HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmOpen' }, i18n('sim.worldMap.8')),
             HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmExport' }, i18n('sim.main.16')),
-            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                    type: 'file',
-                    id: 'wmFile',
-                    accept: '.hemimap,.json,application/json',
-                    hidden: '',
-                }) })),
+            HemiGameUI.jsx("input", { type: "file", id: "wmFile", accept: ".hemimap,.json,application/json", hidden: true })),
         '\n    ',
         HemiGameUI.jsx("p", { id: 'wmStatus', className: 'wm-dim', role: 'status' }, i18n('sim.worldMap.9')),
-        HemiGameUI.jsx("p", { ...HemiGameUI.fields('p', { id: 'wmLock', class: 'wm-lock', role: 'status', hidden: '' }) }),
+        HemiGameUI.jsx("p", { id: "wmLock", className: "wm-lock", role: "status", hidden: true }),
         '\n    ',
         HemiGameUI.jsx("label", { htmlFor: 'wmCountry' }, i18n('sim.worldMap.2')),
         HemiGameUI.jsx("div", { className: 'wm-row' },
@@ -96,33 +90,18 @@
             HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmColorReset' }, i18n('sim.worldMap.70'))),
         '\n    ',
         HemiGameUI.jsx("div", { className: 'wm-row wm-tools', role: 'group', "aria-label": i18n('sim.worldMap.4') },
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'wm-btn',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', (b) => {
-                        tool = b.dataset.wmTool;
-                        updateControls();
-                    })),
-                    'data-wm-tool': 'paint',
-                }) }, i18n('sim.worldMap.10')),
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'wm-btn',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', (b) => {
-                        tool = b.dataset.wmTool;
-                        updateControls();
-                    })),
-                    'data-wm-tool': 'inspect',
-                }) }, i18n('sim.worldMap.11')),
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'wm-btn',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', (b) => {
-                        tool = b.dataset.wmTool;
-                        updateControls();
-                    })),
-                    'data-wm-tool': 'erase',
-                }) }, i18n('sim.worldMap.12'))),
+            HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
+                    tool = b.dataset.wmTool;
+                    updateControls();
+                }), "data-wm-tool": "paint" }, i18n('sim.worldMap.10')),
+            HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
+                    tool = b.dataset.wmTool;
+                    updateControls();
+                }), "data-wm-tool": "inspect" }, i18n('sim.worldMap.11')),
+            HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
+                    tool = b.dataset.wmTool;
+                    updateControls();
+                }), "data-wm-tool": "erase" }, i18n('sim.worldMap.12'))),
         '\n    ',
         HemiGameUI.jsx("p", { className: 'wm-dim' }, i18n('sim.worldMap.13')),
         '\n    ',
@@ -161,7 +140,7 @@
         HemiGameUI.jsx("p", { className: 'wm-dim' }, i18n('sim.worldMap.26')),
         '\n    ',
         HemiGameUI.jsx("p", { id: 'weStatus', className: 'wm-dim', role: 'status' }),
-        HemiGameUI.jsx("p", { ...HemiGameUI.fields('p', { id: 'weLock', class: 'wm-lock', role: 'status', hidden: '' }) }),
+        HemiGameUI.jsx("p", { id: "weLock", className: "wm-lock", role: "status", hidden: true }),
         '\n    ',
         HemiGameUI.jsx("h4", null, i18n('sim.worldMap.27')),
         HemiGameUI.jsx("div", { id: 'weLegend' }),
@@ -173,33 +152,18 @@
         HemiGameUI.jsx("div", { id: 'weEdit' }),
         '\n    ',
         HemiGameUI.jsx("div", { className: 'wm-row wm-tools', role: 'group', "aria-label": i18n('sim.worldMap.23') },
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'wm-btn',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', (b) => {
-                        tool = b.dataset.weTool;
-                        updateControls();
-                    })),
-                    'data-we-tool': 'paint',
-                }) }, i18n('sim.worldMap.29')),
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'wm-btn',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', (b) => {
-                        tool = b.dataset.weTool;
-                        updateControls();
-                    })),
-                    'data-we-tool': 'inspect',
-                }) }, i18n('sim.worldMap.11')),
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'wm-btn',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', (b) => {
-                        tool = b.dataset.weTool;
-                        updateControls();
-                    })),
-                    'data-we-tool': 'erase',
-                }) }, i18n('sim.worldMap.12'))),
+            HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
+                    tool = b.dataset.weTool;
+                    updateControls();
+                }), "data-we-tool": "paint" }, i18n('sim.worldMap.29')),
+            HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
+                    tool = b.dataset.weTool;
+                    updateControls();
+                }), "data-we-tool": "inspect" }, i18n('sim.worldMap.11')),
+            HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
+                    tool = b.dataset.weTool;
+                    updateControls();
+                }), "data-we-tool": "erase" }, i18n('sim.worldMap.12'))),
         '\n    ',
         HemiGameUI.jsx("p", { className: 'wm-dim' }, i18n('sim.worldMap.30')),
         '\n    ',
@@ -249,18 +213,8 @@
         HemiGameUI.jsx("div", { className: 'wm-row wm-toolbar' },
             HemiGameUI.jsx("strong", null, i18n('sim.worldMap.6')),
             HemiGameUI.jsx("span", { className: 'wm-seg', role: 'group', "aria-label": i18n('sim.worldMap.35') },
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'wm-btn',
-                        ...HemiGameUI.props(HemiGameUI.bindControl('click', (b) => switchSubTab('world', b.dataset.wmLayer === 'zones' ? 'econblocs' : 'worldmap'))),
-                        'data-wm-layer': 'owners',
-                    }) }, i18n('sim.worldMap.38')),
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'wm-btn',
-                        ...HemiGameUI.props(HemiGameUI.bindControl('click', (b) => switchSubTab('world', b.dataset.wmLayer === 'zones' ? 'econblocs' : 'worldmap'))),
-                        'data-wm-layer': 'zones',
-                    }) }, i18n('sim.sidenav.2'))),
+                HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => switchSubTab('world', b.dataset.wmLayer === 'zones' ? 'econblocs' : 'worldmap')), "data-wm-layer": "owners" }, i18n('sim.worldMap.38')),
+                HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => switchSubTab('world', b.dataset.wmLayer === 'zones' ? 'econblocs' : 'worldmap')), "data-wm-layer": "zones" }, i18n('sim.sidenav.2'))),
             HemiGameUI.jsx("span", { className: 'wm-grow' }),
             HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'wm-btn', id: 'wmZoomOut', "aria-label": i18n('sim.worldMap.36') }, "\u2796"),
             HemiGameUI.jsx("span", { id: 'wmZoom' }, "100%"),
@@ -268,14 +222,7 @@
             HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmFit' }, i18n('sim.worldMap.39'))),
         HemiGameUI.jsx("div", { id: 'wmViewport', className: 'wm-viewport' },
             HemiGameUI.jsx("p", { className: 'wm-empty', id: 'wmEmpty' }, i18n('sim.worldMap.40')),
-            HemiGameUI.jsx("svg", { ...HemiGameUI.fields('svg', {
-                    id: 'wmSvg',
-                    xmlns: NS,
-                    role: 'group',
-                    'aria-label': esc(i18n('sim.worldMap.41')),
-                    tabindex: '0',
-                    hidden: '',
-                }) }))));
+            HemiGameUI.jsx("svg", { id: "wmSvg", xmlns: NS, role: "group", "aria-label": i18n('sim.worldMap.41'), tabIndex: "0", hidden: true }))));
     const panelRef = document.getElementById('dispPanelRanking') || document.getElementById('dispPanelCabinet');
     panelRef.parentElement.insertBefore(panel, panelRef.nextSibling);
     const $ = (id) => document.getElementById(id), svg = $('wmSvg');
@@ -469,15 +416,18 @@
     async function addCountry(id, z) {
         if (!S || !id || layer !== 'zones' || lockedNow() || !countryOf(id) || zoneById(zone) !== z)
             return;
-        const keys = S.preset.district.svgMap.shapes.map(sh => sh.key)
-            .filter(key => String(ownerOf(key)) === id && zoneOf(key) !== z.id);
+        const keys = S.preset.district.svgMap.shapes
+            .map((sh) => sh.key)
+            .filter((key) => String(ownerOf(key)) === id && zoneOf(key) !== z.id);
         if (!keys.length)
             return;
-        const moved = keys.filter(key => zoneOf(key)).length;
+        const moved = keys.filter((key) => zoneOf(key)).length;
         const token = revision;
-        if (moved && !(await HemiUI.confirm(i18n('sim.worldMap.moveCountry', {
-            n: moved, zone: zoneLabel(z)
-        }))))
+        if (moved &&
+            !(await HemiUI.confirm(i18n('sim.worldMap.moveCountry', {
+                n: moved,
+                zone: zoneLabel(z),
+            }))))
             return;
         if (token !== revision || layer !== 'zones' || lockedNow() || zoneById(zone) !== z)
             return;
@@ -517,31 +467,33 @@
             S && !lockWhy('economicRegions') && (HemiGameUI.jsx("div", { className: "wm-row", key: z.id },
                 HemiGameUI.jsx("select", { id: "weCountry", "aria-label": i18n('sim.worldMap.pickCountry'), style: { flex: '1 1 130px', minWidth: 0 }, disabled: !remaining.size },
                     HemiGameUI.jsx("option", { value: "" }, i18n('sim.worldMap.pickCountry')),
-                    snapshot().filter(r => remaining.has(r.id)).sort((a, b) => a.name.localeCompare(b.name))
-                        .map(r => HemiGameUI.jsx("option", { key: r.id, value: r.id },
+                    snapshot()
+                        .filter((r) => remaining.has(r.id))
+                        .sort((a, b) => a.name.localeCompare(b.name))
+                        .map((r) => (HemiGameUI.jsx("option", { key: r.id, value: r.id },
                         r.name,
                         " (+",
                         remaining.get(r.id),
-                        ")"))),
+                        ")")))),
                 HemiGameUI.jsx("button", { type: "button", className: "wm-btn", id: "weAddCountry", disabled: !remaining.size, onClick: () => addCountry($('weCountry').value, z) }, i18n('sim.worldMap.addCountry')))),
             HemiGameUI.jsx("div", null,
                 HemiGameUI.jsx("b", null, i18n('sim.worldMap.48')),
                 " ",
-                HemiGameUI.content(total),
+                total,
                 i18n('sim.worldMap.49')),
             HemiGameUI.jsx("div", null,
                 HemiGameUI.jsx("b", null, i18n('sim.worldMap.50')),
                 ' ',
-                HemiGameUI.content(total
+                total
                     ? [...by]
                         .sort((a, b) => b[1] - a[1])
-                        .map(([label, c]) => `${esc(label)} ${c}`)
+                        .map(([label, c]) => `${label ?? ''} ${c}`)
                         .join(' · ')
-                    : '—')),
+                    : '—'),
             HemiGameUI.jsx("div", null,
                 HemiGameUI.jsx("b", null, i18n('sim.worldMap.51')),
                 ' ',
-                dc && dc[0] ? (esc(i18n('sim.ez.cover', { n: dc[0], total: dc[1] }))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                dc && dc[0] ? (i18n('sim.ez.cover', { n: dc[0], total: dc[1] })) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     i18n('sim.worldMap.52'),
                     " ",
                     HemiGameUI.jsx("span", { className: 'wm-dim' }, i18n('sim.worldMap.53')))))));
@@ -558,7 +510,7 @@
             HemiGameUI.jsx("div", { className: 'wm-row' },
                 HemiGameUI.jsx("input", { type: 'text', id: 'weName', defaultValue: z.name, placeholder: i18n('sim.contentDate.11'), "aria-label": i18n('sim.worldMap.54'), maxLength: '80' }),
                 HemiGameUI.jsx("input", { type: 'text', id: 'weAbbr', defaultValue: z.abbr, placeholder: i18n('sim.main.23'), "aria-label": i18n('sim.worldMap.55'), maxLength: '12' }),
-                HemiGameUI.jsx("input", { type: 'color', id: 'weColor', defaultValue: HemiGameUI.label(zoneColor(z)), "aria-label": i18n('sim.worldMap.56') })),
+                HemiGameUI.jsx("input", { type: 'color', id: 'weColor', defaultValue: String(zoneColor(z) ?? ''), "aria-label": i18n('sim.worldMap.56') })),
             '\n        ',
             HemiGameUI.jsx("textarea", { id: 'weDesc', rows: '2', placeholder: i18n('sim.worldMap.57'), "aria-label": i18n('sim.worldMap.58'), maxLength: '2000' }, z.desc),
             '\n        ',
@@ -666,10 +618,10 @@
         HemiGameUI.surface(box, hits.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'we-found' }, hits.slice(0, 60).map((sh) => {
                 const z = zoneById(zoneOf(sh.key));
-                return (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('wm-country ' + (sh.key === selected ? 'on' : '')), "data-we-find": sh.key },
-                    HemiGameUI.jsx("i", { style: HemiGameUI.style('background:' + (z ? zoneColor(z) : '#35404b')) }),
+                return (HemiGameUI.jsx("button", { type: 'button', className: 'wm-country ' + (sh.key === selected ? 'on' : ''), "data-we-find": sh.key },
+                    HemiGameUI.jsx("i", { style: { background: String((z ? zoneColor(z) : '#35404b') ?? '') } }),
                     HemiGameUI.jsx("span", null, regionName(sh.key)),
-                    HemiGameUI.jsx("b", null, HemiGameUI.content(z ? esc(zoneLabel(z)) : i18n('sim.worldMap.43')))));
+                    HemiGameUI.jsx("b", null, z ? String(zoneLabel(z) ?? '') : i18n('sim.worldMap.43'))));
             })),
             hits.length > 60 ? (HemiGameUI.jsx("p", { className: 'wm-dim' }, i18n('sim.worldMap.64', { count: hits.length }))) : (''))) : (HemiGameUI.jsx("p", { className: 'wm-dim' }, i18n('sim.worldMap.65'))));
         box.querySelectorAll('[data-we-find]').forEach((b) => (b.onclick = () => {
@@ -892,9 +844,7 @@
             }
         }
         else if (tool !== 'inspect' && S && (tool === 'erase' || countryOf(country))) {
-            HemiElection.territory.transfer(S.owners, new Set([key]), [
-                { key, to: tool === 'erase' ? '' : country },
-            ]);
+            HemiElection.territory.transfer(S.owners, new Set([key]), [{ key, to: tool === 'erase' ? '' : country }]);
         }
         styleRegion(key);
     }
@@ -1001,8 +951,7 @@
                 const b = baseBox;
                 camera.x +=
                     (((e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0) * b[2]) / camera.zoom) * 0.1;
-                camera.y +=
-                    (((e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0) * b[3]) / camera.zoom) * 0.1;
+                camera.y += (((e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0) * b[3]) / camera.zoom) * 0.1;
                 setView();
             }
         }
