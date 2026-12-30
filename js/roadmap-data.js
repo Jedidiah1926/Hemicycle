@@ -2578,5 +2578,25 @@ window.roadmapData = [
         "- Arrowheads and lines use higher contrast across themes."
       ]
     }
+  },
+  {
+    "id": "0.71.2",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "be963f7",
+    "title": "선택한 분야 중심으로 연결 그림 재배치",
+    "summary": "선택한 카드를 중앙에 배치하고 연결 방향을 직선으로 표시합니다.",
+    "lines": [
+      "- 양방향 영향은 서로 평행한 실선과 점선으로 구분합니다.",
+      "- 중앙 카드를 다시 누르면 전체 연결 그림으로 돌아갑니다."
+    ],
+    "en": {
+      "title": "Centered relationship view",
+      "summary": "Select a card to center it and trace its effects along straight arrows.",
+      "lines": [
+        "- Reciprocal effects use parallel solid and dashed lines.",
+        "- Select the center card again to return to the overview."
+      ]
+    }
   }
 ];
