@@ -1,16 +1,11 @@
         :root {
             --tno-bg: #05070a;
             --tno-panel: #101218;
-            --tno-neon: #00ffff;
             --tno-neon-dim: color-mix(in srgb, var(--tno-neon) 20%, transparent);
-            --tno-text: #e0e0e0;
-            --tno-border: #4a5a6a;
-            --tno-alert: #ff0055;
-            --tno-gold: #ffd700;
         }
 
         body {
-            font-family: 'NeoDunggeunmo', 'VT323', monospace;
+            font-family: var(--font-pixel);
             background-color: var(--tno-bg);
             color: var(--tno-text);
             margin: 0;
@@ -516,7 +511,7 @@ body.home-page { display: block; height: 100vh; overflow: hidden; text-transform
 .home-brand .status-line { margin-bottom: 18px; }
 .home-title {
     margin: 0; font-weight: normal; line-height: 1;
-    font-family: 'NeoDunggeunmo', 'VT323', monospace;
+    font-family: var(--font-pixel);
     font-size: clamp(56px, 10vw, 128px);
     color: var(--tno-neon); text-shadow: 0 0 18px color-mix(in srgb, var(--tno-neon) 60%, transparent);
     letter-spacing: 2px;
