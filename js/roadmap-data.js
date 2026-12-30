@@ -2514,5 +2514,27 @@ window.roadmapData = [
         "- With system links enabled, minimal detail delegates group negotiations and, for administration, audits and corrective action."
       ]
     }
+  },
+  {
+    "id": "0.70.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "1849af6",
+    "title": "원득표 재검표와 국가별 경제투표",
+    "summary": "총선 원득표 자료를 다시 집계하고 5개국 통계를 경제투표에 반영합니다.",
+    "lines": [
+      "- 새 총선은 개표 당시 지역구·비례 득표값과 배분 규칙을 보존합니다. 기존 기록은 의석 검산으로 구분합니다.",
+      "- 한국·미국·영국·독일·일본의 성장률, 물가, 실업률 기준을 집권당 지지율에 반영합니다.",
+      "- 크레딧에서 연구 논문과 통계 출처를 확인할 수 있습니다."
+    ],
+    "en": {
+      "title": "Vote recounts and economic voting",
+      "summary": "Recount original election returns and use economic benchmarks for five countries.",
+      "lines": [
+        "- New elections preserve district and list tallies and allocation rules. Older records support seat checks only.",
+        "- Economic voting uses growth, price and employment benchmarks for South Korea, the US, the UK, Germany and Japan.",
+        "- Credits now include research papers and statistical sources."
+      ]
+    }
   }
 ];
