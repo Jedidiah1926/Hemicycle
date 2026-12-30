@@ -474,8 +474,7 @@ async function checkUpdateNow() { if (updApi) { await updApi.checkForUpdates(); 
 async function installUpdateNow() { if (updApi) await updApi.installUpdate(); }
 if (updApi) { disposeWithSettings(updApi.onUpdateStatus(renderUpdate)); updApi.getUpdateState().then(renderUpdate); }
 
-// ===== 개발자 모드 — 코드를 넣으면 티저(미리보기) 화면을 열 수 있다 (js/devmode.js). Steam 데모 빌드에는 없음 =====
-if (window.HEMI_BUILD && window.HEMI_BUILD.demo) $id('devModeGroup').hidden = true;
+// ===== 개발자 모드 — 코드를 넣으면 티저(미리보기) 화면을 열 수 있다 (js/devmode.js) =====
 function renderDevMode(msgKey) {
     renderPlayPrefs(); // 초기화 및 개발자 모드 변경 시 한 번 갱신
     const on = HemiDev.anyOn(), full = HemiDev.isOn();

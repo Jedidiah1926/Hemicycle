@@ -21,16 +21,13 @@
     function safeSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
     function safeDel(k) { try { localStorage.removeItem(k); } catch (e) { /* 저장 공간을 쓸 수 없는 환경 */ } }
 
-    // Steam 데모 빌드(tools/build-demo.js가 window.HEMI_BUILD.demo를 켬)에는 미리보기 화면이 없으므로 개발자 모드도 없음
-    const DEMO = !!(window.HEMI_BUILD && window.HEMI_BUILD.demo);
-    const isOn = () => !DEMO && safeGet(KEY) === CODE_HASH;
+    const isOn = () => safeGet(KEY) === CODE_HASH;
     // 'full'(개발자 모드) · null
     const access = () => (isOn() ? 'full' : null);
     const anyOn = () => !!access();
     const canOpen = () => access() === 'full';
     // 코드가 맞으면 켜고 true — 대소문자 · 앞뒤 공백은 따지지 않는다 (휴대폰 자동 대문자 대비)
     function unlock(code) {
-        if (DEMO) return false;
         const h = hash(String(code || '').trim().toLowerCase());
         if (h === CODE_HASH) return safeSet(KEY, CODE_HASH);
         return false;
@@ -84,11 +81,11 @@
     // Scenario features are available to all editors in the full release.
     const usedVer = () => '';
     const tag = document.currentScript;
-    if (tag && !DEMO && (tag.hasAttribute('data-rules') || tag.hasAttribute('data-studio'))) {
+    if (tag && (tag.hasAttribute('data-rules') || tag.hasAttribute('data-studio'))) {
         if (tag.hasAttribute('data-rules')) document.write('<script src="js/features/rules.js"><\/script>');
         if (tag.hasAttribute('data-studio')) document.write('<script src="js/features/entry.js"><\/script>');
     }
 
-    window.HemiDev = { isOn, anyOn, access, canOpen, unlock, lock, demo: DEMO, debug, hiddenGov,
+    window.HemiDev = { isOn, anyOn, access, canOpen, unlock, lock, debug, hiddenGov,
         playPage: () => 'main.html', usedVer, pageFor: () => '' };
 })();

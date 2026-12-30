@@ -17,8 +17,7 @@ async function showSaveTabPresetList() {
     const list = await loadPresetList();
     if (wrap.style.display === 'none') return;
     HemiGameUI.pickSave(wrap, { empty:i18n('sim.preset.1'), items:list.map((p,i) => {
-        if (p.comingSoon) return { title:p.title, lock:i18n(p.demoLocked?'sim.preset.2':'sim.preset.3'),
-            note:i18n(p.demoLocked?'sim.preset.4':'sim.preset.3') };
+        if (p.comingSoon) return { title:p.title, lock:i18n('sim.preset.3'), note:i18n('sim.preset.3') };
         return { title:p.title, note:p.date, badge:p.badge, choose:()=>selectPresetForNewTab(i),
             badgeLabel:p.badge==='new'?i18n('sim.preset.5'):p.badge==='updated'?i18n('sim.preset.6'):'' };
     })});

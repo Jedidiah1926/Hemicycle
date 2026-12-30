@@ -851,7 +851,6 @@ type Preset = {
   credits?: Credit[]
   badge?: string
   comingSoon?: boolean
-  demoLocked?: boolean
   source?: string
 }
 function Description({ description = '', credits }: Preset) {
@@ -939,11 +938,7 @@ export const presetList = panel(
                 )}
                 {p.comingSoon && (
                   <span className="preset-badge preset-badge-soon">
-                    {t(
-                      p.demoLocked
-                        ? 'saveSelect.badge.fullOnly'
-                        : 'saveSelect.badge.soon',
-                    )}
+                    {t('saveSelect.badge.soon')}
                   </span>
                 )}
                 {p.source && (

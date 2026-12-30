@@ -13,13 +13,6 @@
         failures = [],
         loadId = 0;
     if (!Object.hasOwn(types, filter)) filter = 'all';
-    const demo = !!window.HEMI_BUILD?.demo;
-    if (demo) {
-        const link = document.querySelector('[data-new="map"]');
-        link.removeAttribute('href');
-        link.setAttribute('aria-disabled', 'true');
-        link.querySelector('.maker-new-action').textContent = i18n('maker.makerHub.1');
-    }
     const stamp = (date) =>
         Number.isFinite(date) ? new Date(date).toLocaleDateString(document.documentElement.lang || 'ko') : '';
     // 맵은 지도 그림을, 나머지는 종류 아이콘을 카드 위에 — 저장된 SVG는 <img>로만 보여서 안에 스크립트가 있어도 돌지 않는다
@@ -107,13 +100,9 @@
                         </p>
                         {p.data?.author ? <span className={'scn-dim'}>{p.data.author}</span> : ''}
                         <div className={'maker-project-actions'}>
-                            {demo && p.kind === 'map' ? (
-                                <span className={'scn-dim'}>{i18n('maker.makerHub.6')}</span>
-                            ) : (
-                                <a className={'scn-btn scn-primary'} href={store.url(p.kind, p.id)} data-edit={''}>
-                                    {i18n('maker.makerHub.7')}
-                                </a>
-                            )}
+                            <a className={'scn-btn scn-primary'} href={store.url(p.kind, p.id)} data-edit={''}>
+                                {i18n('maker.makerHub.7')}
+                            </a>
                             <button
                                 type={'button'}
                                 className={'scn-btn scn-danger'}

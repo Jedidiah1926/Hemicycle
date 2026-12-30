@@ -7,13 +7,6 @@
     let filter = new URLSearchParams(location.search).get('type') || 'all', projects = [], failures = [], loadId = 0;
     if (!Object.hasOwn(types, filter))
         filter = 'all';
-    const demo = !!window.HEMI_BUILD?.demo;
-    if (demo) {
-        const link = document.querySelector('[data-new="map"]');
-        link.removeAttribute('href');
-        link.setAttribute('aria-disabled', 'true');
-        link.querySelector('.maker-new-action').textContent = i18n('maker.makerHub.1');
-    }
     const stamp = (date) => Number.isFinite(date) ? new Date(date).toLocaleDateString(document.documentElement.lang || 'ko') : '';
     // 맵은 지도 그림을, 나머지는 종류 아이콘을 카드 위에 — 저장된 SVG는 <img>로만 보여서 안에 스크립트가 있어도 돌지 않는다
     const ICON = { map: '🗺', campaign: '📜', challenge: '🎯' };
@@ -63,7 +56,7 @@
                     : esc(i18n('maker.makerHub.5')))),
             p.data?.author ? HemiGameUI.jsx("span", { className: 'scn-dim' }, p.data.author) : '',
             HemiGameUI.jsx("div", { className: 'maker-project-actions' },
-                demo && p.kind === 'map' ? (HemiGameUI.jsx("span", { className: 'scn-dim' }, i18n('maker.makerHub.6'))) : (HemiGameUI.jsx("a", { className: 'scn-btn scn-primary', href: store.url(p.kind, p.id), "data-edit": '' }, i18n('maker.makerHub.7'))),
+                HemiGameUI.jsx("a", { className: 'scn-btn scn-primary', href: store.url(p.kind, p.id), "data-edit": '' }, i18n('maker.makerHub.7')),
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-danger', "data-delete": HemiGameUI.label(i), "aria-label": i18n('maker.hub.deleteOf', { title: p.title }) }, i18n('common.delete'))))))) : (HemiGameUI.jsx("div", { className: 'maker-empty' },
             HemiGameUI.jsx("h2", null, HemiGameUI.content(query
                 ? i18n('common.noResults')

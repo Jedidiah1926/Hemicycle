@@ -10,13 +10,11 @@
     "smoketest": "electron electron/smoketest.js",
     "i18n:check": "node tools/i18n-check.js",
     "build:win": "electron-builder --win",
-    "build:win:portable": "electron-builder --win portable",
-    "build:demo": "node tools/build-demo.js && electron-builder --config electron-builder.demo.js --win dir"
+    "build:win:portable": "electron-builder --win portable"
   },
   "devDependencies": {
     "electron": "^32.0.0",
     "electron-builder": "^25.0.0",
-    "javascript-obfuscator": "^4.2.2",
     "topojson-client": "^3.1.0",
     "topojson-server": "^3.0.1",
     "topojson-simplify": "^3.0.3"

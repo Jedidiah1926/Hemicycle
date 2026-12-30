@@ -910,7 +910,7 @@
                                 </div>
                             </div>
                             <div style="padding:8px;background:#0a0c10;border:1px solid #222;font-size:0.78rem;color:#666;margin-bottom:10px;line-height:1.5;">
-                                <span class="hemi-full-only"><a href="map.html" target="_blank" style="color:var(--tno-neon);" data-i18n="sim.contentTerritory.10">맵 메이커</a><span data-i18n="sim.contentTerritory.11">에서 내보낸 .jsx 파일이나 지역구 프리셋(.hemimap — 지도 · 이름 · 의석 · 인구 · 권역)을 업로드하거나,</span> </span><b style="color:#aaa;" data-i18n="sim.contentTerritory.12">맵 프리셋</b><span data-i18n="sim.contentTerritory.14">에서 나라 지도를 고르면 그리드 대신 실제 지도 모양으로 지역구를 만들 수 있습니다.</span><br>
+                                <span><a href="map.html" target="_blank" style="color:var(--tno-neon);" data-i18n="sim.contentTerritory.10">맵 메이커</a><span data-i18n="sim.contentTerritory.11">에서 내보낸 .jsx 파일이나 지역구 프리셋(.hemimap — 지도 · 이름 · 의석 · 인구 · 권역)을 업로드하거나,</span> </span><b style="color:#aaa;" data-i18n="sim.contentTerritory.12">맵 프리셋</b><span data-i18n="sim.contentTerritory.14">에서 나라 지도를 고르면 그리드 대신 실제 지도 모양으로 지역구를 만들 수 있습니다.</span><br>
                                 <span data-i18n="sim.contentTerritory.15">기본은 하원 지도를 상원·삼원이 함께 쓰며, 원을 골라</span> <b style="color:#aaa;" data-i18n="sim.contentTerritory.9">따로 쓰기</b><span data-i18n="sim.contentTerritory.16">를 누르면 그 원만의 지도를 올릴 수 있습니다. 지역구를 클릭하면 원별 의석 수와 정당별 성향(%)을 지정할 수 있습니다.</span><br>
                                 <span data-i18n="sim.contentTerritory.17">업로드하면</span> <b style="color:#cc8888;" data-i18n="sim.contentTerritory.13">기존 지역구 데이터가 새 지도로 대체</b><span data-i18n="sim.contentTerritory.18">됩니다.</span>
                             </div>
@@ -918,8 +918,8 @@
                             <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
                                 <button type="button" class="add-btn" style="margin:0;display:inline-block;cursor:pointer;" onclick="HemiMapPresetPicker.open()" data-i18n="sim.contentTerritory.19">🗺 맵 프리셋에서 고르기</button>
                                 <input type="file" id="districtSvgFileInput" accept=".jsx,.js,.hemimap,text/javascript" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="districtSvgUpload(this)">
-                                <label for="districtSvgFileInput" class="add-btn hemi-full-only" style="margin:0;display:inline-block;cursor:pointer;" data-i18n="sim.contentTerritory.20">⬆ 지역구 지도 업로드 (.jsx · .hemimap)</label>
-                                <span id="districtSvgFileName" class="hemi-full-only" style="color:#555;font-size:0.8rem;" data-i18n="sim.contentTerritory.21">파일 없음</span>
+                                <label for="districtSvgFileInput" class="add-btn" style="margin:0;display:inline-block;cursor:pointer;" data-i18n="sim.contentTerritory.20">⬆ 지역구 지도 업로드 (.jsx · .hemimap)</label>
+                                <span id="districtSvgFileName" style="color:#555;font-size:0.8rem;" data-i18n="sim.contentTerritory.21">파일 없음</span>
                             </div>
 
                             <div id="districtSvgInfo" style="display:none;">

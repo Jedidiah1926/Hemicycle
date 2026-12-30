@@ -8,7 +8,7 @@
 //     · 번역 템플릿 받기(시작 화면 언어 메뉴)도 막는다 — data-official-block 버튼은 숨기고, 받기 함수도 막음
 //     · Steam 판(electron/steam.json에 appId가 있는 데스크톱 앱)은 막지 않는다
 // steamUrl: 나중에 채울 Steam 상점 주소 — 비어 있으면 링크 대신 "상점 페이지 준비 중"으로 보여 준다
-// webMoved: 지금 false — 브라우저 판(GitHub Pages)을 다시 연다 (v1.7.1-obt.8). true로 하면 브라우저 판 종료: 웹사이트로 열면 official처럼 플레이를 막고
+// webMoved: 지금 false — 브라우저 판(GitHub Pages)을 다시 연다. true로 하면 브라우저 판 종료: 웹사이트로 열면 official처럼 플레이를 막고
 //     "세이브 내보내기"와 앱 받기(releasesUrl)로 안내한다 — 브라우저에 남은 세이브를 앱으로 옮길 수 있게.
 //     앱(데스크톱 · Steam), 파일로 직접 연 게임(file://), 이 컴퓨터의 테스트 서버(localhost · 127.0.0.1)는 막지 않는다.
 window.HEMI_OFFICIAL = Object.freeze({
@@ -22,13 +22,12 @@ window.HEMI_OFFICIAL = Object.freeze({
     const cfg = window.HEMI_OFFICIAL || {};
     const isSteamBuild = () => !!(window.hemicycleDesktop && window.hemicycleDesktop.isSteamBuild);
     const isOfficial = () => !!cfg.official;
-    const isDemoBuild = () => !!(window.HEMI_BUILD && window.HEMI_BUILD.demo); // Steam 데모 빌드
     // 웹사이트로 연 게임인지 — 앱(window.hemicycleDesktop)도 아니고 file://도 아니고 이 컴퓨터의 테스트 서버도 아닌 http(s)
     const isWebSite = () => !window.hemicycleDesktop &&
         /^https?:$/.test(location.protocol) &&
         !/^(localhost|127(?:\.\d+){3}|\[::1\]|0\.0\.0\.0)$/.test(location.hostname);
     const webMoved = () => !!cfg.webMoved && isWebSite();
-    const playBlocked = () => (isOfficial() && !isSteamBuild() && !isDemoBuild()) || webMoved();
+    const playBlocked = () => (isOfficial() && !isSteamBuild()) || webMoved();
     const releasesUrl = () => String(cfg.releasesUrl || '');
     const steamUrl = () => String(cfg.steamUrl || '');
     const SAVE_SLOTS_KEY = 'hemiParliamentSaveSlots'; // js/main.js와 같은 키 (본 게임 저장 공간)

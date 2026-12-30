@@ -75,17 +75,9 @@
                 <span id="launchPrep" data-i18n="home.releasePrep">개발 버전</span> <strong id="releaseLabel"></strong>
             </div>
             <script>
-                const isDemoHome = !!window.HEMI_BUILD?.demo;
                 const launchPrep = document.getElementById('launchPrep');
-                if (isDemoHome) {
-                    launchPrep.dataset.i18n = 'home.stage.demo';
-                    launchPrep.textContent = i18n('home.stage.demo');
-                    launchPrep.dataset.i18nTitle = 'home.stage.demoTip';
-                    launchPrep.title = i18n('home.stage.demoTip');
-                } else {
-                    launchPrep.hidden = HemiRelease.shipping;
-                    document.getElementById('releaseLabel').textContent = 'v' + (window.hemicycleDesktop?.packagedVersion ? HemiRelease.label : HemiRelease.development);
-                }
+                launchPrep.hidden = HemiRelease.shipping;
+                document.getElementById('releaseLabel').textContent = 'v' + (window.hemicycleDesktop?.packagedVersion ? HemiRelease.label : HemiRelease.development);
             </script>
         </div>
 
@@ -156,7 +148,6 @@
 
         <div class="home-meta">
             <button type="button" id="homeUpdates" class="home-credits-btn" onclick="openRoadmap('updates')" data-i18n="home.updates">업데이트 로그</button>
-            <script>if (isDemoHome) document.getElementById('homeUpdates').hidden = true;</script>
             <div>&copy; 2025-2026 Pilcrow1926 · <button type="button" class="home-credits-btn" id="homeCreditsBtn" onclick="HemiCredits.open()" data-i18n="credits.open">크레딧 · 문구 참여</button></div>
         </div>
 
@@ -594,7 +585,6 @@
         // 예전에 "파일로 저장"으로 다운로드해둔 .hemi(예전 .json) 파일을 불러와 시작 —
         // main.html이 파일 이름으로 새 세이브를 만들어 그 세이브로 이어서 진행한다.
         async function importSaveFile(input) {
-            if(window.HEMI_BUILD && window.HEMI_BUILD.demo) { input.value = ''; HemiUI.alert(i18n('saveSelect.demoImport'), { title: i18n('saveSelect.demoTitle') }); return; }
             const file = input.files?.[0];
             if(!file) return;
             let text;

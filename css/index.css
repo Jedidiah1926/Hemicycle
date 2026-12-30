@@ -621,7 +621,7 @@ button.home-menu-item { width: 100%; background: transparent; font-family: inher
 .home-news-desc { font-size: 0.75rem; color: #777; text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-news-ext { font-size: 1.1rem; opacity: .6; }
 
-/* 공개 베타 테스트(OBT) 표시 — 부제목 아래, 꾸밈 없는 작은 글씨 */
+/* 개발 단계 · 버전 표시 — 부제목 아래, 꾸밈 없는 작은 글씨 */
 .home-stage {
     margin-top: 10px; padding: 0; border: none; background: none; box-shadow: none;
     font-size: 0.85rem; letter-spacing: 2px; cursor: default;
@@ -639,8 +639,6 @@ button.home-menu-item { width: 100%; background: transparent; font-family: inher
 
 /* 이어하기 세이브 카드: 이름 · 게임 속 날짜 / 실제 저장 시각 — 구분선 — 자동저장(실제 시각만) */
 
-/* Steam 데모 빌드에서 숨기는 것 */
-html[data-build="demo"] .hemi-full-only { display: none !important; }
 .home-menu-item.home-menu-locked { opacity: .55; cursor: not-allowed; }
 .home-menu-item.home-menu-locked:hover { border-color: inherit; background: none; color: inherit; }
 
