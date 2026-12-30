@@ -102,4 +102,4 @@
 
 - `frontend`: `npm test` 207개 통과, `npm run build` 성공.
 - `node --test tests/*.test.cjs`: 90개 통과.
-- 브라우저 테스트 전체 실행: `release` · `tab-perf`는 수정 전 사본에서도 같은 오류로 실패합니다. `roadmap`은 수정 전 사본에서 다시 돌려도 실패합니다(한 번은 통과했으므로 시점에 따라 흔들립니다). `studio` · `world-time`은 전체 실행에서 한 번 시간 초과였고 따로 다시 돌리면 통과했습니다. 나머지는 통과했습니다.
+- 브라우저 테스트 전체 실행: `release` · `tab-perf`는 수정 전 사본에서도 같은 오류로 실패합니다. `roadmap`은 수정 전 사본에서 다시 돌려도 실패합니다(한 번은 통과했으므로 시점에 따라 흔들립니다). `studio` · `world-time`은 전체 실행에서 한 번 시간 초과였고 따로 다시 돌리면 통과했습니다. 나머지는 통과했습니다. 전체 실행 뒤에 고친 `save-dialog` 변수 위치는 `node --test`, `settings-perf`, `settings-desktop`, `play-prefs`를 다시 돌려 확인했습니다.
