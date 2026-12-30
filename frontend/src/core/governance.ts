@@ -1,25 +1,25 @@
+import { dependencies, resolveModel, type Structure } from './power-model'
 import { powerGroups, type GroupContext } from './power-groups'
 import { clamp } from './simulation-math'
 
-export type Inputs = GroupContext & {
-  regime: 'junta' | 'party' | 'absolute' | 'civil'
-  martial: boolean
-  approval: number
-  military?: number
-  cohesion?: number
-  local?: number
-  tension?: number
-  freedom?: number
-  censorship?: boolean
-  independence?: number
-  uncertain?: boolean
-}
+export type Inputs = GroupContext &
+  Structure & {
+    martial: boolean
+    approval: number
+    military?: number
+    cohesion?: number
+    local?: number
+    tension?: number
+    freedom?: number
+    censorship?: boolean
+    independence?: number
+    uncertain?: boolean
+  }
 const score = (v = 50) => (Number.isFinite(v) ? clamp(v) : 50)
 
 // Internal 1.8 balance hypotheses. These are indices, not estimated probabilities.
 export function governance(x: Inputs) {
-  const military = score(x.military),
-    party = score(x.cohesion)
+  const military = score(x.military)
   const local = score(x.local),
     tension = score(x.tension)
   const freedom = score(x.freedom),
@@ -28,12 +28,23 @@ export function governance(x: Inputs) {
   const authority = x.martial
     ? 95
     : { civil: 55, party: 85, junta: 90, absolute: 95 }[x.regime]
-  const loyalty = {
-    junta: 0.65 * military + 0.2 * party + 0.15 * local,
-    party: 0.2 * military + 0.65 * party + 0.15 * local,
-    absolute: 0.4 * military + 0.25 * party + 0.35 * local,
-    civil: 0.15 * military + 0.45 * party + 0.4 * local,
-  }[x.regime]
+  const model = resolveModel(x)
+  const groups = powerGroups(x)
+  const pillars = Object.entries(dependencies[model]).map(([id, weight]) => {
+    const actor = groups.groups.find((g) => g.id === id)
+    // Legislative support is a seat share, not an additional political actor.
+    const backing =
+      id === 'legislature'
+        ? score(x.legislature)
+        : actor?.active
+          ? 0.7 * actor.loyalty + 0.3 * actor.satisfaction
+          : 50
+    return { id, weight, backing }
+  })
+  const loyalty = pillars.reduce(
+    (sum, p) => sum + (p.weight * p.backing) / 100,
+    0,
+  )
   const legitimacy = 0.7 * approval + 0.3 * (100 - tension)
   const information = clamp(
     0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0),
@@ -41,7 +52,6 @@ export function governance(x: Inputs) {
   const administration =
     0.45 * local + 0.35 * information + 0.2 * (100 - tension)
   const coercion = 0.7 * military + 0.3 * administration
-  const groups = powerGroups(x)
   const control = clamp(
     0.45 * loyalty +
       0.3 * administration +
@@ -54,6 +64,9 @@ export function governance(x: Inputs) {
   const error = x.uncertain ? Math.round((100 - information) * 0.2) : 0
   return {
     ...groups,
+    model,
+    pillars,
+    models: Object.keys(dependencies),
     authority,
     control,
     legitimacy,

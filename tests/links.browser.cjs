@@ -35,6 +35,16 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
             document.querySelectorAll('.hemi-dialog-overlay button').forEach(b => b.click());
             HemiKit.mods.links.go('now');
         });
+        const model = p.locator('#contentLinks [data-set="d/powerModel"]');
+        await model.selectOption('personal', { timeout: 6000 });
+        assert.deepEqual(await p.evaluate(() => {
+            const m = HemiKit.mods.links;
+            m.load(m.dump());
+            const g = m.api.governance();
+            return [g.model, g.groups.find(a => a.id === 'insiders').active, g.models.length];
+        }), ['personal', true, 9]);
+        await model.selectOption('auto');
+        assert.equal(await p.evaluate(() => HemiKit.mods.links.D.powerModel), 'auto');
         const ally = p.locator('#contentLinks [data-set="d/groups/ally"]');
         await ally.waitFor({ state: 'attached', timeout: 5000 });
         await ally.evaluate(el => el.closest('details').open = true);

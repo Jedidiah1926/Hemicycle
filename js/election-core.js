@@ -3081,6 +3081,44 @@ var HemiElection = (function(exports) {
     risk,
     step: step$1
   }, Symbol.toStringTag, { value: "Module" }));
+  const dependencies = {
+    presidential: {
+      citizens: 40,
+      legislature: 25,
+      ruling: 15,
+      court: 10,
+      army: 10
+    },
+    parliamentary: {
+      legislature: 40,
+      ruling: 30,
+      citizens: 15,
+      local: 10,
+      army: 5
+    },
+    semi: { citizens: 30, legislature: 30, ruling: 20, local: 10, army: 10 },
+    party: { ruling: 55, bureau: 20, intel: 15, army: 10 },
+    junta: { army: 60, intel: 20, police: 10, ruling: 10 },
+    personal: { insiders: 40, intel: 30, army: 20, ruling: 10 },
+    theocracy: { religion: 50, court: 15, ruling: 15, citizens: 10, army: 10 },
+    absolute: { royal: 45, army: 30, religion: 15, local: 10 },
+    constitutional: {
+      legislature: 35,
+      ruling: 25,
+      citizens: 20,
+      royal: 10,
+      local: 10
+    }
+  };
+  function resolveModel(x) {
+    if (typeof x.model === "string" && Object.hasOwn(dependencies, x.model))
+      return x.model;
+    if (x.regime !== "civil") return x.regime;
+    if (x.monarchy || x.government === "monarchy") return "constitutional";
+    if (x.government === "presidential" || x.government === "semi")
+      return x.government;
+    return "parliamentary";
+  }
   function externalSources(rows = []) {
     const sources = {
       suzerain: [],
@@ -3225,7 +3263,8 @@ var HemiElection = (function(exports) {
   const index = (value, fallback = 50) => typeof value === "number" && Number.isFinite(value) ? clamp(value) : fallback;
   const scale = (n, base, slope) => typeof n === "number" ? index(50 + (n - base) * slope) : 50;
   function powerGroups(x) {
-    const monarchy = !!x.monarchy || x.regime === "absolute";
+    const model = resolveModel(x);
+    const monarchy = !!x.monarchy || x.regime === "absolute" || model === "absolute" || model === "constitutional";
     const signals = {
       approval: index(x.approval),
       cohesion: index(x.cohesion),
@@ -3241,12 +3280,6 @@ var HemiElection = (function(exports) {
       prices: scale(x.inflation, 2, -6)
     };
     const read = (k) => k.startsWith("-") ? 100 - index(signals[k.slice(1)]) : index(signals[k]);
-    const pillar = {
-      junta: "army",
-      party: "ruling",
-      absolute: "royal",
-      civil: "citizens"
-    }[x.regime];
     const loyalties = {
       army: x.military,
       ruling: x.cohesion,
@@ -3261,7 +3294,7 @@ var HemiElection = (function(exports) {
     const external = externalSources(x.countries);
     const groups = profiles.map(
       ([id, category, primary, secondary, link, weight2]) => {
-        const fixed = category === "base" || id === "royal" && monarchy;
+        const fixed = category === "base" || id === "royal" && monarchy || id === "insiders" && model === "personal";
         const sources = external[id] ?? [];
         const active2 = fixed || sources.length > 0 || x.active?.[id] === true;
         const t = x.traits?.[id] ?? {};
@@ -3284,10 +3317,7 @@ var HemiElection = (function(exports) {
           category === "external" ? 95 : id === "court" ? index(x.independence) : 50
         );
         const legitimacy = index(t.legitimacy, id === "crime" ? 10 : 50);
-        const influence = index(
-          t.influence,
-          clamp(weight2 + (pillar === id ? 25 : 0))
-        );
+        const influence = index(t.influence, weight2);
         const stance = 0.7 * satisfaction2 + 0.3 * loyalty - 50;
         return {
           id,
@@ -3326,24 +3356,28 @@ var HemiElection = (function(exports) {
   }
   const score = (v = 50) => Number.isFinite(v) ? clamp(v) : 50;
   function governance(x) {
-    const military = score(x.military), party2 = score(x.cohesion);
+    const military = score(x.military);
     const local = score(x.local), tension = score(x.tension);
     const freedom = score(x.freedom), courts = score(x.independence);
     const approval = score(x.approval);
     const authority = x.martial ? 95 : { civil: 55, party: 85, junta: 90, absolute: 95 }[x.regime];
-    const loyalty = {
-      junta: 0.65 * military + 0.2 * party2 + 0.15 * local,
-      party: 0.2 * military + 0.65 * party2 + 0.15 * local,
-      absolute: 0.4 * military + 0.25 * party2 + 0.35 * local,
-      civil: 0.15 * military + 0.45 * party2 + 0.4 * local
-    }[x.regime];
+    const model = resolveModel(x);
+    const groups = powerGroups(x);
+    const pillars = Object.entries(dependencies[model]).map(([id, weight2]) => {
+      const actor = groups.groups.find((g) => g.id === id);
+      const backing = id === "legislature" ? score(x.legislature) : actor?.active ? 0.7 * actor.loyalty + 0.3 * actor.satisfaction : 50;
+      return { id, weight: weight2, backing };
+    });
+    const loyalty = pillars.reduce(
+      (sum2, p) => sum2 + p.weight * p.backing / 100,
+      0
+    );
     const legitimacy = 0.7 * approval + 0.3 * (100 - tension);
     const information = clamp(
       0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0)
     );
     const administration = 0.45 * local + 0.35 * information + 0.2 * (100 - tension);
     const coercion = 0.7 * military + 0.3 * administration;
-    const groups = powerGroups(x);
     const control = clamp(
       0.45 * loyalty + 0.3 * administration + 0.25 * legitimacy + groups.groupImpact
     );
@@ -3352,6 +3386,9 @@ var HemiElection = (function(exports) {
     const error = x.uncertain ? Math.round((100 - information) * 0.2) : 0;
     return {
       ...groups,
+      model,
+      pillars,
+      models: Object.keys(dependencies),
       authority,
       control,
       legitimacy,

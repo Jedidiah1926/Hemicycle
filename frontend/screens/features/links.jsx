@@ -51,6 +51,7 @@
     ];
     const fresh = () => ({
         uncertain: false,
+        powerModel: 'auto',
         groups: {},
         groupTraits: {},
         politics: {},
@@ -988,6 +989,9 @@
             traits: D().groupTraits,
             politics: D().politics,
             regime,
+            government: simState.govType,
+            model: D().powerModel,
+            legislature: P.totalSeats('house') ? sum(P.rulers().map(p => P.shareOf(p, 'house'))) : undefined,
             martial: P.martial(),
             approval: P.appr(),
             military: officers.length ? sum(officers.map((o) => num(o.loyalty, 50))) / officers.length : undefined,
@@ -1110,6 +1114,16 @@
         return H.sec(
             i18n('sim.power.title'),
             <>
+                {H.sel('d/powerModel', g.models.includes(D().powerModel) ? D().powerModel : 'auto',
+                    ['auto', ...g.models].map(k => [k, i18n('sim.model.' + k)]), i18n('sim.model.label'))}
+                {H.dim(i18n('sim.model.hint'))}
+                <details className="nw-card">
+                    <summary>{i18n('sim.model.' + g.model)} · {i18n('sim.model.weights')}</summary>
+                    {g.pillars.map(p => <p key={p.id}>
+                        {p.id === 'legislature' ? i18n('sim.model.legislature') : groupLabel(p.id)}
+                        {' · '}{p.weight}% · {i18n('sim.model.backing')} {Math.round(p.backing)}
+                    </p>)}
+                </details>
                 {HemiGameUI.content(
                     H.stat(rows.map(([label, v]) => [label, typeof v === 'number' ? Math.round(v) : v]))
                 )}

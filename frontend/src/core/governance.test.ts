@@ -49,3 +49,54 @@ describe('1.8 power constraints', () => {
     expect(odds('counter', 5)).toBeGreaterThan(odds('counter', -5))
   })
 })
+
+describe('power structure', () => {
+  const common = { ...base, regime: 'civil', martial: false } as const
+  it('detects government and gives exceptional regimes precedence', () => {
+    for (const government of ['presidential', 'parliamentary', 'semi']) {
+      expect(governance({ ...common, government }).model).toBe(government)
+    }
+    expect(governance({ ...common, monarchy: true }).model).toBe(
+      'constitutional',
+    )
+    for (const regime of ['junta', 'party', 'absolute'] as const)
+      expect(governance({ ...common, monarchy: true, regime }).model).toBe(
+        regime,
+      )
+    expect(
+      governance({ ...common, government: 'presidential', model: 'unknown' })
+        .model,
+    ).toBe('presidential')
+  })
+  it('uses nine normalized models with active constituencies and unchanged legal powers', () => {
+    const g = governance(common)
+    expect(g.models).toHaveLength(9)
+    for (const model of g.models) {
+      const x = governance({ ...common, model })
+      expect(x.authority).toBe(g.authority)
+      expect(x.pillars.reduce((v, p) => v + p.weight, 0)).toBe(100)
+      for (const p of x.pillars.filter((p) => p.id !== 'legislature'))
+        expect(x.groups.find((a) => a.id === p.id)?.active).toBe(true)
+    }
+  })
+  it('separates a parliamentary majority from public approval', () => {
+    const gain = (model: string) =>
+      governance({ ...common, model, legislature: 80 }).control -
+      governance({ ...common, model, legislature: 20 }).control
+    expect(gain('parliamentary')).toBeGreaterThan(gain('presidential'))
+    expect(gain('junta')).toBe(0)
+  })
+  it('makes insider and clergy loyalty matter most in their own regimes', () => {
+    for (const [model, id] of [
+      ['personal', 'insiders'],
+      ['theocracy', 'religion'],
+    ]) {
+      const delta = (model: string) =>
+        governance({ ...common, model, traits: { [id]: { loyalty: 95 } } })
+          .control -
+        governance({ ...common, model, traits: { [id]: { loyalty: 5 } } })
+          .control
+      expect(delta(model)).toBeGreaterThan(delta('parliamentary'))
+    }
+  })
+})

@@ -1,3 +1,4 @@
+import { resolveModel } from './power-model'
 import { externalSources, type Country } from './international-relations'
 import { readPolitics, politicalEffects, type Politics } from './group-politics'
 import { clamp } from './simulation-math'
@@ -62,7 +63,12 @@ const scale = (n: number | undefined, base: number, slope: number) =>
   typeof n === 'number' ? index(50 + (n - base) * slope) : 50
 
 export function powerGroups(x: Inputs) {
-  const monarchy = !!x.monarchy || x.regime === 'absolute'
+  const model = resolveModel(x)
+  const monarchy =
+    !!x.monarchy ||
+    x.regime === 'absolute' ||
+    model === 'absolute' ||
+    model === 'constitutional'
   const signals: Record<string, number> = {
     approval: index(x.approval),
     cohesion: index(x.cohesion),
@@ -79,12 +85,6 @@ export function powerGroups(x: Inputs) {
   }
   const read = (k: string) =>
     k.startsWith('-') ? 100 - index(signals[k.slice(1)]) : index(signals[k])
-  const pillar = {
-    junta: 'army',
-    party: 'ruling',
-    absolute: 'royal',
-    civil: 'citizens',
-  }[x.regime]
   const loyalties: Partial<Record<Id, number>> = {
     army: x.military,
     ruling: x.cohesion,
@@ -99,7 +99,10 @@ export function powerGroups(x: Inputs) {
   const external = externalSources(x.countries)
   const groups = profiles.map(
     ([id, category, primary, secondary, link, weight]) => {
-      const fixed = category === 'base' || (id === 'royal' && monarchy)
+      const fixed =
+        category === 'base' ||
+        (id === 'royal' && monarchy) ||
+        (id === 'insiders' && model === 'personal')
       const sources = external[id] ?? []
       const active = fixed || sources.length > 0 || x.active?.[id] === true
       const t = x.traits?.[id] ?? {}
@@ -128,10 +131,7 @@ export function powerGroups(x: Inputs) {
             : 50,
       )
       const legitimacy = index(t.legitimacy, id === 'crime' ? 10 : 50)
-      const influence = index(
-        t.influence,
-        clamp(weight + (pillar === id ? 25 : 0)),
-      )
+      const influence = index(t.influence, weight)
       const stance = 0.7 * satisfaction + 0.3 * loyalty - 50
       return {
         id,
