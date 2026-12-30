@@ -155,7 +155,7 @@ frontend/src/core/commands.ts는 명령 ID, 예상 순번, 처리 중 재진입�
 - [x] 전체 세이브 읽기·쓰기와 로컬 체크포인트 복원 통합
 - [x] 게임 명령과 HemiKit 로그를 같은 기록에 수집
 
-gameSession.timeline.start(42)로 기록을 시작한다. list()의 index를 replay(index)에 넘겨 해당 시점의 세이브를 복원한다. stop()은 기록을 멈추고 다른 세이브를 열면 기록을 비운다. 기록은 메모리에 최대 64개를 유지하며 전체 JSON이 16M자를 넘으면 가장 최근 하나를 남길 때까지 오래된 기록부터 제거한다. 시드가 있을 때 난수 위치를 세이브에 담는다. 외부 스크립트와 시각 효과까지 명령으로 재실행하는 기능은 제공하지 않는다.
+gameSession.timeline.start(42)로 기록을 시작한다. list()의 index를 replay(index)에 넘겨 해당 시점의 세이브를 복원한다. stop()은 기록을 멈추고 다른 세이브를 열면 기록을 비운다. 기록은 메모리에 최대 64개를 유지하며 전체 JSON이 16M자를 넘으면 가장 최근 하나를 남길 때까지 오래된 기록부터 제거한다. 게임을 열면 난수 위치가 없는 세이브 · 프리셋에는 새 시드를 정하고 세이브의 simulationClock에 담는다. 새 코드의 게임 난수는 gameSession.random()을 쓰고, 화면 표시용 계산은 timeline.peek()으로 감싸며, 연출만 Math.random()을 쓴다 (docs/qa/REPRODUCIBILITY.md). 외부 스크립트와 시각 효과까지 명령으로 재실행하는 기능은 제공하지 않는다.
 
 ### 이후 범위
 

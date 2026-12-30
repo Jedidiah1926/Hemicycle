@@ -27,7 +27,7 @@
     // ---- 시작 · 처음부터 · 바꿔 끼우기 ----
     const attach = () => { if (S) S.forget(); if (kind === 'campaign') HemiCampaign.attach(data, startId); else HemiChallenge.attach(data); };
     async function begin(a) { kind = a.kind; data = a.data; startId = a.startId || null; conds = a.conds || {}; if (a.state) { applyStateFromScratch(a.state); simulate(); refreshUI(); } base = JSON.stringify(getAppState()); await restart(a.quiet); return info(); }
-    async function restart(quiet) { if (!base) return; const s = JSON.parse(base); if (window.HemiCampaignEvents) HemiCampaignEvents.dismiss(); document.querySelectorAll(WIN).forEach(e => e.remove()); if (C() || H()) { applyStateFromScratch(s); simulate(); refreshUI(); } log = []; seen = null; attach(); if (quiet) { await sleep(0); dismiss(); } if (S) await S.idle(); note('start'); push(true); }
+    async function restart(quiet) { if (!base) return; const s = JSON.parse(base); delete s.simulationClock; if (window.HemiCampaignEvents) HemiCampaignEvents.dismiss(); document.querySelectorAll(WIN).forEach(e => e.remove()); if (C() || H()) { applyStateFromScratch(s); simulate(); refreshUI(); } log = []; seen = null; attach(); if (quiet) { await sleep(0); dismiss(); } if (S) await S.idle(); note('start'); push(true); }
     function apply(a) {
         const old = data; data = a.data; conds = a.conds || conds; if (!(kind === 'campaign' ? C() : H())) return;
         (kind === 'campaign' ? HemiCampaign : HemiChallenge).update(data);
@@ -86,7 +86,7 @@
         if (busy) return null; busy = auto = true; stop = false; const keep = JSON.stringify(getAppState()), lang = window.showCustomAlert, runs = [], errs = new Set(), t0 = performance.now(); window.showCustomAlert = () => {}; if (S) S.forget();
         try {
             for (let r = 0; r < a.runs && !stop; r++) {
-                applyStateFromScratch(JSON.parse(base)); simulate(); refreshUI(); attach(); await sleep(0); dismiss(); if (S) await S.idle(); const first = {}, x = { events: {}, end: null, at: '', dec: 0 }, camp = !!(C() && C().clock), total = camp ? a.months * 6 : a.months;
+                const start = JSON.parse(base); delete start.simulationClock; applyStateFromScratch(start); simulate(); refreshUI(); attach(); /* 회차마다 새 난수 */ await sleep(0); dismiss(); if (S) await S.idle(); const first = {}, x = { events: {}, end: null, at: '', dec: 0 }, camp = !!(C() && C().clock), total = camp ? a.months * 6 : a.months;
                 for (let i = 0; i < total && !stop; i++) {
                     for (let g = 0; g < 40 && (opened() || SM.state.queue.length); g++) { dismiss(); await sleep(SM.state.queue.length ? 25 : 0); }
                     if (Math.random() < (camp ? .05 : .2)) { const l = SM.decisions(modId()).filter(d => !d.block); if (l.length) { SM.take(modId(), l[Math.floor(Math.random() * l.length)].id); x.dec++; } }

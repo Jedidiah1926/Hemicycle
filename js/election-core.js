@@ -466,6 +466,23 @@ var HemiElection = (function(exports) {
     return {
       random,
       seed,
+      /** 지금 난수 위치 (시드가 없으면 null). 실행 취소 기준점이 낡았는지 확인할 때 씁니다. */
+      get cursor() {
+        return cursor;
+      },
+      /** 열린 게임에 시드가 없으면 새로 정합니다. 그 뒤의 게임 난수는 세이브에 남습니다. */
+      ensureSeed() {
+        if (cursor === null) cursor = Math.floor(Math.random() * 4294967296) >>> 0;
+      },
+      /** 화면 표시용 계산. 같은 난수를 읽되 게임의 난수 위치는 움직이지 않습니다. */
+      peek(fn) {
+        const before = cursor;
+        try {
+          return fn();
+        } finally {
+          cursor = before;
+        }
+      },
       stop() {
         if (pending) capture();
         stop();
@@ -2084,7 +2101,7 @@ var HemiElection = (function(exports) {
     const rs = raw.reduce((a, b) => a + b, 0) || 1;
     return Object.fromEntries(members.map((p, i) => [p.id, Math.round(raw[i] / rs * 1e3) / 10]));
   }
-  function leadFor(u, members, out, scope2, ctx, M, assignment, support2) {
+  function leadFor(u, members, out, scope2, ctx, M, assignment, support2, random = Math.random) {
     const top = () => members.reduce((best, p) => (out[p.id] || 0) > (out[best.id] || 0) ? p : best, members[0]);
     const byId = (id) => members.find((p) => String(p.id) === String(id)) || null;
     if (M.kind === "top") return top();
@@ -2094,7 +2111,7 @@ var HemiElection = (function(exports) {
     if (M.kind === "pick") return M.pick && M.pick(members, (p) => out[p.id] || 0, { ...ctx, chamber: ch }) || top();
     const total = members.reduce((a, p) => a + (out[p.id] || 0), 0);
     if (total <= 0) return top();
-    const sc = primaryScores(members, (p) => (out[p.id] || 0) / total, ch, u.mix, support2);
+    const sc = primaryScores(members, (p) => (out[p.id] || 0) / total, ch, u.mix, support2, random);
     return members.reduce((best, p) => sc[p.id] > sc[best.id] ? p : best, members[0]);
   }
   function nominate(u, members, ch, M, unionNationalSupport, date, random = Math.random) {
@@ -2117,13 +2134,13 @@ var HemiElection = (function(exports) {
     }
     return { nominee: winner.id, primaryResult: { method: u.method, scores, date } };
   }
-  function combine(scores, scope2, ctx, groups, support2) {
+  function combine(scores, scope2, ctx, groups, support2, random = Math.random) {
     const out = { ...scores };
     const withdrawn = /* @__PURE__ */ new Set();
     groups.forEach(({ union: u, members: all, method, assignment }) => {
       const members = all.filter((p) => Object.hasOwn(out, p.id));
       if (members.length < 2) return;
-      const lead = leadFor(u, members, out, scope2, ctx, method, assignment, support2);
+      const lead = leadFor(u, members, out, scope2, ctx, method, assignment, support2, random);
       const others = members.reduce((sum2, p) => sum2 + (p !== lead ? out[p.id] || 0 : 0), 0);
       const t = transfer$1(u, method);
       members.forEach((p) => {

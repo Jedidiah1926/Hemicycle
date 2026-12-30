@@ -4,10 +4,12 @@ function bootGame() {
     const get = window.getAppState, set = window.setAppState;
     timeline.bind(() => get.call(window), state => set.call(window, state));
     window.getAppState = timeline.snapshot;
-    window.setAppState = timeline.restore;
+    // 난수 위치(simulationClock)가 없는 세이브 · 프리셋 · 기본 상태는 여는 순간 새 시드를 정한다 — 이후의 게임 난수는 세이브에 남는다
+    window.setAppState = state => { timeline.restore(state); timeline.ensureSeed(); };
     // 아무것도 불러오기 전의 깨끗한 기본 상태를 기억해 둔다 — 새 세이브·프리셋은 여기서부터 시작
     try { localState.FRESH_STATE_JSON = JSON.stringify(getAppState()); } catch(e) { localState.FRESH_STATE_JSON = null; }
     const { restored, bootNewSaveName, bootPresetId, bootImportName, bootImported, bootEmpty } = restoreStartup();
+    timeline.ensureSeed();
     if(!restored) { toggleSystem(); simulate(); refreshUI(); renderBillList(); renderArchiveList(); syncBillSelect(); elecRenderList(); elecRenderRecords(); updateNationIdBar(); updateDispInfoBar(); renderCabinetRoleLabelInputs(); }
     // 프리셋으로 시작: 프리셋을 불러와 적용한 뒤에 프리셋 제목으로 새 세이브를 만든다
     if(bootPresetId) { startFromPresetOnBoot(bootPresetId, bootNewSaveName); return; }
