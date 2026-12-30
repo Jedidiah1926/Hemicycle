@@ -21,7 +21,7 @@ test('development timeline has consecutive numeric versions and dated entries', 
     assert.ok(row.lines.length && row.title && row.era && row.original)
     assert.match(row.date, /^\d{4}\.\d\d\.\d\d/)
   }
-  assert.equal(minor, 71)
+  assert.equal(minor, 72)
   assert.equal(rows.length - minor, 67)
   assert.equal(rows.at(-1).id, window.HemiRelease.development)
 })

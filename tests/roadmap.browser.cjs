@@ -69,8 +69,8 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     assert.equal(await p.locator('nav a:not(.rd-alone)').count(),2)
     assert.ok((await p.locator('.mark').allTextContents()).every(v=>/^1[.]/.test(v)))
     await p.locator('a[href="#updates"]').click()
-    assert.equal(await p.locator('.mark').first().textContent(),'0.71.0')
-    assert.equal(await p.locator(".milestone").first().locator("details .mark").last().textContent(),"0.71.6")
+    assert.equal(await p.locator('.mark').first().textContent(),'0.72.0')
+    assert.equal(await p.locator(".milestone").nth(1).locator("details .mark").last().textContent(),"0.71.6")
     assert.ok((await p.locator('.mark').allTextContents()).every(v=>/^0[.]/.test(v)))
     await p.locator('input[type=search]').fill('1.7.8')
     assert.equal(
@@ -85,7 +85,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     assert.ok(await p.locator('.mark', { hasText: '0.48.0' }).count())
     await p.fill('input[type=search]', 'ZZZ-NoResults')
     await p.locator('.empty button').click()
-    assert.equal(await p.locator('.entry:visible').count(), 71)
+    assert.equal(await p.locator('.entry:visible').count(), 72)
     await p.locator('.filters select').selectOption('We the People')
     assert.equal(await p.locator('.milestone').count(), 10)
     const group = p
@@ -131,7 +131,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     )
     await p.click('a[href="#updates"]')
     await p.locator('.mark').first().click()
-    assert.match(await p.locator('dialog').innerText(), /Policy lags and political responsibility/)
+    assert.match(await p.locator('dialog').innerText(), /Food reports and employment responses/)
     assert.deepEqual(errors, [])
     console.log('Roadmap, history, archive, English and mobile passed')
   } finally {

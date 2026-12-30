@@ -2676,5 +2676,25 @@ window.roadmapData = [
         "- Confirm transfers from other zones and undo the entire change at once."
       ]
     }
+  },
+  {
+    "id": "0.72.0",
+    "date": "2026.12.31",
+    "era": "A New Foundation",
+    "original": "61d49a1",
+    "title": "식량 통계와 국가별 고용 반응",
+    "summary": "식량 생산 추정지수와 통계기관의 보고값을 구분합니다.",
+    "lines": [
+      "- 통계기관 감사로 왜곡된 보고를 바로잡을 수 있습니다.",
+      "- 한국·미국·일본·영국·독일의 성장률에 따른 실업률 반응을 조정했습니다."
+    ],
+    "en": {
+      "title": "Food reports and employment responses",
+      "summary": "Distinguish an agricultural output index from reported food production.",
+      "lines": [
+        "- Audit the statistics agency to correct distorted reports.",
+        "- Updated growth and unemployment sensitivities for Korea, the US, Japan, the UK and Germany."
+      ]
+    }
   }
 ];
