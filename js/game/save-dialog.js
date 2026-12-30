@@ -17,9 +17,14 @@ function saveNamedSlot() {
     }
     const namedSlots = namedSaves();
     const doSave = () => {
-        const existing = namedSaves().find((s) => s.name === name), savedId = existing ? existing.id : 'slot' + Date.now();
+        const existing = namedSaves().find((s) => s.name === name), savedId = existing ? existing.id : newSlotId();
         let ok = false;
         try {
+            if (existing) {
+                if (!saveStateSound())
+                    return;
+                backupBeforeOverwrite(savedId, true);
+            }
             ok = existing
                 ? HemiSlotStore.updateSlot(LS_PREFIX + SAVE_SLOTS_KEY, savedId, { savedAt: new Date().toISOString() }, currentStateJSON()) === 'ok'
                 : addSaveSlot(savedId, name, currentStateJSON());
@@ -48,7 +53,7 @@ function saveNamedSlot() {
 }
 // 새 세이브 생성 흐름(index.html)에서 넘어온 이름으로, 방금 초기화된 현재 상태를 그대로 첫 저장으로 등록
 // id · json: 미리 압축해 둔 것이 있으면 그 번호와 글자 (startFromPresetOnBoot)
-function createNamedSlotFromCurrentState(name, id = 'slot' + Date.now(), json = null) {
+function createNamedSlotFromCurrentState(name, id = newSlotId(), json = null) {
     if (!localState.localStorageAvailable || !name)
         return;
     if (!viewState.dataLang && typeof getLang === 'function' && getLang() === 'kr')
@@ -81,12 +86,18 @@ function loadNamedSlot(id) {
     if (!slot)
         return;
     if (!state) {
-        showCustomAlert(i18n('sim.tabs.8'));
+        reportUnreadableSave(id);
         return;
     }
     showCustomConfirm(i18n('sim.saveAs.6', { name: slot.name }), () => {
         autosaveNow(); // 지금 탭의 진행 상황을 먼저 그 세이브에 남겨둠 (자동저장이 켜져 있으면)
-        applyStateSafely(state);
+        try {
+            applyStateSafely(state);
+        }
+        catch (e) {
+            reportUnreadableSave(id);
+            return;
+        }
         setActiveSlotId(slot.id);
         simulate();
         refreshUI();
@@ -182,7 +193,7 @@ function openSaveSlot(id) {
     if (!slot)
         return;
     if (!state) {
-        showCustomAlert(i18n('sim.tabs.8'));
+        reportUnreadableSave(id);
         return;
     }
     const go = () => {
@@ -191,7 +202,7 @@ function openSaveSlot(id) {
             applyStateSafely(state);
         }
         catch (e) {
-            showCustomAlert(i18n('sim.tabs.8'));
+            reportUnreadableSave(id);
             return;
         }
         setActiveSlotId(slot.id);

@@ -60,7 +60,9 @@
         if (r.ok && !r.value.initialized) {
             // 처음 쓰는 폴더 — 지금까지 브라우저 저장소에 있던 세이브를 폴더로
             let old = [];
-            try { old = JSON.parse(rawWeb(key) || '[]'); } catch (e) { /* 읽을 수 없는 기록 */ }
+            try { old = JSON.parse(rawWeb(key) || '[]'); } catch (e) { old = null; }
+            // 읽지 못했거나 내용이 없어 폴더로 옮겨지지 않는 세이브가 있으면, 브라우저 저장소의 원본을 지우기 전에 따로 보관한다
+            if ((!Array.isArray(old) || old.some(s => s && !s.state)) && !web.quarantine(key, rawWeb(key))) { tables.set(ns, null); return null; }
             if (!Array.isArray(old)) old = [];
             web.tidy(old);
             kind = 'write'; r = call('write', ns, JSON.stringify(old));
@@ -83,7 +85,17 @@
             if (!r.ok) { failed(r, 'read'); tables.set(ns, null); return null; }
         } else { webRemove.call(ls, flag); webRemove.call(ls, key); } // 예전 판이 두던 사본 (폴더와 같은 내용)
         tables.set(ns, r.value.slots);
+        // 깨진 세이브를 백업에서 되살린 경우 (electron/saves.js)
+        if (r.value.recovered && r.value.recovered.length) announce('common.saveFolder.recovered', r.value.recovered.join(', '));
         return r.value.slots;
+    }
+    function announce(key, names) {
+        let waits = 0;
+        const show = () => {
+            if ((!window.HemiUI || (window.HemiLang && window.HemiLang.ready === false)) && waits++ < 30) { setTimeout(show, 100); return; }
+            if (window.HemiUI) window.HemiUI.alert(say(key, { names }), { title: say('common.saveFolder.title') });
+        };
+        setTimeout(show, 0);
     }
     const find = (t, id) => t.find(s => s.meta.id === id);
     function load(ns, id) {
@@ -163,5 +175,11 @@
     S.setItem = function (k, v) { if (ours(this, String(k))) writeAll(String(k), String(v)); else webSet.call(this, k, v); };
     S.removeItem = function (k) { if (ours(this, String(k))) writeAll(String(k), '[]'); else webRemove.call(this, k); };
 
-    window.HemiSaveFolder = { dir: () => { try { return api.dir(); } catch (e) { return ''; } }, lastError: () => (lastError ? reasonOf(lastError) : null), lastErrorCode: () => (lastError ? lastError.code : null) };
+    // 자동 백업 — 폴더에서는 앱이 저장할 때 알아서 만든다 (electron/saves.js)
+    const value = r => (r.ok ? r.value : null);
+    window.HemiSaveFolder = {
+        setBackupKeep: n => { call('backupKeep', '', n); },
+        backups: (key, id) => value(call('backups', nsOf(String(key)), id)) || [],
+        backupText: (key, id, backup) => value(call('loadBackup', nsOf(String(key)), id, backup)),
+        dir: () => { try { return api.dir(); } catch (e) { return ''; } }, lastError: () => (lastError ? reasonOf(lastError) : null), lastErrorCode: () => (lastError ? lastError.code : null) };
 })();

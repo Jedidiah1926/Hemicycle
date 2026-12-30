@@ -12,7 +12,7 @@
     'use strict';
     let ls;
     try { ls = window.localStorage; } catch (e) { /* 저장소를 막아 둔 브라우저 */ }
-    if (!ls) { const none = () => null; window.HemiSlotStore = { metas: () => [], cards: () => [], stateJson: none, addSlot: none, updateSlot: none, renameSlot: none, removeSlot: none, tidy: () => false, prepack: async () => false, storedLength: () => 0 }; return; }
+    if (!ls) { const none = () => null; window.HemiSlotStore = { quarantine: () => false, rescue: () => false, metas: () => [], cards: () => [], stateJson: none, addSlot: none, updateSlot: none, renameSlot: none, removeSlot: none, tidy: () => false, prepack: async () => false, storedLength: () => 0 }; return; }
     const KEY_RE = /^(hemicycleTeaserV2-\d{2}:|hemicycleLogo:)?hemiParliamentSaveSlots$/;
     const MIN_CHARS = 4096; // 이보다 작은 상태는 압축하지 않음
     const canZip = typeof CompressionStream === 'function';
@@ -256,10 +256,63 @@
         return head === '{}' ? `{"${field}":${valueJson}}` : `${head.slice(0, -1)},"${field}":${valueJson}}`;
     }
 
+    // ---------- 깨진 저장 기록 ----------
+    // 읽지 못하는 기록은 덮어쓰거나 지우기 전에 반드시 "hemiQuarantine:<키>"에 그대로(크면 압축해) 옮겨 둔다
+    const isList = raw => { try { return Array.isArray(JSON.parse(raw)); } catch (e) { return false; } };
+    function quarantine(key, raw) {
+        try {
+            const value = raw.length < MIN_CHARS ? raw : pack(deflateSync(enc8.encode(raw)));
+            let name = 'hemiQuarantine:' + key;
+            const have = origGet.call(ls, name);
+            if (have === value) return true;
+            if (have !== null) name += ':' + Date.now();
+            origSet.call(ls, name, value);
+            return true;
+        } catch (e) { console.error('[세이브] 깨진 기록을 따로 보관하지 못함:', key, e); return false; }
+    }
+    // 깨진 목록(잘린 글 등)에서 온전한 세이브만 골라낸다
+    function salvage(raw) {
+        const out = [];
+        let depth = 0, start = -1, inStr = false, esc = false;
+        for (let i = 0; i < raw.length; i++) {
+            const c = raw[i];
+            if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; }
+            else if (c === '"') inStr = true;
+            else if (c === '{' || c === '[') { if (++depth === 2 && c === '{') start = i; }
+            else if (c === '}' || c === ']') {
+                if (depth-- === 2 && c === '}' && start >= 0) {
+                    try { const o = JSON.parse(raw.slice(start, i + 1)); if (o && o.id) out.push(o); } catch (e) { /* 깨진 칸 */ }
+                    start = -1;
+                }
+            }
+        }
+        return out;
+    }
+    // 목록이 깨졌으면 원본을 옮겨 두고 살릴 수 있는 세이브만 남긴다. 고쳤으면 true (원본을 옮기지 못하면 아무것도 바꾸지 않는다)
+    function rescue(key) {
+        const raw = origGet.call(ls, key);
+        if (raw == null || isList(raw) || !quarantine(key, raw)) return false;
+        const found = salvage(raw);
+        origSet.call(ls, key, JSON.stringify(found));
+        lastRaw.delete(key); tables.delete(key);
+        announce(found.length);
+        return true;
+    }
+    function announce(n) {
+        let waits = 0; // 번역 팩 · 대화상자가 준비된 뒤에
+        const show = () => {
+            if ((!window.HemiUI || (window.HemiLang && window.HemiLang.ready === false)) && waits++ < 30) { setTimeout(show, 100); return; }
+            const msg = typeof window.i18n === 'function' ? window.i18n('sim.backup.listRescued', { n }) : '';
+            if (msg && window.HemiUI) window.HemiUI.alert(msg, { tone: 'danger' });
+        };
+        setTimeout(show, 0);
+    }
+
     // 저장소 글자 → 압축 전 목록 글자
     function readSlots(key, raw) {
         if (raw == null) return raw;
         if (lastRaw.get(key) === raw) return lastOut.get(key);
+        if ((raw[0] !== '[' || raw[raw.length - 1] !== ']') && !isList(raw) && rescue(key)) raw = origGet.call(ls, key);
         let out = raw;
         if (raw.indexOf('"stateZ"') >= 0) {
             let slots = null;
@@ -287,6 +340,9 @@
     const gen = new Map(); // 키 → 쓰기 번호 (뒤에서 압축하는 동안 새로 쓴 게 있으면 그걸 덮지 않게)
     function writeSlots(key, value, now) {
         gen.set(key, (gen.get(key) || 0) + 1);
+        // 읽지 못하는 기록 위에 쓰기 전에는 원본부터 옮겨 둔다
+        const before = origGet.call(ls, key);
+        if (before != null && before !== lastRaw.get(key) && !isList(before) && !quarantine(key, before)) throw new Error('unreadable save list kept');
         // writeRows가 방금 만든 목록이면 이미 세이브별로 나뉘어 있다 — 큰 목록을 다시 읽고 다시 쓰지 않는다
         const split = hint && hint.key === key && hint.value === value ? hint.rows : null;
         let slots = split;
@@ -327,7 +383,7 @@
         const t = tables.get(key);
         if (t && t.raw === raw) return t;
         if (raw == null) { const empty = { raw, rows: [] }; tables.set(key, empty); return empty; }
-        let slots; try { slots = JSON.parse(readSlots(key, raw)); } catch (e) { return null; }
+        let slots; try { slots = JSON.parse(readSlots(key, raw)); } catch (e) { return rescue(key) ? tableFor(key) : null; }
         if (!Array.isArray(slots)) return null;
         const rows = slots.map(sl => (!sl || typeof sl !== 'object' || !sl.state || typeof sl.state !== 'object')
             ? { plain: JSON.stringify(sl), meta: sl && typeof sl === 'object' ? metaOf(sl) : null }
@@ -486,6 +542,6 @@
     window.HemiSlotStore = {
         // 저장소에 실제로 쓰인 글자 수 (압축 뒤)
         storedLength: key => { try { const r = origGet.call(ls, key); return r ? r.length : 0; } catch (e) { return 0; } },
-        unzipText, zipText, inflate, deflateSync, metas, cards, stateJson, addSlot, updateSlot, renameSlot, removeSlot, tidy, prepack,
+        unzipText, zipText, inflate, deflateSync, quarantine, rescue, metas, cards, stateJson, addSlot, updateSlot, renameSlot, removeSlot, tidy, prepack,
     };
 })();

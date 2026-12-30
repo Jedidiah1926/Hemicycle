@@ -88,7 +88,7 @@ async function confirmSaveTabNew() {
         return;
     }
     simulate(); refreshUI();
-    const id = 'slot'+Date.now();
+    const id = newSlotId();
     if(!addSaveSlot(id, name, currentStateJSON())) {
         // 저장 공간이 없어 새 세이브를 만들지 못함 — 원래 탭으로 되돌린다
         try { setAppState(prevState); simulate(); refreshUI(); } catch(e) { /* 되돌리기 실패 */ }
@@ -113,9 +113,9 @@ function switchToSaveTab(id) {
     const go = () => {
         if(!findSave(id)) return;
         const state = loadSlotState(id);
-        if(!state) { showCustomAlert(i18n('sim.tabs.8')); return; }
+        if(!state) { reportUnreadableSave(id); return; }
         try { applyStateSafely(state); }
-        catch(e) { showCustomAlert(i18n('sim.tabs.8')); return; }
+        catch(e) { reportUnreadableSave(id); return; }
         setActiveSlotId(id);
         simulate(); refreshUI();
         markSavedBaseline();
@@ -161,7 +161,7 @@ async function startFromPresetOnBoot(presetId, name) {
         HemiLoad.set(85, 'sim.load.save'); HemiLoad.creep(99, est * .3);
         // 첫 저장은 뒤에서 미리 압축해 두고(브라우저 내장 압축 — 화면이 멈추지 않음) 그 글자를 그대로 쓴다
         if(!viewState.dataLang && typeof getLang === 'function' && getLang() === 'kr') viewState.dataLang = 'kr';
-        const id = 'slot' + Date.now(), json = currentStateJSON();
+        const id = newSlotId(), json = currentStateJSON();
         try { if(window.HemiSlotStore && HemiSlotStore.prepack) await HemiSlotStore.prepack(LS_PREFIX + SAVE_SLOTS_KEY, id, json); }
         catch(e) { /* 미리 못 해도 저장은 한다 */ }
         createNamedSlotFromCurrentState(uniqueSaveName(name || preset.title), id, json);

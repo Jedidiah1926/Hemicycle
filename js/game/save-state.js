@@ -34,7 +34,7 @@ HemiPlay.touched = () => { commitUndoBatch(); noteStateTouched(); clearTimeout(l
 function getAppState() {
     const systemType = document.querySelector('input[name="systemType"]:checked')?.value || 'bicameral';
     return {
-        meta: { app: SAVE_APP_ID, version: "1.3", savedAt: new Date().toISOString(), dataLang: viewState.dataLang || null },
+        meta: { app: SAVE_APP_ID, schema: HemiElection.saveGuard.SAVE_SCHEMA, version: "1.3", savedAt: new Date().toISOString(), dataLang: viewState.dataLang || null },
         ui: { currentMainTab: viewState.currentMainTab, currentSubTab: viewState.currentSubTab, menuMode: viewState.menuMode, partyUi: viewState.partyUi, play: HemiPlay.dump() },
         config: {
             systemType,
@@ -590,8 +590,23 @@ function stateIsComplete(state) {
     const e = state && state.election;
     return !!(e && e.elecStore && e.district && e.district.grid && e.tendency && e.tendency.data);
 }
-function applyStateSafely(state) {
-    if(stateIsComplete(state)) withHiddenMapsLater(() => setAppState(state));
-    else applyStateFromScratch(state);
-    if(!state.ui?.menuMode) setSaveView(null); // 이 설정이 생기기 전의 세이브 — 전체 메뉴 · 기존 카드
+// 불러오기 전에 형식 변환 · 손상 값 수리를 거치고 (frontend/src/core/save-guard.ts, 원본은 그대로),
+// 적용하다 실패하면 지금 상태로 되돌린다 — 반쯤 바뀐 화면이 열려 있던 세이브에 자동저장되지 않게
+function applyStateSafely(input) {
+    const { state, newer, repairs } = HemiElection.saveGuard.prepareSave(input);
+    let before = null;
+    try { before = currentStateJSON(); } catch(e) { /* 시작하는 중 */ }
+    try {
+        if(stateIsComplete(state)) withHiddenMapsLater(() => setAppState(state));
+        else applyStateFromScratch(state);
+        if(!state.ui?.menuMode) setSaveView(null); // 이 설정이 생기기 전의 세이브 — 전체 메뉴 · 기존 카드
+    } catch(e) {
+        try { if(before) setAppState(JSON.parse(before)); } catch(e2) { /* 되돌리기 실패 — 부른 쪽이 알린다 */ }
+        throw e;
+    }
+    if(newer) setTimeout(() => showCustomAlert(i18n('sim.backup.newer')), 0);
+    else if(repairs.length) {
+        console.warn('[세이브] 고쳐 읽은 값:', repairs);
+        setTimeout(() => { if(typeof showKbdToast === 'function') showKbdToast(i18n('sim.backup.repaired', { n: repairs.length })); }, 0);
+    }
 }
