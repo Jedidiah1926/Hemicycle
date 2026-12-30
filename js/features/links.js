@@ -50,6 +50,9 @@
         ['inner', 'party'],
     ];
     const fresh = () => ({
+        integrity: weights.restoreIntegrity(),
+        integrityLog: [],
+        watchdog: 'desk',
         uncertain: false,
         powerModel: 'auto',
         groups: {},
@@ -967,6 +970,7 @@
             government: simState.govType,
             model: D().powerModel,
             costs: D().costs,
+            integrity: D().integrity,
             legislature: P.totalSeats('house') ? sum(P.rulers().map(p => P.shareOf(p, 'house'))) : undefined,
             martial: P.martial(),
             approval: P.appr(),
@@ -1116,6 +1120,15 @@
     function intervention(kind, key = P.nowKey(), holder) {
         if (!awake())
             return;
+        if (kind === 'patronage')
+            corruption('cabinet', 12);
+        if (kind === 'purge')
+            corruption('intel', 8);
+        if (kind === 'crackdown')
+            corruption('police', 6);
+        if (kind === 'fraud' || kind === 'exposed')
+            corruption('election', 15);
+        review();
         const entry = { kind, key, age: 0, holder };
         D().costs = weights.ageCosts([entry, ...D().costs], 0);
     }
@@ -1163,6 +1176,165 @@
                     e.age,
                     t('days')))));
     }
+    const integrityLabel = key => i18n('sim.integrity.' + key);
+    function ledger(id, kind, key = P.nowKey()) {
+        const list = D().integrityLog;
+        list.unshift({ id, kind, key });
+        if (list.length > 80)
+            list.length = 80;
+    }
+    function breakdown(id) {
+        const media = window.HemiMedia?.state;
+        const street = mod('civil')?.D;
+        switch (id) {
+            case 'cabinet':
+                act.appr(-2);
+                break;
+            case 'assembly':
+                if (lead())
+                    act.cohesion(-4, lead().id);
+                break;
+            case 'court':
+                act.indep(-3);
+                break;
+            case 'army':
+                act.loyal(-4);
+                break;
+            case 'police':
+                if (street)
+                    street.tension = clamp(num(street.tension) + 4);
+                break;
+            case 'local':
+                act.heads(-3);
+                break;
+            case 'treasury':
+                P.addEcon('debt', 0.5);
+                break;
+            case 'press':
+                arr(media?.outlets).filter(o => o.status === 'active').forEach(o => { o.trust = clamp(num(o.trust, 50) - 4); });
+                break;
+            case 'statistics':
+                act.mood(-3);
+                break;
+            case 'intel':
+                act.trust(-3);
+                break;
+        }
+    }
+    function review(days = 0, before) {
+        const d = D(), media = window.HemiMedia?.state;
+        const outlet = arr(media?.outlets).find(o => o.id === d.watchdog && o.status === 'active');
+        const events = weights.reviewIntegrity(d.integrity, {
+            freedom: media?.press?.freedom ?? 50, independence: indep() ?? 50,
+            censored: !!media?.press?.censor?.on, independent: d.watchdog === 'desk' || !!outlet,
+        }, days);
+        for (const { id, kind, offset } of events) {
+            const key = before ? P.keyAdd(before, offset) : P.nowKey();
+            if (kind === 'failure')
+                breakdown(id);
+            if (kind === 'confirmed')
+                act.appr(-4);
+            if (kind === 'report') {
+                const article = window.HemiNews?.publishNew({
+                    outlet: outlet?.name || integrityLabel('desk'),
+                    title: integrityLabel(id) + ' · ' + integrityLabel('report'),
+                    body: integrityLabel('allegation') + '\n' + integrityLabel(id + 'Failure'),
+                });
+                if (!article || !window.HemiNews.state.articles.some(a => a.id === article && a.status === 'published')) {
+                    d.integrity[id].published = false;
+                    continue;
+                }
+            }
+            ledger(id, kind, key);
+        }
+    }
+    function corruption(id, change) {
+        const a = D().integrity[id];
+        a.level = clamp(a.level + change);
+    }
+    function electionIncident() {
+        if (!awake())
+            return;
+        const a = D().integrity.election;
+        const incident = weights.electionIncident(a, gameSession.random);
+        if (!incident)
+            return;
+        a.disruption = 60;
+        act.appr(-incident.loss / 2);
+        if (incident.kind === 'roll') {
+            a.crisis = true;
+            a.evidence = 100;
+            a.roll = true;
+            if (!a.pending)
+                a.pending = 14;
+            a.finding = 'none';
+        }
+        ledger('election', incident.kind);
+        return incident;
+    }
+    function integrityPanel(g) {
+        const d = D(), l = integrityLabel;
+        const outlets = arr(window.HemiMedia?.state?.outlets).filter(o => o.status === 'active' && o.name);
+        return HemiGameUI.jsx("details", { className: "nw-card", id: "integrityReport" },
+            HemiGameUI.jsx("summary", null,
+                l('title'),
+                " \u00B7 ",
+                weights.agencies.filter(id => d.integrity[id].crisis).length,
+                " ",
+                l('alerts')),
+            H.dim(l('help')),
+            H.sel('d/watchdog', d.watchdog, [['off', l('off')], ['desk', l('desk')], ...outlets.map(o => [o.id, o.name])], l('pressSource')),
+            H.dim(l('pressHint')),
+            d.uncertain && H.check('u/showActual', !!M.ui.showActual, l('reveal')),
+            g.reports.map(r => HemiGameUI.jsx("p", { key: r.id },
+                l(r.id + 'Stat'),
+                " \u00B7 ",
+                l('reported'),
+                " ",
+                r1(r.reported),
+                r.unit,
+                " \u00B7 ",
+                r.verified ? l('checked') : d.uncertain && !M.ui.showActual ? l('unchecked') : l('actual') + ' ' + r1(r.actual) + r.unit)),
+            weights.agencies.map(id => {
+                const a = d.integrity[id];
+                return HemiGameUI.jsx("div", { key: id, style: { borderTop: '1px solid var(--tno-border,#45515d)', paddingBlock: 8 } },
+                    HemiGameUI.jsx("b", null,
+                        l(id),
+                        " \u00B7 ",
+                        l('efficiency'),
+                        " ",
+                        Math.round(weights.efficiency(a)),
+                        "%"),
+                    a.crisis && HemiGameUI.jsx("strong", { style: { color: 'var(--tno-gold)' } },
+                        " \u00B7 ",
+                        l('opened')),
+                    H.num('d/integrity/' + id + '/level', r1(a.level), 0, 100, 1, l(id) + ' · ' + l('level')),
+                    H.dim(l('risk') + ' · ' + l(id + 'Failure')),
+                    a.disruption > 0 && HemiGameUI.jsx("p", null,
+                        l('disrupted'),
+                        " \u00B7 ",
+                        a.disruption,
+                        l('days')),
+                    a.published && HemiGameUI.jsx("p", null, l('report')),
+                    a.pending ? HemiGameUI.jsx("p", null,
+                        l('pending'),
+                        " \u00B7 ",
+                        a.pending,
+                        l('days')) : HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        a.finding !== 'none' && HemiGameUI.jsx("p", null,
+                            l(a.finding),
+                            " ",
+                            a.checked > 0 && ' · ' + a.checked + l('days')),
+                        a.finding === 'breach' ? H.btn('remedy', l('remedy'), 'nw-primary', id) : H.btn('audit', l('auditAction'), '', id)));
+            }),
+            HemiGameUI.jsx("h4", null, l('log')),
+            d.integrityLog.map((e, i) => HemiGameUI.jsx("p", { key: i },
+                P.dateText(e.key),
+                " \u00B7 ",
+                l(e.id),
+                " \u00B7 ",
+                l(e.kind === 'failure' ? e.id + 'Failure' : e.kind))));
+    }
     function powerReport() {
         const g = governance();
         if (!g)
@@ -1197,6 +1369,7 @@
             HemiGameUI.content(H.stat(rows.map(([label, v]) => [label, typeof v === 'number' ? Math.round(v) : v]))),
             HemiGameUI.content(H.check('d/uncertain', !!D().uncertain, i18n('sim.power.uncertain'))),
             HemiGameUI.content(H.dim(i18n('sim.power.note'))),
+            integrityPanel(g),
             costsPanel(g),
             politicsPanel(g),
             groupReport(g)));
@@ -1427,6 +1600,7 @@
         syncRelations();
         if (!awake())
             return;
+        review(c.days, c.before);
         D().costs = weights.ageCosts(D().costs, c.days, c.now, P.between);
         for (const a of governance()?.groups || []) {
             if (a.active)
@@ -1675,6 +1849,8 @@
             ['off', 'flow', 'pend', 'groups', 'groupTraits', 'politics'].forEach((k) => {
                 d[k] = obj(d[k]);
             });
+            d.integrity = weights.restoreIntegrity(d.integrity);
+            d.integrityLog = arr(d.integrityLog).filter(e => e && weights.agencies.includes(e.id) && typeof e.kind === 'string').slice(0, 80);
             d.costs = weights.ageCosts(d.costs, 0);
             d.groupHistory = arr(d.groupHistory).filter(e => e && typeof e.id === 'string' && typeof e.kind === 'string' && Number.isFinite(e.key)).slice(0, 40);
             d.past = arr(d.past).filter((x) => x && x.v);
@@ -1693,6 +1869,8 @@
             }, 0);
         },
         changed(path, val, old, elm) {
+            if (awake() && (path.startsWith('d/integrity/') || path === 'd/watchdog'))
+                review();
             if (path.startsWith('d/groups/'))
                 syncRelations();
             if (path !== 'u/tick')
@@ -1709,6 +1887,17 @@
                 noteStateTouched();
         }, // eslint-disable-line no-undef
         on: {
+            audit(id) {
+                if (!awake() || M.blocked('d/integrity') || !weights.agencies.includes(id))
+                    return false;
+                weights.auditOffice(D().integrity, id);
+            },
+            remedy(id) {
+                if (!awake() || M.blocked('d/integrity') || !weights.agencies.includes(id))
+                    return false;
+                if (weights.remedyOffice(D().integrity, id))
+                    ledger(id, 'fixed');
+            },
             patronage(id) {
                 if (M.blocked('d/costs') || !awake())
                     return false;
@@ -1776,5 +1965,5 @@
         .lk-src { font-size: .72rem; color: var(--pv-dim); border: 1px solid var(--pv-line); padding: 1px 6px; margin-right: 4px; } .lk-tree, .lk-tree ul { list-style: none; margin: 0; padding: 0; } .lk-tree ul { margin: 6px 0 0 4px; padding-left: 14px; border-left: 2px solid var(--pv-line); } .lk-tree li { padding: 6px 0; } .lk-tree .lk-v { margin-left: 10px; } .lk-said { font-size: .78rem; color: var(--pv-text); }
         .lk-svg { width: 100%; height: auto; flex: 0 0 auto; display: block; } .lk-e { fill: none; stroke: var(--pv-dim); opacity: .28; } .lk-e.hot { stroke: #3987e5; opacity: .9; } .lk-e.off { opacity: .06; } .lk-mN { fill: var(--pv-dim); } .lk-mH { fill: #3987e5; } .lk-n { cursor: pointer; } .lk-n rect { fill: var(--lk-bg, #14181d); stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .lk-n rect { fill: var(--m-surface); rx: 6px; } .lk-n text { fill: var(--pv-text); font-size: 13px; font-family: inherit; } .lk-n.on rect { stroke: #3987e5; stroke-width: 2.5; } .lk-n.off { opacity: .35; } .lk-n:hover rect, .lk-n:focus-visible rect { stroke: var(--pv-text); } .lk-n:focus { outline: none; }
         .lk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 24px; }`);
-    M.api = { intervention, governance, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
+    M.api = { electionIncident, intervention, governance, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
 })();

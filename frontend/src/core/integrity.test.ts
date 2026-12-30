@@ -1,0 +1,109 @@
+import { expect, test } from 'vitest'
+import {
+  agencies,
+  auditOffice,
+  efficiency,
+  electionIncident,
+  remedyOffice,
+  restoreIntegrity,
+  reviewIntegrity,
+} from './integrity'
+import { governance } from './governance'
+
+const open = {
+  freedom: 80,
+  independence: 70,
+  censored: false,
+  independent: true,
+}
+test.each(agencies)(
+  '%s loses efficiency and has an independent failure path',
+  (id) => {
+    const state = restoreIntegrity()
+    const a = state[id]
+    const before = efficiency(a)
+    a.level = 95
+    expect(efficiency(a)).toBeLessThan(before)
+    const events = reviewIntegrity(state, open, 90)
+    expect(events.filter((e) => e.kind === 'opened')).toHaveLength(1)
+    expect(events.some((e) => e.kind === 'confirmed')).toBe(false)
+    if (id === 'election')
+      expect(electionIncident(a, () => 0.5)?.kind).toBe('shortage')
+    else
+      expect(
+        events.filter((e) => e.kind === 'failure').map((e) => e.id),
+      ).toEqual([id])
+    expect(remedyOffice(state, id)).toBe(true)
+    expect(remedyOffice(state, id)).toBe(false)
+    expect(a.crisis).toBe(false)
+  },
+)
+
+test('reporting needs independent access and never proves roll manipulation', () => {
+  const s = restoreIntegrity()
+  s.election.level = 85
+  expect(
+    reviewIntegrity(s, { ...open, censored: true }, 1).map((e) => e.kind),
+  ).toEqual(['opened'])
+  expect(reviewIntegrity(s, open, 0).map((e) => e.kind)).toEqual(['report'])
+  expect(reviewIntegrity(s, open, 13).map((e) => e.kind)).toEqual(['breach'])
+})
+test('a compromised auditor can be blocked and reviewed again', () => {
+  const s = restoreIntegrity()
+  s.audit.level = 95
+  s.army.level = 80
+  reviewIntegrity(s, { ...open, independence: 10 }, 14)
+  expect(s.army.finding).toBe('blocked')
+  auditOffice(s, 'army')
+  reviewIntegrity(s, open, 14)
+  expect(s.army.finding).toBe('breach')
+})
+test('audits correct reports without altering the underlying growth data', () => {
+  const s = restoreIntegrity()
+  s.statistics.level = 60
+  const input = {
+    regime: 'civil' as const,
+    approval: 40,
+    martial: false,
+    uncertain: true,
+    military: 50,
+    growth: -2,
+    integrity: s,
+  }
+  const before = governance(input)
+  expect(before.reports[2].reported).toBeGreaterThan(-2)
+  expect(governance({ ...input, uncertain: false }).control).toBe(
+    before.control,
+  )
+  auditOffice(s, 'statistics')
+  reviewIntegrity(s, open, 14)
+  expect(governance(input).reports[2].reported).toBe(-2)
+  expect(governance(input).reports[1].verified).toBe(false)
+})
+test('election incidents are separate from suspicion and saved audit findings', () => {
+  const s = restoreIntegrity()
+  expect(
+    electionIncident(s.election, () => {
+      throw Error('unexpected draw')
+    }),
+  ).toBeUndefined()
+  s.election.level = 95
+  expect(electionIncident(s.election, () => 0.1)?.kind).toBe('roll')
+  expect(electionIncident(s.election, () => 0.99)).toBeUndefined()
+  s.election.roll = true
+  reviewIntegrity(s, open, 7)
+  const loaded = restoreIntegrity(JSON.parse(JSON.stringify(s)))
+  expect(
+    reviewIntegrity(loaded, open, 7).filter((e) => e.kind === 'confirmed'),
+  ).toHaveLength(1)
+  expect(reviewIntegrity(loaded, open, 1)).toHaveLength(0)
+})
+test('a single time skip and successive days yield the same institution state', () => {
+  const a = restoreIntegrity()
+  a.audit.level = 95
+  a.police.level = 95
+  const b = restoreIntegrity(a)
+  reviewIntegrity(a, open, 180)
+  for (let i = 0; i < 180; i++) reviewIntegrity(b, open, 1)
+  expect(a).toEqual(b)
+})

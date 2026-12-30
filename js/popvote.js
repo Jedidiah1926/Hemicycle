@@ -149,7 +149,7 @@
     // 현직 단체장의 직책: 따로 정한 직책 → 당선 때 기록된 직책 → 단계 기본 직책
     const holderOffice = (unit, ch, id, h) => customOffice(unit, ch, id) || (h && h.office) || officeOf(unit);
     // 지역구 하나의 개표 — 표는 권역 · 지역구 두 선거에 같이 쓰지 않고 선거마다 따로 흔든다
-    function countDistrict(ch, k, L, noUnions) {
+    function countDistrict(ch, k, L, noUnions, capacity) {
         let pop = popOf(ch, k);
         let missing = false;
         if (pop == null) {
@@ -158,14 +158,14 @@
         }
         pop = voterPop(ch, k, 'local', pop);
         const turnout = clamp(L.turnout + rand(5), 5, 100) / 100;
-        const cast = Math.round(pop * turnout);
+        const cast = Math.round(pop * turnout * capacity);
         const votes = {};
         Object.entries(voterShares(ch, k, 'local', partySharesFor(ch, k, L.noise, noUnions))).forEach(([pid, s]) => {
             votes[pid] = cast * s;
         });
         return { pop, cast, votes, missing };
     }
-    function runLevel(ch, level, L) {
+    function runLevel(ch, level, L, capacity) {
         let missingPop = 0;
         // 지방선거 연대(1.6.8 — js/vassals.js)가 있으면 단위(권역 · 지역구)마다 연대의 단일후보를 정한다
         const LA = window.HemiLocalAlliance && window.HemiLocalAlliance.active(ch) ? window.HemiLocalAlliance : null;
@@ -176,7 +176,7 @@
             let votes = {};
             let voters = 0, electorate = 0;
             u.keys.forEach((k) => {
-                const c = countDistrict(ch, k, L, !!LA);
+                const c = countDistrict(ch, k, L, !!LA, capacity);
                 if (c.missing)
                     missingPop++;
                 electorate += c.pop;
@@ -224,7 +224,9 @@
             showCustomAlert(i18n('sim.popvote.4'));
             return;
         }
-        const levels = want.map((lv) => runLevel(ch, lv, L)).filter((lv) => lv.results.length);
+        const perception = electionDayPerception();
+        const capacity = 1 - (perception.incident?.loss || 0) / 100;
+        const levels = want.map((lv) => runLevel(ch, lv, L, capacity)).filter((lv) => lv.results.length);
         if (!levels.length) {
             showCustomAlert(i18n('sim.popvote.5'));
             return;
@@ -240,7 +242,7 @@
             at: Date.now(),
         };
         L.last = rec;
-        rec.perception = electionPerception();
+        rec.perception = perception;
         L.records.unshift(rec);
         L.records = L.records.slice(0, MAX_RECORDS);
         recordsChanged();
@@ -920,6 +922,16 @@
                 });
             parts.push(opinion.referendumArea(R, { key: null, name: i18n('sim.popvote.41'), electorate: NATION_VOTERS }, shares, gameSession.random));
         }
+        const perception = electionDayPerception();
+        if (perception.incident) {
+            const capacity = 1 - perception.incident.loss / 100;
+            for (const part of parts) {
+                const share = part.voters ? part.yes / part.voters : 0;
+                part.voters = Math.round(part.voters * capacity);
+                part.yes = Math.round(part.voters * share);
+                part.no = part.voters - part.yes;
+            }
+        }
         const result = opinion.referendumResult(R, parts);
         const rec = {
             id: 'ref' + Date.now().toString(36),
@@ -936,7 +948,7 @@
             at: Date.now(),
         };
         R.last = rec;
-        rec.perception = electionPerception();
+        rec.perception = perception;
         R.records.unshift(rec);
         R.records = R.records.slice(0, MAX_RECORDS);
         recordsChanged();

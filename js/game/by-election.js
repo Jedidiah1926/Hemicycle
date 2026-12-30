@@ -8,7 +8,7 @@ async function elecRunByElection(chamber, vacantKeys, chamberName) {
     for(const base of new Set(filled.map(x=>x.base))) districtSyncSeatResultFromMembers(chamber,base);
     simulate(); refreshUI();
     switchDispTab(chamber);
-    showCustomAlert(i18n('sim.district.97', { chamberName, summary: summary.join('\n') }) + '\n' + i18n('voteTrust.title') + ' · ' + electionPerception().score + '/40');
+    showCustomAlert(i18n('sim.district.97', { chamberName, summary: summary.join('\n') }) + '\n' + i18n('voteTrust.title') + ' · ' + electionDayPerception().score + '/40');
 }
 
 function elecApplyToParliament() {

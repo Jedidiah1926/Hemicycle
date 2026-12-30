@@ -107,3 +107,12 @@ export {
 } from './group-politics'
 export { externalSources } from './international-relations'
 export { ageCosts } from './political-costs'
+export {
+  agencies,
+  efficiency,
+  electionIncident,
+  restoreIntegrity,
+  reviewIntegrity,
+  auditOffice,
+  remedyOffice,
+} from './integrity'

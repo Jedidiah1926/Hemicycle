@@ -252,7 +252,7 @@ function runPresidentialElection() {
         type: 'election.finish',
         office: 'president',
         result: {
-            perception: electionPerception(),
+            perception: electionDayPerception(),
             mode: simState.presElectionMode,
             chamber: simState.presElectionChamberBasis,
             round1,
@@ -282,7 +282,7 @@ function runPmElection() {
         type: 'election.finish',
         office: 'pm',
         result: {
-            perception: electionPerception(),
+            perception: electionDayPerception(),
             mode: simState.presElectionMode,
             chamber: simState.presElectionChamberBasis,
             round1,

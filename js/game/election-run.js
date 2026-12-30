@@ -105,7 +105,7 @@ async function elecRun(isRerun) {
     // 발각은 개표 시작과 동시에가 아니라 개표 도중(무작위 시점)에 드러난다. 그때까지는 조작된 표로 개표가 진행되고,
     // 발각되는 순간 개표를 멈추고 해당 정당은 활동 금지 → 조작 표를 무효로 하고 처음부터 다시 개표한다.
     // 발각되지 않으면 득표율 부풀리기/지역구 조작이 그대로 반영됨. 결과와 무관하게 시도는 이 개표 1회로 소진(초기화)됨.
-    const perception = electionPerception();
+    const perception = (isRerun && simState.elecLastResults[chamber]?.perception) || electionDayPerception();
     const fraudAttempts = [];
     simState.parties.forEach(p => {
         const fa = p.fraudAttempt;

@@ -1,3 +1,4 @@
+import { institutionalEffects, type Integrity } from './integrity'
 import { politicalCosts, type Intervention } from './political-costs'
 import { dependencies, resolveModel, type Structure } from './power-model'
 import { powerGroups, type GroupContext } from './power-groups'
@@ -5,6 +6,7 @@ import { clamp } from './simulation-math'
 
 export type Inputs = GroupContext &
   Structure & {
+    integrity?: Integrity
     costs?: Intervention[]
     martial: boolean
     approval: number
@@ -43,24 +45,31 @@ export function governance(x: Inputs) {
           : 50
     return { id, weight, backing }
   })
+  const losses = institutionalEffects(x.integrity)
   const costs = politicalCosts(x.costs)
   const loyalty = clamp(
     costs.loyalty +
       pillars.reduce((sum, p) => sum + (p.weight * p.backing) / 100, 0),
   )
   const legitimacy = clamp(
-    0.7 * approval + 0.3 * (100 - tension) - costs.legitimacy,
+    0.7 * approval +
+      0.3 * (100 - tension) -
+      costs.legitimacy -
+      losses.legitimacy,
   )
   const information = clamp(
-    0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0),
+    0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0) - losses.information,
   )
   const administration = clamp(
     0.45 * local +
       0.35 * information +
       0.2 * (100 - tension) -
-      costs.administration,
+      costs.administration -
+      losses.administration,
   )
-  const coercion = clamp(0.7 * military + 0.3 * administration + costs.coercion)
+  const coercion = clamp(
+    0.7 * military + 0.3 * administration + costs.coercion - losses.coercion,
+  )
   const control = clamp(
     0.45 * loyalty +
       0.3 * administration +
@@ -71,7 +80,24 @@ export function governance(x: Inputs) {
   // A legal order alone never guarantees implementation. Keep a floor for resistance.
   const crowdFactor = x.martial ? 1 - (0.75 * delivery) / 100 : 1
   const error = x.uncertain ? Math.round((100 - information) * 0.2) : 0
+  const reports = [
+    { id: 'cabinet', actual: approval, bias: losses.bias, unit: '%' },
+    { id: 'army', actual: x.military, bias: losses.military, unit: '' },
+    { id: 'statistics', actual: x.growth, bias: losses.growth, unit: '%' },
+  ]
+    .filter((row) => Number.isFinite(row.actual))
+    .map((row) => {
+      const actual = row.actual!
+      const verified = losses.verified(row.id as keyof Integrity)
+      const margin = x.uncertain && !verified ? error + row.bias : 0
+      const reported =
+        row.id === 'statistics'
+          ? actual + margin / 10
+          : clamp(actual + (margin * (100 - actual)) / 100)
+      return { ...row, verified, actual, reported }
+    })
   return {
+    reports,
     ...groups,
     costs,
     model,
@@ -86,9 +112,7 @@ export function governance(x: Inputs) {
     information,
     crowdFactor,
     error,
-    reportedApproval: Math.round(
-      clamp(approval + (error * (100 - approval)) / 100),
-    ),
+    reportedApproval: Math.round(reports[0].reported),
     coupModifier: Math.round(
       clamp((50 - control) * 0.24 + costs.succession * 0.2, -12, 12),
     ),

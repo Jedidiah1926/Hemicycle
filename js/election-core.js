@@ -3082,6 +3082,148 @@ var HemiElection = (function(exports) {
     risk,
     step: step$1
   }, Symbol.toStringTag, { value: "Module" }));
+  const agencies = [
+    "cabinet",
+    "assembly",
+    "election",
+    "audit",
+    "court",
+    "police",
+    "intel",
+    "army",
+    "local",
+    "treasury",
+    "statistics",
+    "press"
+  ];
+  const score$1 = (v, fallback = 0) => typeof v === "number" && Number.isFinite(v) ? clamp(v) : fallback;
+  function restoreIntegrity(data) {
+    return Object.fromEntries(
+      agencies.map((id) => {
+        const a = data?.[id];
+        return [
+          id,
+          {
+            level: score$1(a?.level, 15),
+            roll: a?.roll === true,
+            burden: score$1(a?.burden),
+            disruption: Math.ceil(score$1(a?.disruption)),
+            pending: Math.min(14, Math.ceil(score$1(a?.pending))),
+            evidence: score$1(a?.evidence),
+            finding: a && ["clean", "blocked", "breach", "fixed"].includes(a.finding) ? a.finding : "none",
+            checked: Math.ceil(score$1(a?.checked)),
+            crisis: a?.crisis === true,
+            published: a?.published === true
+          }
+        ];
+      })
+    );
+  }
+  function auditOffice(s, id) {
+    const a = s[id];
+    if (a.pending || a.finding === "breach") return;
+    a.pending = 14;
+    a.evidence = a.roll ? 100 : a.level;
+  }
+  function remedyOffice(s, id) {
+    const a = s[id];
+    if (a.pending || a.finding !== "breach") return false;
+    a.level = clamp(a.level - 35);
+    a.roll = false;
+    a.burden = 0;
+    a.disruption = 0;
+    a.crisis = false;
+    a.published = false;
+    a.finding = "fixed";
+    a.checked = 90;
+    return true;
+  }
+  function reviewIntegrity(s, ctx, days2) {
+    const events = [];
+    const freedom = ctx.censored ? 0 : score$1(ctx.freedom, 50);
+    const courts = score$1(ctx.independence, 50);
+    const total = Number.isFinite(days2) ? clamp(Math.floor(days2), 0, 36500) : 0;
+    let offset = 0;
+    do {
+      const step2 = offset < total ? 1 : 0;
+      const quality = clamp(0.55 * (100 - s.audit.level) + 0.45 * courts);
+      const investigation = ctx.independent && freedom >= 50 && s.press.level < 60;
+      for (const id of agencies) {
+        const a = s[id];
+        const emit = (kind) => events.push({ id, kind, offset });
+        if (a.level >= 70 && !a.crisis) {
+          a.crisis = true;
+          a.published = false;
+          if (!a.pending && a.finding !== "breach") auditOffice(s, id);
+          a.evidence = Math.max(a.evidence, a.level);
+          emit("opened");
+        }
+        if (a.crisis && !a.published && investigation && id !== "press") {
+          a.published = true;
+          emit("report");
+        }
+        if (!step2) continue;
+        a.disruption = Math.max(0, a.disruption - step2);
+        if (id !== "election") {
+          a.burden = clamp(a.burden + step2 * (a.level - 50) / 30);
+          if (a.burden >= 100) {
+            a.burden = 0;
+            a.disruption = 60;
+            if (id === "audit") {
+              for (const other of agencies) {
+                if (s[other].pending)
+                  s[other].pending = Math.min(14, s[other].pending + 5);
+              }
+            }
+            emit("failure");
+          }
+        }
+        a.checked = Math.max(0, a.checked - step2);
+        if (a.pending) {
+          a.pending = Math.max(0, a.pending - step2);
+          if (!a.pending) {
+            const independentReview = id === "audit" ? courts : Math.max(quality, courts * 0.8);
+            a.finding = independentReview < 35 ? "blocked" : a.evidence >= 50 ? "breach" : "clean";
+            a.checked = a.finding === "blocked" ? 0 : 90;
+            events.push({ id, kind: a.finding, offset: offset + step2 });
+            if (a.roll && a.finding === "breach")
+              events.push({ id, kind: "confirmed", offset: offset + step2 });
+          }
+        }
+        const oversight = (id === "audit" ? courts : quality) * 0.65 + freedom * 0.35;
+        const drift = (50 - oversight) / 60 + (ctx.censored ? 0.25 : 0);
+        a.level = clamp(a.level + step2 * drift / 30);
+      }
+      if (!step2) break;
+      offset += step2;
+    } while (offset <= total);
+    return events;
+  }
+  function institutionalEffects(s) {
+    const risk2 = (id) => s ? (100 - efficiency(s[id])) / 100 : 0;
+    const hidden = (id) => s?.[id].checked || s?.[id].published ? 0 : risk2(id);
+    return {
+      administration: 6 * risk2("cabinet") + 5 * risk2("treasury") + 4 * risk2("local"),
+      legitimacy: 4 * risk2("assembly") + 3 * risk2("election") + 4 * risk2("court") + (s?.election.crisis ? 6 : 0),
+      coercion: 5 * risk2("police") + 5 * risk2("army"),
+      information: 6 * risk2("intel") + 6 * risk2("statistics") + 4 * risk2("press") + 4 * risk2("audit"),
+      bias: hidden("cabinet") * 10,
+      military: hidden("army") * 18,
+      growth: hidden("statistics") * 3,
+      verified: (id) => !!(s?.[id].checked || s?.[id].published)
+    };
+  }
+  function efficiency(a) {
+    return clamp(100 - Math.max(0, a.level - 15) - (a.disruption ? 15 : 0));
+  }
+  function electionIncident(a, random) {
+    if (a.level < 40) return;
+    const risk2 = (100 - efficiency(a)) / 100;
+    if (random() >= risk2) return;
+    const kind = a.level >= 70 && random() < risk2 * 0.5 ? "roll" : "shortage";
+    const loss = Math.max(1, Math.round(risk2 * (kind === "roll" ? 4 : 8)));
+    return { kind, loss };
+  }
   const profiles$1 = {
     purge: [5, 0, 7, 2, 6],
     crackdown: [0, 6, 1, 7, 3],
@@ -3406,27 +3548,42 @@ var HemiElection = (function(exports) {
       const backing = id === "legislature" ? score(x.legislature) : actor?.active ? 0.7 * actor.loyalty + 0.3 * actor.satisfaction : 50;
       return { id, weight: weight2, backing };
     });
+    const losses = institutionalEffects(x.integrity);
     const costs = politicalCosts(x.costs);
     const loyalty = clamp(
       costs.loyalty + pillars.reduce((sum2, p) => sum2 + p.weight * p.backing / 100, 0)
     );
     const legitimacy = clamp(
-      0.7 * approval + 0.3 * (100 - tension) - costs.legitimacy
+      0.7 * approval + 0.3 * (100 - tension) - costs.legitimacy - losses.legitimacy
     );
     const information = clamp(
-      0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0)
+      0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0) - losses.information
     );
     const administration = clamp(
-      0.45 * local + 0.35 * information + 0.2 * (100 - tension) - costs.administration
+      0.45 * local + 0.35 * information + 0.2 * (100 - tension) - costs.administration - losses.administration
     );
-    const coercion = clamp(0.7 * military + 0.3 * administration + costs.coercion);
+    const coercion = clamp(
+      0.7 * military + 0.3 * administration + costs.coercion - losses.coercion
+    );
     const control = clamp(
       0.45 * loyalty + 0.3 * administration + 0.25 * legitimacy + groups.groupImpact
     );
     const delivery = 0.45 * control + 0.35 * coercion + 0.2 * administration;
     const crowdFactor = x.martial ? 1 - 0.75 * delivery / 100 : 1;
     const error = x.uncertain ? Math.round((100 - information) * 0.2) : 0;
+    const reports = [
+      { id: "cabinet", actual: approval, bias: losses.bias, unit: "%" },
+      { id: "army", actual: x.military, bias: losses.military, unit: "" },
+      { id: "statistics", actual: x.growth, bias: losses.growth, unit: "%" }
+    ].filter((row) => Number.isFinite(row.actual)).map((row) => {
+      const actual = row.actual;
+      const verified = losses.verified(row.id);
+      const margin2 = x.uncertain && !verified ? error + row.bias : 0;
+      const reported = row.id === "statistics" ? actual + margin2 / 10 : clamp(actual + margin2 * (100 - actual) / 100);
+      return { ...row, verified, actual, reported };
+    });
     return {
+      reports,
       ...groups,
       costs,
       model,
@@ -3441,9 +3598,7 @@ var HemiElection = (function(exports) {
       information,
       crowdFactor,
       error,
-      reportedApproval: Math.round(
-        clamp(approval + error * (100 - approval) / 100)
-      ),
+      reportedApproval: Math.round(reports[0].reported),
       coupModifier: Math.round(
         clamp((50 - control) * 0.24 + costs.succession * 0.2, -12, 12)
       )
@@ -3519,8 +3674,12 @@ var HemiElection = (function(exports) {
     __proto__: null,
     advanceGroup,
     ageCosts,
+    agencies,
+    auditOffice,
     consequence,
     economicVote,
+    efficiency,
+    electionIncident,
     eventWeight,
     externalSources,
     governance,
@@ -3528,6 +3687,9 @@ var HemiElection = (function(exports) {
     monthly,
     negotiate,
     readPolitics,
+    remedyOffice,
+    restoreIntegrity,
+    reviewIntegrity,
     standingEffect,
     transfers
   }, Symbol.toStringTag, { value: "Module" }));
