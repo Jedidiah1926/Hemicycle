@@ -260,9 +260,9 @@ var HemiElection = (function(exports) {
   function vacant(d) {
     return d.partyId == null && d.partyName === "Vacant";
   }
-  function tally$2(rows, eligible, vote) {
+  function tally$2(rows2, eligible, vote) {
     const counts = { yea: 0, nay: 0, abs: 0, total: 0 };
-    rows.forEach((d, i) => {
+    rows2.forEach((d, i) => {
       if (!eligible(d)) return;
       counts.total++;
       const v = vote(d, i);
@@ -277,8 +277,8 @@ var HemiElection = (function(exports) {
       (_, i) => !cast || cast.has(i) ? votes[i] : void 0
     );
   }
-  function council(rows, votes, threshold) {
-    const counts = tally$2(rows, (d) => !d.vacant, (d) => votes[d.voteKey]);
+  function council(rows2, votes, threshold) {
+    const counts = tally$2(rows2, (d) => !d.vacant, (d) => votes[d.voteKey]);
     const required2 = requiredSeats(counts.total, threshold);
     return { ...counts, required: required2, result: counts.yea >= required2 ? "pass" : "fail" };
   }
@@ -396,7 +396,7 @@ var HemiElection = (function(exports) {
     let pending = false;
     let epoch = 0;
     let size = 0;
-    let sequence = 0;
+    let sequence2 = 0;
     let events = [];
     const frames = [];
     let read;
@@ -447,7 +447,7 @@ var HemiElection = (function(exports) {
       if (!recording || restoring) return;
       pending = false;
       const json = JSON.stringify(snapshot());
-      frames.push({ index: sequence++, label, events, json });
+      frames.push({ index: sequence2++, label, events, json });
       events = [];
       size += json.length;
       while (frames.length > 1 && (frames.length > 64 || size > 16 * 1024 * 1024))
@@ -474,7 +474,7 @@ var HemiElection = (function(exports) {
       restore(s) {
         applySave(s);
         frames.length = 0;
-        size = sequence = 0;
+        size = sequence2 = 0;
       },
       capture,
       touch,
@@ -487,7 +487,7 @@ var HemiElection = (function(exports) {
         seed(value);
         stop();
         frames.length = 0;
-        size = sequence = 0;
+        size = sequence2 = 0;
         recording = true;
         capture("baseline");
       },
@@ -512,7 +512,7 @@ var HemiElection = (function(exports) {
       clear() {
         stop();
         frames.length = 0;
-        size = sequence = 0;
+        size = sequence2 = 0;
       },
       get recording() {
         return recording;
@@ -2295,20 +2295,20 @@ var HemiElection = (function(exports) {
   function contest(ct, weights, turnout, tension, random = Math.random) {
     const sum2 = bodies.reduce((s, b) => s + weights[b], 0) || 1;
     function round(candidates) {
-      const rows = candidates.map(({ id }) => ({ id, total: 0, m: 0, d: 0, c: 0 }));
+      const rows2 = candidates.map(({ id }) => ({ id, total: 0, m: 0, d: 0, c: 0 }));
       for (const body of bodies) {
         const sd = !ct.noise ? 0 : body === "m" ? 1.5 + (100 - turnout) / 25 : body === "d" ? 2.5 : 1.5;
         const values = round100(candidates.map((c) => Math.max(0, c[body] + (c[body] > 0 ? gaussian(random) * sd : 0))));
-        rows.forEach((row, i) => {
+        rows2.forEach((row, i) => {
           row[body] = values[i];
           row.total += values[i] * weights[body] / sum2;
         });
       }
-      round100(rows.map((r) => r.total)).forEach((x, i) => {
-        rows[i].total = x;
+      round100(rows2.map((r) => r.total)).forEach((x, i) => {
+        rows2[i].total = x;
       });
-      rows.sort((a, b) => b.total - a.total);
-      return { turnout, rows };
+      rows2.sort((a, b) => b.total - a.total);
+      return { turnout, rows: rows2 };
     }
     if (!ct.cands.length) return null;
     const base = Object.fromEntries(ct.cands.map((c) => [c.id, c]));
@@ -2447,9 +2447,9 @@ var HemiElection = (function(exports) {
   function passes(k, pct) {
     return k.all > 0 && k.y >= required(k.all, pct);
   }
-  function count(rows) {
+  function count(rows2) {
     const result = { y: 0, n: 0, all: 0 };
-    for (const row of rows) {
+    for (const row of rows2) {
       const seats2 = Number(row.n) || 0;
       result.all += seats2;
       if (row.v === "yes") result.y += seats2;
@@ -2570,12 +2570,12 @@ var HemiElection = (function(exports) {
     mixed: { dk: 0.85, err: 1.05 }
   };
   const margin = (n) => r1$1(98 / Math.sqrt(Math.max(1, n)));
-  function fit(rows, values) {
+  function fit(rows2, values) {
     const sum2 = values.reduce((a, b) => a + b, 0) || 1;
     const out = values.map((x) => r1$1(x / sum2 * 100));
     const big = out.indexOf(Math.max(...out));
     if (big >= 0) out[big] = r1$1(out[big] + 100 - out.reduce((a, b) => a + b, 0));
-    rows.forEach((row, i) => {
+    rows2.forEach((row, i) => {
       row.value = out[i] || 0;
     });
   }
@@ -3833,7 +3833,7 @@ var HemiElection = (function(exports) {
       succession: clamp(succession, 0, 30)
     };
   }
-  function externalSources(rows = []) {
+  function externalSources(rows2 = []) {
     const sources = {
       suzerain: [],
       ally: [],
@@ -3841,8 +3841,8 @@ var HemiElection = (function(exports) {
       org: [],
       capital: []
     };
-    if (!Array.isArray(rows)) return sources;
-    const home = rows.find((r) => r?.self);
+    if (!Array.isArray(rows2)) return sources;
+    const home = rows2.find((r) => r?.self);
     if (!home) return sources;
     if (typeof home.memberships === "string")
       sources.org = [
@@ -3850,7 +3850,7 @@ var HemiElection = (function(exports) {
           home.memberships.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean)
         )
       ];
-    for (const r of rows) {
+    for (const r of rows2) {
       if (!r || r.self || r.id == null || String(r.id) === String(home.id))
         continue;
       const name = typeof r.name === "string" && r.name.trim() || String(r.id);
@@ -4305,7 +4305,7 @@ var HemiElection = (function(exports) {
   function transfers(raw, support2) {
     const result = {};
     const groups = [1, -1].map((sign) => {
-      const rows = Object.entries(raw).filter(([, v]) => sign * v > 0).map(([id, v]) => {
+      const rows2 = Object.entries(raw).filter(([, v]) => sign * v > 0).map(([id, v]) => {
         const base = support2[id] ?? 0;
         const room = sign > 0 ? 100 - base : base;
         const limit = Math.max(
@@ -4317,12 +4317,12 @@ var HemiElection = (function(exports) {
           amount: Math.min(Math.abs(v), Math.floor(limit * 100 + 1e-9) / 100)
         };
       });
-      return { sign, rows, total: rows.reduce((a, x) => a + x.amount, 0) };
+      return { sign, rows: rows2, total: rows2.reduce((a, x) => a + x.amount, 0) };
     });
     const cents = Math.round(Math.min(...groups.map((g) => g.total)) * 100);
     if (!cents) return result;
-    for (const { rows, total, sign } of groups) {
-      const shares2 = rows.map(({ id, amount }) => {
+    for (const { rows: rows2, total, sign } of groups) {
+      const shares2 = rows2.map(({ id, amount }) => {
         const exact = cents * amount / total;
         return { id, n: Math.floor(exact), fraction: exact - Math.floor(exact) };
       });
@@ -4781,9 +4781,9 @@ var HemiElection = (function(exports) {
   function excluded(subject, independent2) {
     return independent2 || !!(subject && !subject.homeVote);
   }
-  function recognize(rows, country, id) {
-    if (rows.some((r) => r.name === country.name)) return;
-    rows.push({
+  function recognize(rows2, country, id) {
+    if (rows2.some((r) => r.name === country.name)) return;
+    rows2.push({
       id: id(),
       name: country.name,
       flag: "",
@@ -4930,6 +4930,249 @@ var HemiElection = (function(exports) {
     revolution,
     setGovernment
   }, Symbol.toStringTag, { value: "Module" }));
+  const SAVE_SCHEMA = 1;
+  const APP_ID = "HEMICYCLE";
+  const SEATS = ["seatsHouse", "seatsSenate", "seatsThird"];
+  const CHAMBERS = ["house", "senate", "third"];
+  const isRow = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const rows = (v) => Array.isArray(v) ? v.filter(isRow) : [];
+  const okSeats = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 || typeof v === "string" && /^\d+$/.test(v);
+  function schemaOf(state) {
+    const n = isRow(state) && isRow(state.meta) ? state.meta.schema : void 0;
+    return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0;
+  }
+  const STEPS = [
+    // 0 → 1: 봉투 정리 — 예전 앱 식별자(DATANET)와 예전 의회 칸 이름(data)
+    (s) => {
+      s.meta = { ...isRow(s.meta) ? s.meta : {}, app: APP_ID };
+      if (!s.parliament && isRow(s.data)) s.parliament = s.data;
+    }
+  ];
+  function fatalIssues(state) {
+    if (!isRow(state)) return [{ code: "notObject", path: "" }];
+    const p = state.parliament || state.data;
+    if (!isRow(p)) return [{ code: "noParliament", path: "parliament" }];
+    return ["parties", "ideologies", "coalitions"].filter((k) => !Array.isArray(p[k])).map((k) => ({ code: "noList", path: "parliament." + k }));
+  }
+  function liveIssues(p) {
+    const out = [];
+    for (const k of ["parties", "ideologies", "coalitions"]) {
+      const v = p[k];
+      if (!Array.isArray(v)) out.push({ code: "noList", path: k });
+      else if (!v.every(isRow)) out.push({ code: "badEntry", path: k });
+    }
+    return out;
+  }
+  function inspectSave(state) {
+    const out = fatalIssues(state);
+    if (out.length) return out;
+    const s = state;
+    const p = s.parliament || s.data;
+    const leg = isRow(s.legislation) ? s.legislation : {};
+    const cfg = isRow(s.config) ? s.config : {};
+    const ids = (list2, kind) => {
+      const seen = /* @__PURE__ */ new Set();
+      for (const r of rows(list2)) {
+        if (r.id == null) continue;
+        const id = String(r.id);
+        if (seen.has(id)) out.push({ code: "duplicateId", path: `${kind}:${id}` });
+        seen.add(id);
+      }
+      return seen;
+    };
+    const parties2 = ids(p.parties, "party");
+    const ideologies = ids(p.ideologies, "ideology");
+    for (const i of rows(p.ideologies)) for (const sub of rows(i.subs)) ideologies.add(String(sub.id));
+    ids(p.coalitions, "coalition");
+    const independents = ids(p.independents, "member");
+    const bills = ids(leg.bills, "bill");
+    for (const a of rows(p.parties)) {
+      if (a.ideologyId != null && a.ideologyId !== "" && String(a.ideologyId) !== "9999" && !ideologies.has(String(a.ideologyId)))
+        out.push({ code: "danglingRef", path: `party:${a.id}.ideologyId` });
+      for (const k of SEATS)
+        if (a[k] !== void 0 && !okSeats(a[k])) out.push({ code: "badNumber", path: `party:${a.id}.${k}` });
+    }
+    const known = (m) => parties2.has(String(m).split("__")[0]) || independents.has(String(m));
+    for (const c of rows(p.coalitions))
+      for (const k of ["members", "externalSupporters"])
+        if (Array.isArray(c[k])) {
+          for (const m of c[k])
+            if (!known(m)) out.push({ code: "danglingRef", path: `coalition:${c.id}.${k}:${String(m)}` });
+        }
+    const lists = isRow(p.listMembers) ? p.listMembers : {};
+    for (const c of CHAMBERS)
+      for (const key of Object.keys(isRow(lists[c]) ? lists[c] : {}))
+        if (!parties2.has(key)) out.push({ code: "danglingRef", path: `listMembers.${c}.${key}` });
+    for (const b of rows(leg.bills))
+      if (b.parentBillId != null && !bills.has(String(b.parentBillId)))
+        out.push({ code: "danglingRef", path: `bill:${b.id}.parentBillId` });
+    for (const post of [cfg.president, cfg.pm, ...rows(cfg.deputyPms), ...rows(cfg.cabinetMembers)])
+      if (isRow(post) && post.partyId != null && post.partyId !== "" && !known(post.partyId) && String(post.partyId) !== "9999")
+        out.push({ code: "danglingRef", path: `cabinet.partyId:${String(post.partyId)}` });
+    walkNumbers(s, "", (path) => out.push({ code: "notFinite", path }));
+    return out;
+  }
+  function walkNumbers(v, path, found) {
+    if (typeof v === "number") {
+      if (!Number.isFinite(v)) found(path);
+      return;
+    }
+    if (!v || typeof v !== "object") return;
+    for (const k in v) walkNumbers(v[k], path ? path + "." + k : k, found);
+  }
+  function needsRepair(s) {
+    const p = s.parliament || s.data;
+    const lists = [p.parties, p.ideologies, p.coalitions, p.independents, isRow(s.legislation) ? s.legislation.bills : void 0];
+    if (lists.some((l) => Array.isArray(l) && !l.every(isRow))) return true;
+    const seated = (r) => SEATS.some((k) => r[k] !== void 0 && !okSeats(r[k]));
+    if (rows(p.parties).some((a) => seated(a) || rows(a.factions).some(seated))) return true;
+    let bad = false;
+    walkNumbers(s, "", () => bad = true);
+    return bad;
+  }
+  function repair(state, notes) {
+    const s = structuredClone(state);
+    const p = s.parliament || s.data;
+    const clean = (owner, key, path) => {
+      const list2 = owner[key];
+      if (!Array.isArray(list2) || list2.every(isRow)) return;
+      notes.push({ code: "removedEmpty", path });
+      owner[key] = list2.filter(isRow);
+    };
+    for (const k of ["parties", "ideologies", "coalitions", "independents"]) clean(p, k, "parliament." + k);
+    if (isRow(s.legislation)) clean(s.legislation, "bills", "legislation.bills");
+    for (const a of rows(p.parties))
+      for (const r of [a, ...rows(a.factions)])
+        for (const k of SEATS)
+          if (r[k] !== void 0 && !okSeats(r[k])) {
+            notes.push({ code: "fixedSeats", path: `party:${a.id}.${k}` });
+            r[k] = 0;
+          }
+    const finite = (v, path) => {
+      if (!v || typeof v !== "object") return;
+      for (const k in v) {
+        const x = v[k];
+        const at = path ? path + "." + k : k;
+        if (typeof x === "number" && !Number.isFinite(x)) {
+          v[k] = null;
+          notes.push({ code: "notFinite", path: at });
+        } else finite(x, at);
+      }
+    };
+    finite(s, "");
+    return s;
+  }
+  function prepareSave(input) {
+    if (fatalIssues(input).length) throw Error("Invalid parliament data");
+    const source = input;
+    const from = schemaOf(source);
+    const repairs = [];
+    let state = needsRepair(source) ? repair(source, repairs) : source;
+    if (from < SAVE_SCHEMA) {
+      state = { ...state };
+      for (let v = from; v < SAVE_SCHEMA; v++) STEPS[v](state);
+      state.meta = { ...state.meta, schema: SAVE_SCHEMA };
+    }
+    return { state, from, newer: from > SAVE_SCHEMA, repairs };
+  }
+  const saveGuard = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    SAVE_SCHEMA,
+    fatalIssues,
+    inspectSave,
+    liveIssues,
+    prepareSave,
+    schemaOf
+  }, Symbol.toStringTag, { value: "Module" }));
+  const BACKUP_GAP_MS = 10 * 60 * 1e3;
+  const BACKUP_KEEP_OPTIONS = [0, 1, 3, 5, 10];
+  const BACKUP_KEEP_DEFAULT = 3;
+  const backupDue = (last, now, force = false) => force || last === void 0 || now - last >= BACKUP_GAP_MS;
+  const otherSchema = (json) => !new RegExp(`"schema":${SAVE_SCHEMA}[,}]`).test(json.slice(0, 400));
+  const pruneList = (list2, keep) => list2.filter((b) => b.kind === "auto").sort((a, b) => b.at - a.at).slice(Math.max(0, keep)).map((b) => b.id);
+  const zip = () => globalThis.HemiSlotStore;
+  let opening = null;
+  function db() {
+    opening ??= new Promise((resolve2, reject) => {
+      const req = indexedDB.open("hemicycleBackups", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("b", { keyPath: "id" }).createIndex("owner", "owner");
+      req.onsuccess = () => resolve2(req.result);
+      req.onerror = () => {
+        opening = null;
+        reject(req.error);
+      };
+    });
+    return opening;
+  }
+  async function run(mode, work) {
+    const tx = (await db()).transaction("b", mode);
+    return new Promise((resolve2, reject) => {
+      const req = work(tx.objectStore("b"));
+      tx.oncomplete = () => resolve2(req.result);
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    });
+  }
+  const rowsOf = (owner) => run("readonly", (s) => s.index("owner").getAll(owner));
+  const taken = /* @__PURE__ */ new Map();
+  let queue = Promise.resolve();
+  let sequence = 0;
+  const webBackups = {
+    /** 덮어쓰기 직전의 내용을 백업한다. 저장을 기다리게 하지 않는다. 돌려주는 약속은 백업이 끝났는지 (실패해도 저장은 계속) */
+    capture(owner, previous, keep, force = false) {
+      if (!previous || typeof indexedDB === "undefined") return Promise.resolve(false);
+      const upgrade = otherSchema(previous);
+      const now = Date.now();
+      if (!upgrade && (keep <= 0 || !backupDue(taken.get(owner), now, force))) return Promise.resolve(false);
+      const before = taken.get(owner);
+      taken.set(owner, now);
+      const job = queue.then(async () => {
+        try {
+          const have = await rowsOf(owner);
+          const kind = upgrade && !have.some((r) => r.kind === "upgrade") ? "upgrade" : "auto";
+          if (kind === "auto" && keep <= 0) return false;
+          let text2 = previous;
+          let packed = false;
+          const z = zip();
+          if (z && typeof CompressionStream === "function") {
+            text2 = await z.zipText(previous);
+            packed = true;
+          }
+          const id = `${owner}|${now}-${sequence++}`;
+          await run("readwrite", (s) => s.put({ id, owner, at: now, kind, packed, text: text2 }));
+          for (const old of pruneList([...have, { id, at: now, kind }], keep)) await run("readwrite", (s) => s.delete(old));
+          return true;
+        } catch (error) {
+          console.warn("[세이브 백업] 실패:", error);
+          if (before === void 0) taken.delete(owner);
+          else taken.set(owner, before);
+          return false;
+        }
+      });
+      queue = job;
+      return job;
+    },
+    /** 새것부터 */
+    async list(owner) {
+      await queue;
+      return (await rowsOf(owner)).map(({ id, at, kind }) => ({ id, at, kind })).sort((a, b) => b.at - a.at);
+    },
+    async read(id) {
+      await queue;
+      const row = await run("readonly", (s) => s.get(id));
+      if (!row) return null;
+      return row.packed ? zip()?.unzipText(row.text) ?? null : row.text;
+    }
+  };
+  const saveBackups = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    BACKUP_GAP_MS,
+    BACKUP_KEEP_DEFAULT,
+    BACKUP_KEEP_OPTIONS,
+    backupDue,
+    otherSchema,
+    pruneList,
+    webBackups
+  }, Symbol.toStringTag, { value: "Module" }));
   exports.allocateLists = allocateLists;
   exports.applyChamberSeats = applyChamberSeats;
   exports.careers = careers;
@@ -4960,6 +5203,8 @@ var HemiElection = (function(exports) {
   exports.regime = regime;
   exports.restoreBills = restoreBills;
   exports.roster = roster;
+  exports.saveBackups = saveBackups;
+  exports.saveGuard = saveGuard;
   exports.spillovers = spillovers;
   exports.territory = territory;
   exports.unions = unions;
