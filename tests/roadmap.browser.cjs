@@ -70,7 +70,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     assert.ok((await p.locator('.mark').allTextContents()).every(v=>/^1[.]/.test(v)))
     await p.locator('a[href="#updates"]').click()
     assert.equal(await p.locator('.mark').first().textContent(),'0.71.0')
-    assert.equal(await p.locator(".milestone").first().locator("details .mark").last().textContent(),"0.71.3")
+    assert.equal(await p.locator(".milestone").first().locator("details .mark").last().textContent(),"0.71.4")
     assert.ok((await p.locator('.mark').allTextContents()).every(v=>/^0[.]/.test(v)))
     await p.locator('input[type=search]').fill('1.7.8')
     assert.equal(

@@ -2618,5 +2618,25 @@ window.roadmapData = [
         "- Scroll through effects independently of the map."
       ]
     }
+  },
+  {
+    "id": "0.71.4",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "2ce3723",
+    "title": "영향 목록 가독성 개선",
+    "summary": "선택한 분야의 영향을 방향별로 나누고 설명을 더 크게 표시합니다.",
+    "lines": [
+      "- 나가는 영향과 들어오는 영향을 탭으로 전환합니다.",
+      "- 목록 확대를 누르면 설명을 넓게 읽을 수 있습니다. Esc로 그림에 돌아갑니다."
+    ],
+    "en": {
+      "title": "Readable influence lists",
+      "summary": "Switch between incoming and outgoing effects and read descriptions at full width.",
+      "lines": [
+        "- Each direction shows its effect count.",
+        "- Expand the list and press Escape to return to the diagram."
+      ]
+    }
   }
 ];
