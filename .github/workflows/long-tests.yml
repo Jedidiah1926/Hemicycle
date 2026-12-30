@@ -1,0 +1,94 @@
+# 오래 걸리는 검증 — 일주일에 한 번과 직접 실행할 때만 (Actions 탭 › Long tests › Run workflow)
+# 모든 화면 테스트, 장시간 경제 실행, 성능 회귀, Windows 앱. 설치 프로그램은 만들지 않는다.
+name: Long tests
+
+on:
+  schedule:
+    - cron: '0 18 * * 0' # 한국 시간 월요일 새벽 3시
+  workflow_dispatch:
+    inputs:
+      base:
+        description: '성능을 견줄 기준 커밋 (비우면 일주일 전 main)'
+        required: false
+        default: ''
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/long-tests.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: long-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: 모든 화면 (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/run-tests.cjs full --shard ${{ matrix.shard }}/3 --logs test-logs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: 'full-logs-${{ matrix.shard }}', path: test-logs, retention-days: 7 }
+
+  long:
+    name: 장시간 실행 · 성능 회귀
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      # 시간을 재는 테스트가 섞여 있어 하나씩 돌린다
+      - run: node tools/run-tests.cjs long --jobs 1 --timeout 900 --logs test-logs
+      - name: Compare performance with an earlier commit
+        if: always()
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          [ -n "$BASE" ] || BASE=$(git rev-list -1 --before='7 days ago' origin/main)
+          [ -n "$BASE" ] || BASE=$(git rev-list --max-parents=0 origin/main | tail -n1)
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE" --
+          node tools/perf-compare.cjs "$RUNNER_TEMP/base" --rounds 2
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: long-logs, path: test-logs, retention-days: 7 }
+
+  windows:
+    name: Windows 앱
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/electron/install.js
+      - run: npm test
+      - run: node tools/run-tests.cjs electron-shell.electron.cjs
+      # 실행 파일 폴더만 묶는다 (설치 프로그램 아님)
+      - run: npx electron-builder --win dir --x64 --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - run: node tools/check-packaged.cjs dist/win-unpacked/Hemicycle.exe
+
+  audit:
+    name: 배포 의존성 보안 공지
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm audit --omit=dev --audit-level=high

@@ -76,7 +76,7 @@ const jobs = {
         const second = spawnSync(bin, args, { env: envOf('guard'), timeout: 20000, encoding: 'utf8' }); assert.equal(second.status, 0, second.stderr); assert.equal(app.windows().length, 1);
         await p.waitForTimeout(500); assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMinimized()), false);
         const here = p.url(), outside = path.join(home, 'outside.html'); fs.writeFileSync(outside, '<title>밖</title>');
-        for (const u of ['file://' + outside, 'https://example.com/']) { await p.evaluate(u => { location.href = u; }, u); await p.waitForTimeout(400); assert.equal(p.url(), here, u); }
+        for (const u of [require('url').pathToFileURL(outside).href, 'https://example.com/']) { await p.evaluate(u => { location.href = u; }, u); await p.waitForTimeout(400); assert.equal(p.url(), here, u); }
         await p.evaluate(() => { window.open('https://example.com/a'); window.open('file:///etc/passwd'); }); await p.waitForTimeout(300);
         assert.deepEqual(await app.evaluate(() => globalThis.__opened), ['https://example.com/', 'https://example.com/a']); assert.equal(app.windows().length, 1);
         assert.deepEqual(await p.evaluate(async () => [Notification.permission === 'granted' || await Notification.requestPermission(), (await navigator.permissions.query({ name: 'geolocation' })).state, (await navigator.permissions.query({ name: 'local-fonts' })).state, typeof require, typeof process]), ['denied', 'denied', 'granted', 'undefined', 'undefined']);
