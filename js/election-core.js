@@ -2593,7 +2593,11 @@ var HemiElection = (function(exports) {
     });
     fit(p.rows, values);
   }
-  const power = (o) => clamp$1(o.influence / 50 * (0.5 + o.trust / 100) * (0.6 + o.reach / 75), 0.1, 4);
+  function power(o) {
+    const reach = clamp$1(o.reach) / 100;
+    const exposure = reach / (0.18 + 0.4 * reach);
+    return clamp$1(o.influence / 50 * (0.5 + o.trust / 100) * exposure, 0, 4);
+  }
   function factor(o, preference, delta, government2, freedom) {
     const s = preference / 100;
     const k = power(o) * (delta > 0 ? 1 + 0.5 * s : 1 - 0.5 * s);
@@ -2938,8 +2942,11 @@ var HemiElection = (function(exports) {
     updateTerms
   }, Symbol.toStringTag, { value: "Module" }));
   function risk(total, pop, approval, tension, regime2) {
+    const participation = pop > 0 ? clamp(total / pop, 0, 1) : 0;
+    const sensitivity = 50 * (0.5 + clamp(tension) / 100);
+    const pressure = 100 * (Math.expm1(-sensitivity * participation) / Math.expm1(-sensitivity));
     return clamp(
-      total / pop * 5e3 + (50 - approval) * 0.5 + tension * 0.5 + (regime2 ? 10 : 0)
+      pressure + (50 - approval) * 0.5 + tension * 0.5 + (regime2 ? 10 : 0)
     );
   }
   function step$1(p, key, a, size, random) {
@@ -3125,6 +3132,280 @@ var HemiElection = (function(exports) {
     risk,
     step: step$1
   }, Symbol.toStringTag, { value: "Module" }));
+  const samples = {
+    "center": [
+      3.7997495978740625,
+      3.4298112484278156,
+      6.575597258485956,
+      12.987549999999999,
+      6.8508700000000005,
+      5.74076
+    ],
+    "scale": [
+      2.4122963474041725,
+      2.8871832183779382,
+      4.6958908047411425,
+      6.158238555000002,
+      7.523327679000001,
+      4.220702745
+    ],
+    "rows": [
+      [
+        -2.0052669412374904,
+        2.606304620847222,
+        0.6856788296178448,
+        0.4535687048768908,
+        0.5418331498057473,
+        0.4247338290333067,
+        -0.04909073488891137
+      ],
+      [
+        -1.2134229485497547,
+        -0.8382950815997743,
+        0.6822110419138141,
+        -1.564333089748882,
+        -0.5190802953787111,
+        0.02555671749688874,
+        -0.15372985355448227
+      ],
+      [
+        -0.9776884016200886,
+        -0.6660783105768765,
+        -0.03310308359812315,
+        0.6714136745427,
+        -0.72267027150583,
+        2.7308762573017256,
+        -0.20731199936799466
+      ],
+      [
+        -1.207226781320404,
+        -0.24203273973121175,
+        1.1559990387795995,
+        -0.0219857085570854,
+        -0.5014100356853538,
+        2.717318127157835,
+        -0.2609790632985643
+      ],
+      [
+        -0.08045672250613108,
+        2.671291189691464,
+        1.19109361373564,
+        0.22657461598031362,
+        0.7328237278702592,
+        -0.1865989194243935,
+        -0.0994253534064533
+      ],
+      [
+        0.1924498523989952,
+        -0.0528280703899484,
+        0.7754570736163374,
+        0.8014954355064915,
+        -0.5070270634879176,
+        2.2770540111710624,
+        -0.2161038937048555
+      ],
+      [
+        -0.2819818155552556,
+        -0.3403954312660121,
+        -0.4267243191210602,
+        -0.08398100098737367,
+        0.2769924393048868,
+        -0.43030032691685477,
+        -0.0784455892869561
+      ],
+      [
+        0.3864304092664873,
+        2.7244083735548794,
+        0.11240734153132305,
+        1.1793099754147713,
+        0.3323355734701942,
+        0.8664630893201848,
+        -0.12654147828021578
+      ],
+      [
+        0.02862885857117007,
+        -0.11822263715135718,
+        1.3653111627100778,
+        0.40776957046543644,
+        -0.014950541380264491,
+        0.0034716427956425055,
+        -0.15472842496362554
+      ],
+      [
+        0.15232822554885483,
+        1.6605869961297288,
+        1.714017771259136,
+        0.33265200208136225,
+        0.030386231555643555,
+        2.0998901488345907,
+        -0.28077351490142083
+      ],
+      [
+        -1.0767075491159914,
+        -0.5946906627851745,
+        -0.2876785468653477,
+        -0.832028981791442,
+        2.0714757896660165,
+        -0.6447655824282322,
+        -0.033007798009491066
+      ],
+      [
+        -0.6412928379832608,
+        1.3722182077524703,
+        -0.6444045637631265,
+        -0.43294427897384274,
+        2.1562672346739604,
+        -0.47480915453258066,
+        -0.02543809403454285
+      ],
+      [
+        -0.2543274666027558,
+        -0.32851549059865404,
+        -0.3211614103638958,
+        -0.4669859301177508,
+        -0.6412611197451964,
+        1.850458180999106,
+        -0.22387029726445717
+      ],
+      [
+        -0.1655432407151289,
+        1.059847871239944,
+        -0.10549915302963982,
+        0.03347968514195831,
+        -0.12291600507562717,
+        0.25718809202264936,
+        -0.14247911580380423
+      ],
+      [
+        0.4871964205837471,
+        1.1246591123222212,
+        -0.23391376581257967,
+        0.7908294241128175,
+        0.9520301666294273,
+        -0.29041087582424163,
+        -0.08392174426152074
+      ],
+      [
+        -0.23554466971292337,
+        0.4278277906524958,
+        2.7553610231390597,
+        -0.5922854085846103,
+        -0.3400593048454352,
+        -0.08305305520029366,
+        -0.08197538664846885
+      ],
+      [
+        0.4215033832541178,
+        -0.4832627034175416,
+        -0.8266279713167397,
+        2.1302857318869686,
+        0.504090643492107,
+        -0.01140519895708846,
+        -0.07883587933923757
+      ],
+      [
+        0.6229422360169002,
+        -0.21096366800777422,
+        -0.9707064065404254,
+        -0.5850446119514257,
+        2.5740900319418634,
+        -0.6708560248410051,
+        -0.009030741323922509
+      ],
+      [
+        1.0231922906838469,
+        2.6796356954892766,
+        -0.6411653839042146,
+        -0.48592590269767116,
+        2.5104207182350735,
+        -0.6069130283033193,
+        -0.05796778100533695
+      ],
+      [
+        0.20354293717322858,
+        0.5109465648014154,
+        1.0407010068254325,
+        -1.0655984777175664,
+        2.2030862990133215,
+        -0.28603507171308246,
+        -0.03626022407751229
+      ],
+      [
+        2.224791881219278,
+        -0.046654881633836486,
+        -0.9378810134155657,
+        0.3465267945708328,
+        2.724974013094115,
+        -0.5602813424379167,
+        -0.005699721813074224
+      ],
+      [
+        1.7659399931131299,
+        -0.29893845074442527,
+        0.3118686960359617,
+        -0.9882165775520895,
+        0.030094623542412074,
+        -0.2821458044727979,
+        -0.038519979774756685
+      ],
+      [
+        1.941479478425141,
+        2.135674504457275,
+        0.11260204638496446,
+        -0.8777567397801779,
+        0.24337866678709363,
+        -0.4177545880473837,
+        -0.02471471644008496
+      ],
+      [
+        1.0911401863990775,
+        -0.3995454488801461,
+        -0.4343530658625294,
+        1.641768181076647,
+        -0.6427693850662001,
+        0.7646425295770058,
+        -0.11291931927132545
+      ]
+    ]
+  };
+  const dependencies = {
+    presidential: {
+      citizens: 40,
+      legislature: 25,
+      ruling: 15,
+      court: 10,
+      army: 10
+    },
+    parliamentary: {
+      legislature: 40,
+      ruling: 30,
+      citizens: 15,
+      local: 10,
+      army: 5
+    },
+    semi: { citizens: 30, legislature: 30, ruling: 20, local: 10, army: 10 },
+    party: { ruling: 55, bureau: 20, intel: 15, army: 10 },
+    junta: { army: 60, intel: 20, police: 10, ruling: 10 },
+    personal: { insiders: 40, intel: 30, army: 20, ruling: 10 },
+    theocracy: { religion: 50, court: 15, ruling: 15, citizens: 10, army: 10 },
+    absolute: { royal: 45, army: 30, religion: 15, local: 10 },
+    constitutional: {
+      legislature: 35,
+      ruling: 25,
+      citizens: 20,
+      royal: 10,
+      local: 10
+    }
+  };
+  function resolveModel(x) {
+    if (typeof x.model === "string" && Object.hasOwn(dependencies, x.model))
+      return x.model;
+    if (x.regime !== "civil") return x.regime;
+    if (x.monarchy || x.government === "monarchy") return "constitutional";
+    if (x.government === "presidential" || x.government === "semi")
+      return x.government;
+    return "parliamentary";
+  }
   const phases = ["stable", "contest", "plot", "war", "vacant"];
   const integer = (n, max, base = 0) => typeof n === "number" && Number.isFinite(n) ? Math.floor(clamp(n, 0, max)) : base;
   const text = (s) => typeof s === "string" ? s.slice(0, 100) : "";
@@ -3552,44 +3833,6 @@ var HemiElection = (function(exports) {
       succession: clamp(succession, 0, 30)
     };
   }
-  const dependencies = {
-    presidential: {
-      citizens: 40,
-      legislature: 25,
-      ruling: 15,
-      court: 10,
-      army: 10
-    },
-    parliamentary: {
-      legislature: 40,
-      ruling: 30,
-      citizens: 15,
-      local: 10,
-      army: 5
-    },
-    semi: { citizens: 30, legislature: 30, ruling: 20, local: 10, army: 10 },
-    party: { ruling: 55, bureau: 20, intel: 15, army: 10 },
-    junta: { army: 60, intel: 20, police: 10, ruling: 10 },
-    personal: { insiders: 40, intel: 30, army: 20, ruling: 10 },
-    theocracy: { religion: 50, court: 15, ruling: 15, citizens: 10, army: 10 },
-    absolute: { royal: 45, army: 30, religion: 15, local: 10 },
-    constitutional: {
-      legislature: 35,
-      ruling: 25,
-      citizens: 20,
-      royal: 10,
-      local: 10
-    }
-  };
-  function resolveModel(x) {
-    if (typeof x.model === "string" && Object.hasOwn(dependencies, x.model))
-      return x.model;
-    if (x.regime !== "civil") return x.regime;
-    if (x.monarchy || x.government === "monarchy") return "constitutional";
-    if (x.government === "presidential" || x.government === "semi")
-      return x.government;
-    return "parliamentary";
-  }
   function externalSources(rows = []) {
     const sources = {
       suzerain: [],
@@ -3889,6 +4132,11 @@ var HemiElection = (function(exports) {
     const control = clamp(
       0.45 * loyalty + 0.3 * administration + 0.25 * legitimacy + groups.groupImpact - upkeep.deficit * 0.25
     );
+    const elitePressure = pillars.reduce((acc, { id, weight: weight2, backing }) => {
+      const actor = groups.groups.find((g) => g.id === id);
+      if (!actor?.active || !["army", "intel", "insiders", "ruling", "royal"].includes(id)) return acc;
+      return acc + weight2 / 100 * Math.max(0, 50 - backing) * actor.organization / 100 * actor.autonomy / 100;
+    }, 0);
     const delivery = 0.45 * control + 0.35 * coercion + 0.2 * administration;
     const crowdFactor = x.martial ? 1 - 0.75 * delivery / 100 : 1;
     const error = x.uncertain ? Math.round((100 - information) * 0.2) : 0;
@@ -3922,8 +4170,9 @@ var HemiElection = (function(exports) {
       crowdFactor,
       error,
       reportedApproval: Math.round(reports[0].reported),
+      elitePressure,
       coupModifier: Math.round(
-        clamp((50 - control) * 0.24 + costs.succession * 0.2, -12, 12)
+        clamp((50 - control + elitePressure) * 0.24 + costs.succession * 0.2, -12, 12)
       )
     };
   }
@@ -3984,9 +4233,10 @@ var HemiElection = (function(exports) {
     );
   }
   function resistance(c, score2, incident, margin2) {
+    const doubts = 1 - clamp(c.trust) * clamp(c.independence) / 1e4;
     return Math.round(
       clamp(
-        (100 - c.trust) * 0.45 + (100 - c.independence) * 0.2 + clamp(score2, 0, 40) * 0.55 + (incident ? 20 : 0) + Math.max(0, 12 - margin2)
+        (100 - c.trust) * 0.45 + (100 - c.independence) * 0.2 + clamp(score2, 0, 40) * 0.55 * doubts + (incident ? 20 : 0) + Math.max(0, 12 - margin2)
       )
     );
   }
@@ -4021,25 +4271,30 @@ var HemiElection = (function(exports) {
     const cap = ceilings[id];
     return power2 * (cap ? cap * Math.tanh(raw / cap) : raw);
   }
-  const nations = /* @__PURE__ */ new Map();
-  const benchmarks = /* @__PURE__ */ new Map();
-  for (const [names, values] of [
-    [["대한민국", "대한민국 제6공화국", "South Korea", "Republic of Korea", "KOR"], [3.5606, 2.3969, 3.3555]],
-    [["미합중국", "미국", "United States", "United States of America", "USA"], [2.4907, 2.2291, 5.4045]],
-    [["그레이트브리튼 북아일랜드 연합왕국", "영국", "United Kingdom", "GBR"], [2.2335, 2.0254, 5.512]],
-    [["독일연방공화국", "독일", "Germany", "Federal Republic of Germany", "DEU"], [1.7072, 1.5071, 7.6405]],
-    [["일본국", "일본", "Japan", "日本国", "JPN"], [1.4632, -0.0857, 4.402]]
-  ]) {
-    for (const name of names) {
-      benchmarks.set(name.toLowerCase(), values);
-      nations.set(name.toLowerCase(), names[names.length - 1]);
-    }
+  const neutral = [2, 2, 6];
+  function economicState(n) {
+    const current = [n.growth, n.infl, n.unemp];
+    return ["trendGrowth", "trendPrices", "trendJobs"].map((key, i) => Number.isFinite(n[key]) ? n[key] : Number.isFinite(current[i]) ? current[i] : neutral[i]);
   }
-  function economicVote(growth, inflation, unemployment, nation = "") {
-    const local = benchmarks.get(nation.trim().toLowerCase());
-    const [trend, prices, jobs] = local ?? [2, 2, 6];
+  function unemploymentResponse(x) {
+    const z = samples.center.map((center, j) => Number.isFinite(x[j]) ? clamp((x[j] - center) / samples.scale[j], -3, 3) : 0);
+    let mass = 0, effect2 = 0;
+    for (const row of samples.rows) {
+      let distance = 0;
+      for (let j = 0; j < z.length; j++) distance += (z[j] - row[j]) ** 2;
+      const w = Math.exp(-distance / 2);
+      mass += w;
+      effect2 += w * row[z.length];
+    }
+    return effect2 / mass;
+  }
+  function laborResponse(n, mix) {
+    return unemploymentResponse([...economicState(n), 100 * mix.manuf, 100 * mix.agri, 100 * mix.old]);
+  }
+  function economicVote(growth, inflation, unemployment, reference = neutral) {
+    const [trend, prices, jobs] = reference;
     const gap = growth - trend;
-    return (local ? 2 : 1) * (gap * (gap < 0 ? 0.1 : 0.06) - Math.max(0, inflation - prices - 2) * 0.045 - Math.max(0, unemployment - jobs) * 0.075);
+    return 2 * (gap * (gap < 0 ? 0.1 : 0.06) - Math.max(0, inflation - prices - 2) * 0.045 - Math.max(0, unemployment - jobs) * 0.075);
   }
   function hazard(probability, months, power2) {
     return 1 - Math.pow(1 - clamp(probability, 0, 1), months * power2);
@@ -4082,29 +4337,23 @@ var HemiElection = (function(exports) {
   function standingEffect(previous, impulse, months) {
     return previous + (4 * impulse - previous) * (1 - Math.pow(0.75, months));
   }
-  const confidence = { "DEU": [[2022, 37.68, 39.07], [2014, 44.32, 43.55], [2010, 25, 28.16], [1998, 20.04, 22.16]], "JPN": [[2022, 39.84, 31.12], [2014, 24.31, 19.77], [2010, 29.11, 21.44], [2004, 25.4, 19.75], [1998, 29.98, 24.19]], "KOR": [[2022, 51.33, 20.72], [2014, 49.55, 25.46], [2010, 45.55, 26.13], [2004, 28.92, 10.25], [1998, 43.8, 30.98]], "GBR": [[2022, 26.26, 26.63], [2010, 24.16, 27.31]], "USA": [[2022, 33.33, 14.87], [2014, 32.6, 20.19], [2010, 37.61, 19.88], [2004, 37.26, 37.13], [1998, 29.73, 28.73]] };
-  function politicalContext(nation, year, system, rulingSeats, total) {
-    const code = nations.get(nation.trim().toLowerCase());
-    const wave = code && confidence[code]?.find(([end]) => end <= year);
-    const [survey, government2, parliament] = wave || [0, 0, 0];
-    const cabinet = system === "parliamentary" ? 1 : system === "semi" ? 0.5 : 0;
+  function politicalContext(structure, rulingSeats, total) {
+    const model = resolveModel(structure);
+    const pillars = dependencies[model];
     const seats2 = rulingSeats.reduce((n, x) => n + x, 0);
     const concentration = seats2 > 0 ? Math.max(...rulingSeats) / seats2 : 1;
-    const minority = seats2 > 0 && total > 0 && seats2 <= total / 2;
-    const responsibility = 1 - cabinet * (0.3 * (1 - concentration) + (minority ? 0.1 : 0));
-    const contrast = survey ? clamp((government2 - parliament) / 200, -0.15, 0.15) : 0;
+    const shortfall = seats2 > 0 && total > 0 ? clamp(1 - 2 * seats2 / total, 0, 1) : 0;
+    const cabinet = model === "parliamentary" || model === "constitutional" ? 1 : model === "semi" ? 0.5 : 0;
+    const fragmented = 1 - concentration;
+    const legislature = (pillars.legislature ?? 0) / 100;
+    const responsibility = 1 - cabinet * (0.3 * fragmented + 0.1 * shortfall);
+    const contrast = ((pillars.citizens ?? 0) / 100 - legislature) * 0.25;
     return {
-      survey,
-      government: government2,
-      parliament,
+      model,
       responsibility,
       leader: 1 + contrast * (1 - 0.5 * cabinet),
       legislative: (1 - contrast) * (1 + 0.2 * cabinet)
     };
-  }
-  const okun = { DEU: -0.211, GBR: -0.288, JPN: -0.122, KOR: -0.226, USA: -0.582 };
-  function unemploymentResponse(nation = "") {
-    return okun[nations.get(nation.trim().toLowerCase()) ?? ""] ?? -0.4;
   }
   const spillovers = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
@@ -4120,6 +4369,7 @@ var HemiElection = (function(exports) {
     consequence,
     contenders,
     delegatedGroup,
+    economicState,
     economicVote,
     efficiency,
     electionIncident,
@@ -4127,6 +4377,7 @@ var HemiElection = (function(exports) {
     externalSources,
     governance,
     hazard,
+    laborResponse,
     leaderFor,
     maintenance,
     monthly,
@@ -4154,8 +4405,8 @@ var HemiElection = (function(exports) {
     const next = [first * survival, (pending + first * t) * survival];
     return { next, realized: first + pending - next[0] - next[1] };
   }
-  function policyStep(previous, years, spendingChange, taxBase, confidence2, rateTarget) {
-    const multiplier = 0.7 + 2e-3 * Math.max(0, Math.min(100, confidence2));
+  function policyStep(previous, years, spendingChange, taxBase, confidence, rateTarget) {
+    const multiplier = 0.7 + 2e-3 * Math.max(0, Math.min(100, confidence));
     const spend = release$1(
       previous?.spending,
       spendingChange * multiplier,
@@ -4275,7 +4526,8 @@ var HemiElection = (function(exports) {
     const jobs = sum(Object.values(jobsBy));
     const agriJobs = jobsBy.agri || 0;
     const un = 3 + 4 * sys + assetEffect(S2, "unemp");
-    const response = unemploymentResponse(inputs.nation);
+    const previousState = economicState(N);
+    const response = laborResponse(N, NN);
     const agriculture = () => sum(keys.map((k2) => S2.dist[k2].gdp * S2.dist[k2].ind[0]));
     const previousAgriculture = agriculture();
     const before = sum(keys.map((k2) => S2.dist[k2].gdp));
@@ -4428,6 +4680,10 @@ var HemiElection = (function(exports) {
         5
       );
     });
+    const update = 1 - Math.exp(-dt / 3);
+    N.trendGrowth = previousState[0] + update * (N.growth - previousState[0]);
+    N.trendPrices = previousState[1] + update * (N.infl - previousState[1]);
+    N.trendJobs = previousState[2] + update * (N.unemp - previousState[2]);
     N.mood = nationalFromDist(S2, keys).mood;
     const moodPart = {
       unemp: -1.5 * (N.unemp - 5),

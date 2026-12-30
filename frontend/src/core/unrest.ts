@@ -15,8 +15,13 @@ export function risk(
   tension: number,
   regime: boolean,
 ) {
+  const participation = pop > 0 ? clamp(total / pop, 0, 1) : 0
+  // Diminishing marginal pressure as mobilization saturates. At low turnout
+  // the original slope is preserved at neutral tension.
+  const sensitivity = 50 * (.5 + clamp(tension)/100)
+  const pressure = 100 * (Math.expm1(-sensitivity * participation) / Math.expm1(-sensitivity))
   return clamp(
-    (total / pop) * 5000 +
+    pressure +
       (50 - approval) * 0.5 +
       tension * 0.5 +
       (regime ? 10 : 0),

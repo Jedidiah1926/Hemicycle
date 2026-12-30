@@ -48,6 +48,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
       const undated = document.querySelector(
         '[data-policy-context]',
       )?.textContent
+      document.getElementById('nationNameInput').value='가상국'
       for (const [key, v] of Object.entries({ Year: 2000, Month: 1, Day: 1 }))
         document.getElementById('nationDate' + key).value = v
       updateDispInfoBar()
@@ -69,10 +70,10 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     assert.ok(JSON.parse(result.before).spending[0] > 0)
     assert.ok(JSON.parse(result.before).taxation[0] < 0)
     assert.deepEqual(result.legacy.spending, [0, 0])
-    assert.match(result.undated, /IVS 2022/)
-    assert.match(result.label, /IVS 1998/, result.nation + ' ' + result.day)
+    assert.match(result.undated,/실업률 반응/)
+    assert.equal(result.label,result.undated)
     assert.deepEqual(errors, [])
-    console.log('Policy persistence, legacy migration and IVS context passed')
+    console.log('Policy persistence, legacy migration and state context passed')
     await ctx.close()
   } finally {
     await browser.close()

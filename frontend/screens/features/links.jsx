@@ -90,9 +90,16 @@
                 .sort()
                 .join(','),
         pn = (id) => (P.partyById(id) || {}).name || '';
+    const currentRegime = () => window.HemiCoup?.junta
+            ? 'junta'
+            : window.HemiRevolution?.partyState
+              ? 'party'
+              : window.HemiRoyal?.monarchy?.kind === 'absolute'
+                ? 'absolute'
+                : 'civil';
     const context = () => weights.politicalContext(
-        document.getElementById('nationNameInput')?.value || '',
-        Math.floor((P.nowKey() ?? Infinity)/10000), simState.govType,
+        {government:simState.govType, regime:currentRegime(), model:M.D?.powerModel,
+            monarchy:!!window.HemiRoyal?.monarchy},
         P.rulers().map(p=>P.seatsOf(p,'house') || 0), P.totalSeats('house')
     );
     function contextSummary(){
@@ -101,7 +108,7 @@
             {i18n('policy.responsibility')} ×{c.responsibility.toFixed(2)}
             {' · '}{i18n('policy.leader')} ×{c.leader.toFixed(2)}
             {' · '}{i18n('policy.legislative')} ×{c.legislative.toFixed(2)}
-            {c.survey>0 && <><br/>IVS {c.survey} · {i18n('policy.trust')} {c.government}% / {c.parliament}%</>}
+            {window.HemiEconomy?.ready && <> · {i18n('policy.jobs')} {window.HemiEconomy.laborResponse.toFixed(3)}</>}
         </p>;
     }
     const headName = () => {
@@ -280,7 +287,7 @@
             read: () => {
                 const e = P.econ();
                 return e ? weights.economicVote(num(e.growth, 2), num(e.infl), num(e.unemp),
-                    document.getElementById('nationNameInput')?.value)*context().responsibility : 0;
+                    weights.economicState(window.HemiEconomy?.state?.nat || {}))*context().responsibility : 0;
             },
             put: (v) => act.prob(v, (lead() || {}).id),
             need: () => camp() && lead(),
@@ -993,13 +1000,7 @@
         const officers = army(),
             party = lead(),
             press = window.HemiMedia?.state?.press;
-        const regime = window.HemiCoup?.junta
-            ? 'junta'
-            : window.HemiRevolution?.partyState
-              ? 'party'
-              : window.HemiRoyal?.monarchy?.kind === 'absolute'
-                ? 'absolute'
-                : 'civil';
+        const regime = currentRegime();
         const economy = window.HemiEconomy?.state?.nat;
         return weights.governance({
             monarchy: !!window.HemiRoyal?.monarchy,

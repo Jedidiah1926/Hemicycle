@@ -100,3 +100,11 @@ describe('power structure', () => {
     }
   })
 })
+
+it('conditions internal challenge on the capacity of disaffected governing groups',()=>{
+  const military = 0
+  const scenario = (organization:number) => governance({
+    ...base, military, traits:{army:{organization,autonomy:100,loyalty:0}}
+  })
+  expect(scenario(100).elitePressure).toBeGreaterThan(scenario(0).elitePressure)
+})

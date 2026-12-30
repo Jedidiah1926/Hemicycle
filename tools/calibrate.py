@@ -29,9 +29,15 @@ if "--refresh" in sys.argv:
 data = {(r[0],int(r[1])):tuple(float(x) if x else None for x in r[2:]) for r in list(csv.reader(panel.open()))[1:]}
 # Freeze reference levels before the holdout. Preserve the existing two-point inflation buffer.
 ref = {c:[round(statistics.median(data[c,y][k] for y in range(1999,2019)),4) for k in range(3)] for c in codes}
+prior = {}
+for c in codes:
+    trend = data[c,1999][:3]
+    for year in range(1999,2025):
+        prior[c,year] = trend
+        trend = tuple(a+(b-a)*(1-math.exp(-1/3)) for a,b in zip(trend,data[c,year][:3]))
 def signal(c,y,local,social,strength=1,omit=None):
     g,i,u,_ = data[c,y]
-    g0,i0,u0 = ref[c] if local else (2,2,6)
+    g0,i0,u0 = prior[c,y] if local=='state' else ref[c] if local else (2,2,6)
     gap = g-g0
     prices,jobs = max(0,i-i0-2),max(0,u-u0)
     if omit=="growth": gap=0
@@ -51,7 +57,9 @@ def assess(social):
     train = [r for r in outcomes if r[1]<2020]
     test = [r for r in outcomes if r[1]>=2020]
     print("life" if social else "vote",len(train),len(test))
-    for local in (False,True):
+    for local in (False,True,'state'):
+        train = [r for r in outcomes if r[1]<2020]
+        test = [r for r in outcomes if r[1]>=2020]
         def pred(c,y,strength=1,omit=None):
             if social: return signal(c,y,local,True)-signal(c,y-1,local,True)
             return signal(c,y-1,local,False,strength,omit)
@@ -90,12 +98,12 @@ if "--check-engine" in sys.argv:
     const fs = require('node:fs')
     const engine = require('node:vm').runInNewContext(fs.readFileSync('js/election-core.js','utf8')+'; HemiElection.spillovers')
     const rows = JSON.parse(fs.readFileSync(0,'utf8'))
-    console.log(JSON.stringify(rows.map(([c,g,i,u]) =>
-        engine.standingEffect(0,engine.monthly('purse',engine.economicVote(g,i,u,c),1),12))))
+    console.log(JSON.stringify(rows.map(([ref,g,i,u]) =>
+        engine.standingEffect(0,engine.monthly('purse',engine.economicVote(g,i,u,ref),1),12))))
     """
-    inputs = [[c,*values[:3]] for (c,y),values in data.items()]
+    inputs = [[prior[c,y],*values[:3]] for (c,y),values in data.items()]
     actual = json.loads(subprocess.check_output(["node","-e",js],input=json.dumps(inputs),text=True))
-    expected = [signal(c,y,True,False,2) for c,y in data]
+    expected = [signal(c,y,'state',False,2) for c,y in data]
     assert len(actual)==len(expected)
     assert max(abs(a-b) for a,b in zip(actual,expected))<1e-10
     print("engine parity",len(actual))

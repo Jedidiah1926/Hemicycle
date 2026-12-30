@@ -43,21 +43,12 @@ it('keeps opposite shocks separate and lets temporary measures unwind', () => {
   expect(second.fiscal).not.toBe(0)
 })
 
-it('uses past IVS waves, actual governing shares and live government type', () => {
-  const setting = (y: number, system: string, seats: number[]) =>
-    politicalContext('대한민국', y, system, seats, 300)
-  expect(setting(1997, 'semi', [200]).survey).toBe(0)
-  expect(setting(2000, 'semi', [200]).survey).toBe(1998)
-  expect(setting(2026, 'presidential', [100, 40]).responsibility).toBe(1)
-  expect(setting(2026, 'parliamentary', [100, 40]).responsibility).toBeLessThan(
-    setting(2026, 'semi', [100, 40]).responsibility,
-  )
-  expect(setting(2026, 'parliamentary', [200]).responsibility).toBe(1)
-  expect(setting(2026, 'presidential', [200]).leader).toBeGreaterThan(1)
-  expect(
-    politicalContext('DEU', 2026, 'presidential', [200], 300).leader,
-  ).toBeLessThan(1)
-  expect(politicalContext('fiction', 2026, 'presidential', [], 0).leader).toBe(
-    1,
-  )
+it('conditions political responsibility on institutions, concentration and minority status', () => {
+  const setting = (government: string, seats: number[]) =>
+    politicalContext({regime:'civil',government}, seats, 300)
+  expect(setting('presidential', [100,40]).responsibility).toBe(1)
+  expect(setting('parliamentary',[100,40]).responsibility).toBeLessThan(setting('semi',[100,40]).responsibility)
+  expect(setting('parliamentary',[200]).responsibility).toBe(1)
+  expect(setting('presidential',[200]).leader).toBeGreaterThan(setting('parliamentary',[200]).leader)
+  expect(politicalContext({regime:'junta'},[],0).model).toBe('junta')
 })

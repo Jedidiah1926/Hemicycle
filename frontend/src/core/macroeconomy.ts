@@ -1,4 +1,4 @@
-import { unemploymentResponse } from './spillovers'
+import { economicState, laborResponse } from './spillovers'
 import { policyStep, type PolicyMemory } from './policy-lags'
 import { clamp, sum } from './simulation-math'
 import { nationalFromDist, effTaxes } from './fiscal'
@@ -30,7 +30,6 @@ interface Economy {
   pkgUsed: number
 }
 interface Inputs {
-  nation?: string
   DT: Values
   distList: () => string[]
   schedEffects: (state: Economy) => Values
@@ -201,7 +200,8 @@ export function step(
   const jobs = sum(Object.values(jobsBy))
   const agriJobs = jobsBy.agri || 0
   const un = 3 + 4 * sys + assetEffect(S2, 'unemp')
-  const response = unemploymentResponse(inputs.nation)
+  const previousState = economicState(N)
+  const response = laborResponse(N, NN)
   // Chain real agricultural output on the same districts across each step.
   const agriculture = () => sum(keys.map(k => S2.dist[k].gdp * S2.dist[k].ind[0]))
   const previousAgriculture = agriculture()
@@ -470,6 +470,11 @@ export function step(
       5,
     )
   })
+  // Keep lagged reference levels in the save. Only completed turns contribute.
+  const update = 1-Math.exp(-dt/3)
+  N.trendGrowth = previousState[0]+update*(N.growth-previousState[0])
+  N.trendPrices = previousState[1]+update*(N.infl-previousState[1])
+  N.trendJobs = previousState[2]+update*(N.unemp-previousState[2])
   N.mood = nationalFromDist(S2, keys).mood
   // 민심이 어디로 가고 있는지 — 전국 값으로 어림한 요인 (왜 창)
   const moodPart = {

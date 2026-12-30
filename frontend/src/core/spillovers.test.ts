@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { revolutionTarget } from './fiscal'
 import {
-  economicVote,
+  economicVote, economicState, unemploymentResponse,
   eventWeight,
   hazard,
   monthly,
@@ -103,12 +103,16 @@ it('경기 충격의 방향과 회복을 성장률, 물가, 실업률 조합별�
       }
 })
 
-it('uses local medians without changing fictional countries or the approval cap', () => {
-  expect(economicVote(3.5606, 4.3969, 3.3555, '대한민국')).toBeCloseTo(0)
-  expect(economicVote(2, 2, 4, 'South Korea')).toBeLessThan(0)
-  expect(economicVote(2, 1, 4, '일본국')).toBeGreaterThan(0)
-  expect(economicVote(2, 4, 6, 'fiction')).toBe(0)
-  expect(economicVote(2, 2, 4, '독일')).toBeCloseTo(2 * .06 * (2 - 1.7072))
-  expect(economicVote(2, 2, 4, 'United Kingdom')).toBeLessThan(0)
-  expect(monthly('purse', economicVote(-30, 40, 30, 'USA'), 1)).toBeGreaterThanOrEqual(-.45)
+it('blends nearby states continuously and bounds out-of-range observations',()=>{
+  expect(economicState({})).toEqual([2,2,6])
+  expect(economicState({growth:1,infl:5,unemp:8})).toEqual([1,5,8])
+  expect(economicState({growth:1,infl:5,unemp:8,trendGrowth:2})).toEqual([2,5,8])
+  expect(economicVote(3,4,6,[3,2,6])).toBe(0)
+  expect(economicVote(3,4,6,[4,2,6])).toBeLessThan(0)
+  const base=unemploymentResponse([2,2,6])
+  expect(unemploymentResponse([2.0001,2,6])).toBeCloseTo(base,4)
+  expect(unemploymentResponse([1,0,3])).not.toBeCloseTo(base,2)
+  expect(unemploymentResponse([2,2,6,30,3,12])).not.toBeCloseTo(unemploymentResponse([2,2,6,8,20,3]),3)
+  expect(unemploymentResponse([1,5000,3])).toBeLessThan(0)
+  expect(monthly('purse', economicVote(-30, 40, 30), 1)).toBeGreaterThanOrEqual(-.45)
 })

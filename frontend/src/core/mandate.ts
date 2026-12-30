@@ -69,11 +69,14 @@ export function resistance(
   incident: boolean,
   margin: number,
 ) {
+  // An unverified procedure contributes less under a trusted, independent
+  // commission. An observed incident is a separate channel.
+  const doubts = 1 - clamp(c.trust) * clamp(c.independence) / 10000
   return Math.round(
     clamp(
       (100 - c.trust) * 0.45 +
         (100 - c.independence) * 0.2 +
-        clamp(score, 0, 40) * 0.55 +
+        clamp(score, 0, 40) * 0.55 * doubts +
         (incident ? 20 : 0) +
         Math.max(0, 12 - margin),
     ),

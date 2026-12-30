@@ -50,7 +50,12 @@ export function sample(p:{rows:Row[],method:keyof typeof methods,n:number,kind:s
 }
 
 type Outlet={influence:number,trust:number,reach:number}
-export const power=(o:Outlet)=>clamp(o.influence/50*(.5+o.trust/100)*(.6+o.reach/75),.1,4)
+// Zero exposure cannot move votes. Normalize at the editor default (30%).
+export function power(o: Outlet) {
+  const reach = clamp(o.reach)/100
+  const exposure = reach / (.18 + .4*reach)
+  return clamp(o.influence/50 * (.5+o.trust/100) * exposure, 0, 4)
+}
 export function factor(o:Outlet,preference:number,delta:number,government:boolean,freedom:number) {
   const s=preference/100
   const k=power(o)*(delta>0?1+.5*s:1-.5*s)

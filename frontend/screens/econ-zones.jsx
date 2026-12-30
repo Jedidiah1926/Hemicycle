@@ -241,13 +241,18 @@
             const depth = share > 0 ? Math.sqrt(cfg.invest / Math.max(share, 0.01)) : 0; // 작은 지역에 몰아 쓸수록 덜 늘어난다
             const invG = Math.min(1.5, 0.4 * depth) * (cfg.target === 'industry' ? 1 : 0.3),
                 mood = share > 0 ? pol.m + (cfg.target === 'living' ? Math.min(4, 1.5 * depth) : 0) : 0;
+            // Local price transmission depends on the production mix of owned
+            // regions, using the same manufacturing exposure as the growth channel.
+            const ownOutput = sum(mine.map(r => r.gdp));
+            const exposure = ownOutput > 0
+                ? sum(mine.map(r => r.gdp * (0.5 + (r.ind || IND0)[1]))) / ownOutput : 0;
             const out = (fx.zone[z.id] = {
                 infra,
                 bonus,
                 logi,
                 share,
                 growth: 0,
-                infl: share * (pol.p - 0.3 * lk),
+                infl: share * (pol.p - 0.3 * lk * exposure),
                 mood,
                 cost: share * pol.c + (share > 0 ? cfg.invest : 0),
                 infraUp: cfg.target === 'logistics' ? Math.min(12, 4 * depth) : 0,

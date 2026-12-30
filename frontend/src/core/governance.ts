@@ -80,6 +80,14 @@ export function governance(x: Inputs) {
       0.25 * legitimacy +
       groups.groupImpact - upkeep.deficit * 0.25,
   )
+  // Only the part of the governing coalition with autonomous capacity to
+  // mobilize contributes to the additional internal challenge.
+  const elitePressure = pillars.reduce((acc, { id, weight, backing }) => {
+    const actor = groups.groups.find(g => g.id === id)
+    if (!actor?.active || !['army','intel','insiders','ruling','royal'].includes(id)) return acc
+    return acc + weight/100 * Math.max(0,50-backing) *
+      actor.organization/100 * actor.autonomy/100
+  }, 0)
   const delivery = 0.45 * control + 0.35 * coercion + 0.2 * administration
   // A legal order alone never guarantees implementation. Keep a floor for resistance.
   const crowdFactor = x.martial ? 1 - (0.75 * delivery) / 100 : 1
@@ -121,8 +129,9 @@ export function governance(x: Inputs) {
     crowdFactor,
     error,
     reportedApproval: Math.round(reports[0].reported),
+    elitePressure,
     coupModifier: Math.round(
-      clamp((50 - control) * 0.24 + costs.succession * 0.2, -12, 12),
+      clamp((50 - control + elitePressure) * 0.24 + costs.succession * 0.2, -12, 12),
     ),
   }
 }

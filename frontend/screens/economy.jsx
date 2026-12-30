@@ -987,7 +987,6 @@
     }
     function simulateEconomy(state, random, options) {
         return HemiElection.macroeconomy.step(state, random, options, {
-            nation: document.getElementById('nationNameInput')?.value,
             DT,
             distList,
             schedEffects,
@@ -8376,6 +8375,10 @@
             return inited && E.hist.length > 0;
         },
         ensureInit,
+        get laborResponse() {
+            if (!inited) return null;
+            return HemiElection.spillovers.laborResponse(E.nat, nationalFromDist(E, distList()));
+        },
         districts: distList,
         recompute: () => {
             if (inited) recomputeBudget(E);

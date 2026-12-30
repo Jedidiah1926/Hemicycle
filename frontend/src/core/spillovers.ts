@@ -1,3 +1,5 @@
+import { samples } from './state-samples'
+import { dependencies, resolveModel, type Structure } from './power-model'
 import { clamp } from './simulation-math'
 
 // Monthly ceilings at normal strength, in points of each destination metric.
@@ -25,34 +27,44 @@ export function monthly(id: string, raw: number, power: number) {
   return power * (cap ? cap * Math.tanh(raw / cap) : raw)
 }
 
-// WDI 1999–2018 medians in GDP growth, CPI and unemployment order.
-// tools/calibrate.py evaluates the strength before the shared monthly cap.
-const nations = new Map<string,string>()
-const benchmarks = new Map<string, number[]>()
-for (const [names, values] of [
-  [['대한민국', '대한민국 제6공화국', 'South Korea', 'Republic of Korea', 'KOR'], [3.5606, 2.3969, 3.3555]],
-  [['미합중국', '미국', 'United States', 'United States of America', 'USA'], [2.4907, 2.2291, 5.4045]],
-  [['그레이트브리튼 북아일랜드 연합왕국', '영국', 'United Kingdom', 'GBR'], [2.2335, 2.0254, 5.512]],
-  [['독일연방공화국', '독일', 'Germany', 'Federal Republic of Germany', 'DEU'], [1.7072, 1.5071, 7.6405]],
-  [['일본국', '일본', 'Japan', '日本国', 'JPN'], [1.4632, -0.0857, 4.402]],
-] as [string[], number[]][]) {
-  for (const name of names) {
-    benchmarks.set(name.toLowerCase(), values)
-    nations.set(name.toLowerCase(), names[names.length-1])
+
+export type StateVector = [number, number, number]
+const neutral: StateVector = [2,2,6]
+export function economicState(n: Record<string, number>): StateVector {
+  const current = [n.growth,n.infl,n.unemp]
+  return ['trendGrowth','trendPrices','trendJobs'].map((key,i) =>
+    Number.isFinite(n[key]) ? n[key] :
+      Number.isFinite(current[i]) ? current[i] : neutral[i]) as StateVector
+}
+
+// Profile rows are fitted offline. Missing structure is imputed at the
+// training median, not inferred from a preset name or country identifier.
+export function unemploymentResponse(x: readonly number[]) {
+  const z = samples.center.map((center,j) => Number.isFinite(x[j])
+    ? clamp((x[j]-center)/samples.scale[j],-3,3) : 0)
+  let mass=0, effect=0
+  for (const row of samples.rows) {
+    let distance=0
+    for(let j=0;j<z.length;j++) distance+=(z[j]-row[j])**2
+    const w=Math.exp(-distance/2)
+    mass+=w
+    effect+=w*row[z.length]
   }
+  return effect/mass
+}
+
+export function laborResponse(n: Record<string,number>, mix: {manuf:number;agri:number;old:number}) {
+  return unemploymentResponse([...economicState(n),100*mix.manuf,100*mix.agri,100*mix.old])
 }
 
 export function economicVote(
-  growth: number,
-  inflation: number,
-  unemployment: number,
-  nation = '',
+  growth: number, inflation: number, unemployment: number,
+  reference: StateVector = neutral,
 ) {
-  // Below-trend growth costs more than an equal expansion rewards.
-  const local = benchmarks.get(nation.trim().toLowerCase())
-  const [trend, prices, jobs] = local ?? [2, 2, 6]
+  const [trend, prices, jobs] = reference
   const gap = growth - trend
-  return (local ? 2 : 1) * (
+  // Shared strength selected on pre-2020 elections, before the monthly cap.
+  return 2 * (
     gap * (gap < 0 ? 0.1 : 0.06) -
     Math.max(0, inflation - prices - 2) * 0.045 -
     Math.max(0, unemployment - jobs) * 0.075
@@ -141,27 +153,19 @@ export * from './transition'
 export * from './mandate'
 export { delegatedGroup } from './group-politics'
 
-// Integrated Values Surveys via OWID. Wave end year, government and parliament (%).
-const confidence: Record<string, [number,number,number][]> = {"DEU": [[2022, 37.68, 39.07], [2014, 44.32, 43.55], [2010, 25.0, 28.16], [1998, 20.04, 22.16]], "JPN": [[2022, 39.84, 31.12], [2014, 24.31, 19.77], [2010, 29.11, 21.44], [2004, 25.4, 19.75], [1998, 29.98, 24.19]], "KOR": [[2022, 51.33, 20.72], [2014, 49.55, 25.46], [2010, 45.55, 26.13], [2004, 28.92, 10.25], [1998, 43.8, 30.98]], "GBR": [[2022, 26.26, 26.63], [2010, 24.16, 27.31]], "USA": [[2022, 33.33, 14.87], [2014, 32.6, 20.19], [2010, 37.61, 19.88], [2004, 37.26, 37.13], [1998, 29.73, 28.73]]}
-
-export function politicalContext(nation:string, year:number, system:string, rulingSeats:number[], total:number) {
-  const code = nations.get(nation.trim().toLowerCase())
-  const wave = code && confidence[code]?.find(([end]) => end<=year)
-  const [survey,government,parliament] = wave || [0,0,0]
-  // Split responsibility in coalition and minority cabinets. Only attenuate the lead party's channel.
-  const cabinet = system==='parliamentary' ? 1 : system==='semi' ? .5 : 0
+// Project current institutional dependencies and coalition structure onto
+// political responsibility. Shares are scenario parameters, not fitted effects.
+export function politicalContext(structure: Structure, rulingSeats: number[], total: number) {
+  const model = resolveModel(structure)
+  const pillars: Record<string,number> = dependencies[model]
   const seats = rulingSeats.reduce((n,x)=>n+x,0)
   const concentration = seats>0 ? Math.max(...rulingSeats)/seats : 1
-  const minority = seats>0 && total>0 && seats<=total/2
-  const responsibility = 1-cabinet*(.3*(1-concentration)+(minority?.1:0))
-  const contrast = survey ? clamp((government-parliament)/200,-.15,.15) : 0
-  return {survey,government,parliament,responsibility,
-    leader:1+contrast*(1-.5*cabinet),
+  const shortfall = seats>0 && total>0 ? clamp(1-2*seats/total,0,1) : 0
+  const cabinet = model==='parliamentary'||model==='constitutional' ? 1 : model==='semi' ? .5 : 0
+  const fragmented = 1-concentration
+  const legislature = (pillars.legislature ?? 0)/100
+  const responsibility = 1-cabinet*(.3*fragmented+.1*shortfall)
+  const contrast = ((pillars.citizens ?? 0)/100-legislature)*.25
+  return {model,responsibility,leader:1+contrast*(1-.5*cabinet),
     legislative:(1-contrast)*(1+.2*cabinet)}
-}
-
-// Annual reduced-form sensitivities, not structural causal effects.
-const okun: Record<string, number> = { DEU: -.211, GBR: -.288, JPN: -.122, KOR: -.226, USA: -.582 }
-export function unemploymentResponse(nation = '') {
-  return okun[nations.get(nation.trim().toLowerCase()) ?? ''] ?? -.4
 }
