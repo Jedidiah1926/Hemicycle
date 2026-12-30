@@ -324,6 +324,7 @@
         const fx = [];
         if (type === 'military' || type === 'counter') {
             const m = T.military.find((x) => x.id === ui.leaderId);
+            if (m) window.HemiKit?.mods.links?.api?.intervention?.('purge');
             T.military = T.military.filter((x) => x !== m);
             T.military.forEach((x) => {
                 x.loyalty = clamp((Number(x.loyalty) || 0) + 10, 0, 100);

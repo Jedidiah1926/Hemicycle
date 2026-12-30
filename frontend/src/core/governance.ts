@@ -1,9 +1,11 @@
+import { politicalCosts, type Intervention } from './political-costs'
 import { dependencies, resolveModel, type Structure } from './power-model'
 import { powerGroups, type GroupContext } from './power-groups'
 import { clamp } from './simulation-math'
 
 export type Inputs = GroupContext &
   Structure & {
+    costs?: Intervention[]
     martial: boolean
     approval: number
     military?: number
@@ -41,17 +43,24 @@ export function governance(x: Inputs) {
           : 50
     return { id, weight, backing }
   })
-  const loyalty = pillars.reduce(
-    (sum, p) => sum + (p.weight * p.backing) / 100,
-    0,
+  const costs = politicalCosts(x.costs)
+  const loyalty = clamp(
+    costs.loyalty +
+      pillars.reduce((sum, p) => sum + (p.weight * p.backing) / 100, 0),
   )
-  const legitimacy = 0.7 * approval + 0.3 * (100 - tension)
+  const legitimacy = clamp(
+    0.7 * approval + 0.3 * (100 - tension) - costs.legitimacy,
+  )
   const information = clamp(
     0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0),
   )
-  const administration =
-    0.45 * local + 0.35 * information + 0.2 * (100 - tension)
-  const coercion = 0.7 * military + 0.3 * administration
+  const administration = clamp(
+    0.45 * local +
+      0.35 * information +
+      0.2 * (100 - tension) -
+      costs.administration,
+  )
+  const coercion = clamp(0.7 * military + 0.3 * administration + costs.coercion)
   const control = clamp(
     0.45 * loyalty +
       0.3 * administration +
@@ -64,6 +73,7 @@ export function governance(x: Inputs) {
   const error = x.uncertain ? Math.round((100 - information) * 0.2) : 0
   return {
     ...groups,
+    costs,
     model,
     pillars,
     models: Object.keys(dependencies),
@@ -79,6 +89,8 @@ export function governance(x: Inputs) {
     reportedApproval: Math.round(
       clamp(approval + (error * (100 - approval)) / 100),
     ),
-    coupModifier: Math.round(clamp((50 - control) * 0.24, -12, 12)),
+    coupModifier: Math.round(
+      clamp((50 - control) * 0.24 + costs.succession * 0.2, -12, 12),
+    ),
   }
 }

@@ -3081,6 +3081,43 @@ var HemiElection = (function(exports) {
     risk,
     step: step$1
   }, Symbol.toStringTag, { value: "Module" }));
+  const profiles$1 = {
+    purge: [5, 0, 7, 2, 6],
+    crackdown: [0, 6, 1, 7, 3],
+    fraud: [3, 0, 2, 8, 4],
+    exposed: [0, 0, 3, 12, 6],
+    patronage: [4, 0, 6, 2, 5]
+  };
+  function ageCosts(entries, elapsed, now, between) {
+    if (!Array.isArray(entries)) return [];
+    const days2 = Number.isFinite(elapsed) ? Math.max(0, Math.floor(elapsed)) : 0;
+    return entries.filter(
+      (e) => e && typeof e.kind === "string" && Object.hasOwn(profiles$1, e.kind) && (e.key == null || Number.isSafeInteger(e.key)) && Number.isFinite(e.age) && e.age >= 0
+    ).map((e) => ({
+      ...e,
+      age: e.age + (now && e.key && between ? clamp(between(e.key, now) - e.age, 0, days2) : days2)
+    })).filter((e) => e.age < 1080).slice(0, 128);
+  }
+  function politicalCosts(entries = []) {
+    let loyalty = 0, coercion = 0, administration = 0, legitimacy = 0, succession = 0;
+    for (const { kind, age } of entries) {
+      const [l, c, a, g, s] = profiles$1[kind];
+      const early = Math.max(0, 1 - age / 90);
+      const late = Math.max(0, Math.min((age - 30) / 150, 1, (1080 - age) / 720));
+      loyalty += l * early;
+      coercion += c * early;
+      administration += a * late;
+      legitimacy += g * (kind === "exposed" ? Math.max(early, late) : late);
+      succession += s * late;
+    }
+    return {
+      loyalty: clamp(loyalty, 0, 15),
+      coercion: clamp(coercion, 0, 15),
+      administration: clamp(administration, 0, 35),
+      legitimacy: clamp(legitimacy, 0, 40),
+      succession: clamp(succession, 0, 30)
+    };
+  }
   const dependencies = {
     presidential: {
       citizens: 40,
@@ -3368,16 +3405,20 @@ var HemiElection = (function(exports) {
       const backing = id === "legislature" ? score(x.legislature) : actor?.active ? 0.7 * actor.loyalty + 0.3 * actor.satisfaction : 50;
       return { id, weight: weight2, backing };
     });
-    const loyalty = pillars.reduce(
-      (sum2, p) => sum2 + p.weight * p.backing / 100,
-      0
+    const costs = politicalCosts(x.costs);
+    const loyalty = clamp(
+      costs.loyalty + pillars.reduce((sum2, p) => sum2 + p.weight * p.backing / 100, 0)
     );
-    const legitimacy = 0.7 * approval + 0.3 * (100 - tension);
+    const legitimacy = clamp(
+      0.7 * approval + 0.3 * (100 - tension) - costs.legitimacy
+    );
     const information = clamp(
       0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0)
     );
-    const administration = 0.45 * local + 0.35 * information + 0.2 * (100 - tension);
-    const coercion = 0.7 * military + 0.3 * administration;
+    const administration = clamp(
+      0.45 * local + 0.35 * information + 0.2 * (100 - tension) - costs.administration
+    );
+    const coercion = clamp(0.7 * military + 0.3 * administration + costs.coercion);
     const control = clamp(
       0.45 * loyalty + 0.3 * administration + 0.25 * legitimacy + groups.groupImpact
     );
@@ -3386,6 +3427,7 @@ var HemiElection = (function(exports) {
     const error = x.uncertain ? Math.round((100 - information) * 0.2) : 0;
     return {
       ...groups,
+      costs,
       model,
       pillars,
       models: Object.keys(dependencies),
@@ -3401,7 +3443,9 @@ var HemiElection = (function(exports) {
       reportedApproval: Math.round(
         clamp(approval + error * (100 - approval) / 100)
       ),
-      coupModifier: Math.round(clamp((50 - control) * 0.24, -12, 12))
+      coupModifier: Math.round(
+        clamp((50 - control) * 0.24 + costs.succession * 0.2, -12, 12)
+      )
     };
   }
   const ceilings = {
@@ -3473,6 +3517,7 @@ var HemiElection = (function(exports) {
   const spillovers = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     advanceGroup,
+    ageCosts,
     consequence,
     economicVote,
     eventWeight,

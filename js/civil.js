@@ -152,7 +152,10 @@
         p.arrest += arrest;
         p.mood = clamp(p.mood + 4 + hard * 8);
         D().tension = clamp(D().tension + 1 + hard * 4);
-        D().crackdown += hard > 0.9 ? 1 : 0;
+        if (hard > 0.9) {
+            D().crackdown++;
+            P.mods.links?.api?.intervention?.('crackdown', key);
+        }
         acc.appr -= hard * 0.5;
         M.log('clash', L('lClash', { name: p.name }), L('lClashT', { hurt: fmt(hurt), arrest: fmt(arrest) }), {
             pid: p.id,

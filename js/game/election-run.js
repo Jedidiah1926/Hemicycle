@@ -111,7 +111,7 @@ async function elecRun(isRerun) {
         if(!fa || fa.chamber !== chamber) return;
         // 정권 상태에 따른 발각 확률 보정(1.6.9 — js/politics.js의 HemiFraudRegime)
         const chance = window.HemiFraudRegime ? window.HemiFraudRegime.catchChance(p, fa.catchChance ?? 0) : (fa.catchChance ?? 0);
-        fraudAttempts.push({ p, fa, chance, caught: gameSession.random()*100 < chance });
+        fraudAttempts.push({ p, fa, chance, incumbent: window.HemiKit?.isGov?.(p), caught: gameSession.random()*100 < chance });
         p.fraudAttempt = null;
     });
     let effChamberStore, fraudRiggedByKey; // fraudRiggedByKey: { districtKey: partyId }
@@ -400,6 +400,9 @@ async function elecRun(isRerun) {
     // 기록 저장
     elecSaveRecord(elecTitle, elecYear, chamber, seatMap, weighted, districtResults);
     if(chamber === 'house' && !isByElection && !isRerun) autoAdvanceTermOnElection();
+    // Resolve once per chamber, after any invalidation and recount.
+    const abuses = fraudAttempts.filter(x => x.incumbent && (Number(x.fa.boostPct) > 0 || x.fa.riggedDistricts?.length));
+    if (abuses.length) window.HemiKit?.mods.links?.api?.intervention?.(abuses.some(x => x.caught) ? 'exposed' : 'fraud');
     // 부정선거 시도의 결과를 뒷세계 포털(js/fraudportal.js)의 거래 기록으로
     if(fraudAttempts.length && typeof window.HemiFraudOutcome === 'function') {
         try {

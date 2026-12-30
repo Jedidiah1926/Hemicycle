@@ -56,6 +56,7 @@
         groupTraits: {},
         politics: {},
         groupHistory: [],
+        costs: [],
         on: true,
         power: 1,
         off: {},
@@ -991,6 +992,7 @@
             regime,
             government: simState.govType,
             model: D().powerModel,
+            costs: D().costs,
             legislature: P.totalSeats('house') ? sum(P.rulers().map(p => P.shareOf(p, 'house'))) : undefined,
             martial: P.martial(),
             approval: P.appr(),
@@ -1035,6 +1037,7 @@
             if (state) state.tension = clamp(num(state.tension) + 12);
             act.anger(8);
         } else if (next.result === 'purge') {
+            intervention('purge');
             if (lead()) act.cohesion(-4,lead().id);
         }
     }
@@ -1097,6 +1100,44 @@
             </details>
         );
     }
+    function intervention(kind, key = P.nowKey(), holder) {
+        if (!awake()) return;
+        const entry = {kind, key, age:0, holder};
+        D().costs = weights.ageCosts([entry, ...D().costs], 0);
+    }
+    function appointments() {
+        if (typeof cabinetPostList !== 'function') return [];
+        return cabinetPostList().filter(x => x.id === 'pm' || /^(cm|dpm):/.test(x.id))
+            .map(({id,label,post}) => ({id,label,name:post && postHolderName(post)}))
+            .filter(x => x.name && x.name.trim());
+    }
+    const marked = x => D().costs.some(e => e.kind === 'patronage' && e.holder === JSON.stringify([x.id,x.name]));
+    function costsPanel(g) {
+        const t = k => i18n('sim.cost.' + k);
+        const posts = appointments();
+        const c = g.costs;
+        const signed = v => (v > 0 ? '+' : '') + (Math.round(v*10)/10);
+        return <details className="nw-card">
+            <summary>{t('title')} · {D().costs.length}</summary>
+            {H.dim(t('hint'))}
+            {H.stat([
+                [i18n('sim.power.loyalty'),signed(c.loyalty)],
+                [i18n('sim.power.coercion'),signed(c.coercion)],
+                [i18n('sim.power.admin'),signed(-c.administration)],
+                [i18n('sim.power.legitimacy'),signed(-c.legitimacy)],
+                [t('succession'),signed(c.succession)],
+            ])}
+            <h4>{t('patronage')}</h4>
+            {H.dim(posts.length ? t('markHint') : t('noPosts'))}
+            {posts.map(x => <p key={x.id}>{x.label} · {x.name}{' '}
+                {H.btn('patronage',t(marked(x) ? 'marked' : 'mark'),'',x.id,marked(x))}
+            </p>)}
+            {D().costs.length > 0 && <details>
+                <summary>{t('history')}</summary>
+                {D().costs.map((e,i) => <p key={i}>{P.dateText(e.key)} · {t(e.kind)} · {e.age}{t('days')}</p>)}
+            </details>}
+        </details>;
+    }
     function powerReport() {
         const g = governance();
         if (!g) return '';
@@ -1129,6 +1170,7 @@
                 )}
                 {HemiGameUI.content(H.check('d/uncertain', !!D().uncertain, i18n('sim.power.uncertain')))}
                 {HemiGameUI.content(H.dim(i18n('sim.power.note')))}
+                {costsPanel(g)}
                 {politicsPanel(g)}
                 {groupReport(g)}
             </>
@@ -1362,6 +1404,7 @@
     function day(c) {
         syncRelations();
         if (!awake()) return;
+        D().costs = weights.ageCosts(D().costs,c.days,c.now,P.between);
         for (const a of governance()?.groups || []) {
             if (a.active) applyPolitics(a, weights.advanceGroup(a, a.politics, c.days));
         }
@@ -1782,6 +1825,7 @@
             ['off', 'flow', 'pend', 'groups', 'groupTraits', 'politics'].forEach((k) => {
                 d[k] = obj(d[k]);
             });
+            d.costs = weights.ageCosts(d.costs,0);
             d.groupHistory = arr(d.groupHistory).filter(e => e && typeof e.id === 'string' && typeof e.kind === 'string' && Number.isFinite(e.key)).slice(0,40);
             d.past = arr(d.past).filter((x) => x && x.v);
             const ok = (l) =>
@@ -1810,6 +1854,12 @@
             if (typeof noteStateTouched === 'function') noteStateTouched();
         }, // eslint-disable-line no-undef
         on: {
+            patronage(id) {
+                if (M.blocked('d/costs') || !awake()) return false;
+                const x = appointments().find(a => a.id === id);
+                if (!x || marked(x)) return false;
+                intervention('patronage', P.nowKey(), JSON.stringify([x.id,x.name]));
+            },
             bargain(value) {
                 if (M.blocked('d/politics')) return false;
                 const [id, choice] = value.split(':');
@@ -1863,5 +1913,5 @@
         .lk-src { font-size: .72rem; color: var(--pv-dim); border: 1px solid var(--pv-line); padding: 1px 6px; margin-right: 4px; } .lk-tree, .lk-tree ul { list-style: none; margin: 0; padding: 0; } .lk-tree ul { margin: 6px 0 0 4px; padding-left: 14px; border-left: 2px solid var(--pv-line); } .lk-tree li { padding: 6px 0; } .lk-tree .lk-v { margin-left: 10px; } .lk-said { font-size: .78rem; color: var(--pv-text); }
         .lk-svg { width: 100%; height: auto; flex: 0 0 auto; display: block; } .lk-e { fill: none; stroke: var(--pv-dim); opacity: .28; } .lk-e.hot { stroke: #3987e5; opacity: .9; } .lk-e.off { opacity: .06; } .lk-mN { fill: var(--pv-dim); } .lk-mH { fill: #3987e5; } .lk-n { cursor: pointer; } .lk-n rect { fill: var(--lk-bg, #14181d); stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .lk-n rect { fill: var(--m-surface); rx: 6px; } .lk-n text { fill: var(--pv-text); font-size: 13px; font-family: inherit; } .lk-n.on rect { stroke: #3987e5; stroke-width: 2.5; } .lk-n.off { opacity: .35; } .lk-n:hover rect, .lk-n:focus-visible rect { stroke: var(--pv-text); } .lk-n:focus { outline: none; }
         .lk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 24px; }`);
-    M.api = { governance, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
+    M.api = { intervention, governance, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
 })();
