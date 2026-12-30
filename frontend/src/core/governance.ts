@@ -8,6 +8,7 @@ import { clamp } from './simulation-math'
 export type Inputs = GroupContext &
   Structure & {
     integrity?: Integrity
+    electionPenalty?: number
     costs?: Intervention[]
     martial: boolean
     approval: number
@@ -56,7 +57,7 @@ export function governance(x: Inputs) {
     0.7 * approval +
       0.3 * (100 - tension) -
       costs.legitimacy -
-      losses.legitimacy,
+      losses.legitimacy - clamp(x.electionPenalty??0,0,20),
   )
   const information = clamp(
     0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0) - losses.information,

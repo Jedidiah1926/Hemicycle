@@ -118,3 +118,4 @@ export {
   remedyOffice,
 } from './integrity'
 export * from './transition'
+export * from './mandate'

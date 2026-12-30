@@ -52,6 +52,7 @@
     const fresh = () => ({
         integrity: weights.restoreIntegrity(),
         integrityLog: [],
+        commission: weights.commission(), ballots: [],
         watchdog: 'desk',
         uncertain: false,
         powerModel: 'auto',
@@ -949,6 +950,7 @@
     function governance() {
         if (!M.D || !awake())
             return null;
+        funding();
         const officers = army(), party = lead(), press = window.HemiMedia?.state?.press;
         const regime = window.HemiCoup?.junta
             ? 'junta'
@@ -973,6 +975,7 @@
             model: D().powerModel,
             costs: D().costs,
             integrity: D().integrity,
+            electionPenalty: responsePenalty(),
             legislature: P.totalSeats('house') ? sum(P.rulers().map(p => P.shareOf(p, 'house'))) : undefined,
             martial: P.martial(),
             approval: P.appr(),
@@ -1305,6 +1308,7 @@
     function intervention(kind, key = P.nowKey(), holder) {
         if (!awake())
             return;
+        confidenceEvent(kind);
         if (kind === 'patronage')
             corruption('cabinet', 12);
         if (kind === 'purge')
@@ -1415,10 +1419,15 @@
         }, days);
         for (const { id, kind, offset } of events) {
             const key = before ? P.keyAdd(before, offset) : P.nowKey();
+            if (id === 'election')
+                confidenceEvent(kind);
             if (kind === 'failure')
                 breakdown(id);
             if (kind === 'confirmed') {
                 act.appr(-4);
+                for (const b of d.ballots)
+                    if (b.review?.roll === 'pending')
+                        b.review.roll = 'confirmed';
                 for (const r of currentPolls())
                     if (r.review.roll === 'pending')
                         r.review.roll = 'confirmed';
@@ -1441,13 +1450,154 @@
         const a = D().integrity[id];
         a.level = clamp(a.level + change);
     }
+    const ballotLabel = k => i18n('sim.ballot.' + k);
+    function funding() {
+        const econ = window.HemiEconomy;
+        return weights.agencyFunding(D().integrity, econ?.ready && HemiPlay.on('econ') ? econ.enactedSpending() : undefined);
+    }
+    function confidenceEvent(kind) {
+        weights.accountability(D().commission, kind);
+    }
+    function politicalResponse(b, state) {
+        b.state = state;
+        const street = mod('civil')?.D;
+        const disputed = state === 'refused' || state === 'protest';
+        confidenceEvent(state);
+        if (disputed) {
+            act.appr(state === 'protest' ? -3 : -2);
+            act.trust(-2);
+            if (street)
+                street.tension = clamp(num(street.tension) + 6);
+            if (state === 'protest') {
+                if (HemiPlay.on('street'))
+                    b.rally = civil()?.start({ name: ballotLabel(b.kind) + ' · ' + ballotLabel('protest'),
+                        demand: ballotLabel('disclose'), goal: 'policy', mood: 70, kind: 'rally' })?.id;
+            }
+        }
+        else if (b.rally) {
+            const rally = civil()?.active().find(p => p.id === b.rally);
+            if (rally)
+                civil().end(rally, state === 'accepted' ? 'deal' : 'faded');
+        }
+        ledger('election', state);
+    }
+    const lastBallot = kind => D().ballots.find(b => b.kind === kind);
+    function ballotBlocked(kind, perception) {
+        const q = lastBallot(kind);
+        return !!perception?.voided || !!(q && (!perception || q.id === perception.ballotId) && q.review?.status === 'hearing');
+    }
+    function registerBallot(kind, perception, rows, config = {}) {
+        if (!awake() || !perception || perception.ballotId)
+            return;
+        const d = D(), c = d.commission, prev = lastBallot(kind);
+        const ranked = rows.slice().sort((a, b) => b.n - a.n);
+        const total = sum(ranked.map(r => r.n));
+        const margin = total && ranked.length > 1 ? (ranked[0].n - ranked[1].n) * 100 / total : 100;
+        const opposition = total > 0 && ranked.find(r => r.id !== config.winner && (config.winner != null || r !== ranked[0]));
+        const risk = weights.resistance(c, perception.score, !!perception.incident, margin);
+        const id = newId('poll');
+        Object.assign(perception, { ballotId: id, commission: { ...c } });
+        const b = { id, kind, key: P.nowKey(), age: 0, state: opposition ? 'open' : 'accepted',
+            loser: opposition?.name || (opposition ? pn(opposition.id) : '') || '', risk, config, margin: r1(margin),
+            incident: perception.incident };
+        if (['president', 'pm', 'local'].includes(kind)) {
+            b.review = { status: 'available', roll: b.incident?.kind === 'roll' ? 'pending' : null };
+            if (prev?.review?.status === 'voided')
+                b.replaces = prev.id;
+        }
+        if (prev && ['open', 'refused', 'protest'].includes(prev.state))
+            politicalResponse(prev, 'settled');
+        d.ballots = [b, ...d.ballots.filter(x => x.kind !== kind)];
+    }
+    function responsePenalty() {
+        const d = D();
+        return Math.max(0, 50 - d.commission.trust) * .1 +
+            sum(d.ballots.map(b => b.state === 'protest' ? 6 : b.state === 'refused' ? 3 : 0));
+    }
+    function electionDays(days) {
+        const d = D();
+        weights.confidenceDay(d.commission, weights.efficiency(d.integrity.election), days);
+        for (const b of d.ballots) {
+            for (const state of weights.progressDispute(b, days))
+                politicalResponse(b, state);
+        }
+    }
+    function markVoid(b) {
+        const mark = p => { if (p?.ballotId === b.id)
+            p.voided = true; };
+        if (b.kind === 'local')
+            window.PopVote?.voidResult(b.id);
+        else {
+            mark((b.kind === 'pm' ? simState.pmElectionLastResult : simState.presElectionLastResult)?.perception);
+            simState.presElectionRecords.forEach(r => mark(r.perception));
+        }
+        elecRenderRecords();
+    }
+    function settlePoll(b, status) {
+        confidenceEvent(status);
+        if (!b || status === 'stayed')
+            return;
+        if (status === 'voided' && b.review)
+            markVoid(b);
+        if (['protest', 'refused', 'open'].includes(b.state))
+            politicalResponse(b, 'settled');
+    }
+    function ballotPanel() {
+        const d = D(), l = ballotLabel, t = integrityLabel;
+        return HemiGameUI.jsx("details", { className: "nw-card", id: "commissionReport" },
+            HemiGameUI.jsx("summary", null,
+                l('title'),
+                " \u00B7 ",
+                l('trust'),
+                " ",
+                r1(d.commission.trust),
+                " \u00B7 ",
+                l('independence'),
+                " ",
+                r1(d.commission.independence)),
+            H.dim(l('help')),
+            ['independence', 'trust'].map(k => HemiGameUI.jsx("div", { key: k }, H.num('d/commission/' + k, r1(d.commission[k]), 0, 100, 1, l(k)))),
+            d.ballots.map(b => HemiGameUI.jsx("section", { key: b.id, style: { borderTop: '1px solid var(--tno-border,#45515d)', paddingBlock: 8 } },
+                HemiGameUI.jsx("b", null,
+                    l(b.kind),
+                    " \u00B7 ",
+                    P.dateText(b.key),
+                    " \u00B7 ",
+                    l(b.state)),
+                b.replaces && HemiGameUI.jsx("p", null, t('repeat')),
+                HemiGameUI.jsx("p", null,
+                    b.loser,
+                    " \u00B7 ",
+                    l('risk'),
+                    " ",
+                    b.risk,
+                    "/100 \u00B7 ",
+                    l('gap'),
+                    " ",
+                    b.margin,
+                    "%p"),
+                b.state === 'open' && H.btn('rejectVote', l('reject'), '', b.id),
+                ['open', 'refused', 'protest'].includes(b.state) && H.btn('acceptVote', l('accept'), '', b.id),
+                b.review && HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx("p", null,
+                        t(b.review.status),
+                        " ",
+                        b.review.days > 0 && b.review.days + t('days')),
+                    b.review.roll === 'pending' && H.dim(t('awaitAudit')),
+                    ['available', 'stayed'].includes(b.review.status) && H.btn('sueVote', t('fileSuit'), '', b.id),
+                    b.review.status === 'voided' && HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        H.dim(l('caretaker')),
+                        H.btn('repeatVote', t('repeat'), 'nw-primary', b.id))))));
+    }
     function electionIncident() {
         if (!awake())
             return;
         const a = D().integrity.election;
-        const incident = weights.electionIncident(a, gameSession.random);
+        funding();
+        const incident = weights.electionIncident(a, gameSession.random, D().commission.independence);
         if (!incident)
             return;
+        D().commission.trust = clamp(D().commission.trust - 5);
         a.disruption = 60;
         act.appr(-incident.loss / 2);
         if (incident.kind === 'roll') {
@@ -1466,7 +1616,8 @@
         return polls.filter((r, i) => r.review && polls.findIndex(x => x.chamberType === r.chamberType) === i);
     }
     function hearPetitions(days) {
-        for (const r of currentPolls()) {
+        const extra = D().ballots.filter(b => b.review).map(b => ({ review: b.review, perception: { incident: b.incident }, ballot: b }));
+        for (const r of [...currentPolls(), ...extra]) {
             const q = r.review;
             if (q.status !== 'hearing')
                 continue;
@@ -1485,12 +1636,13 @@
                 q.status = 'stayed';
             }
             else {
-                const material = q.count.mismatch || q.listAbuse || q.roll === 'confirmed' ||
+                const material = q.count?.mismatch || q.listAbuse || q.roll === 'confirmed' ||
                     (r.perception?.incident?.kind === 'shortage' && r.perception.incident.loss >= 5);
                 q.status = material ? 'voided' : 'upheld';
                 if (material)
                     act.appr(-3);
             }
+            settlePoll(r.ballot || D().ballots.find(b => b.id === r.perception?.ballotId), q.status);
             ledger('election', q.status);
         }
     }
@@ -1535,6 +1687,7 @@
     }
     function integrityPanel(g) {
         const d = D(), l = integrityLabel;
+        const allocations = funding();
         const outlets = arr(window.HemiMedia?.state?.outlets).filter(o => o.status === 'active' && o.name);
         return HemiGameUI.jsx("details", { className: "nw-card", id: "integrityReport" },
             HemiGameUI.jsx("summary", null,
@@ -1545,6 +1698,7 @@
                 l('alerts')),
             H.dim(l('help')),
             H.dim(l('capacityHelp')),
+            H.dim(ballotLabel(allocations[0].amount === null ? 'manual' : 'funding')),
             H.sel('d/watchdog', d.watchdog, [['off', l('off')], ['desk', l('desk')], ...outlets.map(o => [o.id, o.name])], l('pressSource')),
             H.dim(l('pressHint')),
             d.uncertain && H.check('u/showActual', !!M.ui.showActual, l('reveal')),
@@ -1559,6 +1713,7 @@
                 r.verified ? l('checked') : d.uncertain && !M.ui.showActual ? l('unchecked') : l('actual') + ' ' + r1(r.actual) + r.unit)),
             weights.agencies.map(id => {
                 const a = d.integrity[id];
+                const allocation = allocations.find(x => x.id === id);
                 return HemiGameUI.jsx("div", { key: id, style: { borderTop: '1px solid var(--tno-border,#45515d)', paddingBlock: 8 } },
                     HemiGameUI.jsx("b", null,
                         l(id),
@@ -1581,6 +1736,14 @@
                         l('proof'),
                         " ",
                         r1(c.proof))),
+                    a.coverage != null && HemiGameUI.jsx("p", null,
+                        ballotLabel('funded'),
+                        " ",
+                        r1(a.coverage),
+                        "% \u00B7 GDP ",
+                        allocation.amount.toFixed(3),
+                        "% \u00B7 ",
+                        HemiEconomy.amount(allocation.amount * HemiEconomy.state.nat.gdp / 100)),
                     a.ties >= 30 && HemiGameUI.jsx("p", null,
                         l('collusion'),
                         " \u00B7 ",
@@ -1614,7 +1777,7 @@
                 " \u00B7 ",
                 l(e.id),
                 " \u00B7 ",
-                l(e.kind === 'failure' ? e.id + 'Failure' : e.kind))));
+                ['accepted', 'refused', 'protest', 'settled'].includes(e.kind) ? ballotLabel(e.kind) : l(e.kind === 'failure' ? e.id + 'Failure' : e.kind))));
     }
     function powerReport() {
         const g = governance();
@@ -1650,6 +1813,7 @@
             HemiGameUI.content(H.stat(rows.map(([label, v]) => [label, typeof v === 'number' ? Math.round(v) : v]))),
             HemiGameUI.content(H.check('d/uncertain', !!D().uncertain, i18n('sim.power.uncertain'))),
             HemiGameUI.content(H.dim(i18n('sim.power.note'))),
+            ballotPanel(),
             petitions(),
             integrityPanel(g),
             costsPanel(g),
@@ -1883,7 +2047,9 @@
         syncRelations();
         if (!awake())
             return;
+        funding();
         review(c.days, c.before);
+        electionDays(c.days);
         hearPetitions(c.days);
         D().costs = weights.ageCosts(D().costs, c.days, c.now, P.between);
         for (const a of governance()?.groups || []) {
@@ -2148,6 +2314,8 @@
             ['off', 'flow', 'pend', 'groups', 'groupTraits', 'politics'].forEach((k) => {
                 d[k] = obj(d[k]);
             });
+            d.commission = weights.commission(d.commission);
+            d.ballots = arr(d.ballots).filter(b => b && typeof b.id === 'string' && typeof b.kind === 'string' && Number.isFinite(b.age) && Number.isFinite(b.risk)).slice(0, 12);
             d.transition = weights.restoreTransition(d.transition);
             d.integrity = weights.restoreIntegrity(d.integrity);
             d.integrityLog = arr(d.integrityLog).filter(e => e && weights.agencies.includes(e.id) && typeof e.kind === 'string').slice(0, 80);
@@ -2200,6 +2368,38 @@
                 noteStateTouched();
         }, // eslint-disable-line no-undef
         on: {
+            rejectVote(id) {
+                const b = D().ballots.find(x => x.id === id);
+                if (!awake() || M.blocked('d/ballots') || b?.state !== 'open')
+                    return false;
+                politicalResponse(b, 'refused');
+            },
+            acceptVote(id) {
+                const b = D().ballots.find(x => x.id === id);
+                if (!awake() || M.blocked('d/ballots') || !['open', 'refused', 'protest'].includes(b?.state))
+                    return false;
+                politicalResponse(b, 'accepted');
+            },
+            sueVote(id) {
+                const b = D().ballots.find(x => x.id === id);
+                if (!awake() || M.blocked('d/ballots') || !['available', 'stayed'].includes(b?.review?.status))
+                    return false;
+                Object.assign(b.review, { status: 'hearing', days: 21 });
+                ledger('election', 'hearing');
+            },
+            repeatVote(id) {
+                const b = D().ballots.find(x => x.id === id);
+                if (!awake() || M.blocked('d/ballots') || b?.review?.status !== 'voided')
+                    return false;
+                if (b.kind === 'local')
+                    return window.PopVote.repeatLocal(b.config);
+                simState.presElectionMode = b.config.mode;
+                simState.presElectionChamberBasis = b.config.chamber;
+                if (b.kind === 'pm')
+                    runPmElection();
+                else
+                    runPresidentialElection();
+            },
             succession() {
                 if (!awake() || M.blocked('d/transition'))
                     return false;
@@ -2252,8 +2452,11 @@
             remedy(id) {
                 if (!awake() || M.blocked('d/integrity') || !weights.agencies.includes(id))
                     return false;
-                if (weights.remedyOffice(D().integrity, id))
+                if (weights.remedyOffice(D().integrity, id)) {
+                    if (id === 'election')
+                        confidenceEvent('fixed');
                     ledger(id, 'fixed');
+                }
             },
             patronage(id) {
                 if (M.blocked('d/costs') || !awake())
@@ -2322,5 +2525,5 @@
         .lk-src { font-size: .72rem; color: var(--pv-dim); border: 1px solid var(--pv-line); padding: 1px 6px; margin-right: 4px; } .lk-tree, .lk-tree ul { list-style: none; margin: 0; padding: 0; } .lk-tree ul { margin: 6px 0 0 4px; padding-left: 14px; border-left: 2px solid var(--pv-line); } .lk-tree li { padding: 6px 0; } .lk-tree .lk-v { margin-left: 10px; } .lk-said { font-size: .78rem; color: var(--pv-text); }
         .lk-svg { width: 100%; height: auto; flex: 0 0 auto; display: block; } .lk-e { fill: none; stroke: var(--pv-dim); opacity: .28; } .lk-e.hot { stroke: #3987e5; opacity: .9; } .lk-e.off { opacity: .06; } .lk-mN { fill: var(--pv-dim); } .lk-mH { fill: #3987e5; } .lk-n { cursor: pointer; } .lk-n rect { fill: var(--lk-bg, #14181d); stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .lk-n rect { fill: var(--m-surface); rx: 6px; } .lk-n text { fill: var(--pv-text); font-size: 13px; font-family: inherit; } .lk-n.on rect { stroke: #3987e5; stroke-width: 2.5; } .lk-n.off { opacity: .35; } .lk-n:hover rect, .lk-n:focus-visible rect { stroke: var(--pv-text); } .lk-n:focus { outline: none; }
         .lk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 24px; }`);
-    M.api = { coupOutcome, electionIncident, intervention, governance, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
+    M.api = { registerBallot, ballotBlocked, lastBallot, coupOutcome, electionIncident, intervention, governance, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
 })();

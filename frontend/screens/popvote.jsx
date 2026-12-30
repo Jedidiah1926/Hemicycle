@@ -232,7 +232,11 @@
     }
 
     function runLocal() {
-        readLocalInputs();
+        const api=window.HemiKit?.mods.links?.api;
+        if(api?.ballotBlocked?.('local')) return showCustomAlert(i18n('sim.integrity.frozen'));
+        const old=api?.lastBallot?.('local');
+        if(old?.review?.status==='voided') Object.assign(S.local,old.config);
+        else readLocalInputs();
         const L = S.local;
         const ch = chamberOk(L.chamber);
         const want = LEVELS.filter((lv) => (lv === 'region' ? L.doRegion : L.doDistrict));
@@ -261,6 +265,13 @@
             levels,
             at: Date.now(),
         };
+        const totals=new Map();
+        for(const level of levels) for(const result of level.results)
+            for(const [id,n] of Object.entries(result.votes)) totals.set(id,(totals.get(id)||0)+n);
+        api?.registerBallot?.('local',perception,Array.from(totals,([id,n])=>({id,n})),{
+            chamber:ch,doRegion:L.doRegion,doDistrict:L.doDistrict,title:L.title,year:L.year,
+            turnout:L.turnout,noise:L.noise,officeDistrict:L.officeDistrict,officeRegion:L.officeRegion
+        });
         L.last = rec;
         rec.perception = perception;
         L.records.unshift(rec);
@@ -587,6 +598,7 @@
             S.local.records.find((r) => r.id === id) ||
             (S.local.last && S.local.last.id === id ? S.local.last : null);
         if (!rec || rec.applied) return;
+        if(rec.perception?.voided || window.HemiKit?.mods.links?.api?.ballotBlocked?.('local',rec.perception)) return showCustomAlert(i18n('sim.integrity.frozen'));
         const H = S.local.holders;
         levelsOf(rec).forEach((lv) =>
             lv.results.forEach((r) => {
@@ -1247,6 +1259,9 @@
             missingPop,
             at: Date.now(),
         };
+        window.HemiKit?.mods.links?.api?.registerBallot?.('ref',perception,[
+            {id:'yes',name:i18n('sim.ballot.yes'),n:rec.yes},{id:'no',name:i18n('sim.ballot.no'),n:rec.no}
+        ],{winner:rec.passed?'yes':'no'});
         R.last = rec;
         rec.perception = perception;
         R.records.unshift(rec);
@@ -2109,6 +2124,12 @@
         });
     }
     window.PopVote = {
+        repeatLocal:runLocal,
+        voidResult(id){
+            for(const r of [S.local.last,...S.local.records])
+                if(r?.perception?.ballotId===id) r.perception.voided=true;
+            renderLocal();
+        },
         forgetParty,
         runLocal,
         runRef,

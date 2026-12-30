@@ -13,6 +13,7 @@ export function PerceptionRecord({ report, t }: { report: Perception; t: T }) {
     <details style={{ marginBlock: 8 }} onClick={(e) => e.stopPropagation()}>
       <summary style={{ cursor: 'pointer' }}>
         {t('voteTrust.title')} · {report.score}/40
+        {report.voided && <strong> · {t('sim.integrity.voided')}</strong>}
         {report.incident && (
           <strong style={{ color: 'var(--tno-gold)' }}>
             {' '}
@@ -21,6 +22,7 @@ export function PerceptionRecord({ report, t }: { report: Perception; t: T }) {
           </strong>
         )}
       </summary>
+      {report.commission && <p>{t('sim.ballot.independence')} {Math.round(report.commission.independence)} · {t('sim.ballot.trust')} {Math.round(report.commission.trust)}</p>}
       {active.map((f) => (
         <div key={f.method}>
           {t('voteTrust.' + f.method)} ·{' '}

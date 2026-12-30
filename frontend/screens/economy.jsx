@@ -8315,6 +8315,7 @@
         ratingOf: () => ratingOf(E),
         statusOf,
         signals: () => signals(E),
+        enactedSpending: () => effSpend(E),
         budget: () => budgetOf(E, E.nat, distList()),
         afterRevolution(kind) {
             const target = HemiElection.fiscal.revolutionTarget(kind);

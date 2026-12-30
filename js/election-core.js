@@ -746,7 +746,7 @@ var HemiElection = (function(exports) {
   const seats = { house: "seatsHouse", senate: "seatsSenate", third: "seatsThird" };
   const active = { house: "inHouse", senate: "inSenate", third: "inThird" };
   const same$3 = (a, b) => String(a) === String(b);
-  const valid = (v) => Number.isFinite(v) && v >= 0 && v <= 100;
+  const valid$1 = (v) => Number.isFinite(v) && v >= 0 && v <= 100;
   const r1$3 = (n) => Math.round(n * 10) / 10;
   function get(s, id) {
     const party2 = s.parties.find((p) => same$3(p.id, id)), record = s.partyPolitics?.parties[id];
@@ -771,12 +771,12 @@ var HemiElection = (function(exports) {
         if (a.post !== "leader" && !chambers.some((ch) => a.post === "floor:" + ch)) throw Error("invalid-post");
         break;
       case "depart":
-        if (!valid(a.share)) throw Error("invalid-share");
+        if (!valid$1(a.share)) throw Error("invalid-share");
         break;
       case "split": {
         const target = a.found ?? s.parties.find((p2) => same$3(p2.id, a.to));
         if (!target || !same$3(target.id, a.to) || a.found && s.parties.some((p2) => same$3(p2.id, a.to))) throw Error("invalid-target");
-        if (target === p || target.status === "dissolved" || !valid(a.mshare) || !valid(a.fshare)) throw Error("invalid-split");
+        if (target === p || target.status === "dissolved" || !valid$1(a.mshare) || !valid$1(a.fshare)) throw Error("invalid-split");
         const seen = /* @__PURE__ */ new Set(), counts = { house: 0, senate: 0, third: 0 };
         for (const m of a.picks) {
           const member = lookup(s, ref(p, m));
@@ -1297,6 +1297,7 @@ var HemiElection = (function(exports) {
     }
     const result = c.office === "pm" ? s.pmElectionLastResult : s.presElectionLastResult;
     if (!result || result.winnerPartyId == null || !s.parties.some((p) => p.id === result.winnerPartyId)) throw Error("unknown-winner");
+    if (result.perception?.voided) throw Error("void-election");
     if (s.presElectionRecords?.some((r) => r.id === c.id)) throw Error("duplicate-record");
     const { mode, chamber, title, year, gameDate, winnerPartyId } = result;
     return { type: "election.applied", photo: c.photo, record: {
@@ -3470,16 +3471,16 @@ var HemiElection = (function(exports) {
     };
   }
   function shortage(a) {
-    return (100 - a.budget) * 0.3 + (100 - a.staff) * 0.4 + (100 - a.expertise) * 0.3;
+    return (100 - (a.coverage ?? a.budget)) * 0.3 + (100 - a.staff) * 0.4 + (100 - a.expertise) * 0.3;
   }
   function efficiency(a) {
     return clamp(100 - shortage(a) - Math.max(0, a.level - 15) - (a.disruption ? 15 : 0));
   }
-  function electionIncident(a, random) {
+  function electionIncident(a, random, independence = 75) {
     if (a.level < 40 && shortage(a) < 25) return;
     const risk2 = (100 - efficiency(a)) / 100;
     if (random() >= risk2) return;
-    const kind = a.level >= 70 && random() < risk2 * 0.5 ? "roll" : "shortage";
+    const kind = a.level >= 70 && random() < risk2 * (0.5 + (75 - independence) / 200) ? "roll" : "shortage";
     const loss = Math.max(1, Math.round(risk2 * (kind === "roll" ? 4 : 8)));
     return { kind, loss };
   }
@@ -3832,7 +3833,7 @@ var HemiElection = (function(exports) {
       costs.loyalty + pillars.reduce((sum2, p) => sum2 + p.weight * p.backing / 100, 0)
     );
     const legitimacy = clamp(
-      0.7 * approval + 0.3 * (100 - tension) - costs.legitimacy - losses.legitimacy
+      0.7 * approval + 0.3 * (100 - tension) - costs.legitimacy - losses.legitimacy - clamp(x.electionPenalty ?? 0, 0, 20)
     );
     const information = clamp(
       0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0) - losses.information
@@ -3883,6 +3884,79 @@ var HemiElection = (function(exports) {
         clamp((50 - control) * 0.24 + costs.succession * 0.2, -12, 12)
       )
     };
+  }
+  const lines = {
+    cabinet: ["admin", 0.15],
+    assembly: ["admin", 0.09],
+    election: ["admin", 0.07],
+    audit: ["admin", 0.06],
+    court: ["admin", 0.15],
+    local: ["admin", 0.25],
+    treasury: ["admin", 0.1],
+    statistics: ["admin", 0.07],
+    press: ["admin", 0.06],
+    police: ["police", 0.8],
+    intel: ["police", 0.2],
+    army: ["army", 1]
+  };
+  function agencyFunding(s, spend) {
+    const baseline = { admin: 3, police: 1.2, army: 1.4 };
+    return agencies.map((id) => {
+      const [line, share] = lines[id];
+      const ratio = s[id].budget / 100;
+      const amount = spend ? Math.max(0, spend[line] ?? 0) * share * ratio : null;
+      s[id].coverage = amount === null ? void 0 : clamp(100 * amount / (baseline[line] * share));
+      return { id, line, amount };
+    });
+  }
+  const valid = (x, base) => typeof x === "number" && Number.isFinite(x) ? clamp(x) : base;
+  function commission(x) {
+    return {
+      independence: valid(x?.independence, 75),
+      trust: valid(x?.trust, 70)
+    };
+  }
+  function accountability(c, kind) {
+    const impacts = {
+      fraud: [-6, 0],
+      exposed: [-10, -12],
+      purge: [-2, 0],
+      clean: [1, 3],
+      breach: [0, -6],
+      confirmed: [0, -8],
+      fixed: [5, 6],
+      blocked: [-2, -4],
+      upheld: [0, 3],
+      voided: [0, -10],
+      refused: [0, -3],
+      accepted: [0, 1]
+    };
+    const [autonomy, trust] = impacts[kind] ?? [0, 0];
+    c.independence = clamp(c.independence + autonomy);
+    c.trust = clamp(c.trust + trust);
+  }
+  function confidenceDay(c, efficiency2, days2) {
+    const target = 0.6 * c.independence + 0.4 * efficiency2;
+    c.trust = clamp(
+      target + (c.trust - target) * Math.exp(-Math.max(0, days2) / 180)
+    );
+  }
+  function resistance(c, score2, incident, margin2) {
+    return Math.round(
+      clamp(
+        (100 - c.trust) * 0.45 + (100 - c.independence) * 0.2 + clamp(score2, 0, 40) * 0.55 + (incident ? 20 : 0) + Math.max(0, 12 - margin2)
+      )
+    );
+  }
+  function progressDispute(d, days2) {
+    const effects = [];
+    d.age = Math.min(90, d.age + Math.max(0, days2));
+    if (d.state === "open" && d.age >= 7)
+      effects.push(d.state = d.risk >= 65 ? "refused" : "accepted");
+    if (d.state === "refused" && d.age >= 14) effects.push(d.state = "protest");
+    if ((d.state === "protest" || d.state === "refused") && d.age >= 60)
+      effects.push(d.state = "settled");
+    return effects;
   }
   const ceilings = {
     pain: 3,
@@ -3952,11 +4026,15 @@ var HemiElection = (function(exports) {
   }
   const spillovers = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
+    accountability,
     advanceGroup,
     advanceTransition,
     ageCosts,
     agencies,
+    agencyFunding,
     auditOffice,
+    commission,
+    confidenceDay,
     consequence,
     contenders,
     economicVote,
@@ -3971,9 +4049,11 @@ var HemiElection = (function(exports) {
     monthly,
     negotiate,
     partners,
+    progressDispute,
     readPolitics,
     remedyOffice,
     replaceLeader,
+    resistance,
     restoreIntegrity,
     restoreTransition,
     reviewIntegrity,

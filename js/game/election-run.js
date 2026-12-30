@@ -418,6 +418,7 @@ async function elecRun(isRerun) {
         roll: perception.incident?.kind==='roll' ? 'pending' : null,
         replaces: repeat ? previous.id : null,
     };
+    window.HemiKit?.mods.links?.api?.registerBallot?.(chamber,perception,seatMap.map(p=>({id:p.id,n:p.n})));
     simState.elecLastResult.recordId = record.id;
     if (repeat) previous.review.replacedBy = record.id;
     if(chamber === 'house' && !isByElection && !isRerun && !repeat) autoAdvanceTermOnElection();

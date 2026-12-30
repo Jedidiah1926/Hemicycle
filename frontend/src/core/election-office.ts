@@ -37,6 +37,7 @@ export function decideElection(s:State,c:ElectionCommand):ElectionEvent {
   }
   const result=c.office==='pm'?s.pmElectionLastResult:s.presElectionLastResult
   if(!result || result.winnerPartyId==null || !s.parties.some(p=>p.id===result.winnerPartyId)) throw Error('unknown-winner')
+  if(result.perception?.voided) throw Error('void-election')
   if(s.presElectionRecords?.some(r=>r.id===c.id)) throw Error('duplicate-record')
   const {mode,chamber,title,year,gameDate,winnerPartyId}=result
   return {type:'election.applied',photo:c.photo,record:{office:c.office,id:c.id,date:c.date,

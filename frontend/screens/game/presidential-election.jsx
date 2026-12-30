@@ -238,6 +238,14 @@ function computeElectionRounds(mode, chamberBasis, candidates) {
 }
 
 function runPresidentialElection() {
+    const api=window.HemiKit?.mods.links?.api;
+    const office='president';
+    if(api?.ballotBlocked?.(office)) return showCustomAlert(i18n('sim.integrity.frozen'));
+    const prior=api?.lastBallot?.(office);
+    if(prior?.review?.status==='voided'){
+        simState.presElectionMode=prior.config.mode;
+        simState.presElectionChamberBasis=prior.config.chamber;
+    }
     const candidates = presElectionCandidates();
     if (candidates.length === 0) {
         showCustomAlert(i18n('sim.union.34'));
@@ -248,11 +256,15 @@ function runPresidentialElection() {
         simState.presElectionChamberBasis,
         candidates
     );
+    const perception=electionDayPerception();
+    const rows=contingent?.how==='parliament'?contingent.top3.map(c=>({id:c.partyId,n:c.seats})):
+        (round2||round1).map(c=>({id:c.partyId,n:c.pct}));
+    api?.registerBallot?.(office,perception,rows,{winner:winnerPartyId,mode:simState.presElectionMode,chamber:simState.presElectionChamberBasis});
     gameSession.send({
         type: 'election.finish',
         office: 'president',
         result: {
-            perception: electionDayPerception(),
+            perception,
             mode: simState.presElectionMode,
             chamber: simState.presElectionChamberBasis,
             round1,
@@ -268,6 +280,14 @@ function runPresidentialElection() {
 }
 
 function runPmElection() {
+    const api=window.HemiKit?.mods.links?.api;
+    const office='pm';
+    if(api?.ballotBlocked?.(office)) return showCustomAlert(i18n('sim.integrity.frozen'));
+    const prior=api?.lastBallot?.(office);
+    if(prior?.review?.status==='voided'){
+        simState.presElectionMode=prior.config.mode;
+        simState.presElectionChamberBasis=prior.config.chamber;
+    }
     const candidates = presElectionCandidates();
     if (candidates.length === 0) {
         showCustomAlert(i18n('sim.union.34'));
@@ -278,11 +298,15 @@ function runPmElection() {
         simState.presElectionChamberBasis,
         candidates
     );
+    const perception=electionDayPerception();
+    const rows=contingent?.how==='parliament'?contingent.top3.map(c=>({id:c.partyId,n:c.seats})):
+        (round2||round1).map(c=>({id:c.partyId,n:c.pct}));
+    api?.registerBallot?.(office,perception,rows,{winner:winnerPartyId,mode:simState.presElectionMode,chamber:simState.presElectionChamberBasis});
     gameSession.send({
         type: 'election.finish',
         office: 'pm',
         result: {
-            perception: electionDayPerception(),
+            perception,
             mode: simState.presElectionMode,
             chamber: simState.presElectionChamberBasis,
             round1,
@@ -463,6 +487,7 @@ function renderPmElecResultPanel() {
 
 function applyPresidentialWinner() {
     const r = simState.presElectionLastResult;
+    if(r?.perception?.voided || window.HemiKit?.mods.links?.api?.ballotBlocked?.('president',r?.perception)) return showCustomAlert(i18n('sim.integrity.frozen'));
     if (!r || r.winnerPartyId == null) return;
     const party = simState.parties.find((p) => p.id === r.winnerPartyId);
     if (!party) return;
@@ -485,6 +510,7 @@ function applyPresidentialWinner() {
 
 function applyPmElectionWinner() {
     const r = simState.pmElectionLastResult;
+    if(r?.perception?.voided || window.HemiKit?.mods.links?.api?.ballotBlocked?.('pm',r?.perception)) return showCustomAlert(i18n('sim.integrity.frozen'));
     if (!r || r.winnerPartyId == null) return;
     const party = simState.parties.find((p) => p.id === r.winnerPartyId);
     if (!party) return;

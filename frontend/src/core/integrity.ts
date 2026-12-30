@@ -27,6 +27,7 @@ export type Office = {
   ties: number
   tip: number
   budget: number
+  coverage?: number
   staff: number
   expertise: number
   cases: CaseFile[]
@@ -278,16 +279,16 @@ export function institutionalEffects(s?: Integrity) {
 }
 
 function shortage(a: Office) {
-  return (100-a.budget)*0.3 + (100-a.staff)*0.4 + (100-a.expertise)*0.3
+  return (100-(a.coverage??a.budget))*0.3 + (100-a.staff)*0.4 + (100-a.expertise)*0.3
 }
 export function efficiency(a: Office) {
   return clamp(100 - shortage(a) - Math.max(0, a.level - 15) - (a.disruption ? 15 : 0))
 }
-export function electionIncident(a: Office, random: () => number) {
+export function electionIncident(a: Office, random: () => number, independence=75) {
   if (a.level < 40 && shortage(a) < 25) return
   const risk = (100 - efficiency(a)) / 100
   if (random() >= risk) return
-  const kind = a.level >= 70 && random() < risk * 0.5 ? 'roll' : 'shortage'
+  const kind = a.level >= 70 && random() < risk * (0.5 + (75-independence)/200) ? 'roll' : 'shortage'
   // An administrative failure can affect capacity without changing party preferences.
   const loss = Math.max(1, Math.round(risk * (kind === 'roll' ? 4 : 8)))
   return { kind, loss }

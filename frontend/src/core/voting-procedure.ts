@@ -14,5 +14,8 @@ export function votingPerception(input?: Procedure | null) {
   return { settings, factors, score: factors.reduce((n, f) => n + f.points, 0) }
 }
 export type Perception = ReturnType<typeof votingPerception> & {
+  ballotId?:string
+  voided?:boolean
+  commission?: {trust:number;independence:number}
   incident?: { kind: 'roll' | 'shortage'; loss: number }
 }

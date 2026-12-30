@@ -8,7 +8,10 @@ async function elecRunByElection(chamber, vacantKeys, chamberName) {
     for(const base of new Set(filled.map(x=>x.base))) districtSyncSeatResultFromMembers(chamber,base);
     simulate(); refreshUI();
     switchDispTab(chamber);
-    showCustomAlert(i18n('sim.district.97', { chamberName, summary: summary.join('\n') }) + '\n' + i18n('voteTrust.title') + ' · ' + electionDayPerception().score + '/40');
+    const perception=electionDayPerception();
+    if(filled.length) window.HemiKit?.mods.links?.api?.registerBallot?.('special',perception,
+        simState.parties.filter(p=>partyRunsInChamber(p,chamber)).map(p=>({id:p.id,n:filled.filter(x=>x.party.id===p.id).length})));
+    showCustomAlert(i18n('sim.district.97', { chamberName, summary: summary.join('\n') }) + '\n' + i18n('voteTrust.title') + ' · ' + perception.score + '/40');
 }
 
 function elecApplyToParliament() {
