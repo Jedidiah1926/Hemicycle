@@ -2448,5 +2448,27 @@ window.roadmapData = [
         "- Group alliances and mutual checks affect organization and political control."
       ]
     }
+  },
+  {
+    "id": "0.67.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "3284469",
+    "title": "지도자와 권력 승계",
+    "summary": "권력집단의 세대교체와 후계 경쟁이 정권의 안정에 영향을 미칩니다.",
+    "lines": [
+      "- 지도자를 교체하고 후계 세력을 지명할 수 있습니다.",
+      "- 다섯 가지 권력 구조에 따라 정권 유지 조건이 달라집니다.",
+      "- 쿠데타 위기는 진압, 군정 수립 또는 내전으로 이어지고 정부군이 패하면 정권이 붕괴합니다."
+    ],
+    "en": {
+      "title": "Leadership and succession",
+      "summary": "Leadership turnover and succession contests affect regime stability.",
+      "lines": [
+        "- Replace group leaders and endorse a successor faction.",
+        "- Five authoritarian models depend on different institutions.",
+        "- Coup crises can end in suppression, military rule or civil war. Defeat brings down the government."
+      ]
+    }
   }
 ];
