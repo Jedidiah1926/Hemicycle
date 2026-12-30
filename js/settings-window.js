@@ -14,6 +14,8 @@
                 ov = document.createElement('div');
                 ov.id = id;
                 ov.className = 'settings-frame-overlay';
+                // 창을 여닫는 것은 게임 상태를 바꾸지 않는다 — 실행 취소의 화면 변화 감시가 세이브 전체를 다시 글자로 만들지 않게 (js/game/undo.js)
+                ov.setAttribute('data-undo-ignore', '');
                 ov.style.display = 'none';
                 ov.addEventListener('mousedown', e => { if (e.target === ov) window[closer](); });
                 document.body.appendChild(ov);
