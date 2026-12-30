@@ -2470,5 +2470,27 @@ window.roadmapData = [
         "- Coup crises can end in suppression, military rule or civil war. Defeat brings down the government."
       ]
     }
+  },
+  {
+    "id": "0.68.0",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "d1669b3",
+    "title": "선거 불복과 선관위 신뢰, 기관 예산",
+    "summary": "선관위의 독립성과 신뢰도가 선거 후 여론과 정권의 정당성에 영향을 줍니다.",
+    "lines": [
+      "- 선거 결과를 수용하거나 불복할 수 있습니다. 분쟁이 지속되면 집회가 열립니다.",
+      "- 대통령·총리·지방선거에도 무효 소송과 재선거를 적용합니다.",
+      "- 확정된 국가 지출을 12개 기관의 예산 충족률에 반영합니다."
+    ],
+    "en": {
+      "title": "Election disputes and agency funding",
+      "summary": "Commission autonomy and public confidence affect election disputes and legitimacy.",
+      "lines": [
+        "- Concede or challenge results. Prolonged disputes can trigger rallies.",
+        "- Contest presidential, prime minister and local election results in court and hold repeat votes.",
+        "- Enacted national spending determines funding coverage for 12 institutions."
+      ]
+    }
   }
 ];
