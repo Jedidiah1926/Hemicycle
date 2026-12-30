@@ -2558,5 +2558,25 @@ window.roadmapData = [
         "- Credits include four additional research papers and the survey source."
       ]
     }
+  },
+  {
+    "id": "0.71.1",
+    "date": "2026.12.30",
+    "era": "A New Foundation",
+    "original": "068b99c",
+    "title": "연결 그림 가독성 및 모서리 수정",
+    "summary": "카드에 가려지던 화살표와 스크롤바 옆 가로선을 수정했습니다.",
+    "lines": [
+      "- 선택한 카드에서 나가는 영향은 실선, 들어오는 영향은 점선으로 표시합니다.",
+      "- 테마에 맞춰 선과 화살촉의 대비를 높였습니다."
+    ],
+    "en": {
+      "title": "Clearer influence arrows",
+      "summary": "Arrows clear the cards and the stray line beside the scrollbar is gone.",
+      "lines": [
+        "- Selecting a card shows solid outgoing and dashed incoming arrows.",
+        "- Arrowheads and lines use higher contrast across themes."
+      ]
+    }
   }
 ];
