@@ -4132,6 +4132,8 @@ window.HemiLangPacks.en = {
   "sim.help.issues": "Issues — when something happens in the country, choose how the government responds. Each response pleases some parties and alienates others, and the result shows later.",
   "sim.help.issuesTabs": "Reactions · Party positions",
   "sim.help.issuesTabsText": "\"Reactions\" shows how support moved after your decisions, and \"Party positions\" shows where each party stands. Your own issues and the on/off switch are under \"Create & settings\".",
+  "sim.help.scenario": "Scenario menu",
+  "sim.help.scenarioText": "A sidebar group that only appears in games started from a scenario. \"Overview\" shows goals and progress, \"Direction\" the paths you can choose, \"Upheaval\" major events under way, and \"Articles\" the news received so far. \"Operations\" also appears when the scenario uses it.",
   "sim.help.articles": "Articles — pick an outlet and write an article with a headline, body, photo and date. Save it or publish it right away; an effect on support is applied when it is published.",
   "sim.help.approval": "Citizen approval of government — set and follow how much citizens approve of the government. It moves separately from party support and is used by protests, coups and issues.",
   "sim.help.mapproval": "Immigrant approval of government — the same screen for how immigrants rate the government.",

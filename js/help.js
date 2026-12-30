@@ -558,6 +558,10 @@
                     desc: i18n('sim.help.195'),
                 },
                 {
+                    title: i18n('sim.help.scenario'),
+                    desc: i18n('sim.help.scenarioText'),
+                },
+                {
                     title: i18n('sim.help.196'),
                     desc: i18n('sim.help.197'),
                 },
