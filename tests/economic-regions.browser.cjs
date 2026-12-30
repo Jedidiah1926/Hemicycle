@@ -44,6 +44,26 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         assert.deepEqual((await eco()).zones[0], { id: 'zone1', name: '북부 공업권 A', abbr: '북공', color: '#123456', desc: '철강과 기계' });
         assert.match(await p.locator('[data-we-zone="zone1"]').innerText(), /북부 공업권 A[\s\S]*북공/);
 
+        await p.selectOption('#weCountry', 'w_federation');
+        await p.click('#weAddCountry');
+        assert.deepEqual((await eco()).regions, { riverbank: 'zone1', island: 'zone1' });
+        assert.deepEqual(await owners(), OWN);
+        await p.click('#weUndo');
+        assert.deepEqual((await eco()).regions, {});
+        await p.click('#weRedo');
+        assert.equal((await eco()).regions.island, 'zone1');
+        await p.click('[data-we-zone="coastal_trade"]');
+        await p.selectOption('#weCountry', 'w_federation');
+        await p.click('#weAddCountry');
+        await p.click('.hemi-dialog-btn.cancel');
+        assert.equal((await eco()).regions.island, 'zone1');
+        await p.click('#weAddCountry');
+        await confirmOk();
+        assert.deepEqual((await eco()).regions, { riverbank: 'coastal_trade', island: 'coastal_trade' });
+        await p.click('#weUndo');
+        await p.click('#weUndo');
+        await p.click('[data-we-zone="zone1"]');
+
         // 칠하기 — 국가 영토는 그대로, 한 구역은 경제권 하나
         await p.locator('[data-wm-key="capital"]').click();
         const box = async key => p.locator(`[data-wm-key="${key}"]`).boundingBox();

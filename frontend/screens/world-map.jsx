@@ -650,6 +650,25 @@
     }
     // 고른 경제권의 통계 — 구역 수와 소유 국가 분포. 인구 · 생산 자료와 정책 · 투자 · 물류는 바로 아래(js/econ-zones.js)에서 다루고, 여기서는 자료가 있는 구역 수만 적는다
     // (나라 전체 지표를 구역 수로 나눈 값을 지역 통계처럼 보여 주지 않는다)
+    async function addCountry(id, z) {
+        if (!S || !id || layer !== 'zones' || lockedNow() || !countryOf(id) || zoneById(zone) !== z) return;
+        const keys = S.preset.district.svgMap.shapes.map(sh => sh.key)
+            .filter(key => String(ownerOf(key)) === id && zoneOf(key) !== z.id);
+        if (!keys.length) return;
+        const moved = keys.filter(key => zoneOf(key)).length;
+        const token = revision;
+        if (moved && !(await HemiUI.confirm(i18n('sim.worldMap.moveCountry', {
+            n: moved, zone: zoneLabel(z)
+        })))) return;
+        if (token !== revision || layer !== 'zones' || lockedNow() || zoneById(zone) !== z) return;
+        const before = D.clone(E.regions);
+        for (const key of keys) {
+            E.regions[key] = z.id;
+            styleRegion(key);
+        }
+        remember(before);
+    }
+
     function renderZoneStats() {
         const box = $('weStats');
         if (!box) return;
@@ -660,11 +679,15 @@
         }
         window.HemiEconZones?.changed();
         const dc = window.HemiEconZones?.dataCount(z.id);
-        const by = new Map();
+        const by = new Map(), remaining = new Map();
         let total = 0;
         if (S)
             for (const sh of S.preset.district.svgMap.shapes) {
-                if (zoneOf(sh.key) !== z.id) continue;
+                if (zoneOf(sh.key) !== z.id) {
+                    const id = String(ownerOf(sh.key));
+                    if (id) remaining.set(id, (remaining.get(id) || 0) + 1);
+                    continue;
+                }
                 total++;
                 const r = countryOf(ownerOf(sh.key)),
                     label = r ? name(r) : i18n('sim.worldMap.43');
@@ -673,6 +696,20 @@
         HemiGameUI.surface(
             box,
             <>
+                {S && !lockWhy('economicRegions') && (
+                    <div className="wm-row" key={z.id}>
+                        <select id="weCountry" aria-label={i18n('sim.worldMap.pickCountry')}
+                            style={{flex: '1 1 130px', minWidth: 0}} disabled={!remaining.size}>
+                            <option value="">{i18n('sim.worldMap.pickCountry')}</option>
+                            {snapshot().filter(r => remaining.has(r.id)).sort((a,b) => a.name.localeCompare(b.name))
+                                .map(r => <option key={r.id} value={r.id}>{r.name} (+{remaining.get(r.id)})</option>)}
+                        </select>
+                        <button type="button" className="wm-btn" id="weAddCountry" disabled={!remaining.size}
+                            onClick={() => addCountry($('weCountry').value, z)}>
+                            {i18n('sim.worldMap.addCountry')}
+                        </button>
+                    </div>
+                )}
                 <div>
                     <b>{i18n('sim.worldMap.48')}</b> {HemiGameUI.content(total)}
                     {i18n('sim.worldMap.49')}
