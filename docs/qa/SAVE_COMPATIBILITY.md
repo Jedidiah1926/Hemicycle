@@ -90,7 +90,7 @@
 | `cd frontend && npm run build` | 통과 |
 | `node --test tests/*.test.cjs` | 97개 통과 (변경 전 90개) |
 | `tests/save-compat.browser.cjs` (추가) | 통과 |
-| `tests/save-quit.electron.cjs` (추가) | 통과 |
+| `tests/save-recovery.electron.cjs` (추가) | 통과 |
 | `tests/save-folder.electron.cjs` | 통과 |
 | 브라우저 시험 react-save, session, stability, save-path, undo-cache, world-map, world-scenario, loading, start-window, lang-keys, jsx-screens, challenge-reload, elections, member-transfer, coalitions, maker-hub, controls, play-locks, tutorial, history | 통과 |
 | `tools/i18n-check.js`, `tools/check-view-templates.cjs` | 문제 없음 |

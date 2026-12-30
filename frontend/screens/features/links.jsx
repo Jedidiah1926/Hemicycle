@@ -2303,6 +2303,11 @@
             }
             return v === 'spread' ? D().feed.filter(n => P.between(n.key, P.nowKey()) < 31).length : 0;
         },
+        // coverage는 확정 예산에서 매번 다시 계산하는 값 — 화면을 열기만 해도 세이브에 칸이 생기지 않게 뺀다
+        saved: (d) => ({
+            ...d,
+            integrity: Object.fromEntries(Object.entries(d.integrity).map(([id, { coverage, ...a }]) => [id, a])),
+        }),
         clean(d) {
             d.on = d.on !== false;
             d.power = clamp(Math.round(num(d.power, 1)), 0, 2);

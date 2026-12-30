@@ -224,39 +224,15 @@ function createWindow(url) {
             saveWindowState(saved);
             win.destroy();
         };
-        saveBeforeClose(win).then(go => {
-            if (win.isDestroyed()) return;
-            if (!go) { closing = false; return; } // 확인 창에서 취소
-            const timer = setTimeout(() => finish(null), 500);
-            win.webContents.executeJavaScript("localStorage.getItem('hemiThemeMode') || localStorage.getItem('dnoThemeMode')", true)
-                .then(theme => { clearTimeout(timer); finish(THEME_BG[theme] ? theme : null); })
-                .catch(() => { clearTimeout(timer); finish(null); });
-        });
+        const timer = setTimeout(() => finish(null), 500);
+        win.webContents.executeJavaScript("localStorage.getItem('hemiThemeMode') || localStorage.getItem('dnoThemeMode')", true)
+            .then(theme => { clearTimeout(timer); finish(THEME_BG[theme] ? theme : null); })
+            .catch(() => { clearTimeout(timer); finish(null); });
     });
 
     if (url) win.loadURL(url);
     else win.loadFile(path.join(__dirname, '..', 'index.html'));
     return win;
-}
-
-// 닫기 전에 열려 있는 세이브를 저장한다 — win.destroy()는 화면의 beforeunload를 부르지 않는다 (js/game/lifecycle.js HemiQuit).
-// 화면이 멈춰 있으면 10초 뒤에는 그냥 닫는다. false면 사용자가 닫기를 취소
-async function saveBeforeClose(win) {
-    const ask = code => new Promise(resolve => {
-        const timer = setTimeout(() => resolve(null), 10000);
-        win.webContents.executeJavaScript(code, true).catch(() => null).then(v => { clearTimeout(timer); resolve(v); });
-    });
-    try {
-        const question = await ask("window.HemiQuit ? window.HemiQuit.prepare() : null");
-        if (question) {
-            const { response } = await dialog.showMessageBox(win, { type: 'question', title: 'Hemicycle', message: String(question.message), buttons: question.buttons.map(String), defaultId: 0, cancelId: 2, noLink: true });
-            if (response === 2) return false;
-            if (response === 0 && !(await ask("window.HemiQuit.save()"))) return false; // 저장 실패 — 화면에 까닭이 뜬다
-        }
-        await new Promise(r => setTimeout(r, 50)); // 방금 보낸 저장(saves:put-later)이 도착하게
-        await saves.idle();
-    } catch (e) { console.error('save before close failed:', e); }
-    return true;
 }
 
 function setDisplayMode(mode) {
