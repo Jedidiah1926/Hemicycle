@@ -169,7 +169,6 @@
             return (Array.isArray(list) ? list : []).filter(Boolean).map((m) => ({ data: m.data, source: 'imported' }));
         },
     };
-    const gameVersion = () => window.hemicycleDesktop?.packagedVersion || window.HemiRelease?.development || '';
     const userMods = () => mods.filter((m) => m.source !== 'scenario');
     const idList = (key) => {
         const v = lsGet(key, []);
@@ -178,7 +177,7 @@
     // 켜고 끄기 · 순서 · 모드 목록이 바뀔 때마다 다시 정한다. mods는 화면에 보이는 순서(사용자가 정한 순서), activeIds는 실제로 불러오는 순서다
     function arrange() {
         const own = userMods();
-        const plan = Mods.resolveMods(own.map(({ meta, issues }) => ({ meta, issues })), { order: idList(LS_ORDER), off: offSet(), gameVersion: gameVersion() });
+        const plan = Mods.resolveMods(own.map(({ meta, issues }) => ({ meta, issues })), { order: idList(LS_ORDER), off: offSet(), gameVersion: HemiRelease.current, hasContent: HemiDlc.available });
         const byId = new Map(own.map((m) => [m.id, m]));
         plan.mods.forEach((r) => Object.assign(byId.get(r.id), { status: r.status, problems: r.issues }));
         activeIds = plan.active;
@@ -227,16 +226,31 @@
         return saved;
     }
     const diffText = (d) => i18n('mods.use.' + d.kind, { name: d.name, version: d.version || '?', current: d.current || '?' });
+    const localName = (names, id) => names[getLang()] || names.en || Object.values(names)[0] || id;
+    const dlcName = (id) => localName(HemiDlc.catalog.dlcs.get(id)?.name || {}, id);
+    const contentText = (c) => i18n('dlc.reason.' + c.access.reason, {
+        name: localName(c.name, c.id),
+        dlc: (c.access.missing || [c.access.dlc || c.dlc]).map(dlcName).join(', '),
+    });
     let noticeT = 0;
     // 세이브를 열면 한 번 알린다. 실행 취소도 setAppState를 부르지만 그때는 알리지 않는다
     function noticeUse() {
         clearTimeout(noticeT);
         if (localState.isApplyingHistory)
             return;
-        noticeT = setTimeout(() => {
+        noticeT = setTimeout(async () => {
+            const mine = noticeT;
+            await HemiDlc.ready; // 상점 확인이 끝나기 전에 DLC가 없다고 알리지 않는다
+            if (mine !== noticeT)
+                return;
             const diff = useDiff();
-            if (diff.some((d) => d.kind !== 'version'))
-                showCustomAlert([i18n('mods.use.title'), ...diff.map(diffText), i18n('mods.use.kept')].join('\n\n'));
+            const content = HemiDlc.missing();
+            const lost = diff.some((d) => d.kind !== 'version');
+            if (lost || content.length)
+                showCustomAlert([
+                    ...(content.length ? [i18n('dlc.missing.title'), ...content.map(contentText), i18n('dlc.missing.kept')] : []),
+                    ...(lost ? [i18n('mods.use.title'), ...diff.map(diffText), i18n('mods.use.kept')] : []),
+                ].join('\n\n'));
             else if (diff.length)
                 toast(i18n('mods.use.updated', { names: diff.map((d) => d.name).join(', ') }));
         }, 300);
@@ -248,7 +262,7 @@
             st.scriptMods = JSON.parse(JSON.stringify(S));
             const now = Mods.writeUse(use, userMods()
                 .filter(isOn)
-                .map((m) => m.meta), hasData);
+                .map((m) => m.meta), hasData, HemiDlc.usedContent());
             if (now)
                 st.contentUse = now;
             else
@@ -270,6 +284,7 @@
         if (!Array.isArray(S.queue))
             S.queue = [];
         use = readSavedUse(state && state.contentUse);
+        HemiDlc.loadUsed(state && state.contentUse);
         initVars();
         refresh();
         noticeUse();
@@ -1139,10 +1154,11 @@
                 '\n                ',
                 mod.desc ? HemiGameUI.jsx("div", { className: 'sm-mod-desc' }, mod.desc) : '',
                 '\n                ',
-                mod.meta.gameVersion || mod.meta.dependencies.length || mod.meta.conflicts.length ? (HemiGameUI.jsx("div", { className: 'sm-dim' }, [
+                mod.meta.gameVersion || mod.meta.requiresContent.length || mod.meta.dependencies.length || mod.meta.conflicts.length ? (HemiGameUI.jsx("div", { className: 'sm-dim' }, [
                     mod.meta.gameVersion && i18n('mods.meta.game', { range: mod.meta.gameVersion }),
                     mod.meta.dependencies.length &&
                         i18n('mods.meta.needs', { ids: refs(mod.meta.dependencies) }),
+                    mod.meta.requiresContent.length && i18n('mods.meta.content', { ids: mod.meta.requiresContent.join(', ') }),
                     mod.meta.conflicts.length &&
                         i18n('mods.meta.conflicts', { ids: refs(mod.meta.conflicts) }),
                 ]
@@ -1526,4 +1542,10 @@
     document.head.appendChild(style);
     loadMods();
     initVars();
+    // 소유권이나 DLC 켜고 끄기가 바뀌면 그 콘텐츠를 쓰는 모드를 다시 판단한다
+    HemiDlc.onChange(() => {
+        arrange();
+        initVars();
+        refresh();
+    });
 })();

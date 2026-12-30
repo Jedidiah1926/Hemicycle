@@ -56,10 +56,10 @@ var HemiContent = (function(exports) {
     }
     return (v) => groups.some((tests) => tests.every((t) => t(v)));
   }
-  const ID = /^[a-z0-9_.-]{1,64}$/i;
+  const ID$1 = /^[a-z0-9_.-]{1,64}$/i;
   const RESERVED = /^(?:campaign|challenge|hemicycle|builtin|dlc)\./i;
   const MAX_REFS = 100;
-  const validModId = (id) => typeof id === "string" && ID.test(id) && // 모드별 저장 칸은 id를 객체 열쇠로 쓴다. "__proto__"나 "constructor"가 열쇠가 되면 공용 객체가 바뀐다.
+  const validModId = (id) => typeof id === "string" && ID$1.test(id) && // 모드별 저장 칸은 id를 객체 열쇠로 쓴다. "__proto__"나 "constructor"가 열쇠가 되면 공용 객체가 바뀐다.
   !(id in Object.prototype);
   const reservedModId = (id) => RESERVED.test(id);
   const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -125,7 +125,8 @@ var HemiContent = (function(exports) {
         gameVersion: rangeOk ? range.trim() : "",
         dependencies: refs("dependencies"),
         conflicts: refs("conflicts"),
-        loadAfter: refs("loadAfter").map((r) => r.id)
+        loadAfter: refs("loadAfter").map((r) => r.id),
+        requiresContent: refs("requiresContent").map((r) => r.id)
       },
       issues
     };
@@ -157,7 +158,7 @@ var HemiContent = (function(exports) {
     const mine = reach(id);
     return mine.has(id) ? [...mine].filter((x) => reach(x).has(id)).sort() : [];
   }
-  function resolveMods(list, { order, off = /* @__PURE__ */ new Set(), gameVersion = "" } = {}) {
+  function resolveMods(list, { order, off = /* @__PURE__ */ new Set(), gameVersion = "", hasContent = () => false } = {}) {
     const byId = new Map(list.map((m) => [m.meta.id, m]));
     const ids = sortByOrder([...byId.keys()], order);
     const issues = new Map(
@@ -193,6 +194,8 @@ var HemiContent = (function(exports) {
           range: m.gameVersion,
           current: gameVersion
         });
+      for (const c of m.requiresContent)
+        if (!hasContent(c)) note(id, { code: "content", id: c });
       const cycle = cycleOf(id, needs);
       if (cycle.length) note(id, { code: "cycle", ids: cycle });
       for (const dep of m.dependencies) {
@@ -254,13 +257,14 @@ var HemiContent = (function(exports) {
     }
     return { v: 1, mods };
   }
-  function writeUse(previous, active, hasData) {
+  function writeUse(previous, active, hasData, content = []) {
     const on = new Set(active.map((m) => m.id));
     const mods = [
       ...active.map(({ id, version, name }) => ({ id, version, name })),
       ...previous.mods.filter((m) => !on.has(m.id) && hasData(m.id))
     ];
-    return mods.length ? { v: 1, mods } : null;
+    if (!mods.length && !content.length) return null;
+    return { v: 1, mods, ...content.length ? { content: [...content] } : {} };
   }
   function compareUse(use, installed) {
     return use.mods.flatMap((m) => {
@@ -294,7 +298,7 @@ var HemiContent = (function(exports) {
     }
     return { packages, failed };
   }
-  const index = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  const index$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     collectMods,
     compareUse,
@@ -310,8 +314,290 @@ var HemiContent = (function(exports) {
     workshopSource,
     writeUse
   }, Symbol.toStringTag, { value: "Module" }));
+  const EXPANSIONS_PER_PACK = 3;
+  const ID = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
+  function checkCatalog(data) {
+    const errors = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const { id } of [...data.content, ...data.dlcs, ...data.packs]) {
+      if (!ID.test(id)) errors.push(`${id}: bad id`);
+      if (seen.has(id)) errors.push(`${id}: duplicate id`);
+      seen.add(id);
+    }
+    const dlcs = new Map(data.dlcs.map((d) => [d.id, d]));
+    for (const d of data.dlcs) {
+      for (const r of d.requires ?? []) {
+        if (!dlcs.has(r)) errors.push(`${d.id}: requires unknown DLC ${r}`);
+        else if (d.free && !dlcs.get(r)?.free)
+          errors.push(`${d.id}: free DLC requires paid DLC ${r}`);
+      }
+      if (requiredDlcs(d.id, dlcs).includes(d.id))
+        errors.push(`${d.id}: requires itself`);
+    }
+    for (const c of data.content) {
+      const open = c.tier === "base" || c.tier === "free-update";
+      const dlc = c.dlc === void 0 ? void 0 : dlcs.get(c.dlc);
+      if (open && c.dlc !== void 0)
+        errors.push(`${c.id}: ${c.tier} content cannot belong to a DLC`);
+      if (!open && !dlc) errors.push(`${c.id}: needs a known DLC`);
+      if (dlc && !!dlc.free !== (c.tier === "free-dlc"))
+        errors.push(`${c.id}: ${c.tier} does not match DLC ${dlc.id}`);
+      if (c.freeFrom !== void 0 && c.tier !== "early-access")
+        errors.push(`${c.id}: only early-access content can become free`);
+      for (const key of ["since", "freeFrom"])
+        if (c[key] !== void 0 && !parseVersion(c[key]))
+          errors.push(`${c.id}: bad ${key}`);
+    }
+    for (const p of data.packs) {
+      const items = new Set(p.expansions);
+      if (items.size !== EXPANSIONS_PER_PACK || p.expansions.length !== items.size)
+        errors.push(`${p.id}: needs ${EXPANSIONS_PER_PACK} different expansions`);
+      for (const id of items)
+        if (dlcs.get(id)?.kind !== "expansion")
+          errors.push(`${p.id}: ${id} is not an expansion`);
+    }
+    return errors;
+  }
+  function createCatalog(data) {
+    const errors = checkCatalog(data);
+    if (errors.length) throw Error("Invalid DLC catalog\n" + errors.join("\n"));
+    return {
+      content: new Map(data.content.map((c) => [c.id, c])),
+      dlcs: new Map(data.dlcs.map((d) => [d.id, d])),
+      packs: new Map(data.packs.map((p) => [p.id, p]))
+    };
+  }
+  function requiredDlcs(id, dlcs) {
+    const found = /* @__PURE__ */ new Set();
+    const todo = [...dlcs.get(id)?.requires ?? []];
+    while (todo.length) {
+      const next = todo.pop();
+      if (found.has(next)) continue;
+      found.add(next);
+      todo.push(...dlcs.get(next)?.requires ?? []);
+    }
+    return [...found];
+  }
+  function expandOwned(ids, catalog) {
+    const owned = /* @__PURE__ */ new Set();
+    for (const id of ids) {
+      if (catalog.dlcs.has(id)) owned.add(id);
+      catalog.packs.get(id)?.expansions.forEach((x) => owned.add(x));
+    }
+    return owned;
+  }
+  const reached = (release, target) => {
+    const now = parseVersion(release), then = parseVersion(target);
+    return !!now && !!then && compareVersions(now, then) >= 0;
+  };
+  function contentAccess(id, catalog, state) {
+    const c = catalog.content.get(id);
+    if (!c) return { available: false, reason: "unknown" };
+    if (c.since && !reached(state.release, c.since))
+      return { available: false, reason: "not-yet", dlc: c.dlc };
+    if (!c.dlc) return { available: true, reason: "included" };
+    const at = (available, reason, missing2) => ({
+      available,
+      reason,
+      dlc: c.dlc,
+      ...missing2 ? { missing: missing2 } : {}
+    });
+    if (reached(state.release, c.freeFrom)) return at(true, "now-free");
+    if (!state.owned.has(c.dlc)) {
+      if (!state.known) return at(false, "unverified");
+      const free = catalog.dlcs.get(c.dlc)?.free;
+      return at(false, free ? "not-claimed" : "not-owned");
+    }
+    if (state.off.has(c.dlc)) return at(false, "off");
+    const missing = requiredDlcs(c.dlc, catalog.dlcs).filter(
+      (d) => !state.owned.has(d) || state.off.has(d)
+    );
+    return missing.length ? at(false, "needs-dlc", missing) : at(true, "owned");
+  }
+  const CURRENT = { content: [], dlcs: [], packs: [] };
+  const noStore = {
+    platform: "none",
+    read: async () => ({ status: "none" })
+  };
+  function steamOwnership(client, products) {
+    return {
+      platform: "steam",
+      async read() {
+        const owned = await Promise.all(
+          Object.entries(products).map(
+            async ([id, appId]) => await client.isDlcInstalled(appId) ? id : null
+          )
+        );
+        return { status: "ok", owned: owned.filter((id) => id !== null) };
+      }
+    };
+  }
+  function stoveOwnership(client, products) {
+    return {
+      platform: "stove",
+      async read() {
+        if (!client.isOnline()) return { status: "offline" };
+        const has = new Set(await client.ownedProducts());
+        return {
+          status: "ok",
+          owned: Object.keys(products).filter((id) => has.has(products[id]))
+        };
+      }
+    };
+  }
+  function testOwnership(owned = []) {
+    let answer = { status: "ok", owned };
+    return {
+      platform: "test",
+      async read() {
+        if (answer instanceof Error) throw answer;
+        return answer;
+      },
+      set(next) {
+        answer = next;
+      }
+    };
+  }
+  const OWNED = "hemicycleDlcOwned";
+  const OFF = "hemicycleDlcOff";
+  const strings = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  function readUsedContent(value) {
+    const list = value?.content;
+    const out = /* @__PURE__ */ new Map();
+    for (const c of Array.isArray(list) ? list.slice(0, 1e3) : []) {
+      if (!c || typeof c.id !== "string" || !c.id || out.has(c.id)) continue;
+      const name = c.name && typeof c.name === "object" ? c.name : {};
+      out.set(c.id, {
+        id: c.id.slice(0, 64),
+        dlc: typeof c.dlc === "string" ? c.dlc.slice(0, 64) : "",
+        name: Object.fromEntries(
+          Object.entries(name).filter(([, v]) => typeof v === "string").map(([k, v]) => [k, v.slice(0, 120)])
+        )
+      });
+    }
+    return [...out.values()];
+  }
+  function createDlc(options) {
+    const { catalog, provider, store, release, timeoutMs = 3e3 } = options;
+    const listeners = /* @__PURE__ */ new Set();
+    const load = (key) => {
+      try {
+        return JSON.parse(store.get(key) ?? "null");
+      } catch {
+        return null;
+      }
+    };
+    const save = (key, value) => {
+      try {
+        store.set(key, JSON.stringify(value));
+      } catch {
+      }
+    };
+    const cached = load(OWNED);
+    let known = cached?.platform === provider.platform;
+    let owned = known ? strings(cached.owned) : [];
+    let source = known ? "last-check" : "none";
+    let off = new Set(strings(load(OFF)));
+    let used = [];
+    const state = () => ({
+      release,
+      known,
+      off,
+      owned: expandOwned(owned, catalog)
+    });
+    const access = (id) => contentAccess(id, catalog, state());
+    const changed = () => listeners.forEach((fn) => fn());
+    async function ask() {
+      let timer;
+      try {
+        return await Promise.race([
+          provider.read(),
+          new Promise((resolve) => {
+            timer = setTimeout(() => resolve({ status: "offline" }), timeoutMs);
+          })
+        ]);
+      } catch {
+        return { status: "offline" };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    let turn = 0;
+    async function refresh() {
+      const mine = ++turn;
+      const answer = await ask();
+      if (mine !== turn) return;
+      if (answer.status === "ok") {
+        owned = strings(answer.owned);
+        known = true;
+        source = "store";
+        save(OWNED, { platform: provider.platform, owned });
+      } else source = known ? "last-check" : "none";
+      changed();
+    }
+    return {
+      catalog,
+      access,
+      available: (id) => access(id).available,
+      refresh,
+      get source() {
+        return source;
+      },
+      onChange(fn) {
+        listeners.add(fn);
+        return () => void listeners.delete(fn);
+      },
+      /** DLC 목록 화면용. 지금은 등록된 DLC가 없다. */
+      list: () => [...catalog.dlcs.values()].map((d) => ({
+        ...d,
+        owned: state().owned.has(d.id),
+        off: off.has(d.id)
+      })),
+      setEnabled(dlc, on) {
+        off = new Set(off);
+        if (on) off.delete(dlc);
+        else off.add(dlc);
+        save(OFF, [...off]);
+        changed();
+      },
+      /**
+       * 이 세이브가 콘텐츠를 쓰기 시작했다고 적는다. 쓸 수 없는 콘텐츠면 적지 않고 false.
+       * 테마는 화면만 바꾸고, 기본 콘텐츠는 늘 있으므로 적지 않는다.
+       */
+      use(id) {
+        const c = catalog.content.get(id);
+        if (!c || !access(id).available) return false;
+        if (c.dlc && c.kind !== "theme" && !used.some((u) => u.id === id))
+          used = [...used, { id, dlc: c.dlc, name: c.name }];
+        return true;
+      },
+      loadUsed(value) {
+        used = readUsedContent(value);
+      },
+      /** 저장할 기록. 지금 쓸 수 없는 콘텐츠도 지우지 않는다. */
+      usedContent: () => used.map((u) => ({ ...u })),
+      missing: () => used.map((u) => ({ ...u, access: access(u.id) })).filter((u) => !u.access.available)
+    };
+  }
+  const index = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    CURRENT,
+    EXPANSIONS_PER_PACK,
+    checkCatalog,
+    contentAccess,
+    createCatalog,
+    createDlc,
+    expandOwned,
+    noStore,
+    readUsedContent,
+    requiredDlcs,
+    steamOwnership,
+    stoveOwnership,
+    testOwnership
+  }, Symbol.toStringTag, { value: "Module" }));
   exports.compareVersions = compareVersions;
-  exports.mods = index;
+  exports.dlc = index;
+  exports.mods = index$1;
   exports.parseRange = parseRange;
   exports.parseVersion = parseVersion;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });

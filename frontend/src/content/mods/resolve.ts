@@ -15,6 +15,7 @@ export type ModIssue =
     }
   | { code: 'cycle'; ids: string[] }
   | { code: 'conflict'; id: string; name: string }
+  | { code: 'content'; id: string }
 
 export type ModStatus = 'active' | 'off' | 'blocked'
 export type ResolveInput = {
@@ -33,6 +34,8 @@ export type ResolveOptions = {
   off?: ReadonlySet<string>
   /** 비어 있으면 지원 게임 버전을 검사하지 않는다. */
   gameVersion?: string
+  /** 모드가 쓰는 DLC 콘텐츠를 지금 쓸 수 있는지. 모드는 소유권을 바꿀 수 없다. */
+  hasContent?: (id: string) => boolean
 }
 
 /** 사용자 순서를 먼저, 나머지는 찾은 순서 그대로. */
@@ -69,7 +72,7 @@ function cycleOf(id: string, needs: (id: string) => string[]): string[] {
  */
 export function resolveMods(
   list: readonly ResolveInput[],
-  { order, off = new Set(), gameVersion = '' }: ResolveOptions = {},
+  { order, off = new Set(), gameVersion = '', hasContent = () => false }: ResolveOptions = {},
 ): { mods: ResolvedMod[]; active: string[] } {
   const byId = new Map(list.map((m) => [m.meta.id, m]))
   const ids = sortByOrder([...byId.keys()], order)
@@ -117,6 +120,8 @@ export function resolveMods(
         range: m.gameVersion,
         current: gameVersion,
       })
+    for (const c of m.requiresContent)
+      if (!hasContent(c)) note(id, { code: 'content', id: c })
     const cycle = cycleOf(id, needs)
     if (cycle.length) note(id, { code: 'cycle', ids: cycle })
     for (const dep of m.dependencies) {
