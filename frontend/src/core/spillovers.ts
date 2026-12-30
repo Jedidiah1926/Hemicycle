@@ -25,17 +25,33 @@ export function monthly(id: string, raw: number, power: number) {
   return power * (cap ? cap * Math.tanh(raw / cap) : raw)
 }
 
+// WDI 1999–2018 medians in GDP growth, CPI and unemployment order.
+// tools/calibrate.py evaluates the strength before the shared monthly cap.
+const benchmarks = new Map<string, number[]>()
+for (const [names, values] of [
+  [['대한민국', '대한민국 제6공화국', 'South Korea', 'Republic of Korea', 'KOR'], [3.5606, 2.3969, 3.3555]],
+  [['미합중국', '미국', 'United States', 'United States of America', 'USA'], [2.4907, 2.2291, 5.4045]],
+  [['그레이트브리튼 북아일랜드 연합왕국', '영국', 'United Kingdom', 'GBR'], [2.2335, 2.0254, 5.512]],
+  [['독일연방공화국', '독일', 'Germany', 'Federal Republic of Germany', 'DEU'], [1.7072, 1.5071, 7.6405]],
+  [['일본국', '일본', 'Japan', '日本国', 'JPN'], [1.4632, -0.0857, 4.402]],
+] as [string[], number[]][]) {
+  for (const name of names) benchmarks.set(name.toLowerCase(), values)
+}
+
 export function economicVote(
   growth: number,
   inflation: number,
   unemployment: number,
+  nation = '',
 ) {
   // Below-trend growth costs more than an equal expansion rewards.
-  const gap = growth - 2
-  return (
+  const local = benchmarks.get(nation.trim().toLowerCase())
+  const [trend, prices, jobs] = local ?? [2, 2, 6]
+  const gap = growth - trend
+  return (local ? 2 : 1) * (
     gap * (gap < 0 ? 0.1 : 0.06) -
-    Math.max(0, inflation - 4) * 0.045 -
-    Math.max(0, unemployment - 6) * 0.075
+    Math.max(0, inflation - prices - 2) * 0.045 -
+    Math.max(0, unemployment - jobs) * 0.075
   )
 }
 

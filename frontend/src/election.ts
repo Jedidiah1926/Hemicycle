@@ -68,12 +68,17 @@ type District = {key:string,partyId:Id}
 type Rules = {threshold?:number|string,thresholdSeats?:number|string,compensationPct?:number}
 type Region = {id:Id,keys:string[],weights:Weight[]}
 
-export function districtWinners(running:Weight[], seats:number, noise:()=>number, random=Math.random):Id[] {
+export function districtWinners(running:Weight[], seats:number, noise:()=>number, random=Math.random, retain?:(votes:Weight[])=>void):Id[] {
   if(!Number.isSafeInteger(seats) || seats<=0 || !running.length) return []
   const supported=running.filter(p=>p.w>0)
   const pool=supported.length?supported:running
   const scored=pool.map(({id,w})=>({id,w:Math.max(0,w+noise())}))
-  if(!scored.some(p=>p.w>0)) return Array(seats).fill(pool[Math.floor(random()*pool.length)].id)
+  if(!scored.some(p=>p.w>0)) {
+    const winner=pool[Math.floor(random()*pool.length)].id
+    retain?.([])
+    return Array(seats).fill(winner)
+  }
+  retain?.(scored)
   const counts=largestRemainderAlloc(scored,seats)
   return scored.flatMap(({id})=>Array(counts[id]).fill(id))
 }
@@ -225,20 +230,57 @@ export function applyChamberSeats(parties:ElectionParty[],ch:Chamber,
   return {hadSplit,hadFactions}
 }
 
-// Rebuild mandates from retained district returns and the certified list allocation.
-// No campaign simulation or random draw is allowed during a recount.
+type Returns = {
+  districts: {key:string; votes:Weight[]; declared:Id[]; tie?:Id}[]
+  weights: Weight[]
+  groups: Region[]
+  sys: Rules
+  pool:number
+  total:number
+  budget:number|null
+}
+
+// Vote weights are the original continuous tallies, never reconstructed from rounded percentages.
 export function recountMandates(record: {
   parties: {id:Id; seats:number}[]
   districtResults: {partyId:Id; originalWinner?:Id}[]
-  review: {lists:Seats}
+  review: {lists:Seats; returns?:Returns}
 }) {
-  const totals = new Map(record.parties.map(p=>[p.id,record.review.lists[p.id] || 0]))
-  let altered = 0
-  for (const d of record.districtResults) {
-    const winner = d.originalWinner ?? d.partyId
-    if (winner !== d.partyId) altered++
-    totals.set(winner,(totals.get(winner) || 0)+1)
+  const data=record.review.returns
+  let altered=0
+  const totals:Seats=Object.create(null)
+  let listChanges=0
+  if(data){
+    const districts:District[]=[]
+    for(const {key,votes,declared,tie} of data.districts){
+      const counts=votes.length ? largestRemainderAlloc(votes,declared.length)
+        : {[tie!]:declared.length}
+      const remaining={...counts}
+      for(const id of declared){
+        if(remaining[id]>0) remaining[id]--
+        else altered++
+      }
+      const ids=votes.length?votes.map(p=>p.id):[tie!]
+      for(const id of ids) for(let i=0;i<counts[id];i++) districts.push({key,partyId:id})
+    }
+    const lists=allocateLists(data.sys,data.weights,districts,data.pool,data.total,data.groups)
+    const wins=countWins(districts)
+    const seats=data.weights.map(({id})=>({id,w:(wins[id]||0)+(lists[id]||0)}))
+    const budget=data.budget
+    const capped=budget!==null && seats.reduce((n,p)=>n+p.w,0)>budget
+      ? largestRemainderAlloc(seats,Math.max(0,budget)) : null
+    for(const {id,w} of seats){
+      totals[id]=capped?.[id]??w
+      listChanges+=Math.abs(Math.max(0,totals[id]-(wins[id]||0))-(record.review.lists[id]||0))
+    }
+  } else {
+    Object.assign(totals,record.review.lists)
+    for(const d of record.districtResults){
+      const winner=d.originalWinner??d.partyId
+      if(winner!==d.partyId) altered++
+      totals[winner]=(totals[winner]||0)+1
+    }
   }
-  const changes = record.parties.map(p=>({id:p.id,seats:totals.get(p.id)||0,delta:(totals.get(p.id)||0)-p.seats}))
-  return {changes,altered, mismatch:altered>0 || changes.some(p=>p.delta!==0)}
+  const changes=record.parties.map(p=>({id:p.id,seats:totals[p.id]||0,delta:(totals[p.id]||0)-p.seats}))
+  return {changes,altered,fromVotes:!!data,listChanges,mismatch:altered>0||listChanges>0||changes.some(p=>p.delta!==0)}
 }

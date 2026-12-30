@@ -152,7 +152,7 @@ function listThresholdOut(chamber, weighted, districtResults) {
     return HemiElection.excludedParties(getElectionSystem(chamber), weighted, districtResults);
 }
 
-function allocateListSeats(chamber, weighted, districtResults, propSeats, totalSeats) {
+function allocateListSeats(chamber, weighted, districtResults, propSeats, totalSeats, audit) {
     const sys = getElectionSystem(chamber);
     const groups = [];
     if(sys.listScope === 'regional') {
@@ -163,6 +163,7 @@ function allocateListSeats(chamber, weighted, districtResults, propSeats, totalS
         const keys = regionUnassignedDistrictKeys(chamber);
         if(keys.length) groups.push({id:'__unassigned__', keys, weights:regionAutoVoteWeights(chamber, keys)});
     }
+    if(audit) Object.assign(audit, JSON.parse(JSON.stringify({sys,groups,pool:propSeats,total:totalSeats})));
     return HemiElection.allocateLists(sys, weighted, districtResults, propSeats, totalSeats, groups);
 }
 

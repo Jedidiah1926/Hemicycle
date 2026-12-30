@@ -118,6 +118,30 @@
                         <p className={'credits-dim'}>{HemiGameUI.content(T('credits.textEmpty'))}</p>
                     )}
                     {'\n                '}
+                    <section className="credits-join" id="researchCredits">
+                        <h3>{i18n('credits.research')}</h3>
+                        <p>{i18n('credits.method')}</p>
+                        <div lang="en" style={{overflowWrap:'anywhere',lineHeight:1.6}}>
+                            {[
+                                ['Di Tella, R., MacCulloch, R. J., & Oswald, A. J. (2001). Preferences over inflation and unemployment: Evidence from surveys of happiness.', 'American Economic Review, 91', '(1), 335–341.', '10.1257/aer.91.1.335'],
+                                ['Green, D. P., & Vavreck, L. (2008). Analysis of cluster-randomized experiments: A comparison of alternative estimation approaches.', 'Political Analysis, 16', '(2), 138–152.', '10.1093/pan/mpm025'],
+                                ['Jung, H. (2026). Does national voting experience during high school form a voting habit? Evidence from a natural experiment in South Korea.', 'Political Studies Review, 24', '(1), 167–180.', '10.1177/14789299251393102'],
+                                ['Kang, W. C. (2016). Local economic voting and residence-based regionalism in South Korea: Evidence from the 2007 presidential election.', 'Journal of East Asian Studies, 16', '(3), 349–369.', '10.1017/jea.2016.19'],
+                                ['Lee, A.-R., & Glasure, Y. U. (2012). Economic voting in South Korea: Pocketbook or sociotropic?', 'Japanese Journal of Political Science, 13', '(3), 337–353.', '10.1017/S1468109912000138'],
+                            ].map(([entry,journal,pages,doi])=><p key={doi} style={{paddingLeft:'2em',textIndent:'-2em'}}>
+                                {entry} <em>{journal}</em>{pages} <a href={'https://doi.org/'+doi} target="_blank" rel="noopener noreferrer">https://doi.org/{doi}</a>
+                            </p>)}
+                        </div>
+                        <p>{[
+                            ['World Bank · WDI','https://databank.worldbank.org/source/world-development-indicators'],
+                            ['World Happiness Report · Our World in Data','https://ourworldindata.org/grapher/happiness-cantril-ladder'],
+                            ['중앙선거관리위원회','https://info.nec.go.kr/'],
+                            ['FEC','https://www.fec.gov/introduction-campaign-finance/election-results-and-voting-information/'],
+                            ['House of Commons Library','https://commonslibrary.parliament.uk/research-briefings/cbp-7529/'],
+                            ['Die Bundeswahlleiterin','https://www.bundeswahlleiterin.de/bundestagswahlen.html'],
+                            ['総務省','https://www.soumu.go.jp/senkyo/senkyo_s/data/shugiin/'],
+                        ].map(([title,url])=><a key={url} style={{display:'inline-block',marginRight:'1em'}} href={url} target="_blank" rel="noopener noreferrer">{title}</a>)}</p>
+                    </section>
                     <section className={'credits-join'} id={'creditsJoin'}>
                         <h3>{HemiGameUI.content(T('credits.join'))}</h3>
                         {'\n                    '}

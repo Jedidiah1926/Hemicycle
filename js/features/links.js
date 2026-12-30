@@ -250,7 +250,7 @@
             who: () => (lead() || {}).id,
             read: () => {
                 const e = P.econ();
-                return e ? weights.economicVote(num(e.growth, 2), num(e.infl), num(e.unemp)) : 0;
+                return e ? weights.economicVote(num(e.growth, 2), num(e.infl), num(e.unemp), document.getElementById('nationNameInput')?.value) : 0;
             },
             put: (v) => act.prob(v, (lead() || {}).id),
             need: () => camp() && lead(),
@@ -1696,6 +1696,7 @@
                     " ",
                     q.days > 0 && q.days + l('days')),
                 q.roll === 'pending' && HemiGameUI.jsx("p", null, l('awaitAudit')),
+                q.count && HemiGameUI.jsx("p", null, q.count.fromVotes ? l('fromVotes') + ' · ' + l('listDelta') + ' ' + q.count.listChanges : l('legacyCount')),
                 q.count && HemiGameUI.jsx("p", null,
                     l(q.count.mismatch ? 'different' : 'matched'),
                     " \u00B7 ",

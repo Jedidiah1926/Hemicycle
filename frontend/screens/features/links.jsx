@@ -265,7 +265,8 @@
             who: () => (lead() || {}).id,
             read: () => {
                 const e = P.econ();
-                return e ? weights.economicVote(num(e.growth, 2), num(e.infl), num(e.unemp)) : 0;
+                return e ? weights.economicVote(num(e.growth, 2), num(e.infl), num(e.unemp),
+                    document.getElementById('nationNameInput')?.value) : 0;
             },
             put: (v) => act.prob(v, (lead() || {}).id),
             need: () => camp() && lead(),
@@ -1506,6 +1507,7 @@
                 {q.replaces && <p>{l('repeat')}</p>}
                 <p>{l(q.status)} {q.days>0 && q.days+l('days')}</p>
                 {q.roll==='pending' && <p>{l('awaitAudit')}</p>}
+                {q.count && <p>{q.count.fromVotes ? l('fromVotes')+' · '+l('listDelta')+' '+q.count.listChanges : l('legacyCount')}</p>}
                 {q.count && <p>{l(q.count.mismatch?'different':'matched')} · {l('altered')} {q.count.altered}</p>}
                 {q.count?.changes.map(x=><span key={x.id}>{r.parties.find(p=>p.id===x.id)?.name} {x.seats} ({x.delta>0?'+':''}{x.delta}) · </span>)}
                 {q.status==='available' && !q.count && H.btn('recount',l('recount'),'',r.id)}

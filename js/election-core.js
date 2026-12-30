@@ -49,12 +49,17 @@ var HemiElection = (function(exports) {
     }
     return result;
   }
-  function districtWinners(running, seats2, noise, random = Math.random) {
+  function districtWinners(running, seats2, noise, random = Math.random, retain) {
     if (!Number.isSafeInteger(seats2) || seats2 <= 0 || !running.length) return [];
     const supported = running.filter((p) => p.w > 0);
     const pool = supported.length ? supported : running;
     const scored = pool.map(({ id, w }) => ({ id, w: Math.max(0, w + noise()) }));
-    if (!scored.some((p) => p.w > 0)) return Array(seats2).fill(pool[Math.floor(random() * pool.length)].id);
+    if (!scored.some((p) => p.w > 0)) {
+      const winner = pool[Math.floor(random() * pool.length)].id;
+      retain?.([]);
+      return Array(seats2).fill(winner);
+    }
+    retain?.(scored);
     const counts = largestRemainderAlloc(scored, seats2);
     return scored.flatMap(({ id }) => Array(counts[id]).fill(id));
   }
@@ -188,15 +193,41 @@ var HemiElection = (function(exports) {
     return { hadSplit, hadFactions };
   }
   function recountMandates(record) {
-    const totals = new Map(record.parties.map((p) => [p.id, record.review.lists[p.id] || 0]));
+    const data = record.review.returns;
     let altered = 0;
-    for (const d of record.districtResults) {
-      const winner = d.originalWinner ?? d.partyId;
-      if (winner !== d.partyId) altered++;
-      totals.set(winner, (totals.get(winner) || 0) + 1);
+    const totals = /* @__PURE__ */ Object.create(null);
+    let listChanges = 0;
+    if (data) {
+      const districts = [];
+      for (const { key, votes, declared, tie } of data.districts) {
+        const counts = votes.length ? largestRemainderAlloc(votes, declared.length) : { [tie]: declared.length };
+        const remaining = { ...counts };
+        for (const id of declared) {
+          if (remaining[id] > 0) remaining[id]--;
+          else altered++;
+        }
+        const ids = votes.length ? votes.map((p) => p.id) : [tie];
+        for (const id of ids) for (let i = 0; i < counts[id]; i++) districts.push({ key, partyId: id });
+      }
+      const lists = allocateLists(data.sys, data.weights, districts, data.pool, data.total, data.groups);
+      const wins = countWins(districts);
+      const seats2 = data.weights.map(({ id }) => ({ id, w: (wins[id] || 0) + (lists[id] || 0) }));
+      const budget = data.budget;
+      const capped = budget !== null && seats2.reduce((n, p) => n + p.w, 0) > budget ? largestRemainderAlloc(seats2, Math.max(0, budget)) : null;
+      for (const { id, w } of seats2) {
+        totals[id] = capped?.[id] ?? w;
+        listChanges += Math.abs(Math.max(0, totals[id] - (wins[id] || 0)) - (record.review.lists[id] || 0));
+      }
+    } else {
+      Object.assign(totals, record.review.lists);
+      for (const d of record.districtResults) {
+        const winner = d.originalWinner ?? d.partyId;
+        if (winner !== d.partyId) altered++;
+        totals[winner] = (totals[winner] || 0) + 1;
+      }
     }
-    const changes = record.parties.map((p) => ({ id: p.id, seats: totals.get(p.id) || 0, delta: (totals.get(p.id) || 0) - p.seats }));
-    return { changes, altered, mismatch: altered > 0 || changes.some((p) => p.delta !== 0) };
+    const changes = record.parties.map((p) => ({ id: p.id, seats: totals[p.id] || 0, delta: (totals[p.id] || 0) - p.seats }));
+    return { changes, altered, fromVotes: !!data, listChanges, mismatch: altered > 0 || listChanges > 0 || changes.some((p) => p.delta !== 0) };
   }
   const chambers = ["house", "senate", "third"];
   function thresholdFor(bill, ch) {
@@ -3989,9 +4020,21 @@ var HemiElection = (function(exports) {
     const cap = ceilings[id];
     return power2 * (cap ? cap * Math.tanh(raw / cap) : raw);
   }
-  function economicVote(growth, inflation, unemployment) {
-    const gap = growth - 2;
-    return gap * (gap < 0 ? 0.1 : 0.06) - Math.max(0, inflation - 4) * 0.045 - Math.max(0, unemployment - 6) * 0.075;
+  const benchmarks = /* @__PURE__ */ new Map();
+  for (const [names, values] of [
+    [["대한민국", "대한민국 제6공화국", "South Korea", "Republic of Korea", "KOR"], [3.5606, 2.3969, 3.3555]],
+    [["미합중국", "미국", "United States", "United States of America", "USA"], [2.4907, 2.2291, 5.4045]],
+    [["그레이트브리튼 북아일랜드 연합왕국", "영국", "United Kingdom", "GBR"], [2.2335, 2.0254, 5.512]],
+    [["독일연방공화국", "독일", "Germany", "Federal Republic of Germany", "DEU"], [1.7072, 1.5071, 7.6405]],
+    [["일본국", "일본", "Japan", "日本国", "JPN"], [1.4632, -0.0857, 4.402]]
+  ]) {
+    for (const name of names) benchmarks.set(name.toLowerCase(), values);
+  }
+  function economicVote(growth, inflation, unemployment, nation = "") {
+    const local = benchmarks.get(nation.trim().toLowerCase());
+    const [trend, prices, jobs] = local ?? [2, 2, 6];
+    const gap = growth - trend;
+    return (local ? 2 : 1) * (gap * (gap < 0 ? 0.1 : 0.06) - Math.max(0, inflation - prices - 2) * 0.045 - Math.max(0, unemployment - jobs) * 0.075);
   }
   function hazard(probability, months, power2) {
     return 1 - Math.pow(1 - clamp(probability, 0, 1), months * power2);

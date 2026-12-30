@@ -35,8 +35,9 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
    const original=simState.elecRecords[0]
    m.def.on.recount(original.id)
    check(original.review.count && !original.review.count.mismatch,'clean count')
-   const d=original.districtResults[0]
-   d.originalWinner=list.find(p=>p.id!==d.partyId).id
+   check(original.review.count.fromVotes,'returns missing')
+   const d=original.review.returns.districts[0]
+   d.votes=[{id:list.find(p=>p.id!==d.declared[0]).id,w:100}]
    m.def.on.petition(original.id)
    check(original.review.status==='hearing' && original.review.count.mismatch,'hearing')
    check(electionFrozen(result.recordId),'blocked')

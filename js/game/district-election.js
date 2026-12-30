@@ -6,17 +6,17 @@
 function partyRunsInChamber(p, chamber) {
     return !!p && !!p[inKeyFor(chamber)] && p.status !== 'banned' && p.status !== 'dissolved';
 }
-function elecSimulateDistricts(chamber) {
+function elecSimulateDistricts(chamber, returns) {
     localState.unionShareCache = {}; // 단일화 지지율 비례 분배는 이번 개표 동안 한 번만 계산
-    try { return elecSimulateDistrictsRun(chamber); } finally { localState.unionShareCache = null; }
+    try { return elecSimulateDistrictsRun(chamber, returns); } finally { localState.unionShareCache = null; }
 }
-function elecSimulateDistrictsRun(chamber) {
-    return simulateDistrictMap(chamber, simState.districtMapMode === 'svg');
+function elecSimulateDistrictsRun(chamber, returns) {
+    return simulateDistrictMap(chamber, simState.districtMapMode === 'svg', returns);
 }
 function elecSimulateDistrictsSvg(chamber) {
     return simulateDistrictMap(chamber, true);
 }
-function simulateDistrictMap(chamber, svg) {
+function simulateDistrictMap(chamber, svg, returns) {
     const results = [];
     for(const key of Object.keys(simState.districtGrid[chamber] || {})) {
         const seats = svg ? Number(simState.districtSeatCounts[key]?.[chamber] || 0) : 1;
@@ -27,7 +27,10 @@ function simulateDistrictMap(chamber, svg) {
         const ids = simState.parties.filter(p=>!withdrawn.has(String(p.id)) && partyRunsInChamber(p,chamber)).map(p=>p.id);
         const support = svg ? districtSpreadUndecided(scores,ids,districtUndecidedFor(key,chamber)) : scores;
         const running = ids.map(id=>({id,w:Number(support[id]) || 0}));
-        for(const partyId of HemiElection.districtWinners(running,seats,districtNoiseRoll,gameSession.random)) results.push({key,partyId});
+        let votes;
+        const winners=HemiElection.districtWinners(running,seats,districtNoiseRoll,gameSession.random,v=>votes=v);
+        if(returns && winners.length) returns.push({key,votes,declared:winners,tie:votes.length?undefined:winners[0]});
+        for(const partyId of winners) results.push({key,partyId});
     }
     return results;
 }

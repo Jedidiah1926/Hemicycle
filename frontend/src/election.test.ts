@@ -25,3 +25,36 @@ test('nonnegative integer allocations exhaust the pool and exclude zero weights'
     }
   }
 })
+
+import { recountMandates } from './election'
+
+test('recount restores original votes, reapplies thresholds, and ignores legacy winner flags', () => {
+  const record = {
+    parties: [{id:'a',seats:3},{id:'b',seats:0}],
+    districtResults: [{partyId:'a',originalWinner:'a'}],
+    review: {lists:{a:2,b:0},returns:{
+      sys:{threshold:5,compensationPct:0}, budget:null, pool:2,total:3,groups:[],
+      weights:parties(4,96),
+      districts:[{key:'one',votes:parties(49,51),declared:['a']}]
+    }}
+  }
+  const result=recountMandates(record)
+  expect(result.changes.map(x=>x.seats)).toEqual([0,3])
+  expect(result.altered).toBe(1)
+  expect(result.listChanges).toBe(4)
+  expect(recountMandates(JSON.parse(JSON.stringify(record)))).toEqual(result)
+  expect(recountMandates({...record,review:{lists:record.review.lists}}).mismatch).toBe(false)
+})
+
+test('retains regional allocation, multi-seat ties and the statutory cap',()=>{
+  const result=recountMandates({
+    parties:[{id:'a',seats:1},{id:'b',seats:1}],
+    districtResults:[],
+    review:{lists:{a:0,b:0},returns:{
+      districts:[{key:'k',votes:parties(10,10),declared:['b','a']}],
+      sys:{compensationPct:0}, weights:parties(90,10), pool:1,total:3,budget:2,
+      groups:[{id:'r',keys:['k'],weights:parties(10,90)}]
+    }}
+  })
+  expect(result.mismatch).toBe(false)
+})

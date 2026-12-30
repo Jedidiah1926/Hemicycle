@@ -102,3 +102,13 @@ it('경기 충격의 방향과 회복을 성장률, 물가, 실업률 조합별�
         ).toBeLessThan(0.06)
       }
 })
+
+it('uses local medians without changing fictional countries or the approval cap', () => {
+  expect(economicVote(3.5606, 4.3969, 3.3555, '대한민국')).toBeCloseTo(0)
+  expect(economicVote(2, 2, 4, 'South Korea')).toBeLessThan(0)
+  expect(economicVote(2, 1, 4, '일본국')).toBeGreaterThan(0)
+  expect(economicVote(2, 4, 6, 'fiction')).toBe(0)
+  expect(economicVote(2, 2, 4, '독일')).toBeCloseTo(2 * .06 * (2 - 1.7072))
+  expect(economicVote(2, 2, 4, 'United Kingdom')).toBeLessThan(0)
+  expect(monthly('purse', economicVote(-30, 40, 30, 'USA'), 1)).toBeGreaterThanOrEqual(-.45)
+})

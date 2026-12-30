@@ -139,25 +139,37 @@ async function elecRun(isRerun) {
     const caughtFraud = fraudAttempts.filter(x => x.caught);
 
     let droppedDistrictKeys = []; // 전체 의석 상한으로 당선을 무효로 한 지역구 (반영할 때 당선자를 비운다)
+    let audit;
     const computeOutcome = () => {
         const entrants = simState.parties.map(p=>({
             id:p.id, runs:runsHere(p), independent:p.ideologyId===IND_IDEOLOGY_ID
         }));
-        const weighted = HemiElection.listWeights(entrants,chamberStore,effChamberStore,listVote,gameSession.random);
+        // Reuse the identical noise and undecided split before adding any fraudulent boost.
+        const draws=[];
+        const weighted=HemiElection.listWeights(entrants,chamberStore,effChamberStore,listVote,()=>{
+            const value=gameSession.random();
+            draws.push(value);
+            return value;
+        });
+        let index=0;
+        const clean=HemiElection.listWeights(entrants,chamberStore,chamberStore,listVote,()=>draws[index++]);
+        audit={districts:[],weights:clean.map(({id,w})=>({id,w}))};
         const wTotal = weighted.reduce((s,p)=>s+p.w,0);
 
         // ── 지역구 선거 결과 먼저 계산 (연동형/권역형 비례 배분에 지역구 당선 결과가 필요) ──
-        const districts = districtSeats > 0 ? elecSimulateDistricts(chamber) : [];
+        const districts = districtSeats > 0 ? elecSimulateDistricts(chamber,audit.districts) : [];
         for(const d of districts) {
             if(Object.hasOwn(fraudRiggedByKey,d.key)) {
                 d.originalWinner = d.partyId;
                 d.partyId = fraudRiggedByKey[d.key];
             }
         }
-        const lists = allocateListSeats(chamber, weighted, districts, propSeats, totalSeats);
+        for(const row of audit.districts) if(Object.hasOwn(fraudRiggedByKey,row.key)) row.declared.fill(fraudRiggedByKey[row.key]);
+        const lists = allocateListSeats(chamber, weighted, districts, propSeats, totalSeats,audit);
         const budget = getElectionSystem(chamber).capTotal
             ? totalSeats - Object.values(regionSeatTotalsByParty(chamber)).reduce((n,x)=>n+(x||0),0)
             : null;
+        audit.budget=budget;
         const final = HemiElection.finalizeSeats(weighted,districts,lists,budget,gameSession.random);
         const {seatMap,listSeatMap,districtResults} = final;
         droppedDistrictKeys = final.droppedDistrictKeys;
@@ -413,7 +425,7 @@ async function elecRun(isRerun) {
     elecSaveRecord(elecTitle, elecYear, chamber, seatMap, weighted, districtResults, perception);
     const record = simState.elecRecords[0];
     record.review = {
-        mode:elecMode, lists:{...listSeatMap}, status:'available',
+        mode:elecMode, returns:audit, lists:{...listSeatMap}, status:'available',
         listAbuse: propSeats>0 && fraudAttempts.some(x=>!x.voided && !x.caught && x.fa.boostPct>0 && x.p.status!=='banned' && runsHere(x.p)),
         roll: perception.incident?.kind==='roll' ? 'pending' : null,
         replaces: repeat ? previous.id : null,
