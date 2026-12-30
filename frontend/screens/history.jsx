@@ -2155,7 +2155,7 @@
         .hist-re-score { grid-area: score; display: inline-flex; align-items: stretch; border: 1px solid var(--hist-line); }
         .hist-re-score button { cursor: pointer; width: 22px; padding: 0; background: transparent; border: none; color: var(--hist-dim); font-family: inherit; font-size: .9rem; }
         .hist-re-score button:hover { color: var(--hist-acc); }
-        .hist-re-score input { width: 3.2em; min-width: 0; text-align: center; border: none !important; border-left: 1px solid var(--hist-line) !important; border-right: 1px solid var(--hist-line) !important; -moz-appearance: textfield; }
+        .hist-re-score input { width: 3.2em; min-width: 0; padding-left: 2px !important; padding-right: 2px !important; text-align: center; border: none !important; border-left: 1px solid var(--hist-line) !important; border-right: 1px solid var(--hist-line) !important; -moz-appearance: textfield; }
         .hist-re-score input::-webkit-inner-spin-button, .hist-re-score input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         .hist-re-row > .hist-x { grid-area: del; justify-self: end; }
         .hist-re-me { grid-area: del; justify-self: center; font-size: .9rem; color: var(--hist-acc); cursor: help; }
