@@ -3,7 +3,7 @@ import type {Chamber} from './legislation'
 import type {Roster} from './roster'
 
 type Office='president'|'pm'
-type Details={mode:Parameters<typeof electionRounds>[0],chamber:Chamber,title:string,year:string|number,gameDate:string}
+type Details={perception?:import('./voting-procedure').Perception,mode:Parameters<typeof electionRounds>[0],chamber:Chamber,title:string,year:string|number,gameDate:string}
 type Result=Details & ReturnType<typeof electionRounds> & {
   contingent?:{how:'plurality'}|{how:'parliament',top3:{partyId:string|number,seats:number}[]}
 }
@@ -40,6 +40,7 @@ export function decideElection(s:State,c:ElectionCommand):ElectionEvent {
   if(s.presElectionRecords?.some(r=>r.id===c.id)) throw Error('duplicate-record')
   const {mode,chamber,title,year,gameDate,winnerPartyId}=result
   return {type:'election.applied',photo:c.photo,record:{office:c.office,id:c.id,date:c.date,
+    ...(result.perception ? {perception:result.perception}:{}),
     mode,chamber,title,year,gameDate:gameDate||'',winnerPartyId,winnerName:c.name}}
 }
 export function applyElection(s:State,e:ElectionEvent) {

@@ -240,6 +240,7 @@
             at: Date.now(),
         };
         L.last = rec;
+        rec.perception = electionPerception();
         L.records.unshift(rec);
         L.records = L.records.slice(0, MAX_RECORDS);
         recordsChanged();
@@ -935,6 +936,7 @@
             at: Date.now(),
         };
         R.last = rec;
+        rec.perception = electionPerception();
         R.records.unshift(rec);
         R.records = R.records.slice(0, MAX_RECORDS);
         recordsChanged();
@@ -1486,8 +1488,8 @@
     }
     function records() {
         return [
-            ...S.local.records.map((r) => ({ kind: 'local', id: r.id, ...recordInfo('local', r) })),
-            ...S.ref.records.map((r) => ({ kind: 'ref', id: r.id, ...recordInfo('ref', r) })),
+            ...S.local.records.map((r) => ({ kind: 'local', id: r.id, perception: r.perception, ...recordInfo('local', r) })),
+            ...S.ref.records.map((r) => ({ kind: 'ref', id: r.id, perception: r.perception, ...recordInfo('ref', r) })),
         ];
     }
     function show(kind, id) {

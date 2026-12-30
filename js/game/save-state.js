@@ -105,6 +105,7 @@ function getAppState() {
         election: {
             elecStore:      snapClone(simState.elecStore),
             elecListVote:   snapClone(simState.elecListVote),
+            votingProcedure: snapClone(simState.votingProcedure),
             elecRecords:    snapClone(simState.elecRecords),
             elecLastResult: simState.elecLastResult ? snapClone(simState.elecLastResult) : null,
             elecLastResults: snapClone(simState.elecLastResults),
@@ -310,6 +311,8 @@ function setAppState(state) {
             ['house','senate','third'].forEach(c => { simState.elecStore[c] = JSON.parse(JSON.stringify(loaded)); });
         }
     }
+    simState.votingProcedure = HemiGameUI.votingPerception(elec.votingProcedure).settings;
+    renderVotingProcedure();
     simState.elecRecords    = Array.isArray(elec.elecRecords) ? elec.elecRecords : [];
     simState.elecLastResult = elec.elecLastResult ?? null;
     simState.elecLastResults = (elec.elecLastResults && typeof elec.elecLastResults === 'object') ? elec.elecLastResults : {};

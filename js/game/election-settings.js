@@ -9,6 +9,22 @@ viewState.elecProbChamber = 'house';  // 지지율 입력 탭에서 현재 편�
 viewState.elecRunning  = false;
 viewState.elecPaused   = false;
 viewState.elecSkipToEnd = false;
+simState.votingProcedure = {};
+function renderVotingProcedure() {
+    const host = document.getElementById('votingProcedure');
+    if (!host) return;
+    HemiGameUI.votingProcedure(host, {
+        value: simState.votingProcedure, t: i18n,
+        change(next) {
+            simState.votingProcedure = next;
+            noteStateTouched();
+            renderVotingProcedure();
+        }
+    });
+}
+function electionPerception() {
+    return HemiGameUI.votingPerception(simState.votingProcedure);
+}
 simState.elecRecords  = [];         // 선거 기록 배열
 simState.elecLastResult = null;     // 마지막 개표 결과 (의원실별 순차 개표 시에는 마지막 의원실 결과만 참조용으로 담김)
 simState.elecLastResults = {};      // 반영 대기 중인 개표 결과 (의원실별) — 여러 의원실을 한 번에 개표해도 모두 반영되도록 의원실 키로 누적

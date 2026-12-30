@@ -1292,6 +1292,7 @@ var HemiElection = (function(exports) {
       office: c.office,
       id: c.id,
       date: c.date,
+      ...result.perception ? { perception: result.perception } : {},
       mode,
       chamber,
       title,

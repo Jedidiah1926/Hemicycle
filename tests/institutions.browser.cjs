@@ -10,10 +10,16 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
   await p.waitForTimeout(900);
   const result=await p.evaluate(()=>{
     const check=(ok,label)=>{if(!ok)throw Error(label)}
+    simState.votingProcedure={mail:true,early:true,earlyCheck:true}
+    PopVote.renderLocal()
+    document.getElementById("pvLocalDoDistrict").checked=true
+    PopVote.runLocal()
+    check(PopVote.getState().local.last?.perception?.score===10,"local perception")
     PopVote.renderRef()
     document.getElementById('pvRefQuestion').value='Referendum'
     PopVote.runRef()
     const ref=PopVote.getState().ref.last
+    check(ref.perception?.score===10,"referendum perception")
     check(ref && ref.yes+ref.no===ref.voters && ref.voters<=ref.electorate,'referendum')
     const {court,review,impeach}=HemiKit.mods
     for(let i=0;i<3;i++) court.api.seat({name:'Justice '+i})

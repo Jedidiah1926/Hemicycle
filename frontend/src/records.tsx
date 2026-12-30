@@ -1,7 +1,10 @@
 import type { CSSProperties } from 'react'
+import { PerceptionRecord } from './voting-procedure'
+import type { Perception } from './core/voting-procedure'
 import { panel } from './panel'
 type Chip = { name: string; color: string; n?: number | string }
 type Card = {
+  perception?: Perception
   id: string
   kind: string
   label: string
@@ -120,6 +123,7 @@ export const electionRecords = panel(({ cards, empty, t }: Records) => (
             {c.meta}
           </span>
         </div>
+        {Number.isFinite(c.perception?.score) && c.perception && <PerceptionRecord report={c.perception} t={t} />}
         {c.lines?.map((l, i) => (
           <div key={i} style={{ marginBottom: 4, fontSize: '0.8rem' }}>
             {l.office && (

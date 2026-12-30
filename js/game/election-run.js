@@ -105,6 +105,7 @@ async function elecRun(isRerun) {
     // 발각은 개표 시작과 동시에가 아니라 개표 도중(무작위 시점)에 드러난다. 그때까지는 조작된 표로 개표가 진행되고,
     // 발각되는 순간 개표를 멈추고 해당 정당은 활동 금지 → 조작 표를 무효로 하고 처음부터 다시 개표한다.
     // 발각되지 않으면 득표율 부풀리기/지역구 조작이 그대로 반영됨. 결과와 무관하게 시도는 이 개표 1회로 소진(초기화)됨.
+    const perception = electionPerception();
     const fraudAttempts = [];
     simState.parties.forEach(p => {
         const fa = p.fraudAttempt;
@@ -183,7 +184,7 @@ async function elecRun(isRerun) {
     // 선거 결과 화면에서 "직전 대비 의석 변동"을 계산하는 기준이 된다
     const prevSeatMap = simState.parties.map(p => ({ id: p.id, n: p[inKeyFor(chamber)] ? (p[seatKey]||0) : 0 })); // 원외 정당은 직전 의석 0
     const saveLastResult = () => {
-        simState.elecLastResult = { chamber, isSenate: chamber==='senate', seatMap: seatMap.map(x=>({...x})), weighted, districtResults: [...districtResults], droppedDistrictKeys: [...droppedDistrictKeys], mode: elecMode, prevSeatMap, thresholdOut };
+        simState.elecLastResult = { perception, chamber, isSenate: chamber==='senate', seatMap: seatMap.map(x=>({...x})), weighted, districtResults: [...districtResults], droppedDistrictKeys: [...droppedDistrictKeys], mode: elecMode, prevSeatMap, thresholdOut };
         simState.elecLastResults[chamber] = simState.elecLastResult;
     };
     saveLastResult();
@@ -398,7 +399,7 @@ async function elecRun(isRerun) {
     if(postBtns) postBtns.style.display='block';
 
     // 기록 저장
-    elecSaveRecord(elecTitle, elecYear, chamber, seatMap, weighted, districtResults);
+    elecSaveRecord(elecTitle, elecYear, chamber, seatMap, weighted, districtResults, perception);
     if(chamber === 'house' && !isByElection && !isRerun) autoAdvanceTermOnElection();
     // Resolve once per chamber, after any invalidation and recount.
     const abuses = fraudAttempts.filter(x => x.incumbent && (Number(x.fa.boostPct) > 0 || x.fa.riggedDistricts?.length));

@@ -317,6 +317,7 @@ function setElectionSystemField(chamber, field, val) {
     elecRenderList();
 }
 function renderElecSystemSettings() {
+    renderVotingProcedure();
     const container = document.getElementById('elecSystemSettings');
     if(!container) return;
     const ch = viewState.elecProbChamber;

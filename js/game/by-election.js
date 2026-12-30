@@ -8,7 +8,7 @@ async function elecRunByElection(chamber, vacantKeys, chamberName) {
     for(const base of new Set(filled.map(x=>x.base))) districtSyncSeatResultFromMembers(chamber,base);
     simulate(); refreshUI();
     switchDispTab(chamber);
-    showCustomAlert(i18n('sim.district.97', { chamberName, summary: summary.join('\n') }));
+    showCustomAlert(i18n('sim.district.97', { chamberName, summary: summary.join('\n') }) + '\n' + i18n('voteTrust.title') + ' · ' + electionPerception().score + '/40');
 }
 
 function elecApplyToParliament() {
@@ -81,7 +81,7 @@ function elecRerun() {
 }
 
 // ── 선거 기록 저장 ────────────────────
-function elecSaveRecord(title, year, chamber, seatMap, weightedResult, districtResults) {
+function elecSaveRecord(title, year, chamber, seatMap, weightedResult, districtResults, perception) {
     const hName = document.getElementById('houseNameInput')?.value||i18n('sim.contentSettings.5');
     const sName = document.getElementById('senateNameInput')?.value||i18n('sim.contentSettings.6');
     const tName = document.getElementById('thirdNameInput')?.value||i18n('sim.contentSettings.7');
@@ -89,6 +89,7 @@ function elecSaveRecord(title, year, chamber, seatMap, weightedResult, districtR
     // 실제 개표에 쓰인 가중치 총합 대비 각 정당의 비중 = 그 선거의 실제 득표율(추정치가 아닌 결과 그 자체)
     const wTotal = (weightedResult||[]).reduce((s,x)=>s+(x.w||0),0);
     const record = {
+        perception,
         id: 'er'+Date.now(),
         title: title || i18n('sim.district.105'),
         year:  year  || '?',

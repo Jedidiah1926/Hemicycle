@@ -34,7 +34,7 @@ function elecAllRecords() {
 }
 function electionRecordModel(x) {
     const { kind, id, r } = x;
-    const card = { kind, id, label: elecRecordKindLabel(kind),
+    const card = { perception: r?.perception || x.perception, kind, id, label: elecRecordKindLabel(kind),
         color: ELEC_RECORD_KINDS.find(k => k.key === kind)?.color || '#888',
         title: r?.title || x.title, meta: [x.year, x.chamber].filter(Boolean).join(' · ') };
     if (kind === 'general') {

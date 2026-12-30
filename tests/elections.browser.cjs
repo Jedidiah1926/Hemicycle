@@ -8,6 +8,13 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
   await p.evaluate(()=>startFromPresetOnBoot('builtin:korea'));
   await p.waitForFunction(()=>!!activeSlotId && parties.length>3);
   await p.waitForTimeout(900);
+  p.setDefaultTimeout(8000)
+  await p.evaluate(()=>switchSubTab('vote','elecSettings'))
+  const field=k=>p.locator('[data-procedure="'+k+'"]')
+  for(const k of ['early','machine','opaque','mail']) await field(k).check()
+  assert.match(await p.locator('#votingProcedure output').innerText(),/40\/40/)
+  await field('machineCheck').check()
+  assert.match(await p.locator('#votingProcedure output').innerText(),/30\/40/)
   const result=await p.evaluate(async()=>{
    const check=(cond,key)=>{if(!cond)throw Error(key)}
    document.querySelectorAll('[name=elecTarget]').forEach(el=>el.checked=el.value==='house')
@@ -43,6 +50,15 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
    performRedo()
    setAppState(JSON.parse(JSON.stringify(getAppState())))
    check(simState.presElectionRecords.length===before+2 && simState.pm.partyId===winner,'restore')
+   check(simState.elecRecords[0].perception.score===30,'general procedure')
+   check(simState.presElectionRecords.slice(-2).every(r=>r.perception?.score===30),'president and pm')
+   check(electionPerception().score===30,'method restore')
+   const legacy=JSON.parse(JSON.stringify(getAppState()))
+   delete legacy.election.votingProcedure
+   setAppState(legacy)
+   check(electionPerception().score===0,'old save defaults')
+   elecRenderRecords()
+   check(document.querySelector('#elecRecordList').textContent.includes('30/40'),'fixed record')
    return {seats,records:simState.presElectionRecords.length}
   })
   console.log(result);assert.deepEqual(errors,[])
