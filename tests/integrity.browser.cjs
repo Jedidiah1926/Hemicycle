@@ -63,6 +63,17 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     )
     const root = p.locator('#integrityReport')
     await root.locator('summary').first().click()
+    assert.match(await root.innerText(), /식량 생산 추정지수/)
+    const food = await p.evaluate(() => {
+      const {D,api}=HemiKit.mods.links
+      const before=D.uncertain
+      D.uncertain=true
+      const actual=HemiEconomy.state.nat.foodIndex
+      const report=api.governance().reports.find(r=>r.id==='food')
+      D.uncertain=before
+      return [actual,report.actual,HemiEconomy.state.nat.foodIndex]
+    })
+    assert.deepEqual(food,[100,100,100])
     const staff = root.locator('[data-set="d/integrity/cabinet/staff"]')
     await staff.fill('70')
     await staff.press('Tab')

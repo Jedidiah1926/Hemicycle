@@ -64,7 +64,8 @@ const base = process.env.HEMI_BASE || 'http://127.0.0.1:8000';
         const cyc = await st(() => { const E = HemiEconomy.state, keys = HemiEconomy.districts(), rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
             const lows = lvl => { let n = 0; for (let s = 1; s <= 12; s++) { const S2 = JSON.parse(JSON.stringify({ ...E, hist: [], events: [], ui: null, wave: 0, cost: 0, gbuf: null, draft: null })); S2.settings.cycle = lvl; S2.settings.indep = false; const r = rng(s * 101); for (let i = 0; i < 60; i++) { HemiEconomy.step(S2, r, { keys }); S2.turn++; if (i > 8 && S2.nat.growth < 0) n++; } } return n; }; return [lows(0), lows(1)]; });
         assert.ok(cyc[1] > cyc[0] * 2 && cyc[1] > 10, `불황 분기 ${cyc}`);
-        await p.evaluate(() => { HemiEconomy.state.wave = -1.5; HemiEconomy.state.settings.cycle = 2; const s = JSON.parse(JSON.stringify(getAppState())); setAppState(s); }); assert.deepEqual(await st(() => [HemiEconomy.state.wave, HemiEconomy.state.settings.cycle]), [-1.5, 2]);
+        await p.evaluate(() => { HemiEconomy.state.nat.foodIndex = 87.25; HemiEconomy.state.wave = -1.5; HemiEconomy.state.settings.cycle = 2; const s = JSON.parse(JSON.stringify(getAppState())); setAppState(s); }); assert.deepEqual(await st(() => [HemiEconomy.state.wave, HemiEconomy.state.settings.cycle]), [-1.5, 2]);
+        assert.equal(await st(() => HemiEconomy.state.nat.foodIndex),87.25);
 
         // 일본국 프리셋 — 화폐 발행 21%/분기로 잘못 저장돼 1년 만에 물가가 300%가 되던 것
         await boot('builtin:japan'); const jp = await st(() => { HemiEconomy.ensureInit(); const E = HemiEconomy.state, keys = HemiEconomy.districts(), S2 = JSON.parse(JSON.stringify({ ...E, hist: [], events: [], ui: null })); for (let i = 0; i < 20; i++) { HemiEconomy.step(S2, null, { keys }); S2.turn++; } return S2.nat.infl; });

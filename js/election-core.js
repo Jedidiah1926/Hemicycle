@@ -3895,12 +3895,13 @@ var HemiElection = (function(exports) {
     const reports = [
       { id: "cabinet", actual: approval, bias: losses.bias, unit: "%" },
       { id: "army", actual: x.military, bias: losses.military, unit: "" },
-      { id: "statistics", actual: x.growth, bias: losses.growth, unit: "%" }
+      { id: "statistics", actual: x.growth, bias: losses.growth, unit: "%" },
+      { id: "food", actual: x.foodIndex, bias: losses.growth, unit: "" }
     ].filter((row) => Number.isFinite(row.actual)).map((row) => {
       const actual = row.actual;
-      const verified = losses.verified(row.id);
+      const verified = losses.verified(row.id === "food" ? "statistics" : row.id);
       const margin2 = x.uncertain && !verified ? error + row.bias : 0;
-      const reported = row.id === "statistics" ? actual + margin2 / 10 : clamp(actual + margin2 * (100 - actual) / 100);
+      const reported = row.id === "food" ? actual * (1 + margin2 / 100) : row.id === "statistics" ? actual + margin2 / 10 : clamp(actual + margin2 * (100 - actual) / 100);
       return { ...row, verified, actual, reported };
     });
     return {
@@ -4101,6 +4102,10 @@ var HemiElection = (function(exports) {
       legislative: (1 - contrast) * (1 + 0.2 * cabinet)
     };
   }
+  const okun = { DEU: -0.211, GBR: -0.288, JPN: -0.122, KOR: -0.226, USA: -0.582 };
+  function unemploymentResponse(nation = "") {
+    return okun[nations.get(nation.trim().toLowerCase()) ?? ""] ?? -0.4;
+  }
   const spillovers = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     accountability,
@@ -4138,7 +4143,8 @@ var HemiElection = (function(exports) {
     reviewIntegrity,
     standingEffect,
     successionRules,
-    transfers
+    transfers,
+    unemploymentResponse
   }, Symbol.toStringTag, { value: "Module" }));
   function release$1(stock, impulse, years, meanMonths) {
     const [start, pending] = stock ?? [0, 0];
@@ -4269,6 +4275,9 @@ var HemiElection = (function(exports) {
     const jobs = sum(Object.values(jobsBy));
     const agriJobs = jobsBy.agri || 0;
     const un = 3 + 4 * sys + assetEffect(S2, "unemp");
+    const response = unemploymentResponse(inputs.nation);
+    const agriculture = () => sum(keys.map((k2) => S2.dist[k2].gdp * S2.dist[k2].ind[0]));
+    const previousAgriculture = agriculture();
     const before = sum(keys.map((k2) => S2.dist[k2].gdp));
     const dlnBy = {}, uPart = { cyc: 0, pull: 0, w: 0 };
     keys.forEach((k2) => {
@@ -4281,12 +4290,15 @@ var HemiElection = (function(exports) {
       dlnBy[k2] = dln;
       d.gdp *= Math.exp(dln / 100);
       const unK = un + jobs - agriJobs + agriJobs * d.ind[0] * 8 + (d.uBase || 0) * 0.8 + ev.u;
-      const uc = -0.4 * (dln - pot * dt - 0.8 * zoneG(k2)), up = (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)), uw = d.pop || 1;
+      const uc = response * (dln - pot * dt - 0.8 * zoneG(k2)), up = (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)), uw = d.pop || 1;
       uPart.cyc += uc * uw;
       uPart.pull += up * uw;
       uPart.w += uw;
       d.unemp = clamp(d.unemp + uc + up, 0.5, 60);
     });
+    if (previousAgriculture > 0) {
+      N.foodIndex = (N.foodIndex ?? 100) * (agriculture() / previousAgriculture);
+    } else delete N.foodIndex;
     const after = sum(keys.map((k2) => S2.dist[k2].gdp));
     const dlnNat = Math.log(after / before) * 100;
     N.growthQ = dlnNat / dt;

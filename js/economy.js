@@ -346,6 +346,7 @@
             sys: 0.65,
             nat: {
                 gdp: 10000,
+                foodIndex: 100,
                 growth: 2,
                 infl: 2.5,
                 inflE: 2.5,
@@ -998,6 +999,7 @@
     }
     function simulateEconomy(state, random, options) {
         return HemiElection.macroeconomy.step(state, random, options, {
+            nation: document.getElementById('nationNameInput')?.value,
             DT,
             distList,
             schedEffects,

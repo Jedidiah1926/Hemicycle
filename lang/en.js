@@ -3363,6 +3363,7 @@ window.HemiLangPacks.en = {
   "sim.integrity.pressHint": "With press freedom of at least 50, media corruption below 60 and censorship off, reporters investigate and publish special reviews. The press itself needs an outside audit.",
   "sim.integrity.cabinetStat": "Cabinet approval (%)",
   "sim.integrity.armyStat": "Military loyalty",
+  "sim.integrity.foodStat": "Food production proxy (agricultural output, base 100)",
   "sim.integrity.statisticsStat": "Economic growth (%)",
   "sim.integrity.reported": "Reported",
   "sim.integrity.actual": "Actual",

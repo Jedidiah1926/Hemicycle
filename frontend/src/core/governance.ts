@@ -7,6 +7,7 @@ import { clamp } from './simulation-math'
 
 export type Inputs = GroupContext &
   Structure & {
+    foodIndex?: number
     integrity?: Integrity
     electionPenalty?: number
     costs?: Intervention[]
@@ -87,14 +88,17 @@ export function governance(x: Inputs) {
     { id: 'cabinet', actual: approval, bias: losses.bias, unit: '%' },
     { id: 'army', actual: x.military, bias: losses.military, unit: '' },
     { id: 'statistics', actual: x.growth, bias: losses.growth, unit: '%' },
+    { id: 'food', actual: x.foodIndex, bias: losses.growth, unit: '' },
   ]
     .filter((row) => Number.isFinite(row.actual))
     .map((row) => {
       const actual = row.actual!
-      const verified = losses.verified(row.id as keyof Integrity)
+      const verified = losses.verified(row.id === 'food' ? 'statistics' : row.id as keyof Integrity)
       const margin = x.uncertain && !verified ? error + row.bias : 0
       const reported =
-        row.id === 'statistics'
+        row.id === 'food'
+          ? actual * (1 + margin / 100)
+          : row.id === 'statistics'
           ? actual + margin / 10
           : clamp(actual + (margin * (100 - actual)) / 100)
       return { ...row, verified, actual, reported }

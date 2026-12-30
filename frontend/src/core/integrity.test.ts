@@ -68,15 +68,19 @@ test('audits correct reports without altering the underlying growth data', () =>
     uncertain: true,
     military: 50,
     growth: -2,
+    foodIndex: 120,
     integrity: s,
   }
   const before = governance(input)
+  expect(before.reports[3].reported).toBeGreaterThan(120)
+  expect(governance({ ...input, uncertain:false }).reports[3].reported).toBe(120)
   expect(before.reports[2].reported).toBeGreaterThan(-2)
   expect(governance({ ...input, uncertain: false }).control).toBe(
     before.control,
   )
   auditOffice(s, 'statistics')
   reviewIntegrity(s, open, 14)
+  expect(governance(input).reports[3]).toMatchObject({ verified:true, reported:120, actual:120 })
   expect(governance(input).reports[2].reported).toBe(-2)
   expect(governance(input).reports[1].verified).toBe(false)
 })

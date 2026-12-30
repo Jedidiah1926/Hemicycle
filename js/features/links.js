@@ -990,6 +990,8 @@
         return weights.governance({
             monarchy: !!window.HemiRoyal?.monarchy,
             growth: economy?.growth,
+            foodIndex: window.HemiEconomy?.ready && Object.values(window.HemiEconomy.state.dist)
+                .some(d => d.gdp > 0 && d.ind?.[0] > 0) ? economy?.foodIndex : undefined,
             inflation: economy?.infl,
             unemployment: economy?.unemp,
             countries: window.HemiHistory?.ranking?.rows,

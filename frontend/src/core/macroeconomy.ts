@@ -1,3 +1,4 @@
+import { unemploymentResponse } from './spillovers'
 import { policyStep, type PolicyMemory } from './policy-lags'
 import { clamp, sum } from './simulation-math'
 import { nationalFromDist, effTaxes } from './fiscal'
@@ -29,6 +30,7 @@ interface Economy {
   pkgUsed: number
 }
 interface Inputs {
+  nation?: string
   DT: Values
   distList: () => string[]
   schedEffects: (state: Economy) => Values
@@ -199,6 +201,10 @@ export function step(
   const jobs = sum(Object.values(jobsBy))
   const agriJobs = jobsBy.agri || 0
   const un = 3 + 4 * sys + assetEffect(S2, 'unemp')
+  const response = unemploymentResponse(inputs.nation)
+  // Chain real agricultural output on the same districts across each step.
+  const agriculture = () => sum(keys.map(k => S2.dist[k].gdp * S2.dist[k].ind[0]))
+  const previousAgriculture = agriculture()
   const before = sum(keys.map((k) => S2.dist[k].gdp))
   const dlnBy: Values = {},
     uPart = { cyc: 0, pull: 0, w: 0 }
@@ -237,7 +243,7 @@ export function step(
       agriJobs * d.ind[0] * 8 +
       (d.uBase || 0) * 0.8 +
       ev.u
-    const uc = -0.4 * (dln - pot * dt - 0.8 * zoneG(k)),
+    const uc = response * (dln - pot * dt - 0.8 * zoneG(k)),
       up = (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)),
       uw = d.pop || 1
     uPart.cyc += uc * uw
@@ -245,6 +251,9 @@ export function step(
     uPart.w += uw
     d.unemp = clamp(d.unemp + uc + up, 0.5, 60)
   })
+  if (previousAgriculture > 0) {
+    N.foodIndex = (N.foodIndex ?? 100) * (agriculture() / previousAgriculture)
+  } else delete N.foodIndex
   const after = sum(keys.map((k) => S2.dist[k].gdp))
   const dlnNat = Math.log(after / before) * 100
   // 성장률은 전년 대비 (통계처럼) — 한 기간 변화를 연율로 늘리면 1개월 · 1분기 흔들림이 12배 · 4배로 커져 미친 듯이 오르내린다.

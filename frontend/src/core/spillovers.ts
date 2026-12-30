@@ -159,3 +159,9 @@ export function politicalContext(nation:string, year:number, system:string, ruli
     leader:1+contrast*(1-.5*cabinet),
     legislative:(1-contrast)*(1+.2*cabinet)}
 }
+
+// Annual reduced-form sensitivities, not structural causal effects.
+const okun: Record<string, number> = { DEU: -.211, GBR: -.288, JPN: -.122, KOR: -.226, USA: -.582 }
+export function unemploymentResponse(nation = '') {
+  return okun[nations.get(nation.trim().toLowerCase()) ?? ''] ?? -.4
+}

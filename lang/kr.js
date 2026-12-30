@@ -3353,6 +3353,7 @@ window.HemiLangPacks.kr = {
   "sim.integrity.pressHint": "언론 자유 50 이상, 언론 부패도 60 미만이며 검열이 없으면 특별감사 대상 기관을 교차 검증하고 보도합니다. 언론 자체는 외부 감사가 필요합니다.",
   "sim.integrity.cabinetStat": "내각 지지율 (%)",
   "sim.integrity.armyStat": "군부 충성도",
+  "sim.integrity.foodStat": "식량 생산 추정지수 (농업 생산 기준 · 시작값 100)",
   "sim.integrity.statisticsStat": "경제성장률 (%)",
   "sim.integrity.reported": "보고",
   "sim.integrity.actual": "실제",
