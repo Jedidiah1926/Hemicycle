@@ -18,6 +18,7 @@
   <script src="js/cursor.js"></script>
   <script src="js/ui-guard.js"></script>
   <script src="js/savefile.js"></script>
+  <script src="js/election-core.js"></script>
   <script src="js/maker-store.js"></script>
   <link rel="stylesheet" href="fonts/neodgm/style.css">
   <link rel="stylesheet" href="css/editor.css">
@@ -27,10 +28,11 @@
   <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
   <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
   <link rel="stylesheet" href="css/icons.css">
+  <link rel="stylesheet" href="css/campaign-studio.css"><!-- 점검 결과 목록(.cpe-issues)만 쓴다 -->
   <script src="js/modern-style-index.js"></script>
 </head>
 
-<body>
+<body class="maker-checks">
   <!-- 챌린지 제작 · 공유 — 목표 · 실패 조건이 있는 짧은 도전. "시험 플레이"로 게임(main.html)에서 바로 해 볼 수 있다 (js/challenge.js) -->
   <div class="scn-frame">
     <header class="scn-head">
@@ -40,10 +42,12 @@
       <select id="scnLibrary" class="scn-in" title="내 챌린지" data-i18n-title="maker.challenge.main.1"></select>
       <button type="button" class="scn-btn" id="scnNew" data-i18n="maker.challenge.main.2">새 챌린지</button>
       <button type="button" class="scn-btn" id="scnOpen" data-i18n="maker.challenge.main.3">불러오기</button>
+      <button type="button" class="scn-btn" id="scnCheck" data-i18n="maker.campaignEditor.96">✓ 검사</button>
       <button type="button" class="scn-btn" id="scnExport" data-i18n="maker.challenge.main.4">내보내기 (.hemichl)</button>
       <button type="button" class="scn-btn scn-primary" id="scnPlay" data-i18n="maker.challenge.main.5">▶ 시험 플레이</button>
       <input type="file" id="scnFile" accept=".hemichl,.hemiscn,.json,application/json" hidden>
     </header>
+    <div id="scnIssues" aria-live="polite"></div>
     <main class="scn-body" id="scnBody"></main>
   </div>
 
@@ -51,6 +55,10 @@
   <script src="js/feature-rules.js"></script>
   <script src="js/devmode.js" data-rules data-studio></script><!-- 개발자 모드면 다음 업데이트의 조건 · 효과도 고를 수 있다 -->
   <script src="js/challenge-data.js"></script>
+  <script src="js/campaign-clock.js"></script>
+  <script src="js/ops-rules.js"></script>
+  <script src="js/world-rules.js"></script>
+  <script src="js/campaign-tools.js"></script>
   <script src="js/challenge-editor.js"></script>
 </body>
 </html>

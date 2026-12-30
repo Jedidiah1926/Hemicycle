@@ -27,6 +27,12 @@
         baseline = JSON.stringify(S);
         rawPending.clear();
     };
+    // 고친 뒤에 새로 생긴 오류만 — 오류가 든 채로 연 파일도 하나씩 고쳐 적용할 수 있게 한다
+    const newErrors = (next) => {
+        const key = (i) => i.path + ' ' + i.message,
+            had = new Set(Tools.validate(S).map(key));
+        return Tools.validate(next).filter((i) => i.level === 'error' && !had.has(key(i)));
+    };
     const blockedDraft = () => {
         if (!rawPending.size) return false;
         $('cpSaveStatus').textContent = i18n('maker.campaignEditor.2');
@@ -575,11 +581,17 @@
             const path = host.dataset.scriptPages;
             HemiGameUI.scriptPages(host, {
                 label: host.dataset.label,
-                names: getP(path).map((e) => e.title || e.id),
+                searchLabel: i18n('maker.content.searchItems'),
+                noResults: i18n('common.noResults'),
+                items: getP(path).map((e) => ({ name: e.title || e.id, id: String(e.id || '') })),
                 start: pageStarts.get(path),
                 size: pageSize,
-                choose(index) {
+                choose(index, found) {
                     if (blockedDraft()) return;
+                    if (found) {
+                        goToIssue(`${path}.${index}`);
+                        return;
+                    }
                     pageStarts.set(path, index);
                     render();
                     body.querySelector(`[data-script-pages="${CSS.escape(path)}"] select`)?.focus();
@@ -760,89 +772,18 @@
         render();
     }
     function showIssues() {
-        const issues = Tools.validate(S);
         // 오류(시험 플레이 전에 고쳐야 함) · 경고 · 확인 필요(정적 검사로는 단정할 수 없음 — 시험 플레이에서 확인)로 나눠, 누르면 그 항목으로 간다
-        const LEVELS = [
-                ['error', i18n('maker.campaignEditor.98')],
-                ['warning', i18n('maker.campaignEditor.99')],
-                ['check', i18n('maker.campaignEditor.100')],
-            ],
-            count = (l) => issues.filter((i) => i.level === l).length;
-        const order = (l) => LEVELS.findIndex(([k]) => k === l);
-        const sorted = issues
-            .map((it, n) => [it, n])
-            .sort((a, b) => order(a[0].level) - order(b[0].level) || a[1] - b[1])
-            .map(([it]) => it);
-        const head = !issues.length
-            ? i18n('maker.campaignEditor.101')
-            : !count('error')
-              ? i18n('maker.campaignEditor.103', {
-                    count: LEVELS.filter(([l]) => count(l))
-                        .map(([l, t]) => i18n('maker.campaignEditor.102', { v: t, count: count(l) }))
-                        .join(' · '),
-                })
-              : i18n('maker.campaignEditor.104', {
-                    count: LEVELS.filter(([l]) => count(l))
-                        .map(([l, t]) => i18n('maker.campaignEditor.102', { v: t, count: count(l) }))
-                        .join(' · '),
-                });
-        HemiGameUI.surface(
-            $('cpIssues'),
-            <div className={'cpe-issues'}>
-                <div className={'scn-row'}>
-                    <b>{head}</b>
-                    <span className={'scn-grow'}></span>
-                    <button
-                        data-ic={''}
-                        type={'button'}
-                        className={'scn-x'}
-                        data-close-issues={''}
-                        aria-label={i18n('maker.campaignEditor.105')}
-                    >
-                        ✕
-                    </button>
-                </div>
-                {sorted.map((i, n) => {
-                    const where = Tools.describe(S, i.path);
-                    return (
-                        <button
-                            type={'button'}
-                            className={'cpe-issue cpe-issue-' + i.level}
-                            data-issue={String(n ?? '')}
-                        >
-                            <span className={'cpe-issue-level'}>
-                                {LEVELS.find(([l]) => l === i.level)?.[1] || i18n('maker.campaignEditor.99')}
-                            </span>
-                            <span className={'cpe-issue-text'}>
-                                {where ? (
-                                    <>
-                                        <b>{where}</b>
-                                        {': '}
-                                    </>
-                                ) : (
-                                    ''
-                                )}
-                                {i.message}
-                            </span>
-                            <code>{i.path}</code>
-                        </button>
-                    );
-                }) || <p className={'scn-dim'}>{i18n('maker.campaignEditor.106')}</p>}
-                {issues.length && !count('error') ? (
-                    <p className={'scn-dim'}>{i18n('maker.campaignEditor.107')}</p>
-                ) : (
-                    ''
-                )}
-            </div>
-        );
-        $('cpIssues').querySelector('[data-close-issues]').onclick = () => $('cpIssues').replaceChildren();
-        $('cpIssues')
-            .querySelectorAll('[data-issue]')
-            .forEach((b) => {
-                b.onclick = () => goToIssue(sorted[+b.dataset.issue].path);
-            });
+        HemiGameUI.issueList($('cpIssues'), {
+            t: i18n,
+            items: Tools.validate(S).map((i) => ({ ...i, where: Tools.describe(S, i.path) })),
+            title: i18n('maker.content.checkCampaign'),
+            note: i18n('maker.campaignEditor.107'),
+            go: goToIssue,
+            close: closeIssues,
+        });
     }
-    // 검사 결과의 위치로 — 그 탭을 열고(방향성 · 격변 · 기사는 그 항목을 고르고) 해당 입력 칸이나 카드로 스크롤한다. 입력 중인 내용은 그대로 둔다
+    // 다른 시나리오를 열면 앞 시나리오의 점검 결과를 닫는다 — 자리가 맞지 않는다
+    const closeIssues = () => HemiGameUI.issueList($('cpIssues'), { t: i18n, items: null });
     function goToIssue(path) {
         const parts = String(path).split('.'),
             root = parts[0],
@@ -2835,7 +2776,7 @@
                 rawPending.add(p);
                 $('cpDiscardDraft').hidden = false;
                 try {
-                    JSON.parse(ta.value);
+                    Store.parseJson(ta.value);
                     if (err) err.textContent = i18n('maker.campaignEditor.344');
                 } catch (e) {
                     if (err) err.textContent = i18n('maker.campaignEditor.345') + ' ' + e.message;
@@ -2843,7 +2784,7 @@
             };
             body.querySelector(`[data-objapply="${CSS.escape(p)}"]`).onclick = () => {
                 try {
-                    const v = showImgs(JSON.parse(ta.value));
+                    const v = showImgs(Store.parseJson(ta.value));
                     const draft = Tools.clone(S),
                         [kind, idx] = p.split('.'),
                         old = draft[kind][+idx];
@@ -2859,7 +2800,7 @@
                             if (f.article === old.id) f.article = v.id;
                         });
                     draft[kind][+idx] = v;
-                    const errors = Tools.validate(draft).filter((i) => i.level === 'error');
+                    const errors = newErrors(draft);
                     if (errors.length) throw Error(errors.map((i) => i.path + ': ' + i.message).join(' / '));
                     S = draft;
                     if (kind === 'focus') selFocus = v.id;
@@ -2881,7 +2822,7 @@
                 rawPending.add('whole');
                 $('cpDiscardDraft').hidden = false;
                 try {
-                    const v = showImgs(JSON.parse(whole.value));
+                    const v = showImgs(Store.parseJson(whole.value));
                     if (!v || v.format !== FORMAT) throw new Error(i18n('maker.campaignEditor.349', { FORMAT }));
                     parsed = v;
                     err.textContent = '';
@@ -2910,7 +2851,7 @@
                         else delete st.state;
                     }
                 });
-                const errors = Tools.validate(n).filter((i) => i.level === 'error');
+                const errors = newErrors(n);
                 if (errors.length) {
                     err.textContent = errors.map((i) => i.path + ': ' + i.message).join(' / ');
                     return;
@@ -2948,7 +2889,7 @@
                     err = body.querySelector(`[data-err="${CSS.escape(p)}"]`);
                 const raw = ta.value.trim();
                 try {
-                    let v = raw ? JSON.parse(raw) : kind === 'cond' ? null : kind === 'obj' ? {} : [];
+                    let v = raw ? Store.parseJson(ta.value) : kind === 'cond' ? null : kind === 'obj' ? {} : [];
                     if (kind === 'eff' && v && !Array.isArray(v)) v = [v];
                     if ((kind === 'list' || kind === 'eff') && !Array.isArray(v))
                         throw new Error(i18n('maker.campaignEditor.351'));
@@ -3022,8 +2963,7 @@
                 fi.value = '';
                 if (!f) return;
                 try {
-                    const obj = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await f.text());
-                    if (!obj || !Array.isArray((obj.parliament || obj.data || {}).parties)) throw new Error('x');
+                    const obj = await Store.readFile(f, ['save']);
                     s.state = obj;
                     s.saveName = f.name.replace(/\.(hemi|json)$/i, '');
                     if (!s.name || s.name === '기본 시작' || s.name === i18n('maker.campaignEditor.4'))
@@ -3031,7 +2971,7 @@
                     render();
                     touch();
                 } catch (e) {
-                    alertBox(i18n('maker.campaignEditor.356'));
+                    alertBox(i18n('maker.campaignEditor.356') + '\n' + e.message);
                 }
             });
         });
@@ -3636,7 +3576,11 @@
     // ---------------------------------------------------------------
     // 저장 · 목록 · 파일 · 플레이
     // ---------------------------------------------------------------
-    let saveT = 0;
+    let saveT = 0,
+        saving = 0,
+        saveFailed = false;
+    // 저장하지 못한 것이 있으면 다른 제작물로 넘어가기 전에 묻는다
+    const mayLeave = async () => !saveFailed || confirmBox(i18n('maker.content.leaveUnsaved'));
     function touch() {
         const next = JSON.stringify(S);
         if (baseline && next !== baseline) {
@@ -3657,6 +3601,7 @@
         clearTimeout(saveT);
         saveT = 0;
         const snapshot = Tools.clone(S);
+        saving++;
         try {
             await dbPut({
                 id: snapshot.id,
@@ -3668,8 +3613,12 @@
             if (S.id === snapshot.id)
                 history.replaceState(null, '', 'scenario.html?item=' + encodeURIComponent(snapshot.id));
             saveStatus = i18n('maker.campaignEditor.376');
+            saveFailed = false;
         } catch (e) {
             saveStatus = i18n('maker.campaignEditor.377');
+            saveFailed = true;
+        } finally {
+            saving--;
         }
         if ($('cpSaveStatus'))
             $('cpSaveStatus').textContent = rawPending.size ? i18n('maker.campaignEditor.378') : saveStatus;
@@ -3704,6 +3653,7 @@
     }
     function open(it) {
         S = normalize(it.data) || blank();
+        closeIssues();
         resetHistory();
         selFocus = null;
         selCrisis = null;
@@ -3716,6 +3666,11 @@
     }
     async function exportFile() {
         await saveNow();
+        const errors = Tools.validate(S).filter((i) => i.level === 'error');
+        if (errors.length) {
+            showIssues();
+            if (!(await askErrors('maker.content.exportErrors', errors))) return;
+        }
         const blob = window.HemiFile
             ? await window.HemiFile.encode(S)
             : new Blob([JSON.stringify(S)], { type: 'application/json' });
@@ -3728,13 +3683,22 @@
         setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     }
     async function importFile(f) {
+        const before = S;
         try {
-            const raw = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await f.text());
-            if (raw && raw.__hemiFiles) throw Error(i18n('maker.makerStore.folderFile'));
-            const issues = Tools.validate(raw).filter((i) => i.level === 'error');
-            if (issues.length) throw Error(issues.map((i) => i.path + ': ' + i.message).join(' / '));
+            const raw = await Store.readFile(f, ['campaign']);
+            const broken = HemiElection.contentFormat.structureIssues('campaign', raw);
+            if (!Tools.idOK(raw.id)) broken.push({ path: 'id', code: 'badId' });
+            if (broken.length)
+                throw Error(
+                    broken
+                        .slice(0, 5)
+                        .map((x) => `${Tools.describe(raw, x.path) || x.path} (${x.path}): ${Store.issueText(x)}`)
+                        .join('\n')
+                );
+            await saveNow();
+            if (!(await mayLeave())) return;
             const d = normalize(raw);
-            if (!d) throw new Error('format');
+            const errors = Tools.validate(d).filter((i) => i.level === 'error');
             const all = await dbTitles().catch(() => []);
             if (
                 all.some((it) => it.id === d.id) &&
@@ -3745,12 +3709,26 @@
             resetHistory();
             selFocus = null;
             selCrisis = null;
+            closeIssues();
             render();
             await saveNow();
+            // 조건 · 참조 오류가 있는 파일도 열어서 고칠 수 있게 한다. 시험 플레이는 고친 뒤에만 된다
+            if (errors.length) {
+                showIssues();
+                alertBox(i18n('maker.content.openedWithErrors', { n: errors.length }));
+            }
         } catch (e) {
-            alertBox(i18n('maker.campaignEditor.381') + ' ' + e.message);
+            if (S !== before) {
+                S = before;
+                resetHistory();
+                render();
+            }
+            alertBox(i18n('maker.campaignEditor.381') + '\n' + e.message);
         }
     }
+    // 고칠 것이 남은 제작물 — 막지 않고 알린다 (만들던 것을 보관하거나 옮기는 길은 늘 열어 둔다)
+    const askErrors = (key, errors) =>
+        confirmBox(i18n(key, { n: errors.length, first: `${Tools.describe(S, errors[0].path)}: ${errors[0].message}` }));
     function check() {
         return Tools.validate(S)
             .filter((i) => i.level === 'error')
@@ -3760,7 +3738,8 @@
         await saveNow();
         const errs = check();
         if (errs.length) {
-            alertBox(i18n('maker.campaignEditor.382') + ' ' + errs.join('\n- '));
+            showIssues();
+            alertBox(i18n('maker.campaignEditor.382') + ' ' + errs.slice(0, 8).join('\n- ') + (errs.length > 8 ? '\n…' : ''));
             return;
         }
         let start = S.starts[0];
@@ -3860,6 +3839,8 @@
     );
     $('cpNew').onclick = async () => {
         await saveNow();
+        if (!(await mayLeave())) return;
+        closeIssues();
         S = blank();
         resetHistory();
         selFocus = null;
@@ -3883,6 +3864,10 @@
         }
         const selected = e.target.value;
         await saveNow();
+        if (!(await mayLeave())) {
+            e.target.value = S.id;
+            return;
+        }
         const it = await dbGet(selected).catch(() => null);
         if (it) open(it);
     };
@@ -3892,8 +3877,14 @@
         await saveNow();
         location.href = 'maker.html';
     });
-    window.addEventListener('beforeunload', () => {
+    // 저장이 끝나지 않았거나 실패했거나 적용하지 않은 JSON이 있으면 닫기 전에 묻는다
+    window.addEventListener('beforeunload', (e) => {
+        const busy = !!saveT || saving > 0;
         if (saveT) saveNow();
+        if (busy || saveFailed || rawPending.size) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
     });
     Store.watch(
         KIND,

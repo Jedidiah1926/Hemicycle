@@ -80,6 +80,7 @@
         lastKey = '',
         lastT = 0,
         saveT = 0,
+        saving = 0,
         saved = 'saved',
         presets = [],
         stamp = 0,
@@ -232,6 +233,7 @@
         saveT = 0;
         const id = S.id,
             data = clone(S);
+        saving++;
         try {
             await Store.put(kind, { id, title: S.title || L('untitled'), updatedAt: Date.now(), data });
             put(Store.types[kind].last, id);
@@ -239,6 +241,8 @@
             if (S.id === id) history.replaceState(null, '', `studio.html?kind=${kind}&item=${encodeURIComponent(id)}`);
         } catch (e) {
             saved = 'failed';
+        } finally {
+            saving--;
         }
         paintTop();
     }
@@ -1880,33 +1884,12 @@
     function issues(d = S) {
         let l;
         if (kind === 'campaign') l = Tools.validate(d);
-        else {
-            const g = arr(d.goals),
-                f = arr(d.failures);
-            l = Tools.validate({
-                format: FORMAT.campaign,
-                id: 'x',
-                starts: [{ id: 's', kind: 'preset', preset: 'x' }],
-                variables: d.variables,
-                events: d.events,
-                decisions: d.decisions,
-                endings: [
-                    ...g.map((x, i) => ({ id: 'g' + i, condition: x.condition })),
-                    ...f.map((x, i) => ({ id: 'f' + i, condition: x.condition })),
-                ],
-            }).map((x) => ({
-                ...x,
-                path: x.path.replace(/^endings\.(\d+)/, (_, i) =>
-                    +i < g.length ? 'goals.' + i : 'failures.' + (i - g.length)
-                ),
-            }));
-            if (!g.length) l.push({ path: 'goals', message: L('noGoals'), level: 'warning' });
-        }
-        const st = kind === 'campaign' ? arr(d.starts) : [d.start];
+        else l = Tools.validateChallenge(d);
+        const st = kind === 'campaign' ? arr(d.starts) : []; // 챌린지의 시작은 validateChallenge가 본다
         st.forEach((s, i) => {
             if (s && s.kind === 'save' && !s.state)
                 l.push({
-                    path: kind === 'campaign' ? `starts.${i}` : 'start',
+                    path: `starts.${i}`,
                     message: L('saveNone'),
                     level: 'error',
                 });
@@ -1938,6 +1921,7 @@
             time: 'start',
             deadline: 'start',
             playRules: 'rules',
+            title: 'about',
             id: 'json',
             format: 'json',
         })[r] || (SEC[kind].some((x) => x[0] === r) ? r : 'json');
@@ -3102,7 +3086,8 @@
             try {
                 d = JSON.parse(t, (k, v) => (k === 'state' && states.has(v) ? states.get(v) : v));
             } catch (e) {
-                jsonErr.all = { text: t, why: e.message };
+                const at = HemiElection.contentFormat.jsonErrorAt(t);
+                jsonErr.all = { text: t, why: at ? i18n('maker.content.json', at) : e.message };
                 draw();
                 return;
             }
@@ -3130,6 +3115,9 @@
         },
         async export() {
             await saveNow();
+            const bad = issues().filter((x) => x.level === 'error');
+            if (bad.length && !(await sure(i18n('maker.content.exportErrors', { n: bad.length, first: bad[0].text }))))
+                return;
             const d = kind === 'challenge' ? compiled(S) : clone(S),
                 b = await HemiFile.encode(d),
                 a = document.createElement('a');
@@ -3680,24 +3668,34 @@
         e.target.value = '';
         if (!f) return;
         await saveNow();
-        let d = null;
+        let n = null;
         try {
-            d = JSON.parse(await HemiFile.readText(f));
+            const d = await Store.readFile(f, ['campaign', 'challenge']),
+                k = HemiElection.contentFormat.identify(d).kind,
+                broken = HemiElection.contentFormat.structureIssues(k, d);
+            // 항목을 조용히 버리지 않는다 — 읽을 수 없는 자리를 알리고 열지 않는다
+            if (broken.length)
+                throw Error(
+                    broken
+                        .slice(0, 5)
+                        .map((x) => `${x.path}: ${Store.issueText(x)}`)
+                        .join('\n')
+                );
+            n = normalize(d);
+            if (!n) throw Error(L('openBad'));
         } catch (x) {
-            d = null;
-        }
-        if (d && d.__hemiFiles) {
-            tell(i18n('maker.makerStore.folderFile'));
-            return;
-        }
-        const n = normalize(d);
-        if (!n) {
-            tell(L('openBad'));
+            tell(x.message);
             return;
         }
         if (library.some((x) => x.id === n.data.id)) n.data.id = uid(n.kind === 'campaign' ? 'cmp' : 'scn');
-        load(n.data);
+        if (!load(n.data)) return;
         touchNew();
+        const bad = issues().filter((x) => x.level === 'error');
+        if (bad.length) {
+            sec = 'check';
+            draw(true);
+            tell(i18n('maker.content.openedWithErrors', { n: bad.length }));
+        }
     };
     $('stSave').onchange = async (e) => {
         const f = e.target.files && e.target.files[0],
@@ -3705,9 +3703,8 @@
         e.target.value = '';
         if (!f) return;
         try {
-            const o = JSON.parse(await HemiFile.readText(f));
-            if (!o || !Array.isArray(obj(o.parliament || o.data).parties)) throw new Error('save');
-            const s = at(p);
+            const o = await Store.readFile(f, ['save']),
+                s = at(p);
             s.kind = 'save';
             s.name = f.name.replace(/\.(hemi|json)$/i, '');
             s.state = o;
@@ -3716,7 +3713,7 @@
             summary();
             draw();
         } catch (x) {
-            tell(L('saveBad'));
+            tell(L('saveBad') + '\n' + x.message);
         }
     };
     document.addEventListener('keydown', (e) => {
@@ -3777,8 +3774,14 @@
             ACT[e.key === 'ArrowUp' ? 'up' : 'down'](t.closest('[data-card]').dataset.card);
         }
     });
-    window.addEventListener('beforeunload', () => {
+    // 저장이 끝나지 않았거나 실패했으면 닫기 전에 묻는다
+    window.addEventListener('beforeunload', (e) => {
+        const busy = saved !== 'saved' || saving > 0;
         if (saveT) saveNow();
+        if (busy) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
     });
     Store.watch(
         () => kind,

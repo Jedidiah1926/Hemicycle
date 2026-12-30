@@ -44,6 +44,8 @@
         };
     }
     let S = blank();
+    // 아직 JSON으로 읽지 못한 칸의 글 { events: '…' } — 화면을 다시 그려도 쓰던 글이 사라지지 않게 둔다
+    let drafts = {};
     let startInfo = null; // 시작 상태 요약 { nation, date, parties: [이름] }
     const LAST = 'hemicycleScenarioLast'; // 저장소 이름은 처음 판 그대로 (만든 챌린지가 그대로 보이게)
     // 조건 고르기 — 화면의 칸(kind · p) → 스크립트 모드 조건(JSON)
@@ -152,8 +154,8 @@
                             decisions: i18n('maker.challengeEditor.27'),
                         }[k]),
                         '\n                    ',
-                        HemiGameUI.jsx("textarea", { className: "scn-in scn-code", "data-json": k, rows: k === 'variables' ? 3 : 7, spellCheck: "false" }, JSON.stringify(S[k], null, 2)),
-                        HemiGameUI.jsx("div", { className: 'scn-err', "data-err": k })))),
+                        HemiGameUI.jsx("textarea", { className: "scn-in scn-code", "data-json": k, rows: k === 'variables' ? 3 : 7, spellCheck: "false" }, drafts[k] ? drafts[k].text : JSON.stringify(S[k], null, 2)),
+                        HemiGameUI.jsx("div", { className: 'scn-err', "data-err": k }, drafts[k] ? drafts[k].why : '')))),
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'scn-row' },
                         HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', id: 'scnExample' }, i18n('maker.challengeEditor.28'))),
@@ -377,35 +379,39 @@
             if (!f)
                 return;
             try {
-                const obj = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await f.text());
-                if (!obj || !(obj.parliament || obj.data) || !Array.isArray((obj.parliament || obj.data).parties))
-                    throw new Error('not a save');
+                const obj = await Store.readFile(f, ['save']);
                 S.start = { kind: 'save', name: f.name.replace(/\.(hemi|json)$/i, ''), state: obj };
                 startInfo = summarize(obj);
                 render();
                 touch();
             }
             catch (err) {
-                alertBox(i18n('maker.challengeEditor.46'));
+                alertBox(i18n('maker.challengeEditor.46') + '\n' + err.message);
             }
         });
         body.querySelectorAll('[data-json]').forEach((ta) => {
             ta.oninput = () => {
                 const k = ta.dataset.json, err = body.querySelector(`[data-err="${k}"]`);
                 try {
-                    const v = JSON.parse(ta.value || (k === 'variables' ? '{}' : '[]'));
-                    if (k === 'variables' ? typeof v !== 'object' || Array.isArray(v) : !Array.isArray(v))
+                    const v = Store.parseJson(ta.value || (k === 'variables' ? '{}' : '[]'));
+                    if (k === 'variables' ? !v || typeof v !== 'object' || Array.isArray(v) : !Array.isArray(v))
                         throw new Error(k === 'variables' ? i18n('maker.challengeEditor.47') : i18n('maker.challengeEditor.48'));
                     S[k] = v;
+                    delete drafts[k];
                     err.textContent = '';
                     touch();
                 }
                 catch (e2) {
                     err.textContent = i18n('maker.challengeEditor.49') + ' ' + e2.message;
+                    drafts[k] = { text: ta.value, why: err.textContent };
                 }
             };
         });
         $('scnExample').onclick = () => {
+            if (hasDraft()) {
+                showIssues();
+                return;
+            }
             S.variables = { ...S.variables, crisis: 0 };
             S.events = [
                 ...S.events,
@@ -538,7 +544,7 @@
                 await openItem(next);
             else {
                 S = blank();
-                startInfo = null;
+                fresh();
                 render();
                 loadStartInfo();
                 await saveNow();
@@ -607,7 +613,10 @@
     // ---------------------------------------------------------------
     // 저장 · 목록 · 파일
     // ---------------------------------------------------------------
-    let saveTimer = 0, saveTold = false;
+    let saveTimer = 0, saving = 0, saveFailed = false, saveTold = false;
+    const hasDraft = () => Object.keys(drafts).length > 0;
+    // 저장하지 못한 것이나 읽지 못한 JSON이 있으면 다른 제작물로 넘어가기 전에 묻는다
+    const mayLeave = async () => (!saveFailed && !hasDraft()) || confirmBox(i18n('maker.content.leaveUnsaved'));
     function touch() {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(saveNow, 500);
@@ -615,6 +624,7 @@
     async function saveNow() {
         clearTimeout(saveTimer);
         saveTimer = 0;
+        saving++;
         try {
             await dbPut({
                 id: S.id,
@@ -625,12 +635,17 @@
             localStorage.setItem(LAST, S.id);
             history.replaceState(null, '', 'challenge.html?item=' + encodeURIComponent(S.id));
             saveTold = false;
+            saveFailed = false;
         }
         catch (e) {
+            saveFailed = true;
             if (!saveTold) {
                 saveTold = true;
                 alertBox(i18n('maker.campaignEditor.377') + '\n' + ((e && e.message) || ''));
             }
+        }
+        finally {
+            saving--;
         }
         refreshLibrary();
     }
@@ -646,7 +661,7 @@
     }
     async function openItem(it) {
         S = normalize(it.data) || blank();
-        startInfo = null;
+        fresh();
         render();
         loadStartInfo();
         try {
@@ -691,8 +706,77 @@
         }));
         return d;
     }
+    // 다른 챌린지를 열 때 — 앞 챌린지의 점검 결과 · 쓰던 JSON · 시작 요약을 비운다
+    function fresh() {
+        drafts = {};
+        startInfo = null;
+        closeIssues();
+    }
+    // ---- 점검 — 틀린 곳을 모아 보여 주고, 누르면 그 자리로 ----
+    function issues() {
+        const d = finalData();
+        const place = (path) => {
+            const [root, i] = path.split('.'), title = {
+                title: i18n('sim.history.110'),
+                start: i18n('sim.campaign.80'),
+                deadline: i18n('maker.challengeEditor.20'),
+                variables: i18n('maker.challengeEditor.25'),
+                goals: i18n('sim.challenge.12'),
+                failures: i18n('sim.challenge.4'),
+            }[root];
+            if (root === 'goals' || root === 'failures')
+                return i == null ? title : `${title} ${+i + 1} › ${d[root][+i]?.text || ''}`;
+            return title || HemiCampaignTools.describe(d, path);
+        };
+        return [
+            ...Object.entries(drafts).map(([k, x]) => ({ path: k, level: 'error', message: x.why })),
+            ...HemiCampaignTools.validateChallenge(d),
+        ].map((x) => ({ ...x, where: place(x.path) }));
+    }
+    function showIssues() {
+        HemiGameUI.issueList($('scnIssues'), {
+            t: i18n,
+            items: issues(),
+            title: i18n('maker.content.checkChallenge'),
+            note: i18n('maker.campaignEditor.107'),
+            go: goToIssue,
+            close: closeIssues,
+        });
+    }
+    const closeIssues = () => HemiGameUI.issueList($('scnIssues'), { t: i18n, items: null });
+    function goToIssue(path) {
+        const [root, i] = path.split('.'), body = $('scnBody');
+        const target = root === 'goals' || root === 'failures'
+            ? body.querySelector(`.scn-cond[data-list="${root}"][data-i="${+i}"]`) ||
+                body.querySelector(`[data-add="${root}"]`)
+            : root === 'start'
+                ? $('scnPreset') || $('scnSaveBtn')
+                : body.querySelector(`[data-f="${root}"], [data-json="${root}"]`);
+        if (!target)
+            return;
+        const card = target.closest('.scn-cond') || target;
+        card.scrollIntoView({ block: 'center' });
+        card.classList.add('cpe-issue-target');
+        setTimeout(() => card.classList.remove('cpe-issue-target'), 1600);
+        const field = target.matches('.scn-cond') ? target.querySelector('.scn-fields input, .scn-fields select, .scn-fields textarea') : target;
+        field?.focus({ preventScroll: true });
+        // JSON 칸에서는 그 항목의 id가 적힌 곳을 골라 보여 준다
+        const id = target.matches('[data-json]') && i != null && S[root]?.[+i]?.id;
+        const at = id ? target.value.indexOf(`"id": ${JSON.stringify(id)}`) : -1;
+        if (at >= 0) {
+            target.setSelectionRange(at, at + JSON.stringify(id).length + 6);
+            target.scrollTop = (target.scrollHeight * at) / target.value.length;
+        }
+    }
     async function exportFile() {
         await saveNow();
+        const errors = issues().filter((x) => x.level === 'error');
+        if (errors.length) {
+            showIssues();
+            const first = `${errors[0].where}: ${errors[0].message}`;
+            if (!(await confirmBox(i18n('maker.content.exportErrors', { n: errors.length, first }))))
+                return;
+        }
         const d = finalData();
         const blob = window.HemiFile
             ? await window.HemiFile.encode(d)
@@ -707,26 +791,34 @@
     }
     async function importFile(f) {
         try {
-            const raw = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await f.text());
-            if (raw && raw.__hemiFiles) {
-                alertBox(i18n('maker.makerStore.folderFile'));
+            const raw = await Store.readFile(f, ['challenge']);
+            const broken = HemiElection.contentFormat.structureIssues('challenge', raw);
+            if (broken.length)
+                throw Error(broken
+                    .slice(0, 5)
+                    .map((x) => `${x.path}: ${Store.issueText(x)}`)
+                    .join('\n'));
+            await saveNow();
+            if (!(await mayLeave()))
                 return;
-            }
             const d = normalize(raw);
-            if (!d)
-                throw new Error('format');
             const all = await dbTitles().catch(() => []);
             if (all.some((it) => it.id === d.id) &&
                 !(await confirmBox(i18n('maker.challengeEditor.61', { title: d.title }))))
                 d.id = uid('scn');
             S = d;
-            startInfo = null;
+            fresh();
             render();
             loadStartInfo();
             await saveNow();
+            const errors = issues().filter((x) => x.level === 'error');
+            if (errors.length) {
+                showIssues();
+                alertBox(i18n('maker.content.openedWithErrors', { n: errors.length }));
+            }
         }
         catch (e) {
-            alertBox(i18n('maker.challengeEditor.62'));
+            alertBox(i18n('maker.challengeEditor.62') + '\n' + e.message);
         }
     }
     // ---------------------------------------------------------------
@@ -742,7 +834,14 @@
         }
         const bad = [...d.goals, ...d.failures].find((g) => g.condition == null);
         if (bad) {
+            showIssues();
             alertBox(i18n('maker.challengeEditor.64', { bad: bad.text || bad.id }));
+            return;
+        }
+        const errors = issues().filter((x) => x.level === 'error');
+        if (errors.length) {
+            showIssues();
+            alertBox(i18n('maker.campaignEditor.382') + ' ' + errors.slice(0, 8).map((x) => `${x.where}: ${x.message}`).join('\n- '));
             return;
         }
         const scn = { ...d, start: { kind: st.kind, preset: st.preset, name: st.name } }; // 시작 세이브는 따로 넘김
@@ -795,8 +894,10 @@
     // ---------------------------------------------------------------
     $('scnNew').onclick = async () => {
         await saveNow();
+        if (!(await mayLeave()))
+            return;
         S = blank();
-        startInfo = null;
+        fresh();
         render();
         loadStartInfo();
         await saveNow();
@@ -810,9 +911,14 @@
     };
     $('scnExport').onclick = exportFile;
     $('scnPlay').onclick = play;
+    $('scnCheck').onclick = showIssues;
     $('scnLibrary').onchange = async (e) => {
         const selected = e.target.value;
         await saveNow();
+        if (!(await mayLeave())) {
+            e.target.value = S.id;
+            return;
+        }
         const it = await dbGet(selected).catch(() => null);
         if (it)
             openItem(it);
@@ -824,11 +930,17 @@
         await saveNow();
         location.href = 'maker.html';
     });
-    window.addEventListener('beforeunload', () => {
+    // 저장이 끝나지 않았거나 실패했거나 읽지 못한 JSON이 있으면 닫기 전에 묻는다
+    window.addEventListener('beforeunload', (e) => {
+        const busy = !!saveTimer || saving > 0;
         if (saveTimer)
             saveNow();
+        if (busy || saveFailed || hasDraft()) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
     });
-    Store.watch(KIND, () => S.id, () => !!saveTimer);
+    Store.watch(KIND, () => S.id, () => !!saveTimer || hasDraft());
     (async function init() {
         try {
             presets = window.HemiPresets ? await HemiPresets.list() : [];
@@ -868,6 +980,7 @@
         finalData,
         play,
         importFile,
+        issues,
         toCond,
         autoText,
     };

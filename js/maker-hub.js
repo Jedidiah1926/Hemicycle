@@ -3,6 +3,22 @@
     'use strict';
     const store = window.HemiMakerStore, types = store.types;
     const $ = (id) => document.getElementById(id);
+    // 정렬 — 고른 것은 이 기기에 남는다
+    const SORT = 'hemicycleMakerSort', byName = (a, b) => String(a.title || '').localeCompare(String(b.title || ''), undefined, { numeric: true }), byDate = (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0), ORDER = {
+        recent: byDate,
+        old: (a, b) => byDate(b, a),
+        name: byName,
+        kind: (a, b) => Object.keys(types).indexOf(a.kind) - Object.keys(types).indexOf(b.kind) || byName(a, b),
+    };
+    let sort = 'recent';
+    try {
+        sort = localStorage.getItem(SORT);
+    }
+    catch (e) {
+        /* 저장 불가 환경 */
+    }
+    if (!Object.hasOwn(ORDER, sort))
+        sort = 'recent';
     let filter = new URLSearchParams(location.search).get('type') || 'all', projects = [], failures = [], loadId = 0;
     if (!Object.hasOwn(types, filter))
         filter = 'all';
@@ -42,7 +58,7 @@
         }));
         const query = $('makerSearch').value.trim().toLowerCase();
         const rows = projects.filter((p) => (filter === 'all' || p.kind === filter) &&
-            `${p.title} ${p.data?.description || ''} ${p.data?.author || ''}`.toLowerCase().includes(query));
+            `${p.title} ${p.data?.description || ''} ${p.data?.author || ''}`.toLowerCase().includes(query)).sort(ORDER[sort]);
         const bad = store.onDisk('campaign') ? Object.keys(types).flatMap((k) => store.broken(k)) : [];
         $('makerStatus').textContent = failures.length
             ? failures.map((k) => types[k].name + (' ' + i18n('maker.makerHub.2'))).join(' ')
@@ -111,9 +127,19 @@
             else
                 failures.push(kind);
         });
-        projects.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         render();
     }
+    $('makerSort').value = sort;
+    $('makerSort').onchange = (e) => {
+        sort = e.target.value;
+        try {
+            localStorage.setItem(SORT, sort);
+        }
+        catch (err) {
+            /* 저장 불가 환경 */
+        }
+        render();
+    };
     $('makerSearch').oninput = render;
     $('makerRefresh').onclick = load;
     if (store.openDir) {
