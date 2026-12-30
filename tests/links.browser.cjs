@@ -59,7 +59,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
         }), [false, true, false]);
         // 그림 — 분야를 누르면 그곳만, 키보드로도
         await p.evaluate(() => { document.querySelectorAll('.hemi-dialog-overlay button').forEach(b => b.click()); HemiKit.mods.links.go('now'); }); await p.locator('#contentLinks [data-a="disp"]').click(); await p.locator('#pvDispLinks .lk-n[data-v="pact"]').focus(); await p.keyboard.press('Enter');
-        assert.deepEqual(await p.evaluate(() => [HemiKit.mods.links.ui.node, document.activeElement.dataset.v, document.querySelector('.lk-svg').getBoundingClientRect().height > 200, document.querySelectorAll('#pvDispLinks .lk-row').length > 8]), ['pact', 'pact', true, true]);
+        assert.deepEqual(await p.evaluate(() => [HemiKit.mods.links.ui.node, document.activeElement.dataset.v, document.querySelector('.lk-svg').getBoundingClientRect().height > 200, [...document.querySelectorAll('#pvDispLinks .lk-controls b')].reduce((sum,b)=>sum+Number(b.textContent),0) > 8]), ['pact', 'pact', true, true]);
         const positions = () => p.locator('.lk-n').evaluateAll(nodes=>nodes.map(n=>{
             const {x,y,width,height}=n.getBoundingClientRect();
             return [n.dataset.v,x,y,width,height];
@@ -123,7 +123,25 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
         await checkGraph('');
         for (const mode of ['tno','dark','light']) {
             await p.evaluate(mode=>setThemeMode(mode),mode);
+            await p.evaluate(async()=>{await document.fonts.ready;await Promise.allSettled(document.getAnimations().filter(a=>a.effect.getTiming().iterations===1).map(a=>a.finished))});
             await checkGraph('');
+            const initial=await positions();
+            await p.locator('.lk-n[data-v=civil]').click();
+            const details=p.locator('#pvDispLinks .lk-details');
+            for(const side of ['out','in']){
+                await details.locator('[data-detail='+side+']').click();
+                const count=Number(await details.locator('[aria-pressed=true] b').innerText());
+                assert.equal(await details.locator('.lk-row').count(),count);
+                assert.ok(await details.locator('.lk-two').evaluate(el=>el.scrollWidth<=el.clientWidth));
+            }
+            const height=await details.evaluate(el=>el.clientHeight);
+            await details.locator('[data-detail=expand]').click();
+            assert.ok(await p.locator('.lk-svg').isHidden());
+            assert.ok(await details.evaluate(el=>el.clientHeight)>height);
+            await p.keyboard.press('Escape');
+            assert.ok(await p.locator('.lk-svg').isVisible());
+            assert.deepEqual(await positions(),initial);
+            await p.locator('.lk-hub').click();
         }
         await p.evaluate(() => HemiKit.mods.links.go('all')); await p.locator('#contentLinks details').first().locator('summary').click(); await p.locator('#contentLinks [data-link="pain"]').click(); assert.equal(await p.evaluate(() => HemiKit.mods.links.D.off.pain), true); await ctx.close();
     };

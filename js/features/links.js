@@ -2357,11 +2357,22 @@
                     " \u2192 ",
                     L('n_' + b))));
         };
-        const list = q ? LINKS.filter((l) => l.a === q || l.b === q) : [];
+        const related = (side, other) => LINKS.filter(l => l[side] === q)
+            .sort((a, b) => NODES.indexOf(a[other]) - NODES.indexOf(b[other]));
+        const groups = { out: related('a', 'b'), in: related('b', 'a') };
+        const direction = M.ui.direction || (groups.out.length ? 'out' : 'in');
+        const reading = q && M.ui.reading;
+        const updateList = (next, expand, control) => {
+            M.ui.direction = next;
+            M.ui.reading = expand;
+            draw(box);
+            box.querySelector('.lk-two').scrollTop = 0;
+            box.querySelector('[data-detail="' + control + '"]').focus({ preventScroll: true });
+        };
         HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.jsx("h3", null, L('mapT')),
-            HemiGameUI.jsx("div", { className: 'nw-dim' }, L('mapHint')),
-            HemiGameUI.jsx("svg", { className: 'lk-svg', viewBox: "34 42 652 476", role: 'group', "aria-label": L('mapT') },
+            HemiGameUI.jsx("h3", null, reading ? L('n_' + q) : L('mapT')),
+            !reading && HemiGameUI.jsx("div", { className: 'nw-dim' }, L('mapHint')),
+            HemiGameUI.jsx("svg", { className: reading ? 'lk-svg lk-hidden' : 'lk-svg', viewBox: "34 42 652 476", role: 'group', "aria-label": L('mapT') },
                 HemiGameUI.jsx("defs", null, ['in', 'out'].map(kind => (HemiGameUI.jsx("marker", { key: kind, id: 'lk-' + kind, viewBox: "0 0 10 10", refX: "10", refY: "5", markerWidth: "12", markerHeight: "12", markerUnits: "userSpaceOnUse", orient: "auto" },
                     HemiGameUI.jsx("path", { d: "M0 0 L10 5 L0 10 L2 5 Z", className: 'lk-' + kind }))))),
                 q && edges.filter(e => e.split('|').includes(q))
@@ -2382,14 +2393,18 @@
                     HemiGameUI.jsx("text", { textAnchor: "middle", y: "-3" }, L('n_' + q)),
                     HemiGameUI.jsx("text", { className: "lk-clear", textAnchor: "middle", y: "20" }, L('clearNode')))) : HemiGameUI.jsx("text", { className: "lk-prompt", x: cx, y: cy, textAnchor: "middle" }, L('pickNode'))),
             '\n            ',
-            q ? (HemiGameUI.jsx("div", { className: 'lk-two' }, [
-                ['a', 'outT'],
-                ['b', 'inT'],
-            ].map(([k, t]) => (HemiGameUI.jsx("div", null, H.sec(L(t, { n: L('n_' + q) }), list
-                .filter((l) => l[k] === q)
-                .map((l) => (HemiGameUI.jsx("div", { className: 'lk-row' },
-                arrow(l),
-                HemiGameUI.jsx("div", { className: 'nw-dim' }, L('t_' + l.id))))) || H.dim(L('none')))))))) : ('')));
+            q && HemiGameUI.jsx("section", { className: "lk-details", "data-side": direction },
+                HemiGameUI.jsx("div", { className: "lk-controls" },
+                    ['out', 'in'].map(side => HemiGameUI.jsx("button", { key: side, type: "button", "data-detail": side, "aria-pressed": direction === side, onClick: () => updateList(side, reading, side) },
+                        L(side === 'out' ? 'outgoing' : 'incoming'),
+                        " ",
+                        HemiGameUI.jsx("b", null, groups[side].length))),
+                    HemiGameUI.jsx("button", { type: "button", "data-detail": "expand", "aria-expanded": !!reading, onClick: () => updateList(direction, !reading, 'expand') }, L(reading ? 'backMap' : 'readAll'))),
+                HemiGameUI.jsx("div", { className: "lk-two", tabIndex: 0, role: "region", "aria-label": L(direction === 'out' ? 'outT' : 'inT', { n: L('n_' + q) }) },
+                    groups[direction].map(l => HemiGameUI.jsx("div", { key: l.id, className: "lk-row" },
+                        HemiGameUI.jsx("strong", null, direction === 'out' ? '→ ' + L('n_' + l.b) : L('n_' + l.a) + ' →'),
+                        HemiGameUI.jsx("span", null, L('t_' + l.id)))),
+                    !groups[direction].length && HemiGameUI.jsx("p", null, L('none'))))));
     }
     const M = P.module({
         key: 'links',
@@ -2590,6 +2605,8 @@
             },
             node(v) {
                 M.ui.node = M.ui.node === v ? '' : v;
+                M.ui.reading = false;
+                M.ui.direction = null;
                 M.render();
                 const details = document.querySelector('#pvDispLinks .lk-two');
                 if (details)
@@ -2605,6 +2622,11 @@
             M.render();
     });
     document.getElementById('pvDispLinks').addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && M.ui.reading) {
+            e.stopPropagation();
+            e.currentTarget.querySelector('[data-detail="expand"]')?.click();
+            return;
+        }
         if (e.key !== 'Enter' && e.key !== ' ')
             return;
         const n = e.target.closest('.lk-n, .lk-hub');
@@ -2627,16 +2649,29 @@
         .lk-src { font-size: .72rem; color: var(--pv-dim); border: 1px solid var(--pv-line); padding: 1px 6px; margin-right: 4px; } .lk-tree, .lk-tree ul { list-style: none; margin: 0; padding: 0; } .lk-tree ul { margin: 6px 0 0 4px; padding-left: 14px; border-left: 2px solid var(--pv-line); } .lk-tree li { padding: 6px 0; } .lk-tree .lk-v { margin-left: 10px; } .lk-said { font-size: .78rem; color: var(--pv-text); }
         #pvDispLinks::before, #pvDispLinks::after { content: none; }
         #pvDispLinks { flex: 1 1 0; min-height: 0; overflow-anchor: none; }
-        #pvDispLinks .lk-two { flex: 1 1 0; min-height: 90px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+        #pvDispLinks .lk-svg.lk-hidden { display:none; }
+        #pvDispLinks .lk-details { flex:1 1 0; min-height:120px; display:flex; flex-direction:column; color:var(--pv-text); }
+        .lk-controls { display:flex; flex-wrap:wrap; gap:4px; border-bottom:1px solid var(--pv-line); }
+        #pvDispLinks .lk-controls button { cursor:pointer; font:inherit; font-size:.94rem; padding:7px 10px; background:transparent; border:0; border-radius:0; border-bottom:3px solid transparent; color:var(--pv-text); }
+        #pvDispLinks [data-detail="out"] { --accent:var(--out); }
+        #pvDispLinks [data-detail="in"] { --accent:var(--in); }
+        #pvDispLinks .lk-controls [aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+        #pvDispLinks .lk-controls button:hover { background:var(--pv-line); }
+        #pvDispLinks .lk-controls [data-detail="expand"] { margin-left:auto; }
+        #pvDispLinks .lk-two { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+        #pvDispLinks .lk-row { display:grid; grid-template-columns:minmax(7em,21%) 1fr; align-items:baseline; font-size:1rem; line-height:1.55; padding:10px 6px; overflow-wrap:anywhere; word-break:keep-all; }
+        .lk-details[data-side="out"] strong { color:var(--out); }
+        .lk-details[data-side="in"] strong { color:var(--in); }
         .lk-hub { cursor:pointer; }
         .lk-hub rect { fill:var(--lk-bg,#14181d); stroke:var(--out); stroke-width:2; }
         html[data-theme-family="modern"] .lk-hub rect { fill:var(--m-surface); }
         .lk-hub:focus-visible rect, .lk-hub:hover rect { stroke:var(--pv-text); }
         .lk-hub text,.lk-prompt { fill:var(--pv-text); font-family:inherit; font-size:15px; }
         .lk-hub .lk-clear { fill:var(--out); font-size:12px; }
-        .lk-svg { width: 100%; height: 66%; min-height:240px; flex: 0 0 auto; display: block;
+        .lk-svg { width: 100%; height: 56%; min-height:220px; flex: 0 0 auto; display: block; }
+        #pvDispLinks {
             --out: #61caff; --in: #ffc477; }
-        html[data-theme-mode="light"] .lk-svg { --out: #0066ac; --in: #984600; }
+        html[data-theme-mode="light"] #pvDispLinks { --out: #0066ac; --in: #984600; }
         .lk-out { --ink: var(--out); }
         .lk-in { --ink: var(--in); }
         .lk-e { fill: none; stroke: var(--ink); }
@@ -2644,6 +2679,6 @@
         .lk-e.lk-in { stroke-dasharray: 7 3; }
         .lk-svg .lk-n.on rect { stroke: var(--out); }
         .lk-n { cursor: pointer; } .lk-n rect { fill: var(--lk-bg, #14181d); stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .lk-n rect { fill: var(--m-surface); rx: 6px; } .lk-n text { fill: var(--pv-text); font-size: 13px; font-family: inherit; } .lk-n.on rect { stroke-width: 2.5; } .lk-n.off { opacity: .35; } .lk-n:hover rect, .lk-n:focus-visible rect { stroke: var(--pv-text); } .lk-n:focus { outline: none; }
-        .lk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 24px; }`);
+`);
     M.api = { registerBallot, ballotBlocked, lastBallot, coupOutcome, electionIncident, intervention, governance, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
 })();
