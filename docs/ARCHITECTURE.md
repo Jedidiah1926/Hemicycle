@@ -195,6 +195,8 @@ gameSession.timeline.start(42)로 기록을 시작한다. list()의 index를 rep
 
 경제·선거·뉴스 등의 화면은 `frontend/screens`에서 JSX로 작성한다. 지도 편집기 입력란은 `frontend/src/map-fields.tsx`에서 관리한다. `frontend`에서 `npm run build`를 실행하면 기존 전역 함수와 로드 순서를 유지하는 브라우저 스크립트를 `js/`에 생성한다. 생성된 파일은 직접 수정하지 않는다.
 
+창과 겹친 화면의 키보드 순서는 js/modal-layers.js(HemiLayers) 한 곳에서 정한다. 새 창은 role="dialog"를 달고, 열 때 `HemiLayers.enter(창, 처음 고를 칸)`, 닫을 때 `HemiLayers.leave(창)`을 부른다. 창마다 두는 키 처리는 먼저 `HemiLayers.covered(창, e)`를 확인해 맨 위의 창만 반응하게 한다. Esc 한 번에 창 하나만 닫힌다.
+
 surface는 React 요소를 직접 렌더링한다. `frontend/src/screen-props.tsx`에서 입력 속성과 이벤트를 연결한다. 기존 DOM API가 필요한 곳에서는 nativeNodes로 DOM을 만들며, 편집기에서 화면 변경을 비교할 때는 viewKey를 사용한다.
 
 node tools/check-view-templates.cjs로 화면 스크립트의 HTML 리터럴과 직접 삽입을 검사한다. 다운로드용 연감 문서와 SVG 내보내기는 별도 직렬화 대상이다. 시나리오 작성자가 입력한 디자인은 저장 파일 호환성을 위해 텍스트로 보존하고 허용한 태그와 속성만 노드로 변환한다.
