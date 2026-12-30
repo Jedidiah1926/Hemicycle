@@ -2130,9 +2130,11 @@
             rx = 268,
             ry = 212,
             q = M.ui.node || '',
+            ring = NODES.filter(n=>n!==q),
+            half = n => n===q ? [64,40] : [46,17],
             at = Object.fromEntries(
-                NODES.map((n, i) => {
-                    const t = (i / NODES.length) * Math.PI * 2 - Math.PI / 2;
+                ring.map((n, i) => {
+                    const t = (i / ring.length) * Math.PI * 2 - Math.PI / 2;
                     return [n, [cx + rx * Math.cos(t), cy + ry * Math.sin(t)]];
                 })
             ),
@@ -2157,10 +2159,28 @@
             ],
             top = Math.max(1, ...Object.values(busy)),
             seenBy = (n) => !q || n === q || edges.some((e) => e === `${q}|${n}` || e === `${n}|${q}`);
+        if (q) at[q] = [cx,cy];
+        // The focused graph is a star. Offset reciprocal edges in opposite
+        // directions and clip each parallel line to the padded rectangles.
+        const spoke = (a,b) => {
+            const [x,y] = at[a], [endX,endY] = at[b];
+            const length = Math.hypot(endX-x,endY-y);
+            const dx = (endX-x)/length, dy = (endY-y)/length;
+            const offset = edges.includes(b+'|'+a) ? 7 : 0;
+            const ox = -dy*offset, oy = dx*offset;
+            const exit = (v,shift,size) => Math.abs(v)<1e-6 ? Infinity :
+                (Math.sign(v)*(size+6)-shift)/v;
+            const tip = (n,sign) => {
+                const [w,h] = half(n);
+                const d = Math.min(exit(dx*sign,ox,w),exit(dy*sign,oy,h));
+                return r1(at[n][0]+ox+dx*sign*d)+' '+r1(at[n][1]+oy+dy*sign*d);
+            };
+            return 'M'+tip(a,1)+' L'+tip(b,-1);
+        };
         // Project a fan of parallel rays onto each padded card. Keep the ports
         // stable when filtering, and give reciprocal links separate lanes.
         const ports = new Map();
-        for (const n of NODES) {
+        if (!q) for (const n of NODES) {
             const [x,y] = at[n];
             const radius = Math.hypot(cx-x,cy-y);
             const ux = (cx-x)/radius, uy = (cy-y)/radius;
@@ -2188,8 +2208,7 @@
                 ports.set(n+':'+key, {px,py,ux:nx,uy:ny});
             });
         }
-        const path = (e) => {
-            const [a,b] = e.split('|');
+        const overview = (a,b,e) => {
             const from = ports.get(a+':'+e), to = ports.get(b+':'+e);
             const bend = Math.min(68,Math.hypot(from.px-to.px,from.py-to.py)*.42);
             // On the narrow sides a chord can cut through an intervening card.
@@ -2210,11 +2229,15 @@
                 c2=control(to,pull);
             }
             const point = (x,y) => r1(x)+' '+r1(y);
+            return 'M'+point(from.px,from.py)+' C'+point(...c1)+' '+point(...c2)+' '+point(to.px,to.py);
+        };
+        const path = (e) => {
+            const [a,b] = e.split('|');
             const kind = q ? (a===q ? 'out' : 'in') : busy[e] ? 'hot' : 'normal';
             const width = (q ? 2.3 : 1.45) + (busy[e] ? Math.sqrt(busy[e]/top)*2.2 : 0);
             return (
                 <path key={e} data-from={a} data-to={b} className={'lk-e lk-'+kind}
-                    d={'M'+point(from.px,from.py)+' C'+point(...c1)+' '+point(...c2)+' '+point(to.px,to.py)}
+                    d={q ? spoke(a,b) : overview(a,b,e)}
                     strokeWidth={r1(width)} markerEnd={'url(#lk-'+kind+')'}>
                     <title>{L('n_'+a)} → {L('n_'+b)}</title>
                 </path>
@@ -2255,7 +2278,7 @@
                                 transform: 'translate(' + r1(at[n][0]) + ' ' + r1(at[n][1]) + ')',
                             })}
                         >
-                            <rect x={'-46'} y={'-17'} width={'92'} height={'34'}></rect>
+                            <rect x={-half(n)[0]} y={-half(n)[1]} width={2*half(n)[0]} height={2*half(n)[1]}/>
                             <text {...HemiGameUI.fields('text', { 'text-anchor': 'middle', dy: '4.5' })}>
                                 {L('n_' + n)}
                             </text>

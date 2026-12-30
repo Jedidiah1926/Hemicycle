@@ -65,7 +65,12 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
                 const panel = document.querySelector('#pvDispLinks');
                 const errors = [];
                 if (['::before','::after'].some(p => getComputedStyle(panel,p).content !== 'none')) errors.push('scroll decoration');
-                const cards = [...panel.querySelectorAll('.lk-n')].map(n => n.transform.baseVal.getItem(0).matrix);
+                const cards = [...panel.querySelectorAll('.lk-n')].map(n => {
+                    const {e,f} = n.transform.baseVal.getItem(0).matrix;
+                    const {width,height} = n.querySelector('rect').getBBox();
+                    if (n.dataset.v===selected && (e!==360 || f!==280)) errors.push('not centered');
+                    return {e,f,w:width/2+2,h:height/2+2};
+                });
                 const edges = [...panel.querySelectorAll('.lk-e')];
                 if (!edges.length) errors.push('empty');
                 for (const path of edges) {
@@ -75,9 +80,19 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
                     const marker = panel.querySelector('#lk-'+path.classList[1].slice(3)+' path');
                     if (style.markerEnd === 'none' || !marker || getComputedStyle(marker).fill !== style.stroke) errors.push('marker');
                     const length = path.getTotalLength();
+                    if (selected) {
+                        const start = path.getPointAtLength(0), end = path.getPointAtLength(length);
+                        if (length<20 || Math.abs(length-Math.hypot(end.x-start.x,end.y-start.y))>.01) errors.push('bent');
+                        const reverse = edges.find(e=>e.dataset.from===to && e.dataset.to===from);
+                        if (reverse) {
+                            const r=reverse.getPointAtLength(0);
+                            const gap=Math.abs((r.y-start.y)*(end.x-start.x)-(r.x-start.x)*(end.y-start.y))/length;
+                            if (gap<13) errors.push('overlap');
+                        }
+                    }
                     for (let i=0;i<=100;i++) {
                         const {x,y}=path.getPointAtLength(length*i/100);
-                        if (cards.some(m => Math.abs(x-m.e)<48 && Math.abs(y-m.f)<19)) {
+                        if (cards.some(m => Math.abs(x-m.e)<m.w && Math.abs(y-m.f)<m.h)) {
                             errors.push(from+'-'+to+' '+i);
                             break;
                         }
@@ -88,6 +103,11 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', CODE = '22z
             assert.deepEqual(issues,[]);
         };
         await checkGraph('pact');
+        const nodes = await p.locator('.lk-n').evaluateAll(nodes=>nodes.map(n=>n.dataset.v));
+        for (const node of [...nodes.filter(n=>n!=='pact'),'pact']) {
+            await p.locator('.lk-n[data-v="'+node+'"]').click();
+            await checkGraph(node);
+        }
         await p.locator('.lk-n[data-v=pact]').click();
         for (const mode of ['tno','dark','light']) {
             await p.evaluate(mode=>setThemeMode(mode),mode);

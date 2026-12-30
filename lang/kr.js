@@ -8334,7 +8334,7 @@ window.HemiLangPacks.kr = {
   "pv.links.times": "{n}번",
   "pv.links.reach": "{n}곳으로 번짐",
   "pv.links.mapT": "연결 그림",
-  "pv.links.mapHint": "굵을수록 최근 석 달간 영향이 큽니다. 카드를 선택하면 나가는 영향은 실선, 들어오는 영향은 점선으로 표시됩니다.",
+  "pv.links.mapHint": "카드를 선택하면 중앙에 표시됩니다. 실선은 나가는 영향, 점선은 들어오는 영향입니다. 굵기는 최근 석 달의 영향력입니다.",
   "pv.links.outT": "{n}에서 나가는 영향",
   "pv.links.inT": "{n}에 들어오는 영향",
   "pv.links.none": "없음",
