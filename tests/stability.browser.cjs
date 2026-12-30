@@ -17,6 +17,7 @@ const boot = async (ctx, preset) => {
     try {
         const newCtx = async () => { const c = await browser.newContext({ viewport: { width: 1400, height: 950 } }); await c.route('https://fonts.googleapis.com/**', r => r.abort()); return c; };
         const ctx = await newCtx(), p = await boot(ctx, 'builtin:korea2000');
+        await p.addLocatorHandler(p.locator('.sm-ev-opt', {hasText:'나중에 정하기'}).last(), async button => button.click());
         // ---------- 1) 누수 ----------
         await p.evaluate(() => { switchMainTab('election'); elecSwitchSub('tendency'); const ch = chamberList().find(c => districtSvgMapFor(c)); tendencySetSvgChamber(ch); window.T = { ch, keys: districtSvgMapFor(ch).shapes.map(s => s.key).filter(k => (districtSeatCounts[k]?.[ch] || 0) > 0) }; });
         await p.waitForTimeout(1200);
@@ -103,7 +104,7 @@ const boot = async (ctx, preset) => {
         // ---------- 6) 크레딧 ----------
         const h = await c3.newPage(); h.errors = []; h.on('pageerror', x => h.errors.push(x.message)); await h.goto(base + '/index.html'); await h.locator('#homeCreditsBtn').click();
         const t = await h.locator('.credits-modal').innerText(); for (const w of ['Pilcrow1926', '사세공', '스노든', 'ttorri', '첫 번째 기여자']) assert.ok(t.includes(w), w);
-        assert.equal(await h.locator("#researchCredits em").count(),9); assert.equal(await h.locator('#researchCredits a[href^="https://doi.org/"]').count(),9);
+        assert.equal(await h.locator("#researchCredits em").count(),19); assert.equal(await h.locator('#researchCredits a[href^="https://doi.org/"]').count(),19);
         assert.equal(await h.locator('.credits-btns a').getAttribute('href'), 'https://forms.gle/RukfKjvj6YkCtdNZ6');
         const dl = h.waitForEvent('download'); await h.locator('[data-tpl="kr"]').click(); assert.equal((await dl).suggestedFilename(), 'hemicycle-lang-template-ko.json');
         await h.keyboard.press('Escape'); assert.equal(await h.locator('.credits-modal').count(), 0);

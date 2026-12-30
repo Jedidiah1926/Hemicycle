@@ -2696,5 +2696,25 @@ window.roadmapData = [
         "- Updated growth and unemployment sensitivities for Korea, the US, Japan, the UK and Germany."
       ]
     }
+  },
+  {
+    "id": "0.73.0",
+    "date": "2026.12.31",
+    "era": "A New Foundation",
+    "original": "322d73c",
+    "title": "국가 구조와 상태에 따른 반응",
+    "summary": "국가명 대신 경제 추세와 산업·인구 구조, 정치 제도가 반응을 결정합니다.",
+    "lines": [
+      "- 116개 경제권의 자료로 추정한 24개 반응식을 조합해 경기와 실업률을 연결합니다.",
+      "- 연정 구성, 권력집단의 동원력, 선거 신뢰, 언론 도달률, 시위 규모와 제조업의 물류 의존도를 반영합니다."
+    ],
+    "en": {
+      "title": "Responses to institutions and economic conditions",
+      "summary": "Economic trends, industry, demographics and institutions replace country-name lookups.",
+      "lines": [
+        "- Blend 24 employment responses estimated from 116 economies.",
+        "- Account for coalitions, elite mobilization, electoral trust, media reach, protest size and manufacturing exposure."
+      ]
+    }
   }
 ];
