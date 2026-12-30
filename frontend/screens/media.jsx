@@ -20,7 +20,6 @@
         keyOf,
         strOf,
         labelOf,
-        dayNum,
         realParties,
         partyById,
         isGov,

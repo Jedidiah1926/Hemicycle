@@ -40,19 +40,9 @@ function syncIndependents() {
     getIndependentParty();
     HemiElection.roster.syncIndependents(simState, chamberList(), Date.now());
 }
-// 특정 의원실에서 특정 정당(비무소속)의 지역구 당선 인원 수
-function districtCountForParty(ch, partyId) {
-    return HemiElection.roster.districtCount(simState, ch, partyId);
-}
 // 의원실 지역구 지도에서 특정 칸(key)에 연결된 무소속 개별 정보를 찾거나 새로 만들어 연결
 function ensureDistrictIndependent(ch, key) {
     return HemiElection.roster.ensureIndependent(simState, ch, key, Date.now());
-}
-// 지역구 key에 연결된 무소속 개별 정보의 연결을 해제 (당적이 무소속이 아니게 될 때)
-function unlinkDistrictIndependent(ch, key) {
-    const ind = simState.independents.find((x) => x.chamber === ch && x.districtKey === key);
-    if (ind)
-        ind.districtKey = null;
 }
 // districtMembers의 무소속 당선자와 independents[] 개별 정보 간 연결을 항상 최신 상태로 맞춤
 // (당적 변경/선거 반영/보궐선거 등 지역구 데이터가 바뀌는 모든 경로 이후 refreshUI에서 공통 호출)

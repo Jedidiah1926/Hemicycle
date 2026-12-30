@@ -353,25 +353,6 @@
             return new Set();
         }
     }
-    const CHEV = (
-        <svg
-            data-px={'chevron-up'}
-            className={'mn-chev'}
-            viewBox={'0 0 12 12'}
-            width={'12'}
-            height={'12'}
-            aria-hidden={'true'}
-        >
-            <path
-                d="M3 7.5 6 4.5 9 7.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            ></path>
-        </svg>
-    );
     // 폴더 안의 폴더 — 머리를 누르면 그 화면으로(이미 보고 있으면 여닫기), 화살표는 언제나 여닫기
     function subFolder(head, src, show) {
         const wrap = document.createElement('div'),

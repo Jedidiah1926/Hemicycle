@@ -150,7 +150,6 @@
     const objJson = (path, rows) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
         HemiGameUI.jsx("textarea", { className: "scn-in scn-code cpe-objjson", rows: String((rows || 24) ?? ''), spellCheck: "false", "data-objjson": String(path ?? '') }, JSON.stringify(hideImgs(getP(path)), null, 2)),
         HemiGameUI.jsx("div", { className: 'scn-err', "data-objerr": path })));
-    const iconHtml = (f, cls) => f.iconImage ? (HemiGameUI.jsx("img", { className: cls + '-img', src: f.iconImage, alt: '' })) : f.icon ? (HemiGameUI.jsx("span", { className: cls + '-ico' }, f.icon)) : ('');
     // 경로로 읽고 쓰기 — "crises.0.trigger" 같은
     const getP = (p) => p.split('.').reduce((o, k) => (o == null ? o : o[k]), S);
     const setP = (p, v) => {
@@ -210,7 +209,6 @@
             return variableForm();
         if (detailMode === 'form' && (kind === 'cond' || kind === 'eff'))
             return HemiCampaignGuide.rules(path, label, kind, v, S);
-        const empty = kind === 'cond' ? null : [];
         const txt = v == null || (Array.isArray(v) && !v.length && kind !== 'list') ? '' : JSON.stringify(v, null, 1);
         const snips = kind === 'cond' ? COND_SNIP : kind === 'eff' ? EFF_SNIP : null;
         return (HemiGameUI.jsx("div", { className: 'cpe-json' },
@@ -229,7 +227,6 @@
                         : '' }, txt),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'scn-err', "data-err": path })));
-        void empty;
     }
     function variableForm() {
         return (HemiGameUI.jsx("section", { className: 'scn-card' },

@@ -17,27 +17,6 @@ function tendencyColorForPct(baseColor, pct) {
     const toHex = (c) => c.toString(16).padStart(2, '0');
     return `#${toHex(mix(r))}${toHex(mix(g))}${toHex(mix(b))}`;
 }
-// 여러 정당이 최고 %로 동률(경합)일 때 그 색들을 겹친 대각 빗금 캔버스 패턴을 만듦
-function tendencyMakeStripePattern(ctx, colors) {
-    const stripeW = 8;
-    const size = stripeW * colors.length;
-    const off = document.createElement('canvas');
-    off.width = size;
-    off.height = size;
-    const octx = off.getContext('2d');
-    colors.forEach((c, i) => {
-        octx.fillStyle = c;
-        octx.fillRect(i * stripeW, 0, stripeW, size);
-    });
-    const pattern = ctx.createPattern(off, 'repeat');
-    if (pattern && pattern.setTransform) {
-        try {
-            pattern.setTransform(new DOMMatrix().rotate(-45));
-        }
-        catch (e) { }
-    }
-    return pattern;
-}
 viewState.tendencySvgChamber = 'house'; // 지도(SVG) 지역구의 성향을 편집 중인 원 — 원별로 성향 데이터가 다르므로 필요
 function tendencySetSvgChamber(ch) {
     viewState.tendencySvgChamber = ch;

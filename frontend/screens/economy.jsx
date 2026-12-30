@@ -16,7 +16,6 @@
    currentSubTab, advanceNationDate, chamberList, chamberDisplayName, formatNationDate, findIdeology, HemiEconCharts */
 (function () {
     'use strict';
-    const root = document.documentElement;
     const C = window.HemiEconCharts;
     if (!C) return;
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -413,7 +412,6 @@
     function itemDefs() {
         const out = BUILTIN_ITEMS.map((b) => ({
             ...b,
-            builtin: true,
             ...(E.defs.items.find((x) => x.id === b.id && x.override) || {}),
             id: b.id,
             builtin: true,
@@ -425,7 +423,6 @@
     function assetDefs() {
         const out = BUILTIN_ASSETS.map((b) => ({
             ...b,
-            builtin: true,
             ...(E.defs.assets.find((x) => x.id === b.id && x.override) || {}),
             id: b.id,
             builtin: true,
@@ -436,7 +433,6 @@
     function taxDefs() {
         const out = BUILTIN_TAXES.map((b) => ({
             ...b,
-            builtin: true,
             ...(E.defs.taxes.find((x) => x.id === b.id && x.override) || {}),
             id: b.id,
             builtin: true,
@@ -810,7 +806,7 @@
     // ================= 계산 =================
     const { labor } = HemiElection.fiscal;
     // 한 번 훑으며 모두 더한다 (예전엔 합마다 배열을 새로 만들어 10번 훑었다 — 더하는 순서는 같아 값도 같다)
-    const { nationalFromDist, taxRevenue, effTaxes } = HemiElection.fiscal;
+    const { nationalFromDist, taxRevenue } = HemiElection.fiscal;
     const effSpend = (state) => HemiElection.fiscal.effSpend(state, itemDefs());
     // 세계 › 경제권의 정책 · 투자 · 물류 (js/econ-zones.js) — 쓰지 않으면 null이고 계산은 그대로다
     const zoneFx = () => {
@@ -5374,7 +5370,6 @@
         validateDefs();
         const assets = assetDefs();
         const targets = Object.entries(EFFECT_TARGETS).concat(assets.map((a) => [a.id, a.name]));
-        const plist = (simState.parties || []).filter((p) => p.status !== 'banned');
         HemiGameUI.surface(
             box,
             <>

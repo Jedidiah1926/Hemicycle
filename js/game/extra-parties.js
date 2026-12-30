@@ -8,11 +8,6 @@ function toggleExtraPartiesCollapse() {
     viewState.extraPartiesCollapsed = !viewState.extraPartiesCollapsed;
     simulate();
 }
-function partyTotalSeats(p) {
-    return ((p.inHouse ? p.seatsHouse || 0 : 0) +
-        (p.inSenate ? p.seatsSenate || 0 : 0) +
-        (p.inThird ? p.seatsThird || 0 : 0));
-}
 function extraParliamentaryPartyList(chamber) {
     const inKey = inKeyFor(chamber);
     const seatKey = seatKeyFor(chamber);

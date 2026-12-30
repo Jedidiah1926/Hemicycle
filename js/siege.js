@@ -706,7 +706,6 @@
         };
         return g;
     }
-    const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
     // ---- 봉쇄 돌파 애니메이션 ----
     // 의원들이 아래에서 몰려와 계엄군 봉쇄선 앞에 빽빽이 모이고, 뚫린 곳마다 한 명씩 줄지어 입구 → 통로 → 자기 줄로 들어가 앉는다.
     // 봉쇄선에 막힌 의원은 그 앞에서 밀치고, 입구 저지에 막힌 의원은 저지 인원 앞에 멈춘다.
@@ -1123,7 +1122,7 @@
     // 성공하면 의장이 의장석을 떠나고 점거가 이어지며, 실패하면 점거 의원들이 밀려나 자리로 돌아간다.
     function runObstructAnim(cvs, r, finish) {
         const g = animScene(cvs);
-        const { ctx, C, CX, dotR, dots, V, gateY, ALERT, OK, GOLD, podium } = g;
+        const { C, CX, dotR, dots, V, gateY, ALERT, OK, GOLD, podium } = g;
         const hurtSet = new Set(r.hurtSeats.map((s) => s.i));
         const partSet = new Set(r.part.map((s) => s.i));
         // 의장석 둘레 자리 (안쪽부터 차례로 채움) — 서로 겹치지 않게 벌집 모양으로, 단상 · 의장 · 글자 자리는 비운다

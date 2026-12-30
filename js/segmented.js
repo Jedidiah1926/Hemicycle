@@ -112,7 +112,6 @@ html[data-theme-family="modern"] .seg-anim > .system-radio-btn:has(input:checked
       instant.forEach(m => m.thumb.classList.remove('seg-thumb-instant'));
     }
   }
-  function place(group) { placeAll([group]); }
 
   function attach(group) {
     if (tracked.has(group)) return;

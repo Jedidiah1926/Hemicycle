@@ -79,33 +79,6 @@ function createNamedSlotFromCurrentState(name, id = newSlotId(), json = null) {
     markSavedBaseline();
     renderSaveTabUI();
 }
-// 자동저장/이름 붙은 슬롯 공용 — 인게임에서도 이 목록의 "불러오기"로 바로 다른 세이브로 전환 가능.
-// 어떤 슬롯을 불러오든 그 세이브(전용 자동저장을 불러온 경우 그 부모 세이브)가 활성 상태가 됨.
-function loadNamedSlot(id) {
-    const slot = findSave(id), state = slot && loadSlotState(id);
-    if (!slot)
-        return;
-    if (!state) {
-        reportUnreadableSave(id);
-        return;
-    }
-    showCustomConfirm(i18n('sim.saveAs.6', { name: slot.name }), () => {
-        autosaveNow(); // 지금 탭의 진행 상황을 먼저 그 세이브에 남겨둠 (자동저장이 켜져 있으면)
-        try {
-            applyStateSafely(state);
-        }
-        catch (e) {
-            reportUnreadableSave(id);
-            return;
-        }
-        setActiveSlotId(slot.id);
-        simulate();
-        refreshUI();
-        markSavedBaseline();
-        renderSaveTabUI();
-        showCustomAlert(i18n('sim.saveAs.7', { name: slot.name }));
-    });
-}
 // 이름 붙은 세이브를 지우면 그 세이브 전용 자동저장("OO 자동저장")도 함께 정리됨
 function deleteNamedSlot(id) {
     const slot = findSave(id);

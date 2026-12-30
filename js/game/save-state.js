@@ -2,7 +2,6 @@
 // 저장 형식 식별자 — 이름을 Hemicycle로 바꾸면서 새 형식으로. 예전 형식(DATANET)도 그대로 읽고,
 // 읽는 순간 새 식별자로 고쳐 두어 다음 저장부터는 Hemicycle 형식으로 남는다
 const SAVE_APP_ID = 'HEMICYCLE';
-const LEGACY_SAVE_APP_IDS = ['DATANET_PARLIAMENT_SIM'];
 // getAppState()는 돌려준 객체를 고쳐도 지금 상태가 안 바뀌도록 큰 값들을 깊은 복사한다.
 // 곧바로 JSON 글자로 바꿀 때(실행 취소 · 저장 비교)는 그 복사가 필요 없어 appStateJSON()이 잠시 끈다 — 큰 프리셋에서 절반 가까이 빨라진다
 localState.appStateCloneOff = false;
@@ -169,7 +168,6 @@ function formatKstTimestampCompact(date = new Date()) {
 
 // 세이브 파일 확장자 — 내용은 JSON 그대로, 이름만 Hemicycle 전용 (.hemi). 예전 .json 파일도 계속 불러올 수 있음
 const SAVE_FILE_EXT = '.hemi';
-const SAVE_FILE_ACCEPT = '.hemi,.json,application/json';
 
 // 파일 이름: hemicycle-<세이브 이름>-<KST 타임스탬프>.hemi (파일 이름에 쓸 수 없는 글자는 빼고)
 function saveFileName() {
@@ -272,7 +270,7 @@ function setAppState(state) {
     viewState.dataLang = state.meta?.dataLang || null;
 
     simState.ideologies = parl.ideologies;
-    simState.parties    = parl.parties.map(p => ({ leaderName:'', leaderPhoto:'', floorLeaderName:'', floorLeaderPhoto:'', floorLeaders:{}, logoPhoto:'', showLogoInStats:false, hideStatsPhoto:false, description:'', factions:[], seatsThird:0, inThird:false, abbr:'', fraudAttempt:null, ...p, factions:(p.factions||[]).map(f=>({leaderName:'',leaderPhoto:'',logoPhoto:'',usePartyColor:false,seatsThird:0,...f})) }));
+    simState.parties    = parl.parties.map(p => ({ leaderName:'', leaderPhoto:'', floorLeaderName:'', floorLeaderPhoto:'', floorLeaders:{}, logoPhoto:'', showLogoInStats:false, hideStatsPhoto:false, description:'', seatsThird:0, inThird:false, abbr:'', fraudAttempt:null, ...p, factions:(p.factions||[]).map(f=>({leaderName:'',leaderPhoto:'',logoPhoto:'',usePartyColor:false,seatsThird:0,...f})) }));
     simState.coalitions = parl.coalitions.map(c => ({ leadPartyId:null, externalSupporters:[], externalSupportLabel:i18n('sim.auto.23'), ...c }));
     simState.manualSort = parl.manualSort ?? false;
     // 구버전 저장 파일 호환: districtKey 필드가 없으면 비례(미연결) 무소속으로 취급

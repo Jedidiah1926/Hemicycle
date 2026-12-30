@@ -184,14 +184,6 @@
             <div className={'scn-err'} data-objerr={path}></div>
         </>
     );
-    const iconHtml = (f, cls) =>
-        f.iconImage ? (
-            <img className={cls + '-img'} src={f.iconImage} alt={''} />
-        ) : f.icon ? (
-            <span className={cls + '-ico'}>{f.icon}</span>
-        ) : (
-            ''
-        );
 
     // 경로로 읽고 쓰기 — "crises.0.trigger" 같은
     const getP = (p) => p.split('.').reduce((o, k) => (o == null ? o : o[k]), S);
@@ -252,7 +244,6 @@
         if (detailMode === 'form' && kind === 'obj' && path === 'variables') return variableForm();
         if (detailMode === 'form' && (kind === 'cond' || kind === 'eff'))
             return HemiCampaignGuide.rules(path, label, kind, v, S);
-        const empty = kind === 'cond' ? null : [];
         const txt = v == null || (Array.isArray(v) && !v.length && kind !== 'list') ? '' : JSON.stringify(v, null, 1);
         const snips = kind === 'cond' ? COND_SNIP : kind === 'eff' ? EFF_SNIP : null;
         return (
@@ -293,7 +284,6 @@
                 <div className={'scn-err'} data-err={path}></div>
             </div>
         );
-        void empty;
     }
 
     function variableForm() {

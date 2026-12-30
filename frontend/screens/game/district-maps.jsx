@@ -596,17 +596,6 @@ function migrateHexDistrictsToMap(hexTendency) {
     });
 }
 
-function setDistrictMapMode(mode) {
-    if (mode !== 'svg' || mode === simState.districtMapMode) return; // 그리드 방식은 삭제됨 — 예전 호출 호환용
-    simState.districtMapMode = 'svg';
-    viewState.selectedDistrictKey = null;
-    document.getElementById('districtNamePanel').style.display = 'none';
-    districtUpdateModeUI();
-    districtRenderMap();
-    renderDistrictListPanel();
-    elecUpdateDistrictInfo();
-}
-
 function districtSvgSetSeats(key, chamber, value) {
     const n = Math.max(0, parseInt(value) || 0);
     simState.districtSeatCounts[key] = simState.districtSeatCounts[key] || { house: 0, senate: 0, third: 0 };

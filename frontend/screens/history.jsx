@@ -15,7 +15,6 @@
    effRoleLabel, dotCache, hasSenateChamber, hasThirdChamber, updateParty, currentSubTab */
 (function () {
     'use strict';
-    const root = document.documentElement;
     const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const nowDate = () => {
         try {
@@ -210,7 +209,6 @@
     //   S.succession: [{ id, from, to }] — 앞 정당(from)이 뒤 정당(to)으로 이어짐 (해산 뒤 후신 · 합당 · 분당 등)
     //   당명 · 색만 바꾸는 승계(한나라당 → 새누리당 같은)는 같은 정당을 그대로 고치고 그 시점을 기록해, 기록마다 남은 옛 이름으로 보인다.
     const sameId = (a, b) => String(a) === String(b);
-    const succOf = (id) => (S.succession || []).filter((l) => sameId(l.from, id)).map((l) => l.to);
     // 승계가 일어난 자리: 잇기를 누른 시각(at) 바로 앞의 기록 i → 그다음 기록 i+1에서 합쳐진다 (i+1이 아직 없으면 -1: 다음 기록에서)
     // 예전 방식(at 없음)은 앞 정당이 사라지고 뒤 정당이 이어받는 첫 자리
     function linkStep(l, list, alive) {
@@ -1784,8 +1782,6 @@
         return chs.includes('senate') ? [...chs, 'both'] : chs;
     };
     const wikiChs = (mode) => (mode === 'both' ? ['senate', 'house'] : [mode]);
-    const wikiModeName = (mode) =>
-        mode === 'both' ? i18n('sim.history.71', { senate: chName('senate'), house: chName('house') }) : chName(mode);
     function pmName() {
         try {
             const r = pmAutoSource();

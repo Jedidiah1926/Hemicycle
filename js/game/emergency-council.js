@@ -63,12 +63,6 @@ function showCustomConfirm(message, onConfirm, onCancel) {
 function clearChamberSeatsForDissolution(chamber) {
     emergencyRules.clearChamber(simState, chamber);
 }
-// 의회 해산 선포 시 현재 존재하는 모든 원(하원/상원/삼원)의 의석을 전부 비운다
-function clearAllSeatsForDissolution() {
-    chamberList().forEach(clearChamberSeatsForDissolution);
-    simulate();
-    refreshUI();
-}
 const DISSOLUTION_KEYS = ['dissolution', 'dissolutionSenate', 'dissolutionHouse'];
 // 의회 해산 대상 — 'all'(의회 전체) 또는 한 원('house'/'senate'/'third')만. 원이 둘 이상일 때만 고를 수 있고,
 // 지금 없는 원을 가리키고 있으면(원 구성 변경 등) 의회 전체로 본다
@@ -394,7 +388,7 @@ function resolveCabinetCouncilVote() {
         return;
     // 공석(재직자 없음)인 자리는 표결 정족수에서 제외 — 의회 표결에서 궐석/활동금지 정당을 제외하는 것과 동일한 방식
     const threshold = simState.councilVoteThreshold ?? 0.5;
-    const { yea, nay, abs, total: totalParticipants, required, result, } = HemiElection.legislation.council(getCabinetDisplayRows().flat(), simState.cabinetCouncilVote, threshold);
+    const { yea, nay, abs, total: totalParticipants, result, } = HemiElection.legislation.council(getCabinetDisplayRows().flat(), simState.cabinetCouncilVote, threshold);
     if (!totalParticipants) {
         showCustomAlert(i18n('sim.core.71'));
         return;

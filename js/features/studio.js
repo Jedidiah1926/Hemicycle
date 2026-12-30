@@ -58,7 +58,7 @@
         ],
     };
     const TOOLS = ['ai', 'json', 'check'];
-    let kind = 'campaign', S = null, mode = get('hemiStudioMode', 'simple'), sec = 'about', open = new Set(), past = [], future = [], base = '', lastKey = '', lastT = 0, saveT = 0, saved = 'saved', presets = [], stamp = 0, startInfo = null, pasted = null, trial = null, tried = null, checked = {}, jsonErr = {}, aiAsk = '', view = 'game';
+    let kind = 'campaign', S = null, mode = get('hemiStudioMode', 'simple'), sec = 'about', open = new Set(), past = [], future = [], base = '', lastKey = '', lastT = 0, saveT = 0, saved = 'saved', presets = [], stamp = 0, startInfo = null, pasted = null, trial = null, tried = null, checked = {}, jsonErr = {}, aiAsk = '';
     const say = (t) => {
         $('stSay').textContent = '';
         setTimeout(() => {

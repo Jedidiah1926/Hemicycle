@@ -11,7 +11,7 @@
 (function () {
     'use strict';
     const P = window.HemiKit; if (!P) return;
-    const { arr, obj, num, sum, clamp, r1, same, newId } = P, L = (k, v) => i18n('pv.react.' + k, v), r2 = v => Math.round(v * 100) / 100;
+    const { arr, obj, num, sum, clamp, same, newId } = P, L = (k, v) => i18n('pv.react.' + k, v), r2 = v => Math.round(v * 100) / 100;
     const on = () => HemiPlay.on('action');
     let D = null, host = null; // issues 모듈의 세이브 칸과 화면
 

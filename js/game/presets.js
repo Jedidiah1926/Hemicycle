@@ -104,10 +104,6 @@ async function confirmSaveTabNew() {
     // 새 탭의 프리셋 목록에서 고른 서독도 프리셋으로만 (튜토리얼은 시작 화면의 튜토리얼 탭에서)
 }
 
-function deleteSaveTab(id) {
-    deleteNamedSlot(id);
-}
-
 // 탭 클릭 시 즉시 전환 — 나가는 탭의 상태는 자동저장으로 남기고, 확인창 없이 대상 탭으로 교체
 function switchToSaveTab(id) {
     if(!localState.noOpenTab && localState.activeSlotId === id) return;

@@ -89,8 +89,7 @@
         tried = null,
         checked = {},
         jsonErr = {},
-        aiAsk = '',
-        view = 'game';
+        aiAsk = '';
     const say = (t) => {
             $('stSay').textContent = '';
             setTimeout(() => {

@@ -103,14 +103,6 @@ function switchSubTab(main, sub, doMainSwitch = true) {
 
 // 국가 하위탭 (상징/날짜/저장) — 구 국가 > 설정의 내부 탭. 의회는 의회 > 의회 설정으로 옮겨짐
 viewState.configInnerTab = 'symbol';
-// 예전 호출 호환: 국가의 해당 하위탭(의회는 의회 > 의회 설정)으로 이동
-function switchConfigInnerTab(inner) {
-    if(inner === 'assembly') { switchSubTab('setup', 'assembly'); return; }
-    if(inner === 'save') { openSavePanel(); return; }
-    if(inner === 'date') { openDatePanel(); return; }
-    if(!['symbol','nationSettings'].includes(inner)) inner = 'symbol';
-    switchSubTab('nation', inner);
-}
 // 국가 하위탭이 열릴 때 그 화면을 그린다 (switchSubTab에서 호출)
 function onConfigSubTabShown(sub) {
     if(!['symbol','nationSettings'].includes(sub)) return;
@@ -120,12 +112,6 @@ function onConfigSubTabShown(sub) {
 
 // 입법 메인탭 (제출/상정/표결/기록) — 구 국가 > 입법 · 기록. 국무회의는 내각 > 국무회의
 viewState.legislationInnerTab = 'bill';
-// 예전 호출 호환: 입법 메인탭의 해당 하위탭으로 이동
-function switchLegislationInnerTab(inner) {
-    if(inner === 'council') { switchSubTab('cabinet', 'council'); return; }
-    if(!['bill','table','vote'].includes(inner)) inner = 'bill';
-    switchSubTab('law', inner);
-}
 // 입법 하위탭이 열릴 때 그 화면을 그린다 (switchSubTab에서 호출)
 function onLegislationSubTabShown(sub) {
     if(['bill','table','vote'].includes(sub)) viewState.legislationInnerTab = sub;
@@ -139,11 +125,6 @@ function onLegislationSubTabShown(sub) {
     if(sub === 'bill' && !document.querySelector('#newBillArticles .art-row')) legisRenderArticleEditor('newBillArticles', []);
 }
 
-// 예전 호출 호환: 입법 기록은 입법 > 기록, 선거 기록은 선거 > 기록
-function switchRecordInnerTab(inner) {
-    if(inner === 'elecRecord') { switchSubTab('vote', 'elecRecord'); return; }
-    switchSubTab('law', 'archive');
-}
 
 // 구버전 switchTab 호환
 function switchTab(tabName) {

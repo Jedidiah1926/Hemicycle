@@ -396,7 +396,6 @@ function districtDrawCanvas() {
             const activeHouse = !!simState.districtGrid.house[key];
             const activeSenate = !!simState.districtGrid.senate[key];
             const activeThird = !!simState.districtGrid.third[key];
-            const active = activeHouse || activeSenate || activeThird;
             const corners = districtHexCorners(cx, cy, size * 0.95);
 
             ctx.beginPath();

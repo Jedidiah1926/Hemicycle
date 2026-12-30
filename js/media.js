@@ -14,7 +14,7 @@
     const NW = window.HemiNews;
     if (!NW || !NW.util)
         return;
-    const { r1, clamp, today, todayStr, keyOf, strOf, labelOf, dayNum, realParties, partyById, isGov, probOf, targets, chambers, chName, districtList, shrinkImage, readArticle, getPal, download, fileBase, effectText, TYPES, TYPE_LABEL, } = NW.util;
+    const { r1, clamp, today, todayStr, keyOf, strOf, labelOf, realParties, partyById, isGov, probOf, targets, chambers, chName, districtList, shrinkImage, readArticle, getPal, download, fileBase, effectText, TYPES, TYPE_LABEL, } = NW.util;
     const toast = (t) => {
         if (typeof showKbdToast === 'function')
             showKbdToast(t);

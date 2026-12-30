@@ -47,7 +47,7 @@
     let startInfo = null; // 시작 상태 요약 { nation, date, parties: [이름] }
     const LAST = 'hemicycleScenarioLast'; // 저장소 이름은 처음 판 그대로 (만든 챌린지가 그대로 보이게)
     // 조건 고르기 — 화면의 칸(kind · p) → 스크립트 모드 조건(JSON)
-    const { OPS, ECON, APPR, KINDS, PV_KINDS, pvKey, KIND_LABEL, partyLabel, opLabel, toCond, autoText } = window.HemiChallengeData;
+    const { OPS, ECON, APPR, KINDS, PV_KINDS, pvKey, toCond, autoText } = window.HemiChallengeData;
     // ---------------------------------------------------------------
     // 화면
     // ---------------------------------------------------------------

@@ -272,10 +272,6 @@ function getBulkChambers() {
     const checked = Array.from(document.querySelectorAll('input[name="bulkChamber"]:checked')).map(el=>el.value);
     return checked.length > 0 ? checked : ['house'];
 }
-// 하위호환: 기준 의원실 하나(대표행 표시용)
-function getBulkChamber() {
-    return getBulkChambers()[0];
-}
 // 개별 체크박스 변경 시: 전체 체크 상태 동기화
 function onBulkChamberChange() {
     const all = chamberList();

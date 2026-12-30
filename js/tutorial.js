@@ -81,10 +81,6 @@
     };
     /* global cabinetMembers, elecRunning */
     const cabinetList = () => typeof cabinetMembers !== 'undefined' && Array.isArray(cabinetMembers) ? cabinetMembers : [];
-    const visible = (sel) => {
-        const el = document.querySelector(sel);
-        return !!el && el.offsetParent !== null && getComputedStyle(el).display !== 'none';
-    };
     const probInputs = () => [...document.querySelectorAll('#elecInputList .elec-prob')];
     const electionStarted = () => (typeof elecRunning !== 'undefined' && elecRunning === true) ||
         ['dispTabElecResultHouse', 'dispTabElecResultSenate', 'dispTabElecResultThird'].some((id) => {
@@ -129,7 +125,6 @@
     // ---- 1.5.7에서 추가된 화면(저장 창 · 날짜 줄 · 날짜/회기 창 · 개표 반영)용 도우미 ----
     /* global isSavePanelOpen, isDatePanelOpen, elecLastResult */
     const savePanelOpen = () => typeof isSavePanelOpen === 'function' && isSavePanelOpen();
-    const datePanelOpen = () => typeof isDatePanelOpen === 'function' && isDatePanelOpen();
     const closePanels = () => {
         call('closeSavePanel')();
         call('closeDatePanel')();

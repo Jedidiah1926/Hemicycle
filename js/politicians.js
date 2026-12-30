@@ -8,7 +8,7 @@
     if (!P || !window.HemiPeople)
         return;
     const { H, C, arr, obj, num, clamp, r1, same, newId, fmt } = P, HP = window.HemiPeople;
-    const RATE = ['fame', 'favor', 'trust'], REL = ['ally', 'rival', 'mentor', 'family'], ST = ['active', 'retired', 'dead'], SC = ['rumour', 'probe', 'trial', 'guilty', 'cleared'];
+    const RATE = ['fame', 'favor', 'trust'], REL = ['ally', 'rival', 'mentor', 'family'], SC = ['rumour', 'probe', 'trial', 'guilty', 'cleared'];
     const fresh = () => ({ on: false, ex: {}, snap: {}, vac: [], log: [] });
     const person = (id) => HP.people.find((p) => same(p.id, id)), nm = (id) => (person(id) || {}).name || '?', byName = (n) => HP.people.find((p) => p.name && p.name === n);
     const blank = () => ({

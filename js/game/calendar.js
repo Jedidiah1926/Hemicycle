@@ -5,10 +5,6 @@ function setNationSessionType(type) {
     updateDispInfoBar();
 }
 
-// 예전 호출 호환 (모드 선택은 없어짐)
-function setNationDateMode() { updateDispInfoBar(); }
-function setNationSessionMode() { updateDispInfoBar(); }
-
 // 예전 세이브의 "직접 입력" 날짜 · "단순형" 회기 글자를 새 칸으로 옮긴다
 // 날짜: "레이와 1년 4월 20일" → 연호 "레이와" · 1 · 4 · 20 (숫자를 못 찾으면 글자 전체를 연호 칸에 남김)
 // 회기: "제21대 국회 제1회 임시회" → 21 · 국회 · 1 · 임시회
@@ -132,14 +128,6 @@ function formatNationDate() {
 // ── 표결일 · 선거일 자동 지정 ──
 // 직접 적지 않았으면 지금 게임 날짜(오른쪽 위 날짜 줄)를 쓴다. 표결일은 직접 적으면 그대로, 비우면 다시 자동
 function nationYearAuto() { return String(document.getElementById('nationDateYear')?.value || '').trim(); }
-function stampBillVoteDate(bill) {
-    if(!bill) return '';
-    if(!bill.voteDate || bill.voteDateAuto) {
-        const nd = formatNationDate();
-        if(nd) { bill.voteDate = nd; bill.voteDateAuto = true; }
-    }
-    return bill.voteDate || '';
-}
 function billVoteDateInputValue(bill) { return bill && !bill.voteDateAuto ? (bill.voteDate || '') : ''; }
 // 비워 둔 날짜 · 연도 칸에 "자동: 지금 날짜"를 보여 줌 (날짜를 넘길 때마다 갱신)
 function refreshAutoDatePlaceholders() {

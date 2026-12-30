@@ -11,7 +11,6 @@
    getAppState, setAppState, escapeHtmlText, IND_IDEOLOGY_ID */
 (function () {
     'use strict';
-    const root = document.documentElement;
     const H = window.HemiCandMethods;
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
     const seatsIn = (p, ch) => Number(p?.[seatKeyFor(ch || 'house')]) || 0;
@@ -429,7 +428,6 @@
 /* global parties, coalitions, elecStore, emergencyPowers, chamberList, getAppState, setAppState, escapeHtmlText */
 (function () {
     'use strict';
-    const root = document.documentElement;
     let managed = false; // 군정 관제 선거 허용
     const isGov = (p) =>
         !!p &&

@@ -9,7 +9,6 @@
         HP = window.HemiPeople;
     const RATE = ['fame', 'favor', 'trust'],
         REL = ['ally', 'rival', 'mentor', 'family'],
-        ST = ['active', 'retired', 'dead'],
         SC = ['rumour', 'probe', 'trial', 'guilty', 'cleared'];
     const fresh = () => ({ on: false, ex: {}, snap: {}, vac: [], log: [] });
     const person = (id) => HP.people.find((p) => same(p.id, id)),

@@ -8,7 +8,7 @@
     'use strict';
     const P = window.HemiKit;
     if (!P) return;
-    const { H, C, arr, obj, num, sum, clamp, r1, same, newId, fmt, signed } = P;
+    const { H, arr, obj, num, sum, clamp, r1, same, newId, signed } = P;
     const weights = HemiElection.spillovers;
     const NODES = [
             'econ',
