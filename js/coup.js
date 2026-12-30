@@ -261,6 +261,7 @@
                 effects,
             };
             T.log.unshift(entry);
+            window.HemiKit?.mods.links?.api?.coupOutcome?.(success);
             ui.lastId = entry.id;
             rerenderGov();
             refresh();
@@ -1038,6 +1039,26 @@
         },
         get log() {
             return T.log;
+        },
+        installSuccessor(name, takeover) {
+            let m = T.military.find(x => x.name === name && x.id !== T.junta?.chairId);
+            if (!m) {
+                m = { id: uid(), name, role: i18n('sim.coup.83'), photo: '', partyId: '', loyalty: 60, branchId: '' };
+                T.military.push(m);
+            }
+            if (takeover) {
+                const type = T.junta ? 'counter' : 'military';
+                const old = ui.leaderId;
+                ui.leaderId = m.id;
+                const effects = applySuccess(type);
+                ui.leaderId = old;
+                T.log.unshift({ id: uid(), at: Date.now(), date: formatNationDate(), type, leader: name, target: '', chance: null, success: true, effects });
+            }
+            else if (T.junta) {
+                HemiElection.regime.installJunta(T.junta, m, simState.president, simState.pm, simState.emergencyPowers);
+            }
+            rerenderGov();
+            refresh();
         },
         endJunta,
         restoreBanned,

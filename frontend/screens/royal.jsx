@@ -1628,6 +1628,16 @@
     }
 
     window.HemiRoyal = {
+        transfer() {
+            if(!S.monarchy || !allClaimants().some(x=>x.c.id!==S.monarchy.claimantId)) return false;
+            const msg=succession(true);
+            if(msg) logIt('succession',simState.president.name,null,true,[msg]);
+            refresh();
+            return !!msg;
+        },
+        dissolve() {
+            if(S.monarchy) { endMonarchy(); refresh(); }
+        },
         get monarchy() {
             return S.monarchy;
         },

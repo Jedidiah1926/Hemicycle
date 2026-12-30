@@ -1552,6 +1552,14 @@
     document.head.appendChild(style);
     // 튜토리얼(미리보기 과정)이 진행 상황을 읽는 창구
     window.HemiRevolution = {
+        dissolve() {
+            if (S.partyState)
+                endPartyState();
+            restoreRevBanned();
+            if (simState.emergencyPowers?.martialLaw?.active)
+                liftMartialLaw();
+            refresh();
+        },
         get log() {
             return S.log;
         },

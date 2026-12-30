@@ -1,3 +1,4 @@
+import { maintenance } from './transition'
 import { institutionalEffects, type Integrity } from './integrity'
 import { politicalCosts, type Intervention } from './political-costs'
 import { dependencies, resolveModel, type Structure } from './power-model'
@@ -70,11 +71,12 @@ export function governance(x: Inputs) {
   const coercion = clamp(
     0.7 * military + 0.3 * administration + costs.coercion - losses.coercion,
   )
+  const upkeep = maintenance(model,pillars)
   const control = clamp(
     0.45 * loyalty +
       0.3 * administration +
       0.25 * legitimacy +
-      groups.groupImpact,
+      groups.groupImpact - upkeep.deficit * 0.25,
   )
   const delivery = 0.45 * control + 0.35 * coercion + 0.2 * administration
   // A legal order alone never guarantees implementation. Keep a floor for resistance.
@@ -102,6 +104,7 @@ export function governance(x: Inputs) {
     costs,
     model,
     pillars,
+    maintenance:upkeep,
     models: Object.keys(dependencies),
     authority,
     control,

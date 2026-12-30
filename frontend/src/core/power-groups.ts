@@ -48,6 +48,7 @@ type Traits = Partial<
   >
 >
 export type GroupContext = {
+  leaders?: Record<string,{bias:number}>
   politics?: Partial<Record<Id, Politics>>
   countries?: Country[]
   monarchy?: boolean
@@ -116,7 +117,7 @@ export function powerGroups(x: Inputs) {
           ),
       )
       const loyalty = clamp(
-        index(t.loyalty, index(loyalties[id])) + effect.loyalty,
+        index(t.loyalty, index(loyalties[id])) + effect.loyalty + (x.leaders?.[id]?.bias ?? 0),
       )
       const organization = index(
         t.organization,

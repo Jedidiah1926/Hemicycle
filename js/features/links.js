@@ -55,6 +55,7 @@
         watchdog: 'desk',
         uncertain: false,
         powerModel: 'auto',
+        transition: weights.restoreTransition(),
         groups: {},
         groupTraits: {},
         politics: {},
@@ -965,6 +966,7 @@
             countries: window.HemiHistory?.ranking?.rows,
             active: D().groups,
             traits: D().groupTraits,
+            leaders: D().transition.leaders,
             politics: D().politics,
             regime,
             government: simState.govType,
@@ -1016,16 +1018,191 @@
             act.mood(-2);
         }
         else if (next.result === 'revolt') {
+            const s = D().transition;
+            s.stress = clamp(s.stress + 20);
             act.loyal(-5);
             if (state)
                 state.tension = clamp(num(state.tension) + 12);
             act.anger(8);
         }
         else if (next.result === 'purge') {
+            rotate(a, 'removed');
             intervention('purge');
             if (lead())
                 act.cohesion(-4, lead().id);
         }
+    }
+    const tr = k => i18n('sim.transition.' + k);
+    const leaderTitle = (a, l) => l.name || groupLabel(a.id) + ' ' + tr('generation') + ' ' + l.generation;
+    function chronicle(kind, actor = '', key = P.nowKey()) {
+        const h = D().transition.history;
+        h.unshift({ kind, actor, key });
+        if (h.length > 40)
+            h.length = 40;
+    }
+    function rotate(a, kind) {
+        const s = D().transition;
+        weights.replaceLeader(s, a);
+        if (s.nominee === a.id)
+            s.nominee = '';
+        chronicle(kind, leaderTitle(a, s.leaders[a.id]));
+    }
+    function coupOutcome(success) {
+        if (!awake())
+            return;
+        const s = D().transition;
+        if (success) {
+            Object.assign(s, { phase: 'stable', days: 0, stress: 0, nominee: '', cooldown: 180 });
+            if (window.HemiCoup?.junta)
+                D().powerModel = 'auto';
+        }
+        else {
+            s.stress = clamp(s.stress + 35);
+            if (s.phase !== 'war' && (s.stress >= 60 || governance().control < 35)) {
+                Object.assign(s, { phase: 'war', days: 90, balance: 50, cooldown: 0 });
+                chronicle('war');
+            }
+        }
+        chronicle(success ? 'coupWon' : 'foiled', headName());
+    }
+    function executive(name) {
+        const party = window.HemiRevolution?.partyState;
+        const office = party || simState.govType === 'presidential' || !simState.pm.name ? simState.president : simState.pm;
+        const target = !party && simState.govType === 'collective' ? simState.collectiveChair : office;
+        Object.assign(target, { name, partyId: party?.partyId ?? lead()?.id ?? null, photo: '', linkedSeat: null });
+        const p = party && P.partyById(party.partyId);
+        if (p) {
+            p.leaderName = name;
+            p.leaderPhoto = '';
+        }
+    }
+    function transitionEvent(g, kind, id, key) {
+        const s = D().transition, a = g.groups.find(x => x.id === id);
+        let name = a ? leaderTitle(a, weights.leaderFor(s, a)) : '';
+        if (kind === 'attrition') {
+            act.appr(-2);
+            act.mood(-3);
+            act.loyal(-1);
+            if (P.econ())
+                P.addEcon('debt', 0.3);
+        }
+        if (kind === 'transfer' || kind === 'takeover') {
+            const takeover = kind === 'takeover';
+            if (takeover) {
+                window.HemiRoyal?.dissolve();
+                window.HemiRevolution?.dissolve();
+                D().powerModel = 'auto';
+                window.HemiCoup.installSuccessor(name, true);
+            }
+            else if (window.HemiCoup?.junta)
+                window.HemiCoup.installSuccessor(name, false);
+            else if (window.HemiRoyal?.monarchy?.kind === 'absolute') {
+                if (!window.HemiRoyal.transfer()) {
+                    chronicle('noHeir', '', key);
+                    s.cooldown = 0;
+                    return;
+                }
+                name = simState.president.name;
+            }
+            else
+                executive(name);
+            weights.replaceLeader(s, a);
+            act.appr(takeover ? -8 : 2);
+            window.renderCabinetDisplay?.();
+        }
+        if (kind === 'collapse') {
+            name = headName();
+            window.HemiCoup?.endJunta('revolution');
+            window.HemiCoup?.restoreBanned();
+            window.HemiRoyal?.dissolve();
+            window.HemiRevolution?.dissolve();
+            HemiElection.regime.clearOffices(...[simState.president, simState.pm, simState.collectiveChair].filter(Boolean));
+            HemiElection.regime.setGovernment(simState.parties, simState.coalitions, null);
+            D().powerModel = 'auto';
+            act.mood(-8);
+            window.renderCabinetDisplay?.();
+        }
+        if (kind === 'war') {
+            act.anger(12);
+            act.mood(-6);
+        }
+        if (kind === 'survived' || kind === 'foiled') {
+            act.loyal(5);
+            act.appr(3);
+        }
+        chronicle(kind, name, key);
+    }
+    function transitionPanel(g) {
+        const s = D().transition, candidates = weights.contenders(s, g);
+        const l = tr;
+        return HemiGameUI.jsx("details", { className: "nw-card", id: "successionPanel" },
+            HemiGameUI.jsx("summary", null,
+                l('title'),
+                " \u00B7 ",
+                l(s.phase),
+                " \u00B7 ",
+                l('stress'),
+                " ",
+                s.stress,
+                "/100"),
+            HemiGameUI.jsx("p", null,
+                l('head'),
+                " \u00B7 ",
+                headName() || l('vacant')),
+            g.maintenance.anchor && H.dim(l(g.model) + ' · ' + l('deficit') + ' ' + r1(g.maintenance.deficit)),
+            s.days > 0 && HemiGameUI.jsx("p", null,
+                l(s.phase),
+                " \u00B7 ",
+                s.days,
+                groupLabel('days')),
+            s.phase === 'war' && HemiGameUI.jsx("p", null,
+                l('balance'),
+                " ",
+                s.balance,
+                "/100"),
+            s.phase !== 'vacant' && s.cooldown > 0 && H.dim(l('cooldown') + ' ' + s.cooldown + groupLabel('days')),
+            candidates.length > 0 && HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                H.dim(l('rules')),
+                candidates.map(x => {
+                    const a = g.groups.find(y => y.id === x.id);
+                    return HemiGameUI.jsx("p", { key: x.id },
+                        leaderTitle(a, weights.leaderFor(s, a)),
+                        " \u00B7 ",
+                        x.score,
+                        " ",
+                        s.nominee === x.id ? ' ★' : '');
+                }),
+                !s.cooldown && ['stable', 'contest'].includes(s.phase) && H.sel('d/transition/nominee', s.nominee, [['', l('free')], ...candidates.map(x => [x.id, groupLabel(x.id)])], l('nominate')),
+                !s.cooldown && s.phase === 'stable' && H.btn('succession', l('begin'), 'nw-primary', 'start')),
+            H.dim(l('rotation')),
+            g.groups.filter(a => a.active).map(a => {
+                const x = weights.leaderFor(s, a);
+                return HemiGameUI.jsx("details", { key: a.id },
+                    HemiGameUI.jsx("summary", null,
+                        groupLabel(a.id),
+                        " \u00B7 ",
+                        x.name || l('generation') + ' ' + x.generation,
+                        " \u00B7 ",
+                        Math.floor(x.ageDays / 365),
+                        l('age')),
+                    HemiGameUI.jsx("p", null,
+                        l('term'),
+                        " ",
+                        x.term,
+                        l('elapsed'),
+                        " \u00B7 ",
+                        l('bias'),
+                        " ",
+                        x.bias),
+                    H.txt('d/transition/leaders/' + a.id + '/name', x.name, l('name')),
+                    H.btn('replaceChief', l('rotate'), '', a.id));
+            }),
+            s.history.map((e, i) => HemiGameUI.jsx("p", { key: i },
+                P.dateText(e.key),
+                " \u00B7 ",
+                l(e.kind),
+                " ",
+                e.actor)));
     }
     function politicsPanel(g) {
         const l = groupLabel;
@@ -1476,6 +1653,7 @@
             petitions(),
             integrityPanel(g),
             costsPanel(g),
+            transitionPanel(g),
             politicsPanel(g),
             groupReport(g)));
     }
@@ -1712,6 +1890,21 @@
             if (a.active)
                 applyPolitics(a, weights.advanceGroup(a, a.politics, c.days));
         }
+        const gov = governance();
+        const succession = D().transition;
+        if (succession.phase === 'vacant' && headName()) {
+            succession.phase = 'stable';
+            chronicle('transfer', headName());
+        }
+        if (succession.phase === 'contest' && (!gov.maintenance.anchor || succession.incumbent !== headName())) {
+            Object.assign(succession, { phase: 'stable', days: 0, nominee: '', stress: 0 });
+            chronicle('cancelled');
+        }
+        weights.advanceTransition(succession, gov, c.days, (kind, id, offset) => {
+            if (kind === 'contest')
+                succession.incumbent = headName();
+            transitionEvent(gov, kind, id, c.before ? P.keyAdd(c.before, offset) : P.nowKey());
+        });
         const f = Math.min(c.days, 366) / 30.4, k = power();
         LINKS.forEach((l) => {
             if (!isOn(l))
@@ -1955,6 +2148,7 @@
             ['off', 'flow', 'pend', 'groups', 'groupTraits', 'politics'].forEach((k) => {
                 d[k] = obj(d[k]);
             });
+            d.transition = weights.restoreTransition(d.transition);
             d.integrity = weights.restoreIntegrity(d.integrity);
             d.integrityLog = arr(d.integrityLog).filter(e => e && weights.agencies.includes(e.id) && typeof e.kind === 'string').slice(0, 80);
             d.costs = weights.ageCosts(d.costs, 0);
@@ -1974,7 +2168,20 @@
                 seen = look();
             }, 0);
         },
+        need(path) {
+            if (!path.startsWith('d/transition/leaders/') || !awake())
+                return;
+            const id = path.split('/')[3];
+            const a = governance().groups.find(x => x.id === id && x.active);
+            if (a)
+                D().transition.leaders[id] ??= weights.leaderFor(D().transition, a);
+        },
         changed(path, val, old, elm) {
+            if (path.startsWith('d/transition/leaders/')) {
+                const l = D().transition.leaders[path.split('/')[3]];
+                if (l)
+                    l.name = String(val || '').trim().slice(0, 60);
+            }
             if (awake() && (path.startsWith('d/integrity/') || path === 'd/watchdog'))
                 review();
             if (path.startsWith('d/groups/'))
@@ -1993,6 +2200,23 @@
                 noteStateTouched();
         }, // eslint-disable-line no-undef
         on: {
+            succession() {
+                if (!awake() || M.blocked('d/transition'))
+                    return false;
+                const s = D().transition;
+                if (s.phase !== 'stable' || s.cooldown || !weights.contenders(s, governance()).length)
+                    return false;
+                Object.assign(s, { phase: 'contest', days: 30, incumbent: headName() });
+                chronicle('contest');
+            },
+            replaceChief(id) {
+                if (!awake() || M.blocked('d/transition'))
+                    return false;
+                const a = governance().groups.find(x => x.active && x.id === id);
+                if (!a)
+                    return false;
+                rotate(a, 'removed');
+            },
             prepareRepeat(id) {
                 const r = currentPolls().find(r => r.id === id);
                 if (!awake() || r?.review.status !== 'voided' || viewState.elecRunning)
@@ -2098,5 +2322,5 @@
         .lk-src { font-size: .72rem; color: var(--pv-dim); border: 1px solid var(--pv-line); padding: 1px 6px; margin-right: 4px; } .lk-tree, .lk-tree ul { list-style: none; margin: 0; padding: 0; } .lk-tree ul { margin: 6px 0 0 4px; padding-left: 14px; border-left: 2px solid var(--pv-line); } .lk-tree li { padding: 6px 0; } .lk-tree .lk-v { margin-left: 10px; } .lk-said { font-size: .78rem; color: var(--pv-text); }
         .lk-svg { width: 100%; height: auto; flex: 0 0 auto; display: block; } .lk-e { fill: none; stroke: var(--pv-dim); opacity: .28; } .lk-e.hot { stroke: #3987e5; opacity: .9; } .lk-e.off { opacity: .06; } .lk-mN { fill: var(--pv-dim); } .lk-mH { fill: #3987e5; } .lk-n { cursor: pointer; } .lk-n rect { fill: var(--lk-bg, #14181d); stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .lk-n rect { fill: var(--m-surface); rx: 6px; } .lk-n text { fill: var(--pv-text); font-size: 13px; font-family: inherit; } .lk-n.on rect { stroke: #3987e5; stroke-width: 2.5; } .lk-n.off { opacity: .35; } .lk-n:hover rect, .lk-n:focus-visible rect { stroke: var(--pv-text); } .lk-n:focus { outline: none; }
         .lk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 24px; }`);
-    M.api = { electionIncident, intervention, governance, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
+    M.api = { coupOutcome, electionIncident, intervention, governance, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
 })();
