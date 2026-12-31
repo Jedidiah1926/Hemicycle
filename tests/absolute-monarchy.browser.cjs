@@ -63,6 +63,14 @@ const base = process.env.HEMI_BASE || 'http://127.0.0.1:8000';
         assert(out.free < 0 && out.indep < 0, '언론 자유와 사법 독립이 천천히 낮아진다');
         assert.deepEqual(out.back.states, out.calm.states, '저장했다 열어도 같다');
         assert(out.panel.length > 50 && !/sim\.|undefined|NaN/.test(out.panel), out.panel);
+        const credits = await browser.newPage();
+        credits.on('pageerror', e => errors.push(e.message));
+        await credits.route('https://fonts.g*/**', r => r.abort());
+        await credits.goto(base + '/index.html');
+        await credits.waitForFunction(() => window.HemiCredits); await credits.evaluate(() => HemiCredits.open());
+        const works = await credits.locator('a[href^="https://doi.org/"]').evaluateAll(a => a.map(e => e.getAttribute('href').slice(16)));
+        for (const doi of await p.evaluate(() => HemiElection.regimeProfiles.profiles.absolute.references.map(r => r.doi)))
+            assert.equal(works.filter(d => d === doi).length, 1, '크레딧에 한 번씩: ' + doi);
         assert.deepEqual(errors, []);
         console.log('절대군주제 연동 통과');
     } finally { await browser.close(); }
