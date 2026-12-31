@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { advanceField, evaluate, normalize, type FieldInput, type Memory } from '../regime-field'
 import { theocracy } from './theocracy'
@@ -40,4 +41,9 @@ test('clerics hold a crowd back or lead it depending on their stance', () => {
   const protest = (stance: number) => at({ ...crisis, 'group.religion': stance }, 0).gain.protest
   expect(protest(40)).toBeLessThan(1)
   expect(protest(-40)).toBeGreaterThan(1)
+})
+test('every work linked in the evidence note is in the credits', () => {
+  const note = readFileSync(new URL('../../../../docs/evidence/regimes/theocracy.md', import.meta.url), 'utf8')
+  const linked = [...note.matchAll(/https:\/\/doi\.org\/([^)]+)/g)].map((m) => m[1]).sort()
+  expect(theocracy.references.map((r) => r.doi).sort()).toEqual(linked)
 })

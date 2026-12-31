@@ -32,7 +32,7 @@ export const theocracy: RegimeProfile = {
     { to: 'cohesion', on: ['state.clergy+', 'in.hardship'], w: -0.5, basis: 'design' },
     { to: 'local', on: ['state.faith'], w: 0.4, basis: 'design' },
 
-    { to: 'growth', on: ['state.clergy+'], w: -0.3, basis: 'evidence', ref: 'bisin' },
+    { to: 'growth', on: ['state.clergy+'], w: -0.3, basis: 'evidence', ref: 'bisin2021' },
     { to: 'growth', on: ['state.clergy+', 'agri+'], w: -0.3, basis: 'evidence', ref: 'bazzi' },
     { to: 'confidence', on: ['state.clergy+', 'in.hardship'], w: -0.5, basis: 'design' },
     { to: 'mood', on: ['state.faith', 'in.hardship'], w: 0.6, basis: 'design' },
@@ -59,6 +59,7 @@ export const theocracy: RegimeProfile = {
   references: [
     { id: 'bagherian', entry: 'Bagherian, M., Sayyad, P., Sheibani, H., & Rios, K. (2025). Fallout of faith in Iran: How religious leaders’ hypocrisy undermines beliefs while parents’ devotion sustains it.', journal: 'Psychology of Religion and Spirituality, 17', pages: '(4), 427–436.', doi: '10.1037/rel0000567' },
     { id: 'bazzi', entry: 'Bazzi, S., Koehler-Derrick, G., & Marx, B. (2020). The institutional foundations of religious politics: Evidence from Indonesia.', journal: 'The Quarterly Journal of Economics, 135', pages: '(2), 845–911.', doi: '10.1093/qje/qjz038' },
+    { id: 'bisin2021', entry: 'Bisin, A., Rubin, J., Seror, A., & Verdier, T. (2021).', journal: 'Culture, institutions & the long divergence', pages: ' (CESifo Working Paper No. 8900). CESifo.', doi: '10.2139/ssrn.3791869' },
     { id: 'bisin', entry: 'Bisin, A., Rubin, J., Seror, A., & Verdier, T. (2024). Culture, institutions and the long divergence.', journal: 'Journal of Economic Growth, 29', pages: '(1), 1–40.', doi: '10.1007/s10887-023-09227-7' },
     { id: 'chaney', entry: 'Chaney, E. (2013). Revolt on the Nile: Economic shocks, religion, and political power.', journal: 'Econometrica, 81', pages: '(5), 2033–2053.', doi: '10.3982/ECTA10233' },
     { id: 'fox', entry: 'Fox, J., & Breslawski, J. (2023). State support for religion and government legitimacy in Christian-majority countries.', journal: 'American Political Science Review, 117', pages: '(4), 1395–1409.', doi: '10.1017/S0003055422001320' },
