@@ -1239,6 +1239,16 @@
         );
     }
 
+    // 군정 벡터장이 읽는 값 — 지휘관 충성도의 표준편차(25면 1)와 관제 선거 허용 (core/regimes/junta.ts)
+    (window.HemiRegimeInputs ??= {}).junta = () => {
+        const l = T.military.map((m) => Number(m.loyalty) || 0),
+            mean = l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
+        return {
+            rift: Math.sqrt(l.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, l.length)) / 25,
+            managed: window.HemiFraudRegime?.managed ? 1 : 0,
+        };
+    };
+
     // 1.6.3 티저가 쓰는 창구
     window.HemiCoup = {
         get junta() {

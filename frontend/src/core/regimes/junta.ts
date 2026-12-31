@@ -23,6 +23,8 @@ export const junta: RegimeProfile = {
     // Pressure to return power to civilians
     handover: { tau: 9 },
   },
+  // From the military and coup screens: spread of officers' loyalty, and controlled elections allowed
+  inputs: ['rift', 'managed'],
   // Protest shakes the army here through its own terms.
   replaces: ['unrest'],
   derive: (x) => ({
@@ -43,6 +45,7 @@ export const junta: RegimeProfile = {
     design('state.split', ['tension+', 'in.shared'], 0.8),
     design('state.split', ['in.arrears'], 2),
     design('state.split', ['army+'], -0.4),
+    design('state.split', ['own.rift'], 0.7),
 
     design('state.handover', [], -0.5),
     evidence('state.handover', ['state.split+', 'in.shared'], 1.2, 'geddes'),
@@ -51,6 +54,7 @@ export const junta: RegimeProfile = {
     design('state.handover', ['tension+'], 0.6),
     design('state.handover', ['legitimacy-'], 0.5),
     design('state.handover', ['in.democratic'], 0.4),
+    design('state.handover', ['own.managed'], -0.3),
 
     evidence('growth', ['in.democratic'], -0.58, 'acemoglu'),
     design('confidence', ['in.democratic'], -0.5),
@@ -108,8 +112,10 @@ export const junta: RegimeProfile = {
     design('group.labor', ['martial', 'union+'], -0.6),
     design('group.opposition', ['in.democratic'], -0.6),
     design('group.opposition', ['state.handover+'], 0.5),
+    design('group.opposition', ['own.managed'], 0.3),
     design('group.citizens', ['in.democratic'], -0.4),
     design('group.citizens', ['state.handover+'], 0.3),
+    design('group.citizens', ['corruption+'], -0.4),
     design('group.press', ['in.democratic'], -0.4),
     design('group.local', [], -0.4),
   ],

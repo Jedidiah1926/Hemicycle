@@ -3317,6 +3317,8 @@ window.HemiLangPacks.kr = {
   "sim.field.in.democratic": "무너진 체제의 민주성",
   "sim.field.in.arrears": "못 채운 국방비 요구",
   "sim.field.in.shared": "지휘부의 집단지도",
+  "sim.field.own.rift": "지휘관 충성도 격차",
+  "sim.field.own.managed": "관제 선거",
   "sim.cost.title": "권력 행사와 후유증",
   "sim.cost.hint": "단기 충성·강제력 효과는 90일에 걸쳐 사라집니다. 행정력과 정당성 손실, 승계 불안은 30일 뒤부터 커져 180~360일에 가장 크고 1,080일에 해소됩니다. 적발된 조작은 즉시 정당성도 떨어뜨립니다.",
   "sim.cost.succession": "승계 불안",

@@ -3327,6 +3327,8 @@ window.HemiLangPacks.en = {
   "sim.field.in.democratic": "How democratic the fallen order was",
   "sim.field.in.arrears": "Unmet military budget claim",
   "sim.field.in.shared": "Collective command",
+  "sim.field.own.rift": "Gap in officer loyalty",
+  "sim.field.own.managed": "Controlled elections",
   "sim.cost.title": "Power and its aftermath",
   "sim.cost.hint": "Loyalty and coercion bonuses fade over 90 days. Administrative losses, legitimacy damage and succession risk build after day 30, peak on days 180–360 and fade by day 1,080. Exposed fraud also damages legitimacy immediately.",
   "sim.cost.succession": "Succession risk",
