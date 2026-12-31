@@ -5110,7 +5110,9 @@ var HemiElection = (function(exports) {
   const BACKUP_KEEP_DEFAULT = 3;
   const backupDue = (last, now, force = false) => force || last === void 0 || now - last >= BACKUP_GAP_MS;
   const otherSchema = (json) => !new RegExp(`"schema":${SAVE_SCHEMA}[,}]`).test(json.slice(0, 400));
-  const pruneList = (list2, keep) => list2.filter((b) => b.kind === "auto").sort((a, b) => b.at - a.at).slice(Math.max(0, keep)).map((b) => b.id);
+  const sequenceOf = (id) => Number(id.match(/-(\d+)$/)?.[1] ?? 0);
+  const newestFirst = (a, b) => b.at - a.at || sequenceOf(b.id) - sequenceOf(a.id);
+  const pruneList = (list2, keep) => list2.filter((b) => b.kind === "auto").sort(newestFirst).slice(Math.max(0, keep)).map((b) => b.id);
   const zip = () => globalThis.HemiSlotStore;
   let opening = null;
   function db() {
@@ -5175,7 +5177,7 @@ var HemiElection = (function(exports) {
     /** 새것부터 */
     async list(owner) {
       await queue;
-      return (await rowsOf(owner)).map(({ id, at, kind }) => ({ id, at, kind })).sort((a, b) => b.at - a.at);
+      return (await rowsOf(owner)).map(({ id, at, kind }) => ({ id, at, kind })).sort(newestFirst);
     },
     async read(id) {
       await queue;
