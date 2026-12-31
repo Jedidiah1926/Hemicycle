@@ -12,12 +12,7 @@
     const edit = $('weEdit');
     if (!W || !edit) return;
     const L = (k, v) => i18n('sim.ez.' + k, v);
-    const esc = (s) =>
-        String(s ?? '').replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-        );
-    const T = (k, v) => esc(L(k, v));
+    const T = (k, v) => String(L(k, v) ?? '');
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
         r1 = (v) => Math.round(v * 10) / 10,
         r2 = (v) => Math.round(v * 100) / 100,
@@ -145,8 +140,7 @@
         String(s || '')
             .toLowerCase()
             .replace(/[\s·._-]+/g, '');
-    const distName = (k) =>
-        (typeof simState.districtNames !== 'undefined' && simState.districtNames?.house?.[k]) || k;
+    const distName = (k) => (typeof simState.districtNames !== 'undefined' && simState.districtNames?.house?.[k]) || k;
     // 구역 → { key, zone, own, dist(이어진 지역구), pop, gdp, ind, infra, est } — 자료가 없으면 gdp가 null
     function build() {
         const S = W.state,
@@ -184,8 +178,7 @@
             if (r.own && r.d?.link && r.d.link !== '-') claim(r, r.d.link);
         }); // 직접 고른 연결이 먼저
         list.forEach((r) => {
-            if (r.own && !r.dist && !r.d?.link)
-                claim(r, set.has(r.key) ? r.key : names.get(norm(regionName(r.key))));
+            if (r.own && !r.dist && !r.d?.link) claim(r, set.has(r.key) ? r.key : names.get(norm(regionName(r.key))));
         });
         list.forEach((r) => {
             const e = r.dist ? dist[r.dist] : null,
@@ -243,9 +236,8 @@
                 mood = share > 0 ? pol.m + (cfg.target === 'living' ? Math.min(4, 1.5 * depth) : 0) : 0;
             // Local price transmission depends on the production mix of owned
             // regions, using the same manufacturing exposure as the growth channel.
-            const ownOutput = sum(mine.map(r => r.gdp));
-            const exposure = ownOutput > 0
-                ? sum(mine.map(r => r.gdp * (0.5 + (r.ind || IND0)[1]))) / ownOutput : 0;
+            const ownOutput = sum(mine.map((r) => r.gdp));
+            const exposure = ownOutput > 0 ? sum(mine.map((r) => r.gdp * (0.5 + (r.ind || IND0)[1]))) / ownOutput : 0;
             const out = (fx.zone[z.id] = {
                 infra,
                 bonus,
@@ -306,8 +298,7 @@
                 d.gdp = r2(
                     d.gdp *
                         Math.exp(
-                            ((r.own ? nat - fx.nat + (fx.region[r.key] || 0) : 2 + (fx.region[r.key] || 0)) * dt) /
-                                100
+                            ((r.own ? nat - fx.nat + (fx.region[r.key] || 0) : 2 + (fx.region[r.key] || 0)) * dt) / 100
                         )
                 );
         });
@@ -330,9 +321,7 @@
     const amount = (v) => (v == null ? L('noData') : Eco().amount(v)),
         sg = (v, u) => `${v > 0 ? '+' : ''}${r2(v)}${u || ''}`;
     const opt = (v, l, c) => (
-        <option
-            {...HemiGameUI.fields('option', { value: esc(v), ...HemiGameUI.props(v === c ? 'selected' : '') })}
-        >
+        <option value={String(v ?? '')} ref={v === c ? HemiGameUI.preselect : undefined}>
             {l}
         </option>
     );
@@ -342,36 +331,29 @@
                 <div
                     className={'ez-ind'}
                     role={'img'}
-                    aria-label={HemiGameUI.label(
-                        T('indText', {
-                            a: Math.round(ind[0] * 100),
-                            m: Math.round(ind[1] * 100),
-                            s: Math.round(ind[2] * 100),
-                        })
-                    )}
+                    aria-label={T('indText', {
+                        a: Math.round(ind[0] * 100),
+                        m: Math.round(ind[1] * 100),
+                        s: Math.round(ind[2] * 100),
+                    })}
                 >
                     {ind.map((v, i) => (
-                        <i
-                            className={HemiGameUI.label('ez-i' + i)}
-                            style={HemiGameUI.style('width:' + v * 100 + '%')}
-                        ></i>
+                        <i className={'ez-i' + i} style={{ width: `${v * 100}%` }}></i>
                     ))}
                 </div>
                 <div className={'wm-dim'}>
-                    {HemiGameUI.content(
-                        T('indText', {
-                            a: Math.round(ind[0] * 100),
-                            m: Math.round(ind[1] * 100),
-                            s: Math.round(ind[2] * 100),
-                        })
-                    )}
+                    {T('indText', {
+                        a: Math.round(ind[0] * 100),
+                        m: Math.round(ind[1] * 100),
+                        s: Math.round(ind[2] * 100),
+                    })}
                 </div>
             </>
         );
     }
     function regionBody(r, lk) {
-        const dis = lk ? 'disabled' : '',
-            ro = r.dist || lk ? 'disabled' : '',
+        const dis = Boolean(lk),
+            ro = Boolean(r.dist || lk),
             ind = r.ind || IND0,
             keys = Eco()
                 .districts()
@@ -381,76 +363,66 @@
             <>
                 <div className={'ez-grid'}>
                     <label>
-                        {HemiGameUI.content(T('pop'))}
+                        {T('pop')}
                         <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'number',
-                                min: '0',
-                                value: r.pop == null ? '' : Math.round(r.pop),
-                                'data-d': 'pop',
-                                ...HemiGameUI.props(ro),
-                            })}
+                            type="number"
+                            min="0"
+                            defaultValue={r.pop == null ? '' : Math.round(r.pop)}
+                            data-d="pop"
+                            disabled={Boolean(ro)}
                         />
                     </label>
                     <label>
-                        {HemiGameUI.content(T('gdp'))}
+                        {T('gdp')}
                         {' ('}
                         {Eco().unit()})
                         <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'number',
-                                min: '0',
-                                step: 'any',
-                                value: r.gdp == null ? '' : r1(r.gdp),
-                                'data-d': 'gdp',
-                                ...HemiGameUI.props(ro),
-                            })}
+                            type="number"
+                            min="0"
+                            step="any"
+                            defaultValue={r.gdp == null ? '' : r1(r.gdp)}
+                            data-d="gdp"
+                            disabled={Boolean(ro)}
                         />
                     </label>
                     {'\n            '}
                     {['agri', 'manu', 'serv'].map((k, i) => (
                         <label>
-                            {HemiGameUI.content(T(k))}
+                            {T(k)}
                             {' %'}
                             <input
-                                {...HemiGameUI.fields('input', {
-                                    type: 'number',
-                                    min: '0',
-                                    max: '100',
-                                    value: Math.round(ind[i] * 100),
-                                    'data-i': i,
-                                    ...HemiGameUI.props(ro),
-                                })}
+                                type="number"
+                                min="0"
+                                max="100"
+                                defaultValue={Math.round(ind[i] * 100)}
+                                data-i={i}
+                                disabled={Boolean(ro)}
                             />
                         </label>
                     ))}
                     <label>
-                        {HemiGameUI.content(T('infra'))}
+                        {T('infra')}
                         {' (0–100)'}
                         <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'number',
-                                min: '0',
-                                max: '100',
-                                value: Math.round(r.infra),
-                                'data-d': 'infra',
-                                ...HemiGameUI.props(dis),
-                            })}
+                            type="number"
+                            min="0"
+                            max="100"
+                            defaultValue={Math.round(r.infra)}
+                            data-d="infra"
+                            disabled={Boolean(dis)}
                         />
                     </label>
                 </div>
                 {'\n            '}
                 {r.own && keys.length ? (
                     <label className={'ez-line'}>
-                        {HemiGameUI.content(T('link'))}
-                        <select {...HemiGameUI.fields('select', { 'data-link': '', ...HemiGameUI.props(dis) })}>
+                        {T('link')}
+                        <select data-link="" disabled={Boolean(dis)}>
                             {opt('', L('linkAuto'), link)}
                             {opt('-', L('linkNone'), link)}
-                            {HemiGameUI.content(
-                                HemiGameUI.joinViews(
-                                    keys.map((k) => opt(k, distName(k), link)),
-                                    ''
-                                )
+                            {HemiGameUI.joinViews(
+                                keys.map((k) => opt(k, distName(k), link)),
+                                ''
                             )}
                         </select>
                     </label>
@@ -458,9 +430,7 @@
                     ''
                 )}
                 <p className={'wm-dim'}>
-                    {HemiGameUI.content(
-                        r.dist ? T('linked', { name: distName(r.dist) }) : r.own ? T('unlinked') : T('foreign')
-                    )}
+                    {r.dist ? T('linked', { name: distName(r.dist) }) : r.own ? T('unlinked') : T('foreign')}
                 </p>
             </>
         );
@@ -486,36 +456,36 @@
             can = F && F.share > 0;
         return (
             <div className={'we-edit ez-box'}>
-                <h4>{HemiGameUI.content(T('hData'))}</h4>
+                <h4>{T('hData')}</h4>
                 {'\n            '}
                 <div className={'ez-kpi'}>
                     <div>
-                        <span>{HemiGameUI.content(T('pop'))}</span>
-                        <b>{HemiGameUI.content(pops.length ? Math.round(pop).toLocaleString() : T('noData'))}</b>
+                        <span>{T('pop')}</span>
+                        <b>{pops.length ? Math.round(pop).toLocaleString() : T('noData')}</b>
                     </div>
                     <div>
-                        <span>{HemiGameUI.content(T('gdp'))}</span>
-                        <b>{HemiGameUI.content(gdp ? esc(amount(gdp)) : T('noData'))}</b>
+                        <span>{T('gdp')}</span>
+                        <b>{gdp ? String(amount(gdp) ?? '') : T('noData')}</b>
                     </div>
                     <div>
-                        <span>{HemiGameUI.content(T('share'))}</span>
-                        <b>{HemiGameUI.content(can ? r1(F.share * 100) + '%' : '—')}</b>
+                        <span>{T('share')}</span>
+                        <b>{can ? r1(F.share * 100) + '%' : '—'}</b>
                     </div>
                     <div>
-                        <span>{HemiGameUI.content(T('logi'))}</span>
-                        <b>{HemiGameUI.content(F ? Math.round(F.logi) : 50)}</b>
+                        <span>{T('logi')}</span>
+                        <b>{F ? Math.round(F.logi) : 50}</b>
                     </div>
                 </div>
                 {'\n            '}
                 {ind ? indBar(ind) : ''}
                 <p className={'wm-dim'}>
-                    {HemiGameUI.content(T('cover', { n: have.length, total: rows.length }))}
-                    {HemiGameUI.content(have.some((r) => r.est) ? ' ' + T('hasEst') : '')}
+                    {T('cover', { n: have.length, total: rows.length })}
+                    {have.some((r) => r.est) ? ' ' + T('hasEst') : ''}
                 </p>
                 {'\n            '}
                 {rows.some((r) => r.own && !(r.gdp > 0)) && !lk ? (
                     <button type={'button'} className={'wm-btn'} data-ez={'fill'}>
-                        {HemiGameUI.content(T('fill'))}
+                        {T('fill')}
                     </button>
                 ) : (
                     ''
@@ -527,8 +497,8 @@
                             <input
                                 type={'search'}
                                 className={'ez-q'}
-                                placeholder={HemiGameUI.label(T('find'))}
-                                aria-label={HemiGameUI.label(T('find'))}
+                                placeholder={T('find')}
+                                aria-label={T('find')}
                                 defaultValue={query}
                             />
                         ) : (
@@ -536,20 +506,15 @@
                         )}
                         <div className={'ez-list'}>
                             {hit.slice(0, 60).map((r) => (
-                                <details
-                                    {...HemiGameUI.fields('details', {
-                                        'data-k': esc(r.key),
-                                        ...HemiGameUI.props(r.key === openKey ? 'open' : ''),
-                                    })}
-                                >
+                                <details data-k={String(r.key ?? '')} open={Boolean(r.key === openKey)}>
                                     <summary>
                                         <span>{regionName(r.key)}</span>
                                         <b>
-                                            {HemiGameUI.content(r.gdp > 0 ? esc(amount(r.gdp)) : T('noData'))}
+                                            {r.gdp > 0 ? String(amount(r.gdp) ?? '') : T('noData')}
                                             {r.est ? (
                                                 <>
                                                     {' '}
-                                                    <small>{HemiGameUI.content(T('est'))}</small>
+                                                    <small>{T('est')}</small>
                                                 </>
                                             ) : (
                                                 ''
@@ -560,109 +525,79 @@
                                 </details>
                             ))}
                         </div>
-                        {hit.length > 60 ? (
-                            <p className={'wm-dim'}>{HemiGameUI.content(T('more', { n: hit.length - 60 }))}</p>
-                        ) : (
-                            ''
-                        )}
+                        {hit.length > 60 ? <p className={'wm-dim'}>{T('more', { n: hit.length - 60 })}</p> : ''}
                     </>
                 ) : (
-                    <p className={'wm-dim'}>{HemiGameUI.content(T('noRegion'))}</p>
+                    <p className={'wm-dim'}>{T('noRegion')}</p>
                 )}
                 {'\n            '}
-                <h4>{HemiGameUI.content(T('hPolicy'))}</h4>
-                {can ? '' : <p className={'wm-dim'}>{HemiGameUI.content(mineN ? T('needData') : T('needOwn'))}</p>}
+                <h4>{T('hPolicy')}</h4>
+                {can ? '' : <p className={'wm-dim'}>{mineN ? T('needData') : T('needOwn')}</p>}
                 {'\n            '}
                 <label className={'ez-line'}>
-                    {HemiGameUI.content(T('policy'))}
-                    <select
-                        {...HemiGameUI.fields('select', {
-                            'data-z': 'policy',
-                            ...HemiGameUI.props(can ? '' : 'disabled'),
-                        })}
-                    >
-                        {HemiGameUI.content(
-                            HemiGameUI.joinViews(
-                                Object.keys(POLICY).map((k) => opt(k, L('p_' + k), cfg.policy)),
-                                ''
-                            )
+                    {T('policy')}
+                    <select data-z="policy" disabled={!can}>
+                        {HemiGameUI.joinViews(
+                            Object.keys(POLICY).map((k) => opt(k, L('p_' + k), cfg.policy)),
+                            ''
                         )}
                     </select>
                 </label>
-                <p className={'wm-dim'}>{HemiGameUI.content(T('pd_' + cfg.policy))}</p>
+                <p className={'wm-dim'}>{T('pd_' + cfg.policy)}</p>
                 {'\n            '}
                 <div className={'wm-row'}>
                     <label className={'ez-line'}>
-                        {HemiGameUI.content(T('invest'))}
+                        {T('invest')}
                         <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'number',
-                                min: '0',
-                                max: '5',
-                                step: '0.1',
-                                value: cfg.invest,
-                                'data-z': 'invest',
-                                ...HemiGameUI.props(can ? '' : 'disabled'),
-                            })}
+                            type="number"
+                            min="0"
+                            max="5"
+                            step="0.1"
+                            defaultValue={String(cfg.invest ?? '')}
+                            data-z="invest"
+                            disabled={!can}
                         />
                     </label>
                     <label className={'ez-line'}>
-                        {HemiGameUI.content(T('target'))}
-                        <select
-                            {...HemiGameUI.fields('select', {
-                                'data-z': 'target',
-                                ...HemiGameUI.props(can ? '' : 'disabled'),
-                            })}
-                        >
-                            {HemiGameUI.content(
-                                HemiGameUI.joinViews(
-                                    TARGETS.map((k) => opt(k, L('t_' + k), cfg.target)),
-                                    ''
-                                )
+                        {T('target')}
+                        <select data-z="target" disabled={!can}>
+                            {HemiGameUI.joinViews(
+                                TARGETS.map((k) => opt(k, L('t_' + k), cfg.target)),
+                                ''
                             )}
                         </select>
                     </label>
                 </div>
                 {'\n            '}
-                <h4>{HemiGameUI.content(T('hRoutes'))}</h4>
+                <h4>{T('hRoutes')}</h4>
                 {routes.map((r) => (
                     <div className={'wm-row ez-route'} data-r={r.id}>
                         <span className={'ez-to'}>
                             {'↔ '}
                             {zoneName(zoneById(r.a === z.id ? r.b : r.a))}
                         </span>
-                        <select data-rf={'mode'} aria-label={HemiGameUI.label(T('mode'))}>
-                            {HemiGameUI.content(
-                                HemiGameUI.joinViews(
-                                    Object.keys(MODES).map((m) => opt(m, L('m_' + m), r.mode)),
-                                    ''
-                                )
+                        <select data-rf={'mode'} aria-label={T('mode')}>
+                            {HemiGameUI.joinViews(
+                                Object.keys(MODES).map((m) => opt(m, L('m_' + m), r.mode)),
+                                ''
                             )}
                         </select>
-                        <select data-rf={'lv'} aria-label={HemiGameUI.label(T('level'))}>
-                            {HemiGameUI.content(
-                                HemiGameUI.joinViews(
-                                    [1, 2, 3].map((n) => opt(String(n), L('lv', { n }), String(r.lv))),
-                                    ''
-                                )
+                        <select data-rf={'lv'} aria-label={T('level')}>
+                            {HemiGameUI.joinViews(
+                                [1, 2, 3].map((n) => opt(String(n), L('lv', { n }), String(r.lv))),
+                                ''
                             )}
                         </select>
                         <label className={'we-check'}>
-                            <input
-                                {...HemiGameUI.fields('input', {
-                                    type: 'checkbox',
-                                    'data-rf': 'open',
-                                    ...HemiGameUI.props(r.open ? 'checked' : ''),
-                                })}
-                            />
-                            {HemiGameUI.content(T('open'))}
+                            <input type="checkbox" data-rf="open" defaultChecked={Boolean(r.open)} />
+                            {T('open')}
                         </label>
                         <button
                             data-ic={''}
                             type={'button'}
                             className={'wm-btn'}
                             data-ez={'delRoute'}
-                            aria-label={HemiGameUI.label(T('delRoute'))}
+                            aria-label={T('delRoute')}
                         >
                             ✕
                         </button>
@@ -671,52 +606,48 @@
                 {'\n            '}
                 {others.length ? (
                     <div className={'wm-row'}>
-                        <select id={'ezTo'} aria-label={HemiGameUI.label(T('routeTo'))}>
-                            {HemiGameUI.content(
-                                HemiGameUI.joinViews(
-                                    others.map((o) => opt(o.id, zoneName(o), '')),
-                                    ''
-                                )
+                        <select id={'ezTo'} aria-label={T('routeTo')}>
+                            {HemiGameUI.joinViews(
+                                others.map((o) => opt(o.id, zoneName(o), '')),
+                                ''
                             )}
                         </select>
                         <button type={'button'} className={'wm-btn'} data-ez={'addRoute'}>
-                            {HemiGameUI.content(T('addRoute'))}
+                            {T('addRoute')}
                         </button>
                     </div>
                 ) : (
-                    <p className={'wm-dim'}>{HemiGameUI.content(T('needTwo'))}</p>
+                    <p className={'wm-dim'}>{T('needTwo')}</p>
                 )}
-                <p className={'wm-dim'}>{HemiGameUI.content(T('routeHint'))}</p>
+                <p className={'wm-dim'}>{T('routeHint')}</p>
                 {'\n            '}
-                <h4>{HemiGameUI.content(T('hNat'))}</h4>
+                <h4>{T('hNat')}</h4>
                 {can ? (
                     <div className={'ez-kpi'}>
                         <div>
-                            <span>{HemiGameUI.content(T('growth'))}</span>
-                            <b>{HemiGameUI.content(sg(F.growth, '%p'))}</b>
+                            <span>{T('growth')}</span>
+                            <b>{sg(F.growth, '%p')}</b>
                         </div>
                         <div>
-                            <span>{HemiGameUI.content(T('infl'))}</span>
-                            <b>{HemiGameUI.content(sg(F.infl, '%p'))}</b>
+                            <span>{T('infl')}</span>
+                            <b>{sg(F.infl, '%p')}</b>
                         </div>
                         <div>
-                            <span>{HemiGameUI.content(T('mood'))}</span>
-                            <b>{HemiGameUI.content(sg(F.mood))}</b>
+                            <span>{T('mood')}</span>
+                            <b>{sg(F.mood)}</b>
                         </div>
                         <div>
-                            <span>{HemiGameUI.content(T('cost'))}</span>
-                            <b>{HemiGameUI.content(r2(F.cost))}%</b>
+                            <span>{T('cost')}</span>
+                            <b>{r2(F.cost)}%</b>
                         </div>
                     </div>
                 ) : (
                     ''
                 )}
                 {'\n            '}
-                <p className={'wm-dim'}>
-                    {HemiGameUI.content(T('natAll', { g: sg(fx.nat), i: sg(fx.infl), c: r2(fx.cost) }))}
-                </p>
+                <p className={'wm-dim'}>{T('natAll', { g: sg(fx.nat), i: sg(fx.infl), c: r2(fx.cost) })}</p>
                 <button type={'button'} className={'wm-btn'} data-ez={'eco'}>
-                    {HemiGameUI.content(T('goEco'))}
+                    {T('goEco')}
                 </button>
             </div>
         );
@@ -736,10 +667,10 @@
                 HemiGameUI.surface(
                     box,
                     <div className={'we-edit ez-box'}>
-                        <h4>{HemiGameUI.content(T('hData'))}</h4>
-                        <p className={'wm-dim'}>{HemiGameUI.content(T('startText'))}</p>
+                        <h4>{T('hData')}</h4>
+                        <p className={'wm-dim'}>{T('startText')}</p>
                         <button type={'button'} className={'wm-btn'} data-ez={'start'}>
-                            {HemiGameUI.content(T('start'))}
+                            {T('start')}
                         </button>
                     </div>
                 );

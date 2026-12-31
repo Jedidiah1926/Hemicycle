@@ -16,7 +16,8 @@ async function open(browser, { block = false, theme = 'light' } = {}) {
     await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
     if (block) await ctx.route('**/js/modern-style-index.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
     await ctx.addInitScript(t => {
-        try { localStorage.setItem('hemiThemeMode', t); } catch (e) { /* 저장 불가 */ }
+        // 미리 읽어 둔 설정 창(iframe)에서도 이 스크립트가 돌아 바꾼 테마를 되돌리지 않게 맨 위 화면에서만 정한다
+        if (window.top === window) try { localStorage.setItem('hemiThemeMode', t); } catch (e) { /* 저장 불가 */ }
         document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.appendChild(st); });
     }, theme);
     await p.goto(base + '/main.html'); await p.waitForFunction(() => typeof startFromPresetOnBoot === 'function');
@@ -95,11 +96,11 @@ async function styles(p) {
 
         // 정당 카드의 "의석에 붙여넣기"도 같은 방식 — 열면 채워지고, 고르면 그 의석에 붙는다
         await p.evaluate(() => { window.partyUiWas = partyUi; partyUi = 'cards'; switchSubTab('setup', 'party'); HemiSideViews.subTabParty.go('leader'); }); await p.waitForTimeout(150);
-        const seat = p.locator('#leaderSeatSelect_' + await p.evaluate(() => { const n = x => partyMemberPickerOptionsHtml(x.id).length; return parties.filter(x => x.status !== 'dissolved').sort((a, b) => n(b) - n(a))[0].id; }));
+        const seat = p.locator('#leaderSeatSelect_' + await p.evaluate(() => { const n = x => HemiGameUI.nativeNodes(partyMemberPickerOptionsHtml(x.id)).querySelectorAll('option').length; return parties.filter(x => x.status !== 'dissolved').sort((a, b) => n(b) - n(a))[0].id; }));
         assert.equal(await seat.locator('option').count(), 1, '열기 전에는 빈 줄만');
         const sid = await seat.getAttribute('id');
         await seat.click(); await p.waitForTimeout(100);
-        const want = await p.evaluate(id => partyMemberPickerOptionsHtml(parties.find(x => 'leaderSeatSelect_' + x.id === id).id).split('<option').length - 1, sid);
+        const want = await p.evaluate(id => HemiGameUI.nativeNodes(partyMemberPickerOptionsHtml(parties.find(x => 'leaderSeatSelect_' + x.id === id).id)).querySelectorAll('option').length, sid);
         assert.ok(want > 1); assert.equal(await seat.locator('option').count(), want, '눌러 열면 전부 채워진다');
         assert.equal(await p.locator('.hemi-pick [role="option"], .hemi-pick button, .hemi-pop [role="option"]').count() >= want - 1, true, '우리 목록 창에도 전부 보인다');
         await p.keyboard.press('Escape');

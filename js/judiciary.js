@@ -8,7 +8,7 @@
     const P = window.HemiKit;
     if (!P)
         return;
-    const { H, C, esc, arr, obj, num, sum, clamp, r1, same, newId, fmt } = P, parts = (v) => v.split('|');
+    const { H, C, arr, obj, num, sum, clamp, r1, same, newId } = P, parts = (v) => v.split('|');
     P.mainMenu('court', '🔨 ' + i18n('sim.court.menu'), 'mainTabCabinet', 'supreme');
     // ---------------- 최고 법원 ----------------
     const APP = ['president', 'parliament', 'mixed'];
@@ -66,17 +66,17 @@
         bench(_, part) {
             const js = D().judges, gap = D().size - js.length;
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(H.stat([
+                H.stat([
                     [L('nJudge'), `${bench().length}/${D().size}`],
                     [L('indep'), r1(D().indep)],
                     [L('avgLean'), js.length ? r1(sum(js.map((j) => j.lean)) / js.length) : '–'],
-                ])),
-                HemiGameUI.content(js.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(benchView(part)),
-                    HemiGameUI.content(HemiGameUI.jsx("div", { className: 'nw-dim' }, L('leanHint'))))) : ('')),
-                HemiGameUI.content(js.length ? '' : H.empty(L('noJudge'), H.btn('fill', L('fillAll'), 'nw-primary'))),
-                HemiGameUI.content(gap > 0 && js.length ? H.card(H.dim(L('gap', { n: gap }))) : ''),
-                HemiGameUI.content(part(HemiGameUI.appointments({
+                ]),
+                js.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    benchView(part),
+                    HemiGameUI.jsx("div", { className: 'nw-dim' }, L('leanHint')))) : (''),
+                js.length ? '' : H.empty(L('noJudge'), H.btn('fill', L('fillAll'), 'nw-primary')),
+                gap > 0 && js.length ? H.card(H.dim(L('gap', { n: gap }))) : '',
+                part(HemiGameUI.appointments({
                     label: L,
                     remove: C('remove'),
                     gap,
@@ -93,7 +93,7 @@
                         end: j.end ? P.strOf(j.end) : '',
                         until: j.end ? L('until', { d: P.dateText(j.end) }) : '',
                     })),
-                })))));
+                }))));
         },
         trials(_, part) {
             return D().trials.length
@@ -107,14 +107,14 @@
         },
         setup() {
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(H.grid(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(H.txt('d/name', D().name, L('courtName'), L('courtPh'))),
-                    HemiGameUI.content(H.num('d/size', D().size, 1, 30, 1, L('size'))),
-                    HemiGameUI.content(H.num('d/term', D().term, 0, 600, 1, L('term'), L('months'))),
-                    HemiGameUI.content(H.num('d/need', D().need, 50, 100, 1, L('need'), '%')),
-                    HemiGameUI.content(H.sel('d/appoint', D().appoint, APP.map((k) => [k, L('ap_' + k)]), L('appoint')))))),
-                HemiGameUI.content(H.check('d/confirm', D().confirm, L('confirm'))),
-                HemiGameUI.content(H.slide('d/indep', L('indep'), Math.round(D().indep), L('indepHint')))));
+                H.grid(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    H.txt('d/name', D().name, L('courtName'), L('courtPh')),
+                    H.num('d/size', D().size, 1, 30, 1, L('size')),
+                    H.num('d/term', D().term, 0, 600, 1, L('term'), L('months')),
+                    H.num('d/need', D().need, 50, 100, 1, L('need'), '%'),
+                    H.sel('d/appoint', D().appoint, APP.map((k) => [k, L('ap_' + k)]), L('appoint')))),
+                H.check('d/confirm', D().confirm, L('confirm')),
+                H.slide('d/indep', L('indep'), Math.round(D().indep), L('indepHint'))));
         },
         log() {
             const l = D().log.slice().reverse().slice(0, 150);
@@ -445,26 +445,24 @@
         view: {
             cases(_, part) {
                 return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(part(HemiGameUI.impeachmentMotion({ label: LI, targets: targets() }))),
-                    HemiGameUI.content(I().cases.length
+                    part(HemiGameUI.impeachmentMotion({ label: LI, targets: targets() })),
+                    I().cases.length
                         ? HemiGameUI.joinViews(I().cases.map((c) => imCard(c, part)), '')
-                        : H.empty(LI('none')))));
+                        : H.empty(LI('none'))));
             },
             setup() {
                 const r = I().rule;
                 return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(H.grid(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(H.num('d/rule/quorum', r.quorum, 1, 100, 1, LI('quorum'), '%')),
-                        HemiGameUI.content(H.sel('d/rule/body', r.body, [
+                    H.grid(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        H.num('d/rule/quorum', r.quorum, 1, 100, 1, LI('quorum'), '%'),
+                        H.sel('d/rule/body', r.body, [
                             ['court', LI('b_court')],
-                            ...(P.chambers().includes('senate')
-                                ? [['senate', LI('b_senate')]]
-                                : []),
+                            ...(P.chambers().includes('senate') ? [['senate', LI('b_senate')]] : []),
                             ['none', LI('b_none')],
-                        ], LI('body'))),
-                        HemiGameUI.content(H.num('d/rule/bodyNeed', r.bodyNeed, 1, 100, 1, LI('bodyNeed'), '%'))))),
-                    HemiGameUI.content(H.check('d/rule/suspend', r.suspend, LI('suspend'))),
-                    HemiGameUI.content(H.dim(LI('setupHint')))));
+                        ], LI('body')),
+                        H.num('d/rule/bodyNeed', r.bodyNeed, 1, 100, 1, LI('bodyNeed'), '%'))),
+                    H.check('d/rule/suspend', r.suspend, LI('suspend')),
+                    H.dim(LI('setupHint'))));
             },
             log() {
                 const l = I().log.slice().reverse().slice(0, 150);
@@ -707,46 +705,42 @@
         let body = '';
         if (c.status === 'motion')
             body = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(partyRows(part, rows, 'pv', c.id)),
-                HemiGameUI.content(H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.jsx("span", { className: 'nw-dim', style: HemiGameUI.style('flex:1') }, LI('need', { y: k.y, need })),
-                    H.btn('run', LI('run'), 'nw-primary', c.id))))));
+                partyRows(part, rows, 'pv', c.id),
+                H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx("span", { className: 'nw-dim', style: { flex: '1' } }, LI('need', { y: k.y, need })),
+                    H.btn('run', LI('run'), 'nw-primary', c.id)))));
         else if (c.status === 'court') {
             const s = sen ? scount(c) : null, t = sen ? s : tally(c.votes), nd = req(t.all, I().rule.bodyNeed);
             body = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(I().rule.suspend
+                I().rule.suspend
                     ? H.card(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(H.dim(LI('suspended', { n: c.name }))),
-                        HemiGameUI.content(H.grid(H.txt(`d/cases/#${c.id}/acting`, c.acting, LI('acting'), '', 'list="pvNames"')))))
-                    : ''),
-                HemiGameUI.content(sen ? (partyRows(part, s.r, 'sv', c.id)) : bench().length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(H.slide(`d/cases/#${c.id}/merit`, LI('merit'), c.merit)),
-                    HemiGameUI.content(H.row(H.btn('hear', Object.keys(c.votes).length ? LR('again') : LR('hear'), '', c.id))),
-                    HemiGameUI.content(Object.keys(c.votes).length ? benchView(part, c) : ''))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(H.dim(LR('needJudge'))),
-                    HemiGameUI.content(H.row(H.btn('toBench', LR('toBench'))))))),
-                HemiGameUI.content(sen || Object.keys(c.votes).length
+                        H.dim(LI('suspended', { n: c.name })),
+                        H.grid(H.txt(`d/cases/#${c.id}/acting`, c.acting, LI('acting'), '', { list: 'pvNames' }))))
+                    : '',
+                sen ? (partyRows(part, s.r, 'sv', c.id)) : bench().length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    H.slide(`d/cases/#${c.id}/merit`, LI('merit'), c.merit),
+                    H.row(H.btn('hear', Object.keys(c.votes).length ? LR('again') : LR('hear'), '', c.id)),
+                    Object.keys(c.votes).length ? benchView(part, c) : '')) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    H.dim(LR('needJudge')),
+                    H.row(H.btn('toBench', LR('toBench'))))),
+                sen || Object.keys(c.votes).length
                     ? H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.jsx("span", { className: 'nw-dim', style: HemiGameUI.style('flex:1') }, LI('need', { y: t.y, need: nd })),
+                        HemiGameUI.jsx("span", { className: 'nw-dim', style: { flex: '1' } }, LI('need', { y: t.y, need: nd })),
                         H.btn('decide', LR('decide'), 'nw-primary', c.id)))
-                    : '')));
+                    : ''));
         }
         else
             body = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(H.dim(`${P.dateText(c.done || c.at)} · ${LI('motionR', { y: c.y, n: c.n })}${c.jy != null ? ' · ' + LI('bodyR', { y: c.jy, n: c.jn }) : ''}`)),
-                HemiGameUI.content(c.status === 'removed' && (c.kind === 'president' || c.kind === 'pm') && !c.next
+                H.dim(`${P.dateText(c.done || c.at)} · ${LI('motionR', { y: c.y, n: c.n })}${c.jy != null ? ' · ' + LI('bodyR', { y: c.jy, n: c.jn }) : ''}`),
+                c.status === 'removed' && (c.kind === 'president' || c.kind === 'pm') && !c.next
                     ? H.card(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(H.dim(LI('nextT'))),
-                        HemiGameUI.content(H.grid(H.txt(`d/cases/#${c.id}/acting`, c.acting, LI('acting'), '', 'list="pvNames"'))),
-                        HemiGameUI.content(H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.content(H.btn('succeed', LI('succeed'), 'nw-primary', c.id)),
-                            HemiGameUI.content(H.btn('elect', LI('elect'))))))))
-                    : '')));
-        return (HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', {
-                class: 'pp-card pvk-card',
-                'data-k': 'i' + c.id,
-                ...HemiGameUI.props(['motion', 'court'].includes(c.status) || I().cases[0] === c ? 'open' : ''),
-            }) },
+                        H.dim(LI('nextT')),
+                        H.grid(H.txt(`d/cases/#${c.id}/acting`, c.acting, LI('acting'), '', { list: 'pvNames' })),
+                        H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                            H.btn('succeed', LI('succeed'), 'nw-primary', c.id),
+                            H.btn('elect', LI('elect'))))))
+                    : ''));
+        return (HemiGameUI.jsx("details", { className: "pp-card pvk-card", "data-k": 'i' + c.id, open: Boolean(['motion', 'court'].includes(c.status) || I().cases[0] === c) },
             HemiGameUI.jsx("summary", null,
                 c.name,
                 " ",
@@ -756,8 +750,8 @@
             HemiGameUI.jsx("div", { className: 'pvk-quote' }, c.why),
             body,
             H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(H.btn('news', LR('news'), '', c.id)),
-                HemiGameUI.content(H.btn('delI', C('remove'), 'nw-danger', c.id))))));
+                H.btn('news', LR('news'), '', c.id),
+                H.btn('delI', C('remove'), 'nw-danger', c.id)))));
     }
     IM.api = { propose, motion, remove, targets, cases: () => I().cases };
     P.css('.jd-op { display: flex; flex-direction: column; gap: 5px; padding: 6px 0; border-bottom: 1px solid var(--pv-line); } .jd-op .nw-in { width: 100%; box-sizing: border-box; }');

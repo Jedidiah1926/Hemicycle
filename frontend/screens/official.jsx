@@ -31,12 +31,7 @@ window.HEMI_OFFICIAL = Object.freeze({
     const playBlocked = () => (isOfficial() && !isSteamBuild()) || webMoved();
     const releasesUrl = () => String(cfg.releasesUrl || '');
     const steamUrl = () => String(cfg.steamUrl || '');
-    const SAVE_SLOTS_KEY = 'hemiParliamentSaveSlots'; // js/main.js와 같은 키 (본 게임 저장 공간)
-    const esc = (s) =>
-        String(s == null ? '' : s).replace(
-            /[&<>"]/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
-        );
+    const SAVE_SLOTS_KEY = 'hemiParliamentSaveSlots';
 
     // ---- 세이브 내보내기 — 브라우저에 남은 세이브를 골라 .hemi / .json 파일로 ----
     function savedSlots() {
@@ -114,12 +109,9 @@ window.HEMI_OFFICIAL = Object.freeze({
                 {slots.length ? (
                     <>
                         <label className={'hemi-off-all'}>
-                            <input
-                                {...HemiGameUI.fields('input', { type: 'checkbox', 'data-x': 'all', checked: '' })}
-                            />{' '}
-                            {i18n('sim.official.4')}{' '}
+                            <input type="checkbox" data-x="all" defaultChecked /> {i18n('sim.official.4')}{' '}
                             <span className={'hemi-off-dim'}>
-                                ({HemiGameUI.content(slots.length)}
+                                ({slots.length}
                                 {i18n('sim.official.5')}
                             </span>
                         </label>
@@ -127,18 +119,10 @@ window.HEMI_OFFICIAL = Object.freeze({
                         <div className={'hemi-off-list'}>
                             {slots.map((s) => (
                                 <label className={'hemi-off-item'}>
-                                    <input
-                                        {...HemiGameUI.fields('input', {
-                                            type: 'checkbox',
-                                            'data-id': esc(s.id),
-                                            checked: '',
-                                        })}
-                                    />
+                                    <input type="checkbox" data-id={String(s.id ?? '')} defaultChecked />
                                     <span className={'hemi-off-name'}>{slotName(s)}</span>
                                     <span className={'hemi-off-dim'}>
-                                        {HemiGameUI.content(
-                                            s.savedAt ? esc(new Date(s.savedAt).toLocaleString()) : ''
-                                        )}
+                                        {s.savedAt ? new Date(s.savedAt).toLocaleString(document.documentElement.lang || 'ko') : ''}
                                     </span>
                                 </label>
                             ))}
@@ -149,24 +133,21 @@ window.HEMI_OFFICIAL = Object.freeze({
                             {'\n                '}
                             <label>
                                 <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'radio',
-                                        name: 'hemiExportFmt',
-                                        value: 'hemi',
-                                        ...HemiGameUI.props(canHemi ? 'checked' : 'disabled'),
-                                    })}
+                                    type="radio"
+                                    name="hemiExportFmt"
+                                    defaultValue="hemi"
+                                    defaultChecked={Boolean(canHemi)}
+                                    disabled={!canHemi}
                                 />{' '}
                                 {i18n('sim.official.6')}
                             </label>
                             {'\n                '}
                             <label>
                                 <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'radio',
-                                        name: 'hemiExportFmt',
-                                        value: 'json',
-                                        ...HemiGameUI.props(canHemi ? '' : 'checked'),
-                                    })}
+                                    type="radio"
+                                    name="hemiExportFmt"
+                                    defaultValue="json"
+                                    defaultChecked={!canHemi}
                                 />
                                 {' .json'}
                             </label>
@@ -205,10 +186,20 @@ window.HEMI_OFFICIAL = Object.freeze({
                 if (all) all.checked = boxes().every((x) => x.checked);
             };
         });
-        q('[data-x="close"]').onclick = () => ov.remove();
+        const close = () => {
+            HemiLayers.leave(ov);
+            ov.remove();
+        };
+        q('[data-x="close"]').onclick = close;
         ov.addEventListener('click', (e) => {
-            if (e.target === ov) ov.remove();
+            if (e.target === ov) close();
         });
+        ov.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || HemiLayers.covered(ov, e)) return;
+            e.stopPropagation();
+            close();
+        });
+        HemiLayers.enter(ov);
         const go = q('[data-x="go"]');
         if (go)
             go.onclick = async () => {
@@ -354,9 +345,7 @@ window.HEMI_OFFICIAL = Object.freeze({
                     d = start.querySelector('.home-menu-desc');
                 if (l) l.textContent = i18n('sim.official.2');
                 if (d)
-                    d.textContent = i18n(
-                        webMoved() && !isOfficial() ? 'sim.official.webStartDesc' : 'sim.official.19'
-                    );
+                    d.textContent = i18n(webMoved() && !isOfficial() ? 'sim.official.webStartDesc' : 'sim.official.19');
             }
             // 브라우저 판 종료: 시작 화면에 들어오면 안내 창을 먼저 띄운다 (닫고 메인 화면을 볼 수 있음)
             if (webMoved() && !isOfficial()) blockGame(true);

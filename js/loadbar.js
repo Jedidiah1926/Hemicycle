@@ -40,7 +40,7 @@
                 HemiGameUI.jsx("span", { className: 'hemi-load-label' }),
                 HemiGameUI.jsx("span", { className: 'hemi-load-pct', "aria-hidden": 'true' },
                     HemiGameUI.jsx("span", { className: 'hemi-load-num' }, HemiGameUI.joinViews(Array.from({ length: 101 }, (_, i) => HemiGameUI.jsx("i", null,
-                        HemiGameUI.content(i),
+                        i,
                         "%")), '')))),
             HemiGameUI.jsx("div", { className: 'hemi-load-track', role: 'progressbar', "aria-valuemin": '0', "aria-valuemax": '100' },
                 HemiGameUI.jsx("div", { className: 'hemi-load-fill' })),
@@ -298,8 +298,7 @@
         return;
     try {
         preset = !!sessionStorage.getItem('hemiBootPresetId');
-        name =
-            sessionStorage.getItem('hemiBootNewSaveName') || sessionStorage.getItem('hemiBootImportedName') || '';
+        name = sessionStorage.getItem('hemiBootNewSaveName') || sessionStorage.getItem('hemiBootImportedName') || '';
     }
     catch (e) {
         /* 저장소 없음 */

@@ -13,12 +13,7 @@
         Box = window.HemiSandbox,
         L = (k, v) => i18n('pv.studio.' + k, v),
         $ = (id) => document.getElementById(id);
-    const esc = (s) =>
-            String(s ?? '').replace(
-                /[&<>"']/g,
-                (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-            ),
-        obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}),
+    const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}),
         arr = (x) => (Array.isArray(x) ? x : []),
         isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
     const uid = (p) => p + '_' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5),
@@ -85,6 +80,7 @@
         lastKey = '',
         lastT = 0,
         saveT = 0,
+        saving = 0,
         saved = 'saved',
         presets = [],
         stamp = 0,
@@ -94,8 +90,7 @@
         tried = null,
         checked = {},
         jsonErr = {},
-        aiAsk = '',
-        view = 'game';
+        aiAsk = '';
     const say = (t) => {
             $('stSay').textContent = '';
             setTimeout(() => {
@@ -238,14 +233,16 @@
         saveT = 0;
         const id = S.id,
             data = clone(S);
+        saving++;
         try {
             await Store.put(kind, { id, title: S.title || L('untitled'), updatedAt: Date.now(), data });
             put(Store.types[kind].last, id);
             saved = saveT ? 'dirty' : 'saved';
-            if (S.id === id)
-                history.replaceState(null, '', `studio.html?kind=${kind}&item=${encodeURIComponent(id)}`);
+            if (S.id === id) history.replaceState(null, '', `studio.html?kind=${kind}&item=${encodeURIComponent(id)}`);
         } catch (e) {
             saved = 'failed';
+        } finally {
+            saving--;
         }
         paintTop();
     }
@@ -317,8 +314,7 @@
             Object.entries(o).forEach(([k, v]) => {
                 if (k === 'state') return;
                 if (what === 'flag' && FL[k] && v === a) o[k] = b;
-                if (what === 'var' && ['var', 'add_var', 'set_var'].includes(k) && isObj(v) && v.name === a)
-                    v.name = b;
+                if (what === 'var' && ['var', 'add_var', 'set_var'].includes(k) && isObj(v) && v.name === a) v.name = b;
                 if (what === 'var' && typeof v === 'string' && v.includes(`{var:${a}}`))
                     o[k] = v.split(`{var:${a}}`).join(`{var:${b}}`);
                 walk(v);
@@ -387,9 +383,9 @@
         return v == null ? '' : v;
     };
     const fld = (label, inner, hint, cls = '') => (
-        <label className={HemiGameUI.label('st-f ' + cls)}>
+        <label className={'st-f ' + cls}>
             <span>{label}</span>
-            {HemiGameUI.content(inner)}
+            {inner}
             {hint ? <small>{hint}</small> : ''}
         </label>
     );
@@ -401,7 +397,7 @@
                 type={'text'}
                 data-p={p}
                 defaultValue={val(p)}
-                maxLength={HemiGameUI.label(o.max || 200)}
+                maxLength={String((o.max || 200) ?? '')}
                 placeholder={o.ph || ''}
             />,
             o.hint,
@@ -410,12 +406,7 @@
     const area = (p, label, o = {}) =>
         fld(
             label,
-            <textarea
-                className={'scn-in'}
-                data-p={p}
-                rows={HemiGameUI.label(o.rows || 4)}
-                placeholder={o.ph || ''}
-            >
+            <textarea className={'scn-in'} data-p={p} rows={String((o.rows || 4) ?? '')} placeholder={o.ph || ''}>
                 {val(p)}
             </textarea>,
             o.hint,
@@ -425,17 +416,15 @@
         fld(
             label,
             <input
-                {...HemiGameUI.fields('input', {
-                    class: 'scn-in',
-                    type: 'number',
-                    'data-p': esc(p),
-                    'data-t': 'num',
-                    value: esc(val(p)),
-                    ...HemiGameUI.props(o.min != null ? `min="${o.min}"` : ''),
-                    ...HemiGameUI.props(o.max != null ? `max="${o.max}"` : ''),
-                    step: 'any',
-                    placeholder: esc(o.ph || ''),
-                })}
+                className="scn-in"
+                type="number"
+                data-p={String(p ?? '')}
+                data-t="num"
+                defaultValue={String(val(p) ?? '')}
+                min={o.min != null ? String(o.min ?? '') : undefined}
+                max={o.max != null ? String(o.max ?? '') : undefined}
+                step="any"
+                placeholder={String(o.ph || '')}
             />,
             o.hint,
             o.cls || 'st-s'
@@ -444,19 +433,15 @@
         fld(
             label,
             <select
-                {...HemiGameUI.fields('select', {
-                    class: 'scn-in',
-                    'data-p': esc(p),
-                    ...HemiGameUI.props(o.redraw ? 'data-redraw' : ''),
-                    ...HemiGameUI.props(o.t ? `data-t="${o.t}"` : ''),
-                })}
+                className="scn-in"
+                data-p={String(p ?? '')}
+                data-redraw={o.redraw ? '' : undefined}
+                data-t={o.t ? String(o.t ?? '') : undefined}
             >
                 {opts.map(([v, t]) => (
                     <option
-                        {...HemiGameUI.fields('option', {
-                            value: esc(v),
-                            ...HemiGameUI.props(String(o.value ?? val(p)) === String(v) ? 'selected' : ''),
-                        })}
+                        value={String(v ?? '')}
+                        ref={String(o.value ?? val(p)) === String(v) ? HemiGameUI.preselect : undefined}
                     >
                         {t}
                     </option>
@@ -468,13 +453,11 @@
     const tick = (p, label, o = {}) => (
         <label className={'st-ck'}>
             <input
-                {...HemiGameUI.fields('input', {
-                    type: 'checkbox',
-                    'data-p': esc(p),
-                    'data-t': o.t || 'bool',
-                    ...HemiGameUI.props(o.redraw ? 'data-redraw' : ''),
-                    ...HemiGameUI.props((o.t === 'not' ? at(p) === false : !!at(p)) ? 'checked' : ''),
-                })}
+                type="checkbox"
+                data-p={String(p ?? '')}
+                data-t={String(o.t || 'bool')}
+                data-redraw={o.redraw ? '' : undefined}
+                defaultChecked={Boolean(o.t === 'not' ? at(p) === false : !!at(p))}
             />
             <span>
                 {label}
@@ -484,32 +467,28 @@
     );
     const btn = (a, label, o = {}) => (
         <button
-            {...HemiGameUI.fields('button', {
-                type: 'button',
-                class: 'scn-btn ' + (o.cls || ''),
-                'data-a': a,
-                ...HemiGameUI.props(o.v != null ? `data-v="${esc(o.v)}"` : ''),
-                ...HemiGameUI.props(o.off ? 'disabled' : ''),
-                ...HemiGameUI.props(o.title ? `title="${esc(o.title)}"` : ''),
-            })}
+            type="button"
+            className={'scn-btn ' + (o.cls || '')}
+            data-a={String(a ?? '')}
+            data-v={o.v != null ? String(o.v ?? '') : undefined}
+            disabled={Boolean(o.off)}
+            title={o.title ? String(o.title ?? '') : undefined}
         >
             {label}
         </button>
     );
     const ico = (a, v, ch, label, off) => (
         <button
-            {...HemiGameUI.fields('button', {
-                type: 'button',
-                class: 'scn-x',
-                'data-ic': '',
-                'data-a': a,
-                'data-v': esc(v),
-                'aria-label': esc(label),
-                title: esc(label),
-                ...HemiGameUI.props(off ? 'disabled' : ''),
-            })}
+            type="button"
+            className="scn-x"
+            data-ic=""
+            data-a={String(a ?? '')}
+            data-v={String(v ?? '')}
+            aria-label={String(label ?? '')}
+            title={String(label ?? '')}
+            disabled={Boolean(off)}
         >
-            {HemiGameUI.content(ch)}
+            {ch}
         </button>
     );
     const box = (title, body, hint, footer = null) => (
@@ -517,19 +496,13 @@
                 {title ? <h2 className={'st-h2'}>{title}</h2> : ''}
                 {hint ? <p className={'st-hint'}>{hint}</p> : ''}
                 {body}
-                {HemiGameUI.content(footer)}
+                {footer}
             </section>
         ),
-        grid = (...x) => <div className={'st-grid'}>{HemiGameUI.content(HemiGameUI.joinViews(x, ''))}</div>,
-        row = (...x) => <div className={'scn-row'}>{HemiGameUI.content(HemiGameUI.joinViews(x, ''))}</div>,
+        grid = (...x) => <div className={'st-grid'}>{HemiGameUI.joinViews(x, '')}</div>,
+        row = (...x) => <div className={'scn-row'}>{HemiGameUI.joinViews(x, '')}</div>,
         more = (key, title, body) => (
-            <details
-                {...HemiGameUI.fields('details', {
-                    class: 'st-more',
-                    'data-more': key,
-                    ...HemiGameUI.props(open.has('m:' + key) ? 'open' : ''),
-                })}
-            >
+            <details className="st-more" data-more={String(key ?? '')} open={Boolean(open.has('m:' + key))}>
                 <summary>{title}</summary>
                 <div className={'st-morein'}>{body}</div>
             </details>
@@ -543,65 +516,43 @@
             o = PH.options(f, c),
             y = v[k] == null ? '' : v[k],
             label = f.label || PH.T('f_' + (d.f[k] ? k : k === 'n' ? 'n' : k)),
-            a = `data-rk="${k}" aria-label="${esc(label)}" id="${id}-${k}"`;
+            a = { 'data-rk': k, 'aria-label': label, id: `${id}-${k}` };
         if (!o) {
             if (f.t === 'num')
                 return (
                     <input
-                        {...HemiGameUI.fields('input', {
-                            class: 'scn-in st-n',
-                            type: 'number',
-                            step: 'any',
-                            ...HemiGameUI.props(a),
-                            value: esc(y),
-                            ...HemiGameUI.props(f.min != null ? `min="${f.min}" max="${f.max}"` : ''),
-                        })}
+                        className="scn-in st-n"
+                        type="number"
+                        step="any"
+                        {...a}
+                        defaultValue={String(y ?? '')}
+                        min={f.min != null ? String(f.min ?? '') : undefined}
+                        max={f.min != null ? String(f.max ?? '') : undefined}
                     />
                 );
             if (f.t === 'date')
                 return (
                     <input
-                        {...HemiGameUI.fields('input', {
-                            class: 'scn-in st-d',
-                            type: 'date',
-                            min: '0001-01-01',
-                            max: '9999-12-31',
-                            ...HemiGameUI.props(a),
-                            value: esc(y),
-                        })}
+                        className="scn-in st-d"
+                        type="date"
+                        min="0001-01-01"
+                        max="9999-12-31"
+                        {...a}
+                        defaultValue={String(y ?? '')}
                     />
                 );
-            if (f.t === 'color')
-                return (
-                    <input
-                        {...HemiGameUI.fields('input', {
-                            class: 'st-c',
-                            type: 'color',
-                            ...HemiGameUI.props(a),
-                            value: esc(y),
-                        })}
-                    />
-                );
+            if (f.t === 'color') return <input className="st-c" type="color" {...a} defaultValue={String(y ?? '')} />;
             return f.wide ? (
-                <textarea
-                    {...HemiGameUI.fields('textarea', {
-                        class: 'scn-in st-w',
-                        rows: '2',
-                        ...HemiGameUI.props(a),
-                        placeholder: esc(label),
-                    })}
-                >
+                <textarea className="scn-in st-w" rows="2" {...a} placeholder={String(label ?? '')}>
                     {y}
                 </textarea>
             ) : (
                 <input
-                    {...HemiGameUI.fields('input', {
-                        class: 'scn-in st-t',
-                        type: 'text',
-                        ...HemiGameUI.props(a),
-                        value: esc(y),
-                        placeholder: esc(label),
-                    })}
+                    className="scn-in st-t"
+                    type="text"
+                    {...a}
+                    defaultValue={String(y ?? '')}
+                    placeholder={String(label ?? '')}
                 />
             );
         }
@@ -611,20 +562,9 @@
         if (f.t === 'var' || f.t === 'flag') l.push([NEW, L('new_' + f.t)]);
         if (f.t === 'party') l.push([OTHER, L('otherParty')]);
         return (
-            <select
-                {...HemiGameUI.fields('select', {
-                    class: 'scn-in st-sel',
-                    ...HemiGameUI.props(a),
-                    ...HemiGameUI.props(y === '' ? 'data-empty' : ''),
-                })}
-            >
+            <select className="scn-in st-sel" {...a} data-empty={y === '' ? '' : undefined}>
                 {l.map(([x, t]) => (
-                    <option
-                        {...HemiGameUI.fields('option', {
-                            value: esc(x),
-                            ...HemiGameUI.props(String(x) === String(y) ? 'selected' : ''),
-                        })}
-                    >
+                    <option value={String(x ?? '')} ref={String(x) === String(y) ? HemiGameUI.preselect : undefined}>
                         {t}
                     </option>
                 ))}
@@ -649,13 +589,11 @@
                     <div className={'st-raw'}>
                         <span>{PH.say(x, k, c)}</span>
                         <textarea
-                            {...HemiGameUI.fields('textarea', {
-                                class: 'scn-in scn-code',
-                                rows: '4',
-                                spellcheck: 'false',
-                                'data-raw': i,
-                                'aria-label': 'JSON',
-                            })}
+                            className="scn-in scn-code"
+                            rows="4"
+                            spellCheck="false"
+                            data-raw={String(i ?? '')}
+                            aria-label="JSON"
                         >
                             {jsonErr[key] ? jsonErr[key].text : JSON.stringify(x, null, 1)}
                         </textarea>
@@ -670,13 +608,9 @@
                     </>
                 );
             return (
-                <li className={'st-rule'} data-i={HemiGameUI.label(i)}>
+                <li className={'st-rule'} data-i={String(i ?? '')}>
                     {k === 'cond' ? (
-                        <span
-                            className={'st-dot'}
-                            data-dot={HemiGameUI.label(esc(path) + '|' + i)}
-                            role={'img'}
-                        ></span>
+                        <span className={'st-dot'} data-dot={String(path ?? '') + '|' + i} role={'img'}></span>
                     ) : (
                         <span className={'st-arrow'} aria-hidden={'true'}>
                             →
@@ -691,11 +625,11 @@
             <select
                 className={'scn-in st-add'}
                 data-radd={path}
-                aria-label={HemiGameUI.label(esc(title) + ' — ' + esc(L(k === 'cond' ? 'addCond' : 'addEff')))}
+                aria-label={String(title ?? '') + ' — ' + String(L(k === 'cond' ? 'addCond' : 'addEff') ?? '')}
             >
                 <option value={''}>{L(k === 'cond' ? 'addCond' : 'addEff')}</option>
                 {PH.menu(k, full(), kind).map(([t, l]) => (
-                    <optgroup {...HemiGameUI.fields('optgroup', { label: esc(t) })}>
+                    <optgroup label={String(t ?? '')}>
                         {l.map(([v, n]) => (
                             <option value={v}>{n}</option>
                         ))}
@@ -705,25 +639,15 @@
             </select>
         );
         return (
-            <section className={'st-rules'} data-rules={path} data-kind={HemiGameUI.label(k)} aria-label={title}>
+            <section className={'st-rules'} data-rules={path} data-kind={String(k ?? '')} aria-label={title}>
                 <div className={'st-rh'}>
                     <b>{title}</b>
                     {k === 'cond' && items.length > 1 ? (
                         <select className={'scn-in st-join'} data-join={''} aria-label={L('join')}>
-                            <option
-                                {...HemiGameUI.fields('option', {
-                                    value: 'all',
-                                    ...HemiGameUI.props(join === 'all' ? 'selected' : ''),
-                                })}
-                            >
+                            <option value="all" ref={join === 'all' ? HemiGameUI.preselect : undefined}>
                                 {L('joinAll')}
                             </option>
-                            <option
-                                {...HemiGameUI.fields('option', {
-                                    value: 'any',
-                                    ...HemiGameUI.props(join === 'any' ? 'selected' : ''),
-                                })}
-                            >
+                            <option value="any" ref={join === 'any' ? HemiGameUI.preselect : undefined}>
                                 {L('joinAny')}
                             </option>
                         </select>
@@ -732,7 +656,7 @@
                     )}
                 </div>
                 {items.length ? (
-                    <ul>{HemiGameUI.content(HemiGameUI.joinViews(items.map(line), ''))}</ul>
+                    <ul>{HemiGameUI.joinViews(items.map(line), '')}</ul>
                 ) : (
                     <p className={'st-hint'}>{hint || ''}</p>
                 )}
@@ -762,17 +686,17 @@
                                 on = open.has(id),
                                 t = o.title(x, i) || L('untitled');
                             return (
-                                <li className={HemiGameUI.label('st-card ' + (on ? 'on' : ''))} data-card={p}>
+                                <li className={'st-card ' + (on ? 'on' : '')} data-card={p}>
                                     <div className={'st-ch'}>
                                         <button
                                             type={'button'}
                                             className={'st-cb'}
                                             data-a={'open'}
                                             data-v={id}
-                                            aria-expanded={HemiGameUI.label(on)}
+                                            aria-expanded={String(on ?? '')}
                                         >
                                             <span className={'st-no'} aria-hidden={'true'}>
-                                                {HemiGameUI.content(i + 1)}
+                                                {i + 1}
                                             </span>
                                             <span className={'st-ct'}>
                                                 <b>{t}</b>
@@ -782,7 +706,7 @@
                                         {o.badge ? (
                                             <span
                                                 className={'st-badge'}
-                                                data-badge={HemiGameUI.label(o.badge)}
+                                                data-badge={String(o.badge ?? '')}
                                                 data-id={x.id}
                                             ></span>
                                         ) : (
@@ -795,11 +719,7 @@
                                             {ico('del', p, '✕', L('del'))}
                                         </span>
                                     </div>
-                                    {on ? (
-                                        <div className={'st-cin'}>{HemiGameUI.content(o.body(x, p, i))}</div>
-                                    ) : (
-                                        ''
-                                    )}
+                                    {on ? <div className={'st-cin'}>{o.body(x, p, i)}</div> : ''}
                                 </li>
                             );
                         })}
@@ -810,11 +730,7 @@
                 <div className={'scn-row'}>
                     {btn('add', o.add, { v: path, cls: 'scn-primary' })}
                     {o.samples ? (
-                        <select
-                            className={'scn-in st-add'}
-                            data-sample={HemiGameUI.label(path)}
-                            aria-label={L('sample')}
-                        >
+                        <select className={'scn-in st-add'} data-sample={String(path ?? '')} aria-label={L('sample')}>
                             <option value={''}>{L('sample')}</option>
                             {o.samples.map(([k, t]) => (
                                 <option value={k}>{t}</option>
@@ -848,54 +764,38 @@
     const VIEW = {
         about: () => (
             <>
-                {HemiGameUI.content(
-                    box(
-                        '',
-                        <>
-                            {HemiGameUI.content(txt('title', L('title'), { max: 80 }))}
-                            {HemiGameUI.content(txt('description', L('desc'), { hint: L('descHint') }))}
-                            {HemiGameUI.content(
-                                area(
-                                    kind === 'campaign' ? 'lore' : 'briefing',
-                                    L(kind === 'campaign' ? 'lore' : 'briefing'),
-                                    { rows: 7, hint: L('loreHint') }
-                                )
-                            )}
-                            {HemiGameUI.content(
-                                kind === 'challenge'
-                                    ? grid(
-                                          area('winText', L('winText'), { rows: 3 }),
-                                          area('loseText', L('loseText'), { rows: 3 })
-                                      )
-                                    : ''
-                            )}
-                            {HemiGameUI.content(
-                                grid(
-                                    txt('author', L('author'), { max: 60 }),
-                                    full() ? txt('version', L('version'), { max: 20 }) : ''
-                                )
-                            )}
-                        </>
-                    )
+                {box(
+                    '',
+                    <>
+                        {txt('title', L('title'), { max: 80 })}
+                        {txt('description', L('desc'), { hint: L('descHint') })}
+                        {area(kind === 'campaign' ? 'lore' : 'briefing', L(kind === 'campaign' ? 'lore' : 'briefing'), {
+                            rows: 7,
+                            hint: L('loreHint'),
+                        })}
+                        {kind === 'challenge'
+                            ? grid(
+                                  area('winText', L('winText'), { rows: 3 }),
+                                  area('loseText', L('loseText'), { rows: 3 })
+                              )
+                            : ''}
+                        {grid(
+                            txt('author', L('author'), { max: 60 }),
+                            full() ? txt('version', L('version'), { max: 20 }) : ''
+                        )}
+                    </>
                 )}
-                {HemiGameUI.content(
-                    box(
-                        L('tplT'),
-                        <div className={'st-tpls'}>
-                            {window.HemiStudioTemplates.list(kind).map((t) => (
-                                <button
-                                    type={'button'}
-                                    className={'st-tpl'}
-                                    data-a={'tpl'}
-                                    data-v={HemiGameUI.label(t.id)}
-                                >
-                                    <b>{t.title}</b>
-                                    <small>{t.note}</small>
-                                </button>
-                            ))}
-                        </div>,
-                        L('tplHint')
-                    )
+                {box(
+                    L('tplT'),
+                    <div className={'st-tpls'}>
+                        {window.HemiStudioTemplates.list(kind).map((t) => (
+                            <button type={'button'} className={'st-tpl'} data-a={'tpl'} data-v={String(t.id ?? '')}>
+                                <b>{t.title}</b>
+                                <small>{t.note}</small>
+                            </button>
+                        ))}
+                    </div>,
+                    L('tplHint')
                 )}
             </>
         ),
@@ -904,50 +804,44 @@
                 const list = presets.filter((x) => !x.comingSoon);
                 return (
                     <>
-                        {HemiGameUI.content(
-                            <div className={'st-seg'} role={'group'} aria-label={L('startFrom')}>
-                                {['preset', 'save'].map((k) => (
+                        <div className={'st-seg'} role={'group'} aria-label={L('startFrom')}>
+                            {['preset', 'save'].map((k) => (
+                                <button
+                                    type={'button'}
+                                    data-a={'startKind'}
+                                    data-v={p + '|' + k}
+                                    aria-pressed={String((s.kind || 'preset') === k ?? '')}
+                                >
+                                    {L('from_' + k)}
+                                </button>
+                            ))}
+                        </div>
+                        {s.kind === 'save' ? (
+                            <>
+                                {row(
+                                    btn('pickSave', L(s.state ? 'saveOther' : 'savePick'), {
+                                        v: p,
+                                        cls: s.state ? '' : 'scn-primary',
+                                    }),
+                                    <span>{s.state ? s.name || L('saveOk') : L('saveNone')}</span>
+                                )}
+                                <p className={'st-hint'}>{L('saveHint')}</p>
+                            </>
+                        ) : (
+                            <div className={'st-nations'}>
+                                {list.map((x) => (
                                     <button
                                         type={'button'}
-                                        data-a={'startKind'}
-                                        data-v={HemiGameUI.label(p + '|' + k)}
-                                        aria-pressed={HemiGameUI.label((s.kind || 'preset') === k)}
+                                        className={'st-nation'}
+                                        data-a={'preset'}
+                                        data-v={String(p ?? '') + '|' + String(x.id ?? '')}
+                                        aria-pressed={String(x.id === s.preset ?? '')}
                                     >
-                                        {L('from_' + k)}
+                                        <b>{x.title}</b>
+                                        <small>{x.date || ''}</small>
                                     </button>
                                 ))}
                             </div>
-                        )}
-                        {HemiGameUI.content(
-                            s.kind === 'save' ? (
-                                <>
-                                    {HemiGameUI.content(
-                                        row(
-                                            btn('pickSave', L(s.state ? 'saveOther' : 'savePick'), {
-                                                v: p,
-                                                cls: s.state ? '' : 'scn-primary',
-                                            }),
-                                            <span>{s.state ? s.name || L('saveOk') : L('saveNone')}</span>
-                                        )
-                                    )}
-                                    {HemiGameUI.content(<p className={'st-hint'}>{L('saveHint')}</p>)}
-                                </>
-                            ) : (
-                                <div className={'st-nations'}>
-                                    {list.map((x) => (
-                                        <button
-                                            type={'button'}
-                                            className={'st-nation'}
-                                            data-a={'preset'}
-                                            data-v={HemiGameUI.label(esc(p) + '|' + esc(x.id))}
-                                            aria-pressed={HemiGameUI.label(x.id === s.preset)}
-                                        >
-                                            <b>{x.title}</b>
-                                            <small>{x.date || ''}</small>
-                                        </button>
-                                    ))}
-                                </div>
-                            )
                         )}
                     </>
                 );
@@ -955,97 +849,81 @@
             if (kind === 'challenge')
                 return (
                     <>
-                        {HemiGameUI.content(box(L('startT'), one('start', S.start), L('startHint')))}
-                        {HemiGameUI.content(
-                            box(
-                                L('deadlineT'),
-                                <>
-                                    {HemiGameUI.content(
-                                        grid(
-                                            fld(
-                                                L('deadline'),
-                                                <input
-                                                    className={'scn-in'}
-                                                    type={'date'}
-                                                    min={'0001-01-01'}
-                                                    max={'9999-12-31'}
-                                                    data-p={'deadline'}
-                                                    defaultValue={S.deadline}
-                                                />,
-                                                L('deadlineHint')
-                                            )
-                                        )
-                                    )}
-                                    {HemiGameUI.content(
-                                        tick('surviveToDeadline', L('survive'), { hint: L('surviveHint') })
-                                    )}
-                                </>
-                            )
+                        {box(L('startT'), one('start', S.start), L('startHint'))}
+                        {box(
+                            L('deadlineT'),
+                            <>
+                                {grid(
+                                    fld(
+                                        L('deadline'),
+                                        <input
+                                            className={'scn-in'}
+                                            type={'date'}
+                                            min={'0001-01-01'}
+                                            max={'9999-12-31'}
+                                            data-p={'deadline'}
+                                            defaultValue={S.deadline}
+                                        />,
+                                        L('deadlineHint')
+                                    )
+                                )}
+                                {tick('surviveToDeadline', L('survive'), { hint: L('surviveHint') })}
+                            </>
                         )}
                     </>
                 );
             const t = obj(S.time);
             return (
                 <>
-                    {HemiGameUI.content(
-                        HemiGameUI.joinViews(
-                            S.starts.map((s, i) =>
-                                box(
-                                    S.starts.length > 1 ? L('startN', { n: i + 1 }) : L('startT'),
-                                    <>
-                                        {HemiGameUI.content(one('starts.' + i, s))}
-                                        {HemiGameUI.content(
-                                            full() || S.starts.length > 1 ? (
-                                                <>
-                                                    {HemiGameUI.content(
-                                                        grid(
-                                                            txt(`starts.${i}.name`, L('startName')),
-                                                            txt(`starts.${i}.desc`, L('startDesc'), { max: 300 })
-                                                        )
-                                                    )}
-                                                    {HemiGameUI.content(
-                                                        S.starts.length > 1
-                                                            ? row(btn('del', L('startDel'), { v: 'starts.' + i }))
-                                                            : ''
-                                                    )}
-                                                </>
-                                            ) : (
-                                                ''
-                                            )
-                                        )}
-                                    </>,
-                                    i ? '' : L('startHint')
-                                )
-                            ),
-                            ''
-                        )
+                    {HemiGameUI.joinViews(
+                        S.starts.map((s, i) =>
+                            box(
+                                S.starts.length > 1 ? L('startN', { n: i + 1 }) : L('startT'),
+                                <>
+                                    {one('starts.' + i, s)}
+                                    {full() || S.starts.length > 1 ? (
+                                        <>
+                                            {grid(
+                                                txt(`starts.${i}.name`, L('startName')),
+                                                txt(`starts.${i}.desc`, L('startDesc'), { max: 300 })
+                                            )}
+                                            {S.starts.length > 1
+                                                ? row(btn('del', L('startDel'), { v: 'starts.' + i }))
+                                                : ''}
+                                        </>
+                                    ) : (
+                                        ''
+                                    )}
+                                </>,
+                                i ? '' : L('startHint')
+                            )
+                        ),
+                        ''
                     )}
-                    {HemiGameUI.content(full() ? row(btn('add', L('startAdd'), { v: 'starts' })) : '')}
-                    {HemiGameUI.content(
-                        box(
-                            L('timeT'),
-                            grid(
-                                pick(
-                                    'time.mode',
-                                    L('timeMode'),
-                                    [
-                                        ['turn', L('turn')],
-                                        ['realtime', L('realtime')],
-                                    ],
-                                    { value: t.mode || 'turn', hint: L('timeHint') }
-                                ),
-                                fld(
-                                    L('startDate'),
-                                    <input
-                                        className={'scn-in'}
-                                        type={'date'}
-                                        min={'0001-01-01'}
-                                        max={'9999-12-31'}
-                                        data-p={'time.startDate'}
-                                        defaultValue={t.startDate || ''}
-                                    />,
-                                    L('startDateHint')
-                                )
+                    {full() ? row(btn('add', L('startAdd'), { v: 'starts' })) : ''}
+                    {box(
+                        L('timeT'),
+                        grid(
+                            pick(
+                                'time.mode',
+                                L('timeMode'),
+                                [
+                                    ['turn', L('turn')],
+                                    ['realtime', L('realtime')],
+                                ],
+                                { value: t.mode || 'turn', hint: L('timeHint') }
+                            ),
+                            fld(
+                                L('startDate'),
+                                <input
+                                    className={'scn-in'}
+                                    type={'date'}
+                                    min={'0001-01-01'}
+                                    max={'9999-12-31'}
+                                    data-p={'time.startDate'}
+                                    defaultValue={t.startDate || ''}
+                                />,
+                                L('startDateHint')
                             )
                         )
                     )}
@@ -1056,160 +934,134 @@
         failures: () => goalView('failures'),
         events: () => (
             <>
-                {HemiGameUI.content(intro('events'))}
-                {HemiGameUI.content(
-                    cards('events', {
-                        title: (x) => x.title,
-                        sub: (x) =>
-                            x.trigger_only ? L('called') : PH.sayAll(x.trigger, 'cond', ctx()) || L('always'),
-                        badge: 'event',
-                        empty: L('eventsNone'),
-                        add: L('eventAdd'),
-                        samples: window.HemiStudioTemplates.samples('events'),
-                        body: eventBody,
-                    })
-                )}
+                {intro('events')}
+                {cards('events', {
+                    title: (x) => x.title,
+                    sub: (x) => (x.trigger_only ? L('called') : PH.sayAll(x.trigger, 'cond', ctx()) || L('always')),
+                    badge: 'event',
+                    empty: L('eventsNone'),
+                    add: L('eventAdd'),
+                    samples: window.HemiStudioTemplates.samples('events'),
+                    body: eventBody,
+                })}
             </>
         ),
         decisions: () => (
             <>
-                {HemiGameUI.content(intro('decisions'))}
-                {HemiGameUI.content(
-                    cards('decisions', {
-                        title: (x) => x.title,
-                        sub: (x) => PH.sayAll(x.effects, 'eff', ctx()) || L('noEffect'),
-                        badge: 'decision',
-                        empty: L('decisionsNone'),
-                        add: L('decisionAdd'),
-                        samples: window.HemiStudioTemplates.samples('decisions'),
-                        body: decisionBody,
-                    })
-                )}
+                {intro('decisions')}
+                {cards('decisions', {
+                    title: (x) => x.title,
+                    sub: (x) => PH.sayAll(x.effects, 'eff', ctx()) || L('noEffect'),
+                    badge: 'decision',
+                    empty: L('decisionsNone'),
+                    add: L('decisionAdd'),
+                    samples: window.HemiStudioTemplates.samples('decisions'),
+                    body: decisionBody,
+                })}
             </>
         ),
         focus: () => (
             <>
-                {HemiGameUI.content(intro('focus'))}
-                {HemiGameUI.content(tree())}
-                {HemiGameUI.content(
-                    cards('focus', {
-                        title: (x) => `${x.icon ? x.icon + ' ' : ''}${x.title || ''}`,
-                        sub: (x) =>
-                            [
-                                L('daysN', { n: Number(x.days) || 0 }),
-                                arr(x.prereq).length
-                                    ? L('afterN', { l: x.prereq.map(focusName).join(', ') })
-                                    : L('first'),
-                                PH.sayAll(x.effects, 'eff', ctx()),
-                            ]
-                                .filter(Boolean)
-                                .join(' · '),
-                        badge: 'focus',
-                        empty: L('focusNone'),
-                        add: L('focusAdd'),
-                        body: focusBody,
-                    })
-                )}
-                {HemiGameUI.content(full() ? row(btn('classic', L('classicFocus'), { v: 'focus' })) : '')}
+                {intro('focus')}
+                {tree()}
+                {cards('focus', {
+                    title: (x) => `${x.icon ? x.icon + ' ' : ''}${x.title || ''}`,
+                    sub: (x) =>
+                        [
+                            L('daysN', { n: Number(x.days) || 0 }),
+                            arr(x.prereq).length ? L('afterN', { l: x.prereq.map(focusName).join(', ') }) : L('first'),
+                            PH.sayAll(x.effects, 'eff', ctx()),
+                        ]
+                            .filter(Boolean)
+                            .join(' · '),
+                    badge: 'focus',
+                    empty: L('focusNone'),
+                    add: L('focusAdd'),
+                    body: focusBody,
+                })}
+                {full() ? row(btn('classic', L('classicFocus'), { v: 'focus' })) : ''}
             </>
         ),
         endings: () => (
             <>
-                {HemiGameUI.content(intro('endings'))}
-                {HemiGameUI.content(
-                    cards('endings', {
-                        title: (x) => x.title,
-                        sub: (x) => PH.sayAll(x.condition, 'cond', ctx()) || L('endingNoCond'),
-                        badge: 'ending',
-                        empty: L('endingsNone'),
-                        add: L('endingAdd'),
-                        body: (x, p) => (
-                            <>
-                                {HemiGameUI.content(txt(p + '.title', L('title')))}
-                                {HemiGameUI.content(
-                                    rules(p + '.condition', 'cond', L('endingWhen'), L('endingWhenHint'))
-                                )}
-                                {HemiGameUI.content(area(p + '.text', L('endingText'), { rows: 5 }))}
-                                {HemiGameUI.content(full() ? grid(idf(p), img(p + '.image')) : '')}
-                            </>
-                        ),
-                    })
-                )}
+                {intro('endings')}
+                {cards('endings', {
+                    title: (x) => x.title,
+                    sub: (x) => PH.sayAll(x.condition, 'cond', ctx()) || L('endingNoCond'),
+                    badge: 'ending',
+                    empty: L('endingsNone'),
+                    add: L('endingAdd'),
+                    body: (x, p) => (
+                        <>
+                            {txt(p + '.title', L('title'))}
+                            {rules(p + '.condition', 'cond', L('endingWhen'), L('endingWhenHint'))}
+                            {area(p + '.text', L('endingText'), { rows: 5 })}
+                            {full() ? grid(idf(p), img(p + '.image')) : ''}
+                        </>
+                    ),
+                })}
             </>
         ),
         crises: () => (
             <>
-                {HemiGameUI.content(intro('crises'))}
-                {HemiGameUI.content(
-                    cards('crises', {
-                        title: (x) => x.title,
-                        sub: (x) =>
-                            [
-                                PH.sayAll(x.trigger, 'cond', ctx()) || x.date || L('endingNoCond'),
-                                L('crisisSub', { m: arr(x.meters).length, o: arr(x.outcomes).length }),
-                            ].join(' · '),
-                        badge: 'crisis',
-                        empty: L('crisesNone'),
-                        add: L('crisisAdd'),
-                        body: crisisBody,
-                    })
-                )}
-                {HemiGameUI.content(row(btn('classic', L('classicCrisis'), { v: 'crises' })))}
+                {intro('crises')}
+                {cards('crises', {
+                    title: (x) => x.title,
+                    sub: (x) =>
+                        [
+                            PH.sayAll(x.trigger, 'cond', ctx()) || x.date || L('endingNoCond'),
+                            L('crisisSub', { m: arr(x.meters).length, o: arr(x.outcomes).length }),
+                        ].join(' · '),
+                    badge: 'crisis',
+                    empty: L('crisesNone'),
+                    add: L('crisisAdd'),
+                    body: crisisBody,
+                })}
+                {row(btn('classic', L('classicCrisis'), { v: 'crises' }))}
             </>
         ),
         articles: () => (
             <>
-                {HemiGameUI.content(intro('articles'))}
-                {HemiGameUI.content(
-                    cards('articles', {
-                        title: (x) => x.title,
-                        sub: (x) => L('when_' + (x.when || 'manual')),
-                        empty: L('articlesNone'),
-                        add: L('articleAdd'),
-                        body: (x, p) => (
-                            <>
-                                {HemiGameUI.content(txt(p + '.title', L('title')))}
-                                {HemiGameUI.content(
-                                    grid(txt(p + '.subtitle', L('subtitle')), txt(p + '.source', L('source')))
-                                )}
-                                {HemiGameUI.content(area(p + '.body', L('body'), { rows: 6 }))}
-                                {HemiGameUI.content(
-                                    grid(
-                                        pick(
-                                            p + '.when',
-                                            L('articleWhen'),
-                                            ['start', 'date', 'focus', 'condition', 'manual'].map((k) => [
-                                                k,
-                                                L('when_' + k),
-                                            ]),
-                                            { redraw: 1 }
-                                        ),
-                                        x.when === 'date'
-                                            ? fld(
-                                                  L('date'),
-                                                  <input
-                                                      className={'scn-in'}
-                                                      type={'date'}
-                                                      data-p={HemiGameUI.label(p + '.date')}
-                                                      defaultValue={x.date || ''}
-                                                  />
-                                              )
-                                            : x.when === 'focus'
-                                              ? pick(p + '.focus', L('sec_focus'), [
-                                                    ['', L('choose')],
-                                                    ...S.focus.map((f) => [f.id, f.title || f.id]),
-                                                ])
-                                              : ''
-                                    )
-                                )}
-                                {HemiGameUI.content(
-                                    x.when === 'condition' ? rules(p + '.trigger', 'cond', L('when'), '') : ''
-                                )}
-                                {HemiGameUI.content(grid(idf(p), img(p + '.image')))}
-                            </>
-                        ),
-                    })
-                )}
+                {intro('articles')}
+                {cards('articles', {
+                    title: (x) => x.title,
+                    sub: (x) => L('when_' + (x.when || 'manual')),
+                    empty: L('articlesNone'),
+                    add: L('articleAdd'),
+                    body: (x, p) => (
+                        <>
+                            {txt(p + '.title', L('title'))}
+                            {grid(txt(p + '.subtitle', L('subtitle')), txt(p + '.source', L('source')))}
+                            {area(p + '.body', L('body'), { rows: 6 })}
+                            {grid(
+                                pick(
+                                    p + '.when',
+                                    L('articleWhen'),
+                                    ['start', 'date', 'focus', 'condition', 'manual'].map((k) => [k, L('when_' + k)]),
+                                    { redraw: 1 }
+                                ),
+                                x.when === 'date'
+                                    ? fld(
+                                          L('date'),
+                                          <input
+                                              className={'scn-in'}
+                                              type={'date'}
+                                              data-p={p + '.date'}
+                                              defaultValue={x.date || ''}
+                                          />
+                                      )
+                                    : x.when === 'focus'
+                                      ? pick(p + '.focus', L('sec_focus'), [
+                                            ['', L('choose')],
+                                            ...S.focus.map((f) => [f.id, f.title || f.id]),
+                                        ])
+                                      : ''
+                            )}
+                            {x.when === 'condition' ? rules(p + '.trigger', 'cond', L('when'), '') : ''}
+                            {grid(idf(p), img(p + '.image'))}
+                        </>
+                    ),
+                })}
             </>
         ),
         vars: varsView,
@@ -1227,53 +1079,38 @@
     function goalView(k) {
         return (
             <>
-                {HemiGameUI.content(intro(k))}
-                {HemiGameUI.content(
-                    cards(k, {
-                        title: (x) => x.text || PH.sayAll(x.condition, 'cond', ctx()) || L('goalNoCond'),
-                        sub: (x) =>
-                            [
-                                x.text ? PH.sayAll(x.condition, 'cond', ctx()) : '',
-                                x.required === false ? L('optional') : '',
-                                x.hold ? L('hold') : '',
-                            ]
-                                .filter(Boolean)
-                                .join(' · '),
-                        badge: k === 'goals' ? 'goal' : 'fail',
-                        empty: L(k + 'None'),
-                        add: L(k === 'goals' ? 'goalAdd' : 'failAdd'),
-                        body: (x, p) => (
-                            <>
-                                {HemiGameUI.content(
-                                    rules(
-                                        p + '.condition',
-                                        'cond',
-                                        L(k === 'goals' ? 'goalWhen' : 'failWhen'),
-                                        L('goalHint')
-                                    )
-                                )}
-                                {HemiGameUI.content(txt(p + '.text', L('goalText'), { hint: L('goalTextHint') }))}
-                                {HemiGameUI.content(
-                                    k === 'goals' ? (
-                                        <>
-                                            {HemiGameUI.content(
-                                                tick(p + '.hold', L('holdT'), { hint: L('holdHint') })
-                                            )}
-                                            {HemiGameUI.content(
-                                                tick(p + '.required', L('optionalT'), {
-                                                    t: 'not',
-                                                    hint: L('optionalHint'),
-                                                })
-                                            )}
-                                        </>
-                                    ) : (
-                                        ''
-                                    )
-                                )}
-                            </>
-                        ),
-                    })
-                )}
+                {intro(k)}
+                {cards(k, {
+                    title: (x) => x.text || PH.sayAll(x.condition, 'cond', ctx()) || L('goalNoCond'),
+                    sub: (x) =>
+                        [
+                            x.text ? PH.sayAll(x.condition, 'cond', ctx()) : '',
+                            x.required === false ? L('optional') : '',
+                            x.hold ? L('hold') : '',
+                        ]
+                            .filter(Boolean)
+                            .join(' · '),
+                    badge: k === 'goals' ? 'goal' : 'fail',
+                    empty: L(k + 'None'),
+                    add: L(k === 'goals' ? 'goalAdd' : 'failAdd'),
+                    body: (x, p) => (
+                        <>
+                            {rules(p + '.condition', 'cond', L(k === 'goals' ? 'goalWhen' : 'failWhen'), L('goalHint'))}
+                            {txt(p + '.text', L('goalText'), { hint: L('goalTextHint') })}
+                            {k === 'goals' ? (
+                                <>
+                                    {tick(p + '.hold', L('holdT'), { hint: L('holdHint') })}
+                                    {tick(p + '.required', L('optionalT'), {
+                                        t: 'not',
+                                        hint: L('optionalHint'),
+                                    })}
+                                </>
+                            ) : (
+                                ''
+                            )}
+                        </>
+                    ),
+                })}
             </>
         );
     }
@@ -1311,25 +1148,16 @@
                         {area(p + '.desc', L('eventDesc'), { rows: 4, hint: L('fillHint') })}
                         {full() ? (
                             <>
-                                {HemiGameUI.content(
-                                    grid(
-                                        tick(p + '.super', L('superT'), { redraw: 1 }),
-                                        tick(p + '.hidden', L('hiddenT')),
-                                        idf(p),
-                                        img(p + '.image')
-                                    )
+                                {grid(
+                                    tick(p + '.super', L('superT'), { redraw: 1 }),
+                                    tick(p + '.hidden', L('hiddenT')),
+                                    idf(p),
+                                    img(p + '.image')
                                 )}
-                                {HemiGameUI.content(
-                                    x.super
-                                        ? grid(
-                                              txt(p + '.quote', L('quote')),
-                                              txt(p + '.quote_author', L('quoteBy'))
-                                          )
-                                        : ''
-                                )}
-                                {HemiGameUI.content(
-                                    rules(p + '.immediate', 'eff', L('immediate'), L('immediateHint'))
-                                )}
+                                {x.super
+                                    ? grid(txt(p + '.quote', L('quote')), txt(p + '.quote_author', L('quoteBy')))
+                                    : ''}
+                                {rules(p + '.immediate', 'eff', L('immediate'), L('immediateHint'))}
                             </>
                         ) : (
                             ''
@@ -1372,33 +1200,23 @@
     }
     const decisionBody = (x, p) => (
         <>
-            {HemiGameUI.content(txt(p + '.title', L('title')))}
-            {HemiGameUI.content(area(p + '.desc', L('decisionDesc'), { rows: 3 }))}
-            {HemiGameUI.content(rules(p + '.effects', 'eff', L('then'), L('thenHint')))}
-            {HemiGameUI.content(rules(p + '.available', 'cond', L('available'), L('availableHint')))}
-            {HemiGameUI.content(
-                grid(
-                    numb(p + '.cooldown_days', L('cooldown'), { min: 0, hint: L('cooldownHint') }),
-                    tick(p + '.once', L('decAgain'), { t: 'not' })
-                )
+            {txt(p + '.title', L('title'))}
+            {area(p + '.desc', L('decisionDesc'), { rows: 3 })}
+            {rules(p + '.effects', 'eff', L('then'), L('thenHint'))}
+            {rules(p + '.available', 'cond', L('available'), L('availableHint'))}
+            {grid(
+                numb(p + '.cooldown_days', L('cooldown'), { min: 0, hint: L('cooldownHint') }),
+                tick(p + '.once', L('decAgain'), { t: 'not' })
             )}
-            {HemiGameUI.content(
-                full() ? (
-                    <>
-                        {HemiGameUI.content(rules(p + '.visible', 'cond', L('visible'), L('visibleHint')))}
-                        {HemiGameUI.content(
-                            grid(
-                                txt(p + '.category', L('category')),
-                                txt(p + '.requirement_text', L('reqText')),
-                                idf(p)
-                            )
-                        )}
-                    </>
-                ) : (
-                    ''
-                )
+            {full() ? (
+                <>
+                    {rules(p + '.visible', 'cond', L('visible'), L('visibleHint'))}
+                    {grid(txt(p + '.category', L('category')), txt(p + '.requirement_text', L('reqText')), idf(p))}
+                </>
+            ) : (
+                ''
             )}
-            {HemiGameUI.content(row(btn('take', L('take'), { v: x.id })))}
+            {row(btn('take', L('take'), { v: x.id }))}
         </>
     );
     function focusBody(x, p) {
@@ -1411,12 +1229,10 @@
                             {others.map((f) => (
                                 <button
                                     type={'button'}
-                                    className={HemiGameUI.label(
-                                        'cpe-chip ' + (arr(x[k]).includes(f.id) ? 'on' : '')
-                                    )}
-                                    aria-pressed={HemiGameUI.label(arr(x[k]).includes(f.id))}
+                                    className={'cpe-chip ' + (arr(x[k]).includes(f.id) ? 'on' : '')}
+                                    aria-pressed={String(arr(x[k]).includes(f.id) ?? '')}
                                     data-a={'link'}
-                                    data-v={HemiGameUI.label(esc(p) + '|' + k + '|' + esc(f.id))}
+                                    data-v={String(p ?? '') + '|' + k + '|' + String(f.id ?? '')}
                                 >
                                     {f.title || f.id}
                                 </button>
@@ -1429,40 +1245,32 @@
                 );
         return (
             <>
-                {HemiGameUI.content(
-                    grid(
-                        txt(p + '.title', L('title')),
-                        numb(p + '.days', L('days'), { min: 0 }),
-                        txt(p + '.icon', L('icon'), { max: 8, cls: 'st-s' })
-                    )
+                {grid(
+                    txt(p + '.title', L('title')),
+                    numb(p + '.days', L('days'), { min: 0 }),
+                    txt(p + '.icon', L('icon'), { max: 8, cls: 'st-s' })
                 )}
-                {HemiGameUI.content(area(p + '.desc', L('focusDesc'), { rows: 3 }))}
-                {HemiGameUI.content(chips('prereq', L('prereq'), L('prereqHint')))}
-                {HemiGameUI.content(chips('exclusive', L('exclusive'), L('exclusiveHint')))}
-                {HemiGameUI.content(rules(p + '.effects', 'eff', L('focusThen'), L('thenHint')))}
-                {HemiGameUI.content(
-                    full() ? (
-                        <>
-                            {HemiGameUI.content(chips('any', L('anyOf')))}
-                            {HemiGameUI.content(
-                                rules(p + '.available', 'cond', L('available'), L('availableHint'))
-                            )}
-                            {HemiGameUI.content(
-                                grid(
-                                    pick(p + '.event', L('focusEvent'), [
-                                        ['', L('none')],
-                                        ...S.events.map((e) => [e.id, e.title || e.id]),
-                                    ]),
-                                    idf(p),
-                                    img(p + '.iconImage')
-                                )
-                            )}
-                        </>
-                    ) : (
-                        ''
-                    )
+                {area(p + '.desc', L('focusDesc'), { rows: 3 })}
+                {chips('prereq', L('prereq'), L('prereqHint'))}
+                {chips('exclusive', L('exclusive'), L('exclusiveHint'))}
+                {rules(p + '.effects', 'eff', L('focusThen'), L('thenHint'))}
+                {full() ? (
+                    <>
+                        {chips('any', L('anyOf'))}
+                        {rules(p + '.available', 'cond', L('available'), L('availableHint'))}
+                        {grid(
+                            pick(p + '.event', L('focusEvent'), [
+                                ['', L('none')],
+                                ...S.events.map((e) => [e.id, e.title || e.id]),
+                            ]),
+                            idf(p),
+                            img(p + '.iconImage')
+                        )}
+                    </>
+                ) : (
+                    ''
                 )}
-                {HemiGameUI.content(row(btn('focusNow', L('focusNow'), { v: x.id })))}
+                {row(btn('focusNow', L('focusNow'), { v: x.id }))}
             </>
         );
     }
@@ -1481,77 +1289,73 @@
         const wire = (a, b, c) =>
             a && b ? (
                 <path
-                    className={HemiGameUI.label(c)}
-                    d={HemiGameUI.label(
+                    className={String(c ?? '')}
+                    d={
                         'M' +
-                            (x(a) + W / 2) +
-                            ',' +
-                            (y(a) + 36) +
-                            ' C' +
-                            (x(a) + W / 2) +
-                            ',' +
-                            (y(a) + 50) +
-                            ' ' +
-                            (x(b) + W / 2) +
-                            ',' +
-                            (y(b) - 14) +
-                            ' ' +
-                            (x(b) + W / 2) +
-                            ',' +
-                            y(b)
-                    )}
+                        (x(a) + W / 2) +
+                        ',' +
+                        (y(a) + 36) +
+                        ' C' +
+                        (x(a) + W / 2) +
+                        ',' +
+                        (y(a) + 50) +
+                        ' ' +
+                        (x(b) + W / 2) +
+                        ',' +
+                        (y(b) - 14) +
+                        ' ' +
+                        (x(b) + W / 2) +
+                        ',' +
+                        y(b)
+                    }
                 ></path>
             ) : (
                 ''
             );
         return (
             <div className={'st-tree'} tabIndex={'0'} role={'group'} aria-label={L('treeLabel')}>
-                <svg width={HemiGameUI.label(w)} height={HemiGameUI.label(h)} aria-hidden={'true'}>
+                <svg width={w} height={h} aria-hidden={'true'}>
                     {l.map((f) => (
                         <>
-                            {HemiGameUI.content(
+                            {HemiGameUI.joinViews(
+                                arr(f.prereq).map((id) => wire(by(id), f, '')),
+                                ''
+                            ) +
                                 HemiGameUI.joinViews(
-                                    arr(f.prereq).map((id) => wire(by(id), f, '')),
+                                    arr(f.any).map((id) => wire(by(id), f, 'any')),
                                     ''
-                                ) +
-                                    HemiGameUI.joinViews(
-                                        arr(f.any).map((id) => wire(by(id), f, 'any')),
+                                )}
+                            {arr(f.exclusive)
+                                .filter((id) => id > f.id)
+                                .map((id) => {
+                                    const a = by(id);
+                                    return a ? (
+                                        <line
+                                            className={'ex'}
+                                            x1={x(a) + W / 2}
+                                            y1={y(a) + 18}
+                                            x2={x(f) + W / 2}
+                                            y2={y(f) + 18}
+                                        ></line>
+                                    ) : (
                                         ''
-                                    )
-                            )}
-                            {HemiGameUI.content(
-                                arr(f.exclusive)
-                                    .filter((id) => id > f.id)
-                                    .map((id) => {
-                                        const a = by(id);
-                                        return a ? (
-                                            <line
-                                                className={'ex'}
-                                                x1={HemiGameUI.label(x(a) + W / 2)}
-                                                y1={HemiGameUI.label(y(a) + 18)}
-                                                x2={HemiGameUI.label(x(f) + W / 2)}
-                                                y2={HemiGameUI.label(y(f) + 18)}
-                                            ></line>
-                                        ) : (
-                                            ''
-                                        );
-                                    })
-                            )}
+                                    );
+                                })}
                         </>
                     ))}
                 </svg>
                 {l.map((f) => (
                     <button
                         type={'button'}
-                        className={HemiGameUI.label(
+                        className={
                             'st-node ' +
-                                (done.includes(f.id) ? 'done' : '') +
-                                ' ' +
-                                (open.has('c:focus:' + f.id) ? 'on' : '')
-                        )}
-                        style={HemiGameUI.style('left:' + x(f) + 'px;top:' + y(f) + 'px;width:' + W + 'px')}
+                            (done.includes(f.id) ? 'done' : '') +
+                            ' ' +
+                            (open.has('c:focus:' + f.id) ? 'on' : '')
+                        }
+                        style={{ left: `${x(f)}px`, top: `${y(f)}px`, width: `${W}px` }}
                         data-a={'open'}
-                        data-v={HemiGameUI.label('c:focus:' + esc(f.id))}
+                        data-v={'c:focus:' + String(f.id ?? '')}
                         data-node={f.id}
                     >{`${f.icon ? f.icon + ' ' : ''}${f.title || f.id}`}</button>
                 ))}
@@ -1560,76 +1364,58 @@
     }
     const crisisBody = (x, p) => (
         <>
-            {HemiGameUI.content(
+            <>
                 <>
-                    {HemiGameUI.content(
+                    <>
                         <>
-                            {HemiGameUI.content(
-                                <>
-                                    {HemiGameUI.content(
-                                        <>
-                                            {HemiGameUI.content(txt(p + '.title', L('title')))}
-                                            {HemiGameUI.content(area(p + '.desc', L('crisisDesc'), { rows: 4 }))}
-                                            {HemiGameUI.content(
-                                                rules(p + '.trigger', 'cond', L('crisisWhen'), L('crisisWhenHint'))
-                                            )}
-                                        </>
-                                    )}
-                                    {HemiGameUI.content(
-                                        <>
-                                            <b className={'st-lab'}>{L('metersT')}</b>
-                                            <p className={'st-hint'}>{L('metersHint')}</p>
-                                        </>
-                                    )}
-                                </>
-                            )}
-                            {HemiGameUI.content(
-                                arr(x.meters).map((m, i) => (
-                                    <div className={'st-opt'}>
-                                        <div className={'st-grid'}>
-                                            {txt(`${p}.meters.${i}.name`, L('meterName'))}
-                                            {txt(`${p}.meters.${i}.id`, L('meterId'), { max: 50 })}
-                                            {numb(`${p}.meters.${i}.start`, L('meterStart'))}
-                                            {numb(`${p}.meters.${i}.perMonth`, L('meterMonth'))}
-                                            {numb(`${p}.meters.${i}.min`, L('min'))}
-                                            {numb(`${p}.meters.${i}.max`, L('max'))}
-                                        </div>
-                                        {row(btn('del', L('meterDel'), { v: `${p}.meters.${i}` }))}
-                                    </div>
-                                ))
-                            )}
-                            {HemiGameUI.content(row(btn('add', L('meterAdd'), { v: p + '.meters' })))}
+                            {txt(p + '.title', L('title'))}
+                            {area(p + '.desc', L('crisisDesc'), { rows: 4 })}
+                            {rules(p + '.trigger', 'cond', L('crisisWhen'), L('crisisWhenHint'))}
                         </>
-                    )}
-                    {HemiGameUI.content(<b className={'st-lab'}>{L('outcomesT')}</b>)}
+                        <>
+                            <b className={'st-lab'}>{L('metersT')}</b>
+                            <p className={'st-hint'}>{L('metersHint')}</p>
+                        </>
+                    </>
+                    {arr(x.meters).map((m, i) => (
+                        <div className={'st-opt'}>
+                            <div className={'st-grid'}>
+                                {txt(`${p}.meters.${i}.name`, L('meterName'))}
+                                {txt(`${p}.meters.${i}.id`, L('meterId'), { max: 50 })}
+                                {numb(`${p}.meters.${i}.start`, L('meterStart'))}
+                                {numb(`${p}.meters.${i}.perMonth`, L('meterMonth'))}
+                                {numb(`${p}.meters.${i}.min`, L('min'))}
+                                {numb(`${p}.meters.${i}.max`, L('max'))}
+                            </div>
+                            {row(btn('del', L('meterDel'), { v: `${p}.meters.${i}` }))}
+                        </div>
+                    ))}
+                    {row(btn('add', L('meterAdd'), { v: p + '.meters' }))}
                 </>
-            )}
-            {HemiGameUI.content(
-                arr(x.outcomes).map((o, i) => (
-                    <div className={'st-opt'}>
-                        {txt(`${p}.outcomes.${i}.title`, L('title'))}
-                        {rules(`${p}.outcomes.${i}.condition`, 'cond', L('when'), '')}
-                        {rules(`${p}.outcomes.${i}.effects`, 'eff', L('then'), L('thenHint'))}
-                        {area(`${p}.outcomes.${i}.text`, L('endingText'), { rows: 2 })}
-                        {row(btn('del', L('outcomeDel'), { v: `${p}.outcomes.${i}` }))}
-                    </div>
-                ))
-            )}
-            {HemiGameUI.content(row(btn('add', L('outcomeAdd'), { v: p + '.outcomes' })))}
-            {HemiGameUI.content(
-                grid(
-                    idf(p),
-                    fld(
-                        L('color'),
-                        <input
-                            className={'st-c'}
-                            type={'color'}
-                            data-p={HemiGameUI.label(p + '.color')}
-                            defaultValue={x.color || '#e5484d'}
-                        />
-                    ),
-                    img(p + '.image')
-                )
+                <b className={'st-lab'}>{L('outcomesT')}</b>
+            </>
+            {arr(x.outcomes).map((o, i) => (
+                <div className={'st-opt'}>
+                    {txt(`${p}.outcomes.${i}.title`, L('title'))}
+                    {rules(`${p}.outcomes.${i}.condition`, 'cond', L('when'), '')}
+                    {rules(`${p}.outcomes.${i}.effects`, 'eff', L('then'), L('thenHint'))}
+                    {area(`${p}.outcomes.${i}.text`, L('endingText'), { rows: 2 })}
+                    {row(btn('del', L('outcomeDel'), { v: `${p}.outcomes.${i}` }))}
+                </div>
+            ))}
+            {row(btn('add', L('outcomeAdd'), { v: p + '.outcomes' }))}
+            {grid(
+                idf(p),
+                fld(
+                    L('color'),
+                    <input
+                        className={'st-c'}
+                        type={'color'}
+                        data-p={p + '.color'}
+                        defaultValue={x.color || '#e5484d'}
+                    />
+                ),
+                img(p + '.image')
             )}
         </>
     );
@@ -1657,82 +1443,76 @@
             };
         return (
             <>
-                {HemiGameUI.content(intro('vars'))}
-                {HemiGameUI.content(
-                    box(
-                        L('varsT'),
-                        n.vars.length ? (
-                            <div className={'st-table'} role={'table'}>
-                                <div role={'row'} className={'st-tr st-th'}>
-                                    <span role={'columnheader'}>{L('name')}</span>
-                                    <span role={'columnheader'}>{L('startValue')}</span>
-                                    <span role={'columnheader'}>{L('nowValue')}</span>
-                                    <span role={'columnheader'}>{L('uses')}</span>
-                                    <span></span>
-                                </div>
-                                {n.vars.map((k) => {
-                                    const own = k in S.variables;
-                                    return (
-                                        <div role={'row'} className={'st-tr'}>
-                                            <input
-                                                className={'scn-in'}
-                                                aria-label={L('name')}
-                                                data-vname={k}
-                                                defaultValue={k}
-                                            />
-                                            {own ? (
-                                                <input
-                                                    className={'scn-in'}
-                                                    type={'number'}
-                                                    step={'any'}
-                                                    aria-label={L('startValue')}
-                                                    data-vval={k}
-                                                    defaultValue={S.variables[k]}
-                                                />
-                                            ) : (
-                                                btn('vown', L('declare'), { v: k })
-                                            )}
-                                            <span data-lv={k}>
-                                                {HemiGameUI.content(lv[k] == null ? '—' : esc(lv[k]))}
-                                            </span>
-                                            <span>{HemiGameUI.content(uses('var', k))}</span>
-                                            {own ? ico('vdel', k, '✕', L('del')) : <span></span>}
-                                        </div>
-                                    );
-                                })}
+                {intro('vars')}
+                {box(
+                    L('varsT'),
+                    n.vars.length ? (
+                        <div className={'st-table'} role={'table'}>
+                            <div role={'row'} className={'st-tr st-th'}>
+                                <span role={'columnheader'}>{L('name')}</span>
+                                <span role={'columnheader'}>{L('startValue')}</span>
+                                <span role={'columnheader'}>{L('nowValue')}</span>
+                                <span role={'columnheader'}>{L('uses')}</span>
+                                <span></span>
                             </div>
-                        ) : (
-                            <div className={'st-empty'}>{L('varsNone')}</div>
-                        ),
-                        L('varsHint'),
-                        row(btn('vadd', L('varAdd'), { cls: 'scn-primary' }))
-                    )
-                )}
-                {HemiGameUI.content(
-                    box(
-                        L('flagsT'),
-                        n.flags.length ? (
-                            <div className={'st-table'}>
-                                {n.flags.map((k) => (
-                                    <div className={'st-tr'}>
+                            {n.vars.map((k) => {
+                                const own = k in S.variables;
+                                return (
+                                    <div role={'row'} className={'st-tr'}>
                                         <input
                                             className={'scn-in'}
                                             aria-label={L('name')}
-                                            data-fname={k}
+                                            data-vname={k}
                                             defaultValue={k}
                                         />
-                                        <span></span>
-                                        <span data-lf={k}>{L(lf.includes(k) ? 'flagOn' : 'flagOff')}</span>
-                                        <span>{HemiGameUI.content(uses('flag', k))}</span>
-                                        <span></span>
+                                        {own ? (
+                                            <input
+                                                className={'scn-in'}
+                                                type={'number'}
+                                                step={'any'}
+                                                aria-label={L('startValue')}
+                                                data-vval={k}
+                                                defaultValue={S.variables[k]}
+                                            />
+                                        ) : (
+                                            btn('vown', L('declare'), { v: k })
+                                        )}
+                                        <span data-lv={k}>{lv[k] == null ? '—' : String(lv[k] ?? '')}</span>
+                                        <span>{uses('var', k)}</span>
+                                        {own ? ico('vdel', k, '✕', L('del')) : <span></span>}
                                     </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className={'st-empty'}>{L('flagsNone')}</div>
-                        ),
-                        L('flagsHint')
-                    )
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <div className={'st-empty'}>{L('varsNone')}</div>
+                    ),
+                    L('varsHint'),
+                    row(btn('vadd', L('varAdd'), { cls: 'scn-primary' }))
+                )}
+                {box(
+                    L('flagsT'),
+                    n.flags.length ? (
+                        <div className={'st-table'}>
+                            {n.flags.map((k) => (
+                                <div className={'st-tr'}>
+                                    <input
+                                        className={'scn-in'}
+                                        aria-label={L('name')}
+                                        data-fname={k}
+                                        defaultValue={k}
+                                    />
+                                    <span></span>
+                                    <span data-lf={k}>{L(lf.includes(k) ? 'flagOn' : 'flagOff')}</span>
+                                    <span>{uses('flag', k)}</span>
+                                    <span></span>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className={'st-empty'}>{L('flagsNone')}</div>
+                    ),
+                    L('flagsHint')
                 )}
             </>
         );
@@ -1751,46 +1531,30 @@
         const k = obj(obj(S.playRules).locks);
         return (
             <>
-                {HemiGameUI.content(intro('rules'))}
-                {HemiGameUI.content(
-                    box(
-                        L('rulesT'),
-                        <>
-                            {HemiGameUI.content(
-                                row(
-                                    btn('locks', L('lockAll'), { v: 'all' }),
-                                    btn('locks', L('lockNone'), { v: 'none' })
-                                )
-                            )}
-                            {HemiGameUI.content(
-                                Tools.LOCKS.map((x) => {
-                                    const n = LOCK_KEYS[x];
-                                    return (
-                                        <label className={'st-ck'}>
-                                            <input
-                                                {...HemiGameUI.fields('input', {
-                                                    type: 'checkbox',
-                                                    'data-lock': x,
-                                                    ...HemiGameUI.props(k[x] === true ? 'checked' : ''),
-                                                })}
-                                            />
-                                            <span>
-                                                {n ? i18n('maker.campaignEditor.' + n) : i18n('sim.sidenav.2')}
-                                                <small>{i18n('maker.campaignEditor.' + (n ? n + 1 : 166))}</small>
-                                            </span>
-                                        </label>
-                                    );
-                                })
-                            )}
-                        </>
-                    )
+                {intro('rules')}
+                {box(
+                    L('rulesT'),
+                    <>
+                        {row(btn('locks', L('lockAll'), { v: 'all' }), btn('locks', L('lockNone'), { v: 'none' }))}
+                        {Tools.LOCKS.map((x) => {
+                            const n = LOCK_KEYS[x];
+                            return (
+                                <label className={'st-ck'}>
+                                    <input
+                                        type="checkbox"
+                                        data-lock={String(x ?? '')}
+                                        defaultChecked={Boolean(k[x] === true)}
+                                    />
+                                    <span>
+                                        {n ? i18n('maker.campaignEditor.' + n) : i18n('sim.sidenav.2')}
+                                        <small>{i18n('maker.campaignEditor.' + (n ? n + 1 : 166))}</small>
+                                    </span>
+                                </label>
+                            );
+                        })}
+                    </>
                 )}
-                {HemiGameUI.content(
-                    row(
-                        btn('classic', L('classicWorld'), { v: 'starts' }),
-                        btn('classic', L('classicOps'), { v: 'ops' })
-                    )
-                )}
+                {row(btn('classic', L('classicWorld'), { v: 'starts' }), btn('classic', L('classicOps'), { v: 'ops' }))}
             </>
         );
     }
@@ -1801,150 +1565,108 @@
     function scriptsView() {
         return (
             <>
-                {HemiGameUI.content(intro('scripts'))}
-                {HemiGameUI.content(
-                    cards('scripts', {
-                        title: (x) => x.name,
-                        sub: (x) =>
-                            `${(Box.LANGS[x.lang] || { name: x.lang }).name}${x.off ? ' · ' + L('off') : ''}`,
-                        badge: 'script',
-                        nodup: 0,
-                        empty: L('scriptsNone'),
-                        add: L('scriptAdd'),
-                        samples: window.HemiStudioTemplates.samples('scripts'),
-                        body: (x, p) => {
-                            const c = checked[x.id];
-                            return (
+                {intro('scripts')}
+                {cards('scripts', {
+                    title: (x) => x.name,
+                    sub: (x) => `${(Box.LANGS[x.lang] || { name: x.lang }).name}${x.off ? ' · ' + L('off') : ''}`,
+                    badge: 'script',
+                    nodup: 0,
+                    empty: L('scriptsNone'),
+                    add: L('scriptAdd'),
+                    samples: window.HemiStudioTemplates.samples('scripts'),
+                    body: (x, p) => {
+                        const c = checked[x.id];
+                        return (
+                            <>
                                 <>
-                                    {HemiGameUI.content(
+                                    <>
                                         <>
-                                            {HemiGameUI.content(
-                                                <>
-                                                    {HemiGameUI.content(
-                                                        <>
-                                                            {HemiGameUI.content(
-                                                                grid(
-                                                                    txt(p + '.name', L('name')),
-                                                                    pick(
-                                                                        p + '.lang',
-                                                                        L('lang'),
-                                                                        Object.entries(Box.LANGS).map(([k, v]) => [
-                                                                            k,
-                                                                            v.name,
-                                                                        ]),
-                                                                        { redraw: 1 }
-                                                                    )
-                                                                )
-                                                            )}
-                                                            {HemiGameUI.content(
-                                                                <div className={'st-f st-wide'}>
-                                                                    <span>{L('code')}</span>
-                                                                    <div className={'st-code'}>
-                                                                        <pre
-                                                                            className={'st-ln'}
-                                                                            aria-hidden={'true'}
-                                                                        >
-                                                                            {HemiGameUI.content(lines(x.code))}
-                                                                        </pre>
-                                                                        <textarea
-                                                                            {...HemiGameUI.fields('textarea', {
-                                                                                class: 'scn-in scn-code',
-                                                                                'data-p': p + '.code',
-                                                                                'data-code': esc(x.id),
-                                                                                rows: Math.min(
-                                                                                    30,
-                                                                                    Math.max(
-                                                                                        12,
-                                                                                        String(x.code || '').split(
-                                                                                            '\n'
-                                                                                        ).length + 1
-                                                                                    )
-                                                                                ),
-                                                                                spellcheck: 'false',
-                                                                                autocapitalize: 'off',
-                                                                                autocomplete: 'off',
-                                                                                wrap: 'off',
-                                                                                'aria-label': esc(L('code')),
-                                                                            })}
-                                                                        >
-                                                                            {x.code || ''}
-                                                                        </textarea>
-                                                                    </div>
-                                                                    <small>{L('codeHint')}</small>
-                                                                </div>
-                                                            )}
-                                                        </>
-                                                    )}
-                                                    {HemiGameUI.content(
-                                                        <div className={'st-out'} data-out={x.id}>
-                                                            {c ? verdict(c) : ''}
-                                                        </div>
-                                                    )}
-                                                </>
-                                            )}
-                                            {HemiGameUI.content(
-                                                row(
-                                                    btn('codeCheck', L('codeCheck'), { v: p, cls: 'scn-primary' }),
-                                                    <label className={'scn-btn st-file'}>
-                                                        {L('codeFile')}
-                                                        <input
-                                                            type={'file'}
-                                                            accept={'.js,.lua,.py,text/*'}
-                                                            data-codefile={p}
-                                                        />
-                                                    </label>,
-                                                    tick(p + '.off', L('offT'), { redraw: 1 })
+                                            {grid(
+                                                txt(p + '.name', L('name')),
+                                                pick(
+                                                    p + '.lang',
+                                                    L('lang'),
+                                                    Object.entries(Box.LANGS).map(([k, v]) => [k, v.name]),
+                                                    { redraw: 1 }
                                                 )
                                             )}
+                                            <div className={'st-f st-wide'}>
+                                                <span>{L('code')}</span>
+                                                <div className={'st-code'}>
+                                                    <pre className={'st-ln'} aria-hidden={'true'}>
+                                                        {lines(x.code)}
+                                                    </pre>
+                                                    <textarea
+                                                        className="scn-in scn-code"
+                                                        data-p={p + '.code'}
+                                                        data-code={String(x.id ?? '')}
+                                                        rows={Math.min(
+                                                            30,
+                                                            Math.max(12, String(x.code || '').split('\n').length + 1)
+                                                        )}
+                                                        spellCheck="false"
+                                                        autocapitalize="off"
+                                                        autoComplete="off"
+                                                        wrap="off"
+                                                        aria-label={String(L('code') ?? '')}
+                                                    >
+                                                        {x.code || ''}
+                                                    </textarea>
+                                                </div>
+                                                <small>{L('codeHint')}</small>
+                                            </div>
                                         </>
+                                        <div className={'st-out'} data-out={x.id}>
+                                            {c ? verdict(c) : ''}
+                                        </div>
+                                    </>
+                                    {row(
+                                        btn('codeCheck', L('codeCheck'), { v: p, cls: 'scn-primary' }),
+                                        <label className={'scn-btn st-file'}>
+                                            {L('codeFile')}
+                                            <input type={'file'} accept={'.js,.lua,.py,text/*'} data-codefile={p} />
+                                        </label>,
+                                        tick(p + '.off', L('offT'), { redraw: 1 })
                                     )}
-                                    {HemiGameUI.content(<div data-slog={x.id}></div>)}
                                 </>
-                            );
-                        },
-                    })
-                )}
-                {HemiGameUI.content(
-                    box(
-                        L('apiT'),
-                        <>
-                            {HemiGameUI.content(
-                                more(
-                                    'hooks',
-                                    L('hooksT'),
-                                    <dl className={'st-api'}>
-                                        {HOOKS.map((h) => (
-                                            <>
-                                                <dt>
-                                                    <code>{h}</code>
-                                                </dt>
-                                                <dd>
-                                                    {L('h_' + h)}
-                                                </dd>
-                                            </>
-                                        ))}
-                                    </dl>
-                                )
-                            )}
-                            {HemiGameUI.content(
-                                more(
-                                    'api',
-                                    L('apiList'),
-                                    <dl className={'st-api'}>
-                                        {API.map(([sig, k]) => (
-                                            <>
-                                                <dt>
-                                                    <code>game.{sig}</code>
-                                                </dt>
-                                                <dd>{L('a_' + k)}</dd>
-                                            </>
-                                        ))}
-                                    </dl>
-                                )
-                            )}
-                        </>,
-                        L('apiHint')
-                    )
+                                <div data-slog={x.id}></div>
+                            </>
+                        );
+                    },
+                })}
+                {box(
+                    L('apiT'),
+                    <>
+                        {more(
+                            'hooks',
+                            L('hooksT'),
+                            <dl className={'st-api'}>
+                                {HOOKS.map((h) => (
+                                    <>
+                                        <dt>
+                                            <code>{h}</code>
+                                        </dt>
+                                        <dd>{L('h_' + h)}</dd>
+                                    </>
+                                ))}
+                            </dl>
+                        )}
+                        {more(
+                            'api',
+                            L('apiList'),
+                            <dl className={'st-api'}>
+                                {API.map(([sig, k]) => (
+                                    <>
+                                        <dt>
+                                            <code>game.{sig}</code>
+                                        </dt>
+                                        <dd>{L('a_' + k)}</dd>
+                                    </>
+                                ))}
+                            </dl>
+                        )}
+                    </>,
+                    L('apiHint')
                 )}
             </>
         );
@@ -1983,90 +1705,71 @@
     function aiView() {
         return (
             <>
-                {HemiGameUI.content(intro('ai'))}
-                {HemiGameUI.content(
-                    box(
-                        L('ai1'),
-                        <>
-                            {HemiGameUI.content(
-                                <textarea
-                                    className={'scn-in'}
-                                    id={'stAsk'}
-                                    rows={'4'}
-                                    aria-label={L('ai1')}
-                                    placeholder={L('aiPh')}
-                                >
-                                    {aiAsk}
-                                </textarea>
-                            )}
-                            {HemiGameUI.content(
-                                row(btn('aiCopy', L('aiCopy'), { cls: 'scn-primary' }), btn('aiShow', L('aiShow')))
-                            )}
-                        </>,
-                        L('ai1Hint')
-                    )
+                {intro('ai')}
+                {box(
+                    L('ai1'),
+                    <>
+                        <textarea
+                            className={'scn-in'}
+                            id={'stAsk'}
+                            rows={'4'}
+                            aria-label={L('ai1')}
+                            placeholder={L('aiPh')}
+                        >
+                            {aiAsk}
+                        </textarea>
+                        {row(btn('aiCopy', L('aiCopy'), { cls: 'scn-primary' }), btn('aiShow', L('aiShow')))}
+                    </>,
+                    L('ai1Hint')
                 )}
-                {HemiGameUI.content(
-                    box(
-                        L('ai2'),
+                {box(
+                    L('ai2'),
+                    <>
                         <>
-                            {HemiGameUI.content(
-                                <>
-                                    {HemiGameUI.content(
-                                        <textarea
-                                            {...HemiGameUI.fields('textarea', {
-                                                class: 'scn-in scn-code',
-                                                id: 'stPaste',
-                                                rows: '8',
-                                                spellcheck: 'false',
-                                                'aria-label': esc(L('ai2')),
-                                                placeholder: '{ &quot;events&quot;: [ … ] }',
-                                            })}
-                                        ></textarea>
-                                    )}
-                                    {HemiGameUI.content(row(btn('aiRead', L('aiRead'), { cls: 'scn-primary' })))}
-                                </>
-                            )}
-                            {HemiGameUI.content(
-                                pasted ? (
-                                    pasted.error ? (
-                                        <p className={'st-bad'}>
-                                            {'✕ '}
-                                            {pasted.error}
-                                        </p>
-                                    ) : (
-                                        <div className={'st-paste'}>
-                                            <p>{L('aiFound')}</p>
+                            <textarea
+                                className="scn-in scn-code"
+                                id="stPaste"
+                                rows="8"
+                                spellCheck="false"
+                                aria-label={String(L('ai2') ?? '')}
+                                placeholder={'{ "events": [ … ] }'}
+                            ></textarea>
+                            {row(btn('aiRead', L('aiRead'), { cls: 'scn-primary' }))}
+                        </>
+                        {pasted ? (
+                            pasted.error ? (
+                                <p className={'st-bad'}>
+                                    {'✕ '}
+                                    {pasted.error}
+                                </p>
+                            ) : (
+                                <div className={'st-paste'}>
+                                    <p>{L('aiFound')}</p>
+                                    <ul>
+                                        {pasted.say.map((x) => (
+                                            <li>{x}</li>
+                                        ))}
+                                    </ul>
+                                    {pasted.issues.length ? (
+                                        <details className={'st-more'}>
+                                            <summary>{L('aiIssues', { n: pasted.issues.length })}</summary>
                                             <ul>
-                                                {pasted.say.map((x) => (
+                                                {pasted.issues.slice(0, 20).map((x) => (
                                                     <li>{x}</li>
                                                 ))}
                                             </ul>
-                                            {pasted.issues.length ? (
-                                                <details className={'st-more'}>
-                                                    <summary>{L('aiIssues', { n: pasted.issues.length })}</summary>
-                                                    <ul>
-                                                        {pasted.issues.slice(0, 20).map((x) => (
-                                                            <li>{x}</li>
-                                                        ))}
-                                                    </ul>
-                                                </details>
-                                            ) : (
-                                                ''
-                                            )}
-                                            {row(
-                                                btn('aiPut', L('aiPut'), { cls: 'scn-primary' }),
-                                                btn('aiDrop', L('cancel'))
-                                            )}
-                                        </div>
-                                    )
-                                ) : (
-                                    ''
-                                )
-                            )}
-                        </>,
-                        L('ai2Hint')
-                    )
+                                        </details>
+                                    ) : (
+                                        ''
+                                    )}
+                                    {row(btn('aiPut', L('aiPut'), { cls: 'scn-primary' }), btn('aiDrop', L('cancel')))}
+                                </div>
+                            )
+                        ) : (
+                            ''
+                        )}
+                    </>,
+                    L('ai2Hint')
                 )}
             </>
         );
@@ -2134,9 +1837,7 @@
             if (add.length)
                 out.push(L('aiAdd', { k: L('sec_' + (k === 'starts' ? 'start' : k)), n: add.length, l: nm(add) }));
             if (swap.length)
-                out.push(
-                    L('aiSwap', { k: L('sec_' + (k === 'starts' ? 'start' : k)), n: swap.length, l: nm(swap) })
-                );
+                out.push(L('aiSwap', { k: L('sec_' + (k === 'starts' ? 'start' : k)), n: swap.length, l: nm(swap) }));
         });
         if (!out.length) return { error: L('aiNothing') };
         const n = normalize(next);
@@ -2152,33 +1853,29 @@
     }
     const jsonView = () => (
         <>
-            {HemiGameUI.content(intro('json'))}
-            {HemiGameUI.content(
-                box(
-                    '',
-                    <>
-                        <textarea
-                            {...HemiGameUI.fields('textarea', {
-                                class: 'scn-in scn-code st-json',
-                                id: 'stJson',
-                                spellcheck: 'false',
-                                wrap: 'off',
-                                'aria-label': 'JSON',
-                            })}
-                        >
-                            {jsonErr.all ? jsonErr.all.text : JSON.stringify(JSON.parse(packed(S)), null, 2)}
-                        </textarea>
-                        {jsonErr.all ? (
-                            <p className={'st-bad'}>
-                                {'✕ '}
-                                {jsonErr.all.why}
-                            </p>
-                        ) : (
-                            ''
-                        )}
-                        {row(btn('jsonPut', L('jsonPut'), { cls: 'scn-primary' }), btn('jsonCopy', L('jsonCopy')))}
-                    </>
-                )
+            {intro('json')}
+            {box(
+                '',
+                <>
+                    <textarea
+                        className="scn-in scn-code st-json"
+                        id="stJson"
+                        spellCheck="false"
+                        wrap="off"
+                        aria-label="JSON"
+                    >
+                        {jsonErr.all ? jsonErr.all.text : JSON.stringify(JSON.parse(packed(S)), null, 2)}
+                    </textarea>
+                    {jsonErr.all ? (
+                        <p className={'st-bad'}>
+                            {'✕ '}
+                            {jsonErr.all.why}
+                        </p>
+                    ) : (
+                        ''
+                    )}
+                    {row(btn('jsonPut', L('jsonPut'), { cls: 'scn-primary' }), btn('jsonCopy', L('jsonCopy')))}
+                </>
             )}
         </>
     );
@@ -2187,41 +1884,19 @@
     function issues(d = S) {
         let l;
         if (kind === 'campaign') l = Tools.validate(d);
-        else {
-            const g = arr(d.goals),
-                f = arr(d.failures);
-            l = Tools.validate({
-                format: FORMAT.campaign,
-                id: 'x',
-                starts: [{ id: 's', kind: 'preset', preset: 'x' }],
-                variables: d.variables,
-                events: d.events,
-                decisions: d.decisions,
-                endings: [
-                    ...g.map((x, i) => ({ id: 'g' + i, condition: x.condition })),
-                    ...f.map((x, i) => ({ id: 'f' + i, condition: x.condition })),
-                ],
-            }).map((x) => ({
-                ...x,
-                path: x.path.replace(/^endings\.(\d+)/, (_, i) =>
-                    +i < g.length ? 'goals.' + i : 'failures.' + (i - g.length)
-                ),
-            }));
-            if (!g.length) l.push({ path: 'goals', message: L('noGoals'), level: 'warning' });
-        }
-        const st = kind === 'campaign' ? arr(d.starts) : [d.start];
+        else l = Tools.validateChallenge(d);
+        const st = kind === 'campaign' ? arr(d.starts) : []; // 챌린지의 시작은 validateChallenge가 본다
         st.forEach((s, i) => {
             if (s && s.kind === 'save' && !s.state)
                 l.push({
-                    path: kind === 'campaign' ? `starts.${i}` : 'start',
+                    path: `starts.${i}`,
                     message: L('saveNone'),
                     level: 'error',
                 });
         });
         arr(d.scripts).forEach((s, i) => {
             const c = checked[s.id];
-            if (c && !c.ok)
-                l.push({ path: 'scripts.' + i, message: L('codeBad', { why: c.error }), level: 'error' });
+            if (c && !c.ok) l.push({ path: 'scripts.' + i, message: L('codeBad', { why: c.error }), level: 'error' });
         });
         const lv = live.state;
         if (
@@ -2246,6 +1921,7 @@
             time: 'start',
             deadline: 'start',
             playRules: 'rules',
+            title: 'about',
             id: 'json',
             format: 'json',
         })[r] || (SEC[kind].some((x) => x[0] === r) ? r : 'json');
@@ -2263,7 +1939,7 @@
             list = (k, t) =>
                 by(k).length ? (
                     <>
-                        <h3 className={HemiGameUI.label('st-h3 st-' + k)}>{L(t, { n: by(k).length })}</h3>
+                        <h3 className={'st-h3 st-' + k}>{L(t, { n: by(k).length })}</h3>
                         <ul className={'st-issues'}>
                             {by(k).map((x) => (
                                 <li>
@@ -2280,47 +1956,37 @@
                 );
         return (
             <>
-                {HemiGameUI.content(intro('check'))}
-                {HemiGameUI.content(
-                    box(
-                        L('checkT'),
-                        l.length ? (
-                            <>
-                                {HemiGameUI.content(list('error', 'errors'))}
-                                {HemiGameUI.content(list('warning', 'warnings'))}
-                                {HemiGameUI.content(list('check', 'maybes'))}
-                            </>
-                        ) : (
-                            <p className={'st-good'}>
-                                {'✓ '}
-                                {L('checkOk')}
-                            </p>
-                        )
+                {intro('check')}
+                {box(
+                    L('checkT'),
+                    l.length ? (
+                        <>
+                            {list('error', 'errors')}
+                            {list('warning', 'warnings')}
+                            {list('check', 'maybes')}
+                        </>
+                    ) : (
+                        <p className={'st-good'}>
+                            {'✓ '}
+                            {L('checkOk')}
+                        </p>
                     )
                 )}
-                {HemiGameUI.content(box(L('trialT'), trialHtml(), L('trialHint')))}
-                {HemiGameUI.content(
-                    box(
-                        L('shareT'),
-                        <>
-                            {HemiGameUI.content(
-                                row(
-                                    btn('export', L('export', { x: EXT[kind] }), { cls: 'scn-primary' }),
-                                    btn('play', L('play'))
-                                )
-                            )}
-                            {HemiGameUI.content(
-                                window.HemiDev.usedVer(S) ? (
-                                    <p className={'st-hint st-warning'}>
-                                        {L('needVer', { ver: window.HemiDev.usedVer(S) })}
-                                    </p>
-                                ) : (
-                                    ''
-                                )
-                            )}
-                        </>,
-                        L('shareHint')
-                    )
+                {box(L('trialT'), trialHtml(), L('trialHint'))}
+                {box(
+                    L('shareT'),
+                    <>
+                        {row(
+                            btn('export', L('export', { x: EXT[kind] }), { cls: 'scn-primary' }),
+                            btn('play', L('play'))
+                        )}
+                        {window.HemiDev.usedVer(S) ? (
+                            <p className={'st-hint st-warning'}>{L('needVer', { ver: window.HemiDev.usedVer(S) })}</p>
+                        ) : (
+                            ''
+                        )}
+                    </>,
+                    L('shareHint')
                 )}
             </>
         );
@@ -2330,33 +1996,29 @@
             run = trial != null,
             head = (
                 <>
-                    {HemiGameUI.content(
-                        row(
-                            btn('trial', L('trialRun', { y: 2 }), {
-                                v: '3|24',
-                                off: !ready || run,
-                                cls: 'scn-primary',
-                            }),
-                            btn('trial', L('trialRun', { y: 5 }), { v: '3|60', off: !ready || run }),
-                            run ? btn('trialStop', L('stop')) : ''
-                        )
+                    {row(
+                        btn('trial', L('trialRun', { y: 2 }), {
+                            v: '3|24',
+                            off: !ready || run,
+                            cls: 'scn-primary',
+                        }),
+                        btn('trial', L('trialRun', { y: 5 }), { v: '3|60', off: !ready || run }),
+                        run ? btn('trialStop', L('stop')) : ''
                     )}
-                    {HemiGameUI.content(
-                        run ? (
-                            <div
-                                className={'st-prog'}
-                                role={'progressbar'}
-                                aria-valuenow={HemiGameUI.label(Math.round(trial * 100))}
-                                aria-valuemin={'0'}
-                                aria-valuemax={'100'}
-                            >
-                                <i style={HemiGameUI.style('width:' + trial * 100 + '%')}></i>
-                            </div>
-                        ) : (
-                            ''
-                        )
+                    {run ? (
+                        <div
+                            className={'st-prog'}
+                            role={'progressbar'}
+                            aria-valuenow={Math.round(trial * 100)}
+                            aria-valuemin={'0'}
+                            aria-valuemax={'100'}
+                        >
+                            <i style={{ width: `${trial * 100}%` }}></i>
+                        </div>
+                    ) : (
+                        ''
                     )}
-                    {HemiGameUI.content(!ready ? <p className={'st-hint'}>{L('trialNeed')}</p> : '')}
+                    {!ready ? <p className={'st-hint'}>{L('trialNeed')}</p> : ''}
                 </>
             );
         if (!tried) return head;
@@ -2381,64 +2043,62 @@
                     : (arr(S.endings).find((e) => e.id === k) || { title: k }).title;
         return (
             <>
-                {HemiGameUI.content(head)}
-                {HemiGameUI.content(
-                    <div className={'st-res'}>
-                        <h3 className={'st-h3'}>{L('trialEnds', { n })}</h3>
-                        <ul>
-                            {Object.entries(ends).map(([k, v]) => (
-                                <li>
-                                    <b>{endName(k)}</b> {L('times', { n: v.length })}
-                                    {v.filter(Boolean).length ? (
-                                        <>
-                                            {' '}
-                                            <small>{v.filter(Boolean).join(', ')}</small>
-                                        </>
-                                    ) : (
-                                        ''
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                        {tried.all.length ? (
-                            <>
-                                <h3 className={'st-h3'}>{L('trialEvents')}</h3>
-                                <ul>
-                                    {tried.all
-                                        .filter((id) => !never.includes(id))
-                                        .map((id) => {
-                                            const v = tried.runs.map((r) => r.events[id]).filter(Boolean);
-                                            return (
-                                                <li>
-                                                    <b>{name(id)}</b> {L('times', { n: v.length })}{' '}
-                                                    <small>{v.join(', ')}</small>
-                                                </li>
-                                            );
-                                        })}
-                                    {never.map((id) => (
-                                        <li className={'st-never'}>
-                                            <b>{name(id)}</b> {L('never')}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </>
-                        ) : (
-                            ''
-                        )}
-                        {tried.errors.length ? (
-                            <>
-                                <h3 className={'st-h3 st-warning'}>{L('trialErr')}</h3>
-                                <ul>
-                                    {tried.errors.map((x) => (
-                                        <li>{x}</li>
-                                    ))}
-                                </ul>
-                            </>
-                        ) : (
-                            ''
-                        )}
-                    </div>
-                )}
+                {head}
+                <div className={'st-res'}>
+                    <h3 className={'st-h3'}>{L('trialEnds', { n })}</h3>
+                    <ul>
+                        {Object.entries(ends).map(([k, v]) => (
+                            <li>
+                                <b>{endName(k)}</b> {L('times', { n: v.length })}
+                                {v.filter(Boolean).length ? (
+                                    <>
+                                        {' '}
+                                        <small>{v.filter(Boolean).join(', ')}</small>
+                                    </>
+                                ) : (
+                                    ''
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                    {tried.all.length ? (
+                        <>
+                            <h3 className={'st-h3'}>{L('trialEvents')}</h3>
+                            <ul>
+                                {tried.all
+                                    .filter((id) => !never.includes(id))
+                                    .map((id) => {
+                                        const v = tried.runs.map((r) => r.events[id]).filter(Boolean);
+                                        return (
+                                            <li>
+                                                <b>{name(id)}</b> {L('times', { n: v.length })}{' '}
+                                                <small>{v.join(', ')}</small>
+                                            </li>
+                                        );
+                                    })}
+                                {never.map((id) => (
+                                    <li className={'st-never'}>
+                                        <b>{name(id)}</b> {L('never')}
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
+                    ) : (
+                        ''
+                    )}
+                    {tried.errors.length ? (
+                        <>
+                            <h3 className={'st-h3 st-warning'}>{L('trialErr')}</h3>
+                            <ul>
+                                {tried.errors.map((x) => (
+                                    <li>{x}</li>
+                                ))}
+                            </ul>
+                        </>
+                    ) : (
+                        ''
+                    )}
+                </div>
             </>
         );
     }
@@ -2492,20 +2152,18 @@
                     {library.some((x) => x.id === S.id) ? (
                         ''
                     ) : (
-                        <option {...HemiGameUI.fields('option', { selected: '', value: kind + '|' + esc(S.id) })}>
+                        <option value={kind + '|' + String(S.id ?? '')} ref={HemiGameUI.preselect}>
                             {S.title || L('untitled')}
                         </option>
                     )}
                     {['campaign', 'challenge'].map((k) => {
                         const l = library.filter((x) => x.kind === k);
                         return l.length ? (
-                            <optgroup {...HemiGameUI.fields('optgroup', { label: esc(L('kind_' + k)) })}>
+                            <optgroup label={String(L('kind_' + k) ?? '')}>
                                 {l.map((x) => (
                                     <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: k + '|' + esc(x.id),
-                                            ...HemiGameUI.props(x.id === S.id ? 'selected' : ''),
-                                        })}
+                                        value={k + '|' + String(x.id ?? '')}
+                                        ref={x.id === S.id ? HemiGameUI.preselect : undefined}
                                     >
                                         {x.id === S.id ? S.title || L('untitled') : x.title}
                                     </option>
@@ -2520,7 +2178,7 @@
                 {btn('import', L('import'))}
                 {'\n            '}
                 <span className={'scn-grow'}></span>
-                <span className={HemiGameUI.label('st-saved ' + saved)}>{L('save_' + saved)}</span>
+                <span className={'st-saved ' + saved}>{L('save_' + saved)}</span>
                 {ico('undo', '', '↶', L('undo'), !past.length)}
                 {ico('redo', '', '↷', L('redo'), !future.length)}
                 <div className={'st-seg'} role={'group'} aria-label={L('modeT')}>
@@ -2528,8 +2186,8 @@
                         <button
                             type={'button'}
                             data-a={'mode'}
-                            data-v={HemiGameUI.label(k)}
-                            aria-pressed={HemiGameUI.label(mode === k)}
+                            data-v={k}
+                            aria-pressed={String(mode === k ?? '')}
                             title={L('mode_' + k + 'Hint')}
                         >
                             {L('mode_' + k)}
@@ -2566,27 +2224,22 @@
             errs = sec === 'check' ? [] : issues().filter((x) => x.level === 'error'),
             item = ([k]) => {
                 const n = cnt(k),
-                    e =
-                        k === 'check'
-                            ? errs.length
-                            : errs.filter((x) => rootSec(x.path.split('.')[0]) === k).length;
+                    e = k === 'check' ? errs.length : errs.filter((x) => rootSec(x.path.split('.')[0]) === k).length;
                 return (
                     <li>
                         <button
-                            {...HemiGameUI.fields('button', {
-                                type: 'button',
-                                'data-a': 'sec',
-                                'data-v': k,
-                                ...HemiGameUI.props(k === sec ? 'aria-current="page"' : ''),
-                            })}
+                            type="button"
+                            data-a="sec"
+                            data-v={String(k ?? '')}
+                            aria-current={k === sec ? 'page' : undefined}
                         >
                             <span>{L('sec_' + k)}</span>
                             {e ? (
                                 <em className={'st-errn'} title={L('errors', { n: e })}>
-                                    {HemiGameUI.content(e)}
+                                    {e}
                                 </em>
                             ) : n ? (
-                                <em>{HemiGameUI.content(n)}</em>
+                                <em>{n}</em>
                             ) : (
                                 ''
                             )}
@@ -2599,21 +2252,11 @@
             <>
                 <h2>{L('navStory')}</h2>
                 <ul>
-                    {HemiGameUI.content(
-                        HemiGameUI.joinViews(
-                            l.filter((x) => !TOOLS.includes(x[0]) && x[0] !== 'scripts').map(item),
-                            ''
-                        )
-                    )}
+                    {HemiGameUI.joinViews(l.filter((x) => !TOOLS.includes(x[0]) && x[0] !== 'scripts').map(item), '')}
                 </ul>
                 <h2>{L('navTools')}</h2>
                 <ul>
-                    {HemiGameUI.content(
-                        HemiGameUI.joinViews(
-                            l.filter((x) => TOOLS.includes(x[0]) || x[0] === 'scripts').map(item),
-                            ''
-                        )
-                    )}
+                    {HemiGameUI.joinViews(l.filter((x) => TOOLS.includes(x[0]) || x[0] === 'scripts').map(item), '')}
                 </ul>
                 {full() ? '' : <p>{L('navMore')}</p>}
             </>
@@ -2681,12 +2324,10 @@
         HemiGameUI.surface(
             main,
             <>
-                {HemiGameUI.content(
-                    <h1 className={'st-h1'} tabIndex={'-1'}>
-                        {L('sec_' + sec)}
-                    </h1>
-                )}
-                {HemiGameUI.content(VIEW[sec]())}
+                <h1 className={'st-h1'} tabIndex={'-1'}>
+                    {L('sec_' + sec)}
+                </h1>
+                {VIEW[sec]()}
             </>
         );
         main.scrollTop = focusTop ? 0 : top;
@@ -2762,13 +2403,11 @@
             </div>
             <div className={'st-time'} role={'group'} aria-label={L('timeT2')}>
                 <b id={'stDate'}></b>
-                {HemiGameUI.content(
-                    HemiGameUI.joinViews(
-                        ['day', 'month', 'year'].map((u) =>
-                            btn('step', L('step_' + u), { v: u, cls: u === 'month' ? 'scn-primary' : '' })
-                        ),
-                        ''
-                    )
+                {HemiGameUI.joinViews(
+                    ['day', 'month', 'year'].map((u) =>
+                        btn('step', L('step_' + u), { v: u, cls: u === 'month' ? 'scn-primary' : '' })
+                    ),
+                    ''
                 )}
                 {btn('restart', L('restart'))}
             </div>
@@ -2834,8 +2473,7 @@
                     ? L('dot_x')
                     : c.ok == null
                       ? L('dot_q')
-                      : L(c.ok ? 'dot_y' : 'dot_n') +
-                        (c.now == null ? '' : ' · ' + L('nowIs', { v: num1(c.now) }));
+                      : L(c.ok ? 'dot_y' : 'dot_n') + (c.now == null ? '' : ' · ' + L('nowIs', { v: num1(c.now) }));
             if (e.dataset.k !== k) e.dataset.k = k;
             if (e.getAttribute('aria-label') !== t) {
                 e.setAttribute('aria-label', t);
@@ -2862,11 +2500,7 @@
                 if (k === 'event') {
                     const x = find(s.events, id);
                     if (x)
-                        [t, c] = x.n
-                            ? [L('happened', { n: x.n }), 'y']
-                            : x.ok
-                              ? [L('soon'), 'q']
-                              : [L('waiting'), ''];
+                        [t, c] = x.n ? [L('happened', { n: x.n }), 'y'] : x.ok ? [L('soon'), 'q'] : [L('waiting'), ''];
                 }
                 if (k === 'decision') {
                     const x = find(s.decisions, id);
@@ -2915,19 +2549,15 @@
             const x = on && obj(s.scripts)[e.dataset.slog],
                 h = x ? (
                     <>
-                        {HemiGameUI.content(
-                            x.error ? (
-                                <p className={'st-bad'}>
-                                    {'✕ '}
-                                    {x.line ? L('codeBadLine', { n: x.line, why: x.error }) : x.error}
-                                </p>
-                            ) : (
-                                ''
-                            )
+                        {x.error ? (
+                            <p className={'st-bad'}>
+                                {'✕ '}
+                                {x.line ? L('codeBadLine', { n: x.line, why: x.error }) : x.error}
+                            </p>
+                        ) : (
+                            ''
                         )}
-                        {HemiGameUI.content(
-                            x.log.length ? <pre className={'st-print'}>{x.log.join('\n')}</pre> : ''
-                        )}
+                        {x.log.length ? <pre className={'st-print'}>{x.log.join('\n')}</pre> : ''}
                     </>
                 ) : (
                     ''
@@ -2964,143 +2594,122 @@
                     x.k != null && ['event', 'decision', 'focus', 'ending'].includes(x.t)
                         ? title({ event: evs, decision: decs, focus: S.focus, ending: S.endings }[x.t], x.k)
                         : x.k;
-                return (
-                    <li className={HemiGameUI.label('t-' + x.t)}>
-                        {L('lg_' + x.t, { k: n, a: num1(x.a), b: num1(x.b) })}
-                    </li>
-                );
+                return <li className={'t-' + x.t}>{L('lg_' + x.t, { k: n, a: num1(x.a), b: num1(x.b) })}</li>;
             };
         const html = (
             <>
-                {HemiGameUI.content(
-                    <>
-                        {HemiGameUI.content(s.win ? <p className={'st-tip'}>{L('winOpen')}</p> : '')}
-                        {HemiGameUI.content(
-                            s.result && s.result !== 'playing' ? (
-                                <p className={HemiGameUI.label(s.result === 'won' ? 'st-good' : 'st-bad')}>
-                                    {L(s.result)}
-                                    {HemiGameUI.content(s.reason ? ' — ' + esc(s.reason) : '')}
-                                </p>
-                            ) : s.ending ? (
-                                <p className={'st-good'}>{L('lg_ending', { k: title(S.endings, s.ending) })}</p>
-                            ) : (
-                                ''
-                            )
-                        )}
-                        {HemiGameUI.content(
-                            Object.keys(s.vars).length ? (
-                                <section>
-                                    <h3>{L('varsT')}</h3>
-                                    <div className={'st-lvs'}>
-                                        {Object.entries(s.vars).map(([k, v]) => (
-                                            <label>
-                                                <span>{k}</span>
-                                                <input
-                                                    className={'scn-in'}
-                                                    type={'number'}
-                                                    step={'any'}
-                                                    data-setvar={k}
-                                                    defaultValue={num1(v)}
-                                                />
-                                            </label>
-                                        ))}
-                                    </div>
-                                </section>
-                            ) : (
-                                ''
-                            )
-                        )}
-                        {HemiGameUI.content(
-                            names().flags.length ? (
-                                <section>
-                                    <h3>{L('flagsT')}</h3>
-                                    <div className={'cpe-chips'}>
-                                        {names().flags.map((k) => (
-                                            <button
-                                                type={'button'}
-                                                className={HemiGameUI.label(
-                                                    'cpe-chip ' + (s.flags.includes(k) ? 'on' : '')
-                                                )}
-                                                aria-pressed={HemiGameUI.label(s.flags.includes(k))}
-                                                data-a={'setflag'}
-                                                data-v={k}
-                                            >
-                                                {k}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </section>
-                            ) : (
-                                ''
-                            )
-                        )}
-                    </>
-                )}
-                {HemiGameUI.content(
-                    <>
+                <>
+                    {s.win ? <p className={'st-tip'}>{L('winOpen')}</p> : ''}
+                    {s.result && s.result !== 'playing' ? (
+                        <p className={s.result === 'won' ? 'st-good' : 'st-bad'}>
+                            {L(s.result)}
+                            {s.reason ? ' — ' + String(s.reason ?? '') : ''}
+                        </p>
+                    ) : s.ending ? (
+                        <p className={'st-good'}>{L('lg_ending', { k: title(S.endings, s.ending) })}</p>
+                    ) : (
+                        ''
+                    )}
+                    {Object.keys(s.vars).length ? (
                         <section>
-                            <h3>{L('logT')}</h3>
-                            {s.log.length ? (
-                                <ol className={'st-log'}>
-                                    {s.log.map((x) => (
-                                        <li>
-                                            <time>{x.at}</time>
-                                            <div>
-                                                {x.what === 'start' ? <span>{L('lg_start')}</span> : ''}
-                                                {x.what === 'script' ? (
-                                                    <>
-                                                        <span>{L('lg_script', { n: x.name, h: x.hook })}</span>
-                                                        {x.error ? (
-                                                            <p className={'st-bad'}>
-                                                                {'✕ '}
-                                                                {x.line
-                                                                    ? L('codeBadLine', { n: x.line, why: x.error })
-                                                                    : x.error}
-                                                            </p>
-                                                        ) : (
-                                                            ''
-                                                        )}
-                                                        {arr(x.logs).length ? (
-                                                            <pre className={'st-print'}>{x.logs.join('\n')}</pre>
-                                                        ) : (
-                                                            ''
-                                                        )}
-                                                    </>
-                                                ) : (
-                                                    ''
-                                                )}
-                                                <ul>
-                                                    {HemiGameUI.content(HemiGameUI.joinViews(x.ch.map(chip), ''))}
-                                                </ul>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ol>
-                            ) : (
-                                <p className={'st-hint'}>{L('logNone')}</p>
-                            )}
+                            <h3>{L('varsT')}</h3>
+                            <div className={'st-lvs'}>
+                                {Object.entries(s.vars).map(([k, v]) => (
+                                    <label>
+                                        <span>{k}</span>
+                                        <input
+                                            className={'scn-in'}
+                                            type={'number'}
+                                            step={'any'}
+                                            data-setvar={k}
+                                            defaultValue={num1(v)}
+                                        />
+                                    </label>
+                                ))}
+                            </div>
                         </section>
-                        {s.warn.length ? (
-                            <section>
-                                <h3 className={'st-warning'}>{L('warnT')}</h3>
-                                <ul>
-                                    {s.warn.map((x) => (
-                                        <li>{x}</li>
-                                    ))}
-                                </ul>
-                            </section>
+                    ) : (
+                        ''
+                    )}
+                    {names().flags.length ? (
+                        <section>
+                            <h3>{L('flagsT')}</h3>
+                            <div className={'cpe-chips'}>
+                                {names().flags.map((k) => (
+                                    <button
+                                        type={'button'}
+                                        className={'cpe-chip ' + (s.flags.includes(k) ? 'on' : '')}
+                                        aria-pressed={String(s.flags.includes(k) ?? '')}
+                                        data-a={'setflag'}
+                                        data-v={k}
+                                    >
+                                        {k}
+                                    </button>
+                                ))}
+                            </div>
+                        </section>
+                    ) : (
+                        ''
+                    )}
+                </>
+                <>
+                    <section>
+                        <h3>{L('logT')}</h3>
+                        {s.log.length ? (
+                            <ol className={'st-log'}>
+                                {s.log.map((x) => (
+                                    <li>
+                                        <time>{x.at}</time>
+                                        <div>
+                                            {x.what === 'start' ? <span>{L('lg_start')}</span> : ''}
+                                            {x.what === 'script' ? (
+                                                <>
+                                                    <span>{L('lg_script', { n: x.name, h: x.hook })}</span>
+                                                    {x.error ? (
+                                                        <p className={'st-bad'}>
+                                                            {'✕ '}
+                                                            {x.line
+                                                                ? L('codeBadLine', { n: x.line, why: x.error })
+                                                                : x.error}
+                                                        </p>
+                                                    ) : (
+                                                        ''
+                                                    )}
+                                                    {arr(x.logs).length ? (
+                                                        <pre className={'st-print'}>{x.logs.join('\n')}</pre>
+                                                    ) : (
+                                                        ''
+                                                    )}
+                                                </>
+                                            ) : (
+                                                ''
+                                            )}
+                                            <ul>{HemiGameUI.joinViews(x.ch.map(chip), '')}</ul>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ol>
                         ) : (
-                            ''
+                            <p className={'st-hint'}>{L('logNone')}</p>
                         )}
-                    </>
-                )}
+                    </section>
+                    {s.warn.length ? (
+                        <section>
+                            <h3 className={'st-warning'}>{L('warnT')}</h3>
+                            <ul>
+                                {s.warn.map((x) => (
+                                    <li>{x}</li>
+                                ))}
+                            </ul>
+                        </section>
+                    ) : (
+                        ''
+                    )}
+                </>
             </>
         );
         const signature = HemiGameUI.viewKey(html);
-        if (
-            signature === lbKey ||
-            (lb.contains(document.activeElement) && document.activeElement.matches('input'))
-        )
+        if (signature === lbKey || (lb.contains(document.activeElement) && document.activeElement.matches('input')))
             return;
         lbKey = signature;
         const y = lb.scrollTop,
@@ -3159,9 +2768,7 @@
             date: '',
             trigger: null,
             intro: '',
-            meters: [
-                { id: L('meterDef'), name: L('meterDef'), start: 30, min: 0, max: 100, perMonth: 5, color: '' },
-            ],
+            meters: [{ id: L('meterDef'), name: L('meterDef'), start: 30, min: 0, max: 100, perMonth: 5, color: '' }],
             missions: [],
             outcomes: [
                 {
@@ -3440,14 +3047,7 @@
             HemiGameUI.surface(
                 d,
                 <>
-                    <textarea
-                        {...HemiGameUI.fields('textarea', {
-                            class: 'scn-in scn-code',
-                            readonly: '',
-                            rows: '24',
-                            'aria-label': esc(L('aiShow')),
-                        })}
-                    >
+                    <textarea className="scn-in scn-code" readOnly rows="24" aria-label={String(L('aiShow') ?? '')}>
                         {t}
                     </textarea>
                     <div className={'scn-row'}>
@@ -3486,7 +3086,8 @@
             try {
                 d = JSON.parse(t, (k, v) => (k === 'state' && states.has(v) ? states.get(v) : v));
             } catch (e) {
-                jsonErr.all = { text: t, why: e.message };
+                const at = HemiElection.contentFormat.jsonErrorAt(t);
+                jsonErr.all = { text: t, why: at ? i18n('maker.content.json', at) : e.message };
                 draw();
                 return;
             }
@@ -3514,6 +3115,9 @@
         },
         async export() {
             await saveNow();
+            const bad = issues().filter((x) => x.level === 'error');
+            if (bad.length && !(await sure(i18n('maker.content.exportErrors', { n: bad.length, first: bad[0].text }))))
+                return;
             const d = kind === 'challenge' ? compiled(S) : clone(S),
                 b = await HemiFile.encode(d),
                 a = document.createElement('a');
@@ -3632,7 +3236,7 @@
                 <>
                     <h2>{L('newOne')}</h2>
                     {['campaign', 'challenge'].map((k) => (
-                        <button type={'button'} className={'st-tpl'} data-k={HemiGameUI.label(k)}>
+                        <button type={'button'} className={'st-tpl'} data-k={k}>
                             <b>{L('kind_' + k)}</b>
                             <small>{L('kindNote_' + k)}</small>
                         </button>
@@ -4064,24 +3668,34 @@
         e.target.value = '';
         if (!f) return;
         await saveNow();
-        let d = null;
+        let n = null;
         try {
-            d = JSON.parse(await HemiFile.readText(f));
+            const d = await Store.readFile(f, ['campaign', 'challenge']),
+                k = HemiElection.contentFormat.identify(d).kind,
+                broken = HemiElection.contentFormat.structureIssues(k, d);
+            // 항목을 조용히 버리지 않는다 — 읽을 수 없는 자리를 알리고 열지 않는다
+            if (broken.length)
+                throw Error(
+                    broken
+                        .slice(0, 5)
+                        .map((x) => `${x.path}: ${Store.issueText(x)}`)
+                        .join('\n')
+                );
+            n = normalize(d);
+            if (!n) throw Error(L('openBad'));
         } catch (x) {
-            d = null;
-        }
-        if (d && d.__hemiFiles) {
-            tell(i18n('maker.makerStore.folderFile'));
-            return;
-        }
-        const n = normalize(d);
-        if (!n) {
-            tell(L('openBad'));
+            tell(x.message);
             return;
         }
         if (library.some((x) => x.id === n.data.id)) n.data.id = uid(n.kind === 'campaign' ? 'cmp' : 'scn');
-        load(n.data);
+        if (!load(n.data)) return;
         touchNew();
+        const bad = issues().filter((x) => x.level === 'error');
+        if (bad.length) {
+            sec = 'check';
+            draw(true);
+            tell(i18n('maker.content.openedWithErrors', { n: bad.length }));
+        }
     };
     $('stSave').onchange = async (e) => {
         const f = e.target.files && e.target.files[0],
@@ -4089,9 +3703,8 @@
         e.target.value = '';
         if (!f) return;
         try {
-            const o = JSON.parse(await HemiFile.readText(f));
-            if (!o || !Array.isArray(obj(o.parliament || o.data).parties)) throw new Error('save');
-            const s = at(p);
+            const o = await Store.readFile(f, ['save']),
+                s = at(p);
             s.kind = 'save';
             s.name = f.name.replace(/\.(hemi|json)$/i, '');
             s.state = o;
@@ -4100,7 +3713,7 @@
             summary();
             draw();
         } catch (x) {
-            tell(L('saveBad'));
+            tell(L('saveBad') + '\n' + x.message);
         }
     };
     document.addEventListener('keydown', (e) => {
@@ -4111,9 +3724,7 @@
         if (t.dataset && t.dataset.code && e.key === 'Tab' && !mod && !e.altKey && !t.dataset.free) {
             e.preventDefault();
             const pad =
-                t.closest('[data-card]') && /python/.test(at(t.dataset.p.replace(/\.code$/, '.lang')))
-                    ? '    '
-                    : '  ';
+                t.closest('[data-card]') && /python/.test(at(t.dataset.p.replace(/\.code$/, '.lang'))) ? '    ' : '  ';
             if (e.shiftKey) {
                 const a = t.value.lastIndexOf('\n', t.selectionStart - 1) + 1,
                     m = /^ {1,4}/.exec(t.value.slice(a));
@@ -4163,8 +3774,14 @@
             ACT[e.key === 'ArrowUp' ? 'up' : 'down'](t.closest('[data-card]').dataset.card);
         }
     });
-    window.addEventListener('beforeunload', () => {
+    // 저장이 끝나지 않았거나 실패했으면 닫기 전에 묻는다
+    window.addEventListener('beforeunload', (e) => {
+        const busy = saved !== 'saved' || saving > 0;
         if (saveT) saveNow();
+        if (busy) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
     });
     Store.watch(
         () => kind,

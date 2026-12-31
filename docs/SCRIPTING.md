@@ -82,6 +82,8 @@ def on_month():
 | `effect(object)` | [MODDING.md](MODDING.md)의 효과를 그대로 적용. 예: `game.effect({"rename_party": {"party": "ruling", "name": "새 이름"}})` |
 | `log(…)` `print(…)` | 메이커 오른쪽 기록에 적기 |
 
+`game.chance` · `game.random`은 세이브의 난수 시드를 따르므로 같은 세이브에서 같은 순서로 진행하면 같은 값이 나옵니다. 각 언어의 자체 난수(`Math.random`, Lua `math.random`, Python `random`)와 함수 밖(처음 읽을 때)에서 부른 값은 재현되지 않습니다.
+
 정당은 `id` · `name` · `short` · `seats` · `share`(%) · `support` · `ruling` · `color`를 가집니다. JavaScript와 Lua는 `p.name`, Python은 `p["name"]`으로 읽습니다.
 
 ## 알아 둘 것

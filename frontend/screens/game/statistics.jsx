@@ -21,17 +21,11 @@ function updateStats(id, map, total) {
     map.forEach((m) => {
         if (isVacantSeat(m)) return;
         // 카드는 언제나 연정 또는 정당 단위 — 파벌은 카드를 따로 만들지 않고 그 안에 적는다
-        let k = m.coalitionName
-            ? 'c_' + m.coalitionName
-            : m.externalSupport
-              ? 'e_' + m.partyName
-              : 'p_' + m.partyName;
+        let k = m.coalitionName ? 'c_' + m.coalitionName : m.externalSupport ? 'e_' + m.partyName : 'p_' + m.partyName;
         const displayName = m.coalitionName || m.partyName;
         // partyColor: 당/연정 본래 색 (골드 stroke 아닌 실제 색)
         const party = simState.parties.find((p) => p.name === m.partyName);
-        const coalObjForColor = m.coalitionName
-            ? simState.coalitions.find((c) => c.name === m.coalitionName)
-            : null;
+        const coalObjForColor = m.coalitionName ? simState.coalitions.find((c) => c.name === m.coalitionName) : null;
         // legend-pill 등에는 멤버 정당의 실제 색을 그대로 사용 (연정 색과 무관)
         const partyColor = party?.color || m.color;
         // 카드 좌측 띠 색: 연정이면 연정 자체 색(집권 시 골드), 일반 정당이면 정당 색
@@ -89,7 +83,7 @@ function updateStats(id, map, total) {
             return (
                 <>
                     {' '}
-                    <span style={HemiGameUI.style('color:#666;font-size:0.85rem;')}>(0)</span>
+                    <span style={{ color: '#666', fontSize: '0.85rem' }}>(0)</span>
                 </>
             );
         const color = diff > 0 ? 'var(--vote-yea)' : 'var(--vote-nay)';
@@ -97,9 +91,9 @@ function updateStats(id, map, total) {
         return (
             <>
                 {' '}
-                <span style={HemiGameUI.style('color:' + color + ';font-size:0.85rem;font-weight:bold;')}>
-                    ({HemiGameUI.content(sign)}
-                    {HemiGameUI.content(Math.abs(diff))})
+                <span style={{ color: color, fontSize: '0.85rem', fontWeight: 'bold' }}>
+                    ({sign}
+                    {Math.abs(diff)})
                 </span>
             </>
         );
@@ -107,24 +101,18 @@ function updateStats(id, map, total) {
 
     // "[여당 GOV]" 꼴 — 네온은 글자 그대로, 라이트/다크는 대괄호와 영문 약자를 숨긴 칩 (css/modern.css .seat-tag)
     function seatTag(kind, text, title) {
-        const m = String(text).match(/^\[(.+?)( [A-Z&]{2,4})?\]$/),
-            e = escapeHtmlText;
+        const m = String(text).match(/^\[(.+?)( [A-Z&]{2,4})?\]$/);
         return (
-            <span
-                {...HemiGameUI.fields('span', {
-                    class: 'seat-tag ' + kind,
-                    ...HemiGameUI.props(title ? ` title="${e(title)}"` : ''),
-                })}
-            >
+            <span className={'seat-tag ' + kind} title={title ? String(title ?? '') : undefined}>
                 {m ? (
                     <>
                         <i>[</i>
-                        {HemiGameUI.content(e(m[1]))}
-                        {m[2] ? <i>{HemiGameUI.content(e(m[2]))}</i> : ''}
+                        {m[1]}
+                        {m[2] ? <i>{m[2]}</i> : ''}
                         <i>]</i>
                     </>
                 ) : (
-                    e(text)
+                    text
                 )}
             </span>
         );
@@ -135,20 +123,13 @@ function updateStats(id, map, total) {
         let extNoteHtml = '';
         if (s.isRuling) {
             const effectiveCount = s.count + extSupportTotal;
+            statusHtml = <>{seatTag('gov', i18n('sim.district.156'))} </>;
             statusHtml = (
                 <>
-                    {HemiGameUI.content(seatTag('gov', i18n('sim.district.156')))}
-                    {HemiGameUI.content(' ')}
-                </>
-            );
-            statusHtml = (
-                <>
-                    {HemiGameUI.content(statusHtml)}
-                    {HemiGameUI.content(
-                        effectiveCount >= maj
-                            ? seatTag('maj', i18n('sim.district.157'))
-                            : seatTag('min', i18n('sim.district.158'))
-                    )}
+                    {statusHtml}
+                    {effectiveCount >= maj
+                        ? seatTag('maj', i18n('sim.district.157'))
+                        : seatTag('min', i18n('sim.district.158'))}
                 </>
             );
             if (extSupportTotal > 0) {
@@ -157,10 +138,10 @@ function updateStats(id, map, total) {
                 extNoteHtml = (
                     <div className={'seat-ext-note'}>
                         {'+ '}
-                        {HemiGameUI.content(extLabel)} {HemiGameUI.content(extSupportTotal)}
-                        {i18n('sim.district.159')} {HemiGameUI.content(effectiveCount)}
+                        {extLabel} {extSupportTotal}
+                        {i18n('sim.district.159')} {effectiveCount}
                         {i18n('sim.district.160')}
-                        {HemiGameUI.content(pct)}%)
+                        {pct}%)
                     </div>
                 );
             }
@@ -192,9 +173,9 @@ function updateStats(id, map, total) {
         const pill = (title, color, text, n) => (
             <span className={'legend-pill'} title={title}>
                 <span
-                    style={HemiGameUI.style('background:' + color + ';width:8px;height:8px;display:inline-block;')}
+                    style={{ background: String(color ?? ''), width: '8px', height: '8px', display: 'inline-block' }}
                 ></span>
-                {HemiGameUI.content(text)}({HemiGameUI.content(n)})
+                {text}({n})
             </span>
         );
         // 정당 순서대로 — 파벌을 나눠 보이는 정당은 파벌들 다음에 파벌 밖 의석. 정당이 하나뿐인 카드는 파벌 이름만 적는다
@@ -207,13 +188,11 @@ function updateStats(id, map, total) {
                 const pre = partyEntries.length > 1 ? `${abbrOf(n)} — ` : '';
                 return (
                     <>
-                        {HemiGameUI.content(
-                            HemiGameUI.joinViews(
-                                fs.map((f) => pill(`${n} — ${f.name}`, f.c, pre + fAbbrOf(n, f.name), f.n)),
-                                ''
-                            )
+                        {HemiGameUI.joinViews(
+                            fs.map((f) => pill(`${n} — ${f.name}`, f.c, pre + fAbbrOf(n, f.name), f.n)),
+                            ''
                         )}
-                        {HemiGameUI.content(rem > 0 ? pill(n, d.c, abbrOf(n), rem) : '')}
+                        {rem > 0 ? pill(n, d.c, abbrOf(n), rem) : ''}
                     </>
                 );
             }),
@@ -277,32 +256,30 @@ function updateStats(id, map, total) {
             const panelId = `indPanel_${id}_${chamber}`;
             independentToggleHtml = (
                 <span
-                    {...HemiGameUI.fields('span', {
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('click', (field, event) => {
-                                event.stopPropagation();
-                                toggleIndependentPanel(panelId);
-                            })
-                        ),
-                        style: 'cursor:pointer;color:#888;font-size:0.85rem;user-select:none;flex-shrink:0;',
-                        id: panelId + '_arrow',
+                    onClick={HemiGameUI.handle((field, event) => {
+                        event.stopPropagation();
+                        toggleIndependentPanel(panelId);
                     })}
+                    style={{
+                        cursor: 'pointer',
+                        color: '#888',
+                        fontSize: '0.85rem',
+                        userSelect: 'none',
+                        flexShrink: '0',
+                    }}
+                    id={panelId + '_arrow'}
                 >
                     ▶
                 </span>
             );
             independentListHtml = (
                 <div
-                    id={HemiGameUI.label(panelId)}
-                    style={HemiGameUI.style(
-                        'display:none;margin-top:6px;border-top:1px dashed #333;padding-top:6px;'
-                    )}
+                    id={panelId}
+                    style={{ display: 'none', marginTop: '6px', borderTop: '1px dashed #333', paddingTop: '6px' }}
                 >
                     {'\n                        '}
                     {listItems.length === 0 ? (
-                        <div style={HemiGameUI.style('color:#444;font-size:0.78rem;')}>
-                            {i18n('sim.district.162')}
-                        </div>
+                        <div style={{ color: '#444', fontSize: '0.78rem' }}>{i18n('sim.district.162')}</div>
                     ) : (
                         listItems.map((ind) => {
                             const indIdeo = ind.ideologyId ? ideologyName(ind.ideologyId) : null;
@@ -311,23 +288,32 @@ function updateStats(id, map, total) {
                                 : null;
                             return (
                                 <div
-                                    style={HemiGameUI.style(
-                                        'display:flex;align-items:center;gap:6px;padding:3px 0;font-size:0.8rem;color:#aaa;border-bottom:1px solid #1a1a1a;'
-                                    )}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        padding: '3px 0',
+                                        fontSize: '0.8rem',
+                                        color: '#aaa',
+                                        borderBottom: '1px solid #1a1a1a',
+                                    }}
                                 >
                                     {'\n                                '}
                                     <div
-                                        style={HemiGameUI.style(
-                                            'width:22px;height:27px;flex-shrink:0;background:#0a0c10;border:1px solid #333;overflow:hidden;'
-                                        )}
+                                        style={{
+                                            width: '22px',
+                                            height: '27px',
+                                            flexShrink: '0',
+                                            background: '#0a0c10',
+                                            border: '1px solid #333',
+                                            overflow: 'hidden',
+                                        }}
                                     >
                                         {'\n                                    '}
                                         {ind.photo ? (
                                             <img
-                                                src={HemiGameUI.label(ind.photo)}
-                                                style={HemiGameUI.style(
-                                                    'width:100%;height:100%;object-fit:cover;'
-                                                )}
+                                                src={String(ind.photo ?? '')}
+                                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                             />
                                         ) : (
                                             ''
@@ -335,27 +321,31 @@ function updateStats(id, map, total) {
                                         {'\n                                '}
                                     </div>
                                     {'\n                                '}
-                                    <span style={HemiGameUI.style('width:24px;color:#666;flex-shrink:0;')}>
-                                        #{HemiGameUI.content(ind.seatIndex)}
+                                    <span style={{ width: '24px', color: '#666', flexShrink: '0' }}>
+                                        #{ind.seatIndex}
                                     </span>
                                     {'\n                                '}
                                     <span
-                                        style={HemiGameUI.style(
-                                            'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
-                                        )}
+                                        style={{
+                                            flex: '1',
+                                            minWidth: '0',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap',
+                                        }}
                                     >
-                                        {HemiGameUI.content(ind.name || i18n('sim.union.50'))}
+                                        {ind.name || i18n('sim.union.50')}
                                     </span>
                                     {'\n                                '}
-                                    <span style={HemiGameUI.style('color:#666;font-size:0.75rem;flex-shrink:0;')}>
-                                        {HemiGameUI.content(indIdeo || '무소속')}
-                                        {HemiGameUI.content(districtLabel ? ` (${districtLabel})` : '')}
+                                    <span style={{ color: '#666', fontSize: '0.75rem', flexShrink: '0' }}>
+                                        {indIdeo || i18n('sim.core.4')}
+                                        {districtLabel ? ` (${districtLabel})` : ''}
                                     </span>
                                     {'\n                                '}
                                     {ind.status === 'banned' ? (
                                         <span
                                             className={'party-status-badge status-banned'}
-                                            style={HemiGameUI.style('flex-shrink:0;')}
+                                            style={{ flexShrink: '0' }}
                                         >
                                             {i18n('sim.vote.32')}
                                         </span>
@@ -374,15 +364,15 @@ function updateStats(id, map, total) {
 
         return (
             <div
-                className={HemiGameUI.label('stat-block' + (s.coalitionName && s.isRuling ? ' ruling' : ''))}
-                style={HemiGameUI.style(
-                    'border-left-color:' +
-                        (s.coalitionName && s.isRuling ? 'var(--tno-gold)' : s.partyColor || s.color) +
-                        ';'
-                )}
+                className={'stat-block' + (s.coalitionName && s.isRuling ? ' ruling' : '')}
+                style={{
+                    borderLeftColor: String(
+                        (s.coalitionName && s.isRuling ? 'var(--tno-gold)' : s.partyColor || s.color) ?? ''
+                    ),
+                }}
             >
                 {'\n                    '}
-                <div className={'dyn-row'} style={HemiGameUI.style('display:flex;gap:8px;align-items:stretch;')}>
+                <div className={'dyn-row'} style={{ display: 'flex', gap: '8px', alignItems: 'stretch' }}>
                     {'\n                        '}
                     {'\n                        '}
                     {hidePhotoBox ? (
@@ -390,23 +380,25 @@ function updateStats(id, map, total) {
                     ) : (
                         <div
                             className={'leader-photo-box dyn-photo'}
-                            data-ratio={HemiGameUI.label(isLogo || logoParty ? '1' : '0.75')}
-                            style={HemiGameUI.style(
-                                'flex-shrink:0;background:#0a0c10;border:1px solid #222;overflow:hidden;'
-                            )}
+                            data-ratio={isLogo || logoParty ? '1' : '0.75'}
+                            style={{
+                                flexShrink: '0',
+                                background: '#0a0c10',
+                                border: '1px solid #222',
+                                overflow: 'hidden',
+                            }}
                         >
                             {'\n                            '}
                             {photo ? (
                                 <img
-                                    {...HemiGameUI.fields('img', {
-                                        src: photo,
-                                        alt: '',
-                                        ...HemiGameUI.props(
-                                            logoParty && photo === logoParty.logoPhoto
-                                                ? `data-logo="1" style="${logoImgStyle(logoParty)}"`
-                                                : 'style="width:100%;height:100%;object-fit:cover;display:block;"'
-                                        ),
-                                    })}
+                                    src={photo}
+                                    alt=""
+                                    data-logo={logoParty && photo === logoParty.logoPhoto ? '1' : undefined}
+                                    style={
+                                        logoParty && photo === logoParty.logoPhoto
+                                            ? logoImgStyle(logoParty)
+                                            : { width: '100%', height: '100%', objectFit: 'cover', display: 'block' }
+                                    }
                                 />
                             ) : (
                                 ''
@@ -418,32 +410,43 @@ function updateStats(id, map, total) {
                     {'\n                        '}
                     <div
                         className={'dyn-ref'}
-                        style={HemiGameUI.style('flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;')}
+                        style={{ flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '4px' }}
                     >
                         {'\n                            '}
                         {'\n                            '}
                         <div
-                            style={HemiGameUI.style(
-                                'display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;'
-                            )}
+                            style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'baseline',
+                                gap: '6px',
+                                flexWrap: 'wrap',
+                            }}
                         >
                             {'\n                                '}
                             <span
-                                style={HemiGameUI.style(
-                                    'font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;display:flex;align-items:center;gap:6px;'
-                                )}
+                                style={{
+                                    fontSize: '1.1rem',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    minWidth: '0',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                }}
                             >
                                 {independentToggleHtml}
-                                {HemiGameUI.content(s.name)}
+                                {s.name}
                                 {' : '}
-                                {HemiGameUI.content(s.count)}{' '}
-                                <span style={HemiGameUI.style('color:#888;font-size:0.85rem;')}>
-                                    ({HemiGameUI.content(((s.count / total) * 100).toFixed(1))}%)
+                                {s.count}{' '}
+                                <span style={{ color: '#888', fontSize: '0.85rem' }}>
+                                    ({((s.count / total) * 100).toFixed(1)}%)
                                 </span>
                                 {seatChangeHtml(s)}
                             </span>
                             {'\n                                '}
-                            <span style={HemiGameUI.style('flex-shrink:0;font-size:0.9rem;')}>{statusHtml}</span>
+                            <span style={{ flexShrink: '0', fontSize: '0.9rem' }}>{statusHtml}</span>
                             {'\n                            '}
                         </div>
                         {'\n                            '}
@@ -451,16 +454,20 @@ function updateStats(id, map, total) {
                         {'\n                            '}
                         {'\n                            '}
                         <div
-                            style={HemiGameUI.style(
-                                'color:#888;font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
-                            )}
+                            style={{
+                                color: '#888',
+                                fontSize: '0.82rem',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                            }}
                         >
-                            {HemiGameUI.content(leaderName || (floorLeaderName ? '' : '　'))}
+                            {leaderName || (floorLeaderName ? '' : '　')}
                             {floorLeaderName ? (
-                                <span style={HemiGameUI.style('color:#666;')}>
-                                    {HemiGameUI.content(leaderName ? ' · ' : '')}
-                                    {'원내대표 '}
-                                    {HemiGameUI.content(floorLeaderName)}
+                                <span style={{ color: '#666' }}>
+                                    {leaderName ? ' · ' : ''}
+                                    {i18n('sim.partyFile.floor')}{' '}
+                                    {floorLeaderName}
                                 </span>
                             ) : (
                                 ''
@@ -469,11 +476,9 @@ function updateStats(id, map, total) {
                         {'\n                            '}
                         {'\n                            '}
                         <div
-                            style={HemiGameUI.style(
-                                'opacity:0.8;line-height:1.8;flex-wrap:wrap;display:flex;gap:2px;'
-                            )}
+                            style={{ opacity: '0.8', lineHeight: '1.8', flexWrap: 'wrap', display: 'flex', gap: '2px' }}
                         >
-                            {HemiGameUI.content(subs)}
+                            {subs}
                         </div>
                         {'\n                            '}
                         {independentListHtml}
@@ -488,17 +493,15 @@ function updateStats(id, map, total) {
 
     function renderSectionHeader(label) {
         return (
-            <div style={HemiGameUI.style('display:flex;align-items:center;gap:8px;margin:10px 0 6px;')}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '10px 0 6px' }}>
                 {'\n                    '}
-                <div style={HemiGameUI.style('flex:1;height:1px;background:#333;')}></div>
+                <div style={{ flex: '1', height: '1px', background: '#333' }}></div>
                 {'\n                    '}
-                <span
-                    style={HemiGameUI.style('color:#666;font-size:0.78rem;letter-spacing:2px;white-space:nowrap;')}
-                >
-                    {HemiGameUI.content(label)}
+                <span style={{ color: '#666', fontSize: '0.78rem', letterSpacing: '2px', whiteSpace: 'nowrap' }}>
+                    {label}
                 </span>
                 {'\n                    '}
-                <div style={HemiGameUI.style('flex:1;height:1px;background:#333;')}></div>
+                <div style={{ flex: '1', height: '1px', background: '#333' }}></div>
                 {'\n                '}
             </div>
         );
@@ -508,16 +511,16 @@ function updateStats(id, map, total) {
     if (govArr.length > 0) {
         html = (
             <>
-                {HemiGameUI.content(html)}
-                {HemiGameUI.content(renderSectionHeader(i18n('sim.district.163')))}
+                {html}
+                {renderSectionHeader(i18n('sim.district.163'))}
             </>
         );
         govArr.forEach(
             (s) =>
                 (html = (
                     <>
-                        {HemiGameUI.content(html)}
-                        {HemiGameUI.content(renderCard(s))}
+                        {html}
+                        {renderCard(s)}
                     </>
                 ))
         );
@@ -525,16 +528,16 @@ function updateStats(id, map, total) {
     if (extArr.length > 0) {
         html = (
             <>
-                {HemiGameUI.content(html)}
-                {HemiGameUI.content(renderSectionHeader(extArr[0]?.externalSupport || i18n('sim.auto.23')))}
+                {html}
+                {renderSectionHeader(extArr[0]?.externalSupport || i18n('sim.auto.23'))}
             </>
         );
         extArr.forEach(
             (s) =>
                 (html = (
                     <>
-                        {HemiGameUI.content(html)}
-                        {HemiGameUI.content(renderCard(s))}
+                        {html}
+                        {renderCard(s)}
                     </>
                 ))
         );
@@ -542,24 +545,24 @@ function updateStats(id, map, total) {
     if (oppArr.length > 0) {
         html = (
             <>
-                {HemiGameUI.content(html)}
-                {HemiGameUI.content(renderSectionHeader(i18n('sim.district.164')))}
+                {html}
+                {renderSectionHeader(i18n('sim.district.164'))}
             </>
         );
         oppArr.forEach(
             (s) =>
                 (html = (
                     <>
-                        {HemiGameUI.content(html)}
-                        {HemiGameUI.content(renderCard(s))}
+                        {html}
+                        {renderCard(s)}
                     </>
                 ))
         );
     }
     html = (
         <>
-            {HemiGameUI.content(html)}
-            {HemiGameUI.content(renderExtraPartiesSection(inferChamberFromStatsId(id)))}
+            {html}
+            {renderExtraPartiesSection(inferChamberFromStatsId(id))}
         </>
     );
     HemiGameUI.surface(el, html);

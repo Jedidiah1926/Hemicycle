@@ -3,7 +3,22 @@
     'use strict';
     const store = window.HemiMakerStore, types = store.types;
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    // 정렬 — 고른 것은 이 기기에 남는다
+    const SORT = 'hemicycleMakerSort', byName = (a, b) => String(a.title || '').localeCompare(String(b.title || ''), undefined, { numeric: true }), byDate = (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0), ORDER = {
+        recent: byDate,
+        old: (a, b) => byDate(b, a),
+        name: byName,
+        kind: (a, b) => Object.keys(types).indexOf(a.kind) - Object.keys(types).indexOf(b.kind) || byName(a, b),
+    };
+    let sort = 'recent';
+    try {
+        sort = localStorage.getItem(SORT);
+    }
+    catch (e) {
+        /* 저장 불가 환경 */
+    }
+    if (!Object.hasOwn(ORDER, sort))
+        sort = 'recent';
     let filter = new URLSearchParams(location.search).get('type') || 'all', projects = [], failures = [], loadId = 0;
     if (!Object.hasOwn(types, filter))
         filter = 'all';
@@ -14,19 +29,19 @@
     const thumb = (p) => {
         if (p.kind !== 'map' || !p.data?.svg)
             return (HemiGameUI.jsx("div", { className: 'maker-thumb', "aria-hidden": 'true' },
-                HemiGameUI.jsx("span", null, HemiGameUI.content(ICON[p.kind]))));
+                HemiGameUI.jsx("span", null, ICON[p.kind])));
         const url = URL.createObjectURL(new Blob([p.data.svg], { type: 'image/svg+xml' }));
         urls.push(url);
         return (HemiGameUI.jsx("div", { className: 'maker-thumb', "aria-hidden": 'true' },
-            HemiGameUI.jsx("img", { ...HemiGameUI.fields('img', { src: url, alt: '', loading: 'lazy', decoding: 'async' }) })));
+            HemiGameUI.jsx("img", { src: url, alt: "", loading: "lazy", decoding: "async" })));
     };
     function render() {
         urls.forEach((u) => URL.revokeObjectURL(u));
         urls = [];
-        HemiGameUI.surface($('makerTabs'), [['all', i18n('sim.contentVote.21')], ...Object.entries(types).map(([k, t]) => [k, t.name])].map(([k, title]) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('cpe-tab ' + (k === filter ? 'on' : '')), "aria-pressed": HemiGameUI.label(k === filter), "data-filter": HemiGameUI.label(k) },
-            HemiGameUI.content(title),
+        HemiGameUI.surface($('makerTabs'), [['all', i18n('sim.contentVote.21')], ...Object.entries(types).map(([k, t]) => [k, t.name])].map(([k, title]) => (HemiGameUI.jsx("button", { type: 'button', className: 'cpe-tab ' + (k === filter ? 'on' : ''), "aria-pressed": String(k === filter ?? ''), "data-filter": String(k ?? '') },
+            title,
             ' ',
-            HemiGameUI.jsx("span", { className: 'scn-n' }, HemiGameUI.content(projects.filter((p) => k === 'all' || p.kind === k).length))))));
+            HemiGameUI.jsx("span", { className: 'scn-n' }, projects.filter((p) => k === 'all' || p.kind === k).length)))));
         $('makerTabs')
             .querySelectorAll('[data-filter]')
             .forEach((b) => (b.onclick = () => {
@@ -36,34 +51,34 @@
         }));
         const query = $('makerSearch').value.trim().toLowerCase();
         const rows = projects.filter((p) => (filter === 'all' || p.kind === filter) &&
-            `${p.title} ${p.data?.description || ''} ${p.data?.author || ''}`.toLowerCase().includes(query));
+            `${p.title} ${p.data?.description || ''} ${p.data?.author || ''}`.toLowerCase().includes(query)).sort(ORDER[sort]);
         const bad = store.onDisk('campaign') ? Object.keys(types).flatMap((k) => store.broken(k)) : [];
         $('makerStatus').textContent = failures.length
             ? failures.map((k) => types[k].name + (' ' + i18n('maker.makerHub.2'))).join(' ')
             : i18n('maker.makerHub.3', { rows: rows.length }) +
                 (bad.length ? ' · ' + i18n('maker.makerHub.badFolder', { names: bad.join(', ') }) : '');
         $('makerStatus').classList.toggle('maker-error', !!(failures.length || bad.length));
-        HemiGameUI.surface($('makerProjects'), rows.length ? (rows.map((p, i) => (HemiGameUI.jsx("article", { className: 'scn-card maker-project', "data-kind": HemiGameUI.label(p.kind) },
+        HemiGameUI.surface($('makerProjects'), rows.length ? (rows.map((p, i) => (HemiGameUI.jsx("article", { className: 'scn-card maker-project', "data-kind": String(p.kind ?? '') },
             thumb(p),
             HemiGameUI.jsx("div", { className: 'maker-project-meta' },
-                HemiGameUI.jsx("span", { className: 'maker-kind' }, HemiGameUI.content(types[p.kind].name)),
+                HemiGameUI.jsx("span", { className: 'maker-kind' }, types[p.kind].name),
                 HemiGameUI.jsx("span", { className: 'scn-grow' }),
                 HemiGameUI.jsx("time", null, stamp(p.updatedAt))),
-            HemiGameUI.jsx("h2", null, p.title || esc(i18n('sim.news.8'))),
+            HemiGameUI.jsx("h2", null, p.title || i18n('sim.news.8')),
             HemiGameUI.jsx("p", { className: 'scn-dim' }, p.data?.description ||
                 (p.kind === 'map'
-                    ? esc(i18n('maker.makerHub.4', { shapes: p.data?.shapes?.length || 0 }))
-                    : esc(i18n('maker.makerHub.5')))),
+                    ? i18n('maker.makerHub.4', { shapes: p.data?.shapes?.length || 0 })
+                    : i18n('maker.makerHub.5'))),
             p.data?.author ? HemiGameUI.jsx("span", { className: 'scn-dim' }, p.data.author) : '',
             HemiGameUI.jsx("div", { className: 'maker-project-actions' },
                 HemiGameUI.jsx("a", { className: 'scn-btn scn-primary', href: store.url(p.kind, p.id), "data-edit": '' }, i18n('maker.makerHub.7')),
-                HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-danger', "data-delete": HemiGameUI.label(i), "aria-label": i18n('maker.hub.deleteOf', { title: p.title }) }, i18n('common.delete'))))))) : (HemiGameUI.jsx("div", { className: 'maker-empty' },
-            HemiGameUI.jsx("h2", null, HemiGameUI.content(query
+                HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-danger', "data-delete": i, "aria-label": i18n('maker.hub.deleteOf', { title: p.title }) }, i18n('common.delete'))))))) : (HemiGameUI.jsx("div", { className: 'maker-empty' },
+            HemiGameUI.jsx("h2", null, query
                 ? i18n('common.noResults')
                 : failures.length
                     ? i18n('maker.makerHub.8')
-                    : i18n('maker.makerHub.9'))),
-            HemiGameUI.jsx("p", { className: 'scn-dim' }, HemiGameUI.content(query ? i18n('maker.makerHub.10') : i18n('maker.makerHub.11'))))));
+                    : i18n('maker.makerHub.9')),
+            HemiGameUI.jsx("p", { className: 'scn-dim' }, query ? i18n('maker.makerHub.10') : i18n('maker.makerHub.11')))));
         $('makerProjects')
             .querySelectorAll('[data-delete]')
             .forEach((b) => (b.onclick = async () => {
@@ -105,9 +120,19 @@
             else
                 failures.push(kind);
         });
-        projects.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         render();
     }
+    $('makerSort').value = sort;
+    $('makerSort').onchange = (e) => {
+        sort = e.target.value;
+        try {
+            localStorage.setItem(SORT, sort);
+        }
+        catch (err) {
+            /* 저장 불가 환경 */
+        }
+        render();
+    };
     $('makerSearch').oninput = render;
     $('makerRefresh').onclick = load;
     if (store.openDir) {

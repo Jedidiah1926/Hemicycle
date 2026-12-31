@@ -9,7 +9,7 @@
         R = window.HemiReaction,
         LIST = window.HemiIssueList;
     if (!P || !R || !LIST) return;
-    const { H, esc, arr, obj, num, sum, clamp, r1, same, newId, signed } = P,
+    const { H, arr, obj, num, sum, clamp, r1, same, newId, signed } = P,
         BY = Object.fromEntries(LIST.map((d) => [d.id, d])),
         T = (k, v) => i18n('pv.iss.' + k, v);
     const RATE = [0, 0.3, 0.7, 1.5],
@@ -185,13 +185,7 @@
             name = optName(x, i);
         x.pick = i;
         x.at = k;
-        const e = R.once(
-            'issue:' + x.id,
-            a,
-            '',
-            {},
-            { title: `${titleOf(x)} — ${name}`, ...(key ? { key } : {}) }
-        );
+        const e = R.once('issue:' + x.id, a, '', {}, { title: `${titleOf(x)} — ${name}`, ...(key ? { key } : {}) });
         x.e = e ? P.copy(e.e) : {};
         approve(o.pop * 1.6 * (o.x.bill ? 0.5 : 1));
         if (o.x.unity) unity(x.ctx.pid, o.x.unity);
@@ -413,15 +407,9 @@
         chip = (id, v, why) => {
             const p = P.partyById(id);
             return p ? (
-                <span
-                    {...HemiGameUI.fields('span', {
-                        class: 'is-chip',
-                        ...HemiGameUI.props(why ? `title="${esc(why)}"` : ''),
-                    })}
-                >
+                <span className="is-chip" title={why ? String(why ?? '') : undefined}>
                     {H.dot(p.color)}
-                    {p.abbr || p.name}{' '}
-                    <b className={HemiGameUI.label(v > 0 ? 'up' : 'dn')}>{HemiGameUI.content(pct(v))}</b>
+                    {p.abbr || p.name} <b className={v > 0 ? 'up' : 'dn'}>{pct(v)}</b>
                 </span>
             ) : (
                 ''
@@ -451,7 +439,7 @@
             e = HemiPlay.on('action') ? R.react(act(x, i)) : null;
         return (
             <>
-                {HemiGameUI.content(e ? chips(e, 4) : '')}
+                {e ? chips(e, 4) : ''}
                 <span className={'is-fx'}>
                     {[
                         fxText(o.fx),
@@ -481,17 +469,12 @@
                     <select
                         className={'nw-in'}
                         data-set={'u/stand'}
-                        data-x={HemiGameUI.label(x.id)}
+                        data-x={String(x.id ?? '')}
                         data-p={p.id}
                         aria-label={p.name}
                     >
                         {[...Array(n).keys()].map((i) => (
-                            <option
-                                {...HemiGameUI.fields('option', {
-                                    value: i,
-                                    ...HemiGameUI.props(standOf(x, p) === i ? 'selected' : ''),
-                                })}
-                            >
+                            <option value={i} ref={standOf(x, p) === i ? HemiGameUI.preselect : undefined}>
                                 {optName(x, i)}
                             </option>
                         ))}
@@ -499,79 +482,60 @@
                 </label>
             );
         return (
-            <details data-k={HemiGameUI.label('st' + x.id)}>
+            <details data-k={'st' + x.id}>
                 <summary>{L('stands')}</summary>
                 {H.dim(L('standsHint'))}
-                <div className={'is-stands'}>{HemiGameUI.content(HemiGameUI.joinViews(ps.map(sel), ''))}</div>
+                <div className={'is-stands'}>{HemiGameUI.joinViews(ps.map(sel), '')}</div>
             </details>
         );
     };
     const cardOf = (x) =>
         H.card(
             <>
-                {HemiGameUI.content(
+                <>
                     <>
-                        {HemiGameUI.content(
-                            <>
-                                <div className={'nw-row'}>
-                                    <b className={'nw-grow'}>{titleOf(x)}</b>
-                                    {x.st === 'open'
-                                        ? H.badge(L('left', { n: leftDays(x) }), leftDays(x) < 10 ? 'bad' : '')
-                                        : H.badge(L('st_' + x.st))}
-                                </div>
-                                <div className={'is-desc'}>{descOf(x)}</div>
-                            </>
-                        )}
-                        {HemiGameUI.content(
-                            x.st === 'open' ? (
-                                <div className={'is-opts'}>
-                                    {defOf(x).opts.map((_, i) => (
-                                        <button
-                                            type={'button'}
-                                            className={'is-opt'}
-                                            data-a={'choose'}
-                                            data-v={HemiGameUI.label(x.id + '|' + i)}
-                                        >
-                                            <b>
-                                                {HemiGameUI.content(i + 1)}
-                                                {'. '}
-                                                {optName(x, i)}
-                                            </b>
-                                            <span>{forecast(x, i)}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            ) : (
-                                <>
-                                    <div>{L('picked', { o: optName(x, x.pick) })}</div>
-                                    <div className={'is-line'}>{HemiGameUI.content(chips(x.e))}</div>
-                                    {x.st === 'bill' ? (
-                                        <>
-                                            {HemiGameUI.content(
-                                                x.at
-                                                    ? H.dim(
-                                                          L('billDue', { d: P.dateText(P.keyAdd(x.at, BILLDAYS)) })
-                                                      )
-                                                    : ''
-                                            )}
-                                            {HemiGameUI.content(H.row(H.btn('bill', L('toBill'))))}
-                                        </>
-                                    ) : (
-                                        H.dim(L('soon', { d: P.dateText(x.due) }))
-                                    )}
-                                </>
-                            )
-                        )}
+                        <div className={'nw-row'}>
+                            <b className={'nw-grow'}>{titleOf(x)}</b>
+                            {x.st === 'open'
+                                ? H.badge(L('left', { n: leftDays(x) }), leftDays(x) < 10 ? 'bad' : '')
+                                : H.badge(L('st_' + x.st))}
+                        </div>
+                        <div className={'is-desc'}>{descOf(x)}</div>
                     </>
-                )}
-                {HemiGameUI.content(stands(x))}
-                {HemiGameUI.content(
-                    H.row(
+                    {x.st === 'open' ? (
+                        <div className={'is-opts'}>
+                            {defOf(x).opts.map((_, i) => (
+                                <button type={'button'} className={'is-opt'} data-a={'choose'} data-v={x.id + '|' + i}>
+                                    <b>
+                                        {i + 1}
+                                        {'. '}
+                                        {optName(x, i)}
+                                    </b>
+                                    <span>{forecast(x, i)}</span>
+                                </button>
+                            ))}
+                        </div>
+                    ) : (
                         <>
-                            {HemiGameUI.content(H.btn('show', L('onMap'), '', x.id))}
-                            {HemiGameUI.content(x.st === 'open' ? H.btn('drop', L('drop'), '', x.id) : '')}
+                            <div>{L('picked', { o: optName(x, x.pick) })}</div>
+                            <div className={'is-line'}>{chips(x.e)}</div>
+                            {x.st === 'bill' ? (
+                                <>
+                                    {x.at ? H.dim(L('billDue', { d: P.dateText(P.keyAdd(x.at, BILLDAYS)) })) : ''}
+                                    {H.row(H.btn('bill', L('toBill')))}
+                                </>
+                            ) : (
+                                H.dim(L('soon', { d: P.dateText(x.due) }))
+                            )}
                         </>
-                    )
+                    )}
+                </>
+                {stands(x)}
+                {H.row(
+                    <>
+                        {H.btn('show', L('onMap'), '', x.id)}
+                        {x.st === 'open' ? H.btn('drop', L('drop'), '', x.id) : ''}
+                    </>
                 )}
             </>,
             'is-card'
@@ -581,8 +545,8 @@
             ? ''
             : H.card(
                   <>
-                      {HemiGameUI.content(H.dim(L('offT')))}
-                      {HemiGameUI.content(H.row(H.btn('turnOn', L('turnOn'), 'nw-primary')))}
+                      {H.dim(L('offT'))}
+                      {H.row(H.btn('turnOn', L('turnOn'), 'nw-primary'))}
                   </>
               );
     const word = (v) =>
@@ -604,45 +568,32 @@
                 .sort((a, b) => (a.st === 'open' ? 0 : 1) - (b.st === 'open' ? 0 : 1) || a.until - b.until);
             return (
                 <>
-                    {HemiGameUI.content(offNote())}
-                    {HemiGameUI.content(
-                        l.length
-                            ? HemiGameUI.joinViews(l.map(cardOf), '')
-                            : H.empty(
-                                  L(authored() ? 'authored' : D().freq ? 'quiet' : 'freqOff'),
-                                  H.btn('pickOne', L('raiseOne'))
-                              )
-                    )}
-                    {HemiGameUI.content(
-                        D().past.length
-                            ? H.sec(
-                                  L('pastT'),
-                                  D()
-                                      .past.slice(0, 30)
-                                      .map((x) => (
-                                          <details
-                                              className={'pp-card pvk-card'}
-                                              data-k={HemiGameUI.label('p' + x.id)}
-                                          >
-                                              <summary>
-                                                  {titleOf(x)}{' '}
-                                                  {H.badge(L('end_' + x.end), x.end === 'good' ? 'good' : 'bad')}{' '}
-                                                  <span className={'nw-dim'}>{P.dateText(x.endKey)}</span>
-                                              </summary>
-                                              {x.pick >= 0 ? (
-                                                  <div>{L('picked', { o: optName(x, x.pick) })}</div>
-                                              ) : (
-                                                  ''
-                                              )}
-                                              <div className={'is-line'}>{HemiGameUI.content(chips(x.e, 8))}</div>
-                                              {x.def
-                                                  ? ''
-                                                  : H.dim(T(`${x.kind}_${x.end === 'good' ? 'g' : 'b'}`, x.ctx))}
-                                          </details>
-                                      ))
-                              )
-                            : ''
-                    )}
+                    {offNote()}
+                    {l.length
+                        ? HemiGameUI.joinViews(l.map(cardOf), '')
+                        : H.empty(
+                              L(authored() ? 'authored' : D().freq ? 'quiet' : 'freqOff'),
+                              H.btn('pickOne', L('raiseOne'))
+                          )}
+                    {D().past.length
+                        ? H.sec(
+                              L('pastT'),
+                              D()
+                                  .past.slice(0, 30)
+                                  .map((x) => (
+                                      <details className={'pp-card pvk-card'} data-k={'p' + x.id}>
+                                          <summary>
+                                              {titleOf(x)}{' '}
+                                              {H.badge(L('end_' + x.end), x.end === 'good' ? 'good' : 'bad')}{' '}
+                                              <span className={'nw-dim'}>{P.dateText(x.endKey)}</span>
+                                          </summary>
+                                          {x.pick >= 0 ? <div>{L('picked', { o: optName(x, x.pick) })}</div> : ''}
+                                          <div className={'is-line'}>{chips(x.e, 8)}</div>
+                                          {x.def ? '' : H.dim(T(`${x.kind}_${x.end === 'good' ? 'g' : 'b'}`, x.ctx))}
+                                      </details>
+                                  ))
+                          )
+                        : ''}
                 </>
             );
         },
@@ -653,50 +604,42 @@
                 top = Math.max(0.5, ...t.map(([, v]) => Math.abs(v)));
             return (
                 <>
-                    {HemiGameUI.content(offNote())}
-                    {HemiGameUI.content(
-                        t.length
-                            ? H.sec(
-                                  L('recentT'),
-                                  <div className={'is-net'}>
-                                      {t.slice(0, 12).map(([id, v]) => (
-                                          <div>
-                                              <span>{H.party(P.partyById(id))}</span>
-                                              <span className={'is-bar'}>
-                                                  <i
-                                                      className={HemiGameUI.label(v > 0 ? 'up' : 'dn')}
-                                                      style={HemiGameUI.style(
-                                                          'width:' + (Math.abs(v) / top) * 50 + '%'
-                                                      )}
-                                                  ></i>
-                                              </span>
-                                              <b>{HemiGameUI.content(signed(v, Math.abs(v) < 0.1 ? 2 : 1))}</b>
-                                          </div>
-                                      ))}
-                                  </div>
-                              )
-                            : ''
-                    )}
-                    {HemiGameUI.content(
-                        all.length
-                            ? H.sec(
-                                  L('listT'),
-                                  all.slice(0, 80).map((x) => (
-                                      <div className={'is-act'}>
-                                          <div className={'nw-row'}>
-                                              <span className={'nw-grow'}>{R.text(x)}</span>
-                                              <small className={'nw-dim'}>{x.key ? P.dateText(x.key) : ''}</small>
-                                              {H.x('forget', x.id)}
-                                          </div>
-                                          <div className={'is-line'}>
-                                              {HemiGameUI.content(chips(x.e, 8, true))}
-                                          </div>
-                                          {H.dim(why(x))}
+                    {offNote()}
+                    {t.length
+                        ? H.sec(
+                              L('recentT'),
+                              <div className={'is-net'}>
+                                  {t.slice(0, 12).map(([id, v]) => (
+                                      <div>
+                                          <span>{H.party(P.partyById(id))}</span>
+                                          <span className={'is-bar'}>
+                                              <i
+                                                  className={v > 0 ? 'up' : 'dn'}
+                                                  style={{ width: `${(Math.abs(v) / top) * 50}%` }}
+                                              ></i>
+                                          </span>
+                                          <b>{signed(v, Math.abs(v) < 0.1 ? 2 : 1)}</b>
                                       </div>
-                                  ))
-                              )
-                            : H.empty(L('noAct'))
-                    )}
+                                  ))}
+                              </div>
+                          )
+                        : ''}
+                    {all.length
+                        ? H.sec(
+                              L('listT'),
+                              all.slice(0, 80).map((x) => (
+                                  <div className={'is-act'}>
+                                      <div className={'nw-row'}>
+                                          <span className={'nw-grow'}>{R.text(x)}</span>
+                                          <small className={'nw-dim'}>{x.key ? P.dateText(x.key) : ''}</small>
+                                          {H.x('forget', x.id)}
+                                      </div>
+                                      <div className={'is-line'}>{chips(x.e, 8, true)}</div>
+                                      {H.dim(why(x))}
+                                  </div>
+                              ))
+                          )
+                        : H.empty(L('noAct'))}
                 </>
             );
         },
@@ -707,30 +650,28 @@
                 t = Object.fromEntries(recent());
             return (
                 <>
-                    {HemiGameUI.content(H.dim(L('partyHint')))}
-                    {HemiGameUI.content(H.row(H.btn('disp', L('showMap'), 'nw-primary')))}
-                    {HemiGameUI.content(
-                        l.map((p) => {
-                            const v = R.lean(p),
-                                own = !!D().re.lean[p.id],
-                                path = 'u/lean/' + p.id;
-                            return (
-                                <details className={'pp-card pvk-card'} data-k={HemiGameUI.label('l' + esc(p.id))}>
-                                    <summary>
-                                        {H.party(p)}{' '}
-                                        <span className={'nw-dim'}>
-                                            {word(v)}
-                                            {HemiGameUI.content(t[p.id] ? ' · ' + signed(t[p.id]) : '')}
-                                            {HemiGameUI.content(own ? ' · ' + esc(L('byHand')) : '')}
-                                        </span>
-                                    </summary>
-                                    {H.slide(path + '/x', L('axisX'), v.x, L('axisXh'), -100, 100)}
-                                    {H.slide(path + '/y', L('axisY'), v.y, L('axisYh'), -100, 100)}
-                                    {own ? H.row(H.btn('unlean', L('auto'), '', p.id)) : ''}
-                                </details>
-                            );
-                        })
-                    )}
+                    {H.dim(L('partyHint'))}
+                    {H.row(H.btn('disp', L('showMap'), 'nw-primary'))}
+                    {l.map((p) => {
+                        const v = R.lean(p),
+                            own = !!D().re.lean[p.id],
+                            path = 'u/lean/' + p.id;
+                        return (
+                            <details className={'pp-card pvk-card'} data-k={'l' + String(p.id ?? '')}>
+                                <summary>
+                                    {H.party(p)}{' '}
+                                    <span className={'nw-dim'}>
+                                        {word(v)}
+                                        {t[p.id] ? ' · ' + signed(t[p.id]) : ''}
+                                        {own ? ' · ' + String(L('byHand') ?? '') : ''}
+                                    </span>
+                                </summary>
+                                {H.slide(path + '/x', L('axisX'), v.x, L('axisXh'), -100, 100)}
+                                {H.slide(path + '/y', L('axisY'), v.y, L('axisYh'), -100, 100)}
+                                {own ? H.row(H.btn('unlean', L('auto'), '', p.id)) : ''}
+                            </details>
+                        );
+                    })}
                 </>
             );
         },
@@ -743,9 +684,9 @@
                             <button
                                 type={'button'}
                                 data-a={'freq'}
-                                data-v={HemiGameUI.label(i)}
-                                className={HemiGameUI.label(D().freq === i ? 'on' : '')}
-                                aria-pressed={HemiGameUI.label(D().freq === i)}
+                                data-v={i}
+                                className={D().freq === i ? 'on' : ''}
+                                aria-pressed={String(D().freq === i ?? '')}
                             >
                                 {L('fq' + i)}
                             </button>
@@ -793,9 +734,9 @@
                         <button
                             type={'button'}
                             data-a={'power'}
-                            data-v={HemiGameUI.label(i)}
-                            className={HemiGameUI.label(D().re.power === i ? 'on' : '')}
-                            aria-pressed={HemiGameUI.label(D().re.power === i)}
+                            data-v={i}
+                            className={D().re.power === i ? 'on' : ''}
+                            aria-pressed={String(D().re.power === i ?? '')}
                         >
                             {L('pw' + i)}
                         </button>
@@ -804,106 +745,84 @@
             );
             return (
                 <>
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('linkT'),
-                            <>
-                                {HemiGameUI.content(H.check('u/link', HemiPlay.on('action'), L('linkOn')))}
-                                {HemiGameUI.content(
-                                    HemiPlay.on('action') ? (
-                                        <>
-                                            <span className={'nw-lab'}>{L('powT')}</span>
-                                            {pow}
-                                            {H.check('d/re/toast', D().re.toast, L('toastT'))}
-                                        </>
-                                    ) : (
-                                        ''
-                                    )
-                                )}
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('freqT'),
-                            <>
-                                {HemiGameUI.content(authored() ? H.dim(L('authored')) : seg)}
-                                {HemiGameUI.content(H.check('d/popup', D().popup, L('popup')))}
-                                {HemiGameUI.content(H.check('d/auto', D().auto, L('autoT')))}
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('raiseT'),
-                            H.row(
+                    {H.sec(
+                        L('linkT'),
+                        <>
+                            {H.check('u/link', HemiPlay.on('action'), L('linkOn'))}
+                            {HemiPlay.on('action') ? (
                                 <>
-                                    {HemiGameUI.content(
-                                        H.sel(
-                                            'u/kind',
-                                            k,
-                                            LIST.map((z) => [
-                                                z.id,
-                                                T(z.id, {
-                                                    area: L('someArea'),
-                                                    name: L('someName'),
-                                                    post: L('somePost'),
-                                                    party: L('someParty'),
-                                                }),
-                                            ]),
-                                            L('issue')
-                                        )
-                                    )}
-                                    {HemiGameUI.content(H.btn('raise', L('raise'), 'nw-primary'))}
+                                    <span className={'nw-lab'}>{L('powT')}</span>
+                                    {pow}
+                                    {H.check('d/re/toast', D().re.toast, L('toastT'))}
                                 </>
-                            )
-                        )
+                            ) : (
+                                ''
+                            )}
+                        </>
                     )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('ownT'),
+                    {H.sec(
+                        L('freqT'),
+                        <>
+                            {authored() ? H.dim(L('authored')) : seg}
+                            {H.check('d/popup', D().popup, L('popup'))}
+                            {H.check('d/auto', D().auto, L('autoT'))}
+                        </>
+                    )}
+                    {H.sec(
+                        L('raiseT'),
+                        H.row(
                             <>
-                                {HemiGameUI.content(H.txt('u/draft/title', d.title, L('title'), L('titlePh')))}
-                                {HemiGameUI.content(H.area('u/draft/desc', d.desc, L('desc'), 2))}
-                                {HemiGameUI.content(HemiGameUI.joinViews(d.opts.map(row), ''))}
-                                {HemiGameUI.content(
-                                    H.row(
-                                        <>
-                                            {HemiGameUI.content(
-                                                d.opts.length < MAXOPT ? H.btn('optAdd', L('optAdd')) : ''
-                                            )}
-                                            {HemiGameUI.content(
-                                                d.opts.length > 2 ? H.btn('optDel', L('optDel')) : ''
-                                            )}
-                                            {HemiGameUI.content(
-                                                H.btn('ownSave', L(d.id ? 'ownFix' : 'ownSave'), 'nw-primary')
-                                            )}
-                                            {HemiGameUI.content(d.id ? H.btn('ownNew', L('ownNew')) : '')}
-                                        </>
-                                    )
+                                {H.sel(
+                                    'u/kind',
+                                    k,
+                                    LIST.map((z) => [
+                                        z.id,
+                                        T(z.id, {
+                                            area: L('someArea'),
+                                            name: L('someName'),
+                                            post: L('somePost'),
+                                            party: L('someParty'),
+                                        }),
+                                    ]),
+                                    L('issue')
                                 )}
+                                {H.btn('raise', L('raise'), 'nw-primary')}
                             </>
                         )
                     )}
-                    {HemiGameUI.content(
-                        D().own.length
-                            ? H.sec(
-                                  L('ownList'),
-                                  D().own.map((o) =>
-                                      H.card(
-                                          H.row(
-                                              <>
-                                                  <b className={'nw-grow'}>{o.title}</b>
-                                                  {H.btn('ownRaise', L('raise'), '', o.id)}
-                                                  {H.btn('ownEdit', L('edit'), '', o.id)}
-                                                  {H.x('ownDel', o.id)}
-                                              </>
-                                          )
+                    {H.sec(
+                        L('ownT'),
+                        <>
+                            {H.txt('u/draft/title', d.title, L('title'), L('titlePh'))}
+                            {H.area('u/draft/desc', d.desc, L('desc'), 2)}
+                            {HemiGameUI.joinViews(d.opts.map(row), '')}
+                            {H.row(
+                                <>
+                                    {d.opts.length < MAXOPT ? H.btn('optAdd', L('optAdd')) : ''}
+                                    {d.opts.length > 2 ? H.btn('optDel', L('optDel')) : ''}
+                                    {H.btn('ownSave', L(d.id ? 'ownFix' : 'ownSave'), 'nw-primary')}
+                                    {d.id ? H.btn('ownNew', L('ownNew')) : ''}
+                                </>
+                            )}
+                        </>
+                    )}
+                    {D().own.length
+                        ? H.sec(
+                              L('ownList'),
+                              D().own.map((o) =>
+                                  H.card(
+                                      H.row(
+                                          <>
+                                              <b className={'nw-grow'}>{o.title}</b>
+                                              {H.btn('ownRaise', L('raise'), '', o.id)}
+                                              {H.btn('ownEdit', L('edit'), '', o.id)}
+                                              {H.x('ownDel', o.id)}
+                                          </>
                                       )
                                   )
                               )
-                            : ''
-                    )}
+                          )
+                        : ''}
                 </>
             );
         },
@@ -920,10 +839,7 @@
     // "나눔을 늘리는 쪽 · 국민이 반김"
     const why = (x) => {
         const [a, b] = x.a.dir,
-            l = [
-                a <= -0.25 ? 'leftA' : a >= 0.25 ? 'rightA' : '',
-                b <= -0.25 ? 'freeA' : b >= 0.25 ? 'orderA' : '',
-            ]
+            l = [a <= -0.25 ? 'leftA' : a >= 0.25 ? 'rightA' : '', b <= -0.25 ? 'freeA' : b >= 0.25 ? 'orderA' : '']
                 .filter(Boolean)
                 .map((k) => L(k));
         return [
@@ -1006,14 +922,12 @@
             if (!at) return '';
             used.push([at[0], at[1], at[0] + w, at[1] + 15]);
             return (
-                <text className={'is-name'} x={HemiGameUI.label(r1(at[0]))} y={HemiGameUI.label(r1(at[1] + 12))}>
+                <text className={'is-name'} x={String(r1(at[0]) ?? '')} y={String(r1(at[1] + 12) ?? '')}>
                     {o.p.name}
                     {v && Math.abs(v) >= 0.1 ? (
                         <>
                             {' '}
-                            <tspan className={HemiGameUI.label(v > 0 ? 'up' : 'dn')}>
-                                {HemiGameUI.content(pct(v))}
-                            </tspan>
+                            <tspan className={v > 0 ? 'up' : 'dn'}>{pct(v)}</tspan>
                         </>
                     ) : (
                         ''
@@ -1035,10 +949,8 @@
                                   <option value={''}>{L('noSel')}</option>
                                   {D().live.map((z) => (
                                       <option
-                                          {...HemiGameUI.fields('option', {
-                                              value: z.id,
-                                              ...HemiGameUI.props(x === z ? 'selected' : ''),
-                                          })}
+                                          value={String(z.id ?? '')}
+                                          ref={x === z ? HemiGameUI.preselect : undefined}
                                       >
                                           {titleOf(z)}
                                       </option>
@@ -1048,107 +960,54 @@
                       )
                     : ''}
                 {'\n            '}
-                <svg
-                    className={'is-map'}
-                    viewBox={HemiGameUI.label('0 0 ' + W + ' ' + HH)}
-                    role={'img'}
-                    aria-label={L('mapT')}
-                >
-                    <rect
-                        x={HemiGameUI.label(m)}
-                        y={HemiGameUI.label(m)}
-                        width={HemiGameUI.label(W - m * 2)}
-                        height={HemiGameUI.label(HH - m * 2)}
-                        className={'is-field'}
-                    ></rect>
+                <svg className={'is-map'} viewBox={'0 0 ' + W + ' ' + HH} role={'img'} aria-label={L('mapT')}>
+                    <rect x={m} y={m} width={W - m * 2} height={HH - m * 2} className={'is-field'}></rect>
                     {[-50, 50].map((v) => (
                         <>
-                            <line
-                                x1={HemiGameUI.label(X(v))}
-                                x2={HemiGameUI.label(X(v))}
-                                y1={HemiGameUI.label(m)}
-                                y2={HemiGameUI.label(HH - m)}
-                                className={'is-grid'}
-                            ></line>
-                            <line
-                                y1={HemiGameUI.label(Y(v))}
-                                y2={HemiGameUI.label(Y(v))}
-                                x1={HemiGameUI.label(m)}
-                                x2={HemiGameUI.label(W - m)}
-                                className={'is-grid'}
-                            ></line>
+                            <line x1={X(v)} x2={X(v)} y1={m} y2={HH - m} className={'is-grid'}></line>
+                            <line y1={Y(v)} y2={Y(v)} x1={m} x2={W - m} className={'is-grid'}></line>
                         </>
                     ))}
-                    <line
-                        x1={HemiGameUI.label(X(0))}
-                        x2={HemiGameUI.label(X(0))}
-                        y1={HemiGameUI.label(m)}
-                        y2={HemiGameUI.label(HH - m)}
-                        className={'is-axis'}
-                    ></line>
-                    <line
-                        y1={HemiGameUI.label(Y(0))}
-                        y2={HemiGameUI.label(Y(0))}
-                        x1={HemiGameUI.label(m)}
-                        x2={HemiGameUI.label(W - m)}
-                        className={'is-axis'}
-                    ></line>
+                    <line x1={X(0)} x2={X(0)} y1={m} y2={HH - m} className={'is-axis'}></line>
+                    <line y1={Y(0)} y2={Y(0)} x1={m} x2={W - m} className={'is-axis'}></line>
                     {'\n            '}
-                    <text {...HemiGameUI.fields('text', { x: W / 2, y: m - 14, 'text-anchor': 'middle' })}>
+                    <text x={W / 2} y={m - 14} textAnchor="middle">
                         {L('orderY')}
                     </text>
-                    <text {...HemiGameUI.fields('text', { x: W / 2, y: HH - m + 24, 'text-anchor': 'middle' })}>
+                    <text x={W / 2} y={HH - m + 24} textAnchor="middle">
                         {L('freeY')}
                     </text>
-                    <text
-                        {...HemiGameUI.fields('text', {
-                            transform: 'translate(' + (m - 14) + ' ' + HH / 2 + ') rotate(-90)',
-                            'text-anchor': 'middle',
-                        })}
-                    >
+                    <text transform={'translate(' + (m - 14) + ' ' + HH / 2 + ') rotate(-90)'} textAnchor="middle">
                         {L('leftX')}
                     </text>
-                    <text
-                        {...HemiGameUI.fields('text', {
-                            transform: 'translate(' + (W - m + 14) + ' ' + HH / 2 + ') rotate(90)',
-                            'text-anchor': 'middle',
-                        })}
-                    >
+                    <text transform={'translate(' + (W - m + 14) + ' ' + HH / 2 + ') rotate(90)'} textAnchor="middle">
                         {L('rightX')}
                     </text>
                     {'\n            '}
                     {ps.map((o) => (
                         <circle
-                            cx={HemiGameUI.label(r1(o.x))}
-                            cy={HemiGameUI.label(r1(o.y))}
-                            r={HemiGameUI.label(r1(o.r))}
+                            cx={String(r1(o.x) ?? '')}
+                            cy={String(r1(o.y) ?? '')}
+                            r={String(r1(o.r) ?? '')}
                             fill={o.p.color || '#888'}
-                            className={HemiGameUI.label('is-ball ' + (P.isGov(o.p) ? 'gov' : ''))}
+                            className={'is-ball ' + (P.isGov(o.p) ? 'gov' : '')}
                         >
                             <title>{`${o.p.name} · ${r1(o.s)}% · ${word(o.v)}${t[o.p.id] ? ' · ' + L('recentT') + ' ' + signed(t[o.p.id]) : ''}`}</title>
                         </circle>
                     ))}
-                    {HemiGameUI.content(names)}
+                    {names}
                     {'\n            '}
                     {dots.map((d) => (
                         <g className={'is-way'}>
                             <rect
-                                {...HemiGameUI.fields('rect', {
-                                    x: r1(d.x - 8),
-                                    y: r1(d.y - 8),
-                                    width: '16',
-                                    height: '16',
-                                    transform: 'rotate(45 ' + r1(d.x) + ' ' + r1(d.y) + ')',
-                                })}
+                                x={String(r1(d.x - 8) ?? '')}
+                                y={String(r1(d.y - 8) ?? '')}
+                                width="16"
+                                height="16"
+                                transform={'rotate(45 ' + r1(d.x) + ' ' + r1(d.y) + ')'}
                             ></rect>
-                            <text
-                                {...HemiGameUI.fields('text', {
-                                    x: r1(d.x),
-                                    y: r1(d.y + 4),
-                                    'text-anchor': 'middle',
-                                })}
-                            >
-                                {HemiGameUI.content(d.i + 1)}
+                            <text x={String(r1(d.x) ?? '')} y={String(r1(d.y + 4) ?? '')} textAnchor="middle">
+                                {d.i + 1}
                             </text>
                             <title>{optName(x, d.i)}</title>
                         </g>
@@ -1162,11 +1021,7 @@
                               {dots.map((d) => (
                                   <li>
                                       {optName(x, d.i)}{' '}
-                                      {x.st === 'open' ? (
-                                          <span className={'is-line'}>{forecast(x, d.i)}</span>
-                                      ) : (
-                                          ''
-                                      )}
+                                      {x.st === 'open' ? <span className={'is-line'}>{forecast(x, d.i)}</span> : ''}
                                   </li>
                               ))}
                           </ol>
@@ -1179,8 +1034,8 @@
                         H.party(o.p),
                         r1(o.s) + '%',
                         t[o.p.id] ? signed(t[o.p.id]) : '–',
-                        esc(word(o.v).split(' · ')[0]),
-                        esc(word(o.v).split(' · ')[1]),
+                        word(o.v).split(' · ')[0],
+                        word(o.v).split(' · ')[1],
                     ])
                 )}
             </>
@@ -1258,8 +1113,7 @@
             const lean = /^u\/lean\/(.+)\/([xy])$/.exec(path);
             if (path === 'u/sel') M.drawDisp();
             if (path === 'u/link') HemiPlay.setOwn('action', !!val);
-            if (/^u\/draft\/opts\/\d\/[xyp]$/.test(path))
-                M.ui.draft.opts[+path.split('/')[3]][path.slice(-1)] = +val;
+            if (/^u\/draft\/opts\/\d\/[xyp]$/.test(path)) M.ui.draft.opts[+path.split('/')[3]][path.slice(-1)] = +val;
             if (lean) {
                 M.ui.lean = leanUi();
                 if (M.blocked('d/lean')) return;

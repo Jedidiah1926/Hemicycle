@@ -43,7 +43,12 @@ function normalizeSaveMeta(state) {
 function loadSaveSlots() {
     if(!localState.localStorageAvailable) return [];
     let slots;
-    try { slots = JSON.parse(safeLsGet(SAVE_SLOTS_KEY) || '[]'); } catch(e) { return []; }
+    try { slots = JSON.parse(safeLsGet(SAVE_SLOTS_KEY) || '[]'); }
+    catch(e) {
+        // 깨진 목록 — 원본을 옮겨 두고 살릴 수 있는 세이브만 (js/slotstore.js)
+        if(!HemiSlotStore.rescue(LS_PREFIX + SAVE_SLOTS_KEY)) return [];
+        try { slots = JSON.parse(safeLsGet(SAVE_SLOTS_KEY) || '[]'); } catch(e2) { return []; }
+    }
     if(!Array.isArray(slots)) return [];
     localState.saveSlotsChecked = true;
     // 예전 자동저장 칸(js/slotstore.js tidy)과 예전 형식(DATANET) 세이브는 Hemicycle 형식으로 바꿔 한 번 다시 저장
@@ -64,11 +69,85 @@ const namedSaves = () => loadSaveMetas().filter(s => !s.isAutosave);
 const findSave = id => namedSaves().find(s => s.id === id);
 // 세이브 하나를 목록 끝에 더한다 (상태는 JSON 글자로). 저장하지 못하면 false
 function addSaveSlot(id, name, json) {
+    if(!saveStateSound()) return false;
     const now = new Date().toISOString();
     loadSaveMetas(); // 예전 형식 고치기를 먼저 거치게
     try { return !!HemiSlotStore.addSlot(LS_PREFIX + SAVE_SLOTS_KEY, { id, name, isAutosave: false, createdAt: now, savedAt: now }, json); }
     catch(e) { return false; }
 }
+// 새 세이브 id — 같은 1ms에 두 번 만들어도 겹치지 않게
+function newSlotId() {
+    const have = new Set(loadSaveMetas().map(s => s.id)), base = 'slot' + Date.now();
+    let id = base;
+    for(let i = 2; have.has(id); i++) id = `${base}-${i}`;
+    return id;
+}
+// 저장 직전 검사 — 지금 상태의 뼈대가 깨져 있으면 쓰지 않고 마지막 저장을 그대로 둔다
+function saveStateSound() {
+    const issues = HemiElection.saveGuard.liveIssues({ parties: simState.parties, ideologies: simState.ideologies, coalitions: simState.coalitions });
+    if(!issues.length) return true;
+    console.error('[세이브] 저장하지 않음:', issues);
+    showCustomAlert(i18n('sim.backup.unsound'));
+    return false;
+}
+
+// ===== 자동 백업 — 덮어쓰기 직전의 내용을 따로 둔다 =====
+// 웹: IndexedDB (frontend/src/save-backups.ts) · 앱: 세이브 폴더의 backup/ (electron/saves.js가 저장할 때 알아서)
+const BACKUP_KEEP_KEY = 'hemiParliamentBackupKeep';
+localState.backupKeep = HemiElection.saveBackups.BACKUP_KEEP_DEFAULT;
+const folderBackups = () => !!(window.HemiSaveFolder && HemiSaveFolder.backups && HemiSlotStore.inFolder(LS_PREFIX + SAVE_SLOTS_KEY));
+const backupOwner = id => `${LS_PREFIX + SAVE_SLOTS_KEY}|${id}`;
+function loadBackupPreference() {
+    const stored = parseInt(safeLsGet(BACKUP_KEEP_KEY), 10);
+    if(HemiElection.saveBackups.BACKUP_KEEP_OPTIONS.includes(stored)) localState.backupKeep = stored;
+    window.HemiSaveFolder?.setBackupKeep?.(localState.backupKeep);
+}
+function setBackupKeep(n) {
+    n = parseInt(n, 10);
+    if(!HemiElection.saveBackups.BACKUP_KEEP_OPTIONS.includes(n)) return;
+    localState.backupKeep = n;
+    safeLsSet(BACKUP_KEEP_KEY, String(n));
+    window.HemiSaveFolder?.setBackupKeep?.(n);
+}
+// force: 다른 내용으로 갈아 끼우는 저장(같은 이름으로 덮기)은 간격과 상관없이
+function backupBeforeOverwrite(id, force) {
+    if(folderBackups()) return;
+    try { HemiElection.saveBackups.webBackups.capture(backupOwner(id), HemiSlotStore.stateJson(LS_PREFIX + SAVE_SLOTS_KEY, id), localState.backupKeep, force); }
+    catch(e) { console.warn('[세이브 백업] 실패:', e); }
+}
+async function listSaveBackups(id) {
+    try { return folderBackups() ? HemiSaveFolder.backups(LS_PREFIX + SAVE_SLOTS_KEY, id) : await HemiElection.saveBackups.webBackups.list(backupOwner(id)); }
+    catch(e) { return []; }
+}
+// 백업은 지금 세이브를 덮지 않고 새 세이브로 만들어 연다
+async function restoreSaveBackup(id, backupId) {
+    const slot = findSave(id);
+    if(!slot) return false;
+    if(namedSaves().length >= MAX_SAVE_SLOTS) { showCustomAlert(i18n('sim.saveAs.5', { MAX_SAVE_SLOTS })); return false; }
+    let state = null;
+    try {
+        const text = folderBackups() ? HemiSaveFolder.backupText(LS_PREFIX + SAVE_SLOTS_KEY, id, backupId) : await HemiElection.saveBackups.webBackups.read(backupId);
+        state = JSON.parse(text || 'null');
+        HemiElection.saveGuard.prepareSave(state);
+    } catch(e) { showCustomAlert(i18n('sim.backup.restoreFailed')); return false; }
+    autosaveNow();
+    const newId = newSlotId(), name = uniqueSaveName(i18n('sim.backup.restoredName', { name: slot.name }));
+    const now = new Date().toISOString();
+    try { if(!HemiSlotStore.addSlot(LS_PREFIX + SAVE_SLOTS_KEY, { id: newId, name, isAutosave: false, createdAt: now, savedAt: now }, JSON.stringify(state))) throw Error('not added'); }
+    catch(e) { showCustomAlert(i18n('sim.backup.restoreFailed')); return false; }
+    ensureTabOpen(newId);
+    switchToSaveTab(newId);
+    renderSaveTabUI();
+    return true;
+}
+// 세이브를 읽지 못할 때 — 백업이 있으면 가장 최근 것을 새 세이브로 복구할지 묻는다
+function reportUnreadableSave(id) {
+    listSaveBackups(id).then(list => {
+        if(!list.length) { showCustomAlert(i18n('sim.tabs.8')); return; }
+        showCustomConfirm(i18n('sim.backup.offer', { time: new Date(list[0].at).toLocaleString(document.documentElement.lang || 'ko') }), () => restoreSaveBackup(id, list[0].id));
+    });
+}
+
 // 저장이 안 된 까닭이 저장 폴더(앱)면 그 까닭을 이미 알렸다 (js/desktopsaves.js) — "저장 공간이 가득" 안내는 브라우저 저장소일 때만
 const folderFailed = () => !!(window.HemiSaveFolder && HemiSaveFolder.lastErrorCode() && HemiSlotStore.inFolder(LS_PREFIX + SAVE_SLOTS_KEY));
 function persistSaveSlots(slots) { return safeLsSet(SAVE_SLOTS_KEY, JSON.stringify(slots)); }
@@ -100,11 +179,11 @@ function migrateLegacyAutosave() {
     if(!legacyRaw) return;
     const slots = loadSaveSlots();
     let legacyState;
-    try { legacyState = JSON.parse(legacyRaw); } catch(e) { safeLsRemove(LEGACY_AUTOSAVE_KEY); return; }
+    // 읽지 못하는 기록은 버리지 않고 따로 보관한 뒤에만 지운다
+    try { legacyState = JSON.parse(legacyRaw); } catch(e) { if(HemiSlotStore.quarantine(LS_PREFIX + LEGACY_AUTOSAVE_KEY, legacyRaw)) safeLsRemove(LEGACY_AUTOSAVE_KEY); return; }
     slots.unshift({ id: 'autosave', isAutosave: true, savedAt: legacyState?.meta?.savedAt || new Date().toISOString(), state: legacyState });
     HemiSlotStore.tidy(slots);
-    persistSaveSlots(slots);
-    safeLsRemove(LEGACY_AUTOSAVE_KEY);
+    if(persistSaveSlots(slots)) safeLsRemove(LEGACY_AUTOSAVE_KEY); // 옮겨 쓰지 못했으면 예전 기록을 그대로
 }
 
 // ===== 열린 탭 목록 (진짜 프로그램처럼) — 탭을 닫아도 세이브는 지워지지 않는다(삭제는 저장 목록에서) =====
@@ -162,6 +241,7 @@ function closeSaveTab(id) {
 function loadAutosavePreference() {
     localState.localStorageAvailable = checkLocalStorageAvailable();
     if(!localState.localStorageAvailable) { localState.autosaveEnabled = false; return; }
+    loadBackupPreference();
     migrateLegacyAutosave();
     loadActiveSlotId(); // 탭으로 띄우는 건 부팅 때 (탭을 모두 닫아 두었으면 다시 띄우지 않음)
     const stored = safeLsGet(AUTOSAVE_ENABLED_KEY);
@@ -223,21 +303,36 @@ function saveCompareText(json) {
     const end = json.indexOf('"', i + 11);
     return end < 0 ? json : json.slice(0, i) + json.slice(end + 1);
 }
+// 저장할 글자를 만들지 못하면(어느 기능의 자료가 깨짐) 마지막 저장을 그대로 두고 한 번만 알린다. 못 만들면 null
+localState.saveStateFailed = false;
+function stateJSONForSave() {
+    try { const json = currentStateJSON(); localState.saveStateFailed = false; return json; }
+    catch(e) {
+        HemiGameUI.recordFault('save', e, 'state');
+        console.error('[세이브] 상태를 만들지 못함:', e);
+        setSaveDirty(true);
+        if(!localState.saveStateFailed) { localState.saveStateFailed = true; HemiGameUI.faultDialog(i18n('fault.save')); }
+        return null;
+    }
+}
 // 열려 있는 세이브에 지금 상태를 저장 — 자동저장 · 지금 저장(Ctrl+S) · 탭 전환이 모두 여기로. 열린 세이브가 없으면 저장할 것도 없다
 function saveActiveNow(force) {
     if(!localState.localStorageAvailable || localState.noOpenTab || !localState.activeSlotId) return false;
     cancelSaveSoon(); // 곧 하려던 저장은 이 저장이 대신한다
     // 화면이 그대로면 마지막에 만든 상태 글자를 다시 쓴다 (자동저장 주기마다 6~10MB를 새로 만들지 않게)
-    const json = currentStateJSON();
+    const json = stateJSONForSave();
+    if(json === null) return false;
     if(!force && saveCompareText(json) === localState.lastSavedJSON) { keepUndoBaseThrough(json, () => setSaveDirty(false)); return true; } // 바뀐 게 없음
     return keepUndoBaseThrough(json, () => commitSave(json));
 }
 function commitSave(json) {
     // 이 세이브의 상태 글자만 갈아 끼운다 (목록 전체를 다시 읽고 쓰지 않음)
     let done = null;
+    if(!saveStateSound()) { setSaveDirty(true); return false; }
     loadSaveMetas(); // 예전 형식 고치기를 먼저 거치게
+    backupBeforeOverwrite(localState.activeSlotId);
     try { done = HemiSlotStore.updateSlot(LS_PREFIX + SAVE_SLOTS_KEY, localState.activeSlotId, { savedAt: new Date().toISOString() }, json); }
-    catch(e) { warnStorageFull((findSave(localState.activeSlotId) || {}).name || ''); return false; }
+    catch(e) { HemiGameUI.recordFault('save', e, 'write'); warnStorageFull((findSave(localState.activeSlotId) || {}).name || ''); return false; }
     if(done !== 'ok') { setActiveSlotId(null); renderSaveTabUI(); return false; } // 세이브가 (다른 창에서) 삭제됨 — 빈 화면으로
     localState.storageFull = false;
     localState.lastSavedJSON = saveCompareText(json);
@@ -266,7 +361,8 @@ async function runSaveSoon() {
     const seq = ++localState.saveSoonSeq, slotId = localState.activeSlotId;
     if(!localState.localStorageAvailable || localState.noOpenTab || !slotId) { localState.saveSoonWaiting = false; return; }
     const marks = localState.saveDirtyMarks;
-    const json = currentStateJSON();
+    const json = stateJSONForSave();
+    if(json === null) { localState.saveSoonWaiting = false; return; }
     try { if(window.HemiSlotStore && HemiSlotStore.prepack) await HemiSlotStore.prepack(LS_PREFIX + SAVE_SLOTS_KEY, slotId, json); }
     catch(e) { /* 압축을 미리 못 해도 저장은 한다 */ }
     if(seq !== localState.saveSoonSeq || localState.saveSoonTimer) return; // 그새 바로 저장했거나 새 요청이 왔다 — 그쪽이 더 새 상태를 저장한다
@@ -304,8 +400,8 @@ function saveStorageUsageText() {
 function autosaveTick() {
     if(!localState.autosaveEnabled || !localState.localStorageAvailable || localState.noOpenTab || !localState.activeSlotId || localState.saveSoonWaiting) return;
     if(localState.pendingUndoSnapshot !== null) return; // 조작 중 — 끝난 뒤 다음 주기에
-    let json;
-    try { json = currentStateJSON(); } catch(e) { return; }
+    const json = stateJSONForSave();
+    if(json === null) return;
     if(saveCompareText(json) === localState.lastSavedJSON) { keepUndoBaseThrough(json, () => setSaveDirty(false)); return; }
     saveActiveSoon(0);
 }
@@ -323,7 +419,7 @@ function loadFromAutosave() {
     const state = loadSlotState(localState.activeSlotId);
     if(!state) return false;
     try { applyStateSafely(state); return true; }
-    catch(e) { return false; }
+    catch(e) { HemiGameUI.recordFault('save', e, 'open'); console.error('[세이브] 열지 못함:', e); return false; }
 }
 
 // 저장하지 않은 변경사항을 버리고 마지막으로 저장한 상태로 되돌린다
@@ -345,6 +441,9 @@ function renderSaveTabUI() {
     const info = document.getElementById('autosaveStatusText');
     const intervalSelect = document.getElementById('autosaveIntervalSelect');
     if(intervalSelect) intervalSelect.value = String(localState.autosaveIntervalSec);
+    const keepSelect = document.getElementById('backupKeepSelect');
+    if(keepSelect) keepSelect.value = String(localState.backupKeep);
+    window.HemiSaveBackupList?.close();
     if(!localState.localStorageAvailable) {
         if(toggle) { toggle.checked = false; toggle.disabled = true; }
         if(intervalSelect) intervalSelect.disabled = true;

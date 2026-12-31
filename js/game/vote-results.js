@@ -67,8 +67,6 @@ function calcAndRenderResult(chamber, total, prefix) {
         labelEl.style.cssText = `position:absolute; left:${pct}%; top:-18px; transform:translateX(-50%); font-size:0.75rem; color:var(--tno-gold); white-space:nowrap; pointer-events:none; font-family:'NeoDunggeunmo','VT323',monospace;`;
         labelEl.textContent = i18n('sim.result.1', { thLabel, required });
     }
-
-    const thresholdLabels = { 0.5:i18n('sim.bill.7'), 0.667:'2/3', 0.75:'3/4', 1.0:i18n('sim.result.2') };
     const thLabel = getThresholdLabel(threshold, chTh.numer, chTh.denom);
 
     // 부가 정보 (찬성수/기준, 기준명, 부족석)

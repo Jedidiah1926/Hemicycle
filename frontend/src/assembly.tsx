@@ -46,6 +46,7 @@ function Ideologies({
               opacity: ide.id === ind && ide.disabled ? 0.45 : 1,
             }}
             defaultValue={ide.name}
+            aria-label={t('common.a11y.ideology')}
             ref={commit<HTMLInputElement>((el) => change(i, el.value))}
           />
           {ide.id === ind ? (
@@ -299,6 +300,7 @@ function Coalitions(p: CoalitionProps) {
                 type="text"
                 defaultValue={c.name}
                 style={fill}
+                aria-label={t('common.a11y.coalition')}
                 ref={commit<HTMLInputElement>((el) =>
                   p.change(id, 'name', el.value),
                 )}
@@ -307,11 +309,13 @@ function Coalitions(p: CoalitionProps) {
                 <input
                   className="hex-input"
                   type="text"
+                  aria-label={t('common.a11y.colorCode', { name: c.name })}
                   defaultValue={c.color}
                   ref={commit<HTMLInputElement>((el) => p.color(el, id, false))}
                 />
                 <input
                   type="color"
+                  aria-label={t('common.a11y.color', { name: c.name })}
                   defaultValue={c.color}
                   onInput={(e) => p.color(e.currentTarget, id, true)}
                 />
@@ -329,6 +333,7 @@ function Coalitions(p: CoalitionProps) {
               {members.length ? (
                 <select
                   style={fill}
+                  aria-label={t('common.a11y.leadParty')}
                   defaultValue={c.leadPartyId ?? ''}
                   ref={commit<HTMLSelectElement>((el) =>
                     p.change(id, 'leadPartyId', el.value || null),
@@ -429,7 +434,7 @@ export const articleEditor = editor(
                   title={t('sim.legis.' + (7 + n))}
                   onClick={() => action(i, op)}
                   disabled={disabled}
-                  style={{ opacity: disabled ? 0.2 : 1 }}
+                  style={{ opacity: disabled ? 0.55 : 1 }}
                 >
                   {['▲', '▼', '✕'][n]}
                 </button>

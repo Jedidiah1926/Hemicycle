@@ -99,7 +99,7 @@ export const votingProcedure = panel(
                   display: 'block',
                   margin: '5px 0 0 16px',
                   fontSize: '.85rem',
-                  opacity: settings[method] ? 1 : 0.6,
+                  opacity: settings[method] ? 1 : 0.75,
                 }}
               >
                 <input

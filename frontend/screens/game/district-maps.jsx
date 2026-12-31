@@ -51,8 +51,7 @@ function districtMoveChamberKey(ch, fromKey, toKey) {
             simState.districtPopulation.house[toKey] = simState.districtPopulation.house[fromKey];
         if (simState.districtPopulation[ch]?.[fromKey] != null)
             simState.districtPopulation[ch][toKey] = simState.districtPopulation[ch][fromKey];
-        if (simState.districtAbbr[fromKey] !== undefined)
-            simState.districtAbbr[toKey] = simState.districtAbbr[fromKey];
+        if (simState.districtAbbr[fromKey] !== undefined) simState.districtAbbr[toKey] = simState.districtAbbr[fromKey];
     }
 }
 // 따로 쓰는 원의 지역구 키를 전부 지운다
@@ -171,8 +170,7 @@ function districtSplitSnapshot() {
     ['senate', 'third'].forEach((ch) => {
         if (!simState.districtSvgSplit[ch]) return;
         const prefix = districtSplitPrefix(ch);
-        const pick = (store) =>
-            Object.fromEntries(Object.entries(store || {}).filter(([k]) => k.startsWith(prefix)));
+        const pick = (store) => Object.fromEntries(Object.entries(store || {}).filter(([k]) => k.startsWith(prefix)));
         snap[ch] = {
             seatCounts: pick(simState.districtSeatCounts),
             tendency: pick(simState.districtSvgTendency),
@@ -182,9 +180,7 @@ function districtSplitSnapshot() {
             order: [...(simState.districtOrder[ch] || [])],
             seatResults: pick(simState.districtSeatResults[ch]),
             region: pick(simState.districtRegionMap[ch]),
-            names: Object.fromEntries(
-                ['house', 'senate', 'third'].map((c) => [c, pick(simState.districtNames[c])])
-            ),
+            names: Object.fromEntries(['house', 'senate', 'third'].map((c) => [c, pick(simState.districtNames[c])])),
             population: Object.fromEntries(
                 ['house', 'senate', 'third'].map((c) => [c, pick(simState.districtPopulation[c])])
             ),
@@ -245,15 +241,18 @@ async function districtSvgUpload(input) {
         try {
             obj = JSON.parse(text);
         } catch (e) {
-            obj = null;
+            input.value = '';
+            showCustomAlert(
+                i18n('sim.district.5') + '\n' + i18n('maker.content.json', HemiElection.contentFormat.jsonErrorAt(text))
+            );
+            return;
         }
     }
     if (obj) {
         input.value = '';
         if (isDistrictPreset(obj)) {
             const go = () => {
-                if (applyDistrictPreset(obj))
-                    document.getElementById('districtSvgFileName').textContent = file.name;
+                if (applyDistrictPreset(obj)) document.getElementById('districtSvgFileName').textContent = file.name;
             };
             const has = districtPresetHasData();
             if (!has) {
@@ -363,8 +362,7 @@ function districtSvgEffectiveAbbrStroke(map) {
     const mode = document.documentElement.getAttribute('data-theme-mode');
     if (mode === 'light') return DISTRICT_ABBR_STROKE_LIGHT;
     if (mode === 'dark') return DISTRICT_ABBR_STROKE_DARK;
-    if (map && map.abbrStrokeMode === 'theme' && map.abbrStrokeRel)
-        return districtStrokeFromRel(map.abbrStrokeRel);
+    if (map && map.abbrStrokeMode === 'theme' && map.abbrStrokeRel) return districtStrokeFromRel(map.abbrStrokeRel);
     return (map && map.abbrStrokeColor) || districtSvgEffectiveStroke(map);
 }
 function districtSvgEffectiveStroke(map) {
@@ -602,17 +600,6 @@ function migrateHexDistrictsToMap(hexTendency) {
     });
 }
 
-function setDistrictMapMode(mode) {
-    if (mode !== 'svg' || mode === simState.districtMapMode) return; // 그리드 방식은 삭제됨 — 예전 호출 호환용
-    simState.districtMapMode = 'svg';
-    viewState.selectedDistrictKey = null;
-    document.getElementById('districtNamePanel').style.display = 'none';
-    districtUpdateModeUI();
-    districtRenderMap();
-    renderDistrictListPanel();
-    elecUpdateDistrictInfo();
-}
-
 function districtSvgSetSeats(key, chamber, value) {
     const n = Math.max(0, parseInt(value) || 0);
     simState.districtSeatCounts[key] = simState.districtSeatCounts[key] || { house: 0, senate: 0, third: 0 };
@@ -662,14 +649,12 @@ function districtTendencyFor(key, chamber) {
     const own = simState.districtSvgTendency[key]?.[chamber];
     if (tendencyHasAny(own)) return { values: own, source: 'district', region: null };
     const rid = simState.districtRegionMap[chamber]?.[key];
-    const region =
-        rid != null ? (simState.regions[chamber] || []).find((r) => String(r.id) === String(rid)) : null;
+    const region = rid != null ? (simState.regions[chamber] || []).find((r) => String(r.id) === String(rid)) : null;
     const rt = region ? simState.regionTendency[chamber]?.[region.id] : null;
     if (tendencyHasAny(rt)) return { values: rt, source: 'region', region };
     return { values: {}, source: null, region };
 }
-const districtTendencyValue = (key, chamber, partyId) =>
-    Number(districtTendencyFor(key, chamber).values[partyId]) || 0;
+const districtTendencyValue = (key, chamber, partyId) => Number(districtTendencyFor(key, chamber).values[partyId]) || 0;
 // 지역구 하나의 무당층(%) — 지역구에 따로 정한 값이 있으면 그 값, 없으면 권역 성향을 쓸 때 권역 값
 function districtUndecidedFor(key, chamber) {
     const own = simState.districtUndecided[key]?.[chamber];
@@ -862,24 +847,28 @@ function districtRenderNamePanel() {
             panel,
             <>
                 {'\n                    '}
-                <div style={HemiGameUI.style('color:#888;font-size:0.78rem;margin-bottom:5px;')}>
-                    {i18n('sim.district.16')}{' '}
-                    <span style={HemiGameUI.style('color:#666;')}>({HemiGameUI.content(key)})</span>
+                <div style={{ color: '#888', fontSize: '0.78rem', marginBottom: '5px' }}>
+                    {i18n('sim.district.16')} <span style={{ color: '#666' }}>({key})</span>
                 </div>
                 {'\n                    '}
                 <input
-                    {...HemiGameUI.fields('input', {
-                        type: 'text',
-                        placeholder: escapeHtmlText(i18n('sim.district.17')),
-                        value: simState.districtNames[viewState.districtChamber][key] || '',
-                        style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #665500;color:var(--tno-gold);font-family:inherit;font-size:0.9rem;padding:6px;',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('input', (field) => districtSetName(field.value))
-                        ),
-                    })}
+                    type="text"
+                    placeholder={i18n('sim.district.17')}
+                    defaultValue={String(simState.districtNames[viewState.districtChamber][key] || '')}
+                    style={{
+                        width: '100%',
+                        boxSizing: 'border-box',
+                        background: '#000',
+                        border: '1px solid #665500',
+                        color: 'var(--tno-gold)',
+                        fontFamily: 'inherit',
+                        fontSize: '0.9rem',
+                        padding: '6px',
+                    }}
+                    onInput={HemiGameUI.handle((field) => districtSetName(field.value))}
                 />
                 {'\n                    '}
-                {districtPopulationInputHtml(viewState.districtChamber, key, 'margin-top:6px;')}
+                {districtPopulationInputHtml(viewState.districtChamber, key, { marginTop: '6px' })}
                 {'\n                '}
             </>
         );
@@ -901,48 +890,58 @@ function districtRenderNamePanel() {
         panel,
         <>
             {'\n                '}
-            <div style={HemiGameUI.style('color:#888;font-size:0.78rem;margin-bottom:5px;')}>
-                {i18n('sim.district.16')}{' '}
-                <span style={HemiGameUI.style('color:#666;')}>({districtShapeLabel(key)})</span>
+            <div style={{ color: '#888', fontSize: '0.78rem', marginBottom: '5px' }}>
+                {i18n('sim.district.16')} <span style={{ color: '#666' }}>({districtShapeLabel(key)})</span>
             </div>
             {'\n                '}
             <input
-                {...HemiGameUI.fields('input', {
-                    type: 'text',
-                    placeholder: escapeHtmlText(i18n('sim.district.17')),
-                    value: simState.districtNames.house[key] || '',
-                    style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #665500;color:var(--tno-gold);font-family:inherit;font-size:0.9rem;padding:6px;margin-bottom:8px;',
-                    ...HemiGameUI.props(
-                        HemiGameUI.bindControl('input', (field) => districtSvgSetName(field.value))
-                    ),
-                })}
+                type="text"
+                placeholder={i18n('sim.district.17')}
+                defaultValue={String(simState.districtNames.house[key] || '')}
+                style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    background: '#000',
+                    border: '1px solid #665500',
+                    color: 'var(--tno-gold)',
+                    fontFamily: 'inherit',
+                    fontSize: '0.9rem',
+                    padding: '6px',
+                    marginBottom: '8px',
+                }}
+                onInput={HemiGameUI.handle((field) => districtSvgSetName(field.value))}
             />
             {'\n                '}
             <input
-                {...HemiGameUI.fields('input', {
-                    type: 'text',
-                    placeholder: escapeHtmlText(i18n('sim.district.18')),
-                    value: simState.districtAbbr[key] || '',
-                    maxlength: '6',
-                    style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-text);font-family:inherit;font-size:0.85rem;padding:6px;margin-bottom:8px;',
-                    ...HemiGameUI.props(
-                        HemiGameUI.bindControl('input', (field) => districtSvgSetAbbr(field.value))
-                    ),
-                })}
+                type="text"
+                placeholder={i18n('sim.district.18')}
+                defaultValue={String(simState.districtAbbr[key] || '')}
+                maxLength="6"
+                style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    background: '#000',
+                    border: '1px solid #333',
+                    color: 'var(--tno-text)',
+                    fontFamily: 'inherit',
+                    fontSize: '0.85rem',
+                    padding: '6px',
+                    marginBottom: '8px',
+                }}
+                onInput={HemiGameUI.handle((field) => districtSvgSetAbbr(field.value))}
             />
             {'\n                '}
-            {districtPopulationInputHtml('house', key, 'margin-bottom:8px;')}
+            {districtPopulationInputHtml('house', key, { marginBottom: '8px' })}
             {'\n                '}
-            <div style={HemiGameUI.style('color:#666;font-size:0.72rem;margin-bottom:4px;')}>
-                {i18n('sim.district.19')}
-            </div>
+            <div style={{ color: '#666', fontSize: '0.72rem', marginBottom: '4px' }}>{i18n('sim.district.19')}</div>
             {'\n                '}
             <div
-                style={HemiGameUI.style(
-                    'display:grid;grid-template-columns:repeat(' +
-                        chambers.length +
-                        ',1fr);gap:6px;margin-bottom:10px;'
-                )}
+                style={{
+                    display: 'grid',
+                    gridTemplateColumns: `repeat(${chambers.length},1fr)`,
+                    gap: '6px',
+                    marginBottom: '10px',
+                }}
             >
                 {'\n                    '}
                 {chambers.map((ch) => (
@@ -951,25 +950,34 @@ function districtRenderNamePanel() {
                         <div>
                             {'\n                            '}
                             <div
-                                style={HemiGameUI.style(
-                                    'font-size:0.72rem;color:#666;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
-                                )}
+                                style={{
+                                    fontSize: '0.72rem',
+                                    color: '#666',
+                                    marginBottom: '3px',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                }}
                             >
-                                {HemiGameUI.content(chLabel[ch])}
+                                {chLabel[ch]}
                             </div>
                             {'\n                            '}
                             <input
-                                {...HemiGameUI.fields('input', {
-                                    type: 'number',
-                                    min: '0',
-                                    value: seats[ch] || 0,
-                                    style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.85rem;padding:5px;text-align:center;',
-                                    ...HemiGameUI.props(
-                                        HemiGameUI.bindControl('change', (field) =>
-                                            districtSvgSetSeats(key, ch, field.value)
-                                        )
-                                    ),
-                                })}
+                                type="number"
+                                min="0"
+                                defaultValue={String((seats[ch] || 0) ?? '')}
+                                style={{
+                                    width: '100%',
+                                    boxSizing: 'border-box',
+                                    background: '#000',
+                                    border: '1px solid #333',
+                                    color: 'var(--tno-neon)',
+                                    fontFamily: 'inherit',
+                                    fontSize: '0.85rem',
+                                    padding: '5px',
+                                    textAlign: 'center',
+                                }}
+                                ref={HemiGameUI.onCommit((field) => districtSvgSetSeats(key, ch, field.value))}
                             />
                             {'\n                        '}
                         </div>
@@ -983,44 +991,69 @@ function districtRenderNamePanel() {
             {'\n                '}
             {activeChambers.length === 0 ? (
                 <div
-                    style={HemiGameUI.style(
-                        'color:#444;font-size:0.78rem;text-align:center;padding:10px;border-top:1px solid #222;'
-                    )}
+                    style={{
+                        color: '#444',
+                        fontSize: '0.78rem',
+                        textAlign: 'center',
+                        padding: '10px',
+                        borderTop: '1px solid #222',
+                    }}
                 >
                     {i18n('sim.district.20')}
                 </div>
             ) : (
                 <div
-                    style={HemiGameUI.style(
-                        'color:#555;font-size:0.75rem;padding:8px;background:#0a0c10;border:1px solid #222;'
-                    )}
+                    style={{
+                        color: '#555',
+                        fontSize: '0.75rem',
+                        padding: '8px',
+                        background: '#0a0c10',
+                        border: '1px solid #222',
+                    }}
                 >
                     {i18n('sim.district.21')}{' '}
-                    <b style={HemiGameUI.style('color:var(--tno-neon);')}>{i18n('sim.dispTabTendency.1')}</b>{' '}
+                    <b style={{ color: 'var(--tno-neon)' }}>{i18n('sim.dispTabTendency.1')}</b>{' '}
                     {i18n('sim.district.22')}
                 </div>
             )}
             {'\n                '}
             <div
-                style={HemiGameUI.style(
-                    'border-top:1px solid #222;margin-top:10px;padding-top:8px;display:flex;justify-content:space-between;gap:8px;'
-                )}
+                style={{
+                    borderTop: '1px solid #222',
+                    marginTop: '10px',
+                    paddingTop: '8px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    gap: '8px',
+                }}
             >
                 {'\n                    '}
                 <button
-                    {...HemiGameUI.fields('button', {
-                        ...HemiGameUI.props(HemiGameUI.bindControl('click', () => clearSelectedDistrict())),
-                        style: 'background:transparent;border:1px solid #333;color:#888;padding:4px 10px;font-family:inherit;font-size:0.75rem;cursor:pointer;',
-                    })}
+                    onClick={HemiGameUI.handle(() => clearSelectedDistrict())}
+                    style={{
+                        background: 'transparent',
+                        border: '1px solid #333',
+                        color: '#888',
+                        padding: '4px 10px',
+                        fontFamily: 'inherit',
+                        fontSize: '0.75rem',
+                        cursor: 'pointer',
+                    }}
                 >
                     {i18n('sim.fraud.15')}
                 </button>
                 {'\n                    '}
                 <button
-                    {...HemiGameUI.fields('button', {
-                        ...HemiGameUI.props(HemiGameUI.bindControl('click', () => districtSvgRemoveShape(key))),
-                        style: 'background:transparent;border:1px solid #663333;color:#cc6666;padding:4px 10px;font-family:inherit;font-size:0.75rem;cursor:pointer;',
-                    })}
+                    onClick={HemiGameUI.handle(() => districtSvgRemoveShape(key))}
+                    style={{
+                        background: 'transparent',
+                        border: '1px solid #663333',
+                        color: '#cc6666',
+                        padding: '4px 10px',
+                        fontFamily: 'inherit',
+                        fontSize: '0.75rem',
+                        cursor: 'pointer',
+                    }}
                 >
                     {i18n('sim.district.23')}
                 </button>

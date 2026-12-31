@@ -22,8 +22,6 @@
    legisSetState, startDragReorder, updatePresidentRoleLabels, updatePmRoleLabels, runPresidentialElection */
 (function () {
     'use strict';
-
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const uid = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
@@ -34,9 +32,7 @@
     const isGovParty = (p) =>
         !!p &&
         (p.isRuling ||
-            simState.coalitions.some(
-                (c) => c.isRuling && (c.members || []).some((id) => String(id) === String(p.id))
-            ));
+            simState.coalitions.some((c) => c.isRuling && (c.members || []).some((id) => String(id) === String(p.id))));
     function seatShare(filter) {
         const key = seatKeyFor('house');
         const total = simState.parties.reduce((a, p) => a + (p[key] || 0), 0);
@@ -259,8 +255,7 @@
                   : '';
         if (rep && rep !== nationName()) setNationName(rep);
         setGovType(
-            gov ||
-                (prev && prev.prevGovType && prev.prevGovType !== 'monarchy' ? prev.prevGovType : 'parliamentary')
+            gov || (prev && prev.prevGovType && prev.prevGovType !== 'monarchy' ? prev.prevGovType : 'parliamentary')
         );
         Object.assign(simState.president, { name: '', photo: '', partyId: null, linkedSeat: null });
         if (prev) {
@@ -407,11 +402,7 @@
             add = (label, v) => f.push({ label, v: Math.round(v) });
         const x = monarchX();
         add(i18n('sim.royal.38'), 15);
-        if (x)
-            add(
-                i18n('sim.royal.45', { backingSeats: Math.round(backingSeats(x.c) * 100) }),
-                backingSeats(x.c) * 35
-            );
+        if (x) add(i18n('sim.royal.45', { backingSeats: Math.round(backingSeats(x.c) * 100) }), backingSeats(x.c) * 35);
         const loyal = militaryLoyalty();
         if (loyal != null) add(i18n('sim.royal.46', { loyal: Math.round(loyal) }), (loyal - 50) * 0.5);
         add(i18n('sim.royal.47'), -15 * seatShare((p) => isGovParty(p) && !(x && backers(x.c).includes(p))));
@@ -427,10 +418,7 @@
         const p = partyById(pid);
         if (p) add(i18n('sim.royal.49', { name: p.name, support: support(p.id) }), support(p.id) * 0.4);
         if (x)
-            add(
-                i18n('sim.royal.50', { backingSupport: Math.round(backingSupport(x.c)) }),
-                -backingSupport(x.c) * 0.3
-            );
+            add(i18n('sim.royal.50', { backingSupport: Math.round(backingSupport(x.c)) }), -backingSupport(x.c) * 0.3);
         if (S.dispute) add(i18n('sim.royal.51'), 10);
         const loyal = militaryLoyalty();
         if (loyal != null) add(i18n('sim.royal.46', { loyal: Math.round(loyal) }), -(loyal - 50) * 0.4);
@@ -500,11 +488,7 @@
                         i18n('sim.royal.63'),
                         i18n('sim.royal.64')
                     );
-                } else
-                    fx.push(
-                        i18n('sim.royal.57', { title: S.monarchy.title, name: x.c.name }),
-                        i18n('sim.royal.59')
-                    );
+                } else fx.push(i18n('sim.royal.57', { title: S.monarchy.title, name: x.c.name }), i18n('sim.royal.59'));
             } else {
                 backers(x.c).forEach((p) => {
                     p.status = 'banned';
@@ -631,8 +615,7 @@
                 if (success) {
                     const before = nationName();
                     endMonarchy(ui.repGov);
-                    if (nationName() !== before)
-                        fx.push(i18n('sim.royal.84', { before, nationName: nationName() }));
+                    if (nationName() !== before) fx.push(i18n('sim.royal.84', { before, nationName: nationName() }));
                     setConstitution(republicConstitution(ui.repGov));
                     fx.push(
                         i18n('sim.royal.85', { repGov: GOV_NAME[ui.repGov] }),
@@ -792,11 +775,9 @@
         bar.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        onclick: "switchSubTab('cabinet','royal')",
-                        id: 'subTabRoyal',
-                    })}
+                    className="sub-tab-btn"
+                    id="subTabRoyal"
+                    ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('cabinet','royal')")}
                 >
                     {i18n('sim.royal.103')}
                 </button>
@@ -827,16 +808,12 @@
                     b,
                     <>
                         {'👑 '}
-                        {HemiGameUI.content(
-                            S.monarchy.kind === 'absolute' ? i18n('sim.royal.60') : i18n('sim.contentSystem.5')
-                        )}
+                        {S.monarchy.kind === 'absolute' ? i18n('sim.royal.60') : i18n('sim.contentSystem.5')}
                         {' — '}
                         {S.monarchy.title} <b>{x ? x.c.name : i18n('sim.export.18')}</b>
-                        {HemiGameUI.content(x ? ` · ${esc(x.d.name)}` : '')}
-                        {HemiGameUI.content(
-                            S.monarchy.since ? ' ' + i18n('sim.royal.104', { since: esc(S.monarchy.since) }) : ''
-                        )}
-                        {HemiGameUI.content(S.dispute ? ' ' + i18n('sim.royal.105') : '')}
+                        {x ? ` · ${x.d.name ?? ''}` : ''}
+                        {S.monarchy.since ? ' ' + i18n('sim.royal.104', { since: String(S.monarchy.since ?? '') }) : ''}
+                        {S.dispute ? ' ' + i18n('sim.royal.105') : ''}
                     </>
                 );
                 b.style.setProperty('--royal-c', (x && x.d.color) || '#7a1f2b');
@@ -851,19 +828,19 @@
             <div className={'royal-chance'}>
                 <div className={'royal-chance-head'}>
                     <span>{i18n('sim.royal.106')}</span>
-                    <b>{HemiGameUI.content(chance)}%</b>
+                    <b>{chance}%</b>
                 </div>
                 {'\n            '}
                 <div className={'royal-bar'}>
-                    <span style={HemiGameUI.style('width:' + chance + '%')}></span>
+                    <span style={{ width: `${chance}%` }}></span>
                 </div>
                 {'\n            '}
                 {factors.map((f) => (
                     <div className={'royal-factor'}>
                         <span>{f.label}</span>
-                        <span className={HemiGameUI.label(f.v >= 0 ? 'royal-plus' : 'royal-minus')}>
-                            {HemiGameUI.content(f.v >= 0 ? '+' : '')}
-                            {HemiGameUI.content(f.v)}%p
+                        <span className={f.v >= 0 ? 'royal-plus' : 'royal-minus'}>
+                            {f.v >= 0 ? '+' : ''}
+                            {f.v}%p
                         </span>
                     </div>
                 ))}
@@ -890,16 +867,11 @@
                 return i < 0 ? null : i + 1;
             };
             return (
-                <div className={'royal-dyn'} style={HemiGameUI.style('--royal-c:' + esc(d.color))} data-dyn={d.id}>
+                <div className={'royal-dyn'} style={{ '--royal-c': String(d.color ?? '') }} data-dyn={d.id}>
                     {'\n                '}
                     <div className={'royal-row'}>
                         {'\n                    '}
-                        <input
-                            type={'color'}
-                            defaultValue={d.color}
-                            data-df={'color'}
-                            title={i18n('sim.royal.116')}
-                        />
+                        <input type={'color'} defaultValue={d.color} data-df={'color'} title={i18n('sim.royal.116')} />
                         {'\n                    '}
                         <input
                             type={'text'}
@@ -925,39 +897,28 @@
                         <span className={'royal-dim'}>{i18n('sim.royal.119')}</span>
                         <select data-df={'rule'} className={'royal-grow'}>
                             {Object.entries(RULES).map(([k, t]) => (
-                                <option
-                                    {...HemiGameUI.fields('option', {
-                                        value: k,
-                                        ...HemiGameUI.props(d.rule === k ? 'selected' : ''),
-                                    })}
-                                >
-                                    {HemiGameUI.content(t)}
+                                <option value={k} ref={d.rule === k ? HemiGameUI.preselect : undefined}>
+                                    {t}
                                 </option>
                             ))}
                         </select>
                     </div>
                     {'\n                '}
-                    <div id={HemiGameUI.label('royalCl_' + esc(d.id))} className={'royal-claimants'}>
+                    <div id={'royalCl_' + String(d.id ?? '')} className={'royal-claimants'}>
                         {'\n                '}
                         {d.claimants.map((c) => {
                             const isKing = mx && mx.c.id === c.id,
                                 r = rank(c.id);
                             return (
-                                <div
-                                    className={HemiGameUI.label('royal-cl ' + (isKing ? 'king' : ''))}
-                                    data-cl={c.id}
-                                >
+                                <div className={'royal-cl ' + (isKing ? 'king' : '')} data-cl={c.id}>
                                     {'\n                        '}
                                     <span className={'drag-handle royal-handle'} title={i18n('sim.royal.120')}>
                                         ⋮⋮
                                     </span>
                                     {'\n                        '}
-                                    <label
-                                        className={'leader-photo-box royal-photo'}
-                                        title={i18n('sim.royal.121')}
-                                    >
+                                    <label className={'leader-photo-box royal-photo'} title={i18n('sim.royal.121')}>
                                         {c.photo ? (
-                                            <img src={HemiGameUI.label(c.photo)} alt={''} />
+                                            <img src={String(c.photo ?? '')} alt={''} />
                                         ) : (
                                             <div className={'photo-ph'}>👤</div>
                                         )}
@@ -969,9 +930,7 @@
                                         <div className={'royal-row'}>
                                             {'\n                                '}
                                             <span className={'royal-rank'}>
-                                                {HemiGameUI.content(
-                                                    isKing ? '👑' : r ? esc(i18n('sim.royal.122', { r })) : '—'
-                                                )}
+                                                {isKing ? '👑' : r ? i18n('sim.royal.122', { r }) : '—'}
                                             </span>
                                             {'\n                                '}
                                             <input
@@ -984,18 +943,14 @@
                                             {'\n                                '}
                                             <select data-cf={'gender'} title={i18n('sim.royal.123')}>
                                                 <option
-                                                    {...HemiGameUI.fields('option', {
-                                                        value: 'm',
-                                                        ...HemiGameUI.props(c.gender !== 'f' ? 'selected' : ''),
-                                                    })}
+                                                    value="m"
+                                                    ref={c.gender !== 'f' ? HemiGameUI.preselect : undefined}
                                                 >
                                                     {i18n('sim.royal.124')}
                                                 </option>
                                                 <option
-                                                    {...HemiGameUI.fields('option', {
-                                                        value: 'f',
-                                                        ...HemiGameUI.props(c.gender === 'f' ? 'selected' : ''),
-                                                    })}
+                                                    value="f"
+                                                    ref={c.gender === 'f' ? HemiGameUI.preselect : undefined}
                                                 >
                                                     {i18n('sim.royal.126')}
                                                 </option>
@@ -1024,10 +979,7 @@
                                             {(c.partyIds || []).map((pid) => {
                                                 const p = partyById(pid);
                                                 return p ? (
-                                                    <span
-                                                        className={'royal-chip'}
-                                                        style={HemiGameUI.style('--pc:' + esc(p.color))}
-                                                    >
+                                                    <span className={'royal-chip'} style={{ '--pc': p.color }}>
                                                         {p.abbr || p.name}
                                                         <button
                                                             data-ic={''}
@@ -1080,20 +1032,14 @@
         const mx = monarchX();
         const claimOpts = (sel) =>
             allClaimants().map(({ c, d }) => (
-                <option
-                    {...HemiGameUI.fields('option', {
-                        value: esc(c.id),
-                        ...HemiGameUI.props(c.id === sel ? 'selected' : ''),
-                    })}
-                >
-                    {c.name || esc(i18n('sim.core.7'))}
+                <option value={String(c.id ?? '')} ref={c.id === sel ? HemiGameUI.preselect : undefined}>
+                    {c.name || i18n('sim.core.7')}
                     {' · '}
-                    {d.name} {i18n('sim.royal.131')} {HemiGameUI.content(Math.round(backingSeats(c) * 100))}%
+                    {d.name} {i18n('sim.royal.131')} {Math.round(backingSeats(c) * 100)}%
                 </option>
             ));
         if (!allClaimants().some((x) => x.c.id === ui.claimantId))
-            ui.claimantId =
-                (allClaimants().sort((a, b) => strength(b.c) - strength(a.c))[0] || { c: {} }).c.id || '';
+            ui.claimantId = (allClaimants().sort((a, b) => strength(b.c) - strength(a.c))[0] || { c: {} }).c.id || '';
         let action = '';
         if (!S.monarchy) {
             const x = findClaimant(ui.claimantId);
@@ -1113,18 +1059,14 @@
                     <div className={'system-radio-group'}>
                         <button
                             type={'button'}
-                            className={HemiGameUI.label(
-                                'system-radio-btn ' + (ui.method === 'parliament' ? 'active' : '')
-                            )}
+                            className={'system-radio-btn ' + (ui.method === 'parliament' ? 'active' : '')}
                             data-method={'parliament'}
                         >
                             {i18n('sim.royal.135')}
                         </button>
                         <button
                             type={'button'}
-                            className={HemiGameUI.label(
-                                'system-radio-btn ' + (ui.method === 'coup' ? 'active' : '')
-                            )}
+                            className={'system-radio-btn ' + (ui.method === 'coup' ? 'active' : '')}
                             data-method={'coup'}
                         >
                             {i18n('sim.royal.136')}
@@ -1133,8 +1075,7 @@
                     {'\n                '}
                     {ui.method === 'parliament' ? (
                         <div className={'royal-dim'}>
-                            {i18n('sim.royal.137')}{' '}
-                            <b>{HemiGameUI.content(x ? Math.round(backingSeats(x.c) * 100) : 0)}%</b>{' '}
+                            {i18n('sim.royal.137')} <b>{x ? Math.round(backingSeats(x.c) * 100) : 0}%</b>{' '}
                             {i18n('sim.royal.138')}
                         </div>
                     ) : (
@@ -1142,18 +1083,14 @@
                             <div className={'system-radio-group'}>
                                 <button
                                     type={'button'}
-                                    className={HemiGameUI.label(
-                                        'system-radio-btn ' + (ui.kind === 'constitutional' ? 'active' : '')
-                                    )}
+                                    className={'system-radio-btn ' + (ui.kind === 'constitutional' ? 'active' : '')}
                                     data-kind={'constitutional'}
                                 >
                                     {i18n('sim.contentSystem.5')}
                                 </button>
                                 <button
                                     type={'button'}
-                                    className={HemiGameUI.label(
-                                        'system-radio-btn ' + (ui.kind === 'absolute' ? 'active' : '')
-                                    )}
+                                    className={'system-radio-btn ' + (ui.kind === 'absolute' ? 'active' : '')}
                                     data-kind={'absolute'}
                                 >
                                     {i18n('sim.royal.60')}
@@ -1163,14 +1100,7 @@
                         </>
                     )}
                     {'\n                '}
-                    <button
-                        {...HemiGameUI.fields('button', {
-                            type: 'button',
-                            class: 'royal-go',
-                            'data-act': 'restore',
-                            ...HemiGameUI.props(allClaimants().length ? '' : 'disabled'),
-                        })}
-                    >
+                    <button type="button" className="royal-go" data-act="restore" disabled={!allClaimants().length}>
                         {i18n('sim.royal.132')}
                     </button>
                     {'\n            '}
@@ -1185,54 +1115,40 @@
             action = (
                 <div
                     className={'royal-card royal-reign'}
-                    style={HemiGameUI.style('--royal-c:' + esc((mx && mx.d.color) || '#7a1f2b'))}
+                    style={{ '--royal-c': String((mx && mx.d.color) || '#7a1f2b') }}
                 >
                     {'\n                '}
                     <div className={'royal-head'}>
                         {'👑 '}
-                        {HemiGameUI.content(abs ? esc(i18n('sim.royal.60')) : esc(i18n('sim.contentSystem.5')))}
+                        {abs ? i18n('sim.royal.60') : i18n('sim.contentSystem.5')}
                     </div>
                     {'\n                '}
                     <div className={'royal-row'}>
                         <span className={'royal-dim'}>{i18n('sim.royal.139')}</span>
                         <select data-ui={'title'}>
                             {[...new Set([S.monarchy.title, ...TITLES])].map((t) => (
-                                <option
-                                    {...HemiGameUI.fields('option', {
-                                        ...HemiGameUI.props(t === S.monarchy.title ? 'selected' : ''),
-                                    })}
-                                >
-                                    {t}
-                                </option>
+                                <option ref={t === S.monarchy.title ? HemiGameUI.preselect : undefined}>{t}</option>
                             ))}
                         </select>
                         {'\n                    '}
-                        <b className={'royal-grow'}>{mx ? mx.c.name : esc(i18n('sim.export.18'))}</b>
+                        <b className={'royal-grow'}>{mx ? mx.c.name : i18n('sim.export.18')}</b>
                         <span className={'royal-dim'}>
                             {mx ? mx.d.name : ''}
-                            {HemiGameUI.content(
-                                S.monarchy.since
-                                    ? esc(' ' + i18n('sim.royal.104', { since: S.monarchy.since }))
-                                    : ''
-                            )}
+                            {S.monarchy.since ? ' ' + i18n('sim.royal.104', { since: S.monarchy.since }) : ''}
                         </span>
                     </div>
                     {'\n                '}
-                    <div className={'royal-dim'}>
-                        {HemiGameUI.content(abs ? esc(i18n('sim.royal.140')) : esc(i18n('sim.royal.141')))}
-                    </div>
+                    <div className={'royal-dim'}>{abs ? i18n('sim.royal.140') : i18n('sim.royal.141')}</div>
                     {'\n                '}
                     <div className={'royal-sub'}>{i18n('sim.royal.112')}</div>
                     {'\n                '}
                     <div className={'royal-dim'}>
                         {i18n('sim.royal.142')}{' '}
                         <b>
-                            {HemiGameUI.content(
-                                (() => {
-                                    const n = mx ? lineOf(mx.d, mx.c.id)[0] : null;
-                                    return n ? esc(n.name || esc(i18n('sim.core.7'))) : esc(i18n('sim.royal.143'));
-                                })()
-                            )}
+                            {(() => {
+                                const n = mx ? lineOf(mx.d, mx.c.id)[0] : null;
+                                return n ? String(n.name || i18n('sim.core.7')) : i18n('sim.royal.143');
+                            })()}
                         </b>
                         {' ('}
                         {mx ? RULES[mx.d.rule] || '' : ''})
@@ -1251,8 +1167,7 @@
                                     {'👑 '}
                                     {mx ? mx.c.name : ''}
                                     <small>
-                                        {i18n('sim.royal.145')}{' '}
-                                        {HemiGameUI.content(mx ? Math.round(backingSeats(mx.c) * 100) : 0)}%
+                                        {i18n('sim.royal.145')} {mx ? Math.round(backingSeats(mx.c) * 100) : 0}%
                                     </small>
                                 </span>
                                 <b>vs</b>
@@ -1260,8 +1175,7 @@
                                     {'⚔ '}
                                     {rival.c.name}
                                     <small>
-                                        {i18n('sim.royal.145')}{' '}
-                                        {HemiGameUI.content(Math.round(backingSeats(rival.c) * 100))}%
+                                        {i18n('sim.royal.145')} {Math.round(backingSeats(rival.c) * 100)}%
                                     </small>
                                 </span>
                             </div>
@@ -1280,12 +1194,10 @@
                             <select data-ui={'rivalId'} className={'royal-grow'}>
                                 {rivals.map(({ c, d }) => (
                                     <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: esc(c.id),
-                                            ...HemiGameUI.props(c.id === ui.rivalId ? 'selected' : ''),
-                                        })}
+                                        value={String(c.id ?? '')}
+                                        ref={c.id === ui.rivalId ? HemiGameUI.preselect : undefined}
                                     >
-                                        {c.name || esc(i18n('sim.core.7'))}
+                                        {c.name || i18n('sim.core.7')}
                                         {' · '}
                                         {d.name}
                                     </option>
@@ -1299,9 +1211,7 @@
                         <div className={'royal-dim'}>{i18n('sim.royal.149')}</div>
                     )}
                     {'\n                '}
-                    <div className={'royal-sub'}>
-                        {HemiGameUI.content(abs ? esc(i18n('sim.royal.150')) : esc(i18n('sim.royal.151')))}
-                    </div>
+                    <div className={'royal-sub'}>{abs ? i18n('sim.royal.150') : i18n('sim.royal.151')}</div>
                     {'\n                '}
                     {abs ? (
                         <button type={'button'} className={'royal-btn'} data-act={'reform'}>
@@ -1321,27 +1231,18 @@
                             <option value={''}>{i18n('sim.royal.154')}</option>
                             {repParties.map((p) => (
                                 <option
-                                    {...HemiGameUI.fields('option', {
-                                        value: esc(p.id),
-                                        ...HemiGameUI.props(
-                                            String(p.id) === String(ui.repParty) ? 'selected' : ''
-                                        ),
-                                    })}
+                                    value={p.id}
+                                    ref={String(p.id) === String(ui.repParty) ? HemiGameUI.preselect : undefined}
                                 >
-                                    {p.name} {i18n('sim.royal.155')} {HemiGameUI.content(support(p.id))}%
+                                    {p.name} {i18n('sim.royal.155')} {support(p.id)}%
                                 </option>
                             ))}
                         </select>
                         {'\n                    '}
                         <select data-ui={'repGov'}>
                             {['parliamentary', 'presidential', 'semi'].map((g) => (
-                                <option
-                                    {...HemiGameUI.fields('option', {
-                                        value: g,
-                                        ...HemiGameUI.props(ui.repGov === g ? 'selected' : ''),
-                                    })}
-                                >
-                                    {HemiGameUI.content(GOV_NAME[g])}
+                                <option value={g} ref={ui.repGov === g ? HemiGameUI.preselect : undefined}>
+                                    {GOV_NAME[g]}
                                 </option>
                             ))}
                         </select>
@@ -1365,14 +1266,14 @@
                 {action}
                 {'\n            '}
                 {last ? (
-                    <div className={HemiGameUI.label('royal-result ' + (last.success ? 'ok' : 'fail'))}>
+                    <div className={'royal-result ' + (last.success ? 'ok' : 'fail')}>
                         <div className={'royal-head'}>
-                            {HemiGameUI.content(last.success ? '✔' : '✘')} {KIND_NAME[last.kind] || last.kind}
+                            {last.success ? '✔' : '✘'} {KIND_NAME[last.kind] || last.kind}
                             {last.chance != null ? (
                                 <>
                                     {' '}
                                     <span className={'royal-dim'}>
-                                        {i18n('sim.royal.158')} {HemiGameUI.content(last.chance)}%)
+                                        {i18n('sim.royal.158')} {last.chance}%)
                                     </span>
                                 </>
                             ) : (
@@ -1410,19 +1311,19 @@
                     <details className={'royal-log'}>
                         <summary>
                             {i18n('sim.royal.162')}
-                            {HemiGameUI.content(S.log.length)})
+                            {S.log.length})
                         </summary>
                         {S.log.map((x) => (
                             <div className={'royal-log-row'}>
-                                <span className={HemiGameUI.label(x.success ? 'royal-plus' : 'royal-minus')}>
-                                    {HemiGameUI.content(x.success ? '✔' : '✘')}
+                                <span className={x.success ? 'royal-plus' : 'royal-minus'}>
+                                    {x.success ? '✔' : '✘'}
                                 </span>
                                 <span>
                                     {KIND_NAME[x.kind] || x.kind}
                                     {' · '}
                                     {x.who || ''}
-                                    {HemiGameUI.content(x.date ? ` · ${esc(x.date)}` : '')}
-                                    {HemiGameUI.content(x.chance != null ? ` · ${x.chance}%` : '')}
+                                    {x.date ? ` · ${x.date ?? ''}` : ''}
+                                    {x.chance != null ? ` · ${x.chance}%` : ''}
                                 </span>
                             </div>
                         ))}
@@ -1629,14 +1530,17 @@
 
     window.HemiRoyal = {
         transfer() {
-            if(!S.monarchy || !allClaimants().some(x=>x.c.id!==S.monarchy.claimantId)) return false;
-            const msg=succession(true);
-            if(msg) logIt('succession',simState.president.name,null,true,[msg]);
+            if (!S.monarchy || !allClaimants().some((x) => x.c.id !== S.monarchy.claimantId)) return false;
+            const msg = succession(true);
+            if (msg) logIt('succession', simState.president.name, null, true, [msg]);
             refresh();
             return !!msg;
         },
         dissolve() {
-            if(S.monarchy) { endMonarchy(); refresh(); }
+            if (S.monarchy) {
+                endMonarchy();
+                refresh();
+            }
         },
         get monarchy() {
             return S.monarchy;

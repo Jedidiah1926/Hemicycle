@@ -372,6 +372,7 @@ handle('resolution:set', (event, w, h) => setResolution(w, h));
 const SAVES = {
     list: ns => saves.list(ns), load: (ns, id) => saves.load(ns, String(id)), put: (ns, meta, state) => saves.put(ns, String(meta), String(state)),
     rename: (ns, id, name) => saves.rename(ns, String(id), String(name)), remove: (ns, ids) => saves.remove(ns, [].concat(ids).map(String)), write: (ns, text) => saves.write(ns, String(text || '[]')),
+    backupKeep: (ns, n) => saves.setBackupPolicy(Number(n)), backups: (ns, id) => saves.backups(ns, String(id)), loadBackup: (ns, id, name) => saves.loadBackup(ns, String(id), String(name)),
 };
 const savesError = (what, e) => { console.error('saves', what, 'failed:', e); return { ok: false, code: saves.codeOf(e), error: String(e && e.message || e) }; };
 onSync('saves:call', (event, what, ns, ...args) => {

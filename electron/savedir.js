@@ -12,6 +12,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const MAIN = 'save.json';
+const BACKUP = 'backup'; // 덮어쓰기 전의 save.json 사본 — 거기서 가리키는 그림 · 스크립트는 지우지 않는다
 const FLAG = '__hemiFiles'; // save.json에 이 칸이 있으면 파일 이름을 내용으로 바꿔 읽는다
 const REF = /^hemi-(asset|text|json|raw):/;
 const FILE = /^(assets|scenario|scripts)\/[^/\\:*?"<>|\x00-\x1f]{1,120}$/; // 남이 준 세이브가 폴더 밖의 파일을 가리키지 못하게
@@ -105,15 +106,52 @@ const tmpOf = (file, seq) => `${file}.${seq}.tmp`;
 // 이미 쓴 파일은 있기만 하면 그대로 둔다 — 하는 동안 탐색기에서 바꿔 넣은 그림을 덮지 않게 (지웠으면 다시 쓴다)
 const lack = (p, f) => !p.table.disk.has(f.rel) || !fs.existsSync(path.join(p.dir, f.rel));
 // save.json까지 쓴 뒤 — 이제 아무도 쓰지 않는 우리 파일을 지운다
+// 글(save.json · 백업)이 가리키는 파일들 — 시나리오 원본(.json) 안의 것까지
+function refsOf(dir, text, out = new Set()) {
+    for (const [, kind, rel] of text.matchAll(/"hemi-(asset|text|json):([^"\\]+)"/g)) {
+        if (out.has(rel) || !FILE.test(rel) || rel.includes('..')) continue;
+        out.add(rel);
+        if (kind === 'json') { try { refsOf(dir, fs.readFileSync(path.join(dir, rel), 'utf8'), out); } catch (e) { /* 없는 파일 */ } }
+    }
+    return out;
+}
+const backupNames = dir => { try { return fs.readdirSync(path.join(dir, BACKUP)).filter(f => f.endsWith('.json')); } catch (e) { return []; } };
+const backupRefCache = new Map(); // 백업 파일은 바뀌지 않는다
+function backupRefs(dir) {
+    const all = new Set();
+    for (const name of backupNames(dir)) {
+        const file = path.join(dir, BACKUP, name);
+        let refs = backupRefCache.get(file);
+        if (!refs) { try { backupRefCache.set(file, refs = refsOf(dir, fs.readFileSync(file, 'utf8'))); } catch (e) { continue; } }
+        refs.forEach(r => all.add(r));
+    }
+    return all;
+}
+// 백업 하나를 지우고, 그 백업만 가리키던 파일도 지운다
+function dropBackup(dir, name) {
+    const file = path.join(dir, BACKUP, name);
+    let old, main = '';
+    try { old = refsOf(dir, fs.readFileSync(file, 'utf8')); fs.unlinkSync(file); } catch (e) { return; }
+    backupRefCache.delete(file);
+    try { main = fs.readFileSync(path.join(dir, MAIN), 'utf8'); } catch (e) { return; } // 지금 내용을 모르면 지우지 않는다
+    const keep = backupRefs(dir), live = refsOf(dir, main), t = tables.get(dir);
+    for (const rel of old) {
+        if (keep.has(rel) || live.has(rel)) continue;
+        try { fs.unlinkSync(path.join(dir, rel)); } catch (e) { /* 이미 없음 */ }
+        if (t) { t.files.delete(rel.toLowerCase()); t.disk.delete(rel); for (const [id, r] of t.byHash) if (r === rel) t.byHash.delete(id); }
+    }
+}
 function sweep({ dir, table, files }) {
     const live = new Set(files.map(f => f.rel));
+    if ([...table.files.values()].some(rel => !live.has(rel))) backupRefs(dir).forEach(rel => live.add(rel));
     for (const [low, rel] of [...table.files]) { if (live.has(rel)) continue; try { fs.unlinkSync(path.join(dir, rel)); } catch (e) { /* 이미 없음 */ } table.files.delete(low); table.disk.delete(rel); }
     for (const [id, rel] of [...table.byHash]) if (!live.has(rel)) table.byHash.delete(id);
     for (const sub of ['assets', 'scenario', 'scripts']) { try { fs.rmdirSync(path.join(dir, sub)); } catch (e) { /* 안에 파일이 있음 */ } }
 }
 function commitSync(p, seq) {
     fs.mkdirSync(p.dir, { recursive: true });
-    const put = (rel, data) => { const f = path.join(p.dir, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(tmpOf(f, seq), data); fs.renameSync(tmpOf(f, seq), f); };
+    // flush: 바꿔치기 전에 디스크까지 — 갑자기 꺼져도 빈 save.json이 남지 않게
+    const put = (rel, data) => { const f = path.join(p.dir, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(tmpOf(f, seq), data, { flush: true }); fs.renameSync(tmpOf(f, seq), f); };
     p.files.forEach(f => { if (lack(p, f)) { put(f.rel, f.data()); p.table.disk.add(f.rel); } });
     put(MAIN, p.main);
     sweep(p);
@@ -128,7 +166,7 @@ async function commit(p, seq, still) {
         for (const d of new Set(need.map(f => path.dirname(path.join(p.dir, f.rel))))) if (still()) await F.mkdir(d, { recursive: true });
         const one = async f => { const file = path.join(p.dir, f.rel), tmp = tmpOf(file, seq); tmps.push(tmp); await F.writeFile(tmp, f.data()); if (still()) { fs.renameSync(tmp, file); p.table.disk.add(f.rel); } };
         for (let i = 0; i < need.length && still(); i += 8) await Promise.all(need.slice(i, i + 8).map(one));
-        if (still()) { fs.mkdirSync(p.dir, { recursive: true }); const tmp = tmpOf(main, seq); tmps.push(tmp); await F.writeFile(tmp, p.main); if (still()) { fs.renameSync(tmp, main); sweep(p); return true; } }
+        if (still()) { fs.mkdirSync(p.dir, { recursive: true }); const tmp = tmpOf(main, seq); tmps.push(tmp); await F.writeFile(tmp, p.main, { flush: true }); if (still()) { fs.renameSync(tmp, main); sweep(p); return true; } }
         return false;
     } finally { tmps.forEach(t => { try { if (fs.existsSync(t)) fs.unlinkSync(t); } catch (e) { /* 다음에 */ } }); }
 }
@@ -162,12 +200,16 @@ function textOf(dir, v) {
     const f = m[1] === 'asset' ? find(dir, rel) : null, ext = f && f.rel.split('.').pop().toLowerCase();
     return f && MIME[ext] ? assetOf(f.file, f.st, ext).url : '';
 }
-function read(dir) {
-    const raw = readMain(dir);
+// backup: 그 백업 파일을 읽는다 (지금 세이브의 파일 표는 건드리지 않는다)
+function read(dir, backup) {
+    const raw = backup ? JSON.parse(fs.readFileSync(path.join(dir, BACKUP, backup), 'utf8')) : readMain(dir);
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !raw[FLAG]) return raw;
     delete raw[FLAG];
-    forget(dir); const t = tableOf(dir);
-    const keep = (id, rel) => { t.byHash.set(id, rel); t.files.set(rel.toLowerCase(), rel); t.disk.add(rel); };
+    let keep = () => {};
+    if (!backup) {
+        forget(dir); const t = tableOf(dir);
+        keep = (id, rel) => { t.byHash.set(id, rel); t.files.set(rel.toLowerCase(), rel); t.disk.add(rel); };
+    }
     const readText = f => fs.readFileSync(f.file, 'utf8').replace(/^\ufeff/, '');
     function back(v, owner) {
         if (typeof v === 'string') {
@@ -194,4 +236,4 @@ function rename(from, to) {
     const t = tables.get(from); if (t) { tables.set(to, t); tables.delete(from); }
     return true;
 }
-module.exports = { FLAG, REF, MIME, SCRIPT, sha1, clean, tableOf, image, assetOf, find, MAIN, is, plan, commit, commitSync, read, readMain, textOf, rename, forget, clear: () => tables.clear() };
+module.exports = { BACKUP, backupNames, dropBackup, FLAG, REF, MIME, SCRIPT, sha1, clean, tableOf, image, assetOf, find, MAIN, is, plan, commit, commitSync, read, readMain, textOf, rename, forget, clear: () => tables.clear() };

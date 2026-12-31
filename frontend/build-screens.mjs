@@ -34,3 +34,19 @@ for (const file of readdirSync(dir, { recursive: true }).sort()) {
       result.outputText,
   )
 }
+
+// shared/*.ts — 화면보다 먼저 읽히는 공용 스크립트(달력 · 설정 · 저장 · 지도 자료). 형식만 지우고 같은 이름의 전역 스크립트로 둔다.
+const shared = join(root, 'shared')
+for (const file of readdirSync(shared).sort()) {
+  if (!file.endsWith('.ts') || file.endsWith('.d.ts')) continue
+  const result = ts.transpileModule(readFileSync(join(shared, file), 'utf8'), {
+    fileName: file,
+    reportDiagnostics: true,
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None, newLine: ts.NewLineKind.LineFeed, moduleDetection: 'legacy' },
+  })
+  if (result.diagnostics.length) throw Error(file + ': ' + result.diagnostics.map((d) => d.messageText).join('\n'))
+  writeFileSync(
+    join(root, '../js', file.slice(0, -2) + 'js'),
+    '// Generated from frontend/shared/' + file + ' by npm run build.\n' + result.outputText,
+  )
+}

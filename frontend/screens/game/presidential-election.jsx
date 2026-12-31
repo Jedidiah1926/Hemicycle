@@ -48,10 +48,7 @@ function renderElectionCandidatesConfig() {
     if (!container) return;
     const candidates = presElectionCandidates();
     if (candidates.length === 0) {
-        HemiGameUI.surface(
-            container,
-            <div style={HemiGameUI.style('color:#555;font-size:0.78rem;')}>{i18n('sim.union.30')}</div>
-        );
+        HemiGameUI.surface(container, <div style={{ color: '#555', fontSize: '0.78rem' }}>{i18n('sim.union.30')}</div>);
         return;
     }
     HemiGameUI.surface(
@@ -68,89 +65,95 @@ function renderElectionCandidatesConfig() {
                 <>
                     {'\n                    '}
                     <div
-                        style={HemiGameUI.style(
-                            'display:flex;gap:10px;align-items:stretch;border-left:3px solid ' +
-                                p.color +
-                                ';padding:8px;margin-bottom:8px;background:#0a0c10;'
-                        )}
+                        style={{
+                            display: 'flex',
+                            gap: '10px',
+                            alignItems: 'stretch',
+                            borderLeft: `3px solid ${p.color}`,
+                            padding: '8px',
+                            marginBottom: '8px',
+                            background: '#0a0c10',
+                        }}
                     >
                         {'\n                        '}
                         <div
                             className={'leader-photo-box dyn-photo'}
                             data-ratio={'0.8'}
-                            style={HemiGameUI.style('width:44px;height:55px;flex-shrink:0;')}
+                            style={{ width: '44px', height: '55px', flexShrink: '0' }}
                         >
                             {'\n                            '}
                             {effPhoto ? <img src={effPhoto} alt={''} /> : <div className={'photo-ph'}>👤</div>}
                             {'\n                            '}
                             <input
-                                {...HemiGameUI.fields('input', {
-                                    type: 'file',
-                                    accept: 'image/*',
-                                    ...HemiGameUI.props(resolved ? 'disabled' : ''),
-                                    ...HemiGameUI.props(
-                                        HemiGameUI.bindControl('change', (field) =>
-                                            uploadElectionCandidatePhoto(field, p.id)
-                                        )
-                                    ),
-                                })}
+                                type="file"
+                                accept="image/*"
+                                disabled={Boolean(resolved)}
+                                ref={HemiGameUI.onCommit((field) => uploadElectionCandidatePhoto(field, p.id))}
                             />
                             {'\n                        '}
                         </div>
                         {'\n                        '}
-                        <div
-                            style={HemiGameUI.style(
-                                'flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;'
-                            )}
-                        >
+                        <div style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '0' }}>
                             {'\n                            '}
-                            <div style={HemiGameUI.style('color:#aaa;font-size:0.82rem;')}>{p.name}</div>
+                            <div style={{ color: '#aaa', fontSize: '0.82rem' }}>{p.name}</div>
                             {'\n                            '}
                             <input
-                                {...HemiGameUI.fields('input', {
-                                    type: 'text',
-                                    value: escapeHtmlText(inputVal),
-                                    placeholder: p.leaderName
+                                type="text"
+                                defaultValue={String(inputVal ?? '')}
+                                placeholder={
+                                    p.leaderName
                                         ? p.leaderName + ' (' + leaderLabel + ')'
-                                        : i18n('sim.union.32', { label: leaderLabel }),
-                                    ...HemiGameUI.props(resolved ? 'disabled' : ''),
-                                    style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.85rem;padding:4px 6px;',
-                                    ...HemiGameUI.props(
-                                        HemiGameUI.bindControl('change', (field) =>
-                                            updateElectionCandidateOverride(p.id, 'name', field.value)
-                                        )
-                                    ),
-                                })}
+                                        : i18n('sim.union.32', { label: leaderLabel })
+                                }
+                                disabled={Boolean(resolved)}
+                                style={{
+                                    width: '100%',
+                                    boxSizing: 'border-box',
+                                    background: '#000',
+                                    border: '1px solid #2a2a2a',
+                                    color: '#e0e0e0',
+                                    fontFamily: 'inherit',
+                                    fontSize: '0.85rem',
+                                    padding: '4px 6px',
+                                }}
+                                ref={HemiGameUI.onCommit((field) =>
+                                    updateElectionCandidateOverride(p.id, 'name', field.value)
+                                )}
                             />
                             {'\n                            '}
                             <select
-                                {...HemiGameUI.fields('select', {
-                                    ...HemiGameUI.props(memberPickerLazyAttr(p.id)),
-                                    ...HemiGameUI.props(
-                                        HemiGameUI.bindControl('change', (field) =>
-                                            linkElectionCandidateToMember(p.id, field.value)
-                                        )
-                                    ),
-                                    style: 'width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:#888;font-family:inherit;font-size:0.75rem;padding:3px;',
-                                })}
+                                {...memberPickerLazyAttr(p.id)}
+                                style={{
+                                    width: '100%',
+                                    boxSizing: 'border-box',
+                                    background: '#000',
+                                    border: '1px solid #333',
+                                    color: '#888',
+                                    fontFamily: 'inherit',
+                                    fontSize: '0.75rem',
+                                    padding: '3px',
+                                }}
+                                ref={HemiGameUI.onCommit((field) => linkElectionCandidateToMember(p.id, field.value))}
                             >
                                 {'\n                                '}
                                 {memberPickerLazyHtml(p.id)}
                                 {'\n                            '}
                             </select>
                             {'\n                            '}
-                            <div style={HemiGameUI.style('display:flex;gap:6px;')}>
+                            <div style={{ display: 'flex', gap: '6px' }}>
                                 {'\n                                '}
                                 {resolved ? (
                                     <button
-                                        {...HemiGameUI.fields('button', {
-                                            ...HemiGameUI.props(
-                                                HemiGameUI.bindControl('click', () =>
-                                                    unlinkElectionCandidate(p.id)
-                                                )
-                                            ),
-                                            style: 'background:transparent;border:1px solid #333;color:#888;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;',
-                                        })}
+                                        onClick={HemiGameUI.handle(() => unlinkElectionCandidate(p.id))}
+                                        style={{
+                                            background: 'transparent',
+                                            border: '1px solid #333',
+                                            color: '#888',
+                                            fontFamily: 'inherit',
+                                            fontSize: '0.7rem',
+                                            padding: '2px 6px',
+                                            cursor: 'pointer',
+                                        }}
                                     >
                                         {i18n('sim.contentPresident.4')}
                                     </button>
@@ -160,14 +163,16 @@ function renderElectionCandidatesConfig() {
                                 {'\n                                '}
                                 {!usingDefault ? (
                                     <button
-                                        {...HemiGameUI.fields('button', {
-                                            ...HemiGameUI.props(
-                                                HemiGameUI.bindControl('click', () =>
-                                                    resetElectionCandidateToLeader(p.id)
-                                                )
-                                            ),
-                                            style: 'background:transparent;border:1px solid #333;color:#666;font-family:inherit;font-size:0.7rem;padding:2px 6px;cursor:pointer;',
-                                        })}
+                                        onClick={HemiGameUI.handle(() => resetElectionCandidateToLeader(p.id))}
+                                        style={{
+                                            background: 'transparent',
+                                            border: '1px solid #333',
+                                            color: '#666',
+                                            fontFamily: 'inherit',
+                                            fontSize: '0.7rem',
+                                            padding: '2px 6px',
+                                            cursor: 'pointer',
+                                        }}
                                     >
                                         {i18n('sim.union.33', { label: leaderLabel })}
                                     </button>
@@ -229,8 +234,7 @@ function computeElectionRounds(mode, chamberBasis, candidates) {
         ? elecSimulateDistricts(chamberBasis).map(({ partyId }) => {
               const union = candidateUnionOf(partyId, 'pres');
               return union
-                  ? (candidates.find((c) => union.partyIds.some((id) => String(id) === String(c.id)))?.id ??
-                        partyId)
+                  ? (candidates.find((c) => union.partyIds.some((id) => String(id) === String(c.id)))?.id ?? partyId)
                   : partyId;
           })
         : [];
@@ -238,13 +242,13 @@ function computeElectionRounds(mode, chamberBasis, candidates) {
 }
 
 function runPresidentialElection() {
-    const api=window.HemiKit?.mods.links?.api;
-    const office='president';
-    if(api?.ballotBlocked?.(office)) return showCustomAlert(i18n('sim.integrity.frozen'));
-    const prior=api?.lastBallot?.(office);
-    if(prior?.review?.status==='voided'){
-        simState.presElectionMode=prior.config.mode;
-        simState.presElectionChamberBasis=prior.config.chamber;
+    const api = window.HemiKit?.mods.links?.api;
+    const office = 'president';
+    if (api?.ballotBlocked?.(office)) return showCustomAlert(i18n('sim.integrity.frozen'));
+    const prior = api?.lastBallot?.(office);
+    if (prior?.review?.status === 'voided') {
+        simState.presElectionMode = prior.config.mode;
+        simState.presElectionChamberBasis = prior.config.chamber;
     }
     const candidates = presElectionCandidates();
     if (candidates.length === 0) {
@@ -256,10 +260,16 @@ function runPresidentialElection() {
         simState.presElectionChamberBasis,
         candidates
     );
-    const perception=electionDayPerception();
-    const rows=contingent?.how==='parliament'?contingent.top3.map(c=>({id:c.partyId,n:c.seats})):
-        (round2||round1).map(c=>({id:c.partyId,n:c.pct}));
-    api?.registerBallot?.(office,perception,rows,{winner:winnerPartyId,mode:simState.presElectionMode,chamber:simState.presElectionChamberBasis});
+    const perception = electionDayPerception();
+    const rows =
+        contingent?.how === 'parliament'
+            ? contingent.top3.map((c) => ({ id: c.partyId, n: c.seats }))
+            : (round2 || round1).map((c) => ({ id: c.partyId, n: c.pct }));
+    api?.registerBallot?.(office, perception, rows, {
+        winner: winnerPartyId,
+        mode: simState.presElectionMode,
+        chamber: simState.presElectionChamberBasis,
+    });
     gameSession.send({
         type: 'election.finish',
         office: 'president',
@@ -280,13 +290,13 @@ function runPresidentialElection() {
 }
 
 function runPmElection() {
-    const api=window.HemiKit?.mods.links?.api;
-    const office='pm';
-    if(api?.ballotBlocked?.(office)) return showCustomAlert(i18n('sim.integrity.frozen'));
-    const prior=api?.lastBallot?.(office);
-    if(prior?.review?.status==='voided'){
-        simState.presElectionMode=prior.config.mode;
-        simState.presElectionChamberBasis=prior.config.chamber;
+    const api = window.HemiKit?.mods.links?.api;
+    const office = 'pm';
+    if (api?.ballotBlocked?.(office)) return showCustomAlert(i18n('sim.integrity.frozen'));
+    const prior = api?.lastBallot?.(office);
+    if (prior?.review?.status === 'voided') {
+        simState.presElectionMode = prior.config.mode;
+        simState.presElectionChamberBasis = prior.config.chamber;
     }
     const candidates = presElectionCandidates();
     if (candidates.length === 0) {
@@ -298,10 +308,16 @@ function runPmElection() {
         simState.presElectionChamberBasis,
         candidates
     );
-    const perception=electionDayPerception();
-    const rows=contingent?.how==='parliament'?contingent.top3.map(c=>({id:c.partyId,n:c.seats})):
-        (round2||round1).map(c=>({id:c.partyId,n:c.pct}));
-    api?.registerBallot?.(office,perception,rows,{winner:winnerPartyId,mode:simState.presElectionMode,chamber:simState.presElectionChamberBasis});
+    const perception = electionDayPerception();
+    const rows =
+        contingent?.how === 'parliament'
+            ? contingent.top3.map((c) => ({ id: c.partyId, n: c.seats }))
+            : (round2 || round1).map((c) => ({ id: c.partyId, n: c.pct }));
+    api?.registerBallot?.(office, perception, rows, {
+        winner: winnerPartyId,
+        mode: simState.presElectionMode,
+        chamber: simState.presElectionChamberBasis,
+    });
     gameSession.send({
         type: 'election.finish',
         office: 'pm',
@@ -341,46 +357,38 @@ function renderElectionResultPanel(result, panelId, applyWinner, officeLabel, re
             <>
                 {'\n                    '}
                 <div
-                    style={HemiGameUI.style(
-                        'display:flex;align-items:center;gap:8px;padding:6px 8px;background:' +
-                            (isWinner ? 'color-mix(in srgb, var(--tno-neon) 10%, transparent)' : '#0a0c10') +
-                            ';border:1px solid ' +
-                            (isWinner ? 'var(--tno-neon)' : '#222') +
-                            ';margin-bottom:4px;'
-                    )}
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '6px 8px',
+                        background: isWinner ? 'color-mix(in srgb, var(--tno-neon) 10%, transparent)' : '#0a0c10',
+                        border: `1px solid ${isWinner ? 'var(--tno-neon)' : '#222'}`,
+                        marginBottom: '4px',
+                    }}
                 >
                     {'\n                        '}
                     <span
-                        style={HemiGameUI.style(
-                            'width:9px;height:9px;border-radius:50%;flex-shrink:0;background:' +
-                                (party?.color || '#666') +
-                                ';'
-                        )}
+                        style={{
+                            width: '9px',
+                            height: '9px',
+                            borderRadius: '50%',
+                            flexShrink: '0',
+                            background: String(party?.color || '#666'),
+                        }}
                     ></span>
                     {'\n                        '}
-                    <span
-                        style={HemiGameUI.style(
-                            'flex:1;color:' + (isWinner ? 'var(--tno-neon)' : '#ccc') + ';font-size:0.88rem;'
-                        )}
-                    >
-                        {HemiGameUI.content(candidate?.name || party?.name || i18n('sim.union.36'))}{' '}
-                        <span style={HemiGameUI.style('color:#666;font-size:0.78rem;')}>
-                            ({presUnionPartyLabel(party)})
-                        </span>
+                    <span style={{ flex: '1', color: isWinner ? 'var(--tno-neon)' : '#ccc', fontSize: '0.88rem' }}>
+                        {candidate?.name || party?.name || i18n('sim.union.36')}{' '}
+                        <span style={{ color: '#666', fontSize: '0.78rem' }}>({presUnionPartyLabel(party)})</span>
                     </span>
                     {'\n                        '}
-                    <span
-                        style={HemiGameUI.style(
-                            'color:' + (isWinner ? 'var(--tno-neon)' : '#888') + ';font-size:0.85rem;'
-                        )}
-                    >
-                        {HemiGameUI.content(valLabel)}
+                    <span style={{ color: isWinner ? 'var(--tno-neon)' : '#888', fontSize: '0.85rem' }}>
+                        {valLabel}
                     </span>
                     {'\n                        '}
                     {isWinner ? (
-                        <span style={HemiGameUI.style('color:var(--tno-neon);font-size:0.8rem;')}>
-                            {i18n('sim.union.37')}
-                        </span>
+                        <span style={{ color: 'var(--tno-neon)', fontSize: '0.8rem' }}>{i18n('sim.union.37')}</span>
                     ) : (
                         ''
                     )}
@@ -391,40 +399,32 @@ function renderElectionResultPanel(result, panelId, applyWinner, officeLabel, re
         );
     };
     let html = (
-        <div style={HemiGameUI.style('color:#666;font-size:0.78rem;margin-bottom:6px;')}>
-            {HemiGameUI.content(result.round2 ? i18n('sim.union.38') : i18n('sim.union.39'))}
+        <div style={{ color: '#666', fontSize: '0.78rem', marginBottom: '6px' }}>
+            {result.round2 ? i18n('sim.union.38') : i18n('sim.union.39')}
         </div>
     );
     html = (
         <>
-            {HemiGameUI.content(html)}
-            {HemiGameUI.content(
-                HemiGameUI.joinViews(
-                    result.round1.map((c) => rowHtml(c, !result.round2 && c.partyId === result.winnerPartyId)),
-                    ''
-                )
+            {html}
+            {HemiGameUI.joinViews(
+                result.round1.map((c) => rowHtml(c, !result.round2 && c.partyId === result.winnerPartyId)),
+                ''
             )}
         </>
     );
     if (result.round2) {
         html = (
             <>
-                {HemiGameUI.content(html)}
-                {HemiGameUI.content(
-                    <div style={HemiGameUI.style('color:#666;font-size:0.78rem;margin:10px 0 6px;')}>
-                        {i18n('sim.union.40')}
-                    </div>
-                )}
+                {html}
+                <div style={{ color: '#666', fontSize: '0.78rem', margin: '10px 0 6px' }}>{i18n('sim.union.40')}</div>
             </>
         );
         html = (
             <>
-                {HemiGameUI.content(html)}
-                {HemiGameUI.content(
-                    HemiGameUI.joinViews(
-                        result.round2.map((c) => rowHtml(c, c.partyId === result.winnerPartyId)),
-                        ''
-                    )
+                {html}
+                {HemiGameUI.joinViews(
+                    result.round2.map((c) => rowHtml(c, c.partyId === result.winnerPartyId)),
+                    ''
                 )}
             </>
         );
@@ -433,34 +433,49 @@ function renderElectionResultPanel(result, panelId, applyWinner, officeLabel, re
     const winnerCandidate = winnerParty ? resolveElectionCandidate(winnerParty) : null;
     html = (
         <>
-            {HemiGameUI.content(html)}
-            {HemiGameUI.content(
-                <>
-                    {'\n                '}
-                    <button
-                        {...HemiGameUI.fields('button', {
-                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => applyWinner())),
-                            style: 'width:100%;margin-top:10px;background:var(--tno-neon);color:#000;border:none;padding:10px;font-family:inherit;font-size:0.95rem;cursor:pointer;letter-spacing:1px;',
-                        })}
-                    >
-                        {'✔ '}
-                        {i18n('sim.union.42', {
-                            name: winnerCandidate?.name || winnerParty?.name || i18n('sim.union.41'),
-                            office: officeLabel,
-                        })}
-                    </button>
-                    {'\n                '}
-                    <button
-                        {...HemiGameUI.fields('button', {
-                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => rerun())),
-                            style: 'width:100%;margin-top:6px;background:transparent;border:1px solid var(--tno-neon);color:var(--tno-neon);padding:9px;font-family:inherit;font-size:0.9rem;cursor:pointer;',
-                        })}
-                    >
-                        {i18n('sim.contentElecGeneral.23')}
-                    </button>
-                    {'\n            '}
-                </>
-            )}
+            {html}
+            <>
+                {'\n                '}
+                <button
+                    onClick={HemiGameUI.handle(() => applyWinner())}
+                    style={{
+                        width: '100%',
+                        marginTop: '10px',
+                        background: 'var(--tno-neon)',
+                        color: '#000',
+                        border: 'none',
+                        padding: '10px',
+                        fontFamily: 'inherit',
+                        fontSize: '0.95rem',
+                        cursor: 'pointer',
+                        letterSpacing: '1px',
+                    }}
+                >
+                    {'✔ '}
+                    {i18n('sim.union.42', {
+                        name: winnerCandidate?.name || winnerParty?.name || i18n('sim.union.41'),
+                        office: officeLabel,
+                    })}
+                </button>
+                {'\n                '}
+                <button
+                    onClick={HemiGameUI.handle(() => rerun())}
+                    style={{
+                        width: '100%',
+                        marginTop: '6px',
+                        background: 'transparent',
+                        border: '1px solid var(--tno-neon)',
+                        color: 'var(--tno-neon)',
+                        padding: '9px',
+                        fontFamily: 'inherit',
+                        fontSize: '0.9rem',
+                        cursor: 'pointer',
+                    }}
+                >
+                    {i18n('sim.contentElecGeneral.23')}
+                </button>
+                {'\n            '}
+            </>
         </>
     );
     HemiGameUI.surface(panel, html);
@@ -487,7 +502,8 @@ function renderPmElecResultPanel() {
 
 function applyPresidentialWinner() {
     const r = simState.presElectionLastResult;
-    if(r?.perception?.voided || window.HemiKit?.mods.links?.api?.ballotBlocked?.('president',r?.perception)) return showCustomAlert(i18n('sim.integrity.frozen'));
+    if (r?.perception?.voided || window.HemiKit?.mods.links?.api?.ballotBlocked?.('president', r?.perception))
+        return showCustomAlert(i18n('sim.integrity.frozen'));
     if (!r || r.winnerPartyId == null) return;
     const party = simState.parties.find((p) => p.id === r.winnerPartyId);
     if (!party) return;
@@ -510,7 +526,8 @@ function applyPresidentialWinner() {
 
 function applyPmElectionWinner() {
     const r = simState.pmElectionLastResult;
-    if(r?.perception?.voided || window.HemiKit?.mods.links?.api?.ballotBlocked?.('pm',r?.perception)) return showCustomAlert(i18n('sim.integrity.frozen'));
+    if (r?.perception?.voided || window.HemiKit?.mods.links?.api?.ballotBlocked?.('pm', r?.perception))
+        return showCustomAlert(i18n('sim.integrity.frozen'));
     if (!r || r.winnerPartyId == null) return;
     const party = simState.parties.find((p) => p.id === r.winnerPartyId);
     if (!party) return;

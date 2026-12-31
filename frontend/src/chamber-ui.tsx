@@ -20,7 +20,6 @@ type Chamber = {
   label: string
   seatKey: string
   parties: Party[]
-  fill: (node: HTMLDivElement) => void
   drag: (node: HTMLSpanElement) => void
   logo: (id: Id) => void
   commit: (id: Id, value: number, faction?: Id) => number
@@ -229,12 +228,7 @@ function PartyCard({ model, p }: { model: Chamber; p: Party }) {
 export const chamber = panel((model: Chamber) =>
   model.parties.length ? (
     <>
-      <div
-        data-seat-sum={model.type}
-        ref={(node) => {
-          if (node) model.fill(node)
-        }}
-      />
+      <div data-seat-sum={model.type} />
       {model.parties.map((p) => (
         <PartyCard key={p.id} p={p} model={model} />
       ))}

@@ -3,12 +3,7 @@
     'use strict';
     if (!document.getElementById('mainContentWorld')) return;
     const D = HemiWorldMapData,
-        NS = 'http://www.w3.org/2000/svg',
-        esc = (s) =>
-            String(s ?? '').replace(
-                /[&<>"']/g,
-                (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-            );
+        NS = 'http://www.w3.org/2000/svg';
     const palette = ['#437fa2', '#c34e4e', '#8f72ac', '#b49c47', '#5b986d', '#bf8052', '#599e9d', '#a76c8e'];
     // 직접 고른 국가 색 { 국가 id: 색 } — 세계지도 파일이 없어도 정할 수 있게 지도(S)와 따로 두고 worldColors 칸에 저장한다. 고르지 않은 나라는 기본 색(autoColor)
     let C = Object.create(null);
@@ -71,10 +66,7 @@
                         named = i < 0 ? '' : D.nationColor(list[i].name || name(list[i]));
                     return (
                         D.color(hex) &&
-                        !(
-                            named &&
-                            (hex.toLowerCase() === named || hex.toLowerCase() === palette[i % palette.length])
-                        )
+                        !(named && (hex.toLowerCase() === named || hex.toLowerCase() === palette[i % palette.length]))
                     );
                 })
             )
@@ -116,20 +108,13 @@
                 <button type={'button'} className={'wm-btn'} id={'wmExport'}>
                     {i18n('sim.main.16')}
                 </button>
-                <input
-                    {...HemiGameUI.fields('input', {
-                        type: 'file',
-                        id: 'wmFile',
-                        accept: '.hemimap,.json,application/json',
-                        hidden: '',
-                    })}
-                />
+                <input type="file" id="wmFile" accept=".hemimap,.json,application/json" hidden />
             </div>
             {'\n    '}
             <p id={'wmStatus'} className={'wm-dim'} role={'status'}>
                 {i18n('sim.worldMap.9')}
             </p>
-            <p {...HemiGameUI.fields('p', { id: 'wmLock', class: 'wm-lock', role: 'status', hidden: '' })}></p>
+            <p id="wmLock" className="wm-lock" role="status" hidden></p>
             {'\n    '}
             <label htmlFor={'wmCountry'}>{i18n('sim.worldMap.2')}</label>
             <div className={'wm-row'}>
@@ -142,47 +127,35 @@
             {'\n    '}
             <div className={'wm-row wm-tools'} role={'group'} aria-label={i18n('sim.worldMap.4')}>
                 <button
-                    {...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'wm-btn',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('click', (b) => {
-                                tool = b.dataset.wmTool;
-                                updateControls();
-                            })
-                        ),
-                        'data-wm-tool': 'paint',
+                    type="button"
+                    className="wm-btn"
+                    onClick={HemiGameUI.handle((b) => {
+                        tool = b.dataset.wmTool;
+                        updateControls();
                     })}
+                    data-wm-tool="paint"
                 >
                     {i18n('sim.worldMap.10')}
                 </button>
                 <button
-                    {...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'wm-btn',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('click', (b) => {
-                                tool = b.dataset.wmTool;
-                                updateControls();
-                            })
-                        ),
-                        'data-wm-tool': 'inspect',
+                    type="button"
+                    className="wm-btn"
+                    onClick={HemiGameUI.handle((b) => {
+                        tool = b.dataset.wmTool;
+                        updateControls();
                     })}
+                    data-wm-tool="inspect"
                 >
                     {i18n('sim.worldMap.11')}
                 </button>
                 <button
-                    {...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'wm-btn',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('click', (b) => {
-                                tool = b.dataset.wmTool;
-                                updateControls();
-                            })
-                        ),
-                        'data-wm-tool': 'erase',
+                    type="button"
+                    className="wm-btn"
+                    onClick={HemiGameUI.handle((b) => {
+                        tool = b.dataset.wmTool;
+                        updateControls();
                     })}
+                    data-wm-tool="erase"
                 >
                     {i18n('sim.worldMap.12')}
                 </button>
@@ -246,7 +219,7 @@
             <p className={'wm-dim'}>{i18n('sim.worldMap.26')}</p>
             {'\n    '}
             <p id={'weStatus'} className={'wm-dim'} role={'status'}></p>
-            <p {...HemiGameUI.fields('p', { id: 'weLock', class: 'wm-lock', role: 'status', hidden: '' })}></p>
+            <p id="weLock" className="wm-lock" role="status" hidden></p>
             {'\n    '}
             <h4>{i18n('sim.worldMap.27')}</h4>
             <div id={'weLegend'}></div>
@@ -268,47 +241,35 @@
             {'\n    '}
             <div className={'wm-row wm-tools'} role={'group'} aria-label={i18n('sim.worldMap.23')}>
                 <button
-                    {...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'wm-btn',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('click', (b) => {
-                                tool = b.dataset.weTool;
-                                updateControls();
-                            })
-                        ),
-                        'data-we-tool': 'paint',
+                    type="button"
+                    className="wm-btn"
+                    onClick={HemiGameUI.handle((b) => {
+                        tool = b.dataset.weTool;
+                        updateControls();
                     })}
+                    data-we-tool="paint"
                 >
                     {i18n('sim.worldMap.29')}
                 </button>
                 <button
-                    {...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'wm-btn',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('click', (b) => {
-                                tool = b.dataset.weTool;
-                                updateControls();
-                            })
-                        ),
-                        'data-we-tool': 'inspect',
+                    type="button"
+                    className="wm-btn"
+                    onClick={HemiGameUI.handle((b) => {
+                        tool = b.dataset.weTool;
+                        updateControls();
                     })}
+                    data-we-tool="inspect"
                 >
                     {i18n('sim.worldMap.11')}
                 </button>
                 <button
-                    {...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'wm-btn',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('click', (b) => {
-                                tool = b.dataset.weTool;
-                                updateControls();
-                            })
-                        ),
-                        'data-we-tool': 'erase',
+                    type="button"
+                    className="wm-btn"
+                    onClick={HemiGameUI.handle((b) => {
+                        tool = b.dataset.weTool;
+                        updateControls();
                     })}
+                    data-we-tool="erase"
                 >
                     {i18n('sim.worldMap.12')}
                 </button>
@@ -395,30 +356,22 @@
                 <strong>{i18n('sim.worldMap.6')}</strong>
                 <span className={'wm-seg'} role={'group'} aria-label={i18n('sim.worldMap.35')}>
                     <button
-                        {...HemiGameUI.fields('button', {
-                            type: 'button',
-                            class: 'wm-btn',
-                            ...HemiGameUI.props(
-                                HemiGameUI.bindControl('click', (b) =>
-                                    switchSubTab('world', b.dataset.wmLayer === 'zones' ? 'econblocs' : 'worldmap')
-                                )
-                            ),
-                            'data-wm-layer': 'owners',
-                        })}
+                        type="button"
+                        className="wm-btn"
+                        onClick={HemiGameUI.handle((b) =>
+                            switchSubTab('world', b.dataset.wmLayer === 'zones' ? 'econblocs' : 'worldmap')
+                        )}
+                        data-wm-layer="owners"
                     >
                         {i18n('sim.worldMap.38')}
                     </button>
                     <button
-                        {...HemiGameUI.fields('button', {
-                            type: 'button',
-                            class: 'wm-btn',
-                            ...HemiGameUI.props(
-                                HemiGameUI.bindControl('click', (b) =>
-                                    switchSubTab('world', b.dataset.wmLayer === 'zones' ? 'econblocs' : 'worldmap')
-                                )
-                            ),
-                            'data-wm-layer': 'zones',
-                        })}
+                        type="button"
+                        className="wm-btn"
+                        onClick={HemiGameUI.handle((b) =>
+                            switchSubTab('world', b.dataset.wmLayer === 'zones' ? 'econblocs' : 'worldmap')
+                        )}
+                        data-wm-layer="zones"
                     >
                         {i18n('sim.sidenav.2')}
                     </button>
@@ -451,16 +404,7 @@
                 <p className={'wm-empty'} id={'wmEmpty'}>
                     {i18n('sim.worldMap.40')}
                 </p>
-                <svg
-                    {...HemiGameUI.fields('svg', {
-                        id: 'wmSvg',
-                        xmlns: NS,
-                        role: 'group',
-                        'aria-label': esc(i18n('sim.worldMap.41')),
-                        tabindex: '0',
-                        hidden: '',
-                    })}
-                ></svg>
+                <svg id="wmSvg" xmlns={NS} role="group" aria-label={i18n('sim.worldMap.41')} tabIndex="0" hidden></svg>
             </div>
         </section>
     );
@@ -652,14 +596,22 @@
     // (나라 전체 지표를 구역 수로 나눈 값을 지역 통계처럼 보여 주지 않는다)
     async function addCountry(id, z) {
         if (!S || !id || layer !== 'zones' || lockedNow() || !countryOf(id) || zoneById(zone) !== z) return;
-        const keys = S.preset.district.svgMap.shapes.map(sh => sh.key)
-            .filter(key => String(ownerOf(key)) === id && zoneOf(key) !== z.id);
+        const keys = S.preset.district.svgMap.shapes
+            .map((sh) => sh.key)
+            .filter((key) => String(ownerOf(key)) === id && zoneOf(key) !== z.id);
         if (!keys.length) return;
-        const moved = keys.filter(key => zoneOf(key)).length;
+        const moved = keys.filter((key) => zoneOf(key)).length;
         const token = revision;
-        if (moved && !(await HemiUI.confirm(i18n('sim.worldMap.moveCountry', {
-            n: moved, zone: zoneLabel(z)
-        })))) return;
+        if (
+            moved &&
+            !(await HemiUI.confirm(
+                i18n('sim.worldMap.moveCountry', {
+                    n: moved,
+                    zone: zoneLabel(z),
+                })
+            ))
+        )
+            return;
         if (token !== revision || layer !== 'zones' || lockedNow() || zoneById(zone) !== z) return;
         const before = D.clone(E.regions);
         for (const key of keys) {
@@ -679,7 +631,8 @@
         }
         window.HemiEconZones?.changed();
         const dc = window.HemiEconZones?.dataCount(z.id);
-        const by = new Map(), remaining = new Map();
+        const by = new Map(),
+            remaining = new Map();
         let total = 0;
         if (S)
             for (const sh of S.preset.district.svgMap.shapes) {
@@ -698,37 +651,50 @@
             <>
                 {S && !lockWhy('economicRegions') && (
                     <div className="wm-row" key={z.id}>
-                        <select id="weCountry" aria-label={i18n('sim.worldMap.pickCountry')}
-                            style={{flex: '1 1 130px', minWidth: 0}} disabled={!remaining.size}>
+                        <select
+                            id="weCountry"
+                            aria-label={i18n('sim.worldMap.pickCountry')}
+                            style={{ flex: '1 1 130px', minWidth: 0 }}
+                            disabled={!remaining.size}
+                        >
                             <option value="">{i18n('sim.worldMap.pickCountry')}</option>
-                            {snapshot().filter(r => remaining.has(r.id)).sort((a,b) => a.name.localeCompare(b.name))
-                                .map(r => <option key={r.id} value={r.id}>{r.name} (+{remaining.get(r.id)})</option>)}
+                            {snapshot()
+                                .filter((r) => remaining.has(r.id))
+                                .sort((a, b) => a.name.localeCompare(b.name))
+                                .map((r) => (
+                                    <option key={r.id} value={r.id}>
+                                        {r.name} (+{remaining.get(r.id)})
+                                    </option>
+                                ))}
                         </select>
-                        <button type="button" className="wm-btn" id="weAddCountry" disabled={!remaining.size}
-                            onClick={() => addCountry($('weCountry').value, z)}>
+                        <button
+                            type="button"
+                            className="wm-btn"
+                            id="weAddCountry"
+                            disabled={!remaining.size}
+                            onClick={() => addCountry($('weCountry').value, z)}
+                        >
                             {i18n('sim.worldMap.addCountry')}
                         </button>
                     </div>
                 )}
                 <div>
-                    <b>{i18n('sim.worldMap.48')}</b> {HemiGameUI.content(total)}
+                    <b>{i18n('sim.worldMap.48')}</b> {total}
                     {i18n('sim.worldMap.49')}
                 </div>
                 <div>
                     <b>{i18n('sim.worldMap.50')}</b>{' '}
-                    {HemiGameUI.content(
-                        total
-                            ? [...by]
-                                  .sort((a, b) => b[1] - a[1])
-                                  .map(([label, c]) => `${esc(label)} ${c}`)
-                                  .join(' · ')
-                            : '—'
-                    )}
+                    {total
+                        ? [...by]
+                              .sort((a, b) => b[1] - a[1])
+                              .map(([label, c]) => `${label ?? ''} ${c}`)
+                              .join(' · ')
+                        : '—'}
                 </div>
                 <div>
                     <b>{i18n('sim.worldMap.51')}</b>{' '}
                     {dc && dc[0] ? (
-                        esc(i18n('sim.ez.cover', { n: dc[0], total: dc[1] }))
+                        i18n('sim.ez.cover', { n: dc[0], total: dc[1] })
                     ) : (
                         <>
                             {i18n('sim.worldMap.52')} <span className={'wm-dim'}>{i18n('sim.worldMap.53')}</span>
@@ -771,7 +737,7 @@
                     <input
                         type={'color'}
                         id={'weColor'}
-                        defaultValue={HemiGameUI.label(zoneColor(z))}
+                        defaultValue={String(zoneColor(z) ?? '')}
                         aria-label={i18n('sim.worldMap.56')}
                     />
                 </div>
@@ -907,14 +873,12 @@
                             return (
                                 <button
                                     type={'button'}
-                                    className={HemiGameUI.label('wm-country ' + (sh.key === selected ? 'on' : ''))}
+                                    className={'wm-country ' + (sh.key === selected ? 'on' : '')}
                                     data-we-find={sh.key}
                                 >
-                                    <i
-                                        style={HemiGameUI.style('background:' + (z ? zoneColor(z) : '#35404b'))}
-                                    ></i>
+                                    <i style={{ background: String((z ? zoneColor(z) : '#35404b') ?? '') }}></i>
                                     <span>{regionName(sh.key)}</span>
-                                    <b>{HemiGameUI.content(z ? esc(zoneLabel(z)) : i18n('sim.worldMap.43'))}</b>
+                                    <b>{z ? String(zoneLabel(z) ?? '') : i18n('sim.worldMap.43')}</b>
                                 </button>
                             );
                         })}
@@ -1135,9 +1099,7 @@
                 else E.regions[key] = zone;
             }
         } else if (tool !== 'inspect' && S && (tool === 'erase' || countryOf(country))) {
-            HemiElection.territory.transfer(S.owners, new Set([key]), [
-                { key, to: tool === 'erase' ? '' : country },
-            ]);
+            HemiElection.territory.transfer(S.owners, new Set([key]), [{ key, to: tool === 'erase' ? '' : country }]);
         }
         styleRegion(key);
     }
@@ -1233,8 +1195,7 @@
                 const b = baseBox;
                 camera.x +=
                     (((e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0) * b[2]) / camera.zoom) * 0.1;
-                camera.y +=
-                    (((e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0) * b[3]) / camera.zoom) * 0.1;
+                camera.y += (((e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0) * b[3]) / camera.zoom) * 0.1;
                 setView();
             }
         }
@@ -1420,8 +1381,9 @@
             Object.create(null),
             Object.fromEntries(Object.entries(data.owners).map(([k, id]) => [k, mapping.get(id) || id]))
         );
-        for (const [id, c] of Object.entries(chosenColors(data.colors, data.countries)))
-            C[mapping.get(id) || id] = c;
+        for (const [id, c] of Object.entries(chosenColors(data.colors, data.countries))) C[mapping.get(id) || id] = c;
+        const kept = D.countryExtras(data.countries, (id) => mapping.get(id) || id);
+        if (Object.keys(kept).length) data.kept = kept;
         data.countries = snapshot();
     }
     // 지도 파일에 경제권이 들어 있으면 그것으로, 없으면 경제권 목록은 두고 배정만 비운다 — 새 지도의 구역에 옛 배정을 조용히 붙이지 않는다

@@ -36,8 +36,6 @@
     const inZoneShape = v => (!object(v) ? i18n('maker.worldRules.13') : refShape(v.zone, 'id', i18n('maker.worldRules.14')) || regionsShape(v.regions) || modeShape(v.mode));
     const assignShape = v => (!object(v) ? i18n('maker.worldRules.15') : regionsShape(v.regions) || refShape(v.to, 'id', i18n('maker.worldRules.16')));
 
-    // ---------- 지금 상태에 비춰 본 참조 ----------
-    const rname = (ctx, key) => (ctx.regionName ? ctx.regionName(key) : key);
     function regionsExist(list, ctx) {
         if (!ctx || !ctx.keys) return i18n('maker.worldRules.17');
         const missing = list.filter(k => !ctx.keys.has(k));

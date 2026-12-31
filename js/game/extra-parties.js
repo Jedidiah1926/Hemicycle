@@ -8,11 +8,6 @@ function toggleExtraPartiesCollapse() {
     viewState.extraPartiesCollapsed = !viewState.extraPartiesCollapsed;
     simulate();
 }
-function partyTotalSeats(p) {
-    return ((p.inHouse ? p.seatsHouse || 0 : 0) +
-        (p.inSenate ? p.seatsSenate || 0 : 0) +
-        (p.inThird ? p.seatsThird || 0 : 0));
-}
 function extraParliamentaryPartyList(chamber) {
     const inKey = inKeyFor(chamber);
     const seatKey = seatKeyFor(chamber);
@@ -20,22 +15,25 @@ function extraParliamentaryPartyList(chamber) {
 }
 function renderExtraPartiesSection(chamber) {
     const list = extraParliamentaryPartyList(chamber);
-    let h = (HemiGameUI.jsx("div", { ...HemiGameUI.fields('div', {
-            'data-extra-parties': '',
-            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => toggleExtraPartiesCollapse())),
-            style: 'display:flex;align-items:center;gap:8px;margin:10px 0 6px;cursor:pointer;user-select:none;',
-        }) },
+    let h = (HemiGameUI.jsx("div", { "data-extra-parties": "", onClick: HemiGameUI.handle(() => toggleExtraPartiesCollapse()), style: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            margin: '10px 0 6px',
+            cursor: 'pointer',
+            userSelect: 'none',
+        } },
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('flex:1;height:1px;background:#333;') }),
+        HemiGameUI.jsx("div", { style: { flex: '1', height: '1px', background: '#333' } }),
         '\n                ',
-        HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#666;font-size:0.78rem;letter-spacing:2px;white-space:nowrap;') },
-            HemiGameUI.content(viewState.extraPartiesCollapsed ? '▶' : '▼'),
+        HemiGameUI.jsx("span", { style: { color: '#666', fontSize: '0.78rem', letterSpacing: '2px', whiteSpace: 'nowrap' } },
+            viewState.extraPartiesCollapsed ? '▶' : '▼',
             " ",
             i18n('sim.extraParl.1'),
-            HemiGameUI.content(list.length),
+            list.length,
             ")"),
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('flex:1;height:1px;background:#333;') }),
+        HemiGameUI.jsx("div", { style: { flex: '1', height: '1px', background: '#333' } }),
         '\n            '));
     if (viewState.extraPartiesCollapsed || list.length === 0)
         return h;
@@ -48,39 +46,63 @@ function renderExtraPartiesSection(chamber) {
                 : p.leaderPhoto || p.logoPhoto || '';
         const ideoName = ideologyName(p.ideologyId) || '';
         h = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(h),
-            HemiGameUI.content(HemiGameUI.jsx("div", { className: 'stat-block', style: HemiGameUI.style('border-left-color:' + p.color + ';') },
+            h,
+            HemiGameUI.jsx("div", { className: 'stat-block', style: { borderLeftColor: p.color } },
                 '\n                    ',
-                HemiGameUI.jsx("div", { className: 'dyn-row', style: HemiGameUI.style('display:flex;gap:8px;align-items:stretch;') },
+                HemiGameUI.jsx("div", { className: 'dyn-row', style: { display: 'flex', gap: '8px', alignItems: 'stretch' } },
                     '\n                        ',
-                    p.hideStatsPhoto ? ('') : (HemiGameUI.jsx("div", { className: 'leader-photo-box dyn-photo', "data-ratio": HemiGameUI.label(isLogo || (photo && photo === p.logoPhoto) ? '1' : '0.75'), style: HemiGameUI.style('flex-shrink:0;background:#0a0c10;border:1px solid #222;overflow:hidden;') },
+                    p.hideStatsPhoto ? ('') : (HemiGameUI.jsx("div", { className: 'leader-photo-box dyn-photo', "data-ratio": isLogo || (photo && photo === p.logoPhoto) ? '1' : '0.75', style: {
+                            flexShrink: '0',
+                            background: '#0a0c10',
+                            border: '1px solid #222',
+                            overflow: 'hidden',
+                        } },
                         '\n                            ',
-                        photo ? (HemiGameUI.jsx("img", { ...HemiGameUI.fields('img', {
-                                src: photo,
-                                alt: '',
-                                ...HemiGameUI.props(photo === p.logoPhoto
-                                    ? `data-logo="1" style="${logoImgStyle(p)}"`
-                                    : 'style="width:100%;height:100%;object-fit:cover;display:block;"'),
-                            }) })) : (''),
+                        photo ? (HemiGameUI.jsx("img", { src: photo, alt: "", "data-logo": photo === p.logoPhoto ? '1' : undefined, style: photo === p.logoPhoto
+                                ? logoImgStyle(p)
+                                : {
+                                    width: '100%',
+                                    height: '100%',
+                                    objectFit: 'cover',
+                                    display: 'block',
+                                } })) : (''),
                         '\n                        ')),
                     '\n                        ',
-                    HemiGameUI.jsx("div", { className: 'dyn-ref', style: HemiGameUI.style('flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;') },
+                    HemiGameUI.jsx("div", { className: 'dyn-ref', style: { flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '4px' } },
                         '\n                            ',
-                        HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;') },
+                        HemiGameUI.jsx("div", { style: {
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'baseline',
+                                gap: '6px',
+                                flexWrap: 'wrap',
+                            } },
                             '\n                                ',
-                            HemiGameUI.jsx("span", { style: HemiGameUI.style('font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;') },
-                                HemiGameUI.content(p.name),
-                                HemiGameUI.content(p.abbr ? ` (${p.abbr})` : '')),
+                            HemiGameUI.jsx("span", { style: {
+                                    fontSize: '1.1rem',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    minWidth: '0',
+                                } },
+                                p.name,
+                                p.abbr ? ` (${p.abbr})` : ''),
                             '\n                                ',
-                            HemiGameUI.jsx("span", { style: HemiGameUI.style('flex-shrink:0;font-size:0.9rem;') }, partyStatusBadge(p)),
+                            HemiGameUI.jsx("span", { style: { flexShrink: '0', fontSize: '0.9rem' } }, partyStatusBadge(p)),
                             '\n                            '),
                         '\n                            ',
-                        HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#888;font-size:0.82rem;') }, HemiGameUI.content(ideoName)),
+                        HemiGameUI.jsx("div", { style: { color: '#888', fontSize: '0.82rem' } }, ideoName),
                         '\n                            ',
-                        HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#888;font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;') }, HemiGameUI.content(p.leaderName || '　')),
+                        HemiGameUI.jsx("div", { style: {
+                                color: '#888',
+                                fontSize: '0.82rem',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                            } }, p.leaderName || '　'),
                         '\n                        '),
                     '\n                    '),
-                '\n                '))));
+                '\n                ')));
     });
     return h;
 }

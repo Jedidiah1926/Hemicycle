@@ -12,7 +12,7 @@
     const NW = window.HemiNews;
     if (!NW || !NW.util)
         return;
-    const { esc, el, r1, clamp, today, keyOf, strOf, labelOf, dayNum, realParties, partyById, isGov, probOf, chambers, chName, } = NW.util;
+    const { el, r1, clamp, today, keyOf, strOf, labelOf, dayNum, realParties, partyById, isGov, probOf, chambers, chName, } = NW.util;
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
     const arr = (v) => (Array.isArray(v) ? v : []), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
     const num = (v, d = 0, a = -1e15, b = 1e15) => {
@@ -23,7 +23,7 @@
     const sum = (a) => a.reduce((s, x) => s + (Number(x) || 0), 0);
     const copy = (o) => JSON.parse(JSON.stringify(o));
     const C = (k, v) => i18n('sim.kit.' + k, v);
-    const CE = (k, v) => esc(C(k, v));
+    const CE = (k, v) => String(C(k, v) ?? '');
     const toast = (t) => {
         if (typeof showKbdToast === 'function')
             showKbdToast(t);
@@ -61,7 +61,7 @@
     const monthIdx = (k) => HemiCalendar.monthIndex(Math.floor(k / 10000), Math.floor(k / 100) % 100) + 1;
     const between = (a, b) => (a && b ? dayNum(b) - dayNum(a) : 0);
     // ---- 나라 상태 ----
-    const seatsOf = (p, ch) => ch ? Number(p[seatKeyFor(ch)]) || 0 : sum(chambers().map((c) => p[seatKeyFor(c)]));
+    const seatsOf = (p, ch) => (ch ? Number(p[seatKeyFor(ch)]) || 0 : sum(chambers().map((c) => p[seatKeyFor(c)])));
     const totalSeats = (ch) => sum(realParties().map((p) => seatsOf(p, ch)));
     const shareOf = (p, ch = 'house') => (totalSeats(ch) ? (seatsOf(p, ch) / totalSeats(ch)) * 100 : 0);
     const rulers = () => realParties().filter(isGov);
@@ -144,9 +144,7 @@
     const out = (k) => (typeof window.isDistrictUnrecovered === 'function' && window.isDistrictUnrecovered(k)) ||
         (typeof window.isDistrictVassal === 'function' && window.isDistrictVassal(k));
     const keysOf = (ch = 'house') => Object.keys(simState.districtGrid[ch] || {}).filter((k) => !out(k));
-    const popOf = (k) => Number(simState.districtPopulation.house?.[k]) ||
-        Number(simState.districtPopulation.senate?.[k]) ||
-        100000;
+    const popOf = (k) => Number(simState.districtPopulation.house?.[k]) || Number(simState.districtPopulation.senate?.[k]) || 100000;
     const nameOf = (k) => simState.districtNames.house?.[k] || simState.districtNames.senate?.[k] || k;
     // 권역 — 권역을 만들지 않은 나라는 지역구 하나하나, 지도도 없으면 전국 하나
     function areas(ch = 'house') {
@@ -222,86 +220,65 @@
         return Object.fromEntries(rows.filter((r) => r.n > 0).map((r) => [r.id, r.n]));
     }
     // ---- 화면 조각 (여론 › 기사 · 의회 › 당내 정치와 같은 모양을 쓴다) ----
-    const opt = (v, l, c) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-            value: esc(v),
-            ...HemiGameUI.props(String(v) === String(c ?? '') ? 'selected' : ''),
-        }) }, l));
+    const opt = (v, l, c) => (HemiGameUI.jsx("option", { value: String(v ?? ''), ref: String(v) === String(c ?? '') ? HemiGameUI.preselect : undefined }, l));
     const H = {
         num: (path, v, a, b, step, label, unit) => (HemiGameUI.jsx("label", { className: 'pvk-f' },
             HemiGameUI.jsx("span", null, label || ''),
             HemiGameUI.jsx("span", { className: 'pvk-u' },
-                HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: HemiGameUI.label(a), max: HemiGameUI.label(b), step: HemiGameUI.label(step || 1), defaultValue: v, "data-set": path, "aria-label": label || '' }),
+                HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: String(a ?? ''), max: String(b ?? ''), step: String((step || 1) ?? ''), defaultValue: v, "data-set": path, "aria-label": label || '' }),
                 unit ? HemiGameUI.jsx("small", null, unit) : ''))),
         txt: (path, v, label, ph, extra) => (HemiGameUI.jsx("label", { className: 'pvk-f pvk-wide' },
             HemiGameUI.jsx("span", null, label || ''),
-            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                    class: 'nw-in',
-                    type: 'text',
-                    value: esc(v),
-                    placeholder: esc(ph || ''),
-                    'data-set': esc(path),
-                    'aria-label': esc(label || ph || ''),
-                    ...HemiGameUI.props(extra || ''),
-                }) }))),
+            HemiGameUI.jsx("input", { className: "nw-in", type: "text", defaultValue: String(v ?? ''), placeholder: String(ph || ''), "data-set": String(path ?? ''), "aria-label": String(label || ph || ''), ...extra }))),
         area: (path, v, label, rows = 3) => (HemiGameUI.jsx("label", { className: 'pvk-f pvk-full' },
             HemiGameUI.jsx("span", null, label || ''),
-            HemiGameUI.jsx("textarea", { className: 'nw-in nw-body', rows: HemiGameUI.label(rows), "data-set": path, "aria-label": label || '' }, v))),
+            HemiGameUI.jsx("textarea", { className: 'nw-in nw-body', rows: rows, "data-set": path, "aria-label": label || '' }, v))),
         date: (path, v, label) => (HemiGameUI.jsx("label", { className: 'pvk-f' },
             HemiGameUI.jsx("span", null, label || ''),
             HemiGameUI.jsx("input", { className: 'nw-in', type: 'text', defaultValue: v ? strOf(v) : '', placeholder: strOf(nowKey()) || 'YYYY-MM-DD', "data-set": path, "data-kind": 'date', "aria-label": label || '' }))),
         sel: (path, v, opts, label) => (HemiGameUI.jsx("label", { className: 'pvk-f' },
             HemiGameUI.jsx("span", null, label || ''),
-            HemiGameUI.jsx("select", { className: 'nw-in', "data-set": path, "aria-label": label || '' }, HemiGameUI.content(HemiGameUI.joinViews(opts.map(([k, l]) => opt(k, l, v)), ''))))),
+            HemiGameUI.jsx("select", { className: 'nw-in', "data-set": path, "aria-label": label || '' }, HemiGameUI.joinViews(opts.map(([k, l]) => opt(k, l, v)), '')))),
         check: (path, v, label) => (HemiGameUI.jsx("label", { className: 'nw-check' },
-            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                    type: 'checkbox',
-                    'data-set': esc(path),
-                    ...HemiGameUI.props(v ? 'checked' : ''),
-                }) }),
-            ' ',
+            HemiGameUI.jsx("input", { type: "checkbox", "data-set": String(path ?? ''), defaultChecked: Boolean(v) }),
+            " ",
             label)),
         slide: (path, label, v, hint, a = 0, b = 100, unit = '') => (HemiGameUI.jsx("div", { className: 'pp-slide' },
             HemiGameUI.jsx("span", { className: 'nw-lab' }, label),
-            HemiGameUI.jsx("input", { type: 'range', min: HemiGameUI.label(a), max: HemiGameUI.label(b), defaultValue: HemiGameUI.label(v), "data-set": path, "aria-label": label }),
+            HemiGameUI.jsx("input", { type: 'range', min: a, max: b, defaultValue: String(v ?? ''), "data-set": path, "aria-label": label }),
             HemiGameUI.jsx("output", { "data-unit": unit },
-                HemiGameUI.content(v),
+                v,
                 unit),
             hint ? HemiGameUI.jsx("small", { className: 'nw-dim' }, hint) : '')),
-        btn: (a, label, cls, v, off) => (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                type: 'button',
-                class: 'nw-btn ' + (cls || ''),
-                'data-a': a,
-                ...HemiGameUI.props(v != null ? `data-v="${esc(v)}"` : ''),
-                ...HemiGameUI.props(off ? 'disabled' : ''),
-            }) }, label)),
-        x: (a, v) => (HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'nw-x', "data-a": HemiGameUI.label(a), "data-v": v, "aria-label": HemiGameUI.label(CE('remove')) }, "\u2715")),
+        btn: (a, label, cls, v, off) => (HemiGameUI.jsx("button", { type: "button", className: 'nw-btn ' + (cls || ''), "data-a": String(a ?? ''), "data-v": v != null ? String(v ?? '') : undefined, disabled: Boolean(off) }, label)),
+        x: (a, v) => (HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'nw-x', "data-a": String(a ?? ''), "data-v": v, "aria-label": String(CE('remove') ?? '') }, "\u2715")),
         sec: (label, body, hint) => (HemiGameUI.jsx("section", { className: 'pvk-sec' },
             HemiGameUI.jsx("div", { className: 'nw-sec' }, label),
             hint ? HemiGameUI.jsx("div", { className: 'nw-dim' }, hint) : '',
-            HemiGameUI.content(body))),
-        post: (html) => HemiGameUI.jsx("div", { className: 'pvk-post' }, HemiGameUI.content(html)),
-        grid: (html) => HemiGameUI.jsx("div", { className: 'pvk-grid' }, HemiGameUI.content(html)),
-        row: (html) => HemiGameUI.jsx("div", { className: 'nw-row' }, HemiGameUI.content(html)),
-        card: (html, cls) => HemiGameUI.jsx("div", { className: HemiGameUI.label('pp-card pvk-card ' + (cls || '')) }, HemiGameUI.content(html)),
-        dot: (c) => HemiGameUI.jsx("i", { className: 'pp-dot', style: HemiGameUI.style('background:' + esc(c || '#888')) }),
-        badge: (t, tone) => HemiGameUI.jsx("span", { className: HemiGameUI.label('pp-badge ' + (tone || '')) }, t),
+            body)),
+        post: (html) => HemiGameUI.jsx("div", { className: 'pvk-post' }, html),
+        grid: (html) => HemiGameUI.jsx("div", { className: 'pvk-grid' }, html),
+        row: (html) => HemiGameUI.jsx("div", { className: 'nw-row' }, html),
+        card: (html, cls) => HemiGameUI.jsx("div", { className: 'pp-card pvk-card ' + (cls || '') }, html),
+        dot: (c) => HemiGameUI.jsx("i", { className: 'pp-dot', style: { background: String(c || '#888') } }),
+        badge: (t, tone) => HemiGameUI.jsx("span", { className: 'pp-badge ' + (tone || '') }, t),
         dim: (t) => HemiGameUI.jsx("div", { className: 'nw-dim' }, t),
         empty: (t, action) => (HemiGameUI.jsx("div", { className: 'nw-empty' },
             t,
             action ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 HemiGameUI.jsx("br", null),
                 HemiGameUI.jsx("br", null),
-                HemiGameUI.content(action))) : (''))),
+                action)) : (''))),
         bar: (parts, label) => (HemiGameUI.jsx("div", { className: 'pp-bar', role: 'img', "aria-label": `${label || ''} ${parts.map((x) => `${x.name} ${r1(x.v)}%`).join(', ')}` }, parts
             .filter((x) => x.v > 0)
-            .map((x) => (HemiGameUI.jsx("i", { style: HemiGameUI.style('width:' + x.v + '%;background:' + esc(x.color)), title: HemiGameUI.label(esc(x.name) + ' ' + r1(x.v) + '%') }))))),
-        meter: (v, label, tone) => (HemiGameUI.jsx("div", { className: HemiGameUI.label('pvk-meter ' + (tone || '')) },
+            .map((x) => (HemiGameUI.jsx("i", { style: { width: `${x.v}%`, background: String(x.color ?? '') }, title: String(x.name ?? '') + ' ' + r1(x.v) + '%' }))))),
+        meter: (v, label, tone) => (HemiGameUI.jsx("div", { className: 'pvk-meter ' + (tone || '') },
             HemiGameUI.jsx("div", null,
                 HemiGameUI.jsx("span", null, label),
-                HemiGameUI.jsx("b", null, HemiGameUI.content(r1(v)))),
+                HemiGameUI.jsx("b", null, r1(v))),
             HemiGameUI.jsx("div", { className: 'nw-meter' },
-                HemiGameUI.jsx("i", { style: HemiGameUI.style('width:' + clamp(v) + '%') })))),
-        stat: (rows) => (HemiGameUI.jsx("div", { className: HemiGameUI.label('pvk-stats c' + (rows.length % 3 ? 2 : 3)) }, rows.map(([l, v, d]) => (HemiGameUI.jsx("div", null,
+                HemiGameUI.jsx("i", { style: { width: `${clamp(v)}%` } })))),
+        stat: (rows) => (HemiGameUI.jsx("div", { className: 'pvk-stats c' + (rows.length % 3 ? 2 : 3) }, rows.map(([l, v, d]) => (HemiGameUI.jsx("div", null,
             HemiGameUI.jsx("span", null, l),
             HemiGameUI.jsx("b", null, v),
             d ? HemiGameUI.jsx("small", null, d) : ''))))),
@@ -309,16 +286,16 @@
             HemiGameUI.jsx("table", { className: 'pp-table' },
                 HemiGameUI.jsx("thead", null,
                     HemiGameUI.jsx("tr", null, heads.map((h) => (HemiGameUI.jsx("th", null, h))))),
-                HemiGameUI.jsx("tbody", null, rows.map((r) => (HemiGameUI.jsx("tr", null, r.map((c) => (HemiGameUI.jsx("td", null, HemiGameUI.content(c))))))))))),
+                HemiGameUI.jsx("tbody", null, rows.map((r) => (HemiGameUI.jsx("tr", null, r.map((c) => (HemiGameUI.jsx("td", null, c)))))))))),
         log: (rows) => rows.map((r) => (HemiGameUI.jsx("div", { className: 'pp-hist' },
             HemiGameUI.jsx("small", { className: 'nw-dim' }, dateText(r.key)),
             HemiGameUI.jsx("div", null,
                 r.title,
                 r.text ? HemiGameUI.jsx("div", { className: 'nw-dim' }, r.text) : ''),
-            HemiGameUI.content(r.actions || '')))),
+            r.actions || ''))),
         party: (p) => p ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(H.dot(p.color)),
-            HemiGameUI.content(esc(p.name)))) : (HemiGameUI.jsx("span", { className: 'nw-dim' }, HemiGameUI.content(CE('noParty')))),
+            H.dot(p.color),
+            String(p.name ?? ''))) : (HemiGameUI.jsx("span", { className: 'nw-dim' }, CE('noParty'))),
         partyOpts: (none = true, list) => [
             ...(none ? [['', C('noParty')]] : []),
             ...(list || realParties()).map((p) => [p.id, p.name]),
@@ -338,7 +315,7 @@
         if (!box)
             return;
         if (!keysOf().length || typeof renderDistrictSvgInto !== 'function') {
-            HemiGameUI.surface(box, HemiGameUI.jsx("div", { className: 'nw-empty' }, HemiGameUI.content(CE('noMap'))));
+            HemiGameUI.surface(box, HemiGameUI.jsx("div", { className: 'nw-empty' }, CE('noMap')));
             return;
         }
         box.classList.add('pvk-map');
@@ -354,7 +331,7 @@
     const RAMP = ['#fde8c8', '#f9c98a', '#f2a154', '#e5762f', '#c74a1c', '#8f2b10'];
     const ramp = (t) => RAMP[clamp(Math.floor(t * RAMP.length), 0, RAMP.length - 1)];
     const legend = (rows) => (HemiGameUI.jsx("div", { className: 'nw-legend pvk-legend' }, rows.map(([c, l]) => (HemiGameUI.jsx("span", { className: 'nw-leg on' },
-        HemiGameUI.jsx("i", { style: HemiGameUI.style('background:' + esc(c)) }),
+        HemiGameUI.jsx("i", { style: { background: String(c ?? '') } }),
         l)))));
     // ---- 내보내기 ----
     const fileBase = () => (NW.util.fileBase ? NW.util.fileBase() : 'hemicycle');
@@ -376,17 +353,10 @@
     // 그래프 선 — 바탕에 묻히는 색(아주 어둡거나 밝은 정당 색)에는 옅은 테두리를 깐다
     function line(pts, color, w = 2.2) {
         const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(color || ''), lum = m ? 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) : 128;
-        const stroke = (color, width, opacity) => (HemiGameUI.jsx("polyline", { ...HemiGameUI.fields('polyline', {
-                points: pts,
-                fill: 'none',
-                'stroke-linejoin': 'round',
-                stroke: color,
-                'stroke-width': width,
-                opacity,
-            }) }));
+        const stroke = (color, width, opacity) => (HemiGameUI.jsx("polyline", { points: String(pts ?? ''), fill: "none", strokeLinejoin: "round", stroke: String(color ?? ''), strokeWidth: String(width ?? ''), opacity: opacity }));
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             lum < 45 || lum > 225 ? stroke('currentColor', w + 2, 0.55) : '',
-            stroke(esc(color), w, 1)));
+            stroke(String(color ?? ''), w, 1)));
     }
     const csv = (name, rows) => save(`${fileBase()}_${name}.csv`, '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\n'), 'text/csv;charset=utf-8');
     // 글로 된 카드 그림 — sections: [{ title, lines: [글 | { l, r, color }] }]
@@ -569,11 +539,7 @@
     document.head.appendChild(css);
     const lockWhy = (c) => {
         try {
-            return ((c &&
-                window.HemiCampaign &&
-                window.HemiCampaign.lockReason &&
-                window.HemiCampaign.lockReason(c)) ||
-                '');
+            return ((c && window.HemiCampaign && window.HemiCampaign.lockReason && window.HemiCampaign.lockReason(c)) || '');
         }
         catch (e) {
             return '';
@@ -590,7 +556,7 @@
     }
     // def: { key, text(글자 자리 — 없으면 미리보기 글자 'pv.<key>.'), main, sub, after, label, fresh, clean, views, view, on, changed, day, bill, disp: { label, draw }, lock, play, events }
     function module(def) {
-        const key = def.key, stKey = 'pv' + cap(key), P = def.text || 'pv.' + key + '.', L = (k, v) => i18n(P + k, v), E = (k, v) => esc(L(k, v));
+        const key = def.key, stKey = 'pv' + cap(key), P = def.text || 'pv.' + key + '.', L = (k, v) => i18n(P + k, v), E = (k, v) => String(L(k, v) ?? '');
         const M = {
             def,
             key,
@@ -667,18 +633,13 @@
                 (b.checkVisibility ? b.checkVisibility() : b.getClientRects().length)) {
                 drawing = true;
                 try {
-                    const f = document.activeElement, open = new Set([...b.querySelectorAll('details[data-k]')]
-                        .filter((d) => d.open)
-                        .map((d) => d.dataset.k)), shut = new Set([...b.querySelectorAll('details[data-k]')]
-                        .filter((d) => !d.open)
-                        .map((d) => d.dataset.k));
+                    const f = document.activeElement, open = new Set([...b.querySelectorAll('details[data-k]')].filter((d) => d.open).map((d) => d.dataset.k)), shut = new Set([...b.querySelectorAll('details[data-k]')].filter((d) => !d.open).map((d) => d.dataset.k));
                     const fk = b.contains(f) &&
                         HemiGameUI.joinViews(['set', 'a']
                             .filter((k) => f.dataset[k] != null)
                             .map((k) => `[data-${k}="${CSS.escape(f.dataset[k])}"]`), '') + (f.dataset.v != null ? `[data-v="${CSS.escape(f.dataset.v)}"]` : '');
                     // 쓰던 글 — 아직 확정(change)하지 않은 글자와 커서 자리를 다시 그린 뒤에 되돌린다
-                    const pen = fk &&
-                        (f.tagName === 'TEXTAREA' || (f.tagName === 'INPUT' && /^(text|number)$/.test(f.type)))
+                    const pen = fk && (f.tagName === 'TEXTAREA' || (f.tagName === 'INPUT' && /^(text|number)$/.test(f.type)))
                         ? {
                             v: f.value,
                             typed: f.value !== f.defaultValue,
@@ -793,10 +754,10 @@
             const main = document.getElementById('mainContent' + cap(def.main)), bar = main && main.querySelector(':scope > .sub-tab-container');
             if (!bar)
                 return;
-            const after = document.getElementById(def.after), b = el(HemiGameUI.jsx("button", { className: 'sub-tab-btn', id: HemiGameUI.label(btnId) }, HemiGameUI.content(E('tab'))));
+            const after = document.getElementById(def.after), b = el(HemiGameUI.jsx("button", { className: 'sub-tab-btn', id: btnId }, E('tab')));
             b.setAttribute('onclick', isVote ? `elecSwitchSub('${def.sub}')` : `switchSubTab('${def.main}','${def.sub}')`);
             bar.insertBefore(b, after && after.parentElement === bar ? after.nextSibling : null);
-            const c = el(HemiGameUI.jsx("div", { id: HemiGameUI.label(boxId), className: 'sub-tab-content' }));
+            const c = el(HemiGameUI.jsx("div", { id: boxId, className: 'sub-tab-content' }));
             main.appendChild(c);
             if (!bar.querySelector('.active')) {
                 b.classList.add('active');
@@ -806,24 +767,13 @@
         // 오른쪽 시각 화면
         const D = def.disp ? 'pv' + cap(key) : null;
         if (D) {
-            const tabs = document.querySelector('.disp-tab-bar') ||
-                document.getElementById('dispTabHouse').parentElement, ref = document.getElementById('dispPanelNews') || document.getElementById('dispPanelHouse');
+            const tabs = document.querySelector('.disp-tab-bar') || document.getElementById('dispTabHouse').parentElement, ref = document.getElementById('dispPanelNews') || document.getElementById('dispPanelHouse');
             const add = document.getElementById('dispTabNews');
-            tabs.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    class: 'disp-tab-btn',
-                    id: 'dispTab' + cap(D),
-                    'data-tab': D,
-                    onclick: "switchDispTab('" + D + "')",
-                    style: 'display:none;',
-                }) },
-                HemiGameUI.jsx("span", { className: 'disp-tab-label' }, HemiGameUI.content(E('disp'))),
-                HemiGameUI.jsx("span", { ...HemiGameUI.fields('span', {
-                        'data-ic': '',
-                        class: 'disp-tab-close',
-                        onclick: "event.stopPropagation();closeDispTab('" + D + "')",
-                    }) }, "\u2715"))), add && add.parentElement === tabs ? add.nextSibling : null);
-            ref.parentElement.insertBefore(el(HemiGameUI.jsx("div", { className: 'disp-panel', id: HemiGameUI.label('dispPanel' + cap(D)) },
-                HemiGameUI.jsx("div", { className: 'chamber-box nw-disp pvk pvk-disp', id: HemiGameUI.label('pvDisp' + cap(key)) }))), ref.nextSibling);
+            tabs.insertBefore(el(HemiGameUI.jsx("button", { className: "disp-tab-btn", id: 'dispTab' + cap(D), "data-tab": D, style: { display: 'none' }, ref: HemiGameUI.inlineHandler('onclick', "switchDispTab('" + D + "')") },
+                HemiGameUI.jsx("span", { className: 'disp-tab-label' }, E('disp')),
+                HemiGameUI.jsx("span", { "data-ic": "", className: "disp-tab-close", ref: HemiGameUI.inlineHandler('onclick', "event.stopPropagation();closeDispTab('" + D + "')") }, "\u2715"))), add && add.parentElement === tabs ? add.nextSibling : null);
+            ref.parentElement.insertBefore(el(HemiGameUI.jsx("div", { className: 'disp-panel', id: 'dispPanel' + cap(D) },
+                HemiGameUI.jsx("div", { className: 'chamber-box nw-disp pvk pvk-disp', id: 'pvDisp' + cap(key) }))), ref.nextSibling);
             const db = document.getElementById('pvDisp' + cap(key));
             db.addEventListener('click', (e) => {
                 const a = e.target.closest('[data-a]');
@@ -916,7 +866,7 @@
         }
         return r;
     });
-    const renderAll = () => order.forEach((m) => m.render());
+    const renderAll = () => order.forEach((m) => HemiGameUI.isolate('module ' + m.def.key, () => m.render()));
     wrap('refreshUI', function (o, a) {
         const r = o.apply(this, a);
         settle();
@@ -1009,13 +959,9 @@
         const ref = document.getElementById(afterId), cont = document.getElementById(afterId.replace('mainTab', 'mainContent'));
         if (!ref || !cont)
             return;
-        const b = el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'main-tab-btn',
-                id: 'mainTab' + cap(key),
-                onclick: "switchMainTab('" + key + "')",
-            }) }, label));
+        const b = el(HemiGameUI.jsx("button", { className: "main-tab-btn", id: 'mainTab' + cap(key), ref: HemiGameUI.inlineHandler('onclick', "switchMainTab('" + key + "')") }, label));
         ref.parentElement.insertBefore(b, ref.nextSibling);
-        cont.parentElement.insertBefore(el(HemiGameUI.jsx("div", { id: HemiGameUI.label('mainContent' + cap(key)), className: 'main-tab-content' },
+        cont.parentElement.insertBefore(el(HemiGameUI.jsx("div", { id: 'mainContent' + cap(key), className: 'main-tab-content' },
             HemiGameUI.jsx("div", { className: 'sub-tab-container' }))), cont.nextSibling);
         viewState.currentSubTab[key] = viewState.currentSubTab[key] || first;
     }
@@ -1049,7 +995,6 @@
         H,
         C,
         CE,
-        esc,
         el,
         r1,
         clamp,

@@ -82,8 +82,7 @@
             list.style.maxHeight = '';
         const want = b.offsetHeight, up = want > below && above > below;
         if (list)
-            list.style.maxHeight =
-                Math.max(80, Math.min(320, up ? above : below) - (want - list.offsetHeight)) + 'px';
+            list.style.maxHeight = Math.max(80, Math.min(320, up ? above : below) - (want - list.offsetHeight)) + 'px';
         const h = b.offsetHeight;
         b.style.left = Math.round(clamp(r.left, EDGE, Math.max(EDGE, vw - EDGE - b.offsetWidth))) + 'px';
         b.style.top =
@@ -210,8 +209,7 @@
                     pressed = true;
                 else if (e.type === 'mousedown')
                     e.preventDefault(); // 포커스는 원래 칸에
-                else if (e.type === 'click' ||
-                    (e.type === 'pointerup' && !pressed && performance.now() - pop.at > 250))
+                else if (e.type === 'click' || (e.type === 'pointerup' && !pressed && performance.now() - pop.at > 250))
                     choose(itemAt(e)); // 누른 채 끌어 와서 떼도 고른다
             },
             key(e) {
@@ -447,14 +445,7 @@
             pick.type = 'button';
             pick.setAttribute('aria-label', tr('common.color.pick', 'Pick from screen'));
             pick.replaceChildren(HemiGameUI.nativeNodes(HemiGameUI.jsx("svg", { "data-px": 'dropper', viewBox: '0 0 16 16', width: '16', height: '16', "aria-hidden": 'true' },
-                HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                        d: 'M9 4.5 11.5 7M10 5.5 4 11.5 3 13l1.5-1 6-6zM9.8 3.8l1.7-1.7a1.7 1.7 0 0 1 2.4 2.4l-1.7 1.7z',
-                        fill: 'none',
-                        stroke: 'currentColor',
-                        'stroke-width': '1.3',
-                        'stroke-linejoin': 'round',
-                        'stroke-linecap': 'round',
-                    }) }))));
+                HemiGameUI.jsx("path", { d: "M9 4.5 11.5 7M10 5.5 4 11.5 3 13l1.5-1 6-6zM9.8 3.8l1.7-1.7a1.7 1.7 0 0 1 2.4 2.4l-1.7 1.7z", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinejoin: "round", strokeLinecap: "round" }))));
             line.appendChild(pick);
         }
         const swatches = make('div', 'hemi-pop-swatches');

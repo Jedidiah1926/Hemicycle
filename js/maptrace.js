@@ -593,9 +593,10 @@
             const attrRe = /([a-zA-Z0-9_:-]+)="([^"]*)"/g;
             let am;
             while ((am = attrRe.exec(attrStr))) {
-                const v = am[2].replace(/&quot;/g, '"').replace(/\\`/g, '`');
+                const v = HemiElection.contentFormat.fromJsxAttr(am[2]);
                 if (am[1] === 'data-key') key = v;
                 else if (['d', 'points', 'cx', 'cy', 'r', 'x', 'y', 'width', 'height', 'rx', 'ry', 'transform', 'fill-rule'].includes(am[1])) attrs[am[1]] = v;
+                else if (am[1] === 'fillRule') attrs['fill-rule'] = v; // React 이름으로 적은 것
             }
             const a = Object.entries(attrs).map(([k2, v]) => ` ${k2}="${esc(v)}"`).join('');
             els.push(`<${tag.toLowerCase()} id="${esc(key || name)}"${a} fill="#cfd6e0" stroke="#4a5160" stroke-width="1" vector-effect="non-scaling-stroke"/>`);

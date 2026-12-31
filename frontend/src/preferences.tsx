@@ -1,3 +1,4 @@
+import { saveReport } from './recovery'
 import { panel } from './panel'
 export const crumbs = panel(
   ({ group, title }: { group: string; title: string }) => (
@@ -1455,6 +1456,36 @@ export const settingsShell = panel(({ actions, submit }: SettingsShell) => {
                   >
                     개발자 모드 끄기
                   </button>
+                </div>
+              </div>
+            </div>
+            <div className="set-block" id="faultReportGroup">
+              <h3 className="set-card-title" data-i18n="fault.title">
+                오류 기록
+              </h3>
+              <div className="set-card">
+                <div className="set-row">
+                  <div className="set-text">
+                    <div className="set-name" data-i18n="fault.report">
+                      오류 기록 저장
+                    </div>
+                    <div className="set-desc" data-i18n="fault.reportHint">
+                      이번에 켠 뒤 생긴 오류를 파일로 저장합니다. 이
+                      컴퓨터에만 저장되고 어디로도 보내지 않습니다. 세이브와
+                      나라 이름, 사진, 폴더 위치, 키는 넣지 않습니다.
+                    </div>
+                  </div>
+                  <div className="set-ctl">
+                    <button
+                      type="button"
+                      className="set-btn"
+                      id="faultReportBtn"
+                      onClick={saveReport}
+                      data-i18n="fault.save.button"
+                    >
+                      파일로 저장
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
