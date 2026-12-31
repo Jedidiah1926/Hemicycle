@@ -152,6 +152,38 @@ export function partyStateSeats(
   })
 }
 
+/** Votes when only the united front may stand: 85% for the party, the rest split by the allies' support. */
+export function frontShares(
+  base: Record<string, number>,
+  { partyId, allies = [] }: { partyId: Id; allies?: Id[] },
+) {
+  const total = Object.values(base).reduce((a, b) => a + b, 0) || 1
+  const weights = allies.map((id) => Math.max(total / 100, base[id] || 0))
+  const all = weights.reduce((a, b) => a + b, 0)
+  const out: Record<string, number> = { [partyId]: all ? total * 0.85 : total }
+  allies.forEach((id, i) => {
+    out[id] = (total * 0.15 * weights[i]) / all
+  })
+  return out
+}
+/**
+ * A single-candidate vote. The announced figures hardly move; the real turnout
+ * follows support and party discipline. What the leadership is told lies
+ * between the two, closer to the truth the better its information. All
+ * coefficients are design values.
+ */
+export function acclamation(
+  x: { approval: number; cohesion: number; information: number },
+  random: () => number,
+) {
+  const turnout = 99 + random() * 0.9
+  const yes = 97 + random() * 2.9
+  const actual = Math.min(turnout, 45 + 0.35 * x.approval + 0.2 * x.cohesion + (random() - 0.5) * 4)
+  const estimate = actual + (turnout - actual) * 0.7 * (1 - x.information / 100)
+  const cost = Math.round(Math.max(0, turnout - actual - 25) * 0.3) / 10
+  return { turnout, yes, actual, estimate, cost }
+}
+
 export function installJunta(
   junta: { chairId?: Id; chairName?: string; chairRole?: string },
   m: { id: Id; name: string; role: string; photo?: string; loyalty: number },
