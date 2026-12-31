@@ -287,7 +287,8 @@ function downloadDataUrl(dataUrl, filename) {
     a.remove();
 }
 
-function downloadBlob(blob, filename) {
+// 이름을 downloadBlob으로 두면 뒤에 읽는 save-state.js의 같은 이름 함수(인자 순서가 반대)에 가려진다
+function downloadExportBlob(blob, filename) {
     const url = URL.createObjectURL(blob);
     downloadDataUrl(url, filename);
     setTimeout(() => URL.revokeObjectURL(url), 2000);
@@ -551,19 +552,31 @@ async function renderExportCanvas(target, box, statsOptions = {}, headerOptions 
     return out;
 }
 
-// 같은 출처(main.css)의 스타일 규칙 텍스트를 모아 반환 — 외부(구글 폰트 등) 스타일시트는
-// CORS 때문에 JS로 규칙을 읽을 수 없으므로 제외하고, 대신 @import로 원본 주소를 그대로 참조.
+// SVG 파일에 넣을 스타일 — 화면의 규칙 전부와 네온 글꼴. 글꼴은 파일 안에 담아 인터넷이 없는 곳에서도 그대로 보인다.
 // (이 함수는 SVG 형식 내보내기에만 쓰여 래스터화하지 않으므로, 캔버스 오염 문제와 무관함)
 viewState.cachedInlineCss = null;
 function getExportInlineCss() {
     if(viewState.cachedInlineCss !== null) return viewState.cachedInlineCss;
-    let css = "@import url('https://cdn.jsdelivr.net/gh/neodgm/neodgm-webfont@latest/neodgm/style.css');\n";
+    const src = "local('NeoDunggeunmo')" + (window.HemiExportFont ? `, url('${window.HemiExportFont}') format('woff2')` : '');
+    let css = `@font-face { font-family: 'NeoDunggeunmo'; src: ${src}; }\n`;
     for(const sheet of document.styleSheets) {
-        try { for(const rule of sheet.cssRules) css += rule.cssText + '\n'; }
-        catch(e) { /* 외부(cross-origin) 스타일시트 — 건너뜀 */ }
+        try {
+            // 화면의 글꼴 규칙은 게임 폴더 안의 파일을 가리켜서 내보낸 파일에서는 쓸 수 없다
+            for(const rule of sheet.cssRules) if(!(rule instanceof CSSFontFaceRule)) css += rule.cssText + '\n';
+        } catch(e) { /* 읽을 수 없는 스타일시트 — 건너뜀 */ }
     }
-    viewState.cachedInlineCss = css;
+    if(window.HemiExportFont) viewState.cachedInlineCss = css;
     return css;
+}
+// 글꼴 자료(js/export-font.js)는 SVG로 처음 내보낼 때만 읽는다. 못 읽어도 내보내기는 계속한다
+function loadExportFont() {
+    if(window.HemiExportFont) return Promise.resolve();
+    return new Promise(resolve => {
+        const el = document.createElement('script');
+        el.src = 'js/export-font.js';
+        el.onload = el.onerror = () => { el.remove(); resolve(); };
+        document.head.appendChild(el);
+    });
 }
 
 // 통계 포함 SVG 내보내기 — 실제 화면과 동일하게 보이도록 .chamber-box 전체를 <foreignObject>로
@@ -681,7 +694,10 @@ async function performExport() {
 // 고른 해상도로 다시 그린 뒤 내보내고, 끝나면 화면 배율로 되돌려 다시 그린다.
 // 캔버스는 마지막으로 그린 데이터로 다시 그리고, 해상도를 따르지 않는 캔버스는 부드럽게 확대한 사본을 쓴다
 async function exportVisualElement(target, includeStats, format, statsOptions = {}, headerOptions = {}) {
-    if(format === 'svg') return exportVisualElementAt(target, includeStats, format, statsOptions, headerOptions, null);
+    if(format === 'svg') {
+        await loadExportFont();
+        return exportVisualElementAt(target, includeStats, format, statsOptions, headerOptions, null);
+    }
     const isCanvas = target.tagName === 'CANVAS';
     viewState.exportDprOverride = viewState.exportScale;
     try {
@@ -719,7 +735,7 @@ async function exportVisualElementAt(target, includeStats, format, statsOptions 
     if(target.dataset?.exportKind === 'cabinet') {
         const filenameBase = `cabinet_${formatKstTimestampCompact()}`;
         if(format === 'svg') {
-            downloadBlob(new Blob([new XMLSerializer().serializeToString(target)], { type: 'image/svg+xml' }), `${filenameBase}.svg`);
+            downloadExportBlob(new Blob([new XMLSerializer().serializeToString(target)], { type: 'image/svg+xml' }), `${filenameBase}.svg`);
             return;
         }
         const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
@@ -755,12 +771,12 @@ async function exportVisualElementAt(target, includeStats, format, statsOptions 
     }
     // 통계·헤더 모두 미포함 + svg + svg 형식 → 마크업 그대로 직렬화(가장 흔한 경우, 벡터 그대로 보존)
     if(!box && !headerInfo && target.tagName !== 'CANVAS' && format === 'svg') {
-        downloadBlob(new Blob([new XMLSerializer().serializeToString(target)], { type: 'image/svg+xml' }), `${filenameBase}.svg`);
+        downloadExportBlob(new Blob([new XMLSerializer().serializeToString(target)], { type: 'image/svg+xml' }), `${filenameBase}.svg`);
         return;
     }
 
     if(format === 'svg') {
-        downloadBlob(new Blob([buildExportSvgMarkup(target, box, statsOptions, headerOptions)], { type: 'image/svg+xml' }), `${filenameBase}.svg`);
+        downloadExportBlob(new Blob([buildExportSvgMarkup(target, box, statsOptions, headerOptions)], { type: 'image/svg+xml' }), `${filenameBase}.svg`);
         return;
     }
     const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';

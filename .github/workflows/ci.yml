@@ -1,0 +1,81 @@
+# 커밋마다 도는 검증 — 몇 분 안에 끝나는 것만. 오래 걸리는 테스트는 long-tests.yml
+# 묶음 구성은 tests/suites.json, 이 컴퓨터에서 같은 검증을 돌리는 법은 docs/qa/TEST_REPORT.md
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 타입 · 빌드 · 단위 테스트 · 번역 · 고지
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm ci
+        working-directory: frontend
+      # 타입 검사와 화면 빌드. 저장소에 든 생성 파일(js/)이 소스와 다르면 실패한다
+      - run: npm run build
+        working-directory: frontend
+      - name: Generated files match their sources
+        run: git diff --exit-code --stat
+      - run: npm test
+        working-directory: frontend
+      - run: npm test
+      - run: node tools/i18n-check.js --strict
+      - run: node tools/check-view-templates.cjs
+      - run: node tools/build-notices.cjs --check
+      - run: node tools/build-export-font.cjs --check
+      - run: node tools/asset-inventory.cjs --check
+
+  browser:
+    name: 핵심 화면 · 저장 · 언어 · 테마
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/run-tests.cjs core --logs test-logs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-logs, path: test-logs, retention-days: 7 }
+
+  electron:
+    name: 데스크톱 앱
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/electron/install.js
+      # 폰트 설정 테스트가 쓰는 폰트와 가상 화면
+      - run: sudo apt-get update && sudo apt-get install -y xvfb fonts-inter fonts-dejavu-core
+      - run: node tools/run-tests.cjs electron --jobs 2 --logs test-logs
+      # 설치 프로그램 없이 앱 폴더만 묶어, 인터넷이 끊긴 채 켜지고 저장되는지
+      - run: npx electron-builder --linux dir --publish never
+      - run: xvfb-run -a node tools/check-packaged.cjs dist/linux-unpacked/hemicycle
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: electron-logs, path: test-logs, retention-days: 7 }

@@ -176,7 +176,8 @@ const SWITCH_TABS = ['subTabParty', 'subTabLawbook', 'subTabVote', 'subTabCabine
     let views = 0
     const note = (screen, combo, size, issue) => { const k = [issue.kind, screen, issue.where, issue.detail].join('|'), e = found.get(k) || { screen, ...issue, at: [] }; e.at.push(combo + ' ' + size); found.set(k, e) }
     try {
-        for (const combo of COMBOS) {
+        // 조합마다 따로 창을 쓰므로 기본 점검은 함께 돌린다. FULL은 화면이 많아 차례로
+        const inspect = async combo => {
             const [lang, mode] = combo.split('/')
             const ctx = await browser.newContext({ viewport: { width: SIZES[0][0], height: SIZES[0][1] }, reducedMotion: 'reduce' })
             await ctx.route('https://fonts.googleapis.com/**', r => r.abort())
@@ -274,6 +275,8 @@ const SWITCH_TABS = ['subTabParty', 'subTabLawbook', 'subTabVote', 'subTabCabine
             await ctx.close()
             console.log(combo, '점검함')
         }
+        if (FULL) for (const combo of COMBOS) await inspect(combo)
+        else await Promise.all(COMBOS.map(inspect))
     } finally { await browser.close() }
     const list = [...found.values()].sort((a, b) => (a.kind + a.screen).localeCompare(b.kind + b.screen))
     if (process.env.REPORT) fs.writeFileSync(process.env.REPORT, JSON.stringify(list, null, 1))

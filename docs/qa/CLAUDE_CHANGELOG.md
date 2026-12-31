@@ -51,7 +51,6 @@
 |---|---|
 | PR #2 `claude/mod-framework` | `frontend/package.json`, `frontend/screens/scriptmods.jsx`와 생성물 |
 | PR #3 `claude/dlc-framework` | `frontend/package.json`, `frontend/screens/scriptmods.jsx`, `lang/kr.js`, `lang/en.js`와 생성물 |
-| PR #4 `claude/release-readiness` | `README.md` |
 | PR #5 `claude/international-relations` | `frontend/screens/credits.jsx`, `frontend/screens/economy.jsx`, `frontend/src/game-ui.ts`, `frontend/src/runtime.ts`와 생성물 |
 
 생성물(`js/`에서 맨 위에 `Generated from`이 있는 파일, `js/game-ui.js`, `js/election-core.js`)은 손으로 합치지 말고 원본을 합친 뒤 `cd frontend && npm run build`로 다시 만듭니다.

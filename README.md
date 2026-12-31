@@ -31,7 +31,7 @@ Hemicycle은 의회 운영과 선거, 입법을 다루는 정치 시뮬레이션
 | `studio.html` | 통합 메이커와 실시간 시험 |
 | `lang.js` | 언어 설정 저장 및 번역 엔진 — 키 번역(`lang/kr.js` · `lang/en.js`의 keys)과 한국어→영어 사전 치환 |
 
-첫 설치판은 출시 후 [Hemicycle Releases](https://github.com/Jedidiah1926/Hemicycle/releases)에서 받습니다. 개발 중에는 `npm start`로 실행합니다. 개발 · 테스트할 때는 `index.html` · `main.html`을 파일로 직접 열거나 이 컴퓨터의 테스트 서버(`python3 -m http.server 8000` → `http://127.0.0.1:8000`)로 열어도 됩니다. 한글 글꼴(네오둥근모 · Pretendard)은 `fonts/` 폴더에 함께 들어 있어 인터넷 없이도 보이고, 영문 보조 글꼴 VT323만 Google Fonts에서 불러옵니다.
+첫 설치판은 출시 후 [Hemicycle Releases](https://github.com/Jedidiah1926/Hemicycle/releases)에서 받습니다. 개발 중에는 `npm start`로 실행합니다. 개발 · 테스트할 때는 `index.html` · `main.html`을 파일로 직접 열거나 이 컴퓨터의 테스트 서버(`python3 -m http.server 8000` → `http://127.0.0.1:8000`)로 열어도 됩니다. 글꼴은 모두 `fonts/` 폴더에 함께 들어 있어 인터넷 없이도 그대로 보입니다.
 
 ---
 
@@ -51,8 +51,8 @@ Hemicycle은 의회 운영과 선거, 입법을 다루는 정치 시뮬레이션
 Hemicycle은 Electron으로 감싼 설치형 Windows 앱(.exe)으로 배포합니다. 게임 화면은 `index.html` · `main.html` 등 HTML · JS 그대로이고, `electron/main.js`가 `index.html`을 창으로 띄우고 세이브 폴더 · 업데이트 · 창 관리를 더합니다.
 
 ```bash
-npm install          # Electron / electron-builder 설치 (최초 1회)
-npm start             # 개발 중 바로 실행해보기
+npm install          # Electron / electron-builder 설치 (최초 1회, Node 22.12 이상)
+npm start             # 개발 중 바로 실행해보기 (처음 한 번 Electron을 내려받음)
 npm run build:win     # Windows 설치형 exe 빌드 → dist/Hemicycle-Setup-<버전>.exe
 ```
 
@@ -66,6 +66,8 @@ npm run build:win     # Windows 설치형 exe 빌드 → dist/Hemicycle-Setup-<�
 - **세이브 압축 저장** (`js/slotstore.js`): 앱의 작업용 저장소(localStorage, 한도 약 5MB)의 세이브 목록은 세이브마다 상태를 gzip으로 압축해 `stateZ`에 담는다(한 글자에 15비트, 무손실 — 사진 · 지도도 그대로). 저장소 읽기 · 쓰기에 끼어들어 게임 코드는 압축 전 목록을 그대로 본다. 쓸 때는 먼저 그대로 저장하고 바뀐 세이브만 뒤에서 내장 압축(CompressionStream)으로 줄여 다시 쓰고, 공간이 모자라면 그 자리에서 바로 압축(고정 허프만 deflate)해 넣는다. 풀기는 내장 inflate로 바로. 예전 세이브는 열 때 한 번 압축됨. 보통 원래 크기의 약 1/4 (일본국 프리셋 3.4MB → 0.9MB). `.json` 내보내기는 줄 바꿈 없이, 앱 세이브 폴더의 `.hemi`는 gzip 최고 단계.
 - **세이브 폴더** (`electron/saves.js` · `js/desktopsaves.js`): 앱의 세이브는 앱 데이터가 아니라 폴더의 파일로 — 기본 `문서\Hemicycle\Saves`, 설정 › 기타 설정 › 저장 위치에서 바꿈(지금 세이브가 새 폴더로 옮겨짐, 쓸 수 없는 폴더는 거절). 세이브 하나 = `세이브 이름` 폴더 하나(`save.json` + 그림 · 시나리오 · 스크립트 파일, `save.json` 안의 `__hemiSlot`에 id · 이름 · 시각), 미리보기 세이브는 `Teaser 1.6.N`, 로고 제작은 `로고` 하위 폴더. 폴더가 원본이고 사본은 두지 않음 — 화면은 목록(이름 · 날짜 · 국기 · 의석)만 읽고, 여는 세이브 하나만 통째로 읽고, 저장할 때는 그 세이브 하나만 씀(뒤에서 쓰고, 앱을 끌 때는 다 쓴 뒤에 꺼짐). 코드에서 목록은 `loadSaveMetas()`, 하나는 `loadSlotState(id)` — `localStorage`의 세이브 목록을 직접 읽으면 모든 세이브를 모아 오느라 느림. 폴더를 쓸 수 없는 동안의 세이브는 브라우저 저장소에 두었다가 나중에 옮겨 담음. 탐색기에서 넣은 · 이름을 바꾼 .hemi · .json은 다음에 열 때 세이브로 보이고, 게임에서 지운 세이브는 휴지통으로. 처음 쓰는 폴더(`.hemicycle` 표시 파일 없음)에는 그때까지 앱 저장소의 세이브를 옮겨 담음. 앱이 아닌 곳(파일 · 테스트 서버로 연 개발용 화면)은 그대로 브라우저 저장소.
 - 창 크기 · 위치 · 최대화 · 전체 화면 · 확대 배율 · 마지막 테마(와 바꾼 저장 위치)는 `%APPDATA%\Hemicycle\window-state.json`에 기억해 다음에 그대로 엽니다 (모니터 구성이 바뀌어 화면 밖이면 기본 위치로).
+- 앱은 하나만 켜집니다. 또 켜면 이미 켜진 창이 앞으로 옵니다. 자동 저장을 끈 채 저장하지 않은 변경이 있으면 창을 닫을 때 저장할지 묻습니다.
+- 개발 실행과 설치판은 같은 세이브 폴더와 설정을 씁니다. 따로 시험하려면 `HEMICYCLE_DATA_DIR=<폴더> npm start`로 켭니다 (설치판에서는 무시).
 - 단축키: `Ctrl +` / `Ctrl −` / `Ctrl 0` 확대 · 축소 · 원래 크기(Ctrl+휠도 가능), `F11` 전체 화면, `Ctrl R` 새로고침. 게임 안의 단축키는 도움말 › 화면 구성에서 볼 수 있습니다. 화면 선명도는 윈도우 배율(125% · 150% · 4K)을 자동으로 따릅니다.
 - 예전 이름(DATANET Parliament Simulation)으로 설치했던 경우: Hemicycle은 별도의 앱으로 설치되며, 처음 실행할 때 예전 앱의 세이브·설정을 새 데이터 폴더(`%APPDATA%\Hemicycle`)로 자동으로 옮겨 옵니다. 옮겨진 걸 확인한 뒤 예전 앱은 제거해도 됩니다 (예전 데이터 폴더는 지워지지 않고 남습니다).
 
@@ -362,6 +364,12 @@ npx electron-builder --config electron-builder.demo.js --win dir   # → dist-de
 
 ---
 
+## 테스트
+
+`npm test`(단위), `npm run test:core`(핵심 화면), `npm run test:full`(모든 화면), `npm run test:electron`(데스크톱 앱). 묶음 구성과 GitHub Actions 설명은 [테스트 보고서](docs/qa/TEST_REPORT.md)에 있습니다.
+
 ## 라이선스
+
+함께 배포하는 오픈소스와 글꼴의 고지는 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)에 있습니다. 의존성을 바꾸면 `npm run notices`로 다시 만듭니다.
 
 개인 및 교육 목적으로 제작되었습니다.
