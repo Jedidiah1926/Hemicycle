@@ -42,6 +42,8 @@
 
 논문은 경로 또는 분석 방법의 근거다. 수치가 직접 검증되지 않은 집단별 영향력, 정치적 사건별 지속시간, 기관별 예산 비율, 정책별 산업 효과, 정보 왜곡 폭 등은 미검증 상태다. 엔진의 모든 숫자가 통계적 추정치는 아니다. `node frontend/audit-weights.mjs`는 계산식 후보와 위치를 추출하며 자체적으로 실증 검증하지 않는다.
 
+특수 체제의 상호작용은 [체제 벡터장](regimes/README.md)에 따로 적는다.
+
 ## 재현
 
 저장소 루트에서 아래 명령으로 포함된 자료와 엔진을 비교한다. 원자료 갱신 시 [추출 스크립트](../../tools/panel-state.py)의 6개 WDI 코드별로 https://api.worldbank.org/v2/en/indicator/CODE?downloadformat=csv 를 CODE.zip으로 저장한 뒤 `python tools/panel-state.py 자료폴더`를 실행한다. WDI 자료는 World Bank, CC BY 4.0 기준이며 원천별 조건은 해당 지표 메타데이터를 따른다.

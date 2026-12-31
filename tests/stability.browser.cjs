@@ -104,7 +104,13 @@ const boot = async (ctx, preset) => {
         // ---------- 6) 크레딧 ----------
         const h = await c3.newPage(); h.errors = []; h.on('pageerror', x => h.errors.push(x.message)); await h.goto(base + '/index.html'); await h.locator('#homeCreditsBtn').click();
         const t = await h.locator('.credits-modal').innerText(); for (const w of ['Pilcrow1926', '사세공', '스노든', 'ttorri', '첫 번째 기여자']) assert.ok(t.includes(w), w);
-        assert.equal(await h.locator("#researchCredits em").count(),30); assert.equal(await h.locator('#researchCredits a[href^="https://doi.org/"]').count(),28);
+// 크레딧 목록: 한 줄에 기울임 제목 하나, 링크는 겹치지 않고, 저자 이름 순서
+        const works = await h.evaluate(() => [...document.querySelectorAll('#researchCredits [lang="en"] p')].map(p => ({ text: p.textContent.trim(), em: p.querySelectorAll('em').length, link: p.querySelector('a')?.href || '' })));
+        assert.ok(works.length >= 46, String(works.length));
+        for (const w of works) { assert.equal(w.em, 1, w.text); assert.match(w.text, /\((\d{4}|n\.d\.)[^)]*\)\. /, w.text); assert.doesNotMatch(w.text, /undefined|\s{2}/, w.text); }
+        const links = works.map(w => w.link).filter(Boolean); assert.equal(new Set(links).size, links.length);
+        const names = works.map(w => w.text.replace('& ', '')); assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'en')));
+        for (const w of ['The logic of political survival', 'The politics of authoritarian rule', 'World development indicators', 'The CEPII Gravity database']) assert.ok(works.some(x => x.text.includes(w)), w);
         assert.equal(await h.locator('.credits-btns a').getAttribute('href'), 'https://forms.gle/RukfKjvj6YkCtdNZ6');
         const dl = h.waitForEvent('download'); await h.locator('[data-tpl="kr"]').click(); assert.equal((await dl).suggestedFilename(), 'hemicycle-lang-template-ko.json');
         await h.keyboard.press('Escape'); assert.equal(await h.locator('.credits-modal').count(), 0);
