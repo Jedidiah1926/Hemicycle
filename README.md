@@ -188,6 +188,8 @@ npm run build:win     # Windows 설치형 exe 빌드 → dist/Hemicycle-Setup-<�
 2. `node tools/make-preset.js <세이브 파일> <이름>`으로 `presets/<이름>.js`를 만듭니다.
 3. `js/presets.js`의 `BUILTIN`에 `{ id: 'builtin:<이름>', title: i18n('presets.<이름>.title'), description: i18n('presets.by', { author: '…' }), date: i18n('presets.<이름>.date'), script: 'presets/<이름>.js' }`를 더하고, 이름 · 날짜 글자는 `lang/kr.js` · `lang/en.js`에 키로 넣습니다.
 
+본편에는 **서독 튜토리얼과 미국**만 싣습니다. 나머지 내장 프리셋(대한민국 2026 · 2024 · 2000, 일본, 영국, 독일)은 그림의 이용 조건을 확인할 때까지 `presets-archive/`에 보관하며 앱에 묶지 않습니다. 이 프리셋으로 시작한 세이브는 그대로 열립니다. 다시 싣는 방법은 `presets-archive/list.js` 맨 위에 있습니다. 테스트 서버(`tools/run-tests.cjs`)는 보관한 목록을 함께 읽힙니다.
+
 예전의 `presets/index.json`(배포자가 `.json` 프리셋을 목록에 더하는 방식)은 웹(http)에서만 읽혀서, 브라우저 판을 끝내며 없앴습니다. 앱 밖에서 프리셋을 더하려면 아래 "모드"의 모드 · 창작마당 프리셋을 씁니다.
 
 `"tutorial": true`를 넣으면 그 프리셋으로 시작할 때 조작법 튜토리얼이 함께 켜집니다. 튜토리얼은 **기본 튜토리얼**(#1 ~ #8, 처음 쓰는 분을 위한 핵심 흐름)과 **심화 튜토리얼**(#9 ~, 주제별 폴더에서 골라 하는 기능별 과정)로 나뉘어 있고, 표시된 곳을 직접 조작해야(정당 추가 · 의석 입력 · 법안 등록 · 의회에 반영 등) 다음 단계로 넘어가는 단계도 있습니다. 단계 내용은 `js/tutorial.js`의 `LESSONS`에 있고(과정마다 `id`, 처음 나온 버전 `since`), 순서와 폴더는 그 아래 `BASIC` · `FOLDERS`에 있습니다. `since`가 `NEW_FROM` 이상이고 아직 마치지 않은 과정에는 NEW! 표시가 붙습니다. 마친 과정은 `id`로 기록됩니다.

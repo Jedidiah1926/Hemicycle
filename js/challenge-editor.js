@@ -112,11 +112,13 @@
                             ? String(st.name || i18n('maker.challengeEditor.14'))
                             : i18n('maker.challengeEditor.15')),
                         '\n                       ',
-                        HemiGameUI.jsx("input", { type: "file", id: "scnSaveFile", accept: ".hemi,.json,application/json", hidden: true }))) : (HemiGameUI.jsx("select", { className: 'scn-in', id: 'scnPreset' }, presets
-                        .filter((p) => !p.comingSoon)
-                        .map((p) => (HemiGameUI.jsx("option", { value: String(p.id ?? ''), ref: p.id === st.preset ? HemiGameUI.preselect : undefined },
-                        p.title,
-                        p.date ? ` — ${p.date ?? ''}` : ''))))),
+                        HemiGameUI.jsx("input", { type: "file", id: "scnSaveFile", accept: ".hemi,.json,application/json", hidden: true }))) : (HemiGameUI.jsx("select", { className: 'scn-in', id: 'scnPreset' },
+                        st.preset && !presets.some((p) => p.id === st.preset) ? (HemiGameUI.jsx("option", { value: st.preset, ref: HemiGameUI.preselect }, i18n('presets.missing'))) : (''),
+                        presets
+                            .filter((p) => !p.comingSoon)
+                            .map((p) => (HemiGameUI.jsx("option", { value: String(p.id ?? ''), ref: p.id === st.preset ? HemiGameUI.preselect : undefined },
+                            p.title,
+                            p.date ? ` — ${p.date ?? ''}` : ''))))),
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'scn-start-info' }, startInfo ? (i18n('maker.challengeEditor.18', {
                         nation: String(startInfo.nation || i18n('maker.challengeEditor.16')),

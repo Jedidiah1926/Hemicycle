@@ -21,7 +21,7 @@ const launch = async (name, offline = true) => {
 const watch = p => { p.on('pageerror', e => errors.push(e.message)); p.on('dialog', () => { /* 떠나기 확인은 앱이 직접 묻는다 — Playwright가 답하지 않게 */ }); };
 const ready = p => p.waitForFunction(() => typeof activeSlotId !== 'undefined' && activeSlotId && !document.getElementById('hemiLoad'), null, { timeout: 60000 });
 const newGame = async p => {
-    await p.evaluate(() => { sessionStorage.setItem('hemiBootPresetId', 'builtin:germany'); sessionStorage.setItem('hemiBootNewSaveName', '시험'); location.href = 'main.html'; });
+    await p.evaluate(() => { sessionStorage.setItem('hemiBootPresetId', 'builtin:usa'); sessionStorage.setItem('hemiBootNewSaveName', '시험'); location.href = 'main.html'; });
     await p.waitForURL(/main\.html/); await ready(p); await p.waitForTimeout(800);
 };
 const edit = (p, v) => p.evaluate(v => { const i = document.getElementById('nationNameInput'); i.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, v);

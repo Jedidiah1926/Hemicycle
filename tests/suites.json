@@ -1,6 +1,6 @@
 {
   "core": {
-    "files": ["offline.browser.cjs", "jsx-screens.browser.cjs", "react-save.browser.cjs", "save-*.browser.cjs", "session.browser.cjs", "start-window.browser.cjs", "elections.browser.cjs", "coalitions.browser.cjs", "institutions.browser.cjs", "controls.browser.cjs", "update-gate.browser.cjs", "lang-keys.browser.cjs", "theme-corners.browser.cjs", "settings-desktop.browser.cjs", "i18n-*.browser.cjs", "mod*.browser.cjs", "dlc*.browser.cjs"]
+    "files": ["offline.browser.cjs", "jsx-screens.browser.cjs", "react-save.browser.cjs", "save-*.browser.cjs", "session.browser.cjs", "start-window.browser.cjs", "elections.browser.cjs", "coalitions.browser.cjs", "institutions.browser.cjs", "controls.browser.cjs", "update-gate.browser.cjs", "lang-keys.browser.cjs", "theme-corners.browser.cjs", "settings-desktop.browser.cjs", "i18n-*.browser.cjs", "mod*.browser.cjs", "dlc*.browser.cjs", "preset-lineup.browser.cjs"]
   },
   "full": { "files": ["*.browser.cjs"], "except": ["long-run.browser.cjs", "stability.browser.cjs", "tab-perf.browser.cjs", "perf-*.browser.cjs", "memory-*.browser.cjs", "stress-*.browser.cjs"] },
   "long": { "files": ["long-run.browser.cjs", "stability.browser.cjs", "tab-perf.browser.cjs", "perf-*.browser.cjs", "memory-*.browser.cjs", "stress-*.browser.cjs"] },

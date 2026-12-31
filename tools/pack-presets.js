@@ -1,5 +1,5 @@
 // 내장 프리셋 줄이기 — 같은 사진이 의원 · 인물 · 당대표 칸에 되풀이해 들어 있는 것을 한 번만 적는다 (사진 품질은 그대로).
-//   node tools/pack-presets.js [이름 …]      이미 만든 presets/*.js를 다시 묶는다. 새 프리셋은 tools/make-preset.js가 알아서 묶는다
+//   node tools/pack-presets.js [이름 …]      이미 만든 presets/*.js · presets-archive/*.js를 다시 묶는다. 새 프리셋은 tools/make-preset.js가 알아서 묶는다
 // 꼴: 상태 맨 앞에 "$same": [긴 글자 …], 쓰는 자리에는 "\u0001번호". 푸는 쪽은 js/presets.js의 unpack
 const fs = require('fs'), path = require('path');
 const MIN = 400, MARK = '\u0001';
@@ -21,12 +21,12 @@ function unpack(state) {
 module.exports = { pack, unpack };
 
 if (require.main === module) {
-    const dir = path.join(__dirname, '..', 'presets'), want = process.argv.slice(2);
-    fs.readdirSync(dir).filter(f => f.endsWith('.js') && !/^maps/.test(f) && (!want.length || want.includes(f.replace(/\.js$/, '')))).forEach(f => {
+    const want = process.argv.slice(2);
+    for (const name of ['presets', 'presets-archive']) { const dir = path.join(__dirname, '..', name); fs.readdirSync(dir).filter(f => f.endsWith('.js') && !/^(maps|list\.)/.test(f) && (!want.length || want.includes(f.replace(/\.js$/, '')))).forEach(f => {
         const p = path.join(dir, f), text = fs.readFileSync(p, 'utf8'), m = /window\.HEMI_PRESET_DATA\['[^']+'\] = /.exec(text), i = m.index + m[0].length, j = text.lastIndexOf(';');
         const state = unpack(JSON.parse(text.slice(i, j))), before = JSON.stringify(state), packed = pack(JSON.parse(before));
         if (JSON.stringify(unpack(JSON.parse(JSON.stringify(packed)))) !== before) throw new Error(f + ': 풀었을 때 원본과 다릅니다');
         fs.writeFileSync(p, text.slice(0, i) + JSON.stringify(packed) + text.slice(j));
-        console.log(`'presets/${f}': ${fs.statSync(p).size},  (${(text.length / 1e6).toFixed(1)} → ${(fs.statSync(p).size / 1e6).toFixed(1)} MB)`);
-    });
+        console.log(`'${name}/${f}': ${fs.statSync(p).size},  (${(text.length / 1e6).toFixed(1)} → ${(fs.statSync(p).size / 1e6).toFixed(1)} MB)`);
+    }); }
 }

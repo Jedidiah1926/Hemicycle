@@ -14,6 +14,7 @@ const ROOT = path.join(__dirname, '..');
 const TESTS = path.join(ROOT, 'tests');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2' };
 
+const ARCHIVE = ['presets-archive/list.js'];
 const globRe = g => new RegExp('^' + g.split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
 // 묶음 이름 → tests/ 안의 파일 이름들. 아직 없는 파일을 가리키는 무늬(다른 작업이 더할 테스트)는 빈 채로 둔다
 function filesOf(name, suites, all) {
@@ -36,6 +37,11 @@ function serve(root) {
         let file = path.join(root, rel);
         if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
         if (rel.endsWith('/')) file = path.join(file, 'index.html');
+        // 보관한 프리셋(presets-archive)으로 만든 테스트가 많아, 테스트 서버에서는 그 목록을 함께 읽힌다. 본편 목록 그대로는 js/presets.js?release
+        if (rel === '/js/presets.js' && !/[?&]release\b/.test(req.url)) {
+            const body = ARCHIVE.concat(rel.slice(1)).map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
+            res.writeHead(200, { 'Content-Type': MIME['.js'] }).end(body); return;
+        }
         fs.stat(file, (err, st) => {
             if (err || !st.isFile()) { res.writeHead(404).end(); return; }
             // 브라우저가 다시 물어볼 수 있게 (python3 -m http.server와 같은 동작)

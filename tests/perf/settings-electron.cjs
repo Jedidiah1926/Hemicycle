@@ -21,7 +21,7 @@ async function one(dir) {
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.waitForLoadState('load')
-    await page.evaluate(() => sessionStorage.setItem('hemiBootPresetId', 'builtin:korea'))
+    await page.evaluate(() => sessionStorage.setItem('hemiBootPresetId', 'builtin:usa'))
     await page.evaluate(() => { location.href = 'main.html' })
     await page.waitForFunction(() => typeof localState !== 'undefined' && (localState.activeSlotId || localState.unsavedPlay) && !document.getElementById('hemiLoad'), null, { timeout: 120000 })
     await page.evaluate(() => {

@@ -175,6 +175,13 @@
                             </div>
                         ) : (
                             <select className={'scn-in'} id={'scnPreset'}>
+                                {st.preset && !presets.some((p) => p.id === st.preset) ? (
+                                    <option value={st.preset} ref={HemiGameUI.preselect}>
+                                        {i18n('presets.missing')}
+                                    </option>
+                                ) : (
+                                    ''
+                                )}
                                 {presets
                                     .filter((p) => !p.comingSoon)
                                     .map((p) => (

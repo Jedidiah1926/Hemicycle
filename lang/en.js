@@ -164,6 +164,7 @@ window.HemiLangPacks.en = {
   "presets.korea2000.title": "Republic of Korea 2000",
   "presets.korea2024.date": "April 10, 2024",
   "presets.korea2024.title": "Republic of Korea 2024",
+  "presets.missing": "This preset is not included in the game.",
   "presets.tutorial.date": "March 29, 1983",
   "presets.tutorial.title": "West Germany",
   "presets.uk.date": "October 26, 2026",
