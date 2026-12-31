@@ -74,9 +74,9 @@ test('every profile uses known names, bounded weights and cited evidence', () =>
       expect(Math.abs(t.w)).toBeLessThanOrEqual(3)
       if (t.basis === 'evidence') expect(cited).toContain(t.ref)
     }
-    for (const r of p.references) expect(p.terms.some((t) => t.ref === r.id)).toBe(true)
+    for (const r of p.references) expect(p.terms.some((t) => t.ref === r.id)).toBe(!r.background)
   }
-  expect(new Set(references.map((r) => r.doi)).size).toBe(references.length)
+  expect(new Set(references.map((r) => r.doi ?? r.url ?? r.entry)).size).toBe(references.length)
 })
 test('no regime runs away from any starting point', () => {
   const corners = [-1.5, 0, 1.5]

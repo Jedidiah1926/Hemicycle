@@ -3,7 +3,7 @@ import { adjacent, distance, trait } from './state'
 import { barrier, sanctionIndex } from './sanctions'
 import type { Cell, Good, Id, Market, Matrix, Report, Sanction, World } from './types'
 
-// Medians of structural gravity estimates in Head & Mayer (2014), Tables 4–5.
+// Medians of structural gravity estimates in Head & Mayer (2013), Tables 4–5.
 // The EU-15 hold-out check is in tools/check-gravity.py.
 export const gravity = {
   distance: -1.14, contiguity: 0.52, colonial: 0.84, agreement: 0.28,

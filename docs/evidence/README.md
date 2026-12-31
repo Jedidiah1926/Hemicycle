@@ -14,7 +14,7 @@
 |---|---|---|
 | 한국 | 대선, 정당 변경 시 전임 당선자 계열 후보. 2017·2025년은 탄핵 전 집권당 기준 | [중앙선거관리위원회](https://info.nec.go.kr/) |
 | 미국 | 대선 전국 득표율 | [FEC](https://www.fec.gov/introduction-campaign-finance/election-results-and-voting-information/) |
-| 영국 | 하원 총선 전국 득표율 | [House of Commons Library](https://commonslibrary.parliament.uk/research-briefings/cbp-7529/) |
+| 영국 | 하원 총선 전국 득표율 | [House of Commons Library](https://commonslibrary.parliament.uk/research-briefings/cbp-7529/), 2024년은 [CBP-10009](https://commonslibrary.parliament.uk/research-briefings/cbp-10009/) |
 | 독일 | 연방의회 제2표, CDU와 CSU 합산 | [연방선거관리관](https://www.bundeswahlleiterin.de/bundestagswahlen.html) |
 | 일본 | 중의원 비례대표 전국 합산 | [총무성](https://www.soumu.go.jp/senkyo/senkyo_s/data/shugiin/) |
 
