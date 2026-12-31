@@ -105,7 +105,18 @@ export type Term = {
   ref?: string
 }
 /** APA 7: `entry` up to the title, then the italic journal and volume, then issue and pages. */
-export type Reference = { id: string; entry: string; journal: string; pages: string; doi: string }
+/** An APA 7 entry. `journal` is the italic part: journal and volume, or the title of a book, report or data set. */
+export type Reference = {
+  id: string
+  entry: string
+  journal: string
+  pages: string
+  /** Works without a DOI give a url instead. A printed book may have neither. */
+  doi?: string
+  url?: string
+  /** Read for context or scale only, so no coefficient cites it. */
+  background?: boolean
+}
 /** Which ordinary procedures still apply. Read through window.HemiRegime.rules(). */
 export type Institutions = {
   /** Budgets and tax changes go through the legislature. */

@@ -4742,9 +4742,11 @@ var HemiElection = (function(exports) {
     const rules = profileOf(identify$1(s))?.institutions ?? ordinary;
     return typeof rules === "function" ? rules(s) : rules;
   }
+  const workKey = (r) => r.doi ?? r.url ?? r.entry + r.journal;
+  const byAuthor = (r) => (r.entry + r.journal).replace("& ", "");
   const references = [
-    ...new Map(Object.values(profiles).flatMap((p) => p.references).map((r) => [r.doi, r])).values()
-  ].sort((a, b) => a.entry.localeCompare(b.entry, "en"));
+    ...new Map(Object.values(profiles).flatMap((p) => p.references).map((r) => [workKey(r), r])).values()
+  ].sort((a, b) => byAuthor(a).localeCompare(byAuthor(b), "en"));
   const index$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     identify: identify$1,
