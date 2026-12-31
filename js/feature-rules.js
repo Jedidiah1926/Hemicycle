@@ -8,6 +8,8 @@
     const COND = {}, EFF = {}, groups = [];
     const L = (k, v) => i18n('sim.rules.' + k, v);
     // text: 이름(c_ · e_)과 고르기 값(o_)의 글자 자리. 칸 이름(f_)은 모두 여기 것을 쓴다
+    // 칸 이름표만 다르고 값의 이름은 name인 칸 (국가)
+    const rename = x => (x.k === 'country' ? { ...x, k: 'name' } : x);
     function add(title, text, define) {
         const T = k => i18n(text + k), g = { title, cond: [], eff: [] }; groups.push(g);
         const f = (k, t, opts, def) => ({ k, t, opts, def, label: L('f_' + k) }), o = (...ks) => ks.map(k => [k, T('o_' + k)]);
@@ -71,6 +73,18 @@
         eff: {
             impeach: { fields: [f('of', 'sel', o('president', 'pm'), 'president')] },
             court_independence: { fields: [value(-10)] },
+        },
+    }));
+    add(i18n('pv.foreign.tab'), 'sim.rules.', ({ f, o, value }) => ({
+        cond: {
+            foreign_relation: { cmp: 20, fields: [f('country', 'text', null, ''), f('of', 'sel', o('affinity', 'trust', 'tension', 'threat', 'dependence'), 'affinity')].map(rename) },
+            foreign_treaties: { cmp: 1, fields: [] },
+            foreign_sanctions: { cmp: 1, fields: [] },
+        },
+        eff: {
+            foreign_relation: { fields: [...[f('country', 'text', null, ''), f('of', 'sel', o('affinity', 'trust', 'tension', 'threat'), 'affinity')].map(rename), value(-10)] },
+            foreign_status: { fields: [f('country', 'text', null, ''), f('of', 'sel', o('hostile', 'war', 'ally', 'neutral', 'normal'), 'hostile')].map(rename) },
+            foreign_sanction: { fields: [...[f('country', 'text', null, ''), f('of', 'sel', o('import', 'export', 'finance', 'arms', 'tech'), 'import')].map(rename), value(60)] },
         },
     }));
 

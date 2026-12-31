@@ -50,6 +50,8 @@ interface Inputs {
     mood: Values
     moodAll: number
   } | null
+  /** Trade and sanction effects not yet passed on. Absent without a world. */
+  worldFx?: (state: Economy, dt: number) => { level: number; inflation: number; confidence: number } | null
   assetEffect: (state: Economy, key: string) => number
   taxDefs: () => {
     id: string
@@ -94,6 +96,7 @@ export function step(
     effSpend,
     budgetOf,
     zoneFx,
+    worldFx,
     assetEffect,
     taxDefs,
     gauss,
@@ -114,7 +117,8 @@ export function step(
   if (ev.cur) N.cur = clamp(N.cur * (1 + ev.cur / 100), 2, 400)
   if (ev.debtCut)
     N.debt = Math.max(0, N.debt * (1 - Math.min(100, ev.debtCut) / 100))
-  const evG = ev.g * dt + ev.lvl
+  const world = worldFx?.(S2, dt) ?? null
+  const evG = ev.g * dt + ev.lvl + (world ? world.level : 0)
   // 0. 진행 중인 패키지 정책
   let print = N.print,
     rateAdj = 0,
@@ -308,7 +312,7 @@ export function step(
       ),
     ) + assetEffect(S2, 'infl')
   let target =
-    inflE + pGap + pMoney + pImport + pTax + S2.cost + ev.i + (zf ? zf.infl : 0) // 경제권 성장은 대부분 공급 쪽이라 과열로 세지 않는다
+    inflE + pGap + pMoney + pImport + pTax + S2.cost + ev.i + (zf ? zf.infl : 0) + (world ? world.inflation : 0) // 경제권 성장은 대부분 공급 쪽이라 과열로 세지 않는다
   if (m > 40) target *= 1 + (m - 40) / 40
   const k = 1 - Math.exp(-2.5 * dt)
   const inflPrev = N.infl
@@ -404,7 +408,7 @@ export function step(
     (S2.settings.indep ? 5 : 0) +
     assetEffect(S2, 'conf') -
     (shutdown ? 10 : 0) +
-    ev.cs
+    ev.cs + (world ? world.confidence : 0)
   N.conf = clamp(N.conf + (Cstar - N.conf) * (1 - Math.exp(-1.4 * dt)), 0, 100)
   N.yield = Math.max(
     0,

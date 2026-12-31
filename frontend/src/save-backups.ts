@@ -28,11 +28,15 @@ export const backupDue = (last: number | undefined, now: number, force = false) 
 /** 이 세이브가 지금 형식이 아닌가 — 형식을 바꿔 덮기 전의 원본은 따로 남긴다 */
 export const otherSchema = (json: string) => !new RegExp(`"schema":${SAVE_SCHEMA}[,}]`).test(json.slice(0, 400))
 
+// 같은 밀리초에 저장된 백업은 생성 순번으로 구분한다.
+const sequenceOf = (id: string) => Number(id.match(/-(\d+)$/)?.[1] ?? 0)
+const newestFirst = (a: BackupInfo, b: BackupInfo) => b.at - a.at || sequenceOf(b.id) - sequenceOf(a.id)
+
 /** 지울 백업 id — 보통 백업은 최근 keep개만, 형식 변환 전 원본(upgrade)은 지우지 않는다 */
 export const pruneList = (list: BackupInfo[], keep: number) =>
   list
     .filter((b) => b.kind === 'auto')
-    .sort((a, b) => b.at - a.at)
+    .sort(newestFirst)
     .slice(Math.max(0, keep))
     .map((b) => b.id)
 
@@ -103,7 +107,7 @@ export const webBackups = {
   /** 새것부터 */
   async list(owner: string): Promise<BackupInfo[]> {
     await queue
-    return (await rowsOf(owner)).map(({ id, at, kind }) => ({ id, at, kind })).sort((a, b) => b.at - a.at)
+    return (await rowsOf(owner)).map(({ id, at, kind }) => ({ id, at, kind })).sort(newestFirst)
   },
   async read(id: string): Promise<string | null> {
     await queue
