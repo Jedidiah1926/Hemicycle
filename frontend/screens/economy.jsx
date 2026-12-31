@@ -1637,8 +1637,11 @@
     }
 
     // ================= 예산안 · 세법 (의회 연동) =================
-    const regimeBypass = () =>
-        !!(window.HemiCoup && window.HemiCoup.junta) || !!(window.HemiRevolution && window.HemiRevolution.partyState);
+    // 군정 · 당-국가 체제는 의회를 거치지 않는다. 평의회 체제도 partyState에 담기지만 최고평의회가 예산안을 표결한다
+    const regimeBypass = () => {
+        const party = window.HemiRevolution?.partyState;
+        return !!window.HemiCoup?.junta || (!!party && party.mode !== 'council');
+    };
     const billsOn = () => E.settings.bills && !regimeBypass();
     // 지출 · 세율을 고칠 곳 — 법안 방식이면 "예산안 초안", 아니면 바로
     function fiscalTarget() {
