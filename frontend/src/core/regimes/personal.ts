@@ -81,7 +81,7 @@ export const personal: RegimeProfile = {
     { to: 'group.opposition', on: ['state.grip'], w: -0.7, basis: 'evidence', ref: 'repression' },
   ],
   references: [
-    { id: 'penalty', entry: 'Blattman, C., Gehlbach, S., & Yu, Z. (2025). The personalist penalty: Varieties of autocracy and economic growth.', journal: 'NBER Working Paper', pages: ', No. 34093.', doi: '10.3386/w34093' },
+    { id: 'penalty', entry: 'Blattman, C., Gehlbach, S., & Yu, Z. (2025).', journal: 'The personalist penalty: Varieties of autocracy and economic growth', pages: ' (NBER Working Paper No. 34093). National Bureau of Economic Research.', doi: '10.3386/w34093' },
     { id: 'uprisings', entry: 'Chin, J., Song, W., & Wright, J. (2023). Personalization of power and mass uprisings in dictatorships.', journal: 'British Journal of Political Science, 53', pages: '(1), 25–44.', doi: '10.1017/S0007123422000114' },
     { id: 'counterbalance', entry: 'De Bruin, E. (2018). Preventing coups d’état: How counterbalancing works.', journal: 'Journal of Conflict Resolution, 62', pages: '(7), 1433–1458.', doi: '10.1177/0022002717692652' },
     { id: 'media', entry: 'Egorov, G., Guriev, S., & Sonin, K. (2009). Why resource-poor dictators allow freer media: A theory and evidence from panel data.', journal: 'American Political Science Review, 103', pages: '(4), 645–668.', doi: '10.1017/S0003055409990219' },
