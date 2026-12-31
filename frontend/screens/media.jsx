@@ -321,7 +321,8 @@
     const isGovEffect = (ef) => ef.target === 'approval' || isGov(partyById(ef.partyId));
     function factor(o, ef) {
         const pref = ef.target === 'approval' ? govPref(o) : prefOf(o, ef.partyId);
-        return opinion.factor(o, pref, Number(ef.delta) || 0, isGovEffect(ef), M.press.freedom);
+        return opinion.factor(o, pref, Number(ef.delta) || 0, isGovEffect(ef), M.press.freedom,
+            window.HemiKit?.mods.links?.api.regimeEffects()?.gain.press);
     }
     function censorHit(a) {
         const hit = opinion.censorship(a, M.press.censor, isGovEffect, partyById);
@@ -2819,6 +2820,12 @@
     window.HemiMedia = {
         get state() {
             return M;
+        },
+        // 체제 벡터장이 옮긴 만큼 (js/features/links.js) — 하루하루의 흐름이라 기록에는 남기지 않는다. 실제로 바뀐 만큼 돌려준다
+        driftFreedom(v) {
+            const from = M.press.freedom;
+            setFreedom(from + v, true);
+            return M.press.freedom - from;
         },
         names: () => M.outlets.filter((o) => o.status === 'active').map((o) => o.name),
         // 신문 사이트(js/news.js)가 언론사 화면을 그릴 때

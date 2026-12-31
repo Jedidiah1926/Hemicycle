@@ -29,11 +29,10 @@
     function homeProfile() {
         const e = window.HemiEconomy?.ready ? window.HemiEconomy.state : null,
             civil = P.mods.civil?.D,
-            press = window.HemiMedia?.state?.press,
-            regime = window.HemiCoup?.junta ? 'junta' : window.HemiRevolution?.partyState ? 'party' : window.HemiRoyal?.monarchy?.kind === 'absolute' ? 'absolute' : 'civil';
+            press = window.HemiMedia?.state?.press;
         const share = P.totalSeats('house') ? sum(P.rulers().map((p) => P.shareOf(p, 'house'))) : null;
         const out = {
-            democracy: clamp({ junta: 18, party: 12, absolute: 15, civil: 72 }[regime] + (num(press?.freedom, 50) - 50) * 0.25),
+            democracy: clamp(HemiRegime.rules().democracy + (num(press?.freedom, 50) - 50) * 0.25),
             approval: P.appr(), legislature: share,
             stability: clamp(68 - num(civil?.tension, 0) * 0.35 + (P.appr() - 50) * 0.2 - (P.martial() ? 10 : 0)),
         };
