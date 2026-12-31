@@ -15,6 +15,8 @@ export const dependencies = {
     army: 5,
   },
   semi: { citizens: 30, legislature: 30, ruling: 20, local: 10, army: 10 },
+  // Elected workers' councils: unions and the supreme council, not a single party
+  council: { labor: 35, legislature: 25, citizens: 15, local: 15, ruling: 10 },
   party: { ruling: 55, bureau: 20, intel: 15, army: 10 },
   junta: { army: 60, intel: 20, police: 10, ruling: 10 },
   personal: { insiders: 40, intel: 30, army: 20, ruling: 10 },
@@ -30,7 +32,7 @@ export const dependencies = {
 } as const
 export type Model = keyof typeof dependencies
 export type Structure = {
-  regime: 'junta' | 'party' | 'absolute' | 'civil'
+  regime: 'junta' | 'party' | 'council' | 'personal' | 'theocracy' | 'absolute' | 'civil'
   monarchy?: boolean
   government?: string
   model?: string

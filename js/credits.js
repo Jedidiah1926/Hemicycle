@@ -44,6 +44,8 @@
     const people = (list) => (HemiGameUI.jsx("ul", { className: 'credits-list' }, list.map((p) => (HemiGameUI.jsx("li", null,
         HemiGameUI.jsx("b", null, p.name),
         p.what ? HemiGameUI.jsx("span", null, p.what) : '')))));
+    // 같은 논문은 한 번만, 저자 순서로
+    const merge = (more, base) => [...new Map([...more, ...base].map((r) => [r[3], r])).values()].sort((a, b) => a[0].localeCompare(b[0], 'en'));
     function close() {
         if (!box)
             return;
@@ -69,8 +71,18 @@
             f[e.shiftKey ? f.length - 1 : 0].focus();
         }
     }
+    // 체제별 논문은 계산 모듈(core/regimes/)에 적혀 있다. 시작 화면은 그 모듈을 읽지 않으므로 크레딧을 열 때만 불러온다
+    const regimeWorks = () => new Promise((resolve) => {
+        const works = () => resolve((window.HemiElection?.regimeProfiles?.references || []).map((r) => [r.entry, r.journal, r.pages, r.doi]));
+        if (window.HemiElection)
+            return works();
+        const s = document.createElement('script');
+        s.src = 'js/election-core.js';
+        s.onload = s.onerror = works;
+        document.head.appendChild(s);
+    });
     async function open(part) {
-        const makers = await presetPeople();
+        const [makers, regimes] = await Promise.all([presetPeople(), regimeWorks()]);
         close();
         back = document.activeElement;
         const menu = document.getElementById('homeLangMenu');
@@ -100,7 +112,7 @@
                     HemiGameUI.jsx("h3", null, i18n('credits.research')),
                     HemiGameUI.jsx("p", null, i18n('credits.method')),
                     HemiGameUI.jsx("div", { lang: "en", style: { overflowWrap: 'anywhere', lineHeight: 1.6 } },
-                        [
+                        merge(regimes, [
                             ['Anderson, J. E., & van Wincoop, E. (2003). Gravity with gravitas: A solution to the border puzzle.', 'American Economic Review, 93', '(1), 170–192.', '10.1257/000282803321455214'],
                             ['Bailey, M. A., Strezhnev, A., & Voeten, E. (2017). Estimating dynamic state preferences from United Nations voting data.', 'Journal of Conflict Resolution, 61', '(2), 430–456.', '10.1177/0022002715595700'],
                             ['Ball, L., Leigh, D., & Loungani, P. (2017). Okun’s law: Fit at 50?', 'Journal of Money, Credit and Banking, 49', '(7), 1413–1441.', '10.1111/jmcb.12420'],
@@ -129,7 +141,7 @@
                             ['Svolik, M. W. (2009). Power sharing and leadership dynamics in authoritarian regimes.', 'American Journal of Political Science, 53', '(2), 477–494.', '10.1111/j.1540-5907.2009.00382.x'],
                             ['Taylor, J. B. (1993). Discretion versus policy rules in practice.', 'Carnegie-Rochester Conference Series on Public Policy, 39', ', 195–214.', '10.1016/0167-2231(93)90009-L'],
                             ['Thompson, D. M., Wu, J. A., Yoder, J., & Hall, A. B. (2020). Universal vote-by-mail has no impact on partisan turnout or vote share.', 'Proceedings of the National Academy of Sciences, 117', '(25), 14052–14056.', '10.1073/pnas.2007249117'],
-                        ].map(([entry, journal, pages, doi]) => HemiGameUI.jsx("p", { key: doi, style: { paddingLeft: '2em', textIndent: '-2em' } },
+                        ]).map(([entry, journal, pages, doi]) => HemiGameUI.jsx("p", { key: doi, style: { paddingLeft: '2em', textIndent: '-2em' } },
                             entry,
                             " ",
                             HemiGameUI.jsx("em", null, journal),
