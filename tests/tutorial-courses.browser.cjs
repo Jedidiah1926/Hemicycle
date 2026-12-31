@@ -83,7 +83,9 @@ if (require.main === module) (async () => {
                         await p.waitForFunction(s => HemiTutorial.state().taskDone || HemiTutorial.state().step !== s || HemiTutorial.state().mode !== 'step', step, { timeout: 40000 });
                     }
                     await p.waitForTimeout(100);
-                    if (await p.evaluate(s => HemiTutorial.state().mode === 'step' && HemiTutorial.state().step === s, step)) { await p.waitForFunction(() => !document.querySelector('.tut-next').disabled, null, { timeout: 40000 }); await p.locator('.tut-next').click(); }
+                    // 저절로 넘어가는 단계는 「다음」이 잠긴 채 넘어가므로 누르지 않는다
+                    const how = await p.waitForFunction(s => { const t = HemiTutorial.state(); return t.mode !== 'step' || t.step !== s ? 'moved' : !document.querySelector('.tut-next').disabled && 'ready'; }, step, { timeout: 40000 });
+                    if (await how.jsonValue() === 'ready') await p.locator('.tut-next').click();
                 }
                 await p.waitForFunction(() => HemiTutorial.state().mode === 'complete');
                 assert.ok((await p.evaluate(() => JSON.parse(localStorage.getItem('hemiTutorialDoneIds')))).includes(g.id), '마친 기록'); assert.deepEqual(errors, []);

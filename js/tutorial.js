@@ -2429,7 +2429,7 @@
         }
     }
     // mode: 'step'(과정 진행 중) · 'complete'(과정 완료 카드) · 'menu'(목차)
-    let layer = null, spot = null, bubble = null, active = false, rafId = 0, tickId = 0, taskDone = false;
+    let layer = null, spot = null, bubble = null, active = false, rafId = 0, tickId = 0, taskDone = false, autoPending = false; // 저절로 넘어가기를 기다리는 동안 — 이때 「다음」까지 눌리면 한 단계를 건너뛴다
     let mode = 'step', lessonIdx = 0, stepIdx = 0;
     const curStep = () => (mode === 'step' ? LESSONS[lessonIdx].steps[stepIdx] : null);
     const stepText = (step, key) => (typeof step[key] === 'function' ? step[key]() : step[key]) || '';
@@ -2470,7 +2470,7 @@
             return;
         }
         const step = curStep();
-        if (step.task && !taskDone)
+        if ((step.task && !taskDone) || autoPending)
             return;
         if (stepIdx >= LESSONS[lessonIdx].steps.length - 1)
             showComplete();
@@ -2617,7 +2617,7 @@
         taskEl.classList.toggle('done', taskDone);
         q('.tut-task-icon').textContent = taskDone ? '✓' : '●';
         q('.tut-task-text').textContent = taskDone ? stepText(step, 'done') : i18n('tut.ui.5');
-        nextBtn.disabled = !taskDone;
+        nextBtn.disabled = !taskDone || autoPending;
         nextBtn.classList.toggle('tut-ready', taskDone);
     }
     // 실습 완료 여부 확인 + 비춘 곳 따라가기 (탭 전환·목록 다시 그리기로 위치가 바뀌므로 주기적으로)
@@ -2637,12 +2637,15 @@
                 }
                 if (ok) {
                     taskDone = true;
+                    autoPending = !!step.autoNext;
                     renderTaskState();
                     if (step.autoNext) {
                         const at = [lessonIdx, stepIdx];
                         setTimeout(() => {
-                            if (active && mode === 'step' && lessonIdx === at[0] && stepIdx === at[1])
-                                next();
+                            if (!active || !autoPending || mode !== 'step' || lessonIdx !== at[0] || stepIdx !== at[1])
+                                return;
+                            autoPending = false;
+                            next();
                         }, 700);
                     }
                 }
@@ -2724,6 +2727,7 @@
             }
         }
         taskDone = false;
+        autoPending = false;
         if (step.task) {
             try {
                 taskDone = !!step.task();
