@@ -3,6 +3,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:8000';
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});try{
  const ctx=await b.newContext({viewport:{width:1440,height:1000}}),p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await ctx.route('https://fonts.googleapis.com/**',r=>r.abort());p.setDefaultTimeout(15000);
  await p.goto(base+'/main.html');await p.waitForFunction(()=>!!window.HemiWorldTime);
+ await p.evaluate(()=>{gameSession.random=()=>.999;}); // 날짜를 넘길 때 확률로 뜨는 이슈 창이 단추를 가리지 않게 (이슈 창은 issues 시험이 맡는다)
  await p.evaluate(()=>{createNamedSlotFromCurrentState('날짜 입력');HemiTimeMode.set('realtime');openDatePanel();});
  await p.locator('#nationDateYear').fill('2026');await p.locator('#nationDateYear').blur();assert.equal(await p.evaluate(()=>HemiWorldTime.state),null);
  await p.locator('#nationDateMonth').fill('1');await p.locator('#nationDateMonth').blur();assert.equal(await p.evaluate(()=>HemiWorldTime.state),null);
