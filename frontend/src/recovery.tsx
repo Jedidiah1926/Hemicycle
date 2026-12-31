@@ -299,11 +299,7 @@ export function buildReport() {
     createdAt: new Date().toISOString(),
     page: place(location.pathname.split('/').pop()),
     version: place((w.HemiRelease || w.parent?.HemiRelease)?.development),
-    build: w.HEMI_BUILD?.demo
-      ? 'demo'
-      : w.hemicycleDesktop
-        ? 'desktop'
-        : 'browser',
+    build: w.hemicycleDesktop ? 'desktop' : 'browser',
     browser: text(navigator.userAgent).replace(/[^\x20-\x7E]/g, '').slice(0, 240),
     language: place(w.HemiLang?.lang),
     theme: place(root.dataset.themeMode),
