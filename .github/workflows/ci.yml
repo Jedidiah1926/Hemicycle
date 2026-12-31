@@ -55,8 +55,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
-      # 느린 실행 환경에서는 i18n-theme가 기본 제한 300초를 넘긴다 (같은 코드가 194 ~ 300초 이상)
-      - run: node tools/run-tests.cjs core --timeout 540 --logs test-logs
+      - run: node tools/run-tests.cjs core --logs test-logs
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: browser-logs, path: test-logs, retention-days: 7 }
