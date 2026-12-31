@@ -58,7 +58,7 @@
         uncertain: false,
         powerModel: 'auto',
         transition: weights.restoreTransition(),
-        regime: { model: '', days: 0, stock: {}, states: {}, sent: {}, origin: {} },
+        regime: { model: '', days: 0, stock: {}, states: {}, origin: {}, sent: {} },
         groups: {},
         groupTraits: {},
         politics: {},
