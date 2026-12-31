@@ -3313,6 +3313,7 @@ window.HemiLangPacks.en = {
   "sim.field.administration": "Administrative capacity",
   "sim.field.legitimacy": "Legitimacy",
   "sim.field.origin": "{name} when the regime began",
+  "sim.field.corruption": "Agency corruption",
   "sim.field.tenure": "Regime age",
   "sim.field.confidence": "Economic confidence",
   "sim.field.gain.fiscal": "Fiscal multiplier",

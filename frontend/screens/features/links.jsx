@@ -1029,10 +1029,13 @@
             war: relations.includes('war') ? 1 : 0,
             sanctions: world ? window.HemiForeign.war().sanctions(world.home).length : 0,
             tenure: num(D().regime.days) / 365,
+            corruption: sum(weights.agencies.map((id) => num(D().integrity[id].level))) / weights.agencies.length,
             information: g.information, administration: g.administration, legitimacy: g.legitimacy,
             ...Object.fromEntries(g.groups.filter((a) => a.active).flatMap((a) => [['group.' + a.id, a.stance], ['weight.' + a.id, a.influence]])),
             ...Object.fromEntries(Object.entries(D().regime.states).map(([k, v]) => ['state.' + k, v])),
             ...Object.fromEntries(Object.entries(D().regime.origin).map(([k, v]) => ['origin.' + k, v])),
+            // 그 체제의 화면에만 있는 값 — window.HemiRegimeInputs[체제]
+            ...Object.fromEntries(Object.entries(window.HemiRegimeInputs?.[profile()?.id]?.() || {}).map(([k, v]) => ['own.' + k, v])),
         };
         queueMicrotask(() => { political = null; });
         return political;

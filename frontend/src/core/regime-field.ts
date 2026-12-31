@@ -44,13 +44,16 @@ const scales = {
   information: [50, 50],
   administration: [50, 50],
   legitimacy: [50, 50],
+  // Mean corruption level of the public agencies
+  corruption: [15, 45],
   // Investors' confidence in the economy
   confidence: [60, 40],
 } as const
 /**
  * `group.<id>` is that group's stance, `weight.<id>` its influence, `state.<name>`
  * a slow variable of the regime itself, `origin.<source>` the value of a source
- * when the regime began and `in.<name>` a value from `derive`.
+ * when the regime began, `own.<name>` a reading only the regime's own screen has
+ * (see `inputs`) and `in.<name>` a value from `derive`.
  */
 export type Source =
   | keyof typeof scales
@@ -58,6 +61,7 @@ export type Source =
   | `weight.${GroupId}`
   | `state.${string}`
   | `origin.${string}`
+  | `own.${string}`
   | `in.${string}`
 export const sources = Object.keys(scales) as (keyof typeof scales)[]
 
@@ -136,6 +140,11 @@ export type RegimeProfile = {
    * sim.field.state.<name>.
    */
   states?: Record<string, { tau: number; start?: number }>
+  /**
+   * Names the regime's screen reports as `own.<name>`, already scaled so that 0
+   * is neutral and 1 is a full step: window.HemiRegimeInputs.<id> = () => ({ name: 0.5 }).
+   */
+  inputs?: string[]
   /** Ids of the ordinary monthly links (LINKS in links.jsx) this regime computes itself, so no path counts twice. */
   replaces?: string[]
   /** Extra factors that a product cannot express, such as a moving threshold. Must be pure. */

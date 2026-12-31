@@ -4454,6 +4454,8 @@ var HemiElection = (function(exports) {
     information: [50, 50],
     administration: [50, 50],
     legitimacy: [50, 50],
+    // Mean corruption level of the public agencies
+    corruption: [15, 45],
     // Investors' confidence in the economy
     confidence: [60, 40]
   };
@@ -4738,7 +4740,10 @@ var HemiElection = (function(exports) {
   function identify$1(s) {
     if (s.powerModel && profileOf(s.powerModel)?.byModel) return s.powerModel;
     if (s.junta) return "junta";
-    if (s.partyState) return s.partyState.mode === "council" ? "council" : "party";
+    if (s.partyState) {
+      const mode = s.partyState.mode;
+      return mode && profileOf(mode) ? mode : "party";
+    }
     return s.monarchy?.kind === "absolute" ? "absolute" : "civil";
   }
   const ordinary = { budgetVote: true, civilLaw: true, localAutonomy: true, fairCourts: true, democracy: 72 };
