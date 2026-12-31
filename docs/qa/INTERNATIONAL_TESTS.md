@@ -14,21 +14,16 @@ STUDIO_TEST_URL=http://127.0.0.1:8000 CHROMIUM_PATH=크로미움경로 node test
 
 ## 결과
 
+PR 6 ~ 8이 들어간 main을 병합한 커밋 2454ed9의 결과입니다.
+
 | 검사 | 결과 |
 |---|---|
 | 타입 검사와 빌드 | 통과 |
-| Vitest 35개 파일, 259개 | 통과. 이 가운데 52개가 국제관계 |
-| `tests/*.test.cjs`, `i18n-check` | 통과 |
-| 브라우저 검사 87개 파일 | 85개 통과, 2개 실패 |
-
-실패한 두 파일은 작업 전 커밋에서도 실패합니다.
-
-- `release.browser.cjs`: 시나리오의 `start_protest` 확인과 '쓰지 않은 미리보기' 확인. 새 본편 메뉴 때문에 생긴 세 번째 실패는 목록에 `foreign`을 더해 고쳤습니다.
-- `tab-perf.browser.cjs`: `partyMemberPickerOptionsHtml(...).split is not a function`
-
-`stability`의 참고문헌 개수 확인은 추가한 만큼(19 → 30) 고쳤습니다.
-
-`world-time`, `party-politics`, `snow`, `studio`는 여러 검사를 한꺼번에 돌릴 때 실패했다가 따로 돌리면 통과했습니다. `world-time`은 작업 전 커밋에서도 같은 방식으로 8번 가운데 2번 실패했습니다. 나머지 셋의 원인은 더 조사하지 않았습니다.
+| Vitest | 293개 통과. 이 가운데 52개가 국제관계 |
+| `npm test`, `i18n-check` | 119개 통과, 문제없음 |
+| 모든 화면 (`run-tests.cjs full`) | 93개 통과 |
+| 장시간 (`run-tests.cjs long`) | 3개 통과 |
+| GitHub Actions | 데스크톱 앱, 핵심 화면, 단위 테스트 작업 통과 |
 
 ## 요청한 필수 항목
 
@@ -51,7 +46,7 @@ STUDIO_TEST_URL=http://127.0.0.1:8000 CHROMIUM_PATH=크로미움경로 node test
 
 ## 성능
 
-모든 나라가 스스로 결정하는 세계를 24개월 돌렸습니다. 엔진만 잰 값이고 화면 그리기는 들어 있지 않습니다.
+모든 나라가 스스로 결정하는 세계를 24개월 돌렸습니다. main을 병합하기 전에 엔진만 잰 값이고 화면 그리기는 들어 있지 않습니다.
 
 | 나라 수 | 세계 만들기 | 한 달 중앙값 | 한 달 최대 | 저장 크기 |
 |---:|---:|---:|---:|---:|
