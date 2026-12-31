@@ -2453,7 +2453,8 @@
         active = false,
         rafId = 0,
         tickId = 0,
-        taskDone = false;
+        taskDone = false,
+        autoPending = false; // 저절로 넘어가기를 기다리는 동안 — 이때 「다음」까지 눌리면 한 단계를 건너뛴다
     let mode = 'step',
         lessonIdx = 0,
         stepIdx = 0;
@@ -2493,7 +2494,7 @@
             return;
         }
         const step = curStep();
-        if (step.task && !taskDone) return;
+        if ((step.task && !taskDone) || autoPending) return;
         if (stepIdx >= LESSONS[lessonIdx].steps.length - 1) showComplete();
         else showStep(stepIdx + 1);
     }
@@ -2636,7 +2637,7 @@
         taskEl.classList.toggle('done', taskDone);
         q('.tut-task-icon').textContent = taskDone ? '✓' : '●';
         q('.tut-task-text').textContent = taskDone ? stepText(step, 'done') : i18n('tut.ui.5');
-        nextBtn.disabled = !taskDone;
+        nextBtn.disabled = !taskDone || autoPending;
         nextBtn.classList.toggle('tut-ready', taskDone);
     }
 
@@ -2655,11 +2656,14 @@
                 }
                 if (ok) {
                     taskDone = true;
+                    autoPending = !!step.autoNext;
                     renderTaskState();
                     if (step.autoNext) {
                         const at = [lessonIdx, stepIdx];
                         setTimeout(() => {
-                            if (active && mode === 'step' && lessonIdx === at[0] && stepIdx === at[1]) next();
+                            if (!active || !autoPending || mode !== 'step' || lessonIdx !== at[0] || stepIdx !== at[1]) return;
+                            autoPending = false;
+                            next();
                         }, 700);
                     }
                 }
@@ -2739,6 +2743,7 @@
             }
         }
         taskDone = false;
+        autoPending = false;
         if (step.task) {
             try {
                 taskDone = !!step.task();

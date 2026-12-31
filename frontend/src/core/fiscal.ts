@@ -97,6 +97,7 @@ export function budgetOf(
   items: Item[],
   vp: number | null,
   zoneCost?: number,
+  worldCost = 0,
 ) {
   const taxes = effTaxes(S2),
     spend = effSpend(S2, items)
@@ -106,6 +107,7 @@ export function budgetOf(
     rev[t.id] = taxRevenue(t, taxes[t.id] ?? t.rate0) * tide
   })
   rev._other = 1.0
+  if (worldCost < 0) rev._world = -worldCost
   if (vp != null) {
     const hp = sum(keys.map((k) => S2.dist[k]?.pop || 0)) || 1
     rev._tribute = Math.min(5, ((S2.tribute || 0) / 100) * (vp / hp) * 30)
@@ -121,6 +123,7 @@ export function budgetOf(
     unemp: nat.unemp * 0.15,
   }
   if (zoneCost) mand.zones = zoneCost // 경제권 정책 · 투자 · 물류
+  if (worldCost > 0) mand.world = worldCost // 분담금 · 원조 · 조공
   return {
     rev,
     spend,

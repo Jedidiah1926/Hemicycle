@@ -62,8 +62,8 @@ const tools = () => {
         const ids = await page.evaluate(async () => (await HemiPresets.list()).filter(p => !p.comingSoon && p.id.startsWith('builtin:')).map(p => p.id));
         const cases = ids.map(id => ({ id })).concat({ id: 'builtin:tutorial', scn: 'border-agreement.hemicmp' }, { id: 'builtin:tutorial', map: 'border-map.hemimap' });
         const covered = new Set();
-        for (const c of cases) {
-            page = await open();
+        const roundTrip = async c => {
+            const page = await open();
             const r = await page.evaluate(async ([c, data, map]) => {
                 const meta = await HemiPresets.find(c.id);
                 applyStateFromScratch(await HemiPresets.loadState(meta));
@@ -77,23 +77,27 @@ const tools = () => {
                 createNamedSlotFromCurrentState(c.id);
                 applyStateFromScratch(null);
                 applyStateSafely(loadSlotState(localState.activeSlotId));
-                return { one, keys, slot: differs(one, snap()), issues: issues.map(i => i.code + ' ' + i.path), chars: one.length };
+                window.one = one; return { keys, slot: differs(one, snap()), issues: issues.map(i => i.code + ' ' + i.path), chars: one.length };
             }, [c, c.scn ? scenario(c.scn) : null, c.map ? scenario(c.map) : null]);
             r.keys.forEach(k => covered.add(k));
             assert.deepEqual(r.slot, [], c.id + ' 슬롯 저장');
             assert.deepEqual(r.issues.filter(i => /^(notFinite|duplicateId|badNumber)/.test(i)), [], c.id);
             if (r.issues.length) console.log('  참조 경고', c.id, r.issues.length, r.issues.slice(0, 3).join(', '));
             const [download] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => saveJSON())]);
-            const file = fs.readFileSync(await download.path());
-            const back = await page.evaluate(async bytes => {
+            const file = fs.readFileSync(await download.path()).toString('base64');
+            const back = await page.evaluate(async b64 => {
                 applyStateFromScratch(null);
-                await loadJSONFromFile(new File([new Uint8Array(bytes)], 'export.hemi'));
-                return { now: snap(), slots: namedSaves().length };
-            }, [...file]);
+                await loadJSONFromFile(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'export.hemi'));
+                return { diff: differs(window.one, snap()), slots: namedSaves().length };
+            }, file);
             assert.equal(back.slots, 2, c.id + ' 가져오기는 새 세이브');
-            assert.deepEqual(await page.evaluate(([a, b]) => differs(a, b), [r.one, back.now]), [], c.id + ' 내보내기 → 가져오기');
+            assert.deepEqual(back.diff, [], c.id + ' 내보내기 → 가져오기');
             pass(`${c.id}${c.scn || c.map ? ' + ' + (c.scn || c.map) : ''} (${(r.chars / 1e6).toFixed(1)}M자)`);
-        }
+            await page.context().close();
+        };
+        // 경우마다 창이 따로라 셋씩 함께 돌린다
+        const queue = [...cases];
+        await Promise.all([0, 1, 2].map(async () => { for (let c; (c = queue.shift());) await roundTrip(c); }));
         console.log('  확인한 저장 칸:', [...covered].sort().join(' '));
         for (const k of ['campaign', 'worldMap', 'economy', 'news', 'people', 'coup', 'vassals', 'fraudLedger']) assert.ok(covered.has(k), k + ' 칸');
 
