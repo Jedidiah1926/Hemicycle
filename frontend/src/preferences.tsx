@@ -392,6 +392,17 @@ export const settingsShell = panel(({ actions, submit }: SettingsShell) => {
                 <button
                   type="button"
                   className="mn-item"
+                  data-section="dlc"
+                  id="navDlc"
+                  hidden
+                >
+                  <span className="mn-text" data-i18n="settings.dlc">
+                    DLC
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="mn-item"
                   data-section="update"
                   id="navUpdate"
                   hidden
@@ -1342,6 +1353,10 @@ export const settingsShell = panel(({ actions, submit }: SettingsShell) => {
                 </div>
               </div>
             </div>
+          </section>
+
+          <section className="set-section" data-section="dlc">
+            <div className="set-block" id="dlcItems"></div>
           </section>
 
           <section className="set-section" data-section="update">

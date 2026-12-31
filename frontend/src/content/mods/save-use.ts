@@ -1,8 +1,9 @@
-// 세이브의 contentUse 칸. 이 세이브를 저장할 때 켜져 있던 모드를 적어, 나중에 열 때 빠진 모드를 알린다.
+// 세이브의 contentUse 칸. 이 세이브를 저장할 때 쓰던 모드와 DLC 콘텐츠를 적어, 나중에 열 때 빠진 것을 알린다.
+import type { UsedContent } from '../dlc/runtime'
 import { validModId } from './manifest'
 
 export type UsedMod = { id: string; version: string; name: string }
-export type ContentUse = { v: 1; mods: UsedMod[] }
+export type ContentUse = { v: 1; mods: UsedMod[]; content?: UsedContent[] }
 export type ModDifference = UsedMod &
   ({ kind: 'missing' | 'inactive' } | { kind: 'version'; current: string })
 
@@ -34,13 +35,15 @@ export function writeUse(
   previous: ContentUse,
   active: readonly UsedMod[],
   hasData: (id: string) => boolean,
+  content: readonly UsedContent[] = [],
 ): ContentUse | null {
   const on = new Set(active.map((m) => m.id))
   const mods = [
     ...active.map(({ id, version, name }) => ({ id, version, name })),
     ...previous.mods.filter((m) => !on.has(m.id) && hasData(m.id)),
   ]
-  return mods.length ? { v: 1, mods } : null
+  if (!mods.length && !content.length) return null
+  return { v: 1, mods, ...(content.length ? { content: [...content] } : {}) }
 }
 
 export function compareUse(

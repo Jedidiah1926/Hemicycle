@@ -12,6 +12,7 @@ const put = (name, content, item) => { const d = path.join(data, 'mods', name); 
         const see = async () => { await p.waitForFunction(() => window.openSettingsPanel && window.HemiLang && typeof listModThemes === 'function');
             return p.evaluate(() => [HemiLang.list().some(l => l.code === 'fr'), listModThemes().map(t => t.id), hemicycleDesktop.modItems.map(m => m.meta.id + ':' + m.status).sort()]); };
         assert.deepEqual(await see(), [true, ['sea'], ['lang.fr:active', 'look.sea:active']]);
+        assert.deepEqual(await p.evaluate(() => hemicycleDesktop.readOwnership()), { status: 'none' }, '연결된 상점이 없다');
         await p.evaluate(() => openSettingsPanel('mods'));
         const list = p.frameLocator('#settingsPanelLayer iframe').locator('#modItems');
         await list.locator('[data-id="look.sea"]').getByRole('switch').click();

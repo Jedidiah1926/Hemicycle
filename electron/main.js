@@ -444,6 +444,7 @@ handle('fonts:remove', async (event, id) => {
 handle('mods:preset', (event, key) => mods.loadPreset(key));
 handle('mods:items', () => mods.listMods().items);
 handle('mods:set-on', (event, id, on) => mods.setItemOn(String(id), !!on));
+handle('dlc:owned', () => mods.ownership.read()); // 읽기만 한다 — 소유권을 바꾸는 통로는 두지 않는다 (electron/ownership.js)
 handle('mods:open-folder', () => shell.openPath(mods.modsDir()));
 handle('display-mode:set', (event, mode) => setDisplayMode(mode));
 // 자동 업데이트 (electron/updater.js) — 설정 화면의 "업데이트" 칸이 쓴다

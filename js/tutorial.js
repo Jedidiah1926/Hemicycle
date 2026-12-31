@@ -134,7 +134,6 @@
     // id로 찾은 요소를 감싸는 가까운 블록 (없으면 그 요소 자체)
     // ---- 잠긴 과정 (다음 업데이트 미리보기 기능) ----
     /* global emergencyPowers, presElectionMode */
-    const DEMO_BUILD = () => !!(window.HEMI_BUILD && window.HEMI_BUILD.demo); // Steam 데모 빌드 (맵 메이커 대신 맵 프리셋)
     // 새 기능 도구(js/feature-kit.js)를 쓰는 과정용 도우미 — 시민사회 · 지방정부 · 연정 협상 · 선거운동 · 정치인 · 사법, 그리고 Teaser 화면의 js/features/*.js
     const pvMod = (k) => (window.HemiKit && window.HemiKit.mods[k]) || null;
     const pvView = (k, v) => () => {
@@ -818,14 +817,14 @@
             steps: [
                 {
                     before: [closePanels],
-                    title: () => (DEMO_BUILD() ? i18n('tut.map.3') : i18n('tut.map.4')),
-                    text: () => (DEMO_BUILD() ? i18n('tut.map.5') : i18n('tut.map.6')),
+                    title: () => i18n('tut.map.4'),
+                    text: () => i18n('tut.map.6'),
                 },
                 {
                     before: [go('nation', 'territory')],
                     target: '#districtSvgEditUI',
-                    title: () => (DEMO_BUILD() ? i18n('tut.map.7') : i18n('tut.map.8')),
-                    text: () => (DEMO_BUILD() ? i18n('tut.map.9') : i18n('tut.map.10')),
+                    title: () => i18n('tut.map.8'),
+                    text: () => i18n('tut.map.10'),
                 },
                 {
                     before: [go('nation', 'territory')],

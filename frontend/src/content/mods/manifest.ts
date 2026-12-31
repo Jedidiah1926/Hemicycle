@@ -12,6 +12,8 @@ export type ModMeta = {
   dependencies: ModRef[]
   conflicts: ModRef[]
   loadAfter: string[]
+  /** 이 모드가 쓰는 게임 콘텐츠 (DLC 콘텐츠 id) */
+  requiresContent: string[]
 }
 export type MetaIssue =
   | { code: 'bad-id' }
@@ -115,6 +117,7 @@ export function readModMeta(
       dependencies: refs('dependencies'),
       conflicts: refs('conflicts'),
       loadAfter: refs('loadAfter').map((r) => r.id),
+      requiresContent: refs('requiresContent').map((r) => r.id),
     },
     issues,
   }

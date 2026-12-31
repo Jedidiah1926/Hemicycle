@@ -23,12 +23,17 @@
 //   1) 모드 폴더: <사용자 데이터>/mods/<폴더>  — 직접 넣은 모드, 창작마당에 올리기 전 시험용
 //   2) Steam 창작마당: 구독한 아이템의 설치 폴더 — electron/steam.json에 appId가 있고 steamworks.js가 설치돼 있을 때만
 //      (Steam에 출시되기 전에는 appId가 비어 있어 이 부분은 조용히 건너뛴다)
-const { app } = require('electron');
+const { app, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const zlib = require('zlib');
 const fonts = require('./fonts');
 const items = require('./mod-items');
+const { createOwnership } = require('./ownership');
+const ownership = createOwnership({
+    file: () => path.join(app.getPath('userData'), 'dlc-owned.bin'),
+    crypt: { available: () => safeStorage.isEncryptionAvailable(), encrypt: text => safeStorage.encryptString(text), decrypt: buf => safeStorage.decryptString(buf) },
+});
 
 const ITEM_MANIFEST = 'hemicycle-item.json';
 const LANG_FORMAT = 'hemicycle-lang@2';
@@ -234,11 +239,11 @@ function listMods() {
     try { dirs = fs.readdirSync(base, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => ({ source: 'local', folder: path.join(base, d.name) })); }
     catch (e) { dirs = []; }
     const folders = dirs.concat(steamItemFolders().map(({ itemId, folder }) => ({ source: 'workshop', itemId, folder })));
-    const sig = folderSignature(folders);
+    const sig = folderSignature(folders) + JSON.stringify(ownership.last());
     if (cache && cache.sig === sig) return cache.result;
     presetFiles.clear();
     const packs = folders.map(({ source, itemId, folder }) => ({ source, itemId, folder: path.basename(folder), ...readItemFolder(folder, source, itemId) }));
-    cache = { sig, packs, result: items.pick(packs, { off: items.readOff(offFile()), gameVersion: app.isPackaged ? app.getVersion() : '' }) };
+    cache = { sig, packs, result: items.pick(packs, { off: items.readOff(offFile()), gameVersion: app.isPackaged ? app.getVersion() : '', hasContent: id => ownership.hasContent(id, app.getVersion()) }) };
     return cache.result;
 }
 // 언어 팩 · 테마 · 폰트 · 프리셋 모드 켜고 끄기 (스크립트 모드는 게임 화면이 따로 정한다 — js/scriptmods.js)
@@ -272,4 +277,4 @@ function fontFolder(id) {
     return dir && inside(modsDir(), dir) && fs.existsSync(dir) ? dir : null;
 }
 
-module.exports = { listFonts, importFonts, fontFolder, modsDir, listMods, setItemOn, loadPreset, steam, ITEM_MANIFEST, LANG_FORMAT, LANG_FORMATS, THEME_FORMAT, SCRIPT_FORMAT };
+module.exports = { ownership, listFonts, importFonts, fontFolder, modsDir, listMods, setItemOn, loadPreset, steam, ITEM_MANIFEST, LANG_FORMAT, LANG_FORMATS, THEME_FORMAT, SCRIPT_FORMAT };
