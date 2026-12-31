@@ -273,6 +273,7 @@
                 // 무너뜨린 체제가 얼마나 민주적이었는지가 군정의 효과를 정한다 (core/regimes/junta.ts)
                 window.HemiKit?.mods.links?.api?.rememberOrigin?.();
                 T.junta = {
+                    democracy: window.HemiForeign?.democracy(),
                     prevPresident: snapshotPerson(simState.president),
                     prevPm: snapshotPerson(simState.pm),
                     prevRuling: Object.fromEntries(simState.parties.map((p) => [p.id, !!p.isRuling])),

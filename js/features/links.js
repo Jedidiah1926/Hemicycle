@@ -955,7 +955,14 @@
             run: (e) => (e.failed ? 0 : { v: act.indep(-12) }),
         },
         { id: 'coupCivil', a: 'army', b: 'civil', u: 'anger', on: 'army:coup', run: (e) => ({ v: act.anger(e.failed ? 8 : 15) }) },
-        { id: 'coupWorld', a: 'army', b: 'world', u: 'trustA', on: 'army:coup', run: (e) => ({ v: e.failed ? 0 : window.HemiForeign?.coup() || 0 }) },
+        { id: 'coupWorld', a: 'army', b: 'world', u: 'trustA', on: 'army:coup', run: (e) => {
+                // 정변 직전의 민주성은 한 번만 쓴다 — 역쿠데타에는 다시 반응하지 않는다
+                const j = window.HemiCoup?.junta, before = j?.democracy;
+                if (e.failed || !j)
+                    return 0;
+                delete j.democracy;
+                return { v: window.HemiForeign?.coup(before) || 0 };
+            } },
         {
             id: 'named',
             a: 'press',

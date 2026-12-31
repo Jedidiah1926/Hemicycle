@@ -11,11 +11,12 @@ const base = process.env.HEMI_BASE || 'http://127.0.0.1:8000';
         await p.goto(base + '/main.html'); await p.waitForFunction(() => typeof activeSlotId !== 'undefined' && !!activeSlotId && !document.getElementById('hemiLoad'));
         const r = await p.evaluate(() => {
             const M = HemiKit.mods, X = M.links, confirm = window.showCustomConfirm, random = gameSession.random;
-            HemiEconomy.ensureInit(); M.court.def.on.fill();
+            HemiEconomy.ensureInit(); HemiForeign.war(); const W = HemiForeign.world, others = Object.keys(W.countries).filter(k => k !== W.home); others.forEach(k => { W.countries[k].profile.democracy = 80; }); // 추정값은 난수라 민주국으로 고정한다
+            M.court.def.on.fill();
             const read = () => ({ mood: HemiKit.econ().mood, indep: M.court.D.indep, n: X.D.feed.filter(x => x.from === 'army:coup').length });
             const step = () => { advanceNationDate(1, 'day'); return read(); };
             const o = { start: step() };
-            HemiCoup.installSuccessor('General', true); o.won = step(); o.world = [!!HemiForeign.world, X.D.feed[0].kids.find(k => k.link === 'coupWorld')?.v];
+            HemiCoup.installSuccessor('General', true); o.won = step(); o.world = [!!HemiForeign.world, X.D.feed.find(x => x.from === 'army:coup')?.kids.find(k => k.link === 'coupWorld')?.v];
             // 군정의 상호작용 — 언론 · 사법 · 성장 · 군이 상황에 따라 함께 움직인다
             const api = X.api, field = () => { const e = api.regimeEffects(); return { growth: e.level.growth, army: e.group.army, tension: e.level.tension, free: HemiMedia.state.press.freedom, ...X.D.regime.states }; };
             o.origin = X.D.regime.origin.freedom; o.first = field();
@@ -37,7 +38,7 @@ const base = process.env.HEMI_BASE || 'http://127.0.0.1:8000';
         });
         console.log(JSON.stringify(r));
         assert.equal(r.won.n, r.start.n + 1); assert.ok(r.won.indep <= r.start.indep - 11, '성공하면 사법 독립이 깎인다');
-        assert.ok(!r.world[0] || r.world[1] < 0, '민주국의 신뢰가 깎인다'); assert.ok(r.origin > 0.2, '정변 전의 언론 자유를 기억한다');
+        assert.ok(r.world[0] && r.world[1] < 0, '민주국의 신뢰가 깎인다'); assert.ok(r.origin > 0.2, '정변 전의 언론 자유를 기억한다');
         assert.ok(r.year.growth < r.first.growth - 0.3 && r.year.free <= 68 && r.indepYear < r.won.indep, '성장 · 언론 · 사법이 나빠진다');
         assert.ok(r.funded > r.year.army + 3, '국방비를 늘리면 군이 만족한다');
         assert.ok(r.year.handover !== 0 && r.year.rule !== -0.5 && r.kept, '고유 상태가 움직이고 저장된다');
