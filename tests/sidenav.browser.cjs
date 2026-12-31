@@ -10,7 +10,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
     try {
         for (const theme of ['tno', 'light', 'dark']) {
             const errors = [];
-            const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), p = await ctx.newPage();
+            const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p); await cdp.send('Animation.enable');
             p.setDefaultTimeout(15000); p.on('pageerror', e => errors.push(e.message)); await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
             await ctx.addInitScript(t => { localStorage.setItem('hemiThemeMode', t); localStorage.setItem('hemiMenuMode', 'full'); localStorage.removeItem('hemiSideNavCollapsed'); localStorage.removeItem('hemiSideNavClosedGroups'); }, theme);
             await p.goto(base + '/main.html'); await p.waitForFunction(() => typeof startFromPresetOnBoot === 'function');
@@ -34,15 +34,17 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             // ---- 접기: 사이드바가 줄어드는 만큼 오른쪽 화면이 조금씩 넓어진다 ----
             const slide = () => p.evaluate(() => new Promise(done => {
                 const nav = document.getElementById('sideNav'), right = document.querySelector('.controls').parentElement, t0 = performance.now(), w = [], gap = [];
-                let settled = 0; addEventListener('hemi-side-nav-settled', () => settled++);
+                let settled = 0, end = 0; addEventListener('hemi-side-nav-settled', () => settled++);
                 const look = () => {
                     const n = nav.getBoundingClientRect(), c = document.querySelector('.controls').getBoundingClientRect();
                     w.push(n.width); gap.push(c.left - n.right);
-                    if (performance.now() - t0 < 700) requestAnimationFrame(look); else done({ w, gap, settled, right: right.getBoundingClientRect().width });
+                    if (!settled && performance.now() - t0 < 5000) requestAnimationFrame(look); else if (!end) { end = performance.now(); requestAnimationFrame(look); } else if (performance.now() - end < 300) requestAnimationFrame(look); else done({ w, gap, settled, right: right.getBoundingClientRect().width });
                 };
                 look(); document.getElementById('mnCollapseBtn').click(); requestAnimationFrame(look);
             }));
-            const move = await slide(), first = move.w[0], last = move.w[move.w.length - 1];
+            // 움직임을 5배 느리게 해서 본다 — 느린 컴퓨터에서도 중간 프레임이 잡히게
+            await cdp.send('Animation.setPlaybackRate', { playbackRate: .2 }); const move = await slide(); await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
+            const first = move.w[0], last = move.w[move.w.length - 1];
             assert.ok(last < 70 && first > 150, `${theme}: 접힌 폭 (${first} → ${last})`);
             const between = new Set(move.w.filter(x => x < first - 2 && x > last + 2).map(Math.round));
             assert.ok(between.size >= 3, `${theme}: 폭이 중간 값을 거쳐 바뀐다 (${[...between]})`);

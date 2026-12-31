@@ -71,7 +71,7 @@ Hemicycle-demo는 수정하지 않았다. 그쪽 `README.md`의 "기존 OBT 참�
 
 - 단위 테스트: `frontend/src/content/dlc/dlc.test.ts`
 - 앱의 소유권 기록: `tests/dlc-ownership.test.cjs`. 오프라인, 환불, 다른 상점, 고친 기록, 암호화 불가
-- 실제 Electron(Linux, 32): `dlc:owned` 응답 확인. 상점이 없어 `none`으로 답한다. 암호화한 기록 파일은 실제 Electron에서 써 보지 않았다.
+- 실제 Electron(Linux, 45): `tests/mods.electron.cjs`에서 `dlc:owned` 응답 확인. 상점이 없어 `none`으로 답한다. 암호화한 기록 파일은 실제 Electron에서 써 보지 않았다.
 - 실제 게임 화면: `tests/dlc.browser.cjs`. 설정 › DLC, 소유자와 비소유자의 세이브, 한국어·영어 안내, DLC를 쓰는 모드, 정식판 제한 없음
 - 시험에 쓴 DLC와 상점은 모두 가상이다.
 

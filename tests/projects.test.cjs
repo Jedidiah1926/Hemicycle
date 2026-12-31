@@ -58,7 +58,7 @@ test('다른 편집기에서 고친 파일 — 알아채고, 덮거나 지우지
 test('받은 폴더 — 손으로 쓴 json도 읽고, 복사본은 새 id, 폴더 밖은 읽지 않는다', () => {
     const { P, root, base, done } = fresh();
     try {
-        P.put('campaign', item(camp())); const dir = path.join(root, '시나리오'); fs.cpSync(path.join(dir, '겨울_ 1부'), path.join(dir, '가 복사본'), { recursive: true });
+        P.put('campaign', item(camp())); const dir = path.join(root, '시나리오'); require('../electron/tree.js').copyTree(path.join(dir, '겨울_ 1부'), path.join(dir, '가 복사본'));
         fs.mkdirSync(path.join(dir, '손')); fs.writeFileSync(path.join(dir, '손/scenario.json'), JSON.stringify({ format: 'hemicycle-campaign@1', title: '손으로' }));
         fs.writeFileSync(path.join(base, 'Saves/비밀.png'), 'S'); fs.mkdirSync(path.join(dir, '나쁜')); fs.writeFileSync(path.join(dir, '나쁜/scenario.json'), JSON.stringify({ __hemiFiles: 1, format: 'hemicycle-campaign@1', id: 'bad', title: '나쁜', a: 'hemi-asset:assets/../../../../비밀.png', b: 'hemi-text:../../../비밀.png' }));
         fs.mkdirSync(path.join(dir, '빈')); fs.mkdirSync(path.join(dir, '남')); fs.writeFileSync(path.join(dir, '남/scenario.json'), '{"format":"x"}');

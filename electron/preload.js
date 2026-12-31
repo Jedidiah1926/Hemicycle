@@ -73,13 +73,9 @@ contextBridge.exposeInMainWorld('hemicycleDesktop', {
 // ===== 필수 업데이트 — 새 버전이 확인되면 설치할 때까지 모든 화면을 덮어 앱을 쓸 수 없게 한다 (electron/updater.js가 block을 정함) =====
 (function updateGate() {
     let box = null, st = null;
-    const T = {
-        downloading: s => `새 버전 ${s.latest || ''}을(를) 받는 중입니다… ${s.percent || 0}%`,
-        downloaded: s => `새 버전 ${s.latest || ''}을(를) 받았습니다. 지금 세이브를 저장하고 다시 시작해 설치합니다…`,
-        installing: s => `새 버전 ${s.latest || ''}을(를) 설치하려고 다시 시작합니다…`,
-        available: s => `새 버전 ${s.latest || ''}이(가) 나왔습니다. 이 앱은 압축 파일로 실행 중이라 직접 바꿀 수 없으니, 다운로드 페이지에서 새 설치 프로그램(Setup)을 받아 설치해 주세요. 설치 프로그램으로 깔면 다음부터는 자동으로 업데이트됩니다.`,
-        error: s => `새 버전 ${s.latest || ''}을(를) 받지 못했습니다 (${s.error || '알 수 없는 오류'}). 인터넷 연결을 확인하고 다시 시도해 주세요.`,
-    };
+    // 글자는 메인 프로세스가 언어 팩의 desktop.update.*에서 골라 상태와 함께 보낸다 (electron/texts.js)
+    const say = (key, vars) => String((st.text && st.text[key]) || key).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? String(vars[k]) : m));
+    const message = () => say(['downloading', 'downloaded', 'installing', 'available', 'error'].includes(st.status) ? st.status : 'downloading', { version: st.latest || '', percent: st.percent || 0, reason: st.error || say('unknownError') });
     // 게임의 다른 알림 창(js/dialogs.js)과 같은 모양 — 색 변수는 페이지의 테마 것을 그대로 쓴다
     const M = 'html[data-theme-family="modern"] #hemiUpdateGate';
     const CSS_TEXT = `
@@ -119,7 +115,7 @@ ${M} .hug-btns button:focus-visible { box-shadow: var(--m-ring, 0 0 0 2px curren
             for (const name of ['title', 'ver', 'msg', 'bar', 'btns']) {
                 const child = document.createElement('div');
                 child.className = 'hug-' + name;
-                if (name === 'title') child.textContent = '업데이트가 필요합니다';
+                if (name === 'title') child.textContent = say('title');
                 else child.dataset.g = name;
                 if (name === 'bar') {
                     const fill = document.createElement('div');
@@ -132,8 +128,8 @@ ${M} .hug-btns button:focus-visible { box-shadow: var(--m-ring, 0 0 0 2px curren
             document.body.appendChild(box);
         }
         const api = window.hemicycleDesktop;
-        box.querySelector('[data-g="ver"]').textContent = `지금 버전 ${st.version} → 새 버전 ${st.latest || '?'}`;
-        box.querySelector('[data-g="msg"]').textContent = (T[st.status] || T.downloading)(st);
+        box.querySelector('[data-g="ver"]').textContent = say('version', { from: st.version, to: st.latest || '?' });
+        box.querySelector('[data-g="msg"]').textContent = message();
         box.querySelector('[data-g="bar"]').style.display = ['downloading', 'downloaded', 'installing'].includes(st.status) ? '' : 'none';
         box.querySelector('[data-g="fill"]').style.width = (st.status === 'downloading' ? st.percent || 0 : 100) + '%';
         const btns = box.querySelector('[data-g="btns"]');
@@ -145,8 +141,8 @@ ${M} .hug-btns button:focus-visible { box-shadow: var(--m-ring, 0 0 0 2px curren
             b.addEventListener('click', e => { e.stopPropagation(); fn(); });
             btns.appendChild(b);
         };
-        if (st.status === 'available') { btn('다운로드 페이지 열기', () => ipcRenderer.invoke('update:open-releases'), true); btn('종료', () => ipcRenderer.invoke('update:quit')); }
-        else if (st.status === 'error') { btn('다시 시도', () => ipcRenderer.invoke('update:check'), true); btn('다운로드 페이지', () => ipcRenderer.invoke('update:open-releases')); btn('종료', () => ipcRenderer.invoke('update:quit')); }
+        if (st.status === 'available') { btn(say('openPage'), () => ipcRenderer.invoke('update:open-releases'), true); btn(say('quit'), () => ipcRenderer.invoke('update:quit')); }
+        else if (st.status === 'error') { btn(say('retry'), () => ipcRenderer.invoke('update:check'), true); btn(say('openPage'), () => ipcRenderer.invoke('update:open-releases')); btn(say('quit'), () => ipcRenderer.invoke('update:quit')); }
         void api;
     }
     ipcRenderer.on('update:status', (event, s) => { st = s; render(); });

@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const savedir = require('./savedir');
+const { moveTree } = require('./tree');
 const saves = require('./saves');
 
 const { FLAG, REF, MIME, SCRIPT, sha1, clean } = savedir;
@@ -201,8 +202,7 @@ function moveTo(from, to) {
             fs.mkdirSync(dst, { recursive: true }); const used = new Set(fs.readdirSync(dst).map(f => f.toLowerCase()));
             for (const f of fs.readdirSync(src)) {
                 let g = f; for (let i = 2; used.has(g.toLowerCase()); i++) g = `${f} (${i})`; used.add(g.toLowerCase());
-                try { fs.renameSync(path.join(src, f), path.join(dst, g)); }
-                catch (e) { fs.cpSync(path.join(src, f), path.join(dst, g), { recursive: true, preserveTimestamps: true }); fs.rmSync(path.join(src, f), { recursive: true }); }
+                moveTree(path.join(src, f), path.join(dst, g));
             }
             fs.rmdirSync(src);
         }
