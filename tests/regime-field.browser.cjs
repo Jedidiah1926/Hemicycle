@@ -20,8 +20,9 @@ const base = process.env.HEMI_BASE || 'http://127.0.0.1:8000';
             r.junta = [HemiRegime.id(), HemiRegime.rules().budgetVote, HemiRegime.rules().localAutonomy];
             const profile = HemiElection.regimeProfiles.profiles.junta, saved = { ...profile };
             Object.assign(profile, {
-                states: { grip: { tau: 3 } }, replaces: ['unrest'],
+                states: { grip: { tau: 3 } }, inputs: ['heir'], replaces: ['unrest'],
                 terms: [
+                    { to: 'gain.monetary', on: ['own.heir'], w: 1, basis: 'design' },
                     { to: 'inflation', on: ['inflation+'], w: 0, basis: 'design' },
                     { to: 'growth', on: [], w: 3, basis: 'design' }, { to: 'freedom', on: [], w: -3, basis: 'design' },
                     { to: 'tension', on: [], w: 2, basis: 'design' }, { to: 'gain.press', on: [], w: -2, basis: 'design' },
@@ -29,6 +30,7 @@ const base = process.env.HEMI_BASE || 'http://127.0.0.1:8000';
                     { to: 'gain.fiscal', on: ['state.grip', 'origin.freedom'], w: 1, basis: 'design' },
                 ],
             });
+            (window.HemiRegimeInputs ??= {}).junta = () => ({ heir: 1 });
             const labor = () => api.governance().groups.find(g => g.id === 'labor').satisfaction;
             const freedom = HemiMedia.state.press.freedom, before = labor();
             links.D.regime.days = 3650; links.D.regime.model = '';
@@ -37,7 +39,7 @@ const base = process.env.HEMI_BASE || 'http://127.0.0.1:8000';
             for (let i = 0; i < 12; i++) links.def.day(day(30));
             await wait();
             const e = api.regimeEffects();
-            r.level = e.level.growth; r.press = e.gain.press; r.fiscal = e.gain.fiscal; r.labor = labor() - before; r.freedom = HemiMedia.state.press.freedom - freedom;
+            r.level = e.level.growth; r.press = e.gain.press; r.fiscal = e.gain.fiscal; r.own = e.gain.monetary; r.labor = labor() - before; r.freedom = HemiMedia.state.press.freedom - freedom;
             r.grip = links.D.regime.states.grip; r.origin = links.D.regime.origin.freedom;
             HemiKit.mods.civil.def.day(day(20)); r.tension = HemiKit.mods.civil.D.tension;
             // 예측용 사본에서도 같은 효과가 성장 분해에 들어간다
@@ -59,10 +61,10 @@ const base = process.env.HEMI_BASE || 'http://127.0.0.1:8000';
         assert.deepEqual(out.civil, ['civil', true, null]);
         assert.deepEqual(out.junta, ['junta', false, false]);
         assert(out.level > 2 && Math.abs(out.growth - out.level) < 0.01, '성장이 경제 계산에 닿는다');
-        assert(out.press < 0.6 && out.fiscal > 1 && out.labor < -15 && out.freedom <= -5);
+        assert(out.press < 0.6 && out.fiscal > 1 && out.own > 1.5 && out.labor < -15 && out.freedom <= -5);
         assert(out.grip > 0.7 && Number.isFinite(out.origin) && out.tension >= 5);
         assert.equal(out.off, null);
-        assert(out.panel.length > 50 && !/sim\.(?!field\.state)|undefined|NaN/.test(out.panel), out.panel);
+        assert(out.panel.length > 50 && !/sim\.(?!field\.(state|own))|undefined|NaN/.test(out.panel), out.panel);
         assert.equal(out.saved, true, '저장했다 열어도 같다');
         assert(Math.abs(out.back) <= 1, '되돌아온다'); assert.deepEqual(out.left, ['', 0]);
         assert.deepEqual(errors, []);

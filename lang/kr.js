@@ -3303,6 +3303,7 @@ window.HemiLangPacks.kr = {
   "sim.field.administration": "행정력",
   "sim.field.legitimacy": "정당성",
   "sim.field.origin": "체제 수립 때의 {name}",
+  "sim.field.corruption": "기관 부패",
   "sim.field.tenure": "체제 지속 기간",
   "sim.field.confidence": "경제 신뢰도",
   "sim.field.gain.fiscal": "재정지출 효과",

@@ -22,7 +22,11 @@ export const profileOf = (model: string): RegimeProfile | undefined =>
 export function identify(s: Situation) {
   if (s.powerModel && profileOf(s.powerModel)?.byModel) return s.powerModel
   if (s.junta) return 'junta'
-  if (s.partyState) return s.partyState.mode === 'council' ? 'council' : 'party'
+  if (s.partyState) {
+    // 'vanguard' or no mode at all is a one-party state; other modes name their profile.
+    const mode = s.partyState.mode
+    return mode && profileOf(mode) ? mode : 'party'
+  }
   return s.monarchy?.kind === 'absolute' ? 'absolute' : 'civil'
 }
 const ordinary: Institutions = { budgetVote: true, civilLaw: true, localAutonomy: true, fairCourts: true, democracy: 72 }
