@@ -1115,7 +1115,7 @@
                 depth('politics') !== 'auto' && HemiGameUI.jsx("div", { className: "nw-dim" }, row.parts.map((t, i) => HemiGameUI.jsx("span", { key: i, style: { display: 'inline-block', marginRight: 12 } },
                     t.on.length ? t.on.map((f) => fl(f.replace(/[+-]$/, '')) + (f.endsWith('+') ? '↑' : f.endsWith('-') ? '↓' : '')).join(' × ') : i18n('sim.field.constant'),
                     ' ',
-                    signed(Math.round(t.value * 100) / 100),
+                    signed(t.value, 2),
                     t.basis === 'design' ? ' *' : ''))))),
             e && depth('politics') !== 'auto' && H.dim(i18n('sim.field.design')));
     }

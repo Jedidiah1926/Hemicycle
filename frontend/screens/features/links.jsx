@@ -1120,7 +1120,7 @@
                 {depth('politics') !== 'auto' && <div className="nw-dim">
                     {row.parts.map((t, i) => <span key={i} style={{ display: 'inline-block', marginRight: 12 }}>
                         {t.on.length ? t.on.map((f) => fl(f.replace(/[+-]$/, '')) + (f.endsWith('+') ? '↑' : f.endsWith('-') ? '↓' : '')).join(' × ') : i18n('sim.field.constant')}
-                        {' '}{signed(Math.round(t.value * 100) / 100)}{t.basis === 'design' ? ' *' : ''}
+                        {' '}{signed(t.value, 2)}{t.basis === 'design' ? ' *' : ''}
                     </span>)}
                 </div>}
             </div>)}

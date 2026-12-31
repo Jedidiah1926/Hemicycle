@@ -1,6 +1,6 @@
 // One file per regime. A profile is chosen by the power model in effect, so a
 // new regime needs an entry here and in power-model.ts and nothing else.
-import type { Institutions, RegimeProfile, Situation } from '../regime-field'
+import type { Institutions, Reference, RegimeProfile, Situation } from '../regime-field'
 import { council } from './council'
 import { party } from './party'
 import { junta } from './junta'
@@ -34,7 +34,10 @@ export function institutionsOf(s: Situation) {
   const rules = profileOf(identify(s))?.institutions ?? ordinary
   return typeof rules === 'function' ? rules(s) : rules
 }
+const workKey = (r: Reference) => r.doi ?? r.url ?? r.entry + r.journal
+// APA orders by the authors' names, so the ampersand must not count as a letter.
+const byAuthor = (r: Reference) => (r.entry + r.journal).replace('& ', '')
 /** Works cited by the regimes, for the credits. */
 export const references = [
-  ...new Map(Object.values(profiles).flatMap((p) => p.references).map((r) => [r.doi, r])).values(),
-].sort((a, b) => a.entry.localeCompare(b.entry, 'en'))
+  ...new Map(Object.values(profiles).flatMap((p) => p.references).map((r) => [workKey(r), r])).values(),
+].sort((a, b) => byAuthor(a).localeCompare(byAuthor(b), 'en'))
