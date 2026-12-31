@@ -248,7 +248,13 @@ const SWITCH_TABS = ['subTabParty', 'subTabLawbook', 'subTabVote', 'subTabCabine
                         for (const other of ['tno', 'dark', 'light'].filter(m => m !== mode)) {
                             await page.evaluate(m => setThemeMode(m), other); await page.waitForTimeout(80)
                             await page.evaluate(m => setThemeMode(m), mode); await page.waitForTimeout(80)
-                            const after = await page.evaluate(look), at = before.findIndex((x, i) => x !== after[i])
+                            // 차트는 테마가 바뀐 다음 프레임에 다시 그려져 높이가 잠깐 1px 다르다. 바쁜 컴퓨터에서는 80ms로 모자라므로 가라앉기를 2초까지 기다리고, 그래도 다르면 남은 스타일이다
+                            let after, at
+                            for (const end = Date.now() + 2000; ;) {
+                                after = await page.evaluate(look); at = before.findIndex((x, i) => x !== after[i])
+                                if (at < 0 || Date.now() > end) break
+                                await page.waitForTimeout(100)
+                            }
                             if (at >= 0) note(screen, combo, size, { kind: 'residue', where: other + '→' + mode, detail: before[at].replace(/"[^|]*sans-serif/, '') + ' ⇒ ' + after[at].replace(/"[^|]*sans-serif/, '') })
                         }
                         // 단추 · 입력 칸: 올리거나 초점을 주어도 자리 · 크기가 그대로인지 (모서리에 붙은 0.5px 미만은 반올림)

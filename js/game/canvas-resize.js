@@ -41,7 +41,14 @@ function flushCanvasRedraws() {
     if(!viewState.sideNavSettled && document.body.classList.contains('side-nav-moving')) return;
     const targets = Array.from(viewState.pendingCanvasRedraws);
     viewState.pendingCanvasRedraws.clear();
-    targets.forEach(cvs => { if((cvs.offsetParent && viewState.staleCanvases.delete(cvs)) || isCanvasDistorted(cvs)) redrawCanvasForCurrentSize(cvs); });
+    let resized = false;
+    targets.forEach(cvs => {
+        const distorted = isCanvasDistorted(cvs);
+        if((cvs.offsetParent && viewState.staleCanvases.delete(cvs)) || distorted) redrawCanvasForCurrentSize(cvs);
+        resized = resized || distorted;
+    });
+    // 패널 폭이 바뀌면(메뉴 방식 · 접기) 글 줄 수도 달라진다 — 사진을 새 줄 높이에 맞춘다
+    if(resized && typeof refitDynPhotos === 'function') refitDynPhotos();
 }
 window.addEventListener('load', () => {
     if(!canvasResizeObserver) return;
