@@ -16,6 +16,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         const date = () => p.evaluate(() => [nationDateYear.value, nationDateMonth.value, nationDateDay.value].join('-'));
         const nation = () => p.evaluate(() => document.getElementById('nationNameInput').value);
         await p.evaluate(() => { nationDateYear.value = '2000'; nationDateMonth.value = '1'; nationDateDay.value = '1'; updateDispInfoBar(); });
+        await p.evaluate(() => { gameSession.random = () => .999; }); // 날짜를 넘길 때 확률로 뜨는 이슈 창이 단추를 가리지 않게 (이슈 창은 issues 시험이 맡는다)
         const play = p.locator('.dib-play').first();
 
         // 1) 날짜 ▶ — 첫 클릭 뒤 확정되면 다음 클릭은 상태를 새로 만들지 않는다
