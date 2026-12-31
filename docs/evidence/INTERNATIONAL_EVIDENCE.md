@@ -44,7 +44,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 교역 | [CEPII Gravity V202211](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8), BACI 무역액. Etalab 2.0 |
+| 교역 | [CEPII Gravity V202211](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8), BACI 무역액. Etalab 2.0. Conte, M., Cotterlaz, P., & Mayer, T. (2022). *The CEPII Gravity database* (CEPII Working Paper No. 2022-05) |
 | 상태 | [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators), 2026-12-16 갱신본. CC BY 4.0 |
 | 기간 | 2010–2019년. 교역은 앞 5년으로 추정하고 뒤 5년으로 시험 |
 | 대상 | 교역 224개 국가·지역, 방향이 있는 49,946쌍. 상태 171개국 |
