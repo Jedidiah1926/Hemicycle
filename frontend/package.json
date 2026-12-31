@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && node build-screens.mjs && vite build && vite build --config vite.ui.mjs",
+    "build": "tsc --noEmit && tsc -p shared && node build-screens.mjs && vite build && vite build --config vite.ui.mjs",
     "test": "vitest run",
     "build:lab": "node build-lab.mjs",
     "dev": "vite"
@@ -12,7 +12,6 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "entities": "^6.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "style-to-js": "^1.1.21",

@@ -109,15 +109,13 @@ function runCandidateUnionNominee(id) {
     renderCandidateUnions();
 }
 function candidateUnionMembers(u) {
-    return (u?.partyIds || [])
-        .map((id) => simState.parties.find((p) => String(p.id) === String(id)))
-        .filter(Boolean);
+    return (u?.partyIds || []).map((id) => simState.parties.find((p) => String(p.id) === String(id))).filter(Boolean);
 }
 function activeCandidateUnions(scope) {
     return simState.candidateUnions.filter((u) => u[scope] && candidateUnionMembers(u).length >= 2);
 }
 function candidateUnionOf(partyId, scope) {
-    return (activeCandidateUnions(scope).find((u) => u.partyIds.some((id) => String(id) === String(partyId))) || null);
+    return activeCandidateUnions(scope).find((u) => u.partyIds.some((id) => String(id) === String(partyId))) || null;
 }
 function candidateUnionLabel(u) {
     return (u.name?.trim() ||
@@ -136,7 +134,7 @@ function applyCandidateUnions(scores, scope, ctx) {
         method: window.HemiCandMethods.find(union.method),
         assignment: () => unionShareMapFor(union, chamber),
     }));
-    return HemiElection.unions.combine(scores, scope, { ...ctx, chamber }, groups, unionNationalSupport);
+    return HemiElection.unions.combine(scores, scope, { ...ctx, chamber }, groups, unionNationalSupport, gameSession.random);
 }
 function addCandidateUnion() {
     simState.candidateUnions.push(cleanCandidateUnion({
@@ -192,7 +190,7 @@ function renderCandidateUnions() {
         u.partyIds = u.partyIds.filter((id) => simState.parties.some((p) => String(p.id) === String(id)));
     });
     if (!simState.candidateUnions.length) {
-        HemiGameUI.surface(box, HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#555;font-size:0.78rem;margin-bottom:6px;') }, i18n('sim.union.8')));
+        HemiGameUI.surface(box, HemiGameUI.jsx("div", { style: { color: '#555', fontSize: '0.78rem', marginBottom: '6px' } }, i18n('sim.union.8')));
     }
     else {
         HemiGameUI.surface(box, simState.candidateUnions.map((u) => {
@@ -200,73 +198,91 @@ function renderCandidateUnions() {
             const inOther = (pid) => simState.candidateUnions.some((x) => x !== u && x.partyIds.some((v) => String(v) === String(pid)));
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 '\n                    ',
-                HemiGameUI.jsx("div", { className: 'cand-union', style: HemiGameUI.style('border:1px solid #2a2a2a;background:#0a0c10;padding:8px;margin-bottom:8px;') },
+                HemiGameUI.jsx("div", { className: 'cand-union', style: {
+                        border: '1px solid #2a2a2a',
+                        background: '#0a0c10',
+                        padding: '8px',
+                        marginBottom: '8px',
+                    } },
                     '\n                        ',
-                    HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;gap:6px;align-items:center;margin-bottom:6px;') },
+                    HemiGameUI.jsx("div", { style: { display: 'flex', gap: '6px', alignItems: 'center', marginBottom: '6px' } },
                         '\n                            ',
-                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                type: 'text',
-                                value: escapeHtmlText(u.name || ''),
-                                placeholder: escapeHtmlText(i18n('sim.union.9')),
-                                style: 'flex:1;min-width:0;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-text);font-family:inherit;font-size:0.85rem;padding:5px 6px;',
-                                ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => updateCandidateUnion(u.id, 'name', field.value))),
-                            }) }),
+                        HemiGameUI.jsx("input", { type: "text", defaultValue: String(u.name || ''), placeholder: i18n('sim.union.9'), style: {
+                                flex: '1',
+                                minWidth: '0',
+                                boxSizing: 'border-box',
+                                background: '#000',
+                                border: '1px solid #333',
+                                color: 'var(--tno-text)',
+                                fontFamily: 'inherit',
+                                fontSize: '0.85rem',
+                                padding: '5px 6px',
+                            }, ref: HemiGameUI.onCommit((field) => updateCandidateUnion(u.id, 'name', field.value)) }),
                         '\n                            ',
-                        HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => removeCandidateUnion(u.id))),
-                                style: 'background:transparent;border:1px solid #663333;color:#cc6666;font-family:inherit;font-size:0.75rem;padding:4px 8px;cursor:pointer;white-space:nowrap;',
-                            }) }, i18n('sim.union.10')),
+                        HemiGameUI.jsx("button", { onClick: HemiGameUI.handle(() => removeCandidateUnion(u.id)), style: {
+                                background: 'transparent',
+                                border: '1px solid #663333',
+                                color: '#cc6666',
+                                fontFamily: 'inherit',
+                                fontSize: '0.75rem',
+                                padding: '4px 8px',
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                            } }, i18n('sim.union.10')),
                         '\n                        '),
                     '\n                        ',
-                    HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;flex-wrap:wrap;gap:4px 10px;margin-bottom:6px;') },
+                    HemiGameUI.jsx("div", { style: { display: 'flex', flexWrap: 'wrap', gap: '4px 10px', marginBottom: '6px' } },
                         '\n                            ',
                         livingParties(u.partyIds).map((p) => {
                             const on = u.partyIds.some((v) => String(v) === String(p.id));
-                            return (HemiGameUI.jsx("label", { style: HemiGameUI.style('display:flex;align-items:center;gap:4px;font-size:0.8rem;color:' +
-                                    (on ? 'var(--tno-text)' : '#777') +
-                                    ';cursor:pointer;'), title: HemiGameUI.label(inOther(p.id) ? escapeHtmlText(i18n('sim.union.11')) : '') },
+                            return (HemiGameUI.jsx("label", { style: {
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    fontSize: '0.8rem',
+                                    color: on ? 'var(--tno-text)' : '#777',
+                                    cursor: 'pointer',
+                                }, title: inOther(p.id) ? i18n('sim.union.11') : '' },
                                 '\n                                    ',
-                                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                        type: 'checkbox',
-                                        ...HemiGameUI.props(on ? 'checked' : ''),
-                                        ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => toggleCandidateUnionParty(u.id, p.id, field.checked))),
-                                    }) }),
+                                HemiGameUI.jsx("input", { type: "checkbox", defaultChecked: Boolean(on), ref: HemiGameUI.onCommit((field) => toggleCandidateUnionParty(u.id, p.id, field.checked)) }),
                                 '\n                                    ',
-                                HemiGameUI.jsx("span", { style: HemiGameUI.style('width:8px;height:8px;border-radius:50%;background:' +
-                                        p.color +
-                                        ';flex-shrink:0;') }),
+                                HemiGameUI.jsx("span", { style: {
+                                        width: '8px',
+                                        height: '8px',
+                                        borderRadius: '50%',
+                                        background: p.color,
+                                        flexShrink: '0',
+                                    } }),
                                 p.name,
                                 inOther(p.id) ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                                     ' ',
-                                    HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#555;') }, "*"))) : (''),
+                                    HemiGameUI.jsx("span", { style: { color: '#555' } }, "*"))) : (''),
                                 '\n                                '));
                         }),
                         '\n                        '),
                     '\n                        ',
-                    HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;flex-wrap:wrap;gap:4px 12px;font-size:0.78rem;color:#888;') },
+                    HemiGameUI.jsx("div", { style: {
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '4px 12px',
+                            fontSize: '0.78rem',
+                            color: '#888',
+                        } },
                         '\n                            ',
-                        HemiGameUI.jsx("label", { style: HemiGameUI.style('display:flex;align-items:center;gap:4px;cursor:pointer;') },
-                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                    type: 'checkbox',
-                                    ...HemiGameUI.props(u.pres ? 'checked' : ''),
-                                    ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => updateCandidateUnion(u.id, 'pres', field.checked))),
-                                }) }),
+                        HemiGameUI.jsx("label", { style: { display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' } },
+                            HemiGameUI.jsx("input", { type: "checkbox", defaultChecked: Boolean(u.pres), ref: HemiGameUI.onCommit((field) => updateCandidateUnion(u.id, 'pres', field.checked)) }),
                             ' ',
                             i18n('sim.union.12')),
                         '\n                            ',
-                        HemiGameUI.jsx("label", { style: HemiGameUI.style('display:flex;align-items:center;gap:4px;cursor:pointer;') },
-                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                    type: 'checkbox',
-                                    ...HemiGameUI.props(u.district ? 'checked' : ''),
-                                    ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => updateCandidateUnion(u.id, 'district', field.checked))),
-                                }) }),
+                        HemiGameUI.jsx("label", { style: { display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' } },
+                            HemiGameUI.jsx("input", { type: "checkbox", defaultChecked: Boolean(u.district), ref: HemiGameUI.onCommit((field) => updateCandidateUnion(u.id, 'district', field.checked)) }),
                             ' ',
                             i18n('sim.union.13')),
                         '\n                        '),
                     '\n                        ',
                     candidateUnionMethodHtml(u, members),
                     '\n                        ',
-                    members.length < 2 ? (HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#886644;font-size:0.72rem;margin-top:4px;') }, i18n('sim.union.14'))) : (''),
+                    members.length < 2 ? (HemiGameUI.jsx("div", { style: { color: '#886644', fontSize: '0.72rem', marginTop: '4px' } }, i18n('sim.union.14'))) : (''),
                     '\n                    ')));
         }));
     }
@@ -277,24 +293,22 @@ function candidateUnionMethodHtml(u, members) {
     const H = window.HemiCandMethods;
     const M = H.find(u.method);
     const m = M.id;
-    const btn = (x) => (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-            type: 'button',
-            class: 'system-radio-btn ' + (m === x.id ? 'active' : ''),
-            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => updateCandidateUnion(u.id, 'method', x.id))),
-        }) }, HemiGameUI.content(x.label)));
-    const numIn = (field, val) => (HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-            type: 'number',
-            min: '0',
-            max: '100',
-            value: val,
-            style: 'width:4.5em;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-text);font-family:inherit;font-size:0.8rem;padding:3px 4px;',
-            ...HemiGameUI.props(HemiGameUI.bindControl('change', (input) => updateCandidateUnion(u.id, field, Math.max(0, Math.min(100, parseFloat(input.value) || 0))))),
-        }) }));
+    const btn = (x) => (HemiGameUI.jsx("button", { type: "button", className: 'system-radio-btn ' + (m === x.id ? 'active' : ''), onClick: HemiGameUI.handle(() => updateCandidateUnion(u.id, 'method', x.id)) }, x.label));
+    const numIn = (field, val) => (HemiGameUI.jsx("input", { type: "number", min: "0", max: "100", defaultValue: String(val ?? ''), style: {
+            width: '4.5em',
+            boxSizing: 'border-box',
+            background: '#000',
+            border: '1px solid #333',
+            color: 'var(--tno-text)',
+            fontFamily: 'inherit',
+            fontSize: '0.8rem',
+            padding: '3px 4px',
+        }, ref: HemiGameUI.onCommit((input) => updateCandidateUnion(u.id, field, Math.max(0, Math.min(100, parseFloat(input.value) || 0)))) }));
     const nom = members.find((p) => String(p.id) === String(u.nominee));
     const res = u.primaryResult && nom
         ? Object.entries(u.primaryResult.scores || {})
             .sort((a, b) => b[1] - a[1])
-            .map(([pid, v]) => `${escapeHtmlText(simState.parties.find((p) => String(p.id) === String(pid))?.name || '?')} ${v}%`)
+            .map(([pid, v]) => `${(simState.parties.find((p) => String(p.id) === String(pid))?.name || '?') ?? ''} ${v}%`)
             .join(' · ')
         : '';
     const action = M.kind === 'primary'
@@ -310,45 +324,64 @@ function candidateUnionMethodHtml(u, members) {
                 : i18n('sim.union.20');
     const presBox = u.pres && M.kind !== 'top' && members.length >= 2 ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:0.78rem;color:#888;') },
+        HemiGameUI.jsx("div", { style: {
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: '6px',
+                marginTop: '6px',
+                fontSize: '0.78rem',
+                color: '#888',
+            } },
             '\n                    ',
             HemiGameUI.jsx("span", null,
                 i18n('sim.union.21'),
                 ' ',
                 nom ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.jsx("b", { style: HemiGameUI.style('color:var(--tno-text);') }, nom.name),
-                    HemiGameUI.content(res
-                        ? ` (${M.kind === 'primary' ? escapeHtmlText(i18n('sim.union.22')) : escapeHtmlText(i18n('sim.union.23'))} ${res})`
-                        : ''))) : (escapeHtmlText(i18n('sim.union.24')))),
+                    HemiGameUI.jsx("b", { style: { color: 'var(--tno-text)' } }, nom.name),
+                    res
+                        ? ` (${M.kind === 'primary' ? i18n('sim.union.22') : i18n('sim.union.23')} ${res})`
+                        : '')) : (i18n('sim.union.24'))),
             '\n                    ',
-            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => runCandidateUnionNominee(u.id))),
-                    style: 'background:transparent;border:1px solid #444;color:var(--tno-text);font-family:inherit;font-size:0.75rem;padding:3px 8px;cursor:pointer;',
-                }) }, HemiGameUI.content(action)),
+            HemiGameUI.jsx("button", { type: "button", onClick: HemiGameUI.handle(() => runCandidateUnionNominee(u.id)), style: {
+                    background: 'transparent',
+                    border: '1px solid #444',
+                    color: 'var(--tno-text)',
+                    fontFamily: 'inherit',
+                    fontSize: '0.75rem',
+                    padding: '3px 8px',
+                    cursor: 'pointer',
+                } }, action),
             '\n                '))) : ('');
     return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('margin-top:8px;font-size:0.78rem;color:#888;') }, i18n('sim.union.25')),
+        HemiGameUI.jsx("div", { style: { marginTop: '8px', fontSize: '0.78rem', color: '#888' } }, i18n('sim.union.25')),
         '\n                ',
-        HemiGameUI.jsx("div", { className: 'system-radio-group', style: HemiGameUI.style('margin:4px 0;flex-wrap:wrap;') }, HemiGameUI.joinViews(H.list.map(btn), '')),
+        HemiGameUI.jsx("div", { className: 'system-radio-group', style: { margin: '4px 0', flexWrap: 'wrap' } }, HemiGameUI.joinViews(H.list.map(btn), '')),
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:0.78rem;color:#888;') },
+        HemiGameUI.jsx("div", { style: {
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '4px 14px',
+                alignItems: 'center',
+                fontSize: '0.78rem',
+                color: '#888',
+            } },
             '\n                    ',
-            M.kind === 'primary' ? (HemiGameUI.jsx("label", { style: HemiGameUI.style('display:flex;align-items:center;gap:4px;') },
+            M.kind === 'primary' ? (HemiGameUI.jsx("label", { style: { display: 'flex', alignItems: 'center', gap: '4px' } },
                 i18n('sim.union.26'),
                 " ",
                 numIn('mix', u.mix),
                 "%")) : (''),
             '\n                    ',
-            HemiGameUI.jsx("label", { style: HemiGameUI.style('display:flex;align-items:center;gap:4px;') },
+            HemiGameUI.jsx("label", { style: { display: 'flex', alignItems: 'center', gap: '4px' } },
                 i18n('sim.union.27'),
                 " ",
                 numIn('transfer', u.transfer),
                 "%"),
             '\n                '),
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#666;font-size:0.72rem;margin-top:4px;line-height:1.5;') },
+        HemiGameUI.jsx("div", { style: { color: '#666', fontSize: '0.72rem', marginTop: '4px', lineHeight: '1.5' } },
             H.hint(M, u),
             " ",
             i18n('sim.union.28')),

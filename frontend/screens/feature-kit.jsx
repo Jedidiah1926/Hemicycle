@@ -11,7 +11,6 @@
     const NW = window.HemiNews;
     if (!NW || !NW.util) return;
     const {
-        esc,
         el,
         r1,
         clamp,
@@ -38,7 +37,7 @@
     const sum = (a) => a.reduce((s, x) => s + (Number(x) || 0), 0);
     const copy = (o) => JSON.parse(JSON.stringify(o));
     const C = (k, v) => i18n('sim.kit.' + k, v);
-    const CE = (k, v) => esc(C(k, v));
+    const CE = (k, v) => String(C(k, v) ?? '');
     const toast = (t) => {
         if (typeof showKbdToast === 'function') showKbdToast(t);
     };
@@ -78,8 +77,7 @@
     const between = (a, b) => (a && b ? dayNum(b) - dayNum(a) : 0);
 
     // ---- 나라 상태 ----
-    const seatsOf = (p, ch) =>
-        ch ? Number(p[seatKeyFor(ch)]) || 0 : sum(chambers().map((c) => p[seatKeyFor(c)]));
+    const seatsOf = (p, ch) => (ch ? Number(p[seatKeyFor(ch)]) || 0 : sum(chambers().map((c) => p[seatKeyFor(c)])));
     const totalSeats = (ch) => sum(realParties().map((p) => seatsOf(p, ch)));
     const shareOf = (p, ch = 'house') => (totalSeats(ch) ? (seatsOf(p, ch) / totalSeats(ch)) * 100 : 0);
     const rulers = () => realParties().filter(isGov);
@@ -158,9 +156,7 @@
         (typeof window.isDistrictVassal === 'function' && window.isDistrictVassal(k));
     const keysOf = (ch = 'house') => Object.keys(simState.districtGrid[ch] || {}).filter((k) => !out(k));
     const popOf = (k) =>
-        Number(simState.districtPopulation.house?.[k]) ||
-        Number(simState.districtPopulation.senate?.[k]) ||
-        100000;
+        Number(simState.districtPopulation.house?.[k]) || Number(simState.districtPopulation.senate?.[k]) || 100000;
     const nameOf = (k) => simState.districtNames.house?.[k] || simState.districtNames.senate?.[k] || k;
     // 권역 — 권역을 만들지 않은 나라는 지역구 하나하나, 지도도 없으면 전국 하나
     function areas(ch = 'house') {
@@ -235,12 +231,7 @@
 
     // ---- 화면 조각 (여론 › 기사 · 의회 › 당내 정치와 같은 모양을 쓴다) ----
     const opt = (v, l, c) => (
-        <option
-            {...HemiGameUI.fields('option', {
-                value: esc(v),
-                ...HemiGameUI.props(String(v) === String(c ?? '') ? 'selected' : ''),
-            })}
-        >
+        <option value={String(v ?? '')} ref={String(v) === String(c ?? '') ? HemiGameUI.preselect : undefined}>
             {l}
         </option>
     );
@@ -252,9 +243,9 @@
                     <input
                         className={'nw-in nw-num'}
                         type={'number'}
-                        min={HemiGameUI.label(a)}
-                        max={HemiGameUI.label(b)}
-                        step={HemiGameUI.label(step || 1)}
+                        min={String(a ?? '')}
+                        max={String(b ?? '')}
+                        step={String((step || 1) ?? '')}
                         defaultValue={v}
                         data-set={path}
                         aria-label={label || ''}
@@ -267,27 +258,20 @@
             <label className={'pvk-f pvk-wide'}>
                 <span>{label || ''}</span>
                 <input
-                    {...HemiGameUI.fields('input', {
-                        class: 'nw-in',
-                        type: 'text',
-                        value: esc(v),
-                        placeholder: esc(ph || ''),
-                        'data-set': esc(path),
-                        'aria-label': esc(label || ph || ''),
-                        ...HemiGameUI.props(extra || ''),
-                    })}
+                    className="nw-in"
+                    type="text"
+                    defaultValue={String(v ?? '')}
+                    placeholder={String(ph || '')}
+                    data-set={String(path ?? '')}
+                    aria-label={String(label || ph || '')}
+                    {...extra}
                 />
             </label>
         ),
         area: (path, v, label, rows = 3) => (
             <label className={'pvk-f pvk-full'}>
                 <span>{label || ''}</span>
-                <textarea
-                    className={'nw-in nw-body'}
-                    rows={HemiGameUI.label(rows)}
-                    data-set={path}
-                    aria-label={label || ''}
-                >
+                <textarea className={'nw-in nw-body'} rows={rows} data-set={path} aria-label={label || ''}>
                     {v}
                 </textarea>
             </label>
@@ -310,25 +294,16 @@
             <label className={'pvk-f'}>
                 <span>{label || ''}</span>
                 <select className={'nw-in'} data-set={path} aria-label={label || ''}>
-                    {HemiGameUI.content(
-                        HemiGameUI.joinViews(
-                            opts.map(([k, l]) => opt(k, l, v)),
-                            ''
-                        )
+                    {HemiGameUI.joinViews(
+                        opts.map(([k, l]) => opt(k, l, v)),
+                        ''
                     )}
                 </select>
             </label>
         ),
         check: (path, v, label) => (
             <label className={'nw-check'}>
-                <input
-                    {...HemiGameUI.fields('input', {
-                        type: 'checkbox',
-                        'data-set': esc(path),
-                        ...HemiGameUI.props(v ? 'checked' : ''),
-                    })}
-                />{' '}
-                {label}
+                <input type="checkbox" data-set={String(path ?? '')} defaultChecked={Boolean(v)} /> {label}
             </label>
         ),
         slide: (path, label, v, hint, a = 0, b = 100, unit = '') => (
@@ -336,14 +311,14 @@
                 <span className={'nw-lab'}>{label}</span>
                 <input
                     type={'range'}
-                    min={HemiGameUI.label(a)}
-                    max={HemiGameUI.label(b)}
-                    defaultValue={HemiGameUI.label(v)}
+                    min={a}
+                    max={b}
+                    defaultValue={String(v ?? '')}
                     data-set={path}
                     aria-label={label}
                 />
                 <output data-unit={unit}>
-                    {HemiGameUI.content(v)}
+                    {v}
                     {unit}
                 </output>
                 {hint ? <small className={'nw-dim'}>{hint}</small> : ''}
@@ -351,13 +326,11 @@
         ),
         btn: (a, label, cls, v, off) => (
             <button
-                {...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'nw-btn ' + (cls || ''),
-                    'data-a': a,
-                    ...HemiGameUI.props(v != null ? `data-v="${esc(v)}"` : ''),
-                    ...HemiGameUI.props(off ? 'disabled' : ''),
-                })}
+                type="button"
+                className={'nw-btn ' + (cls || '')}
+                data-a={String(a ?? '')}
+                data-v={v != null ? String(v ?? '') : undefined}
+                disabled={Boolean(off)}
             >
                 {label}
             </button>
@@ -367,9 +340,9 @@
                 data-ic={''}
                 type={'button'}
                 className={'nw-x'}
-                data-a={HemiGameUI.label(a)}
+                data-a={String(a ?? '')}
                 data-v={v}
-                aria-label={HemiGameUI.label(CE('remove'))}
+                aria-label={String(CE('remove') ?? '')}
             >
                 ✕
             </button>
@@ -378,15 +351,15 @@
             <section className={'pvk-sec'}>
                 <div className={'nw-sec'}>{label}</div>
                 {hint ? <div className={'nw-dim'}>{hint}</div> : ''}
-                {HemiGameUI.content(body)}
+                {body}
             </section>
         ),
-        post: (html) => <div className={'pvk-post'}>{HemiGameUI.content(html)}</div>,
-        grid: (html) => <div className={'pvk-grid'}>{HemiGameUI.content(html)}</div>,
-        row: (html) => <div className={'nw-row'}>{HemiGameUI.content(html)}</div>,
-        card: (html, cls) => <div className={HemiGameUI.label('pp-card pvk-card ' + (cls || ''))}>{HemiGameUI.content(html)}</div>,
-        dot: (c) => <i className={'pp-dot'} style={HemiGameUI.style('background:' + esc(c || '#888'))}></i>,
-        badge: (t, tone) => <span className={HemiGameUI.label('pp-badge ' + (tone || ''))}>{t}</span>,
+        post: (html) => <div className={'pvk-post'}>{html}</div>,
+        grid: (html) => <div className={'pvk-grid'}>{html}</div>,
+        row: (html) => <div className={'nw-row'}>{html}</div>,
+        card: (html, cls) => <div className={'pp-card pvk-card ' + (cls || '')}>{html}</div>,
+        dot: (c) => <i className={'pp-dot'} style={{ background: String(c || '#888') }}></i>,
+        badge: (t, tone) => <span className={'pp-badge ' + (tone || '')}>{t}</span>,
         dim: (t) => <div className={'nw-dim'}>{t}</div>,
         empty: (t, action) => (
             <div className={'nw-empty'}>
@@ -395,7 +368,7 @@
                     <>
                         <br />
                         <br />
-                        {HemiGameUI.content(action)}
+                        {action}
                     </>
                 ) : (
                     ''
@@ -412,25 +385,25 @@
                     .filter((x) => x.v > 0)
                     .map((x) => (
                         <i
-                            style={HemiGameUI.style('width:' + x.v + '%;background:' + esc(x.color))}
-                            title={HemiGameUI.label(esc(x.name) + ' ' + r1(x.v) + '%')}
+                            style={{ width: `${x.v}%`, background: String(x.color ?? '') }}
+                            title={String(x.name ?? '') + ' ' + r1(x.v) + '%'}
                         ></i>
                     ))}
             </div>
         ),
         meter: (v, label, tone) => (
-            <div className={HemiGameUI.label('pvk-meter ' + (tone || ''))}>
+            <div className={'pvk-meter ' + (tone || '')}>
                 <div>
                     <span>{label}</span>
-                    <b>{HemiGameUI.content(r1(v))}</b>
+                    <b>{r1(v)}</b>
                 </div>
                 <div className={'nw-meter'}>
-                    <i style={HemiGameUI.style('width:' + clamp(v) + '%')}></i>
+                    <i style={{ width: `${clamp(v)}%` }}></i>
                 </div>
             </div>
         ),
         stat: (rows) => (
-            <div className={HemiGameUI.label('pvk-stats c' + (rows.length % 3 ? 2 : 3))}>
+            <div className={'pvk-stats c' + (rows.length % 3 ? 2 : 3)}>
                 {rows.map(([l, v, d]) => (
                     <div>
                         <span>{l}</span>
@@ -454,7 +427,7 @@
                         {rows.map((r) => (
                             <tr>
                                 {r.map((c) => (
-                                    <td>{HemiGameUI.content(c)}</td>
+                                    <td>{c}</td>
                                 ))}
                             </tr>
                         ))}
@@ -470,17 +443,17 @@
                         {r.title}
                         {r.text ? <div className={'nw-dim'}>{r.text}</div> : ''}
                     </div>
-                    {HemiGameUI.content(r.actions || '')}
+                    {r.actions || ''}
                 </div>
             )),
         party: (p) =>
             p ? (
                 <>
-                    {HemiGameUI.content(H.dot(p.color))}
-                    {HemiGameUI.content(esc(p.name))}
+                    {H.dot(p.color)}
+                    {String(p.name ?? '')}
                 </>
             ) : (
-                <span className={'nw-dim'}>{HemiGameUI.content(CE('noParty'))}</span>
+                <span className={'nw-dim'}>{CE('noParty')}</span>
             ),
         partyOpts: (none = true, list) => [
             ...(none ? [['', C('noParty')]] : []),
@@ -509,7 +482,7 @@
     function map(box, o) {
         if (!box) return;
         if (!keysOf().length || typeof renderDistrictSvgInto !== 'function') {
-            HemiGameUI.surface(box, <div className={'nw-empty'}>{HemiGameUI.content(CE('noMap'))}</div>);
+            HemiGameUI.surface(box, <div className={'nw-empty'}>{CE('noMap')}</div>);
             return;
         }
         box.classList.add('pvk-map');
@@ -528,7 +501,7 @@
         <div className={'nw-legend pvk-legend'}>
             {rows.map(([c, l]) => (
                 <span className={'nw-leg on'}>
-                    <i style={HemiGameUI.style('background:' + esc(c))}></i>
+                    <i style={{ background: String(c ?? '') }}></i>
                     {l}
                 </span>
             ))}
@@ -557,20 +530,18 @@
             lum = m ? 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) : 128;
         const stroke = (color, width, opacity) => (
             <polyline
-                {...HemiGameUI.fields('polyline', {
-                    points: pts,
-                    fill: 'none',
-                    'stroke-linejoin': 'round',
-                    stroke: color,
-                    'stroke-width': width,
-                    opacity,
-                })}
+                points={String(pts ?? '')}
+                fill="none"
+                strokeLinejoin="round"
+                stroke={String(color ?? '')}
+                strokeWidth={String(width ?? '')}
+                opacity={opacity}
             ></polyline>
         );
         return (
             <>
                 {lum < 45 || lum > 225 ? stroke('currentColor', w + 2, 0.55) : ''}
-                {stroke(esc(color), w, 1)}
+                {stroke(String(color ?? ''), w, 1)}
             </>
         );
     }
@@ -775,11 +746,7 @@
     const lockWhy = (c) => {
         try {
             return (
-                (c &&
-                    window.HemiCampaign &&
-                    window.HemiCampaign.lockReason &&
-                    window.HemiCampaign.lockReason(c)) ||
-                ''
+                (c && window.HemiCampaign && window.HemiCampaign.lockReason && window.HemiCampaign.lockReason(c)) || ''
             );
         } catch (e) {
             return '';
@@ -800,7 +767,7 @@
             stKey = 'pv' + cap(key),
             P = def.text || 'pv.' + key + '.',
             L = (k, v) => i18n(P + k, v),
-            E = (k, v) => esc(L(k, v));
+            E = (k, v) => String(L(k, v) ?? '');
         const M = {
             def,
             key,
@@ -876,14 +843,10 @@
                 try {
                     const f = document.activeElement,
                         open = new Set(
-                            [...b.querySelectorAll('details[data-k]')]
-                                .filter((d) => d.open)
-                                .map((d) => d.dataset.k)
+                            [...b.querySelectorAll('details[data-k]')].filter((d) => d.open).map((d) => d.dataset.k)
                         ),
                         shut = new Set(
-                            [...b.querySelectorAll('details[data-k]')]
-                                .filter((d) => !d.open)
-                                .map((d) => d.dataset.k)
+                            [...b.querySelectorAll('details[data-k]')].filter((d) => !d.open).map((d) => d.dataset.k)
                         );
                     const fk =
                         b.contains(f) &&
@@ -895,8 +858,7 @@
                         ) + (f.dataset.v != null ? `[data-v="${CSS.escape(f.dataset.v)}"]` : '');
                     // 쓰던 글 — 아직 확정(change)하지 않은 글자와 커서 자리를 다시 그린 뒤에 되돌린다
                     const pen =
-                        fk &&
-                        (f.tagName === 'TEXTAREA' || (f.tagName === 'INPUT' && /^(text|number)$/.test(f.type)))
+                        fk && (f.tagName === 'TEXTAREA' || (f.tagName === 'INPUT' && /^(text|number)$/.test(f.type)))
                             ? {
                                   v: f.value,
                                   typed: f.value !== f.defaultValue,
@@ -998,8 +960,8 @@
             if (!bar) return;
             const after = document.getElementById(def.after),
                 b = el(
-                    <button className={'sub-tab-btn'} id={HemiGameUI.label(btnId)}>
-                        {HemiGameUI.content(E('tab'))}
+                    <button className={'sub-tab-btn'} id={btnId}>
+                        {E('tab')}
                     </button>
                 );
             b.setAttribute(
@@ -1007,7 +969,7 @@
                 isVote ? `elecSwitchSub('${def.sub}')` : `switchSubTab('${def.main}','${def.sub}')`
             );
             bar.insertBefore(b, after && after.parentElement === bar ? after.nextSibling : null);
-            const c = el(<div id={HemiGameUI.label(boxId)} className={'sub-tab-content'}></div>);
+            const c = el(<div id={boxId} className={'sub-tab-content'}></div>);
             main.appendChild(c);
             if (!bar.querySelector('.active')) {
                 b.classList.add('active');
@@ -1018,28 +980,26 @@
         const D = def.disp ? 'pv' + cap(key) : null;
         if (D) {
             const tabs =
-                    document.querySelector('.disp-tab-bar') ||
-                    document.getElementById('dispTabHouse').parentElement,
+                    document.querySelector('.disp-tab-bar') || document.getElementById('dispTabHouse').parentElement,
                 ref = document.getElementById('dispPanelNews') || document.getElementById('dispPanelHouse');
             const add = document.getElementById('dispTabNews');
             tabs.insertBefore(
                 el(
                     <button
-                        {...HemiGameUI.fields('button', {
-                            class: 'disp-tab-btn',
-                            id: 'dispTab' + cap(D),
-                            'data-tab': D,
-                            onclick: "switchDispTab('" + D + "')",
-                            style: 'display:none;',
-                        })}
+                        className="disp-tab-btn"
+                        id={'dispTab' + cap(D)}
+                        data-tab={D}
+                        style={{ display: 'none' }}
+                        ref={HemiGameUI.inlineHandler('onclick', "switchDispTab('" + D + "')")}
                     >
-                        <span className={'disp-tab-label'}>{HemiGameUI.content(E('disp'))}</span>
+                        <span className={'disp-tab-label'}>{E('disp')}</span>
                         <span
-                            {...HemiGameUI.fields('span', {
-                                'data-ic': '',
-                                class: 'disp-tab-close',
-                                onclick: "event.stopPropagation();closeDispTab('" + D + "')",
-                            })}
+                            data-ic=""
+                            className="disp-tab-close"
+                            ref={HemiGameUI.inlineHandler(
+                                'onclick',
+                                "event.stopPropagation();closeDispTab('" + D + "')"
+                            )}
                         >
                             ✕
                         </span>
@@ -1049,11 +1009,8 @@
             );
             ref.parentElement.insertBefore(
                 el(
-                    <div className={'disp-panel'} id={HemiGameUI.label('dispPanel' + cap(D))}>
-                        <div
-                            className={'chamber-box nw-disp pvk pvk-disp'}
-                            id={HemiGameUI.label('pvDisp' + cap(key))}
-                        ></div>
+                    <div className={'disp-panel'} id={'dispPanel' + cap(D)}>
+                        <div className={'chamber-box nw-disp pvk pvk-disp'} id={'pvDisp' + cap(key)}></div>
                     </div>
                 ),
                 ref.nextSibling
@@ -1082,8 +1039,7 @@
         M.drawDisp = function () {
             if (!D) return;
             const p = document.getElementById('dispPanel' + cap(D));
-            if (p && p.classList.contains('active'))
-                def.disp.draw(document.getElementById('pvDisp' + cap(key)), M);
+            if (p && p.classList.contains('active')) def.disp.draw(document.getElementById('pvDisp' + cap(key)), M);
         };
         M.showDisp = function () {
             if (!D) return;
@@ -1149,7 +1105,7 @@
         }
         return r;
     });
-    const renderAll = () => order.forEach((m) => m.render());
+    const renderAll = () => order.forEach((m) => HemiGameUI.isolate('module ' + m.def.key, () => m.render()));
     wrap('refreshUI', function (o, a) {
         const r = o.apply(this, a);
         settle();
@@ -1246,11 +1202,9 @@
         if (!ref || !cont) return;
         const b = el(
             <button
-                {...HemiGameUI.fields('button', {
-                    class: 'main-tab-btn',
-                    id: 'mainTab' + cap(key),
-                    onclick: "switchMainTab('" + key + "')",
-                })}
+                className="main-tab-btn"
+                id={'mainTab' + cap(key)}
+                ref={HemiGameUI.inlineHandler('onclick', "switchMainTab('" + key + "')")}
             >
                 {label}
             </button>
@@ -1258,7 +1212,7 @@
         ref.parentElement.insertBefore(b, ref.nextSibling);
         cont.parentElement.insertBefore(
             el(
-                <div id={HemiGameUI.label('mainContent' + cap(key))} className={'main-tab-content'}>
+                <div id={'mainContent' + cap(key)} className={'main-tab-content'}>
                     <div className={'sub-tab-container'}></div>
                 </div>
             ),
@@ -1297,7 +1251,6 @@
         H,
         C,
         CE,
-        esc,
         el,
         r1,
         clamp,
@@ -1389,8 +1342,7 @@
                 clearInterval(t);
                 return;
             }
-            if (!(localState.activeSlotId || localState.unsavedPlay) || document.getElementById('hemiLoad'))
-                return;
+            if (!(localState.activeSlotId || localState.unsavedPlay) || document.getElementById('hemiLoad')) return;
             clearInterval(t);
             const b = document.getElementById(id),
                 c = b && b.closest('.main-tab-content'),

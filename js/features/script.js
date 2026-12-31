@@ -43,14 +43,18 @@
     }
     const add = f => { waiting++; chain = chain.then(f).catch(e => console.error(e)).then(() => { waiting--; }); return chain; };
 
+    // 스크립트의 game.chance · game.random도 게임 시드에서 — 부르는 때(fire)에 하나를 뽑아 두면 실행이 늦어져도 순서가 같다
+    const mix = (seed, id) => [...String(id)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, seed >>> 0);
+    const draw = () => Math.floor(gameSession.random() * 4294967296) >>> 0;
+
     // ---- 부르기 — 차례대로 하나씩. 돌아온 효과는 시나리오 효과로 ----
-    async function call(s, hook, args) {
+    async function call(s, hook, args, seed = gameSession.timeline.peek(draw)) {
         const t = run.get(s.id), w = work(); if (!t || t.state !== 'ready' || t.dead || !t.hooks.includes(hook) || !w) return;
-        const r = await X.call(s.id, hook, args, snapshot()); if (run.get(s.id) !== t) return; const n = work(); if (!n || n.id !== w.id) return; // 부르는 사이 다른 세이브를 열었으면 버린다
+        const r = await X.call(s.id, hook, args, { ...snapshot(), seed: mix(seed, s.id + hook) }); if (run.get(s.id) !== t) return; const n = work(); if (!n || n.id !== w.id) return; // 부르는 사이 다른 세이브를 열었으면 버린다
         if (r.ok) { t.error = ''; t.line = 0; } note(s, r); const l = Array.isArray(r.effects) ? r.effects.filter(e => e && typeof e === 'object' && !Array.isArray(e)).slice(0, 500) : [];
         if (l.length) { const ev = l.filter(e => 'fire_event' in e); if (ev.length < l.length) SM.run(l.filter(e => !('fire_event' in e)), w.id); ev.forEach(e => SM.fire(w.id, String((e.fire_event && e.fire_event.id) || e.fire_event))); } window.dispatchEvent(new CustomEvent('hemi-script-ran', { detail: { id: s.id, name: s.name || s.id, hook, ok: r.ok, effects: l, logs: r.logs || [], error: r.ok ? '' : words(r), line: r.line || 0 } }));
     }
-    const fire = (hook, ...args) => { if (list().length) add(async () => { for (const s of list()) await call(s, hook, args); }); };
+    const fire = (hook, ...args) => { if (!list().length) return; const seed = draw(); add(async () => { for (const s of list()) await call(s, hook, args, seed); }); };
 
     // ---- 언제 부르나 ----
     let was = { taken: {}, done: {} };

@@ -45,11 +45,6 @@ simState.presElectionLastResult = null; // 대선 마지막 개표 결과
 simState.pmElectionLastResult = null;   // 총리 선거 마지막 개표 결과
 simState.presElectionRecords = []; // 대선/총리선거 기록 (office 필드로 구분)
 
-// 선거 메인탭의 대선/총선/방식 하위탭으로 이동 (구 국가 > 선거 내부 탭 — 예전 호출도 그대로 동작)
-function switchElectionInnerTab(inner) {
-    if(!['presidential','general','settings'].includes(inner)) inner = 'general';
-    switchSubTab('vote', 'elec' + inner.charAt(0).toUpperCase() + inner.slice(1));
-}
 // 대선/총선/방식 하위탭이 열릴 때 그 화면을 그린다 (switchSubTab에서 호출)
 function onElectionSubTabShown(inner) {
     viewState.electionInnerTab = inner;

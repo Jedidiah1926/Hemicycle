@@ -347,9 +347,7 @@ function writeLinkedSeatInfo(link, name, photo) {
         if (!m) return;
         const party = simState.parties.find((p) => p.id === m.partyId);
         if (party?.ideologyId === IND_IDEOLOGY_ID) {
-            const ind = simState.independents.find(
-                (x) => x.chamber === link.chamber && x.districtKey === link.key
-            );
+            const ind = simState.independents.find((x) => x.chamber === link.chamber && x.districtKey === link.key);
             if (ind) {
                 ind.name = name;
                 ind.photo = photo;
@@ -376,7 +374,7 @@ function writeLinkedSeatInfo(link, name, photo) {
 
 // 정당 파일에서 고른 의석 선택 드롭다운 — 해당 정당 소속 의원만 나열
 // 의석 고르기 칸 — 정당마다 수백 줄이라, 누르거나 커서가 들어올 때 채운다 (memberPickerLazy*와 같은 방식). <select data-seat-pick="정당|원">
-const seatPickAttr = (pid, ch) => `data-seat-pick="${escapeHtmlText(String(pid))}|${ch || ''}"`;
+const seatPickAttr = (pid, ch) => `data-seat-pick="${String(pid)}|${ch || ''}"`;
 const seatPickFirst = () => <option value={''}>{i18n('sim.party.38')}</option>;
 function fillSeatPick(el) {
     const v = el.dataset.seatPick,
@@ -397,23 +395,19 @@ function partyMemberPickerOptionsHtml(partyId, onlyChamber) {
                 if (!m || m.vacant || m.partyId !== partyId) return;
                 const seatNo = memberSeatNo(ch, 'd:' + key);
                 const isInd = party?.ideologyId === IND_IDEOLOGY_ID;
-                const ind = isInd
-                    ? simState.independents.find((x) => x.chamber === ch && x.districtKey === key)
-                    : null;
-                const nm = isInd ? ind?.name || '무소속' : m.name || i18n('sim.core.7');
+                const ind = isInd ? simState.independents.find((x) => x.chamber === ch && x.districtKey === key) : null;
+                const nm = isInd ? ind?.name || i18n('sim.core.4') : m.name || i18n('sim.core.7');
                 opts.push(
-                    <option value={HemiGameUI.label('district:' + ch + ':' + key)}>
-                        [{HemiGameUI.content(chLabel)}] #{HemiGameUI.content(seatNo ?? '—')}{' '}
-                        {HemiGameUI.content(nm)}
+                    <option value={'district:' + ch + ':' + key}>
+                        [{chLabel}] #{seatNo ?? '—'} {nm}
                     </option>
                 );
             });
             (simState.listMembers[ch]?.[partyId] || []).forEach((m) => {
                 if (m.vacant) return;
                 opts.push(
-                    <option value={HemiGameUI.label('list:' + ch + ':' + partyId + ':' + m.id)}>
-                        [{HemiGameUI.content(chLabel)} {i18n('sim.core.8')}{' '}
-                        {HemiGameUI.content(m.name || escapeHtmlText(i18n('sim.core.7')))}
+                    <option value={'list:' + ch + ':' + partyId + ':' + m.id}>
+                        [{chLabel} {i18n('sim.core.8')} {m.name || i18n('sim.core.7')}
                     </option>
                 );
             });
@@ -423,8 +417,8 @@ function partyMemberPickerOptionsHtml(partyId, onlyChamber) {
                     .forEach((ind) => {
                         const label = ind.name || `#${independentSeatNo(ind) ?? '—'}`;
                         opts.push(
-                            <option value={HemiGameUI.label('independent:' + ind.id)}>
-                                [{HemiGameUI.content(chLabel)} {i18n('sim.core.9')} {HemiGameUI.content(label)}
+                            <option value={'independent:' + ind.id}>
+                                [{chLabel} {i18n('sim.core.9')} {label}
                             </option>
                         );
                     });
@@ -506,7 +500,7 @@ function addIdeology() {
 }
 function addIndependentIdeology() {
     if (!simState.ideologies.find((i) => i.id === IND_IDEOLOGY_ID))
-        simState.ideologies.push({ id: IND_IDEOLOGY_ID, name: '무소속' });
+        simState.ideologies.push({ id: IND_IDEOLOGY_ID, name: i18n('sim.core.4') });
     simulate();
     refreshUI();
 }
@@ -580,10 +574,7 @@ function updateIdeology(i, k, v) {
 }
 function moveIdeology(i, d) {
     if ((d === -1 && i > 0) || (d === 1 && i < simState.ideologies.length - 1)) {
-        [simState.ideologies[i], simState.ideologies[i + d]] = [
-            simState.ideologies[i + d],
-            simState.ideologies[i],
-        ];
+        [simState.ideologies[i], simState.ideologies[i + d]] = [simState.ideologies[i + d], simState.ideologies[i]];
         simulate();
         refreshUI();
     }
@@ -597,9 +588,7 @@ function addParty(chamber) {
     // 새 정당의 기본 이념: 무소속 이념은 제외하고 마지막 일반 이념을 사용 (무소속은 목록 맨 뒤에 자동 추가되므로)
     const nonIndIdeologies = simState.ideologies.filter((i) => i.id !== IND_IDEOLOGY_ID);
     const defaultIdeologyId =
-        nonIndIdeologies.length > 0
-            ? nonIndIdeologies[nonIndIdeologies.length - 1].id
-            : simState.ideologies[0]?.id;
+        nonIndIdeologies.length > 0 ? nonIndIdeologies[nonIndIdeologies.length - 1].id : simState.ideologies[0]?.id;
     gameSession.send({
         type: 'party.add',
         party: {
@@ -630,7 +619,7 @@ function addIndependentParty() {
         type: 'party.add',
         party: {
             id: Date.now(),
-            name: '무소속',
+            name: i18n('sim.core.4'),
             color: '#999999',
             seatsHouse: 1,
             seatsSenate: 0,

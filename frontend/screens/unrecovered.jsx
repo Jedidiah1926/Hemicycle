@@ -26,8 +26,7 @@
     const isUnrec = (key) => !!unrecovered[key] && !!territoryOf(key);
     const territoryById = (id) => territories.find((t) => t.id === id) || null;
     const territoryOf = (key) => territoryById(unrecovered[key]);
-    window.isDistrictUnrecovered = isUnrec; // 지방선거 · 국민투표(js/popvote.js)가 이걸 보고 뺀다
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s)) : String(s));
+    window.isDistrictUnrecovered = isUnrec;
     const nameOf = (key) => simState.districtNames.house?.[key] || key;
     const keysOf = (id) => Object.keys(unrecovered).filter((k) => unrecovered[k] === id);
 
@@ -116,8 +115,7 @@
             .filter(isUnrec)
             .reduce(
                 (sum, key) =>
-                    sum +
-                    (simState.districtMapMode !== 'svg' ? 1 : simState.districtSeatCounts[key]?.[chamber] || 0),
+                    sum + (simState.districtMapMode !== 'svg' ? 1 : simState.districtSeatCounts[key]?.[chamber] || 0),
                 0
             );
         return Math.max(0, total - lost);
@@ -134,17 +132,15 @@
         const bg = light ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)';
         return territories.map((t) => (
             <pattern
-                {...HemiGameUI.fields('pattern', {
-                    id: prefix + t.id,
-                    'data-unrec-hatch': '1',
-                    patternUnits: 'userSpaceOnUse',
-                    width: '1',
-                    height: '1',
-                    patternTransform: 'rotate(45)',
-                })}
+                id={String(prefix + t.id ?? '')}
+                data-unrec-hatch="1"
+                patternUnits="userSpaceOnUse"
+                width="1"
+                height="1"
+                patternTransform="rotate(45)"
             >
-                <rect width={'1'} height={'1'} fill={HemiGameUI.label(bg)}></rect>
-                <rect width={'0.5'} height={'1'} fill={HemiGameUI.label(t.color)}></rect>
+                <rect width={'1'} height={'1'} fill={bg}></rect>
+                <rect width={'0.5'} height={'1'} fill={String(t.color ?? '')}></rect>
             </pattern>
         ));
     }
@@ -173,8 +169,8 @@
                 b = o.seatBadges;
             o.defs = (
                 <>
-                    {HemiGameUI.content(o.defs || '')}
-                    {HemiGameUI.content(hatchDefs(prefix))}
+                    {o.defs || ''}
+                    {hatchDefs(prefix)}
                 </>
             );
             o.getFill = (key) => (isUnrec(key) ? `url(#${prefix}${unrecovered[key]})` : g ? g(key) : null);
@@ -247,12 +243,7 @@
                 <option value={''}>{i18n('sim.unrecovered.6')}</option>
                 {'\n                '}
                 {territories.map((t) => (
-                    <option
-                        {...HemiGameUI.fields('option', {
-                            value: esc(t.id),
-                            ...HemiGameUI.props(t.id === cur ? 'selected' : ''),
-                        })}
-                    >
+                    <option value={String(t.id ?? '')} ref={t.id === cur ? HemiGameUI.preselect : undefined}>
                         {t.name}
                     </option>
                 ))}
@@ -351,11 +342,9 @@
             nationBar.insertBefore(
                 el(
                     <button
-                        {...HemiGameUI.fields('button', {
-                            class: 'sub-tab-btn',
-                            onclick: "switchSubTab('nation','territory')",
-                            id: 'subTabTerritory',
-                        })}
+                        className="sub-tab-btn"
+                        id="subTabTerritory"
+                        ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('nation','territory')")}
                     >
                         {i18n('sim.unrecovered.12')}
                     </button>
@@ -375,11 +364,9 @@
         nationBar.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        onclick: "switchSubTab('nation','unrecovered')",
-                        id: 'subTabUnrecovered',
-                    })}
+                    className="sub-tab-btn"
+                    id="subTabUnrecovered"
+                    ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('nation','unrecovered')")}
                 >
                     {i18n('sim.unrecovered.13')}
                 </button>
@@ -463,11 +450,7 @@
             <>
                 <span>
                     {i18n('sim.unrecovered.2')} {i18n('sim.common.places', { count: total })}
-                    {HemiGameUI.content(
-                        territories.length
-                            ? esc(' ' + i18n('sim.unrecovered.15', { territories: territories.length }))
-                            : ''
-                    )}
+                    {territories.length ? ' ' + i18n('sim.unrecovered.15', { territories: territories.length }) : ''}
                 </span>
                 {'\n            '}
                 <button type={'button'} className={'teaser-btn'}>
@@ -487,10 +470,7 @@
         const cards = territories.map((t) => {
             const keys = keysOf(t.id);
             return (
-                <div
-                    className={HemiGameUI.label('teaser-terr ' + (brush === t.id ? 'painting' : ''))}
-                    data-id={t.id}
-                >
+                <div className={'teaser-terr ' + (brush === t.id ? 'painting' : '')} data-id={t.id}>
                     {'\n                '}
                     <div className={'teaser-terr-head'}>
                         {'\n                    '}
@@ -517,13 +497,9 @@
                         {'\n                    '}
                         <button
                             type={'button'}
-                            className={HemiGameUI.label(
-                                'teaser-btn teaser-paint ' + (brush === t.id ? 'active' : '')
-                            )}
+                            className={'teaser-btn teaser-paint ' + (brush === t.id ? 'active' : '')}
                         >
-                            {HemiGameUI.content(
-                                brush === t.id ? esc(i18n('sim.unrecovered.19')) : esc(i18n('sim.unrecovered.20'))
-                            )}
+                            {brush === t.id ? i18n('sim.unrecovered.19') : i18n('sim.unrecovered.20')}
                         </button>
                         {'\n                    '}
                         <button type={'button'} className={'teaser-btn teaser-unify-one'}>
@@ -571,17 +547,11 @@
                     <div className={'teaser-unrec-row'}>
                         {'\n                    '}
                         <span className={'teaser-unrec-count'}>
-                            {i18n('sim.unrecovered.2')} {HemiGameUI.content(territories.length)}
+                            {i18n('sim.unrecovered.2')} {territories.length}
                             {i18n('sim.unrecovered.25')} {i18n('sim.common.places', { count: total })}
                         </span>
                         {'\n                    '}
-                        <button
-                            {...HemiGameUI.fields('button', {
-                                type: 'button',
-                                class: 'teaser-unify',
-                                ...HemiGameUI.props(total ? '' : 'disabled'),
-                            })}
-                        >
+                        <button type="button" className="teaser-unify" disabled={!total}>
                             {i18n('sim.unrecovered.26')}
                         </button>
                         {'\n                '}
@@ -593,13 +563,11 @@
                         {'\n                    '}
                         <span className={'teaser-dim'}>{i18n('sim.unrecovered.28')}</span>
                         {'\n                    '}
-                        <span className={'system-radio-group'} style={HemiGameUI.style('margin:0;')}>
+                        <span className={'system-radio-group'} style={{ margin: '0' }}>
                             {'\n                        '}
                             <button
                                 type={'button'}
-                                className={HemiGameUI.label(
-                                    'system-radio-btn ' + (labelColor === 'same' ? 'active' : '')
-                                )}
+                                className={'system-radio-btn ' + (labelColor === 'same' ? 'active' : '')}
                                 data-lcolor={'same'}
                             >
                                 {i18n('sim.unrecovered.29')}
@@ -607,9 +575,7 @@
                             {'\n                        '}
                             <button
                                 type={'button'}
-                                className={HemiGameUI.label(
-                                    'system-radio-btn ' + (labelColor === 'hatch' ? 'active' : '')
-                                )}
+                                className={'system-radio-btn ' + (labelColor === 'hatch' ? 'active' : '')}
                                 data-lcolor={'hatch'}
                             >
                                 {i18n('sim.unrecovered.31')}
@@ -639,31 +605,23 @@
                     <div className={'teaser-tools'}>
                         {'\n                    '}
                         <button
-                            {...HemiGameUI.fields('button', {
-                                type: 'button',
-                                class: 'teaser-btn teaser-erase ' + (brush === 'erase' ? 'active' : ''),
-                                ...HemiGameUI.props(total ? '' : 'disabled'),
-                            })}
+                            type="button"
+                            className={'teaser-btn teaser-erase ' + (brush === 'erase' ? 'active' : '')}
+                            disabled={!total}
                         >
-                            {HemiGameUI.content(
-                                brush === 'erase'
-                                    ? esc(i18n('sim.unrecovered.33'))
-                                    : esc(i18n('sim.unrecovered.34'))
-                            )}
+                            {brush === 'erase' ? i18n('sim.unrecovered.33') : i18n('sim.unrecovered.34')}
                         </button>
                         {'\n                '}
                     </div>
                     {'\n                '}
                     <div className={'teaser-dim teaser-small'}>
-                        {HemiGameUI.content(
-                            brush
-                                ? brush === 'erase'
-                                    ? esc(i18n('sim.unrecovered.35'))
-                                    : i18n('sim.unrecovered.36', { name: esc(territoryById(brush)?.name || '') })
-                                : territories.length
-                                  ? esc(i18n('sim.unrecovered.37'))
-                                  : esc(i18n('sim.unrecovered.38'))
-                        )}
+                        {brush
+                            ? brush === 'erase'
+                                ? i18n('sim.unrecovered.35')
+                                : i18n('sim.unrecovered.36', { name: String(territoryById(brush)?.name || '') })
+                            : territories.length
+                              ? i18n('sim.unrecovered.37')
+                              : i18n('sim.unrecovered.38')}
                     </div>
                     {'\n                '}
                     {sel && !brush ? (
@@ -736,7 +694,7 @@
         .teaser-unrec-count { font-weight: bold; }
         .teaser-unrec-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: #ccc; }
         .teaser-unify { cursor: pointer; font-family: inherit; font-size: .8rem; background: transparent; border: 1px solid var(--tno-neon); color: var(--tno-neon); padding: 4px 10px; }
-        .teaser-unify:disabled { opacity: .4; cursor: default; }
+        .teaser-unify:disabled { opacity: .55; cursor: default; }
         .teaser-dim { color: #777; }
         .teaser-small { font-size: .75rem; margin-top: 4px; line-height: 1.5; }
         .teaser-unrec-toggle { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; font-size: .85rem; color: var(--tno-gold); cursor: pointer; }
@@ -754,7 +712,7 @@
         .teaser-terr-name { flex: 1 1 auto; width: 100%; min-width: 0; box-sizing: border-box; font-family: inherit; font-size: .85rem; background: transparent; color: inherit; border: none; border-bottom: 1px solid #444; padding: 2px; }
         .teaser-btn { cursor: pointer; font-family: inherit; font-size: .75rem; background: transparent; border: 1px solid #555; color: #bbb; padding: 3px 8px; white-space: nowrap; }
         .teaser-btn.active { border-color: var(--tno-neon); color: #000; background: var(--tno-neon); }
-        .teaser-btn:disabled { opacity: .4; cursor: default; }
+        .teaser-btn:disabled { opacity: .55; cursor: default; }
         .teaser-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
         .teaser-chip { display: inline-flex; align-items: center; gap: 2px; font-size: .72rem; padding: 1px 2px 1px 6px; border: 1px solid #333; color: #aaa; }
         .teaser-chip button { cursor: pointer; background: none; border: none; color: #777; font-family: inherit; font-size: .8rem; padding: 0 3px; }

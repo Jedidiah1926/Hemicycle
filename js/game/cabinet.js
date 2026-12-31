@@ -280,7 +280,7 @@ async function renderCabinetExportCanvas() {
             cy += nameH + gapSm;
 
             const party = simState.parties.find(p => p.id === c.partyId);
-            const partyName = party ? party.name : '무소속';
+            const partyName = party ? party.name : i18n('sim.core.4');
             const partyColor = party ? party.color : '#666';
             ctx.font = `${Math.round(badgeH*0.6)}px ${font}`;
             const textW = ctx.measureText(partyName).width;

@@ -13,6 +13,7 @@
     <script src="js/play-prefs.js"></script>
     <script src="js/new-save.js"></script>
     <script src="js/save-list.js"></script>
+    <script src="js/modal-layers.js"></script>
     <script src="js/dialogs.js"></script>
     <script src="js/release.js"></script>
     <script src="js/settings-window.js"></script>
@@ -321,15 +322,20 @@
         function migrateSaveSlotsForMenu(slots) {
             let changed = false;
             const legacyRaw = localStorage.getItem(LEGACY_AUTOSAVE_KEY);
+            let readable = false;
             if(legacyRaw) {
                 try {
                     const legacyState = JSON.parse(legacyRaw);
                     slots.unshift({ id: 'autosave', isAutosave: true, savedAt: legacyState?.meta?.savedAt || new Date().toISOString(), state: legacyState });
-                    changed = true;
-                } catch(e) { /* 손상된 기록 — 버림 */ }
-                localStorage.removeItem(LEGACY_AUTOSAVE_KEY);
+                    changed = readable = true;
+                } catch(e) { // 손상된 기록 — 따로 보관한 뒤에만 지운다
+                    if(HemiSlotStore.quarantine(LEGACY_AUTOSAVE_KEY, legacyRaw)) localStorage.removeItem(LEGACY_AUTOSAVE_KEY);
+                }
             }
-            return HemiSlotStore.tidy(slots) || changed;
+            changed = HemiSlotStore.tidy(slots) || changed;
+            // 예전 자동저장은 새 목록을 써 넣은 다음에 지운다 (저장 공간이 모자라면 그대로 남는다)
+            if(readable) { localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(slots)); localStorage.removeItem(LEGACY_AUTOSAVE_KEY); return false; }
+            return changed;
         }
 
         // 세이브 목록 — 이름 · 날짜 · 국기 · 의석만 (js/save-card.js). 세이브의 내용은 열 때 그 세이브 하나만 읽는다
@@ -341,7 +347,9 @@
                 menuSavesChecked = true;
                 try {
                     if(localStorage.getItem(LEGACY_AUTOSAVE_KEY) || !(HemiSlotStore.inFolder && HemiSlotStore.inFolder(SAVE_SLOTS_KEY))) {
-                        const slots = JSON.parse(localStorage.getItem(SAVE_SLOTS_KEY) || '[]');
+                        let slots;
+                        try { slots = JSON.parse(localStorage.getItem(SAVE_SLOTS_KEY) || '[]'); }
+                        catch(e) { HemiSlotStore.rescue(SAVE_SLOTS_KEY); slots = JSON.parse(localStorage.getItem(SAVE_SLOTS_KEY) || '[]'); }
                         if(Array.isArray(slots) && migrateSaveSlotsForMenu(slots)) localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(slots));
                     }
                 } catch(e) { /* 읽지 못함 · 저장 공간 오류 — 다음에 다시 */ }
@@ -478,7 +486,9 @@
             // 세이브도 없고 튜토리얼도 해 본 적 없으면 튜토리얼을 권한다
             document.getElementById('ssFirstHint').hidden = hasSaves || !window.HemiTutorial || HemiTutorial.catalog().some(l => l.done);
             switchSaveSelectTab(tab || (last === 'continue' && !hasSaves ? 'new' : last) || (hasSaves ? 'continue' : 'new'), true);
-            document.getElementById('saveSelectOverlay').style.display = 'flex';
+            const ov = document.getElementById('saveSelectOverlay');
+            ov.style.display = 'flex';
+            HemiLayers.enter(ov);
         }
 
         // 새 세이브의 메뉴 · 정당 화면 — 고르면 다음에도 그대로 (인자 없이 부르면 표시만)
@@ -512,7 +522,9 @@
         // 튜토리얼 창
         function openTutorialModal() {
             renderTutorialSelectList();
-            document.getElementById('tutorialOverlay').style.display = 'flex';
+            const ov = document.getElementById('tutorialOverlay');
+            ov.style.display = 'flex';
+            HemiLayers.enter(ov);
         }
         function closeTutorialModal() {
             document.getElementById('tutorialOverlay').style.display = 'none';
@@ -554,7 +566,9 @@
         }
 
         function closeSaveSelectModal() {
-            document.getElementById('saveSelectOverlay').style.display = 'none';
+            const ov = document.getElementById('saveSelectOverlay');
+            HemiLayers.leave(ov);
+            ov.style.display = 'none';
         }
 
         function namedSlotCount() { return loadSaveSlotsForMenu().length; }
@@ -637,8 +651,10 @@
             if(e.target.id === 'tutorialOverlay') closeTutorialModal();
         });
         window.addEventListener('keydown', (e) => {
-            if(e.key === 'Escape' && document.getElementById('saveSelectOverlay').style.display !== 'none') closeSaveSelectModal();
-            if(e.key === 'Escape' && document.getElementById('tutorialOverlay').style.display !== 'none') closeTutorialModal();
+            if(e.key !== 'Escape' || e.defaultPrevented) return;
+            const top = HemiLayers.top(e);
+            if(top?.id === 'tutorialOverlay') closeTutorialModal();
+            else if(top?.id === 'saveSelectOverlay') closeSaveSelectModal();
         });
 
         // 언어가 한국어가 아니면, 세이브 창의 목록처럼 페이지를 연 뒤에 새로 그려지는 부분도 번역한다 (js/lang.js)
@@ -722,7 +738,7 @@
                 document.getElementById('homeLangBtn')?.setAttribute('aria-expanded', 'false');
             }
         });
-        document.addEventListener('keydown', e => { if(e.key === 'Escape') { const m = document.getElementById('homeLangMenu'); if(m) m.style.display = 'none'; } });
+        document.addEventListener('keydown', e => { if(e.key !== 'Escape') return; const m = document.getElementById('homeLangMenu'); if(!m || m.style.display === 'none') return; m.style.display = 'none'; e.preventDefault(); const b = document.getElementById('homeLangBtn'); b.setAttribute('aria-expanded', 'false'); b.focus({ preventScroll: true }); });
         renderHomeLangMenu();
         if(location.hash==='#saves')openSaveSelectModal();
         if(location.hash==='#saves-continue')openSaveSelectModal('continue');

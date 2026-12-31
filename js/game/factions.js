@@ -220,30 +220,42 @@ function factionHomeHtml(p, f) {
         return '';
     const home = new Set((f.homeDistricts || []).filter((k) => simState.districtGrid.house?.[k]));
     const pid = JSON.stringify(p.id).replace(/"/g, '&quot;');
-    const nm = (k) => escapeHtmlText(simState.districtNames.house[k] || k);
+    const nm = (k) => String((simState.districtNames.house[k] || k) ?? '');
     const picked = [...home].map(nm).join(', ');
-    return (HemiGameUI.jsx("details", { className: 'faction-home', style: HemiGameUI.style('margin-bottom:5px;font-size:0.78rem;') },
+    return (HemiGameUI.jsx("details", { className: 'faction-home', style: { marginBottom: '5px', fontSize: '0.78rem' } },
         '\n                ',
-        HemiGameUI.jsx("summary", { style: HemiGameUI.style('cursor:pointer;color:#888;padding:3px 6px;background:#0a0c10;border:1px solid #222;') },
+        HemiGameUI.jsx("summary", { style: {
+                cursor: 'pointer',
+                color: '#888',
+                padding: '3px 6px',
+                background: '#0a0c10',
+                border: '1px solid #222',
+            } },
             i18n('sim.faction.4'),
             ' ',
-            home.size ? (HemiGameUI.jsx("span", { style: HemiGameUI.style('color:var(--tno-neon);') }, HemiGameUI.content(picked))) : (HemiGameUI.jsx("span", { style: HemiGameUI.style('color:#555;') }, i18n('sim.faction.5')))),
+            home.size ? (HemiGameUI.jsx("span", { style: { color: 'var(--tno-neon)' } }, picked)) : (HemiGameUI.jsx("span", { style: { color: '#555' } }, i18n('sim.faction.5')))),
         '\n                ',
-        HemiGameUI.jsx("div", { style: HemiGameUI.style('max-height:140px;overflow:auto;scrollbar-gutter:stable;display:flex;flex-wrap:wrap;gap:3px 10px;padding:5px 6px;border:1px solid #222;border-top:none;') },
+        HemiGameUI.jsx("div", { style: {
+                maxHeight: '140px',
+                overflow: 'auto',
+                scrollbarGutter: 'stable',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '3px 10px',
+                padding: '5px 6px',
+                border: '1px solid #222',
+                borderTop: 'none',
+            } },
             '\n                    ',
-            keys.map((k) => (HemiGameUI.jsx("label", { style: HemiGameUI.style('display:flex;align-items:center;gap:4px;cursor:pointer;color:#999;') },
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        type: 'checkbox',
-                        ...HemiGameUI.props(home.has(k) ? 'checked' : ''),
-                        onchange: 'toggleFactionHome(' +
-                            pid +
-                            ",'" +
-                            f.id +
-                            "'," +
-                            JSON.stringify(k).replace(/"/g, '&quot;') +
-                            ',this.checked)',
-                    }) }),
-                HemiGameUI.content(nm(k))))),
+            keys.map((k) => (HemiGameUI.jsx("label", { style: { display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer', color: '#999' } },
+                HemiGameUI.jsx("input", { type: "checkbox", defaultChecked: Boolean(home.has(k)), ref: HemiGameUI.inlineHandler('onchange', 'toggleFactionHome(' +
+                        pid +
+                        ",'" +
+                        f.id +
+                        "'," +
+                        JSON.stringify(k).replace(/"/g, '"') +
+                        ',this.checked)') }),
+                nm(k)))),
             '\n                '),
         '\n            '));
 }

@@ -90,7 +90,7 @@ function Current({
       </div>
     )
   const when = slot.savedAt
-    ? new Date(slot.savedAt).toLocaleString('ko-KR')
+    ? new Date(slot.savedAt).toLocaleString(document.documentElement.lang || 'ko')
     : t('sim.saveList.3')
   return (
     <>

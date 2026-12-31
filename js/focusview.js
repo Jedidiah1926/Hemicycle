@@ -8,7 +8,6 @@
 //   css는 방향성 트리 안에만 걸리도록 앞에 범위를 붙이고, 바깥 주소(url) · @import · 스크립트는 막는다 (그림은 data: 만).
 (function () {
     'use strict';
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const DEFAULT = { width: 200, height: 200, gapX: 72, gapY: 64 };
     const CLASSIC = { width: 124, height: 116, gapX: 22, gapY: 30, layout: 'classic' };
     const num = (v, d, a, b) => {
@@ -29,22 +28,7 @@
         };
     }
     // ---- 템플릿 HTML 거르기: 정해 둔 태그 · 속성만 남긴다 ----
-    const TAGS = new Set([
-        'DIV',
-        'SPAN',
-        'B',
-        'I',
-        'STRONG',
-        'EM',
-        'SMALL',
-        'BR',
-        'P',
-        'IMG',
-        'U',
-        'S',
-        'SUP',
-        'SUB',
-    ]);
+    const TAGS = new Set(['DIV', 'SPAN', 'B', 'I', 'STRONG', 'EM', 'SMALL', 'BR', 'P', 'IMG', 'U', 'S', 'SUP', 'SUB']);
     const safeUrl = (u) => /^data:image\/(png|jpe?g|webp|gif|svg\+xml);/i.test(u) ||
         /^[\w./-]+\.(png|jpe?g|webp|gif|svg)$/i.test(u) ||
         /^\{\{iconUrl\}\}$/.test(u);
@@ -153,12 +137,7 @@
     };
     function iconHtml(f) {
         if (f.iconImage)
-            return (HemiGameUI.jsx("img", { ...HemiGameUI.fields('img', {
-                    class: 'hf-icon-img',
-                    draggable: 'false',
-                    src: esc(f.iconImage),
-                    alt: '',
-                }) }));
+            return HemiGameUI.jsx("img", { className: "hf-icon-img", draggable: "false", src: String(f.iconImage ?? ''), alt: "" });
         if (f.icon)
             return HemiGameUI.jsx("span", { className: 'hf-icon-emoji' }, f.icon);
         return HemiGameUI.jsx("span", { className: 'hf-icon-blank' });
@@ -169,39 +148,43 @@
         if (st && st.template) {
             const vals = {
                 icon: iconHtml(f),
-                iconUrl: esc(f.iconImage || ''),
-                title: esc(f.title || f.id),
-                days: esc(Number(f.days) || 0),
-                daysText: esc(ctx.daysText || ''),
-                status: esc(status),
-                statusText: esc(STATUS_TEXT[status] || ''),
-                progress: esc(Math.round(ctx.progress || 0)),
-                desc: esc(f.desc || ''),
-                id: esc(f.id),
+                iconUrl: String(f.iconImage || ''),
+                title: String((f.title || f.id) ?? ''),
+                days: String(Number(f.days) || 0),
+                daysText: String(ctx.daysText || ''),
+                status: String(status ?? ''),
+                statusText: String(STATUS_TEXT[status] || ''),
+                progress: String(Math.round(ctx.progress || 0)),
+                desc: String(f.desc || ''),
+                id: String(f.id ?? ''),
             };
             const fill = (text) => text.replace(/\{\{(\w+)\}\}/g, (_, k) => (Object.hasOwn(vals, k) ? vals[k] : ''));
             const convert = (node) => {
                 if (node.nodeType === 3) {
                     return node.data.split(/(\{\{\w+\}\})/g).map((text) => {
                         const key = /^\{\{(\w+)\}\}$/.exec(text)?.[1];
-                        return key ? HemiGameUI.content(Object.hasOwn(vals, key) ? vals[key] : '') : text;
+                        return key ? (Object.hasOwn(vals, key) ? vals[key] : '') : text;
                     });
                 }
                 const Tag = node.localName;
-                const attrs = Object.fromEntries([...node.attributes].map((a) => [a.name, fill(esc(a.value))]));
-                return HemiGameUI.jsx(Tag, { ...HemiGameUI.fields(Tag, attrs) }, [...node.childNodes].map(convert));
+                const attrs = Object.fromEntries([...node.attributes].map((a) => [a.name, fill(a.value)]));
+                return HemiGameUI.jsx(Tag, { ...HemiGameUI.attributes(attrs) }, [...node.childNodes].map(convert));
             };
             return HemiGameUI.jsx(HemiGameUI.Fragment, null, [...cleanTemplate(st.template).childNodes].map(convert));
         }
         const illustration = !st || st.layout !== 'classic';
         const art = f.art || {};
-        const vars = `--hf-art-scale:${num(art.scale, 100, 50, 200) / 100};--hf-art-x:${num(art.x, 0, -120, 120)}px;--hf-art-y:${num(art.y, 0, -120, 120)}px`;
+        const vars = {
+            '--hf-art-scale': num(art.scale, 100, 50, 200) / 100,
+            '--hf-art-x': `${num(art.x, 0, -120, 120)}px`,
+            '--hf-art-y': `${num(art.y, 0, -120, 120)}px`,
+        };
         const icon = (HemiGameUI.jsx("span", { className: 'hf-icon' },
             iconHtml(f),
             status === 'done' ? HemiGameUI.jsx("span", { className: 'hf-check' }, "\u2714") : '',
             status === 'blocked' ? (HemiGameUI.jsx("span", { "data-ic": '', className: 'hf-x' }, "\u2715")) : ('')));
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            illustration ? (HemiGameUI.jsx("span", { className: 'hf-artwork', style: HemiGameUI.style(vars) }, icon)) : (icon),
+            illustration ? (HemiGameUI.jsx("span", { className: 'hf-artwork', style: vars }, icon)) : (icon),
             '\n            ',
             HemiGameUI.jsx("span", { className: 'hf-plate' },
                 HemiGameUI.jsx("span", { className: 'hf-title' }, f.title || f.id)),
@@ -209,7 +192,7 @@
             HemiGameUI.jsx("span", { className: 'hf-days' }, ctx.daysText || ''),
             '\n            ',
             ctx.current ? (HemiGameUI.jsx("span", { className: 'hf-bar' },
-                HemiGameUI.jsx("i", { style: HemiGameUI.style('width:' + Math.max(0, Math.min(100, ctx.progress || 0)) + '%') }))) : ('')));
+                HemiGameUI.jsx("i", { style: { width: `${Math.max(0, Math.min(100, ctx.progress || 0))}%` } }))) : ('')));
     }
     function padding(data, st) {
         if (st.template || st.layout === 'classic')
@@ -221,7 +204,7 @@
     }
     // 트리 안에 넣을 <style> — 시나리오가 정한 css를 그 트리 안으로만
     function styleTag(st, scope) {
-        return st && st.css ? HemiGameUI.jsx("style", null, HemiGameUI.content(scopeCss(st.css, scope))) : '';
+        return st && st.css ? HemiGameUI.jsx("style", null, scopeCss(st.css, scope)) : '';
     }
     // ---- 기본 모양 ----
     const css = document.createElement('style');

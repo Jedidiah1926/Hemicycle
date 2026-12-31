@@ -272,10 +272,6 @@ function getBulkChambers() {
     const checked = Array.from(document.querySelectorAll('input[name="bulkChamber"]:checked')).map(el=>el.value);
     return checked.length > 0 ? checked : ['house'];
 }
-// 하위호환: 기준 의원실 하나(대표행 표시용)
-function getBulkChamber() {
-    return getBulkChambers()[0];
-}
 // 개별 체크박스 변경 시: 전체 체크 상태 동기화
 function onBulkChamberChange() {
     const all = chamberList();
@@ -320,10 +316,10 @@ function applyPartyVote(ref, vote) {
     renderBulkPartyList();
 }
 
-function getPartyDominantVote(ref) {
+// chambers: 체크된 의원실 — 정당마다 화면 전체를 다시 찾지 않게, 목록을 그릴 때는 한 번 찾아 넘긴다
+function getPartyDominantVote(ref, chambers = getBulkChambers()) {
     const party = partyByRef(ref);
     // 체크된 의원실들을 합산해서 해당 당의 다수 투표 상태 반환
-    const chambers = getBulkChambers();
     const counts = { yea: 0, nay: 0, abs: 0, none: 0 };
     chambers.forEach(ch => {
         localState.dotCache[ch].forEach((d, i) => {
@@ -360,7 +356,7 @@ function renderBulkPartyList() {
         if(allChk) allChk.checked = false;
     }
 
-    const refCh = getBulkChamber();
+    const checked = getBulkChambers(), refCh = checked[0];
     const seen = new Set();
     const partyOrder = [];
     localState.dotCache[refCh].forEach(d => {
@@ -376,7 +372,7 @@ function renderBulkPartyList() {
         const party = simState.parties.find(p => seatOfParty(seat, p));
         if (!party) continue;
         const pid = String(party.id), banned = party.status === 'banned';
-        rows.push({ pid, banned, name: party.name, color: party.color, dominant: getPartyDominantVote(party.id),
+        rows.push({ pid, banned, name: party.name, color: party.color, dominant: getPartyDominantVote(party.id, checked),
             hasChildren: !!party.factions?.length });
         for (const f of party.factions || []) rows.push({ pid, banned, fid: String(f.id), name: f.name,
             color: f.usePartyColor ? party.color : f.color, dominant: getFactionDominantVote(party, f, refCh) });

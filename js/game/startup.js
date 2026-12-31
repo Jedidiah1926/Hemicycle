@@ -26,8 +26,12 @@ function restoreStartup() {
                 setTimeout(async () => {
                     try {
                         const v = await window.HemiFile.take('bootImport');
-                        if(v && v.text) await loadJSONFromFile(new File([v.text], (v.name || i18n('sim.run.1')) + '.json'));
-                    } catch(e) { showCustomAlert(i18n('sim.run.2')); }
+                        if(v && v.text) {
+                            // 새 게임 — 시나리오에 담긴 난수 위치를 잇지 않는다
+                            try { const st = JSON.parse(v.text); delete st.simulationClock; v.text = JSON.stringify(st); } catch(e) { /* 압축 파일은 그대로 */ }
+                            await loadJSONFromFile(new File([v.text], (v.name || i18n('sim.run.1')) + '.json'));
+                        }
+                    } catch(e) { HemiGameUI.recordFault('file', e, 'boot import'); showCustomAlert(i18n('sim.run.2')); }
                 }, 0);
             }
         } catch(e) { /* sessionStorage 접근 불가 — 일반 부팅으로 진행 */ }
@@ -35,7 +39,7 @@ function restoreStartup() {
         // (그 사이 자동저장이 돌면 이전에 열려 있던 세이브를 엉뚱한 상태로 덮어쓰게 됨)
         if(bootImportedJSON || bootNewSaveName || bootPresetId) localState.activeSlotId = null;
         if(bootImportedJSON) {
-            try { const st = JSON.parse(bootImportedJSON); applyStateSafely(st); if(!st.ui?.menuMode) setSaveView(HemiNewSave); restored = true; bootImported = true; }
+            try { const st = JSON.parse(bootImportedJSON); delete st.simulationClock; applyStateSafely(st); if(!st.ui?.menuMode) setSaveView(HemiNewSave); restored = true; bootImported = true; }
             catch(e) { restored = false; }
         } else if(bootNewSaveName || bootPresetId) {
             restored = false;

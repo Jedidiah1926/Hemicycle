@@ -6,7 +6,7 @@
     'use strict';
     const P = window.HemiKit;
     if (!P) return;
-    const { H, C, esc, arr, obj, num, sum, clamp, r1, same, newId, fmt } = P;
+    const { H, C, arr, obj, num, sum, clamp, r1, same, newId, fmt } = P;
     const KIND = ['house', 'pres', 'local'],
         ADS = { tv: [400, 1], online: [150, 0.55], poster: [80, 0.35] },
         FIELD = ['economy', 'welfare', 'labour', 'education', 'defence', 'environment', 'justice', 'other'],
@@ -26,8 +26,7 @@
         cur = () => D().cps.find((c) => c.status !== 'done') || null,
         cp = (id) => D().cps.find((c) => same(c.id, id)),
         on = () => D().cps.find((c) => c.status === 'on') || null;
-    const look = (id) =>
-            D().funds[id] || { cash: Math.round(300 + P.shareOf(pt(id) || {}, 'house') * 25), raised: 0 },
+    const look = (id) => D().funds[id] || { cash: Math.round(300 + P.shareOf(pt(id) || {}, 'house') * 25), raised: 0 },
         purse = (id) => D().funds[id] || (D().funds[id] = look(id)); // look: 보기만 할 때
     const spent = (c, id) => num(c.spent[id]),
         face = (c, id) => c.faces[id] || (c.faces[id] = { name: (pt(id) || {}).leaderName || '', appeal: 50 });
@@ -122,8 +121,7 @@
             all = ps()
                 .map((p) => [
                     p.id,
-                    P.probOf(p, c.ch) * (1 + (gameSession.random() - 0.5) * 0.06) +
-                        (gameSession.random() - 0.5) * 1.2,
+                    P.probOf(p, c.ch) * (1 + (gameSession.random() - 0.5) * 0.06) + (gameSession.random() - 0.5) * 1.2,
                 ])
                 .map(([k, x]) => [k, Math.max(0, x)]),
             t = sum(all.map((x) => x[1])) || 1;
@@ -310,8 +308,7 @@
                     s = b && getBillOverallStatus(b);
                 if (s === 'passed') judge(p, 'kept');
             }
-            if (p.status === 'open' && p.due && p.due < now)
-                judge(p, p.ind ? (hits(p) ? 'kept' : 'broken') : 'broken');
+            if (p.status === 'open' && p.due && p.due < now) judge(p, p.ind ? (hits(p) ? 'kept' : 'broken') : 'broken');
         });
     } // eslint-disable-line no-undef
 
@@ -335,52 +332,43 @@
         const ys = list.map((p) => Y(pl[pl.length - 1].v[p.id] || 0));
         for (let i = 1; i < ys.length; i++) if (ys[i] - ys[i - 1] < 13) ys[i] = ys[i - 1] + 13;
         return (
-            <svg
-                className={'pvk-svg'}
-                viewBox={HemiGameUI.label('0 0 ' + W + ' ' + HH)}
-                role={'img'}
-                aria-label={L('pollT')}
-            >
+            <svg className={'pvk-svg'} viewBox={'0 0 ' + W + ' ' + HH} role={'img'} aria-label={L('pollT')}>
                 {[0, 0.25, 0.5, 0.75, 1].map((f) => (
                     <>
                         <line
-                            x1={HemiGameUI.label(l)}
-                            x2={HemiGameUI.label(W - r)}
-                            y1={HemiGameUI.label(Y(top * f))}
-                            y2={HemiGameUI.label(Y(top * f))}
+                            x1={l}
+                            x2={W - r}
+                            y1={Y(top * f)}
+                            y2={Y(top * f)}
                             stroke={'currentColor'}
                             opacity={'.12'}
                         ></line>
-                        <text
-                            {...HemiGameUI.fields('text', { x: l - 5, y: Y(top * f) + 4, 'text-anchor': 'end' })}
-                        >
-                            {HemiGameUI.content(Math.round(top * f))}
+                        <text x={l - 5} y={Y(top * f) + 4} textAnchor="end">
+                            {Math.round(top * f)}
                         </text>
                     </>
                 ))}
                 {list.map((p, i) => (
                     <>
-                        {HemiGameUI.content(
-                            P.line(
-                                pl.map((q) => `${X(q.key).toFixed(1)},${Y(q.v[p.id] || 0).toFixed(1)}`).join(' '),
-                                p.color
-                            )
+                        {P.line(
+                            pl.map((q) => `${X(q.key).toFixed(1)},${Y(q.v[p.id] || 0).toFixed(1)}`).join(' '),
+                            p.color
                         )}
                         <circle
-                            cx={HemiGameUI.label(X(pl[pl.length - 1].key))}
-                            cy={HemiGameUI.label(Y(pl[pl.length - 1].v[p.id] || 0))}
+                            cx={X(pl[pl.length - 1].key)}
+                            cy={Y(pl[pl.length - 1].v[p.id] || 0)}
                             r={'3.5'}
                             fill={p.color}
                         ></circle>
-                        <text x={HemiGameUI.label(W - r + 9)} y={HemiGameUI.label(ys[i] + 4)}>
-                            {shortOf(p)} {HemiGameUI.content(pl[pl.length - 1].v[p.id] || 0)}%
+                        <text x={W - r + 9} y={String(ys[i] + 4 ?? '')}>
+                            {shortOf(p)} {pl[pl.length - 1].v[p.id] || 0}%
                         </text>
                     </>
                 ))}
-                <text x={HemiGameUI.label(l)} y={HemiGameUI.label(HH - 6)}>
+                <text x={l} y={HH - 6}>
                     {P.strOf(d0)}
                 </text>
-                <text {...HemiGameUI.fields('text', { x: W - r, y: HH - 6, 'text-anchor': 'end' })}>
+                <text x={W - r} y={HH - 6} textAnchor="end">
                     {P.strOf(pl[pl.length - 1].key)}
                 </text>
             </svg>
@@ -388,14 +376,9 @@
     };
     const shortOf = (p) => p.abbr || (p.name.length > 7 ? p.name.slice(0, 6) + '…' : p.name);
     const areaSel = (id, v) => (
-        <select className={'nw-in nw-grow'} id={HemiGameUI.label(id)} aria-label={L('area')}>
+        <select className={'nw-in nw-grow'} id={String(id ?? '')} aria-label={L('area')}>
             {P.areas().map((a) => (
-                <option
-                    {...HemiGameUI.fields('option', {
-                        value: esc(a.id),
-                        ...HemiGameUI.props(a.id === v ? 'selected' : ''),
-                    })}
-                >
+                <option value={String(a.id ?? '')} ref={a.id === v ? HemiGameUI.preselect : undefined}>
                     {a.name}
                 </option>
             ))}
@@ -404,7 +387,10 @@
     const need = () =>
         H.empty(
             L('noCp'),
-            HemiGameUI.joinViews(KIND.map((k) => H.btn('new', '+ ' + L('k_' + k), k === 'house' ? 'nw-primary' : '', k)), ' ')
+            HemiGameUI.joinViews(
+                KIND.map((k) => H.btn('new', '+ ' + L('k_' + k), k === 'house' ? 'nw-primary' : '', k)),
+                ' '
+            )
         );
     const view = {
         plan() {
@@ -414,207 +400,160 @@
                 mine = pt(c.mine);
             return (
                 <>
-                    {HemiGameUI.content(
-                        H.card(
-                            <>
-                                {HemiGameUI.content(
-                                    H.row(
-                                        <>
-                                            <b>{c.title}</b>
-                                            {H.badge(L('st_' + c.status), c.status === 'on' ? 'good' : '')}
-                                            <span style={HemiGameUI.style('flex:1')}></span>
-                                            {c.end && c.status === 'on' ? (
-                                                <b>
-                                                    D-
-                                                    {HemiGameUI.content(Math.max(0, P.between(P.nowKey(), c.end)))}
-                                                </b>
-                                            ) : (
-                                                ''
-                                            )}
-                                        </>
-                                    )
-                                )}
-                                {HemiGameUI.content(
-                                    H.grid(
-                                        <>
-                                            {HemiGameUI.content(H.txt(path + 'title', c.title, L('title')))}
-                                            {HemiGameUI.content(
-                                                H.sel(
-                                                    path + 'kind',
-                                                    c.kind,
-                                                    KIND.map((k) => [k, L('k_' + k)]),
-                                                    L('kind')
-                                                )
-                                            )}
-                                            {HemiGameUI.content(
-                                                c.kind === 'house' && P.chambers().length > 1
-                                                    ? H.sel(
-                                                          path + 'ch',
-                                                          c.ch,
-                                                          P.chambers().map((x) => [x, P.chName(x)]),
-                                                          L('chamber')
-                                                      )
-                                                    : ''
-                                            )}
-                                            {HemiGameUI.content(H.date(path + 'start', c.start, L('start')))}
-                                            {HemiGameUI.content(H.date(path + 'end', c.end, L('end')))}
-                                            {HemiGameUI.content(
-                                                H.sel(path + 'mine', c.mine, H.partyOpts(false, ps()), L('mine'))
-                                            )}
-                                        </>
-                                    )
-                                )}
-                                {HemiGameUI.content('\n                ')}
-                                {HemiGameUI.content(
-                                    H.row(
-                                        <>
-                                            {HemiGameUI.content(
-                                                c.status === 'plan'
-                                                    ? H.btn('begin', L('begin'), 'nw-primary', c.id)
-                                                    : H.btn('finish', L('finish'), '', c.id)
-                                            )}
-                                            {HemiGameUI.content(H.btn('disp', L('openDisp')))}
-                                            {HemiGameUI.content(H.btn('del', C('remove'), 'nw-danger', c.id))}
-                                        </>
-                                    )
-                                )}
-                            </>
-                        )
+                    {H.card(
+                        <>
+                            {H.row(
+                                <>
+                                    <b>{c.title}</b>
+                                    {H.badge(L('st_' + c.status), c.status === 'on' ? 'good' : '')}
+                                    <span style={{ flex: '1' }}></span>
+                                    {c.end && c.status === 'on' ? (
+                                        <b>
+                                            D-
+                                            {Math.max(0, P.between(P.nowKey(), c.end))}
+                                        </b>
+                                    ) : (
+                                        ''
+                                    )}
+                                </>
+                            )}
+                            {H.grid(
+                                <>
+                                    {H.txt(path + 'title', c.title, L('title'))}
+                                    {H.sel(
+                                        path + 'kind',
+                                        c.kind,
+                                        KIND.map((k) => [k, L('k_' + k)]),
+                                        L('kind')
+                                    )}
+                                    {c.kind === 'house' && P.chambers().length > 1
+                                        ? H.sel(
+                                              path + 'ch',
+                                              c.ch,
+                                              P.chambers().map((x) => [x, P.chName(x)]),
+                                              L('chamber')
+                                          )
+                                        : ''}
+                                    {H.date(path + 'start', c.start, L('start'))}
+                                    {H.date(path + 'end', c.end, L('end'))}
+                                    {H.sel(path + 'mine', c.mine, H.partyOpts(false, ps()), L('mine'))}
+                                </>
+                            )}
+                            {'\n                '}
+                            {H.row(
+                                <>
+                                    {c.status === 'plan'
+                                        ? H.btn('begin', L('begin'), 'nw-primary', c.id)
+                                        : H.btn('finish', L('finish'), '', c.id)}
+                                    {H.btn('disp', L('openDisp'))}
+                                    {H.btn('del', C('remove'), 'nw-danger', c.id)}
+                                </>
+                            )}
+                        </>
                     )}
-                    {HemiGameUI.content(
-                        c.status === 'on' && mine
-                            ? H.sec(
-                                  L('actT', { p: mine.name }),
-                                  <>
-                                      {HemiGameUI.content(
-                                          H.dim(
-                                              L('money', {
-                                                  cash: fmt(purse(mine.id).cash),
-                                                  spent: fmt(spent(c, mine.id)),
-                                                  limit: D().law.limit ? fmt(D().law.limit) : '∞',
-                                              })
-                                          )
-                                      )}
-                                      {HemiGameUI.content(
-                                          H.row(
-                                              <>
-                                                  {areaSel('cgArea', M.ui.area)}
-                                                  <select
-                                                      className={'nw-in'}
-                                                      id={'cgMoney'}
-                                                      aria-label={L('budget')}
-                                                  >
-                                                      {[50, 100, 200, 400].map((n) => (
-                                                          <option
-                                                              {...HemiGameUI.fields('option', {
-                                                                  value: n,
-                                                                  ...HemiGameUI.props(n === 100 ? 'selected' : ''),
-                                                              })}
-                                                          >
-                                                              {L('cost', { n })}
-                                                          </option>
-                                                      ))}
-                                                  </select>
-                                                  {H.btn('rally', L('rally'), 'nw-primary', c.id)}
-                                              </>
-                                          )
-                                      )}
-                                      {HemiGameUI.content(
-                                          H.row(
-                                              HemiGameUI.joinViews(
-                                                  Object.entries(ADS).map(([k, x]) =>
-                                                      H.btn(
-                                                          'ad',
-                                                          `${L('ad_' + k)} ${x[0]}`,
-                                                          '',
-                                                          c.id + '|' + k,
-                                                          purse(mine.id).cash < x[0]
-                                                      )
-                                                  ),
-                                                  ''
+                    {c.status === 'on' && mine
+                        ? H.sec(
+                              L('actT', { p: mine.name }),
+                              <>
+                                  {H.dim(
+                                      L('money', {
+                                          cash: fmt(purse(mine.id).cash),
+                                          spent: fmt(spent(c, mine.id)),
+                                          limit: D().law.limit ? fmt(D().law.limit) : '∞',
+                                      })
+                                  )}
+                                  {H.row(
+                                      <>
+                                          {areaSel('cgArea', M.ui.area)}
+                                          <select className={'nw-in'} id={'cgMoney'} aria-label={L('budget')}>
+                                              {[50, 100, 200, 400].map((n) => (
+                                                  <option value={n} ref={n === 100 ? HemiGameUI.preselect : undefined}>
+                                                      {L('cost', { n })}
+                                                  </option>
+                                              ))}
+                                          </select>
+                                          {H.btn('rally', L('rally'), 'nw-primary', c.id)}
+                                      </>
+                                  )}
+                                  {H.row(
+                                      HemiGameUI.joinViews(
+                                          Object.entries(ADS).map(([k, x]) =>
+                                              H.btn(
+                                                  'ad',
+                                                  `${L('ad_' + k)} ${x[0]}`,
+                                                  '',
+                                                  c.id + '|' + k,
+                                                  purse(mine.id).cash < x[0]
                                               )
-                                          )
-                                      )}
-                                      {HemiGameUI.content(
-                                          c.rallies.filter((r) => same(r.pid, c.mine)).length
-                                              ? H.table(
-                                                    [C('date'), L('area'), L('gain')],
-                                                    c.rallies
-                                                        .filter((r) => same(r.pid, c.mine))
-                                                        .slice(0, 8)
-                                                        .map((r) => [
-                                                            esc(P.strOf(r.key)),
-                                                            esc((areaOf(r.area) || {}).name || '?'),
-                                                            `+${r.gain}`,
-                                                        ])
-                                                )
-                                              : ''
-                                      )}
-                                  </>
-                              )
-                            : ''
-                    )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('schedT'),
-                            <>
-                                {HemiGameUI.content(
-                                    H.row(
-                                        <>
-                                            <input
-                                                className={'nw-in'}
-                                                type={'text'}
-                                                id={'cgWhen'}
-                                                placeholder={P.strOf(P.nowKey()) || 'YYYY-MM-DD'}
-                                                aria-label={C('date')}
-                                            />
-                                            <select className={'nw-in'} id={'cgWhat'} aria-label={L('kind')}>
-                                                {['rally', 'ad', 'memo'].map((k) => (
-                                                    <option value={HemiGameUI.label(k)}>{L('sc_' + k)}</option>
-                                                ))}
-                                            </select>
-                                            {areaSel('cgWhere', '')}
-                                            <input
-                                                className={'nw-in nw-grow'}
-                                                type={'text'}
-                                                id={'cgMemo'}
-                                                placeholder={L('memoPh')}
-                                                aria-label={C('note')}
-                                                data-enter={'sched'}
-                                            />
-                                            {H.btn('sched', C('add'), '', c.id)}
-                                        </>
-                                    )
-                                )}
-                                {HemiGameUI.content(
-                                    c.sched.length
-                                        ? c.sched
-                                              .slice()
-                                              .sort((a, b) => (a.key || 0) - (b.key || 0))
-                                              .map((s) => (
-                                                  <div className={'pp-hist'}>
-                                                      <small className={'nw-dim'}>{P.strOf(s.key)}</small>
-                                                      <div>
-                                                          {L('sc_' + s.kind)}
-                                                          {HemiGameUI.content(
-                                                              s.area && s.kind === 'rally'
-                                                                  ? ' · ' + esc((areaOf(s.area) || {}).name || '')
-                                                                  : ''
-                                                          )}
-                                                          {HemiGameUI.content(s.memo ? ' · ' + esc(s.memo) : '')}
-                                                          {s.done ? (
-                                                              <div className={'nw-dim'}>{s.note || L('done')}</div>
-                                                          ) : (
-                                                              ''
-                                                          )}
-                                                      </div>
-                                                      {H.x('delSched', c.id + '|' + s.id)}
-                                                  </div>
-                                              ))
-                                        : H.dim(L('noSched'))
-                                )}
-                            </>
-                        )
+                                          ),
+                                          ''
+                                      )
+                                  )}
+                                  {c.rallies.filter((r) => same(r.pid, c.mine)).length
+                                      ? H.table(
+                                            [C('date'), L('area'), L('gain')],
+                                            c.rallies
+                                                .filter((r) => same(r.pid, c.mine))
+                                                .slice(0, 8)
+                                                .map((r) => [
+                                                    String(P.strOf(r.key) ?? ''),
+                                                    String((areaOf(r.area) || {}).name || '?'),
+                                                    `+${r.gain}`,
+                                                ])
+                                        )
+                                      : ''}
+                              </>
+                          )
+                        : ''}
+                    {H.sec(
+                        L('schedT'),
+                        <>
+                            {H.row(
+                                <>
+                                    <input
+                                        className={'nw-in'}
+                                        type={'text'}
+                                        id={'cgWhen'}
+                                        placeholder={P.strOf(P.nowKey()) || 'YYYY-MM-DD'}
+                                        aria-label={C('date')}
+                                    />
+                                    <select className={'nw-in'} id={'cgWhat'} aria-label={L('kind')}>
+                                        {['rally', 'ad', 'memo'].map((k) => (
+                                            <option value={k}>{L('sc_' + k)}</option>
+                                        ))}
+                                    </select>
+                                    {areaSel('cgWhere', '')}
+                                    <input
+                                        className={'nw-in nw-grow'}
+                                        type={'text'}
+                                        id={'cgMemo'}
+                                        placeholder={L('memoPh')}
+                                        aria-label={C('note')}
+                                        data-enter={'sched'}
+                                    />
+                                    {H.btn('sched', C('add'), '', c.id)}
+                                </>
+                            )}
+                            {c.sched.length
+                                ? c.sched
+                                      .slice()
+                                      .sort((a, b) => (a.key || 0) - (b.key || 0))
+                                      .map((s) => (
+                                          <div className={'pp-hist'}>
+                                              <small className={'nw-dim'}>{P.strOf(s.key)}</small>
+                                              <div>
+                                                  {L('sc_' + s.kind)}
+                                                  {s.area && s.kind === 'rally'
+                                                      ? ' · ' + String((areaOf(s.area) || {}).name || '')
+                                                      : ''}
+                                                  {s.memo ? ' · ' + String(s.memo ?? '') : ''}
+                                                  {s.done ? <div className={'nw-dim'}>{s.note || L('done')}</div> : ''}
+                                              </div>
+                                              {H.x('delSched', c.id + '|' + s.id)}
+                                          </div>
+                                      ))
+                                : H.dim(L('noSched'))}
+                        </>
                     )}
                 </>
             );
@@ -625,139 +564,109 @@
             const path = `d/cps/#${c.id}/`;
             return (
                 <>
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('facesT'),
-                            <>
-                                {HemiGameUI.content(H.dim(L('facesHint')))}
-                                {HemiGameUI.content(
-                                    ps().map((p) => {
-                                        const f = face(c, p.id);
-                                        return (
-                                            <div className={'cp-mem'}>
-                                                {H.row(
-                                                    <>
-                                                        <span style={HemiGameUI.style('flex:1')}>
-                                                            {H.party(p)}
-                                                        </span>
-                                                        {arr(c.quit).some((q) => same(q, p.id))
-                                                            ? H.badge(L('quit'), 'bad')
-                                                            : ''}
-                                                        <input
-                                                            {...HemiGameUI.fields('input', {
-                                                                class: 'nw-in',
-                                                                type: 'text',
-                                                                list: 'pvNames',
-                                                                value: esc(f.name),
-                                                                placeholder: esc(L('faceName')),
-                                                                'data-set': path + 'faces/' + p.id + '/name',
-                                                                'aria-label':
-                                                                    esc(p.name) + ' ' + esc(L('faceName')),
-                                                            })}
-                                                        />
-                                                    </>
-                                                )}
-                                                {H.slide(`${path}faces/${p.id}/appeal`, L('appeal'), f.appeal)}
-                                                {H.row(
-                                                    HemiGameUI.joinViews(
-                                                        ['gaffe', 'scandal', 'uturn', 'quit'].map((k) =>
-                                                            H.btn('event', L('e_' + k), '', `${c.id}|${p.id}|${k}`)
-                                                        ),
-                                                        ''
-                                                    )
-                                                )}
-                                            </div>
-                                        );
-                                    })
-                                )}
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('debT'),
-                            <>
-                                {HemiGameUI.content(H.row(H.btn('addDeb', L('addDeb'), '', c.id)))}
-                                {HemiGameUI.content(
-                                    c.debates.map((d, i) =>
-                                        H.card(
+                    {H.sec(
+                        L('facesT'),
+                        <>
+                            {H.dim(L('facesHint'))}
+                            {ps().map((p) => {
+                                const f = face(c, p.id);
+                                return (
+                                    <div className={'cp-mem'}>
+                                        {H.row(
                                             <>
-                                                {H.grid(
-                                                    <>
-                                                        {HemiGameUI.content(
-                                                            H.txt(`${path}debates/${i}/title`, d.title, L('title'))
-                                                        )}
-                                                        {HemiGameUI.content(
-                                                            H.date(`${path}debates/${i}/key`, d.key, C('date'))
-                                                        )}
-                                                        {HemiGameUI.content(
-                                                            H.sel(
-                                                                `${path}debates/${i}/kind`,
-                                                                d.kind,
-                                                                [
-                                                                    ['tv', L('db_tv')],
-                                                                    ['pres', L('db_pres')],
-                                                                ],
-                                                                L('kind')
-                                                            )
-                                                        )}
-                                                    </>
-                                                )}
-                                                <div className={'nw-row'}>
-                                                    {ps().map((p) => (
-                                                        <label className={'nw-check'}>
-                                                            <input
-                                                                {...HemiGameUI.fields('input', {
-                                                                    type: 'checkbox',
-                                                                    'data-set': path + 'debates/' + i + '/pick',
-                                                                    'data-pid': p.id,
-                                                                    ...HemiGameUI.props(
-                                                                        d.who.some((w) => same(w, p.id))
-                                                                            ? 'checked'
-                                                                            : ''
-                                                                    ),
-                                                                    ...HemiGameUI.props(d.done ? 'disabled' : ''),
-                                                                })}
-                                                            />{' '}
-                                                            {H.party(p)}
-                                                        </label>
-                                                    ))}
-                                                </div>
-                                                {HemiGameUI.content(
-                                                    d.done
-                                                        ? HemiGameUI.joinViews(
-                                                              d.rows.map((r) =>
-                                                                  H.meter(
-                                                                      r.s,
-                                                                      `${face(c, r.pid).name || pn(r.pid)}`
-                                                                  )
-                                                              ),
-                                                              ''
-                                                          )
-                                                        : ''
-                                                )}
-                                                {H.row(
-                                                    <>
-                                                        {HemiGameUI.content(
-                                                            d.done
-                                                                ? ''
-                                                                : H.btn(
-                                                                      'runDeb',
-                                                                      L('runDeb'),
-                                                                      'nw-primary',
-                                                                      c.id + '|' + d.id,
-                                                                      d.who.length < 2
-                                                                  )
-                                                        )}
-                                                        {HemiGameUI.content(H.x('delDeb', c.id + '|' + d.id))}
-                                                    </>
+                                                <span style={{ flex: '1' }}>{H.party(p)}</span>
+                                                {arr(c.quit).some((q) => same(q, p.id))
+                                                    ? H.badge(L('quit'), 'bad')
+                                                    : ''}
+                                                <input
+                                                    className="nw-in"
+                                                    type="text"
+                                                    list="pvNames"
+                                                    defaultValue={String(f.name ?? '')}
+                                                    placeholder={String(L('faceName') ?? '')}
+                                                    data-set={path + 'faces/' + p.id + '/name'}
+                                                    aria-label={
+                                                        String(p.name ?? '') + ' ' + String(L('faceName') ?? '')
+                                                    }
+                                                />
+                                            </>
+                                        )}
+                                        {H.slide(`${path}faces/${p.id}/appeal`, L('appeal'), f.appeal)}
+                                        {H.row(
+                                            HemiGameUI.joinViews(
+                                                ['gaffe', 'scandal', 'uturn', 'quit'].map((k) =>
+                                                    H.btn('event', L('e_' + k), '', `${c.id}|${p.id}|${k}`)
+                                                ),
+                                                ''
+                                            )
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </>
+                    )}
+                    {H.sec(
+                        L('debT'),
+                        <>
+                            {H.row(H.btn('addDeb', L('addDeb'), '', c.id))}
+                            {c.debates.map((d, i) =>
+                                H.card(
+                                    <>
+                                        {H.grid(
+                                            <>
+                                                {H.txt(`${path}debates/${i}/title`, d.title, L('title'))}
+                                                {H.date(`${path}debates/${i}/key`, d.key, C('date'))}
+                                                {H.sel(
+                                                    `${path}debates/${i}/kind`,
+                                                    d.kind,
+                                                    [
+                                                        ['tv', L('db_tv')],
+                                                        ['pres', L('db_pres')],
+                                                    ],
+                                                    L('kind')
                                                 )}
                                             </>
-                                        )
-                                    )
-                                )}
-                            </>
-                        )
+                                        )}
+                                        <div className={'nw-row'}>
+                                            {ps().map((p) => (
+                                                <label className={'nw-check'}>
+                                                    <input
+                                                        type="checkbox"
+                                                        data-set={path + 'debates/' + i + '/pick'}
+                                                        data-pid={String(p.id ?? '')}
+                                                        defaultChecked={Boolean(d.who.some((w) => same(w, p.id)))}
+                                                        disabled={Boolean(d.done)}
+                                                    />{' '}
+                                                    {H.party(p)}
+                                                </label>
+                                            ))}
+                                        </div>
+                                        {d.done
+                                            ? HemiGameUI.joinViews(
+                                                  d.rows.map((r) =>
+                                                      H.meter(r.s, `${face(c, r.pid).name || pn(r.pid)}`)
+                                                  ),
+                                                  ''
+                                              )
+                                            : ''}
+                                        {H.row(
+                                            <>
+                                                {d.done
+                                                    ? ''
+                                                    : H.btn(
+                                                          'runDeb',
+                                                          L('runDeb'),
+                                                          'nw-primary',
+                                                          c.id + '|' + d.id,
+                                                          d.who.length < 2
+                                                      )}
+                                                {H.x('delDeb', c.id + '|' + d.id)}
+                                            </>
+                                        )}
+                                    </>
+                                )
+                            )}
+                        </>
                     )}
                 </>
             );
@@ -766,166 +675,121 @@
             const list = D().pledges;
             return (
                 <>
-                    {HemiGameUI.content(
-                        H.row(
-                            <>
-                                <select className={'nw-in'} id={'cgPp'} aria-label={C('party')}>
-                                    {ps().map((p) => (
-                                        <option
-                                            {...HemiGameUI.fields('option', {
-                                                value: p.id,
-                                                ...HemiGameUI.props(
-                                                    same(p.id, (cur() || {}).mine) ? 'selected' : ''
-                                                ),
-                                            })}
-                                        >
-                                            {p.name}
-                                        </option>
-                                    ))}
-                                </select>
-                                <input
-                                    className={'nw-in nw-grow'}
-                                    type={'text'}
-                                    id={'cgPl'}
-                                    placeholder={L('pledgePh')}
-                                    aria-label={L('pledge')}
-                                    data-enter={'addPl'}
-                                />
-                                {H.btn('addPl', L('addPl'), 'nw-primary')}
-                            </>
-                        )
+                    {H.row(
+                        <>
+                            <select className={'nw-in'} id={'cgPp'} aria-label={C('party')}>
+                                {ps().map((p) => (
+                                    <option
+                                        value={String(p.id ?? '')}
+                                        ref={same(p.id, (cur() || {}).mine) ? HemiGameUI.preselect : undefined}
+                                    >
+                                        {p.name}
+                                    </option>
+                                ))}
+                            </select>
+                            <input
+                                className={'nw-in nw-grow'}
+                                type={'text'}
+                                id={'cgPl'}
+                                placeholder={L('pledgePh')}
+                                aria-label={L('pledge')}
+                                data-enter={'addPl'}
+                            />
+                            {H.btn('addPl', L('addPl'), 'nw-primary')}
+                        </>
                     )}
-                    {HemiGameUI.content(
-                        list.length
-                            ? list.map((p) => {
-                                  const v = p.ind ? indNow(p.ind) : null,
-                                      path = `d/pledges/#${p.id}/`;
-                                  return (
-                                      <details
-                                          className={'pp-card pvk-card'}
-                                          data-k={HemiGameUI.label('pl' + p.id)}
-                                      >
-                                          <summary>
-                                              {H.dot((pt(p.pid) || {}).color)}
-                                              {p.title}{' '}
-                                              {H.badge(
-                                                  L('pl_' + p.status),
-                                                  p.status === 'kept' ? 'good' : p.status === 'broken' ? 'bad' : ''
+                    {list.length
+                        ? list.map((p) => {
+                              const v = p.ind ? indNow(p.ind) : null,
+                                  path = `d/pledges/#${p.id}/`;
+                              return (
+                                  <details className={'pp-card pvk-card'} data-k={'pl' + p.id}>
+                                      <summary>
+                                          {H.dot((pt(p.pid) || {}).color)}
+                                          {p.title}{' '}
+                                          {H.badge(
+                                              L('pl_' + p.status),
+                                              p.status === 'kept' ? 'good' : p.status === 'broken' ? 'bad' : ''
+                                          )}
+                                      </summary>
+                                      {'\n                    '}
+                                      {H.grid(
+                                          <>
+                                              {H.txt(path + 'title', p.title, L('pledge'))}
+                                              {H.sel(path + 'pid', p.pid, H.partyOpts(false), C('party'))}
+                                              {H.sel(
+                                                  path + 'field',
+                                                  p.field,
+                                                  FIELD.map((k) => [k, L('f_' + k)]),
+                                                  L('field')
                                               )}
-                                          </summary>
-                                          {'\n                    '}
-                                          {H.grid(
-                                              <>
-                                                  {HemiGameUI.content(H.txt(path + 'title', p.title, L('pledge')))}
-                                                  {HemiGameUI.content(
-                                                      H.sel(path + 'pid', p.pid, H.partyOpts(false), C('party'))
-                                                  )}
-                                                  {HemiGameUI.content(
-                                                      H.sel(
-                                                          path + 'field',
-                                                          p.field,
-                                                          FIELD.map((k) => [k, L('f_' + k)]),
-                                                          L('field')
-                                                      )
-                                                  )}
-                                                  {HemiGameUI.content(H.date(path + 'due', p.due, L('due')))}
-                                                  {HemiGameUI.content(
-                                                      H.sel(
-                                                          path + 'ind',
-                                                          p.ind,
-                                                          IND.map((k) => [k, k ? L('i_' + k) : L('i_none')]),
-                                                          L('ind')
-                                                      )
-                                                  )}
-                                                  {HemiGameUI.content(
-                                                      p.ind ? (
-                                                          <>
-                                                              {HemiGameUI.content(
-                                                                  H.sel(
-                                                                      path + 'op',
-                                                                      p.op,
-                                                                      [
-                                                                          ['gte', L('gte')],
-                                                                          ['lte', L('lte')],
-                                                                      ],
-                                                                      L('op')
-                                                                  )
-                                                              )}
-                                                              {HemiGameUI.content(
-                                                                  H.num(
-                                                                      path + 'target',
-                                                                      p.target,
-                                                                      -1000,
-                                                                      1000,
-                                                                      0.1,
-                                                                      L('target')
-                                                                  )
-                                                              )}
-                                                          </>
-                                                      ) : (
-                                                          ''
-                                                      )
-                                                  )}
-                                                  {HemiGameUI.content(
-                                                      H.sel(
-                                                          path + 'billId',
-                                                          p.billId || '',
+                                              {H.date(path + 'due', p.due, L('due'))}
+                                              {H.sel(
+                                                  path + 'ind',
+                                                  p.ind,
+                                                  IND.map((k) => [k, k ? L('i_' + k) : L('i_none')]),
+                                                  L('ind')
+                                              )}
+                                              {p.ind ? (
+                                                  <>
+                                                      {H.sel(
+                                                          path + 'op',
+                                                          p.op,
                                                           [
-                                                              ['', L('noBill')],
-                                                              ...P.openBills().map((b) => [b.id, b.title]),
-                                                              ...(p.billId &&
-                                                              P.billOf(p.billId) &&
-                                                              !P.openBills().some((b) => same(b.id, p.billId))
-                                                                  ? [[p.billId, P.billOf(p.billId).title]]
-                                                                  : []),
+                                                              ['gte', L('gte')],
+                                                              ['lte', L('lte')],
                                                           ],
-                                                          L('bill')
-                                                      )
-                                                  )}
-                                              </>
-                                          )}
-                                          {'\n                    '}
-                                          {v != null
-                                              ? H.dim(
-                                                    L('nowIs', { v: r1(v), t: p.target }) +
-                                                        ' ' +
-                                                        L(hits(p) ? 'reached' : 'notYet')
-                                                )
-                                              : ''}
-                                          {H.row(
-                                              <>
-                                                  {HemiGameUI.content(
-                                                      p.status === 'open' ? (
-                                                          <>
-                                                              {HemiGameUI.content(
-                                                                  p.billId
-                                                                      ? H.btn('goVote', C('vote'), '', p.billId)
-                                                                      : H.btn('plBill', L('plBill'), '', p.id)
-                                                              )}
-                                                              {HemiGameUI.content(
-                                                                  H.btn('judge', L('pl_kept'), '', p.id + '|kept')
-                                                              )}
-                                                              {HemiGameUI.content(
-                                                                  H.btn(
-                                                                      'judge',
-                                                                      L('pl_broken'),
-                                                                      '',
-                                                                      p.id + '|broken'
-                                                                  )
-                                                              )}
-                                                          </>
-                                                      ) : (
-                                                          H.btn('judge', L('undo'), '', p.id + '|open')
-                                                      )
-                                                  )}
-                                                  {HemiGameUI.content(H.x('delPl', p.id))}
-                                              </>
-                                          )}
-                                      </details>
-                                  );
-                              })
-                            : H.empty(L('noPledge'))
-                    )}
+                                                          L('op')
+                                                      )}
+                                                      {H.num(path + 'target', p.target, -1000, 1000, 0.1, L('target'))}
+                                                  </>
+                                              ) : (
+                                                  ''
+                                              )}
+                                              {H.sel(
+                                                  path + 'billId',
+                                                  p.billId || '',
+                                                  [
+                                                      ['', L('noBill')],
+                                                      ...P.openBills().map((b) => [b.id, b.title]),
+                                                      ...(p.billId &&
+                                                      P.billOf(p.billId) &&
+                                                      !P.openBills().some((b) => same(b.id, p.billId))
+                                                          ? [[p.billId, P.billOf(p.billId).title]]
+                                                          : []),
+                                                  ],
+                                                  L('bill')
+                                              )}
+                                          </>
+                                      )}
+                                      {'\n                    '}
+                                      {v != null
+                                          ? H.dim(
+                                                L('nowIs', { v: r1(v), t: p.target }) +
+                                                    ' ' +
+                                                    L(hits(p) ? 'reached' : 'notYet')
+                                            )
+                                          : ''}
+                                      {H.row(
+                                          <>
+                                              {p.status === 'open' ? (
+                                                  <>
+                                                      {p.billId
+                                                          ? H.btn('goVote', C('vote'), '', p.billId)
+                                                          : H.btn('plBill', L('plBill'), '', p.id)}
+                                                      {H.btn('judge', L('pl_kept'), '', p.id + '|kept')}
+                                                      {H.btn('judge', L('pl_broken'), '', p.id + '|broken')}
+                                                  </>
+                                              ) : (
+                                                  H.btn('judge', L('undo'), '', p.id + '|open')
+                                              )}
+                                              {H.x('delPl', p.id)}
+                                          </>
+                                      )}
+                                  </details>
+                              );
+                          })
+                        : H.empty(L('noPledge'))}
                 </>
             );
         },
@@ -933,81 +797,54 @@
             const c = cur() || D().cps[0];
             return (
                 <>
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('lawT'),
-                            <>
-                                {HemiGameUI.content(
-                                    H.grid(
+                    {H.sec(
+                        L('lawT'),
+                        <>
+                            {H.grid(
+                                <>
+                                    {H.num('d/law/limit', D().law.limit, 0, 1e7, 100, L('limit'))}
+                                    {H.num('d/law/donate', D().law.donate, 0, 1e7, 50, L('donate'))}
+                                    {H.num('d/law/subsidy', D().law.subsidy, 0, 1e7, 50, L('subsidy'))}
+                                </>
+                            )}
+                            {H.dim(L('lawHint'))}
+                        </>
+                    )}
+                    {H.sec(
+                        L('fundsT'),
+                        <>
+                            {H.table(
+                                [C('party'), L('cash'), L('raised'), L('spent')],
+                                ps().map((p) => {
+                                    const f = look(p.id);
+                                    return [
+                                        H.party(p),
+                                        <input
+                                            className={'nw-in nw-num'}
+                                            type={'number'}
+                                            min={'0'}
+                                            max={'100000000'}
+                                            defaultValue={String(f.cash ?? '')}
+                                            data-set={'d/funds/' + p.id + '/cash'}
+                                            aria-label={String(p.name ?? '') + ' ' + String(L('cash') ?? '')}
+                                        />,
+                                        fmt(f.raised),
                                         <>
-                                            {HemiGameUI.content(
-                                                H.num('d/law/limit', D().law.limit, 0, 1e7, 100, L('limit'))
-                                            )}
-                                            {HemiGameUI.content(
-                                                H.num('d/law/donate', D().law.donate, 0, 1e7, 50, L('donate'))
-                                            )}
-                                            {HemiGameUI.content(
-                                                H.num('d/law/subsidy', D().law.subsidy, 0, 1e7, 50, L('subsidy'))
-                                            )}
-                                        </>
-                                    )
-                                )}
-                                {HemiGameUI.content(H.dim(L('lawHint')))}
-                            </>
-                        )
+                                            {c ? fmt(spent(c, p.id)) : '–'}
+                                            {c && c.over[p.id] ? <> {H.badge(L('over'), 'bad')}</> : ''}
+                                        </>,
+                                    ];
+                                })
+                            )}
+                            {H.row(c ? H.btn('ask', L('ask'), '', c.mine) : '')}
+                        </>
                     )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('fundsT'),
-                            <>
-                                {HemiGameUI.content(
-                                    H.table(
-                                        [C('party'), L('cash'), L('raised'), L('spent')],
-                                        ps().map((p) => {
-                                            const f = look(p.id);
-                                            return [
-                                                H.party(p),
-                                                <input
-                                                    className={'nw-in nw-num'}
-                                                    type={'number'}
-                                                    min={'0'}
-                                                    max={'100000000'}
-                                                    defaultValue={HemiGameUI.label(f.cash)}
-                                                    data-set={HemiGameUI.label('d/funds/' + p.id + '/cash')}
-                                                    aria-label={HemiGameUI.label(
-                                                        esc(p.name) + ' ' + esc(L('cash'))
-                                                    )}
-                                                />,
-                                                fmt(f.raised),
-                                                <>
-                                                    {HemiGameUI.content(c ? fmt(spent(c, p.id)) : '–')}
-                                                    {HemiGameUI.content(
-                                                        c && c.over[p.id] ? (
-                                                            <>
-                                                                {HemiGameUI.content(' ')}
-                                                                {HemiGameUI.content(H.badge(L('over'), 'bad'))}
-                                                            </>
-                                                        ) : (
-                                                            ''
-                                                        )
-                                                    )}
-                                                </>,
-                                            ];
-                                        })
-                                    )
-                                )}
-                                {HemiGameUI.content(H.row(c ? H.btn('ask', L('ask'), '', c.mine) : ''))}
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        H.sec(
-                            L('autoT'),
-                            <>
-                                {HemiGameUI.content(H.check('d/auto', D().auto, L('auto')))}
-                                {HemiGameUI.content(H.check('d/events', D().events, L('evOn')))}
-                            </>
-                        )
+                    {H.sec(
+                        L('autoT'),
+                        <>
+                            {H.check('d/auto', D().auto, L('auto'))}
+                            {H.check('d/events', D().events, L('evOn'))}
+                        </>
                     )}
                 </>
             );
@@ -1017,13 +854,7 @@
             return l.length
                 ? l.map((c) => {
                       return (
-                          <details
-                              {...HemiGameUI.fields('details', {
-                                  class: 'pp-card pvk-card',
-                                  'data-k': 'c' + c.id,
-                                  ...HemiGameUI.props(l[0] === c ? 'open' : ''),
-                              })}
-                          >
+                          <details className="pp-card pvk-card" data-k={'c' + c.id} open={Boolean(l[0] === c)}>
                               <summary>
                                   {c.title}{' '}
                                   <span className={'nw-dim'}>
@@ -1036,36 +867,30 @@
                                   ''
                               ) : (
                                   <>
-                                      {HemiGameUI.content(H.dim(L('waitRes')))}
-                                      {HemiGameUI.content(
-                                          H.row(
-                                              <>
-                                                  {HemiGameUI.content(
-                                                      H.btn('count', L('goCount'), 'nw-primary', c.id)
-                                                  )}
-                                                  {HemiGameUI.content(
-                                                      recList(c)[0]
-                                                          ? H.btn(
-                                                                'take',
-                                                                L('takeLast', {
-                                                                    title: recList(c)[0].title || '',
-                                                                }),
-                                                                '',
-                                                                c.id
-                                                            )
-                                                          : ''
-                                                  )}
-                                              </>
-                                          )
+                                      {H.dim(L('waitRes'))}
+                                      {H.row(
+                                          <>
+                                              {H.btn('count', L('goCount'), 'nw-primary', c.id)}
+                                              {recList(c)[0]
+                                                  ? H.btn(
+                                                        'take',
+                                                        L('takeLast', {
+                                                            title: recList(c)[0].title || '',
+                                                        }),
+                                                        '',
+                                                        c.id
+                                                    )
+                                                  : ''}
+                                          </>
                                       )}
                                   </>
                               )}
                               {compare(c)}
                               {H.row(
                                   <>
-                                      {HemiGameUI.content(H.btn('show', L('openDisp'), '', c.id))}
-                                      {HemiGameUI.content(H.btn('csv', C('csv'), '', c.id))}
-                                      {HemiGameUI.content(H.btn('del', C('remove'), 'nw-danger', c.id))}
+                                      {H.btn('show', L('openDisp'), '', c.id)}
+                                      {H.btn('csv', C('csv'), '', c.id)}
+                                      {H.btn('del', C('remove'), 'nw-danger', c.id)}
                                   </>
                               )}
                           </details>
@@ -1102,7 +927,7 @@
                       H.party(x.p),
                       x.a + '%',
                       x.b + '%',
-                      x.r == null ? '–' : <b>{HemiGameUI.content(x.r)}%</b>,
+                      x.r == null ? '–' : <b>{x.r}%</b>,
                       x.r == null ? '–' : P.signed(x.r - x.b),
                   ])
               )
@@ -1420,29 +1245,25 @@
                                             <button
                                                 type={'button'}
                                                 data-a={'party'}
-                                                data-v={HemiGameUI.label(p.id)}
-                                                className={HemiGameUI.label(same(p.id, pid) ? 'on' : '')}
+                                                data-v={String(p.id ?? '')}
+                                                className={same(p.id, pid) ? 'on' : ''}
                                             >
                                                 {H.party(p)}
                                             </button>
                                         ))}
                                 </div>
                                 <div data-map={''}></div>
-                                {HemiGameUI.content(
-                                    P.legend([
-                                        [P.ramp(0), '0'],
-                                        [P.ramp(0.99), '+' + r1(hi)],
-                                    ])
-                                )}
+                                {P.legend([
+                                    [P.ramp(0), '0'],
+                                    [P.ramp(0.99), '+' + r1(hi)],
+                                ])}
                             </>
                         )}
                     </>
                 );
                 P.map(box.querySelector('[data-map]'), {
                     fill: (k) =>
-                        by[k] && val(by[k]) > 0
-                            ? P.ramp(clamp(val(by[k]) / hi, 0, 0.99))
-                            : 'rgba(128,128,128,.18)',
+                        by[k] && val(by[k]) > 0 ? P.ramp(clamp(val(by[k]) / hi, 0, 0.99)) : 'rgba(128,128,128,.18)',
                     title: (k) => (by[k] ? `${by[k].name} +${r1(val(by[k]))}` : P.nameOf(k)),
                     click: (k) => {
                         if (by[k]) {

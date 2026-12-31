@@ -2,7 +2,7 @@
 // 화면 하단에 잠깐 떴다 사라지는 토스트 — showCustomAlert처럼 확인 클릭을 요구하면
 // Ctrl+S 같은 빈번한 단축키에는 너무 무거우므로 가볍게 자동 소멸되는 알림을 별도로 둔다
 localState.kbdToastTimer = null;
-function showKbdToast(message) {
+function showKbdToast(message, ms = 1500) {
     let el = document.getElementById('kbdToast');
     if(!el) {
         el = document.createElement('div');
@@ -13,16 +13,22 @@ function showKbdToast(message) {
     el.textContent = message;
     el.classList.add('show');
     clearTimeout(localState.kbdToastTimer);
-    localState.kbdToastTimer = setTimeout(() => el.classList.remove('show'), 1500);
+    localState.kbdToastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
 // Esc로 닫을 대상 중 실제로 열려 있는 것 하나만(우선순위대로) 닫는다
-function handleGlobalEscape() {
+// 다른 창(테마 알림창 · 시나리오 창 등)이 맨 위에 있으면 그 창이 닫힐 차례다 (js/modal-layers.js)
+function handleGlobalEscape(e) {
     const isVisible = el => el && getComputedStyle(el).display !== 'none';
-    if(isSavePanelOpen()) { closeSavePanel(); return; }
-    if(isDatePanelOpen()) { closeDatePanel(); return; }
+    const top = HemiLayers.top(e);
+    if(top && !top.matches('.save-panel-overlay, .save-panel, .tut-layer, #exportDialogOverlay, #partyMergeOverlay')) return;
+    const mergeOverlay = document.getElementById('partyMergeOverlay');
+    if(isVisible(mergeOverlay)) { closePartyMergeDialog(); return; }
     const exportOverlay = document.getElementById('exportDialogOverlay');
     if(isVisible(exportOverlay)) { closeExportDialog(); return; }
+    if(isVisible(document.getElementById('canvasExportMenu'))) { document.getElementById('canvasExportMenu').style.display = 'none'; return; }
+    if(isSavePanelOpen()) { closeSavePanel(); return; }
+    if(isDatePanelOpen()) { closeDatePanel(); return; }
     const seatCard = document.getElementById('seatInfoCard');
     if(isVisible(seatCard)) { closeSeatInfoCard(); return; }
 }
@@ -31,7 +37,9 @@ function initKeyboardShortcuts() {
     window.addEventListener('keydown', (e) => {
         const key = e.key.toLowerCase();
         const tag = document.activeElement?.tagName;
-        const isFormField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        const isFormField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!document.activeElement?.isContentEditable;
+        // Tab으로 옮겨 온 버튼의 Enter는 그 버튼을 누르는 것 (마우스로 누른 뒤의 Enter는 실행)
+        const onControl = HemiLayers.keyboard && !!document.activeElement?.closest('button, a[href], summary, [role="button"], [tabindex]:not([tabindex="-1"])');
 
         if((e.ctrlKey || e.metaKey) && key === 's') {
             e.preventDefault();
@@ -39,11 +47,11 @@ function initKeyboardShortcuts() {
             return;
         }
         if(key === 'escape') {
-            handleGlobalEscape();
+            if(!e.defaultPrevented) handleGlobalEscape(e);
             return;
         }
         // 입력창/선택 상자에 포커스가 있을 때는 Enter의 기본 동작(줄바꿈 등)을 건드리지 않음
-        if(key === 'enter' && !isFormField && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if(key === 'enter' && !e.defaultPrevented && !e.repeat && !isFormField && !onControl && !HemiLayers.top(e) && !e.ctrlKey && !e.metaKey && !e.altKey) {
             e.preventDefault();
             simulate();
             showKbdToast('>> PROTOCOL EXECUTE <<');
@@ -125,7 +133,7 @@ window.addEventListener("load", () => {
             const file = fileInputTab.files?.[0];
             if(!file) return;
             try { await loadJSONFromFile(file); }
-            catch(e) { showCustomAlert(i18n('sim.keys.1')); }
+            catch(e) { HemiGameUI.recordFault('file', e, 'import'); showCustomAlert(i18n('sim.keys.1')); }
             finally { fileInputTab.value = ""; }
         });
     }

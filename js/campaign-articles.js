@@ -33,6 +33,7 @@
             if (notify) options.onClose?.();
         };
         const onKey = e => {
+            if (HemiLayers.covered(overlay, e)) return;
             if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }
             e.stopPropagation();
             if (e.key === 'Tab') {

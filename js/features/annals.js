@@ -8,7 +8,7 @@
     const P = window.HemiKit;
     if (!P)
         return;
-    const { H, C, esc, arr, obj, num, sum, r1, same, newId, fmt } = P;
+    const { H, C, arr, obj, num, sum, r1, same, newId, fmt } = P;
     const CAT = ['election', 'gov', 'party', 'law', 'econ', 'society', 'court', 'news', 'note'], ECON = ['growth', 'infl', 'unemp', 'balance', 'debt'];
     const fresh = () => ({ on: false, gov: [], snaps: [], notes: [], hide: [], log: [] });
     const role = (k) => {
@@ -255,7 +255,7 @@
             (!a || x.key >= a) &&
             x.key <= b);
     }
-    const row = (x, tools) => (HemiGameUI.jsx("div", { className: HemiGameUI.label('an-row an-' + x.cat) },
+    const row = (x, tools) => (HemiGameUI.jsx("div", { className: 'an-row an-' + x.cat },
         HemiGameUI.jsx("small", null, x.key ? (x.key % 10000 ? P.strOf(x.key) : L('year', { y: x.key / 10000 })) : C('noDate')),
         HemiGameUI.jsx("div", null,
             HemiGameUI.jsx("b", null, x.title),
@@ -266,11 +266,11 @@
         let y = null;
         return (HemiGameUI.jsx("div", { className: 'an-tl' }, l.slice(0, n).map((x) => {
             const yy = Math.floor(x.key / 10000);
-            const h = yy !== y ? (HemiGameUI.jsx("h4", null, HemiGameUI.content(yy ? esc(L('year', { y: yy })) : esc(C('noDate'))))) : ('');
+            const h = yy !== y ? HemiGameUI.jsx("h4", null, yy ? String(L('year', { y: yy }) ?? '') : String(C('noDate') ?? '')) : '';
             y = yy;
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(h),
-                HemiGameUI.content(row(x, tools))));
+                h,
+                row(x, tools)));
         })));
     };
     // ---- 화면 ----
@@ -310,48 +310,44 @@
         if (l.length < 1)
             return '';
         const a = l[0].from, tot = Math.max(1, P.between(a, P.nowKey()));
-        return (HemiGameUI.jsx("div", { className: 'an-bar' }, l.map((g) => (HemiGameUI.jsx("button", { type: 'button', "data-a": 'pickGov', "data-v": HemiGameUI.label(g.id), title: `${g.head || g.party} · ${lenText(daysOf(g))}`, style: HemiGameUI.style('flex:' + Math.max(0.02, daysOf(g) / tot) + ';background:' + esc(g.color)), className: HemiGameUI.label(same(M.ui.gov, g.id) ? 'on' : ''), "aria-label": g.head || g.party })))));
+        return (HemiGameUI.jsx("div", { className: 'an-bar' }, l.map((g) => (HemiGameUI.jsx("button", { type: 'button', "data-a": 'pickGov', "data-v": String(g.id ?? ''), title: `${g.head || g.party} · ${lenText(daysOf(g))}`, style: { flex: String(Math.max(0.02, daysOf(g) / tot)), background: String(g.color ?? '') }, className: same(M.ui.gov, g.id) ? 'on' : '', "aria-label": g.head || g.party })))));
     };
     const view = {
         timeline() {
             const all = collect(), l = pick(all), off = M.ui.off || {}, n = M.ui.n || 60;
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(begin()),
-                HemiGameUI.content(H.row(CAT.map((c) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('nw-btn an-f' + (off[c] ? '' : ' on')), "data-a": 'cat', "data-v": HemiGameUI.label(c), "aria-pressed": HemiGameUI.label(!off[c]) }, L('c_' + c)))))),
-                HemiGameUI.content(H.grid(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(H.txt('u/q', M.ui.q || '', L('find'))),
-                    HemiGameUI.content(H.txt('u/from', M.ui.from || '', L('from'), '2020')),
-                    HemiGameUI.content(H.txt('u/to', M.ui.to || '', L('to'), '2026-12-31'))))),
-                HemiGameUI.content(l.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(H.dim(L('count', { n: fmt(l.length) }))),
-                    HemiGameUI.content(list(l, n, true)),
-                    HemiGameUI.content(l.length > n ? H.row(H.btn('more', L('more'))) : ''))) : (H.empty(L('noTl')))),
-                HemiGameUI.content(D().hide.length ? H.row(H.btn('unhide', L('unhide', { n: D().hide.length }))) : ''),
-                HemiGameUI.content(H.sec(L('noteT'), HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                begin(),
+                H.row(CAT.map((c) => (HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn an-f' + (off[c] ? '' : ' on'), "data-a": 'cat', "data-v": c, "aria-pressed": String(!off[c] ?? '') }, L('c_' + c))))),
+                H.grid(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    H.txt('u/q', M.ui.q || '', L('find')),
+                    H.txt('u/from', M.ui.from || '', L('from'), '2020'),
+                    H.txt('u/to', M.ui.to || '', L('to'), '2026-12-31'))),
+                l.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    H.dim(L('count', { n: fmt(l.length) })),
+                    list(l, n, true),
+                    l.length > n ? H.row(H.btn('more', L('more'))) : '')) : (H.empty(L('noTl'))),
+                D().hide.length ? H.row(H.btn('unhide', L('unhide', { n: D().hide.length }))) : '',
+                H.sec(L('noteT'), HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
                             HemiGameUI.jsx("input", { className: 'nw-in', type: 'text', id: 'anD', placeholder: P.strOf(P.nowKey()) || 'YYYY-MM-DD', "aria-label": C('date') }),
                             HemiGameUI.jsx("select", { className: 'nw-in', id: 'anC', "aria-label": L('cat') }, CAT.slice()
                                 .reverse()
-                                .map((c) => (HemiGameUI.jsx("option", { value: HemiGameUI.label(c) }, L('c_' + c)))))))),
-                        HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                                .map((c) => (HemiGameUI.jsx("option", { value: c }, L('c_' + c))))))),
+                        HemiGameUI.jsx(HemiGameUI.Fragment, null,
                             HemiGameUI.jsx("input", { className: 'nw-in', type: 'text', id: 'anT', placeholder: L('notePh'), "aria-label": L('noteT'), "data-enter": 'note' }),
-                            HemiGameUI.jsx("textarea", { className: 'nw-in', id: 'anX', rows: '2', placeholder: L('textPh'), "aria-label": L('textPh') }))))),
-                    HemiGameUI.content(H.row(H.btn('note', C('add'), 'nw-primary'))))))));
+                            HemiGameUI.jsx("textarea", { className: 'nw-in', id: 'anX', rows: '2', placeholder: L('textPh'), "aria-label": L('textPh') }))),
+                    H.row(H.btn('note', C('add'), 'nw-primary'))))));
         },
         regimes() {
             const l = D().gov.slice().reverse();
             if (!l.length)
                 return begin() || H.empty(L('noGov'));
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(govBar()),
-                HemiGameUI.content(l.map((g, i) => {
+                govBar(),
+                l.map((g, i) => {
                     const m = marks(g), path = `d/gov/#${g.id}/`;
-                    return (HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', {
-                            class: 'pp-card pvk-card',
-                            'data-k': 'g' + g.id,
-                            ...HemiGameUI.props(same(M.ui.gov, g.id) || (!M.ui.gov && !i) ? 'open' : ''),
-                        }) },
+                    return (HemiGameUI.jsx("details", { className: "pp-card pvk-card", "data-k": 'g' + g.id, open: Boolean(same(M.ui.gov, g.id) || (!M.ui.gov && !i)) },
                         HemiGameUI.jsx("summary", null,
                             H.dot(g.color),
                             g.head || L('noHead'),
@@ -360,9 +356,9 @@
                                 g.party,
                                 ' · ',
                                 lenText(daysOf(g))),
-                            g.regime ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                                HemiGameUI.content(' '),
-                                HemiGameUI.content(H.badge(L('rg_' + g.regime), 'bad')))) : ('')),
+                            g.regime ? HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                                " ",
+                                H.badge(L('rg_' + g.regime), 'bad')) : ''),
                         '\n                ',
                         H.stat([
                             [L('appr'), m.a == null ? '–' : m.a + '%'],
@@ -372,7 +368,7 @@
                         H.table([L('ind'), L('atStart'), L('atEnd'), L('mean')], ECON.map((k) => {
                             const e = ec(g, k);
                             return [
-                                esc(L('i_' + k)),
+                                String(L('i_' + k) ?? ''),
                                 e ? e.a + '%' : '–',
                                 e ? e.b + '%' : '–',
                                 e ? e.m + '%' : '–',
@@ -381,18 +377,18 @@
                         '\n                ',
                         g.with.length ? H.dim(L('withP', { p: g.with.join(', ') })) : '',
                         H.grid(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.content(H.txt(path + 'head', g.head, L('head'))),
-                            HemiGameUI.content(H.txt(path + 'party', g.party, L('mainParty'))),
-                            HemiGameUI.content(H.date(path + 'from', g.from, L('from'))),
-                            HemiGameUI.content(g.to || g !== cur() ? H.date(path + 'to', g.to, L('to')) : ''))),
+                            H.txt(path + 'head', g.head, L('head')),
+                            H.txt(path + 'party', g.party, L('mainParty')),
+                            H.date(path + 'from', g.from, L('from')),
+                            g.to || g !== cur() ? H.date(path + 'to', g.to, L('to')) : '')),
                         H.area(path + 'note', g.note || '', L('verdict'), 2),
                         H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.content(H.btn('during', L('during', { n: m.events }), '', g.id)),
-                            HemiGameUI.content(g === cur() ? '' : H.btn('delG', C('remove'), 'nw-danger', g.id))))));
-                })),
-                HemiGameUI.content(H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(H.btn('addG', L('addG'))),
-                    HemiGameUI.content(H.btn('disp', L('chart'))))))));
+                            H.btn('during', L('during', { n: m.events }), '', g.id),
+                            g === cur() ? '' : H.btn('delG', C('remove'), 'nw-danger', g.id)))));
+                }),
+                H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    H.btn('addG', L('addG')),
+                    H.btn('disp', L('chart'))))));
         },
         people() {
             const off = {};
@@ -418,33 +414,33 @@
                     .sort((a, b) => b.from - a.from)
                 : [];
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(rows.length
+                rows.length
                     ? H.sec(L('headsT'), H.table([L('nameC'), L('terms'), L('tenure'), L('appr')], rows.map((r) => [
                         HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.content(H.dot(r.color)),
-                            HemiGameUI.content(esc(r.n))),
+                            H.dot(r.color),
+                            String(r.n ?? '')),
                         r.times,
-                        esc(lenText(r.days)),
+                        String(lenText(r.days) ?? ''),
                         r.a.length ? avg(r.a) + '%' : '–',
                     ])))
-                    : begin() || H.empty(L('noGov'))),
-                HemiGameUI.content(H.sec(L('nowT'), H.table([L('post'), L('nameC')], [
-                    [esc(role('president')), esc(simState.president.name || '–')],
-                    [esc(role('pm')), esc(simState.pm.name || '–')],
+                    : begin() || H.empty(L('noGov')),
+                H.sec(L('nowT'), H.table([L('post'), L('nameC')], [
+                    [String(role('president') ?? ''), simState.president.name || '–'],
+                    [String(role('pm') ?? ''), simState.pm.name || '–'],
                     ...simState.cabinetMembers
                         .filter((m) => m.name)
-                        .map((m) => [esc(m.position || ''), esc(m.name)]),
-                ]))),
-                HemiGameUI.content(car.length
+                        .map((m) => [String(m.position || ''), String(m.name ?? '')]),
+                ])),
+                car.length
                     ? H.sec(L('carT'), H.table([L('post'), L('nameC'), L('from'), L('to')], car
                         .slice(0, 60)
                         .map((c) => [
-                        esc(c.t),
-                        esc(c.n || '?'),
-                        esc(P.strOf(c.from)),
-                        esc(c.to ? (c.to > 1 ? P.strOf(c.to) : '–') : L('now')),
+                        String(c.t ?? ''),
+                        String(c.n || '?'),
+                        String(P.strOf(c.from) ?? ''),
+                        String((c.to ? (c.to > 1 ? P.strOf(c.to) : '–') : L('now')) ?? ''),
                     ])))
-                    : '')));
+                    : ''));
         },
         when() {
             const k = P.keyOf(M.ui.when) || P.nowKey(), s = D()
@@ -453,21 +449,21 @@
                 .gov.filter((x) => (x.from || 0) <= k && (!x.to || x.to >= k))
                 .pop();
             let out = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(H.grid(H.txt('u/when', M.ui.when || P.strOf(P.nowKey()), L('whenT'), 'YYYY-MM-DD'))),
-                HemiGameUI.content(H.dim(L('whenHint')))));
+                H.grid(H.txt('u/when', M.ui.when || P.strOf(P.nowKey()), L('whenT'), 'YYYY-MM-DD')),
+                H.dim(L('whenHint'))));
             if (!s)
                 return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(out),
-                    HemiGameUI.content(H.empty(L('noSnap')))));
+                    out,
+                    H.empty(L('noSnap'))));
             const seats = P.realParties()
                 .filter((p) => s.s[p.id])
                 .sort((a, b) => s.s[b.id] - s.s[a.id]), t = sum(Object.values(s.s)) || 1;
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(out),
-                HemiGameUI.content(H.sec(`${P.dateText(k)}`, HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.content(g
+                out,
+                H.sec(`${P.dateText(k)}`, HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                            g
                                 ? H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
                                     H.dot(g.color),
                                     HemiGameUI.jsx("b", null, g.head || g.party),
@@ -475,34 +471,33 @@
                                         g.role,
                                         ' · ',
                                         g.party)))
-                                : ''),
-                            HemiGameUI.content(H.stat([
+                                : '',
+                            H.stat([
                                 [L('appr'), s.a + '%'],
                                 [L('i_growth'), s.e.growth + '%'],
                                 [L('i_unemp'), s.e.unemp + '%'],
-                            ])))),
-                        HemiGameUI.content(HemiGameUI.jsx("div", { className: 'an-bar', style: HemiGameUI.style('pointer-events:none') }, seats.map((p) => (HemiGameUI.jsx("span", { style: HemiGameUI.style('flex:' + s.s[p.id] / t + ';background:' + esc(p.color)) }))))))),
-                    HemiGameUI.content(H.table([C('party'), L('seats'), L('prob')], seats.map((p) => [H.party(p), s.s[p.id], (s.v[p.id] || 0) + '%']))),
-                    HemiGameUI.content(H.dim(L('asOf', { d: P.dateText(s.key) })))))),
-                HemiGameUI.content(H.sec(L('around'), list(collect()
-                    .filter((x) => x.key &&
-                    Math.abs(P.between(x.key % 100 ? x.key : x.key + 101, k)) <= 92)
-                    .slice(0, 30), 30) || H.dim(L('noTl'))))));
+                            ])),
+                        HemiGameUI.jsx("div", { className: 'an-bar', style: { pointerEvents: 'none' } }, seats.map((p) => (HemiGameUI.jsx("span", { style: { flex: String(s.s[p.id] / t), background: String(p.color ?? '') } }))))),
+                    H.table([C('party'), L('seats'), L('prob')], seats.map((p) => [H.party(p), s.s[p.id], (s.v[p.id] || 0) + '%'])),
+                    H.dim(L('asOf', { d: P.dateText(s.key) })))),
+                H.sec(L('around'), list(collect()
+                    .filter((x) => x.key && Math.abs(P.between(x.key % 100 ? x.key : x.key + 101, k)) <= 92)
+                    .slice(0, 30), 30) || H.dim(L('noTl')))));
         },
         report() {
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(H.dim(L('repHint'))),
-                HemiGameUI.content(H.grid(H.txt('u/repT', M.ui.repT || '', L('repTitle'), L('repPh')))),
-                HemiGameUI.content(H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(H.btn('html', L('html'), 'nw-primary')),
-                    HemiGameUI.content(H.btn('png', C('png'))),
-                    HemiGameUI.content(H.btn('csv', C('csv')))))),
-                HemiGameUI.content(H.sec(L('recT'), HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(H.check('d/on', D().on, L('recOn'))),
-                    HemiGameUI.content(H.dim(L('snapN', { n: fmt(D().snaps.length) }))),
-                    HemiGameUI.content(H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(H.btn('snap', L('snapNow'))),
-                        HemiGameUI.content(H.btn('wipe', L('wipe'), 'nw-danger'))))))))));
+                H.dim(L('repHint')),
+                H.grid(H.txt('u/repT', M.ui.repT || '', L('repTitle'), L('repPh'))),
+                H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    H.btn('html', L('html'), 'nw-primary'),
+                    H.btn('png', C('png')),
+                    H.btn('csv', C('csv')))),
+                H.sec(L('recT'), HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    H.check('d/on', D().on, L('recOn')),
+                    H.dim(L('snapN', { n: fmt(D().snaps.length) })),
+                    H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        H.btn('snap', L('snapNow')),
+                        H.btn('wipe', L('wipe'), 'nw-danger')))))));
         },
     };
     // ---- 장기 그래프 ----
@@ -536,58 +531,79 @@
         ord.forEach(([y, i]) => {
             ly[i] = y;
         });
-        return (HemiGameUI.jsx("svg", { className: 'pvk-svg', viewBox: HemiGameUI.label('0 0 ' + W + ' ' + HH), role: 'img', "aria-label": L('ch_' + kind) },
+        return (HemiGameUI.jsx("svg", { className: 'pvk-svg', viewBox: '0 0 ' + W + ' ' + HH, role: 'img', "aria-label": L('ch_' + kind) },
             D()
                 .gov.filter((g) => (g.from && g.from >= a) || g === D().gov[0])
                 .map((g) => {
                 const x1 = X(Math.max(a, g.from || a)), x2 = X(g.to || l[l.length - 1].key);
                 return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.jsx("rect", { x: HemiGameUI.label(x1), y: '12', width: HemiGameUI.label(Math.max(0, x2 - x1)), height: HemiGameUI.label(HH - 40), fill: g.color, opacity: '.09' },
+                    HemiGameUI.jsx("rect", { x: x1, y: '12', width: Math.max(0, x2 - x1), height: HH - 40, fill: g.color, opacity: '.09' },
                         HemiGameUI.jsx("title", null, g.head || g.party)),
-                    HemiGameUI.jsx("rect", { x: HemiGameUI.label(x1), y: HemiGameUI.label(HH - 28), width: HemiGameUI.label(Math.max(0, x2 - x1)), height: '4', fill: g.color })));
+                    HemiGameUI.jsx("rect", { x: x1, y: HH - 28, width: Math.max(0, x2 - x1), height: '4', fill: g.color })));
             }),
             [0, 0.25, 0.5, 0.75, 1].map((f) => {
                 const v = lo + (hi - lo) * f;
                 return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.jsx("line", { x1: HemiGameUI.label(x0), x2: HemiGameUI.label(W - xr), y1: HemiGameUI.label(Y(v)), y2: HemiGameUI.label(Y(v)), stroke: 'currentColor', opacity: '.12' }),
-                    HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', { x: x0 - 5, y: Y(v) + 4, 'text-anchor': 'end' }) }, HemiGameUI.content(r1(v) >= 20 ? Math.round(v) : r1(v)))));
+                    HemiGameUI.jsx("line", { x1: x0, x2: W - xr, y1: Y(v), y2: Y(v), stroke: 'currentColor', opacity: '.12' }),
+                    HemiGameUI.jsx("text", { x: x0 - 5, y: Y(v) + 4, textAnchor: "end" }, r1(v) >= 20 ? Math.round(v) : r1(v))));
             }),
             series.map((s, i) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(P.line(s.v.map((v, j) => `${X(l[j].key).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), s.c, 2)),
-                HemiGameUI.jsx("text", { x: HemiGameUI.label(W - xr + 8), y: HemiGameUI.label(ly[i] + 4) },
+                P.line(s.v.map((v, j) => `${X(l[j].key).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), s.c, 2),
+                HemiGameUI.jsx("text", { x: W - xr + 8, y: String(ly[i] + 4 ?? '') },
                     HemiGameUI.jsx("tspan", { fill: s.c }, '● '),
                     s.n,
                     " ",
-                    HemiGameUI.content(s.v[s.v.length - 1]))))),
-            HemiGameUI.jsx("text", { x: HemiGameUI.label(x0), y: HemiGameUI.label(HH - 6) }, P.strOf(a)),
-            HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', { x: W - xr, y: HH - 6, 'text-anchor': 'end' }) }, P.strOf(l[l.length - 1].key))));
+                    s.v[s.v.length - 1])))),
+            HemiGameUI.jsx("text", { x: x0, y: HH - 6 }, P.strOf(a)),
+            HemiGameUI.jsx("text", { x: W - xr, y: HH - 6, textAnchor: "end" }, P.strOf(l[l.length - 1].key))));
     }
     const repTitle = () => (M.ui.repT || '').trim() || L('repPh');
+    const REPORT_CSS = 'body{font:16px/1.6 system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;color:#1d1d1f}h1{font-size:2rem}h2{margin-top:2.2em;border-bottom:2px solid #1d1d1f}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd}small{color:#777}svg{width:100%;font-size:11px}';
     function html() {
-        const all = collect().slice().reverse(), th = (a) => `<tr>${HemiGameUI.joinViews(a.map((x) => `<th>${x}</th>`), '')}</tr>`, tr = (a) => `<tr>${HemiGameUI.joinViews(a.map((x) => `<td>${x}</td>`), '')}</tr>`;
-        return (`<!DOCTYPE html><html lang="${document.documentElement.lang || 'ko'}"><head><meta charset="utf-8"><title>${esc(repTitle())}</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;color:#1d1d1f}h1{font-size:2rem}h2{margin-top:2.2em;border-bottom:2px solid #1d1d1f}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd}small{color:#777}svg{width:100%;font-size:11px}</style></head><body><h1>${esc(repTitle())}</h1><p><small>${esc(P.dateText(P.nowKey()))}</small></p>` +
-            `<h2>${esc(L('v_regimes'))}</h2><table>${th([L('head'), L('mainParty'), L('from'), L('tenure'), L('appr'), L('laws'), L('i_growth')].map(esc))}${HemiGameUI.joinViews(D().gov.map((g) => {
-                const m = marks(g), e = ec(g, 'growth');
-                return tr([
-                    esc(g.head),
-                    esc(g.party),
-                    esc(P.dateText(g.from)),
-                    esc(lenText(daysOf(g))),
-                    m.a == null ? '–' : m.a + '%',
-                    m.laws,
-                    e ? e.m + '%' : '–',
-                ]);
-            }), '')}</table>${HemiGameUI.joinViews(D()
+        const all = collect().slice().reverse();
+        const cells = (list) => (HemiGameUI.jsx("tr", null, list.map((x) => (HemiGameUI.jsx("td", null, x)))));
+        return HemiGameUI.pageFile(repTitle(), REPORT_CSS, HemiGameUI.jsx(HemiGameUI.Fragment, null,
+            HemiGameUI.jsx("h1", null, repTitle()),
+            HemiGameUI.jsx("p", null,
+                HemiGameUI.jsx("small", null, P.dateText(P.nowKey()))),
+            HemiGameUI.jsx("h2", null, L('v_regimes')),
+            HemiGameUI.jsx("table", null,
+                HemiGameUI.jsx("tbody", null,
+                    HemiGameUI.jsx("tr", null, ['head', 'mainParty', 'from', 'tenure', 'appr', 'laws', 'i_growth'].map((k) => (HemiGameUI.jsx("th", null, L(k))))),
+                    D().gov.map((g) => {
+                        const m = marks(g), e = ec(g, 'growth');
+                        return cells([
+                            g.head,
+                            g.party,
+                            P.dateText(g.from),
+                            lenText(daysOf(g)),
+                            m.a == null ? '–' : m.a + '%',
+                            m.laws,
+                            e ? e.m + '%' : '–',
+                        ]);
+                    }))),
+            D()
                 .gov.filter((g) => g.note)
-                .map((g) => `<p><b>${esc(g.head)}</b> — ${esc(g.note)}</p>`), '')}` +
-            (D().snaps.filter((s) => s.key).length > 1
-                ? `<h2>${esc(L('chart'))}</h2>${HemiGameUI.joinViews(['prob', 'seats', 'appr', 'econ'].map((k) => `<h3>${esc(L('ch_' + k))}</h3>${HemiGameUI.nativeNodes(chart(k)).firstElementChild?.outerHTML || ''}`), '')}`
-                : '') +
-            `<h2>${esc(L('v_timeline'))}</h2><table>${HemiGameUI.joinViews(all.map((x) => tr([
-                `<small>${esc(x.key ? (x.key % 10000 ? P.dateText(x.key) : x.key / 10000) : '–')}</small>`,
-                `<b>${esc(x.title)}</b>${x.text ? `<br><small>${esc(x.text)}</small>` : ''}`,
-                esc(L('c_' + x.cat)),
-            ])), '')}</table></body></html>`);
+                .map((g) => (HemiGameUI.jsx("p", null,
+                HemiGameUI.jsx("b", null, g.head),
+                " \u2014 ",
+                g.note))),
+            D().snaps.filter((s) => s.key).length > 1 ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                HemiGameUI.jsx("h2", null, L('chart')),
+                ['prob', 'seats', 'appr', 'econ'].map((k) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx("h3", null, L('ch_' + k)),
+                    chart(k)))))) : null,
+            HemiGameUI.jsx("h2", null, L('v_timeline')),
+            HemiGameUI.jsx("table", null,
+                HemiGameUI.jsx("tbody", null, all.map((x) => cells([
+                    HemiGameUI.jsx("small", null, x.key ? (x.key % 10000 ? P.dateText(x.key) : x.key / 10000) : '–'),
+                    HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        HemiGameUI.jsx("b", null, x.title),
+                        x.text ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                            HemiGameUI.jsx("br", null),
+                            HemiGameUI.jsx("small", null, x.text))) : null),
+                    L('c_' + x.cat),
+                ]))))));
     }
     const M = P.module({
         key: 'annals',
@@ -766,7 +782,7 @@
                 const k = M.ui.chart || 'prob';
                 HemiGameUI.surface(box, HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("h3", null, L('chart')),
-                    HemiGameUI.jsx("div", { className: 'pp-seg' }, ['prob', 'seats', 'appr', 'econ'].map((c) => (HemiGameUI.jsx("button", { type: 'button', "data-a": 'chart', "data-v": HemiGameUI.label(c), className: HemiGameUI.label(c === k ? 'on' : ''), "aria-pressed": HemiGameUI.label(c === k) }, L('ch_' + c))))),
+                    HemiGameUI.jsx("div", { className: 'pp-seg' }, ['prob', 'seats', 'appr', 'econ'].map((c) => (HemiGameUI.jsx("button", { type: 'button', "data-a": 'chart', "data-v": c, className: c === k ? 'on' : '', "aria-pressed": String(c === k ?? '') }, L('ch_' + c))))),
                     chart(k),
                     H.dim(L('bandHint'))));
             },

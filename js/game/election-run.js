@@ -320,8 +320,9 @@ async function elecRun(isRerun) {
             const finalCounts = { ...counts };
             pool.forEach(id => { finalCounts[id] = (finalCounts[id] || 0) + 1; });
             finalSeatMap = buildElecMap(chamber, totalSeats, finalCounts);
+            // 연출만 — 표시 설정(개표 방식)에 따라 게임 난수 위치가 달라지지 않게 Math.random
             const order = Array.from({ length: totalSeats }, (_, k) => k);
-            for(let k = order.length - 1; k > 0; k--) { const j = Math.floor(gameSession.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+            for(let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
             revealRank = new Array(totalSeats);
             order.forEach((seat, r) => { revealRank[seat] = r; });
         }

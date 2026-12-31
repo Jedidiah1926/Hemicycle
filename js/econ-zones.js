@@ -12,8 +12,7 @@
     if (!W || !edit)
         return;
     const L = (k, v) => i18n('sim.ez.' + k, v);
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-    const T = (k, v) => esc(L(k, v));
+    const T = (k, v) => String(L(k, v) ?? '');
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100, sum = (a) => a.reduce((x, y) => x + y, 0);
     const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
     const num = (v, d, a, b) => {
@@ -204,9 +203,8 @@
             const invG = Math.min(1.5, 0.4 * depth) * (cfg.target === 'industry' ? 1 : 0.3), mood = share > 0 ? pol.m + (cfg.target === 'living' ? Math.min(4, 1.5 * depth) : 0) : 0;
             // Local price transmission depends on the production mix of owned
             // regions, using the same manufacturing exposure as the growth channel.
-            const ownOutput = sum(mine.map(r => r.gdp));
-            const exposure = ownOutput > 0
-                ? sum(mine.map(r => r.gdp * (0.5 + (r.ind || IND0)[1]))) / ownOutput : 0;
+            const ownOutput = sum(mine.map((r) => r.gdp));
+            const exposure = ownOutput > 0 ? sum(mine.map((r) => r.gdp * (0.5 + (r.ind || IND0)[1]))) / ownOutput : 0;
             const out = (fx.zone[z.id] = {
                 infra,
                 bonus,
@@ -268,8 +266,7 @@
                 d.infra = r2(clamp(d.infra + (up - (d.infra - 50) * 0.04) * dt, 0, 100)); // 손대지 않으면 천천히 보통(50)으로
             if (!r.dist && d.gdp > 0)
                 d.gdp = r2(d.gdp *
-                    Math.exp(((r.own ? nat - fx.nat + (fx.region[r.key] || 0) : 2 + (fx.region[r.key] || 0)) * dt) /
-                        100));
+                    Math.exp(((r.own ? nat - fx.nat + (fx.region[r.key] || 0) : 2 + (fx.region[r.key] || 0)) * dt) / 100));
         });
         rev++;
         cache = null;
@@ -288,79 +285,52 @@
         }
     }; // 지역 자료만 잠근다 — 정책 · 투자 · 물류는 플레이
     const amount = (v) => (v == null ? L('noData') : Eco().amount(v)), sg = (v, u) => `${v > 0 ? '+' : ''}${r2(v)}${u || ''}`;
-    const opt = (v, l, c) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', { value: esc(v), ...HemiGameUI.props(v === c ? 'selected' : '') }) }, l));
+    const opt = (v, l, c) => (HemiGameUI.jsx("option", { value: String(v ?? ''), ref: v === c ? HemiGameUI.preselect : undefined }, l));
     function indBar(ind) {
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.jsx("div", { className: 'ez-ind', role: 'img', "aria-label": HemiGameUI.label(T('indText', {
+            HemiGameUI.jsx("div", { className: 'ez-ind', role: 'img', "aria-label": T('indText', {
                     a: Math.round(ind[0] * 100),
                     m: Math.round(ind[1] * 100),
                     s: Math.round(ind[2] * 100),
-                })) }, ind.map((v, i) => (HemiGameUI.jsx("i", { className: HemiGameUI.label('ez-i' + i), style: HemiGameUI.style('width:' + v * 100 + '%') })))),
-            HemiGameUI.jsx("div", { className: 'wm-dim' }, HemiGameUI.content(T('indText', {
+                }) }, ind.map((v, i) => (HemiGameUI.jsx("i", { className: 'ez-i' + i, style: { width: `${v * 100}%` } })))),
+            HemiGameUI.jsx("div", { className: 'wm-dim' }, T('indText', {
                 a: Math.round(ind[0] * 100),
                 m: Math.round(ind[1] * 100),
                 s: Math.round(ind[2] * 100),
-            })))));
+            }))));
     }
     function regionBody(r, lk) {
-        const dis = lk ? 'disabled' : '', ro = r.dist || lk ? 'disabled' : '', ind = r.ind || IND0, keys = Eco()
+        const dis = Boolean(lk), ro = Boolean(r.dist || lk), ind = r.ind || IND0, keys = Eco()
             .districts()
             .filter((k) => k !== '__nation'), link = r.d?.link || '';
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'ez-grid' },
                 HemiGameUI.jsx("label", null,
-                    HemiGameUI.content(T('pop')),
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'number',
-                            min: '0',
-                            value: r.pop == null ? '' : Math.round(r.pop),
-                            'data-d': 'pop',
-                            ...HemiGameUI.props(ro),
-                        }) })),
+                    T('pop'),
+                    HemiGameUI.jsx("input", { type: "number", min: "0", defaultValue: r.pop == null ? '' : Math.round(r.pop), "data-d": "pop", disabled: Boolean(ro) })),
                 HemiGameUI.jsx("label", null,
-                    HemiGameUI.content(T('gdp')),
+                    T('gdp'),
                     ' (',
                     Eco().unit(),
                     ")",
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'number',
-                            min: '0',
-                            step: 'any',
-                            value: r.gdp == null ? '' : r1(r.gdp),
-                            'data-d': 'gdp',
-                            ...HemiGameUI.props(ro),
-                        }) })),
+                    HemiGameUI.jsx("input", { type: "number", min: "0", step: "any", defaultValue: r.gdp == null ? '' : r1(r.gdp), "data-d": "gdp", disabled: Boolean(ro) })),
                 '\n            ',
                 ['agri', 'manu', 'serv'].map((k, i) => (HemiGameUI.jsx("label", null,
-                    HemiGameUI.content(T(k)),
+                    T(k),
                     ' %',
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'number',
-                            min: '0',
-                            max: '100',
-                            value: Math.round(ind[i] * 100),
-                            'data-i': i,
-                            ...HemiGameUI.props(ro),
-                        }) })))),
+                    HemiGameUI.jsx("input", { type: "number", min: "0", max: "100", defaultValue: Math.round(ind[i] * 100), "data-i": i, disabled: Boolean(ro) })))),
                 HemiGameUI.jsx("label", null,
-                    HemiGameUI.content(T('infra')),
+                    T('infra'),
                     ' (0–100)',
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'number',
-                            min: '0',
-                            max: '100',
-                            value: Math.round(r.infra),
-                            'data-d': 'infra',
-                            ...HemiGameUI.props(dis),
-                        }) }))),
+                    HemiGameUI.jsx("input", { type: "number", min: "0", max: "100", defaultValue: Math.round(r.infra), "data-d": "infra", disabled: Boolean(dis) }))),
             '\n            ',
             r.own && keys.length ? (HemiGameUI.jsx("label", { className: 'ez-line' },
-                HemiGameUI.content(T('link')),
-                HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', { 'data-link': '', ...HemiGameUI.props(dis) }) },
+                T('link'),
+                HemiGameUI.jsx("select", { "data-link": "", disabled: Boolean(dis) },
                     opt('', L('linkAuto'), link),
                     opt('-', L('linkNone'), link),
-                    HemiGameUI.content(HemiGameUI.joinViews(keys.map((k) => opt(k, distName(k), link)), ''))))) : (''),
-            HemiGameUI.jsx("p", { className: 'wm-dim' }, HemiGameUI.content(r.dist ? T('linked', { name: distName(r.dist) }) : r.own ? T('unlinked') : T('foreign')))));
+                    HemiGameUI.joinViews(keys.map((k) => opt(k, distName(k), link)), '')))) : (''),
+            HemiGameUI.jsx("p", { className: 'wm-dim' }, r.dist ? T('linked', { name: distName(r.dist) }) : r.own ? T('unlinked') : T('foreign'))));
     }
     function html(z) {
         const fx = effects(), F = fx.zone[z.id], rows = fx.B.zone.get(z.id) || [], cfg = zoneSet(z.id), have = rows.filter((r) => r.gdp > 0), lk = lock();
@@ -368,115 +338,94 @@
         const ind = gdp ? [0, 1, 2].map((i) => sum(have.map((r) => (r.ind || IND0)[i] * r.gdp)) / gdp) : null, q = query.trim().toLowerCase(), hit = rows.filter((r) => !q || regionName(r.key).toLowerCase().includes(q) || r.key.toLowerCase().includes(q));
         const routes = Z.routes.filter((r) => r.a === z.id || r.b === z.id), others = zones().filter((o) => o.id !== z.id), can = F && F.share > 0;
         return (HemiGameUI.jsx("div", { className: 'we-edit ez-box' },
-            HemiGameUI.jsx("h4", null, HemiGameUI.content(T('hData'))),
+            HemiGameUI.jsx("h4", null, T('hData')),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'ez-kpi' },
                 HemiGameUI.jsx("div", null,
-                    HemiGameUI.jsx("span", null, HemiGameUI.content(T('pop'))),
-                    HemiGameUI.jsx("b", null, HemiGameUI.content(pops.length ? Math.round(pop).toLocaleString() : T('noData')))),
+                    HemiGameUI.jsx("span", null, T('pop')),
+                    HemiGameUI.jsx("b", null, pops.length ? Math.round(pop).toLocaleString() : T('noData'))),
                 HemiGameUI.jsx("div", null,
-                    HemiGameUI.jsx("span", null, HemiGameUI.content(T('gdp'))),
-                    HemiGameUI.jsx("b", null, HemiGameUI.content(gdp ? esc(amount(gdp)) : T('noData')))),
+                    HemiGameUI.jsx("span", null, T('gdp')),
+                    HemiGameUI.jsx("b", null, gdp ? String(amount(gdp) ?? '') : T('noData'))),
                 HemiGameUI.jsx("div", null,
-                    HemiGameUI.jsx("span", null, HemiGameUI.content(T('share'))),
-                    HemiGameUI.jsx("b", null, HemiGameUI.content(can ? r1(F.share * 100) + '%' : '—'))),
+                    HemiGameUI.jsx("span", null, T('share')),
+                    HemiGameUI.jsx("b", null, can ? r1(F.share * 100) + '%' : '—')),
                 HemiGameUI.jsx("div", null,
-                    HemiGameUI.jsx("span", null, HemiGameUI.content(T('logi'))),
-                    HemiGameUI.jsx("b", null, HemiGameUI.content(F ? Math.round(F.logi) : 50)))),
+                    HemiGameUI.jsx("span", null, T('logi')),
+                    HemiGameUI.jsx("b", null, F ? Math.round(F.logi) : 50))),
             '\n            ',
             ind ? indBar(ind) : '',
             HemiGameUI.jsx("p", { className: 'wm-dim' },
-                HemiGameUI.content(T('cover', { n: have.length, total: rows.length })),
-                HemiGameUI.content(have.some((r) => r.est) ? ' ' + T('hasEst') : '')),
+                T('cover', { n: have.length, total: rows.length }),
+                have.some((r) => r.est) ? ' ' + T('hasEst') : ''),
             '\n            ',
-            rows.some((r) => r.own && !(r.gdp > 0)) && !lk ? (HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', "data-ez": 'fill' }, HemiGameUI.content(T('fill')))) : (''),
+            rows.some((r) => r.own && !(r.gdp > 0)) && !lk ? (HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', "data-ez": 'fill' }, T('fill'))) : (''),
             '\n            ',
             rows.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                rows.length > 8 ? (HemiGameUI.jsx("input", { type: 'search', className: 'ez-q', placeholder: HemiGameUI.label(T('find')), "aria-label": HemiGameUI.label(T('find')), defaultValue: query })) : (''),
-                HemiGameUI.jsx("div", { className: 'ez-list' }, hit.slice(0, 60).map((r) => (HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', {
-                        'data-k': esc(r.key),
-                        ...HemiGameUI.props(r.key === openKey ? 'open' : ''),
-                    }) },
+                rows.length > 8 ? (HemiGameUI.jsx("input", { type: 'search', className: 'ez-q', placeholder: T('find'), "aria-label": T('find'), defaultValue: query })) : (''),
+                HemiGameUI.jsx("div", { className: 'ez-list' }, hit.slice(0, 60).map((r) => (HemiGameUI.jsx("details", { "data-k": String(r.key ?? ''), open: Boolean(r.key === openKey) },
                     HemiGameUI.jsx("summary", null,
                         HemiGameUI.jsx("span", null, regionName(r.key)),
                         HemiGameUI.jsx("b", null,
-                            HemiGameUI.content(r.gdp > 0 ? esc(amount(r.gdp)) : T('noData')),
+                            r.gdp > 0 ? String(amount(r.gdp) ?? '') : T('noData'),
                             r.est ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                                 ' ',
-                                HemiGameUI.jsx("small", null, HemiGameUI.content(T('est'))))) : (''))),
+                                HemiGameUI.jsx("small", null, T('est')))) : (''))),
                     HemiGameUI.jsx("div", { className: 'ez-body' }, r.key === openKey ? regionBody(r, lk) : ''))))),
-                hit.length > 60 ? (HemiGameUI.jsx("p", { className: 'wm-dim' }, HemiGameUI.content(T('more', { n: hit.length - 60 })))) : (''))) : (HemiGameUI.jsx("p", { className: 'wm-dim' }, HemiGameUI.content(T('noRegion')))),
+                hit.length > 60 ? HemiGameUI.jsx("p", { className: 'wm-dim' }, T('more', { n: hit.length - 60 })) : '')) : (HemiGameUI.jsx("p", { className: 'wm-dim' }, T('noRegion'))),
             '\n            ',
-            HemiGameUI.jsx("h4", null, HemiGameUI.content(T('hPolicy'))),
-            can ? '' : HemiGameUI.jsx("p", { className: 'wm-dim' }, HemiGameUI.content(mineN ? T('needData') : T('needOwn'))),
+            HemiGameUI.jsx("h4", null, T('hPolicy')),
+            can ? '' : HemiGameUI.jsx("p", { className: 'wm-dim' }, mineN ? T('needData') : T('needOwn')),
             '\n            ',
             HemiGameUI.jsx("label", { className: 'ez-line' },
-                HemiGameUI.content(T('policy')),
-                HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                        'data-z': 'policy',
-                        ...HemiGameUI.props(can ? '' : 'disabled'),
-                    }) }, HemiGameUI.content(HemiGameUI.joinViews(Object.keys(POLICY).map((k) => opt(k, L('p_' + k), cfg.policy)), '')))),
-            HemiGameUI.jsx("p", { className: 'wm-dim' }, HemiGameUI.content(T('pd_' + cfg.policy))),
+                T('policy'),
+                HemiGameUI.jsx("select", { "data-z": "policy", disabled: !can }, HemiGameUI.joinViews(Object.keys(POLICY).map((k) => opt(k, L('p_' + k), cfg.policy)), ''))),
+            HemiGameUI.jsx("p", { className: 'wm-dim' }, T('pd_' + cfg.policy)),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'wm-row' },
                 HemiGameUI.jsx("label", { className: 'ez-line' },
-                    HemiGameUI.content(T('invest')),
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'number',
-                            min: '0',
-                            max: '5',
-                            step: '0.1',
-                            value: cfg.invest,
-                            'data-z': 'invest',
-                            ...HemiGameUI.props(can ? '' : 'disabled'),
-                        }) })),
+                    T('invest'),
+                    HemiGameUI.jsx("input", { type: "number", min: "0", max: "5", step: "0.1", defaultValue: String(cfg.invest ?? ''), "data-z": "invest", disabled: !can })),
                 HemiGameUI.jsx("label", { className: 'ez-line' },
-                    HemiGameUI.content(T('target')),
-                    HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                            'data-z': 'target',
-                            ...HemiGameUI.props(can ? '' : 'disabled'),
-                        }) }, HemiGameUI.content(HemiGameUI.joinViews(TARGETS.map((k) => opt(k, L('t_' + k), cfg.target)), ''))))),
+                    T('target'),
+                    HemiGameUI.jsx("select", { "data-z": "target", disabled: !can }, HemiGameUI.joinViews(TARGETS.map((k) => opt(k, L('t_' + k), cfg.target)), '')))),
             '\n            ',
-            HemiGameUI.jsx("h4", null, HemiGameUI.content(T('hRoutes'))),
+            HemiGameUI.jsx("h4", null, T('hRoutes')),
             routes.map((r) => (HemiGameUI.jsx("div", { className: 'wm-row ez-route', "data-r": r.id },
                 HemiGameUI.jsx("span", { className: 'ez-to' },
                     '↔ ',
                     zoneName(zoneById(r.a === z.id ? r.b : r.a))),
-                HemiGameUI.jsx("select", { "data-rf": 'mode', "aria-label": HemiGameUI.label(T('mode')) }, HemiGameUI.content(HemiGameUI.joinViews(Object.keys(MODES).map((m) => opt(m, L('m_' + m), r.mode)), ''))),
-                HemiGameUI.jsx("select", { "data-rf": 'lv', "aria-label": HemiGameUI.label(T('level')) }, HemiGameUI.content(HemiGameUI.joinViews([1, 2, 3].map((n) => opt(String(n), L('lv', { n }), String(r.lv))), ''))),
+                HemiGameUI.jsx("select", { "data-rf": 'mode', "aria-label": T('mode') }, HemiGameUI.joinViews(Object.keys(MODES).map((m) => opt(m, L('m_' + m), r.mode)), '')),
+                HemiGameUI.jsx("select", { "data-rf": 'lv', "aria-label": T('level') }, HemiGameUI.joinViews([1, 2, 3].map((n) => opt(String(n), L('lv', { n }), String(r.lv))), '')),
                 HemiGameUI.jsx("label", { className: 'we-check' },
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            'data-rf': 'open',
-                            ...HemiGameUI.props(r.open ? 'checked' : ''),
-                        }) }),
-                    HemiGameUI.content(T('open'))),
-                HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'wm-btn', "data-ez": 'delRoute', "aria-label": HemiGameUI.label(T('delRoute')) }, "\u2715")))),
+                    HemiGameUI.jsx("input", { type: "checkbox", "data-rf": "open", defaultChecked: Boolean(r.open) }),
+                    T('open')),
+                HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'wm-btn', "data-ez": 'delRoute', "aria-label": T('delRoute') }, "\u2715")))),
             '\n            ',
             others.length ? (HemiGameUI.jsx("div", { className: 'wm-row' },
-                HemiGameUI.jsx("select", { id: 'ezTo', "aria-label": HemiGameUI.label(T('routeTo')) }, HemiGameUI.content(HemiGameUI.joinViews(others.map((o) => opt(o.id, zoneName(o), '')), ''))),
-                HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', "data-ez": 'addRoute' }, HemiGameUI.content(T('addRoute'))))) : (HemiGameUI.jsx("p", { className: 'wm-dim' }, HemiGameUI.content(T('needTwo')))),
-            HemiGameUI.jsx("p", { className: 'wm-dim' }, HemiGameUI.content(T('routeHint'))),
+                HemiGameUI.jsx("select", { id: 'ezTo', "aria-label": T('routeTo') }, HemiGameUI.joinViews(others.map((o) => opt(o.id, zoneName(o), '')), '')),
+                HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', "data-ez": 'addRoute' }, T('addRoute')))) : (HemiGameUI.jsx("p", { className: 'wm-dim' }, T('needTwo'))),
+            HemiGameUI.jsx("p", { className: 'wm-dim' }, T('routeHint')),
             '\n            ',
-            HemiGameUI.jsx("h4", null, HemiGameUI.content(T('hNat'))),
+            HemiGameUI.jsx("h4", null, T('hNat')),
             can ? (HemiGameUI.jsx("div", { className: 'ez-kpi' },
                 HemiGameUI.jsx("div", null,
-                    HemiGameUI.jsx("span", null, HemiGameUI.content(T('growth'))),
-                    HemiGameUI.jsx("b", null, HemiGameUI.content(sg(F.growth, '%p')))),
+                    HemiGameUI.jsx("span", null, T('growth')),
+                    HemiGameUI.jsx("b", null, sg(F.growth, '%p'))),
                 HemiGameUI.jsx("div", null,
-                    HemiGameUI.jsx("span", null, HemiGameUI.content(T('infl'))),
-                    HemiGameUI.jsx("b", null, HemiGameUI.content(sg(F.infl, '%p')))),
+                    HemiGameUI.jsx("span", null, T('infl')),
+                    HemiGameUI.jsx("b", null, sg(F.infl, '%p'))),
                 HemiGameUI.jsx("div", null,
-                    HemiGameUI.jsx("span", null, HemiGameUI.content(T('mood'))),
-                    HemiGameUI.jsx("b", null, HemiGameUI.content(sg(F.mood)))),
+                    HemiGameUI.jsx("span", null, T('mood')),
+                    HemiGameUI.jsx("b", null, sg(F.mood))),
                 HemiGameUI.jsx("div", null,
-                    HemiGameUI.jsx("span", null, HemiGameUI.content(T('cost'))),
+                    HemiGameUI.jsx("span", null, T('cost')),
                     HemiGameUI.jsx("b", null,
-                        HemiGameUI.content(r2(F.cost)),
+                        r2(F.cost),
                         "%")))) : (''),
             '\n            ',
-            HemiGameUI.jsx("p", { className: 'wm-dim' }, HemiGameUI.content(T('natAll', { g: sg(fx.nat), i: sg(fx.infl), c: r2(fx.cost) }))),
-            HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', "data-ez": 'eco' }, HemiGameUI.content(T('goEco')))));
+            HemiGameUI.jsx("p", { className: 'wm-dim' }, T('natAll', { g: sg(fx.nat), i: sg(fx.infl), c: r2(fx.cost) })),
+            HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', "data-ez": 'eco' }, T('goEco'))));
     }
     let drawing = false;
     function draw() {
@@ -492,9 +441,9 @@
             }
             if (!ready()) {
                 HemiGameUI.surface(box, HemiGameUI.jsx("div", { className: 'we-edit ez-box' },
-                    HemiGameUI.jsx("h4", null, HemiGameUI.content(T('hData'))),
-                    HemiGameUI.jsx("p", { className: 'wm-dim' }, HemiGameUI.content(T('startText'))),
-                    HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', "data-ez": 'start' }, HemiGameUI.content(T('start')))));
+                    HemiGameUI.jsx("h4", null, T('hData')),
+                    HemiGameUI.jsx("p", { className: 'wm-dim' }, T('startText')),
+                    HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', "data-ez": 'start' }, T('start'))));
                 return;
             }
             const a = document.activeElement, sel = box.contains(a)
