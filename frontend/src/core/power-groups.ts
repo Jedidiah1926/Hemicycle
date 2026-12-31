@@ -51,6 +51,8 @@ export type GroupContext = {
   leaders?: Record<string,{bias:number}>
   politics?: Partial<Record<Id, Politics>>
   countries?: Country[]
+  /** Satisfaction added by the regime's vector field, in points. */
+  regimeShift?: Partial<Record<Id, number>>
   monarchy?: boolean
   growth?: number
   inflation?: number
@@ -110,7 +112,7 @@ export function powerGroups(x: Inputs) {
       const politics = readPolitics(x.politics?.[id])
       const effect = politicalEffects(politics)
       const satisfaction = clamp(
-        effect.relief +
+        effect.relief + (x.regimeShift?.[id] ?? 0) +
           Math.round(
             0.65 * index(t.priority, read(primary)) +
               0.35 * index(t.secondary, read(secondary)),

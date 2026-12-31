@@ -68,9 +68,9 @@ describe('power structure', () => {
         .model,
     ).toBe('presidential')
   })
-  it('uses nine normalized models with active constituencies and unchanged legal powers', () => {
+  it('uses ten normalized models with active constituencies and unchanged legal powers', () => {
     const g = governance(common)
-    expect(g.models).toHaveLength(9)
+    expect(g.models).toHaveLength(10)
     for (const model of g.models) {
       const x = governance({ ...common, model })
       expect(x.authority).toBe(g.authority)

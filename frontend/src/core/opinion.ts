@@ -56,9 +56,9 @@ export function power(o: Outlet) {
   const exposure = reach / (.18 + .4*reach)
   return clamp(o.influence/50 * (.5+o.trust/100) * exposure, 0, 4)
 }
-export function factor(o:Outlet,preference:number,delta:number,government:boolean,freedom:number) {
+export function factor(o:Outlet,preference:number,delta:number,government:boolean,freedom:number,regime=1) {
   const s=preference/100
-  const k=power(o)*(delta>0?1+.5*s:1-.5*s)
+  const k=regime*power(o)*(delta>0?1+.5*s:1-.5*s)
   return delta>0&&government?k*Math.min(1,.5+freedom/140):k
 }
 type Effect={target:string,partyId?:Id,which?:string,delta:number}
