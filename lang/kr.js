@@ -154,6 +154,7 @@ window.HemiLangPacks.kr = {
   "presets.korea2000.title": "대한민국 2000",
   "presets.korea2024.date": "2024년 4월 10일",
   "presets.korea2024.title": "대한민국 2024",
+  "presets.missing": "이 프리셋은 지금 게임에 들어 있지 않습니다.",
   "presets.tutorial.date": "1983년 3월 29일",
   "presets.tutorial.title": "서독",
   "presets.uk.date": "2026년 10월 26일",

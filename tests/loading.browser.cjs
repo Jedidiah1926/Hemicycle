@@ -8,7 +8,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         const open = async (fail) => {
             const ctx = await browser.newContext(), p = await ctx.newPage(), errors = [];
             p.setDefaultTimeout(30000); p.on('pageerror', e => errors.push(e.message)); await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
-            if (fail) await ctx.route('**/presets/germany.js', r => r.abort());
+            if (fail) await ctx.route('**/presets-archive/germany.js', r => r.abort());
             await p.addInitScript(() => {
                 if (!sessionStorage.seen) { sessionStorage.seen = '1'; sessionStorage.setItem('hemiBootPresetId', 'builtin:germany'); sessionStorage.setItem('hemiBootNewSaveName', '막대 시험'); }
                 window.seen = []; const tick = () => { const e = document.querySelector('#hemiLoad .hemi-load-track'); if (e) seen.push(Number(e.getAttribute('aria-valuenow'))); requestAnimationFrame(tick); }; requestAnimationFrame(tick);

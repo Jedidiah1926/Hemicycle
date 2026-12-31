@@ -828,20 +828,27 @@
                                 <p className={'st-hint'}>{L('saveHint')}</p>
                             </>
                         ) : (
-                            <div className={'st-nations'}>
-                                {list.map((x) => (
-                                    <button
-                                        type={'button'}
-                                        className={'st-nation'}
-                                        data-a={'preset'}
-                                        data-v={String(p ?? '') + '|' + String(x.id ?? '')}
-                                        aria-pressed={String(x.id === s.preset ?? '')}
-                                    >
-                                        <b>{x.title}</b>
-                                        <small>{x.date || ''}</small>
-                                    </button>
-                                ))}
-                            </div>
+                            <>
+                                {s.preset && !presets.some((x) => x.id === s.preset) ? (
+                                    <p className={'st-hint'}>{i18n('presets.missing')}</p>
+                                ) : (
+                                    ''
+                                )}
+                                <div className={'st-nations'}>
+                                    {list.map((x) => (
+                                        <button
+                                            type={'button'}
+                                            className={'st-nation'}
+                                            data-a={'preset'}
+                                            data-v={String(p ?? '') + '|' + String(x.id ?? '')}
+                                            aria-pressed={String(x.id === s.preset ?? '')}
+                                        >
+                                            <b>{x.title}</b>
+                                            <small>{x.date || ''}</small>
+                                        </button>
+                                    ))}
+                                </div>
+                            </>
                         )}
                     </>
                 );

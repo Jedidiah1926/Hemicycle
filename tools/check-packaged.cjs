@@ -26,7 +26,7 @@ if (process.platform === 'win32' && !process.env.CI) { console.error('Windows에
         const p = page(); p.on('pageerror', e => errors.push(e.message)); await p.waitForLoadState();
         assert.match(p.url(), /app\.asar\/index\.html$/);
         const version = await p.evaluate(() => [hemicycleDesktop.packagedVersion, HemiRelease.version]); assert.match(version[0], /^\d+\.\d+\.\d+/); assert.equal(version[0], version[1]);
-        await p.evaluate(() => { sessionStorage.setItem('hemiBootPresetId', 'builtin:germany'); sessionStorage.setItem('hemiBootNewSaveName', '묶음 시험'); location.href = 'main.html'; });
+        await p.evaluate(() => { sessionStorage.setItem('hemiBootPresetId', 'builtin:usa'); sessionStorage.setItem('hemiBootNewSaveName', '묶음 시험'); location.href = 'main.html'; });
         await p.waitForURL(/main\.html/); await p.waitForFunction(() => typeof activeSlotId !== 'undefined' && activeSlotId && !document.getElementById('hemiLoad'), null, { timeout: 60000 });
         await p.evaluate(() => { document.getElementById('nationNameInput').value = '묶은 앱'; saveActiveNow(true); });
         const save = path.join(await p.evaluate(() => hemicycleDesktop.saves.dir()), '묶음 시험', 'save.json');

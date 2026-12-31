@@ -504,9 +504,11 @@
                             v: p,
                             cls: s.state ? '' : 'scn-primary',
                         }), HemiGameUI.jsx("span", null, s.state ? s.name || L('saveOk') : L('saveNone'))),
-                        HemiGameUI.jsx("p", { className: 'st-hint' }, L('saveHint')))) : (HemiGameUI.jsx("div", { className: 'st-nations' }, list.map((x) => (HemiGameUI.jsx("button", { type: 'button', className: 'st-nation', "data-a": 'preset', "data-v": String(p ?? '') + '|' + String(x.id ?? ''), "aria-pressed": String(x.id === s.preset ?? '') },
-                        HemiGameUI.jsx("b", null, x.title),
-                        HemiGameUI.jsx("small", null, x.date || ''))))))));
+                        HemiGameUI.jsx("p", { className: 'st-hint' }, L('saveHint')))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        s.preset && !presets.some((x) => x.id === s.preset) ? (HemiGameUI.jsx("p", { className: 'st-hint' }, i18n('presets.missing'))) : (''),
+                        HemiGameUI.jsx("div", { className: 'st-nations' }, list.map((x) => (HemiGameUI.jsx("button", { type: 'button', className: 'st-nation', "data-a": 'preset', "data-v": String(p ?? '') + '|' + String(x.id ?? ''), "aria-pressed": String(x.id === s.preset ?? '') },
+                            HemiGameUI.jsx("b", null, x.title),
+                            HemiGameUI.jsx("small", null, x.date || '')))))))));
             };
             if (kind === 'challenge')
                 return (HemiGameUI.jsx(HemiGameUI.Fragment, null,

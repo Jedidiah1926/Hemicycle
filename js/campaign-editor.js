@@ -799,11 +799,13 @@
                             HemiGameUI.jsx("span", { className: 'scn-dim' }, s.state
                                 ? `🏛 ${(s.state.config?.nationName || s.saveName || i18n('maker.campaignEditor.150')) ?? ''}`
                                 : ''),
-                            HemiGameUI.jsx("input", { type: "file", accept: ".hemi,.json,application/json", "data-file": "", hidden: true }))) : (HemiGameUI.jsx("select", { className: 'scn-in', "data-preset": '' }, presets
-                            .filter((p) => !p.comingSoon)
-                            .map((p) => (HemiGameUI.jsx("option", { value: String(p.id ?? ''), ref: p.id === s.preset ? HemiGameUI.preselect : undefined },
-                            p.title,
-                            p.date ? ` — ${p.date ?? ''}` : '')))))),
+                            HemiGameUI.jsx("input", { type: "file", accept: ".hemi,.json,application/json", "data-file": "", hidden: true }))) : (HemiGameUI.jsx("select", { className: 'scn-in', "data-preset": '' },
+                            s.preset && !presets.some((p) => p.id === s.preset) ? (HemiGameUI.jsx("option", { value: s.preset, ref: HemiGameUI.preselect }, i18n('presets.missing'))) : (''),
+                            presets
+                                .filter((p) => !p.comingSoon)
+                                .map((p) => (HemiGameUI.jsx("option", { value: String(p.id ?? ''), ref: p.id === s.preset ? HemiGameUI.preselect : undefined },
+                                p.title,
+                                p.date ? ` — ${p.date ?? ''}` : '')))))),
                     '\n            '))),
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'scn-row' },

@@ -14,6 +14,9 @@
 (function () {
     'use strict';
 
+    // 본편에는 튜토리얼과 미국만 싣는다. 나머지 내장 프리셋은 presets-archive/에 보관하며 앱에 묶지 않는다.
+    // presets-archive/list.js를 이 파일보다 먼저 불러오면 다시 목록에 나온다 (테스트가 그렇게 쓴다: tools/run-tests.cjs)
+    const EXTRA = window.HEMI_EXTRA_PRESETS || {};
     const BUILTIN = [
         {
             id: 'builtin:tutorial',
@@ -26,15 +29,6 @@
             langs: { en: { script: 'presets/tutorial.en.js' } },
         },
         {
-            id: 'builtin:japan',
-            title: i18n('presets.japan.title'),
-            description: i18n('presets.by', { author: 'sushdjr0106' }),
-            date: i18n('presets.japan.date'),
-            author: 'sushdjr0106',
-            script: 'presets/japan.js',
-            langs: { en: { script: 'presets/japan.en.js' } },
-        },
-        {
             id: 'builtin:usa',
             title: i18n('presets.usa.title'),
             description: i18n('presets.by', { author: 'ttorri' }),
@@ -43,73 +37,15 @@
             script: 'presets/usa.js',
             langs: { en: { script: 'presets/usa.en.js' } },
         },
-        {
-            id: 'builtin:germany',
-            title: i18n('presets.germany.title'),
-            description: i18n('presets.by', { author: 'ttorri' }),
-            date: '',
-            author: 'ttorri',
-            script: 'presets/germany.js',
-            langs: {}, // 영어 데이터 파일은 아직 없음 — 한국어 데이터로 열림
-        },
-        {
-            id: 'builtin:korea',
-            badge: 'updated', // 목록의 노란 표시 — 'new' 신규! · 'updated' 업데이트!
-            title: i18n('presets.korea.title'),
-            description: i18n('presets.by', { author: '왕조명 & ttorri' }),
-            date: i18n('presets.korea.date'),
-            author: '왕조명 & ttorri',
-            // 함께 만든 프리셋 — 목록에서 이름에 밑줄, 마우스를 올리면 그 사람이 만든 부분
-            credits: [
-                { name: '왕조명', work: [i18n('presets.korea.credit.a1'), i18n('presets.korea.credit.a2'), i18n('presets.korea.credit.a3'), i18n('presets.korea.credit.a4'), i18n('presets.korea.credit.a5')] },
-                { name: 'ttorri', work: [i18n('presets.korea.credit.b1'), i18n('presets.korea.credit.b2'), i18n('presets.korea.credit.b3'), i18n('presets.korea.credit.b4'), i18n('presets.korea.credit.b5'), i18n('presets.korea.credit.b6'), i18n('presets.korea.credit.b7'), i18n('presets.korea.credit.b8')] },
-            ],
-            script: 'presets/korea.js',
-            langs: {}, // 영어 데이터 파일은 아직 없음 — 한국어 데이터로 열림
-        },
-        {
-            id: 'builtin:korea2024',
-            title: i18n('presets.korea2024.title'),
-            description: i18n('presets.by', { author: '스노든' }),
-            date: i18n('presets.korea2024.date'),
-            author: '스노든',
-            script: 'presets/korea2024.js',
-            langs: {}, // 영어 데이터 파일은 아직 없음 — 한국어 데이터로 열림
-        },
-        {
-            id: 'builtin:korea2000',
-            badge: 'new', // 목록의 노란 표시 — 'new' 신규! · 'updated' 업데이트!
-            title: i18n('presets.korea2000.title'),
-            description: i18n('presets.by', { author: '사세공' }),
-            date: i18n('presets.korea2000.date'),
-            author: '사세공',
-            script: 'presets/korea2000.js',
-            langs: {}, // 영어 데이터 파일은 아직 없음 — 한국어 데이터로 열림
-        },
-        {
-            id: 'builtin:uk',
-            title: i18n('presets.uk.title'),
-            description: i18n('presets.by', { author: 'ttorri' }),
-            date: i18n('presets.uk.date'),
-            author: 'ttorri',
-            script: 'presets/uk.js',
-            langs: {}, // 영어 데이터 파일은 아직 없음 — 한국어 데이터로 열림
-        },
-    ];
+    ].concat(EXTRA.list || []);
     // 파일 크기(바이트) — 받는 동안 몇 %인지 보여 주려고. 서버가 압축해 보내면 전체 크기를 알 수 없어서 적어 둔다
     // (프리셋을 새로 만들면 tools/make-preset.js가 알려 주는 값으로 — 어긋나면 tests/preset-sizes.test.cjs가 알린다)
     const SCRIPT_BYTES = {
-        'presets/germany.js': 1074052,
-        'presets/japan.en.js': 3427385,
-        'presets/japan.js': 4997086,
-        'presets/korea.js': 3657485,
-        'presets/korea2000.js': 1125708,
-        'presets/korea2024.js': 4625363,
-        'presets/tutorial.en.js': 193542,
-        'presets/tutorial.js': 193080,
-        'presets/uk.js': 3113679,
-        'presets/usa.en.js': 1552104,
-        'presets/usa.js': 1585922,
+        'presets/tutorial.en.js': 213823,
+        'presets/tutorial.js': 213361,
+        'presets/usa.en.js': 1543840,
+        'presets/usa.js': 1577658,
+        ...(EXTRA.bytes || {}),
     };
     let listCache = null;
 
@@ -235,7 +171,7 @@
     // 지금 언어의 파일이 있으면 그 파일, 없거나 읽지 못하면 기본(한국어) 파일
     // onProgress({ loaded, total }): 받는 동안 (웹에서만)
     async function loadState(preset, onProgress) {
-        if (!preset) throw new Error('preset not found');
+        if (!preset) throw Object.assign(new Error('preset not found'), { missing: true });
         let state = null, lang = null;
         const v = langVariant(preset);
         if (v) {
@@ -252,5 +188,8 @@
     // 이 프리셋 파일의 크기 (모르면 0) — 화면 준비 시간 어림
     const sizeOf = preset => SCRIPT_BYTES[(langVariant(preset) || preset || {}).script] || SCRIPT_BYTES[(preset || {}).script] || 0;
 
-    window.HemiPresets = { list, find, loadState, sizeOf, scriptBytes: SCRIPT_BYTES };
+    // 불러오지 못한 까닭을 알리는 글 — 목록에 없는 프리셋(보관한 프리셋 · 지운 모드)은 따로 알린다
+    const failText = e => i18n(e && e.missing ? 'presets.missing' : 'sim.run.3');
+
+    window.HemiPresets = { list, failText, find, loadState, sizeOf, scriptBytes: SCRIPT_BYTES };
 })();
