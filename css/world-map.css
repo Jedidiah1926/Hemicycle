@@ -37,7 +37,7 @@
 #wmSvg > [data-wm-key]:hover,#wmSvg > .wm-selected {stroke:var(--tno-neon);stroke-width:2;}
 #wmSvg > [data-wm-key]:focus-visible {outline:none;stroke:var(--tno-gold);stroke-width:3;}
 #wmSvg.wm-panning {cursor:grabbing;}
-.wm-empty {text-align:center;color:#8a94a3;padding:50px 20px;font-size:.85rem;}
+.wm-empty {text-align:center;color:var(--m-text-3, #8a94a3);padding:50px 20px;font-size:.85rem;}
 /* 경제권 (세계 › 경제권) — 지도 화면의 조작 모양을 그대로 쓴다 */
 .wm-lock {margin:8px 0;padding:8px 10px;border:1px solid var(--tno-gold);color:var(--tno-gold);font-size:.8rem;line-height:1.6;}
 .wm-lock[hidden] {display:none;}

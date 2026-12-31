@@ -97,3 +97,29 @@ test('updateSlot — 공간이 모자라 못 쓰면 오류를 던지고 저장�
     assert.equal(ls.getItem(key), raw);
     assert.equal(store.metas(key).length, 1);
 });
+
+test('깨진 목록은 원본을 옮겨 두고 온전한 세이브만 살린다', () => {
+    const key = 'hemiParliamentSaveSlots';
+    const good = { id: 'a', name: '하나', state: { notes: '"{[' + '\\' } }, raw = JSON.stringify([good, { id: 'b', name: '둘', state: sampleState(false) }]);
+    for (const broken of [raw.slice(0, -200), raw.slice(0, -1) + '#']) {
+        const { ls, data, store } = load();
+        data.set(key, broken);
+        const list = JSON.parse(ls.getItem(key) && (store.metas(key), ls.getItem(key)));
+        assert.equal(list[0].id, 'a');
+        assert.deepEqual(list[0].state, good.state);
+        const kept = data.get('hemiQuarantine:' + key);
+        assert.ok(kept, '원본이 남아 있다');
+        assert.equal(kept.startsWith('Z1:') ? store.unzipText(kept) : kept, broken);
+    }
+});
+test('깨진 목록 위에 바로 써도 원본을 먼저 옮겨 두고, 옮길 자리가 없으면 쓰지 않는다', () => {
+    const key = 'hemiParliamentSaveSlots', broken = '[{"id":"a","state":{"x":"' + b64(3000);
+    const { ls, data } = load();
+    data.set(key, broken);
+    ls.setItem(key, '[]');
+    assert.equal(data.get('hemiQuarantine:' + key), broken);
+    const tight = load(broken.length + 100);
+    tight.data.set(key, broken);
+    assert.throws(() => tight.ls.setItem(key, '[]'));
+    assert.equal(tight.data.get(key), broken);
+});

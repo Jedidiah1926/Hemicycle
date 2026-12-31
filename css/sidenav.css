@@ -146,7 +146,7 @@ body.side-nav-collapsed .mn-search-results { display: none; }
 }
 
 /* ---- 네온 모양 (라이트/다크는 modern.css가 덮어씀) ---- */
-.side-nav { font-family: 'NeoDunggeunmo', 'VT323', monospace; }
+.side-nav { font-family: var(--font-pixel); }
 .mn-panel {
     background: var(--tno-panel);
     border: 2px solid var(--tno-border);

@@ -456,8 +456,13 @@ async function importSettingsLangPack(input) {
     const file = input.files && input.files[0];
     input.value = '';
     if (!file) return;
-    let raw;
-    try { raw = JSON.parse(await file.text()); } catch (e) { alert(i18n('home.lang.readFailed')); return; }
+    let raw, text = '';
+    try { text = await file.text(); raw = JSON.parse(text); }
+    catch (e) {
+        const at = HemiGameUI.jsonErrorAt(text);
+        alert(i18n('home.lang.readFailed') + (at ? '\n' + i18n('maker.content.json', at) : ''));
+        return;
+    }
     const r = HemiLang.install(raw);
     if (!r.ok) { alert(i18n('home.lang.importFailed', { error: r.error })); return; }
     renderLanguages();

@@ -2,7 +2,6 @@
 // 저장 형식 식별자 — 이름을 Hemicycle로 바꾸면서 새 형식으로. 예전 형식(DATANET)도 그대로 읽고,
 // 읽는 순간 새 식별자로 고쳐 두어 다음 저장부터는 Hemicycle 형식으로 남는다
 const SAVE_APP_ID = 'HEMICYCLE';
-const LEGACY_SAVE_APP_IDS = ['DATANET_PARLIAMENT_SIM'];
 // getAppState()는 돌려준 객체를 고쳐도 지금 상태가 안 바뀌도록 큰 값들을 깊은 복사한다.
 // 곧바로 JSON 글자로 바꿀 때(실행 취소 · 저장 비교)는 그 복사가 필요 없어 appStateJSON()이 잠시 끈다 — 큰 프리셋에서 절반 가까이 빨라진다
 localState.appStateCloneOff = false;
@@ -34,7 +33,7 @@ HemiPlay.touched = () => { commitUndoBatch(); noteStateTouched(); clearTimeout(l
 function getAppState() {
     const systemType = document.querySelector('input[name="systemType"]:checked')?.value || 'bicameral';
     return {
-        meta: { app: SAVE_APP_ID, version: "1.3", savedAt: new Date().toISOString(), dataLang: viewState.dataLang || null },
+        meta: { app: SAVE_APP_ID, schema: HemiElection.saveGuard.SAVE_SCHEMA, version: "1.3", savedAt: new Date().toISOString(), dataLang: viewState.dataLang || null },
         ui: { currentMainTab: viewState.currentMainTab, currentSubTab: viewState.currentSubTab, menuMode: viewState.menuMode, partyUi: viewState.partyUi, play: HemiPlay.dump() },
         config: {
             systemType,
@@ -169,7 +168,6 @@ function formatKstTimestampCompact(date = new Date()) {
 
 // 세이브 파일 확장자 — 내용은 JSON 그대로, 이름만 Hemicycle 전용 (.hemi). 예전 .json 파일도 계속 불러올 수 있음
 const SAVE_FILE_EXT = '.hemi';
-const SAVE_FILE_ACCEPT = '.hemi,.json,application/json';
 
 // 파일 이름: hemicycle-<세이브 이름>-<KST 타임스탬프>.hemi (파일 이름에 쓸 수 없는 글자는 빼고)
 function saveFileName() {
@@ -232,6 +230,9 @@ function applyDistrictPreset(obj) {
     const hasMap = d.mapMode === 'svg' ? Array.isArray(d.svgMap?.shapes) && d.svgMap.shapes.length > 0
         : ['house','senate','third'].some(c => Object.keys(d.grid?.[c] || {}).length > 0);
     if(!hasMap) { showCustomAlert(i18n('sim.districtPreset.2')); return false; }
+    // 겹친 키 · 빈 모양은 넣기 전에 어디가 틀렸는지 알린다
+    const broken = HemiElection.contentFormat.inspectMap(obj).filter(x => x.level === 'error');
+    if(broken.length) { showCustomAlert(i18n('sim.districtPreset.3') + '\n' + broken.slice(0, 5).map(x => i18n('maker.content.' + x.code, x.values)).join('\n')); return false; }
     const three = (v, empty) => ({ house: empty(), senate: empty(), third: empty(), ...(v && typeof v === 'object' ? v : {}) });
     const prev = getAppState();
     const next = JSON.parse(JSON.stringify(prev));
@@ -260,7 +261,7 @@ function applyDistrictPreset(obj) {
     return true;
 }
 
-function setAppState(state) {
+globalThis.setAppState = function setAppState(state) {
     noteStateTouched(); // 실행 취소 캐시 — 안 보이는 목록만 바뀌어 화면 변화가 없어도 "상태가 바뀌었을 수 있음"
     if(!state || typeof state !== "object") throw new Error("Invalid state");
 
@@ -272,7 +273,7 @@ function setAppState(state) {
     viewState.dataLang = state.meta?.dataLang || null;
 
     simState.ideologies = parl.ideologies;
-    simState.parties    = parl.parties.map(p => ({ leaderName:'', leaderPhoto:'', floorLeaderName:'', floorLeaderPhoto:'', floorLeaders:{}, logoPhoto:'', showLogoInStats:false, hideStatsPhoto:false, description:'', factions:[], seatsThird:0, inThird:false, abbr:'', fraudAttempt:null, ...p, factions:(p.factions||[]).map(f=>({leaderName:'',leaderPhoto:'',logoPhoto:'',usePartyColor:false,seatsThird:0,...f})) }));
+    simState.parties    = parl.parties.map(p => ({ leaderName:'', leaderPhoto:'', floorLeaderName:'', floorLeaderPhoto:'', floorLeaders:{}, logoPhoto:'', showLogoInStats:false, hideStatsPhoto:false, description:'', seatsThird:0, inThird:false, abbr:'', fraudAttempt:null, ...p, factions:(p.factions||[]).map(f=>({leaderName:'',leaderPhoto:'',logoPhoto:'',usePartyColor:false,seatsThird:0,...f})) }));
     simState.coalitions = parl.coalitions.map(c => ({ leadPartyId:null, externalSupporters:[], externalSupportLabel:i18n('sim.auto.23'), ...c }));
     simState.manualSort = parl.manualSort ?? false;
     // 구버전 저장 파일 호환: districtKey 필드가 없으면 비례(미연결) 무소속으로 취급
@@ -522,7 +523,7 @@ function setAppState(state) {
     if(uiMain !== 'election') {
         switchSubTab(uiMain, viewState.currentSubTab[uiMain] || defaultSubTabFor(uiMain), false);
     }
-}
+};
 
 function downloadBlob(filename, blob) {
     const a = document.createElement("a");
@@ -590,8 +591,23 @@ function stateIsComplete(state) {
     const e = state && state.election;
     return !!(e && e.elecStore && e.district && e.district.grid && e.tendency && e.tendency.data);
 }
-function applyStateSafely(state) {
-    if(stateIsComplete(state)) withHiddenMapsLater(() => setAppState(state));
-    else applyStateFromScratch(state);
-    if(!state.ui?.menuMode) setSaveView(null); // 이 설정이 생기기 전의 세이브 — 전체 메뉴 · 기존 카드
+// 불러오기 전에 형식 변환 · 손상 값 수리를 거치고 (frontend/src/core/save-guard.ts, 원본은 그대로),
+// 적용하다 실패하면 지금 상태로 되돌린다 — 반쯤 바뀐 화면이 열려 있던 세이브에 자동저장되지 않게
+function applyStateSafely(input) {
+    const { state, newer, repairs } = HemiElection.saveGuard.prepareSave(input);
+    let before = null;
+    try { before = currentStateJSON(); } catch(e) { /* 시작하는 중 */ }
+    try {
+        if(stateIsComplete(state)) withHiddenMapsLater(() => setAppState(state));
+        else applyStateFromScratch(state);
+        if(!state.ui?.menuMode) setSaveView(null); // 이 설정이 생기기 전의 세이브 — 전체 메뉴 · 기존 카드
+    } catch(e) {
+        try { if(before) setAppState(JSON.parse(before)); } catch(e2) { /* 되돌리기 실패 — 부른 쪽이 알린다 */ }
+        throw e;
+    }
+    if(newer) setTimeout(() => showCustomAlert(i18n('sim.backup.newer')), 0);
+    else if(repairs.length) {
+        console.warn('[세이브] 고쳐 읽은 값:', repairs);
+        setTimeout(() => { if(typeof showKbdToast === 'function') showKbdToast(i18n('sim.backup.repaired', { n: repairs.length })); }, 0);
+    }
 }

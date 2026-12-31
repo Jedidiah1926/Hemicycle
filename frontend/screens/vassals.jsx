@@ -67,9 +67,7 @@
     const isOutOfHome = (key) => HemiElection.territory.excluded(vassalOfKey(key), isLib(key));
     window.isDistrictVassal = isOutOfHome; // 지방선거 · 국민투표(js/popvote.js) · 시민 수(js/people.js) · 부정선거가 이걸 보고 뺀다
     window.isDistrictVassalLand = isOut; // 선거와 상관없이 종속국 · 독립국 땅인지 (경제 집계 · 공납 — js/economy.js)
-    const unrecPrev = (key) =>
-        typeof window.isDistrictUnrecovered === 'function' && window.isDistrictUnrecovered(key);
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s)) : String(s));
+    const unrecPrev = (key) => typeof window.isDistrictUnrecovered === 'function' && window.isDistrictUnrecovered(key);
     const nameOf = (key) => simState.districtNames.house?.[key] || key;
     const keysOf = (id) => Object.keys(vassalOf).filter((k) => vassalOf[k] === id);
     const libKeysOf = (id) => Object.keys(liberatedOf).filter((k) => liberatedOf[k] === id);
@@ -78,8 +76,7 @@
         const n = Number(v);
         return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
     };
-    const seatsOf = (key) =>
-        simState.districtMapMode !== 'svg' ? 1 : simState.districtSeatCounts[key]?.house || 0;
+    const seatsOf = (key) => (simState.districtMapMode !== 'svg' ? 1 : simState.districtSeatCounts[key]?.house || 0);
 
     function newId(prefix, list) {
         let n = 1;
@@ -133,9 +130,7 @@
         };
     }
     function loadTeaserState(s) {
-        kinds = Array.isArray(s?.kinds)
-            ? [...new Set(s.kinds.map(cleanKind).filter(Boolean))]
-            : DEFAULT_KINDS.slice();
+        kinds = Array.isArray(s?.kinds) ? [...new Set(s.kinds.map(cleanKind).filter(Boolean))] : DEFAULT_KINDS.slice();
         kindEditFor = null;
         const list = (a, withParl) =>
             Array.isArray(a)
@@ -146,9 +141,7 @@
                           name: String(v.name || v.id),
                           color: hex(v.color) || PALETTE[i % PALETTE.length],
                           kind: cleanKind(v.kind) || defaultKind(),
-                          ...(withParl
-                              ? { parliament: cleanParliament(v.parliament), homeVote: !!v.homeVote }
-                              : {}),
+                          ...(withParl ? { parliament: cleanParliament(v.parliament), homeVote: !!v.homeVote } : {}),
                       }))
                 : [];
         vassals = list(s?.vassals, true);
@@ -208,8 +201,7 @@
             .filter((k) => isOutOfHome(k) && !unrecPrev(k))
             .reduce(
                 (sum, key) =>
-                    sum +
-                    (simState.districtMapMode !== 'svg' ? 1 : simState.districtSeatCounts[key]?.[chamber] || 0),
+                    sum + (simState.districtMapMode !== 'svg' ? 1 : simState.districtSeatCounts[key]?.[chamber] || 0),
                 0
             );
         return Math.max(0, total - lost);
@@ -223,28 +215,26 @@
         const light = document.documentElement.getAttribute('data-theme-mode') === 'light';
         return vassals.map((v) => (
             <pattern
-                {...HemiGameUI.fields('pattern', {
-                    id: prefix + v.id,
-                    'data-vassal-dot': '1',
-                    patternUnits: 'userSpaceOnUse',
-                    width: '1',
-                    height: '1',
-                })}
+                id={String(prefix + v.id ?? '')}
+                data-vassal-dot="1"
+                patternUnits="userSpaceOnUse"
+                width="1"
+                height="1"
             >
                 <rect
                     width={'1'}
                     height={'1'}
-                    fill={HemiGameUI.label(
+                    fill={
                         'color-mix(in srgb, ' +
-                            v.color +
-                            ' ' +
-                            (light ? 22 : 18) +
-                            '%, ' +
-                            (light ? '#ffffff' : '#06070a') +
-                            ')'
-                    )}
+                        v.color +
+                        ' ' +
+                        (light ? 22 : 18) +
+                        '%, ' +
+                        (light ? '#ffffff' : '#06070a') +
+                        ')'
+                    }
                 ></rect>
-                <circle cx={'.5'} cy={'.5'} r={'.28'} fill={HemiGameUI.label(v.color)}></circle>
+                <circle cx={'.5'} cy={'.5'} r={'.28'} fill={String(v.color ?? '')}></circle>
             </pattern>
         ));
     }
@@ -276,8 +266,8 @@
                 b = o.seatBadges;
             o.defs = (
                 <>
-                    {HemiGameUI.content(o.defs || '')}
-                    {HemiGameUI.content(dotDefs(prefix))}
+                    {o.defs || ''}
+                    {dotDefs(prefix)}
                 </>
             );
             o.getFill = (key) =>
@@ -356,12 +346,7 @@
                 <option value={''}>{i18n('sim.vassals.7')}</option>
                 {'\n                '}
                 {vassals.map((v) => (
-                    <option
-                        {...HemiGameUI.fields('option', {
-                            value: esc(v.id),
-                            ...HemiGameUI.props(v.id === cur ? 'selected' : ''),
-                        })}
-                    >
+                    <option value={String(v.id ?? '')} ref={v.id === cur ? HemiGameUI.preselect : undefined}>
                         {v.name}
                         {' ('}
                         {v.kind})
@@ -469,10 +454,7 @@
             runElection(v);
         };
         if (P.parties.length)
-            showCustomConfirm(
-                i18n('sim.vassals.15', { name: v.name, name2: P.name, parties: P.parties.length }),
-                go
-            );
+            showCustomConfirm(i18n('sim.vassals.15', { name: v.name, name2: P.name, parties: P.parties.length }), go);
         else go();
     }
     function hemicycleSvg(P) {
@@ -506,31 +488,20 @@
                 className={'vassal-hemi'}
                 viewBox={'-1.12 -1.12 2.24 1.2'}
                 role={'img'}
-                aria-label={HemiGameUI.label(
-                    esc(P.name) +
-                        ' ' +
-                        esc(i18n('sim.party.9')) +
-                        ' ' +
-                        esc(i18n('sim.history.seatsTip', { seats: N }))
-                )}
+                aria-label={
+                    String(P.name ?? '') + ' ' + i18n('sim.party.9') + ' ' + i18n('sim.history.seatsTip', { seats: N })
+                }
             >
                 {pts.slice(0, colors.length).map((p, i) => (
                     <circle
-                        cx={HemiGameUI.label(p.x.toFixed(4))}
-                        cy={HemiGameUI.label(p.y.toFixed(4))}
-                        r={HemiGameUI.label(dot.toFixed(4))}
-                        fill={HemiGameUI.label(colors[i])}
+                        cx={String(p.x.toFixed(4) ?? '')}
+                        cy={String(p.y.toFixed(4) ?? '')}
+                        r={dot.toFixed(4)}
+                        fill={String(colors[i] ?? '')}
                     ></circle>
                 ))}
-                <text
-                    {...HemiGameUI.fields('text', {
-                        x: '0',
-                        y: '-0.08',
-                        'text-anchor': 'middle',
-                        class: 'vassal-hemi-n',
-                    })}
-                >
-                    {HemiGameUI.content(N)}
+                <text x="0" y="-0.08" textAnchor="middle" className="vassal-hemi-n">
+                    {N}
                 </text>
             </svg>
         );
@@ -635,11 +606,9 @@
         nationBar.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        onclick: "switchSubTab('nation','vassals')",
-                        id: 'subTabVassals',
-                    })}
+                    className="sub-tab-btn"
+                    id="subTabVassals"
+                    ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('nation','vassals')")}
                 >
                     {i18n('sim.vassals.11')}
                 </button>
@@ -721,7 +690,7 @@
                             type={'number'}
                             className={'vassal-in vassal-num'}
                             data-f={'seats'}
-                            defaultValue={HemiGameUI.label(P.seats)}
+                            defaultValue={String(P.seats ?? '')}
                             min={'1'}
                             max={'999'}
                         />
@@ -733,7 +702,7 @@
                             type={'number'}
                             className={'vassal-in vassal-num'}
                             data-f={'threshold'}
-                            defaultValue={HemiGameUI.label(P.threshold)}
+                            defaultValue={String(P.threshold ?? '')}
                             min={'0'}
                             max={'50'}
                             step={'0.5'}
@@ -754,60 +723,53 @@
                         <span></span>
                     </div>
                     {'\n                '}
-                    {HemiGameUI.content(
-                        P.parties.map((p) => (
-                            <div className={'vassal-party'} data-pid={p.id}>
-                                {'\n                    '}
-                                <input
-                                    type={'color'}
-                                    className={'vassal-pcolor'}
-                                    defaultValue={p.color}
-                                    title={i18n('sim.vassals.26')}
-                                />
-                                {'\n                    '}
-                                <input
-                                    type={'text'}
-                                    className={'vassal-in'}
-                                    data-pf={'name'}
-                                    defaultValue={p.name}
-                                    maxLength={'30'}
-                                />
-                                {'\n                    '}
-                                <input
-                                    type={'number'}
-                                    className={'vassal-in vassal-num'}
-                                    data-pf={'support'}
-                                    defaultValue={HemiGameUI.label(p.support)}
-                                    min={'0'}
-                                    max={'100'}
-                                    step={'0.1'}
-                                />
-                                {'\n                    '}
-                                <input
-                                    type={'number'}
-                                    className={'vassal-in vassal-num'}
-                                    data-pf={'seats'}
-                                    defaultValue={HemiGameUI.label(p.seats)}
-                                    min={'0'}
-                                    max={'999'}
-                                />
-                                {'\n                    '}
-                                <span className={'vassal-dim vassal-share'}>
-                                    {HemiGameUI.content(P.shares[p.id] != null ? P.shares[p.id] + '%' : '—')}
-                                </span>
-                                {'\n                    '}
-                                <button
-                                    data-ic={''}
-                                    type={'button'}
-                                    className={'vassal-x'}
-                                    title={i18n('sim.vassals.27')}
-                                >
-                                    ✕
-                                </button>
-                                {'\n                '}
-                            </div>
-                        )) || <div className={'vassal-dim vassal-small'}>{i18n('sim.vassals.28')}</div>
-                    )}
+                    {P.parties.map((p) => (
+                        <div className={'vassal-party'} data-pid={p.id}>
+                            {'\n                    '}
+                            <input
+                                type={'color'}
+                                className={'vassal-pcolor'}
+                                defaultValue={p.color}
+                                title={i18n('sim.vassals.26')}
+                            />
+                            {'\n                    '}
+                            <input
+                                type={'text'}
+                                className={'vassal-in'}
+                                data-pf={'name'}
+                                defaultValue={p.name}
+                                maxLength={'30'}
+                            />
+                            {'\n                    '}
+                            <input
+                                type={'number'}
+                                className={'vassal-in vassal-num'}
+                                data-pf={'support'}
+                                defaultValue={String(p.support ?? '')}
+                                min={'0'}
+                                max={'100'}
+                                step={'0.1'}
+                            />
+                            {'\n                    '}
+                            <input
+                                type={'number'}
+                                className={'vassal-in vassal-num'}
+                                data-pf={'seats'}
+                                defaultValue={String(p.seats ?? '')}
+                                min={'0'}
+                                max={'999'}
+                            />
+                            {'\n                    '}
+                            <span className={'vassal-dim vassal-share'}>
+                                {P.shares[p.id] != null ? P.shares[p.id] + '%' : '—'}
+                            </span>
+                            {'\n                    '}
+                            <button data-ic={''} type={'button'} className={'vassal-x'} title={i18n('sim.vassals.27')}>
+                                ✕
+                            </button>
+                            {'\n                '}
+                        </div>
+                    )) || <div className={'vassal-dim vassal-small'}>{i18n('sim.vassals.28')}</div>}
                     {'\n            '}
                 </div>
                 {'\n            '}
@@ -830,32 +792,22 @@
                 <div className={'vassal-hemi-wrap'}>{hemicycleSvg(P)}</div>
                 {'\n            '}
                 <div className={'vassal-dim vassal-small'}>
-                    {HemiGameUI.content(
-                        P.elections
-                            ? esc(i18n('sim.vassals.32', { elections: P.elections, name: P.name }) + ' ')
-                            : ''
-                    )}
-                    {i18n('sim.party.9')} {HemiGameUI.content(sum)}/{HemiGameUI.content(P.seats)}
-                    {i18n('sim.vassals.33')} {HemiGameUI.content(major)}
+                    {P.elections ? i18n('sim.vassals.32', { elections: P.elections, name: P.name }) + ' ' : ''}
+                    {i18n('sim.party.9')} {sum}/{P.seats}
+                    {i18n('sim.vassals.33')} {major}
                     {i18n('sim.party.11')}
-                    {HemiGameUI.content(
-                        top && top.seats
-                            ? esc(
-                                  ' ' +
-                                      i18n('sim.vassals.35', {
-                                          name: top.name,
-                                          seats: top.seats,
-                                          major: top.seats >= major ? ' ' + i18n('sim.vassals.34') : '',
-                                      })
-                              )
-                            : ''
-                    )}
-                    {HemiGameUI.content(
-                        sup && Math.abs(sup - 100) > 0.5
-                            ? esc(' ' + i18n('sim.vassals.36', { sup: Math.round(sup * 10) / 10 }))
-                            : ''
-                    )}
-                    {HemiGameUI.content(sum !== P.seats && sum ? esc(' ' + i18n('sim.vassals.37')) : '')}
+                    {top && top.seats
+                        ? ' ' +
+                          i18n('sim.vassals.35', {
+                              name: top.name,
+                              seats: top.seats,
+                              major: top.seats >= major ? ' ' + i18n('sim.vassals.34') : '',
+                          })
+                        : ''}
+                    {sup && Math.abs(sup - 100) > 0.5
+                        ? ' ' + i18n('sim.vassals.36', { sup: Math.round(sup * 10) / 10 })
+                        : ''}
+                    {sum !== P.seats && sum ? ' ' + i18n('sim.vassals.37') : ''}
                 </div>
                 {'\n            '}
                 {P.parties.filter((p) => p.seats > 0).length ? (
@@ -864,8 +816,8 @@
                             .filter((p) => p.seats > 0)
                             .map((p) => (
                                 <span>
-                                    <i style={HemiGameUI.style('background:' + esc(p.color))}></i>
-                                    {p.name} {HemiGameUI.content(p.seats)}
+                                    <i style={{ background: String(p.color ?? '') }}></i>
+                                    {p.name} {p.seats}
                                 </span>
                             ))}
                     </div>
@@ -886,10 +838,7 @@
             const seats = keys.reduce((a, k) => a + seatsOf(k), 0);
             const open = openParl.has(v.id);
             return (
-                <div
-                    className={HemiGameUI.label('vassal-card ' + (brush === v.id ? 'painting' : ''))}
-                    data-id={v.id}
-                >
+                <div className={'vassal-card ' + (brush === v.id ? 'painting' : '')} data-id={v.id}>
                     {'\n                '}
                     <div className={'vassal-head'}>
                         {'\n                    '}
@@ -919,12 +868,7 @@
                         ) : (
                             <select className={'vassal-select vassal-kind'} title={i18n('sim.vassals.42')}>
                                 {(kinds.includes(v.kind) ? kinds : kinds.concat(v.kind)).map((k) => (
-                                    <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: esc(k),
-                                            ...HemiGameUI.props(k === v.kind ? 'selected' : ''),
-                                        })}
-                                    >
+                                    <option value={k} ref={k === v.kind ? HemiGameUI.preselect : undefined}>
                                         {k}
                                     </option>
                                 ))}
@@ -937,26 +881,20 @@
                     <div className={'vassal-actions'}>
                         {'\n                    '}
                         <span className={'vassal-dim'}>
-                            {HemiGameUI.content(keys.length)}
-                            {i18n('sim.vassals.44')} {HemiGameUI.content(seats)}
+                            {keys.length}
+                            {i18n('sim.vassals.44')} {seats}
                             {i18n('sim.party.11')}
                         </span>
                         {'\n                    '}
                         <button
                             type={'button'}
-                            className={HemiGameUI.label('vassal-btn ' + (brush === v.id ? 'active' : ''))}
+                            className={'vassal-btn ' + (brush === v.id ? 'active' : '')}
                             data-act={'paint'}
                         >
-                            {HemiGameUI.content(
-                                brush === v.id ? esc(i18n('sim.vassals.45')) : esc(i18n('sim.vassals.46'))
-                            )}
+                            {brush === v.id ? i18n('sim.vassals.45') : i18n('sim.vassals.46')}
                         </button>
                         {'\n                    '}
-                        <button
-                            type={'button'}
-                            className={HemiGameUI.label('vassal-btn ' + (open ? 'active' : ''))}
-                            data-act={'parl'}
-                        >
+                        <button type={'button'} className={'vassal-btn ' + (open ? 'active' : '')} data-act={'parl'}>
                             {v.parliament.name}
                         </button>
                         {'\n                    '}
@@ -975,13 +913,7 @@
                     </div>
                     {'\n                '}
                     <label className={'vassal-toggle vassal-homevote'} title={i18n('sim.vassals.47')}>
-                        <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'checkbox',
-                                'data-homevote': '',
-                                ...HemiGameUI.props(v.homeVote ? 'checked' : ''),
-                            })}
-                        />{' '}
+                        <input type="checkbox" data-homevote="" defaultChecked={Boolean(v.homeVote)} />{' '}
                         {i18n('sim.vassals.50')} <span className={'vassal-dim'}>{i18n('sim.vassals.51')}</span>
                     </label>
                     {'\n                '}
@@ -1015,10 +947,10 @@
         const libs = liberated.map((l) => (
             <div className={'vassal-lib'} data-lid={l.id}>
                 {'\n                '}
-                <i style={HemiGameUI.style('background:' + esc(l.color))}></i>
+                <i style={{ background: String(l.color ?? '') }}></i>
                 <b>{l.name}</b>
                 <span className={'vassal-dim'}>
-                    {HemiGameUI.content(libKeysOf(l.id).length)}
+                    {libKeysOf(l.id).length}
                     {i18n('sim.vassals.56')}
                 </span>
                 {'\n                '}
@@ -1041,44 +973,33 @@
                     {'\n                '}
                     <div className={'vassal-row vassal-between'}>
                         <span className={'vassal-count'}>
-                            {i18n('sim.vassals.11')} {HemiGameUI.content(vassals.length)}
+                            {i18n('sim.vassals.11')} {vassals.length}
                             {i18n('sim.vassals.59')} {i18n('sim.common.places', { count: total })}
-                            {HemiGameUI.content(
-                                liberated.length
-                                    ? esc(' ' + i18n('sim.vassals.60', { liberated: liberated.length }))
-                                    : ''
-                            )}
+                            {liberated.length ? ' ' + i18n('sim.vassals.60', { liberated: liberated.length }) : ''}
                         </span>
                     </div>
                     {'\n                '}
                     <div className={'vassal-dim vassal-small'}>{i18n('sim.vassals.61')}</div>
                     {'\n                '}
-                    <details
-                        {...HemiGameUI.fields('details', {
-                            class: 'vassal-kinds',
-                            ...HemiGameUI.props(kindsOpen ? 'open' : ''),
-                        })}
-                    >
+                    <details className="vassal-kinds" open={Boolean(kindsOpen)}>
                         {'\n                    '}
                         <summary>
-                            {i18n('sim.vassals.42')} {HemiGameUI.content(kinds.length)}
+                            {i18n('sim.vassals.42')} {kinds.length}
                             {i18n('sim.vassals.62')} <span className={'vassal-dim'}>{i18n('sim.vassals.63')}</span>
                         </summary>
                         {'\n                    '}
                         <div className={'vassal-chips'}>
                             {kinds.map((k, i) => (
-                                <span className={'vassal-chip vassal-kind-chip'} data-i={HemiGameUI.label(i)}>
+                                <span className={'vassal-chip vassal-kind-chip'} data-i={i}>
                                     <input
                                         type={'text'}
                                         defaultValue={k}
                                         maxLength={'30'}
                                         title={i18n('sim.vassals.64')}
-                                        style={HemiGameUI.style('width:' + kindChipWidth(k))}
+                                        style={{ width: kindChipWidth(k) }}
                                     />
                                     <span className={'vassal-dim'}>
-                                        {HemiGameUI.content(
-                                            vassals.concat(liberated).filter((v) => v.kind === k).length || ''
-                                        )}
+                                        {vassals.concat(liberated).filter((v) => v.kind === k).length || ''}
                                     </span>
                                     <button data-ic={''} type={'button'} title={i18n('sim.vassals.65')}>
                                         ✕
@@ -1127,29 +1048,23 @@
                     {'\n                '}
                     <div className={'vassal-row'}>
                         <button
-                            {...HemiGameUI.fields('button', {
-                                type: 'button',
-                                class: 'vassal-btn ' + (brush === 'erase' ? 'active' : ''),
-                                'data-act': 'erase',
-                                ...HemiGameUI.props(total ? '' : 'disabled'),
-                            })}
+                            type="button"
+                            className={'vassal-btn ' + (brush === 'erase' ? 'active' : '')}
+                            data-act="erase"
+                            disabled={!total}
                         >
-                            {HemiGameUI.content(
-                                brush === 'erase' ? esc(i18n('sim.vassals.71')) : esc(i18n('sim.vassals.72'))
-                            )}
+                            {brush === 'erase' ? i18n('sim.vassals.71') : i18n('sim.vassals.72')}
                         </button>
                     </div>
                     {'\n                '}
                     <div className={'vassal-dim vassal-small'}>
-                        {HemiGameUI.content(
-                            brush
-                                ? brush === 'erase'
-                                    ? esc(i18n('sim.vassals.73'))
-                                    : i18n('sim.vassals.74', { name: esc(vassalById(brush)?.name || '') })
-                                : vassals.length
-                                  ? esc(i18n('sim.vassals.75'))
-                                  : esc(i18n('sim.vassals.76'))
-                        )}
+                        {brush
+                            ? brush === 'erase'
+                                ? i18n('sim.vassals.73')
+                                : i18n('sim.vassals.74', { name: String(vassalById(brush)?.name || '') })
+                            : vassals.length
+                              ? i18n('sim.vassals.75')
+                              : i18n('sim.vassals.76')}
                     </div>
                     {'\n                '}
                     {sel && !brush && !isLib(sel) ? (
@@ -1296,7 +1211,10 @@
                 };
                 kindNew.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') finish(true);
-                    else if (e.key === 'Escape') finish(false);
+                    else if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        finish(false);
+                    }
                 });
                 kindNew.addEventListener('blur', () => finish(true));
                 setTimeout(() => kindNew.focus(), 0);
@@ -1418,7 +1336,7 @@
         #contentVassals .vassal-head .vassal-kind { flex: 0 0 auto; width: auto; max-width: 40%; }
         .vassal-btn { cursor: pointer; font-family: inherit; font-size: .75rem; background: transparent; border: 1px solid #555; color: #bbb; padding: 3px 8px; white-space: nowrap; }
         .vassal-btn.active, .vassal-btn.vassal-strong { border-color: var(--tno-neon); color: #000; background: var(--tno-neon); }
-        .vassal-btn:disabled { opacity: .4; cursor: default; }
+        .vassal-btn:disabled { opacity: .55; cursor: default; }
         .vassal-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
         .vassal-chip { display: inline-flex; align-items: center; gap: 2px; font-size: .72rem; padding: 1px 2px 1px 6px; border: 1px solid #333; color: #aaa; }
         .vassal-chip button, .vassal-x { cursor: pointer; background: none; border: none; color: #777; font-family: inherit; font-size: .8rem; padding: 0 3px; }
@@ -1478,8 +1396,6 @@
 /* global parties, elecStore, getAppState, setAppState, escapeHtmlText, showCustomConfirm */
 (function () {
     'use strict';
-
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
@@ -1685,25 +1601,14 @@
                                 {'\n                    '}
                                 <div className={'la-parties'}>
                                     {list.map((p) => (
-                                        <label
-                                            className={HemiGameUI.label(
-                                                'la-party' + (used(a, p.id) ? ' la-off' : '')
-                                            )}
-                                        >
+                                        <label className={'la-party' + (used(a, p.id) ? ' la-off' : '')}>
                                             <input
-                                                {...HemiGameUI.fields('input', {
-                                                    type: 'checkbox',
-                                                    'data-p': esc(p.id),
-                                                    ...HemiGameUI.props(
-                                                        a.partyIds.includes(String(p.id)) ? 'checked' : ''
-                                                    ),
-                                                    ...HemiGameUI.props(used(a, p.id) ? 'disabled' : ''),
-                                                })}
+                                                type="checkbox"
+                                                data-p={p.id}
+                                                defaultChecked={Boolean(a.partyIds.includes(String(p.id)))}
+                                                disabled={Boolean(used(a, p.id))}
                                             />
-                                            <span
-                                                className={'la-dot'}
-                                                style={HemiGameUI.style('background:' + esc(p.color))}
-                                            ></span>
+                                            <span className={'la-dot'} style={{ background: p.color }}></span>
                                             {p.name}
                                         </label>
                                     ))}
@@ -1718,16 +1623,16 @@
                                         {H().list.map((x) => (
                                             <button
                                                 type={'button'}
-                                                className={HemiGameUI.label(
+                                                className={
                                                     'system-radio-btn ' +
-                                                        (H().find(a.method).id === x.id ? 'active' : '')
-                                                )}
+                                                    (H().find(a.method).id === x.id ? 'active' : '')
+                                                }
                                                 data-m={x.id}
                                             >
                                                 {x.id === 'primary'
-                                                    ? esc(i18n('sim.vassals.86'))
+                                                    ? i18n('sim.vassals.86')
                                                     : x.id === 'top'
-                                                      ? esc(i18n('sim.vassals.87'))
+                                                      ? i18n('sim.vassals.87')
                                                       : x.label}
                                             </button>
                                         ))}
@@ -1746,7 +1651,7 @@
                                                 data-f={'mix'}
                                                 min={'0'}
                                                 max={'100'}
-                                                defaultValue={HemiGameUI.label(a.mix)}
+                                                defaultValue={String(a.mix ?? '')}
                                             />
                                         </div>
                                     ) : (
@@ -1760,29 +1665,25 @@
                                             data-f={'transfer'}
                                             min={'0'}
                                             max={'100'}
-                                            defaultValue={HemiGameUI.label(a.transfer)}
+                                            defaultValue={String(a.transfer ?? '')}
                                         />
                                     </div>
                                     {'\n                    '}
                                 </div>
                                 {'\n                    '}
                                 <div className={'pv-dim pv-small'}>
-                                    {HemiGameUI.content(
-                                        (() => {
-                                            const M = H().find(a.method);
-                                            return M.kind === 'primary'
-                                                ? esc(
-                                                      i18n('sim.vassals.90', {
-                                                          mix: 100 - a.mix,
-                                                          mix2: a.mix,
-                                                          swingPct,
-                                                      })
-                                                  )
-                                                : M.kind === 'top'
-                                                  ? esc(i18n('sim.vassals.91'))
-                                                  : M.localHint || H().hint(M, a);
-                                        })()
-                                    )}{' '}
+                                    {(() => {
+                                        const M = H().find(a.method);
+                                        return M.kind === 'primary'
+                                            ? i18n('sim.vassals.90', {
+                                                  mix: 100 - a.mix,
+                                                  mix2: a.mix,
+                                                  swingPct,
+                                              })
+                                            : M.kind === 'top'
+                                              ? i18n('sim.vassals.91')
+                                              : M.localHint || H().hint(M, a);
+                                    })()}{' '}
                                     {i18n('sim.vassals.92')}
                                     {members(a).length < 2 ? (
                                         <>
@@ -1822,9 +1723,7 @@
             card.querySelectorAll('[data-p]').forEach((c) => {
                 c.onchange = () => {
                     const pid = String(c.dataset.p);
-                    a.partyIds = c.checked
-                        ? [...new Set([...a.partyIds, pid])]
-                        : a.partyIds.filter((x) => x !== pid);
+                    a.partyIds = c.checked ? [...new Set([...a.partyIds, pid])] : a.partyIds.filter((x) => x !== pid);
                     render();
                 };
             });

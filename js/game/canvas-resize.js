@@ -67,3 +67,9 @@ window.addEventListener('load', () => {
     if(document.getElementById('regionMapWrap')?.offsetParent) renderRegionMap(); // 권역 지도 바탕색(라이트/다크)
     if(simState.districtSvgMap) { districtUpdateModeUI(); withHiddenMapsLater(districtRenderMap); } // 지역구 테두리 색(라이트/다크 고정색) — 숨은 지도는 열 때
 }));
+
+// 웹 글꼴이 화면보다 늦게 들어오면 줄 수가 달라진다 — 임시 글꼴로 잰 사진 크기를 다시 맞춘다
+if(document.fonts && document.fonts.addEventListener) {
+    let timer = 0;
+    document.fonts.addEventListener('loadingdone', () => { clearTimeout(timer); timer = setTimeout(() => { if(typeof refitDynPhotos === 'function') refitDynPhotos(); }, 100); });
+}

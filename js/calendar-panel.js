@@ -6,7 +6,6 @@
 (function () {
     'use strict';
     const C = window.HemiCalendar, L = (k, v) => i18n('sim.calendar.' + k, v);
-    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const same = (n, days) => Array.from({ length: n }, () => ({ name: '', days }));
     const earth = () => [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31].map((days) => ({ name: '', days }));
     const TEMPLATES = {
@@ -21,7 +20,7 @@
         return v !== '' && Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d;
     };
     const monthLabel = (i) => draft.months[i].name || i18n('sim.calendar.monthNo', { n: i + 1 });
-    const inp = (key, value, min, max) => (HemiGameUI.jsx("input", { type: 'number', "data-k": HemiGameUI.label(key), defaultValue: HemiGameUI.label(value), min: HemiGameUI.label(min), max: HemiGameUI.label(max) }));
+    const inp = (key, value, min, max) => (HemiGameUI.jsx("input", { type: 'number', "data-k": String(key ?? ''), defaultValue: String(value ?? ''), min: String(min ?? ''), max: String(max ?? '') }));
     function close() {
         if (!ov)
             return;
@@ -32,7 +31,7 @@
             back.focus({ preventScroll: true });
     }
     function onKey(e) {
-        if (!ov || document.querySelector('.hemi-pop'))
+        if (!ov || document.querySelector('.hemi-pop') || HemiLayers.covered(ov, e))
             return; // 고르기 목록이 떠 있으면 그쪽이 먼저
         if (e.key === 'Escape') {
             e.preventDefault();
@@ -96,7 +95,7 @@
                 HemiGameUI.jsx("span", { className: 'cal-label' }, L('template')),
                 HemiGameUI.jsx("select", { "data-k": 'template' },
                     HemiGameUI.jsx("option", { value: '' }, L('templatePick')),
-                    Object.keys(TEMPLATES).map((k) => (HemiGameUI.jsx("option", { value: HemiGameUI.label(k) }, L('t_' + k)))))),
+                    Object.keys(TEMPLATES).map((k) => (HemiGameUI.jsx("option", { value: k }, L('t_' + k)))))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cal-row' },
                 HemiGameUI.jsx("span", { className: 'cal-label' }, L('months')),
@@ -106,27 +105,20 @@
                 HemiGameUI.jsx("button", { type: 'button', className: 'add-btn cal-small', "data-act": 'all' }, L('allDo'))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cal-months' }, draft.months.map((x, i) => (HemiGameUI.jsx("div", { className: 'cal-month' },
-                HemiGameUI.jsx("b", null, HemiGameUI.content(i + 1)),
-                HemiGameUI.jsx("input", { type: 'text', "data-k": 'name', "data-i": HemiGameUI.label(i), maxLength: '20', defaultValue: x.name, placeholder: i18n('sim.calendar.monthNo', { n: i + 1 }), "aria-label": L('nameOf', { n: i + 1 }) }),
-                HemiGameUI.jsx("input", { type: 'number', "data-k": 'days', "data-i": HemiGameUI.label(i), defaultValue: HemiGameUI.label(x.days), min: '1', max: HemiGameUI.label(M.days), "aria-label": L('daysOf', { n: i + 1 }) }),
+                HemiGameUI.jsx("b", null, i + 1),
+                HemiGameUI.jsx("input", { type: 'text', "data-k": 'name', "data-i": String(i ?? ''), maxLength: '20', defaultValue: x.name, placeholder: i18n('sim.calendar.monthNo', { n: i + 1 }), "aria-label": L('nameOf', { n: i + 1 }) }),
+                HemiGameUI.jsx("input", { type: 'number', "data-k": 'days', "data-i": String(i ?? ''), defaultValue: String(x.days ?? ''), min: '1', max: String(M.days ?? ''), "aria-label": L('daysOf', { n: i + 1 }) }),
                 HemiGameUI.jsx("span", null, L('day')))))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cal-row' },
                 HemiGameUI.jsx("label", { className: 'cal-check' },
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            'data-k': 'leap',
-                            ...HemiGameUI.props(lp ? 'checked' : ''),
-                        }) }),
-                    ' ',
+                    HemiGameUI.jsx("input", { type: "checkbox", "data-k": "leap", defaultChecked: Boolean(lp) }),
+                    " ",
                     L('leap')),
                 lp ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     inp('every', lp.every, 1, M.every),
                     HemiGameUI.jsx("span", null, L('every')),
-                    HemiGameUI.jsx("select", { "data-k": 'leapMonth' }, draft.months.map((x, i) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            value: i + 1,
-                            ...HemiGameUI.props(lp.month === i + 1 ? 'selected' : ''),
-                        }) }, monthLabel(i))))),
+                    HemiGameUI.jsx("select", { "data-k": 'leapMonth' }, draft.months.map((x, i) => (HemiGameUI.jsx("option", { value: String(i + 1 ?? ''), ref: lp.month === i + 1 ? HemiGameUI.preselect : undefined }, monthLabel(i))))),
                     inp('leapDays', lp.days, 1, M.days),
                     HemiGameUI.jsx("span", null, L('leapDays')))) : ('')),
             '\n            ',

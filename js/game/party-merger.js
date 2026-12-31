@@ -34,11 +34,15 @@ function openPartyMergeDialog() {
     viewState.partyMergeIdeologyTouched = false;
     document.getElementById('mergeKeepAsFaction').checked = true;
     setPartyMergeMode('absorb');
-    document.getElementById('partyMergeOverlay').style.display = 'flex';
+    const ov = document.getElementById('partyMergeOverlay');
+    ov.style.display = 'flex';
+    HemiLayers.enter(ov);
 }
 
 function closePartyMergeDialog() {
-    document.getElementById('partyMergeOverlay').style.display = 'none';
+    const ov = document.getElementById('partyMergeOverlay');
+    HemiLayers.leave(ov);
+    ov.style.display = 'none';
 }
 
 function setPartyMergeMode(mode) {

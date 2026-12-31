@@ -7,11 +7,6 @@
     const O = window.HemiOps;
     const host0 = document.getElementById('mainContentCampaign');
     if (!O || !host0) return;
-    const esc = (s) =>
-        String(s ?? '').replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-        );
     const C = () => window.HemiCampaign && window.HemiCampaign.state;
     const toast = (t) => {
         if (typeof showKbdToast === 'function') showKbdToast(t);
@@ -104,7 +99,7 @@
         const log = s.log.length ? (
             <details className={'cp-card'}>
                 <summary className={'cp-h'}>
-                    {i18n('sim.campaignOps.9')} {HemiGameUI.content(s.log.length)}
+                    {i18n('sim.campaignOps.9')} {s.log.length}
                 </summary>
                 {s.log
                     .slice()
@@ -140,7 +135,7 @@
                 <tr>
                     <td>{resLabel(d, r.id)}</td>
                     <td className={'cp-num'}>
-                        {HemiGameUI.content(r1(v))}
+                        {r1(v)}
                         {r.unit ? (
                             <>
                                 {' '}
@@ -154,16 +149,16 @@
                                 {' '}
                                 <span className={'cp-dim'}>
                                     {'/ '}
-                                    {HemiGameUI.content(n(r.max))}
+                                    {n(r.max)}
                                 </span>
                             </>
                         ) : (
                             ''
                         )}
                     </td>
-                    <td className={HemiGameUI.label('cp-num ' + (f > 0 ? 'cp-up' : f < 0 ? 'cp-down' : ''))}>
-                        {HemiGameUI.content(f > 0 ? '+' : '')}
-                        {HemiGameUI.content(r1(f))}
+                    <td className={'cp-num ' + (f > 0 ? 'cp-up' : f < 0 ? 'cp-down' : '')}>
+                        {f > 0 ? '+' : ''}
+                        {r1(f)}
                     </td>
                 </tr>
             );
@@ -174,13 +169,13 @@
                 why = O.whyNot('facility', s, d, f.id, testCond),
                 short = s.shortage.facilities.includes(f.id);
             return (
-                <div className={HemiGameUI.label('cp-dec ' + (why && !job ? 'off' : ''))}>
+                <div className={'cp-dec ' + (why && !job ? 'off' : '')}>
                     <div className={'cp-grow'}>
                         <b>{`${f.icon ? f.icon + ' ' : ''}${f.name || f.id}`}</b>{' '}
                         <span className={'cp-dim'}>
                             {'× '}
-                            {HemiGameUI.content(cnt)}
-                            {HemiGameUI.content(f.max != null ? ` / ${n(f.max)}` : '')}
+                            {cnt}
+                            {f.max != null ? ` / ${n(f.max)}` : ''}
                         </span>
                         {short ? (
                             <>
@@ -194,52 +189,45 @@
                         {f.desc ? <div className={'cp-dim'}>{f.desc}</div> : ''}
                         {'\n                '}
                         <div className={'cp-dim'}>
-                            {HemiGameUI.content(
-                                [
-                                    O.amounts(f.produce).length
-                                        ? i18n('sim.campaignOps.11', { produce: amountText(d, f.produce, '+') })
-                                        : '',
-                                    O.amounts(f.consume).length
-                                        ? i18n('sim.campaignOps.12', { consume: amountText(d, f.consume, '-') })
-                                        : '',
-                                    O.amounts(f.upkeep).length
-                                        ? i18n('sim.campaignOps.13', { upkeep: amountText(d, f.upkeep, '-') })
-                                        : '',
-                                ]
-                                    .filter(Boolean)
-                                    .join(' · ') || i18n('sim.campaignOps.14')
-                            )}
+                            {[
+                                O.amounts(f.produce).length
+                                    ? i18n('sim.campaignOps.11', { produce: amountText(d, f.produce, '+') })
+                                    : '',
+                                O.amounts(f.consume).length
+                                    ? i18n('sim.campaignOps.12', { consume: amountText(d, f.consume, '-') })
+                                    : '',
+                                O.amounts(f.upkeep).length
+                                    ? i18n('sim.campaignOps.13', { upkeep: amountText(d, f.upkeep, '-') })
+                                    : '',
+                            ]
+                                .filter(Boolean)
+                                .join(' · ') || i18n('sim.campaignOps.14')}
                         </div>
                         {'\n                '}
                         <div className={'cp-dim'}>
-                            {HemiGameUI.content(
-                                f.buildable === false
-                                    ? i18n('sim.campaignOps.15')
-                                    : i18n('sim.campaignOps.17', {
-                                          cost: amountText(d, f.cost) || i18n('sim.campaignOps.16'),
-                                          days: period(n(f.days)),
-                                      })
-                            )}
-                            {HemiGameUI.content(
-                                (f.requires || []).length
-                                    ? ' ' +
-                                          i18n('sim.campaignOps.18', {
-                                              title: (f.requires || [])
-                                                  .map((id) => esc((O.byId(d, 'tech', id) || {}).title || id))
-                                                  .join(', '),
-                                          })
-                                    : ''
-                            )}
+                            {f.buildable === false
+                                ? i18n('sim.campaignOps.15')
+                                : i18n('sim.campaignOps.17', {
+                                      cost: amountText(d, f.cost) || i18n('sim.campaignOps.16'),
+                                      days: period(n(f.days)),
+                                  })}
+                            {(f.requires || []).length
+                                ? ' ' +
+                                  i18n('sim.campaignOps.18', {
+                                      title: (f.requires || [])
+                                          .map((id) => String(((O.byId(d, 'tech', id) || {}).title || id) ?? ''))
+                                          .join(', '),
+                                  })
+                                : ''}
                         </div>
                         {'\n                '}
                         {job ? (
                             <>
                                 <div className={'cp-bar'}>
-                                    <i style={HemiGameUI.style('width:' + pct(job) + '%')}></i>
+                                    <i style={{ width: `${pct(job)}%` }}></i>
                                 </div>
                                 <div className={'cp-dim'}>
-                                    {i18n('sim.campaignOps.19')} {HemiGameUI.content(period(left(job)))}{' '}
-                                    {i18n('sim.campaignOps.20')}
+                                    {i18n('sim.campaignOps.19')} {period(left(job))} {i18n('sim.campaignOps.20')}
                                 </div>
                             </>
                         ) : (
@@ -251,7 +239,7 @@
                         <button
                             type={'button'}
                             className={'cp-btn'}
-                            data-ops={HemiGameUI.label('facility|' + esc(f.id) + '|cancel')}
+                            data-ops={'facility|' + String(f.id ?? '') + '|cancel'}
                         >
                             {i18n('sim.campaignOps.21')}
                         </button>
@@ -259,12 +247,10 @@
                         ''
                     ) : (
                         <button
-                            {...HemiGameUI.fields('button', {
-                                type: 'button',
-                                class: 'cp-btn ' + (why ? '' : 'cp-primary'),
-                                'data-ops': 'facility|' + esc(f.id) + '|start',
-                                ...HemiGameUI.props(why ? 'disabled' : ''),
-                            })}
+                            type="button"
+                            className={'cp-btn ' + (why ? '' : 'cp-primary')}
+                            data-ops={'facility|' + String(f.id ?? '') + '|start'}
+                            disabled={Boolean(why)}
                         >
                             {why || i18n('sim.campaignOps.22')}
                         </button>
@@ -274,36 +260,32 @@
         });
         return (
             <>
-                {HemiGameUI.content(
-                    rows ? (
-                        <div className={'cp-card'}>
-                            <div className={'cp-h'}>{i18n('sim.campaignOps.23')}</div>
-                            <table className={'cp-table'}>
-                                <thead>
-                                    <tr>
-                                        <th>{i18n('sim.campaignOps.23')}</th>
-                                        <th>{i18n('sim.campaignOps.24')}</th>
-                                        <th>{i18n('sim.campaignOps.25')}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>{rows}</tbody>
-                            </table>
-                        </div>
-                    ) : (
-                        ''
-                    )
+                {rows ? (
+                    <div className={'cp-card'}>
+                        <div className={'cp-h'}>{i18n('sim.campaignOps.23')}</div>
+                        <table className={'cp-table'}>
+                            <thead>
+                                <tr>
+                                    <th>{i18n('sim.campaignOps.23')}</th>
+                                    <th>{i18n('sim.campaignOps.24')}</th>
+                                    <th>{i18n('sim.campaignOps.25')}</th>
+                                </tr>
+                            </thead>
+                            <tbody>{rows}</tbody>
+                        </table>
+                    </div>
+                ) : (
+                    ''
                 )}
-                {HemiGameUI.content('\n            ')}
-                {HemiGameUI.content(
-                    fac ? (
-                        <div className={'cp-card'}>
-                            <div className={'cp-h'}>{i18n('sim.campaignOps.26')}</div>
-                            <div className={'cp-dim'}>{i18n('sim.campaignOps.27')}</div>
-                            {fac}
-                        </div>
-                    ) : (
-                        ''
-                    )
+                {'\n            '}
+                {fac ? (
+                    <div className={'cp-card'}>
+                        <div className={'cp-h'}>{i18n('sim.campaignOps.26')}</div>
+                        <div className={'cp-dim'}>{i18n('sim.campaignOps.27')}</div>
+                        {fac}
+                    </div>
+                ) : (
+                    ''
                 )}
             </>
         );
@@ -331,24 +313,24 @@
                             p2 = pos(t);
                         return (
                             <path
-                                d={HemiGameUI.label(
+                                d={
                                     'M' +
-                                        (p1.x + W / 2) +
-                                        ' ' +
-                                        (p1.y + H) +
-                                        ' V' +
-                                        (p1.y + H + p2.y) / 2 +
-                                        ' H' +
-                                        (p2.x + W / 2) +
-                                        ' V' +
-                                        p2.y
-                                )}
-                                className={HemiGameUI.label(
+                                    (p1.x + W / 2) +
+                                    ' ' +
+                                    (p1.y + H) +
+                                    ' V' +
+                                    (p1.y + H + p2.y) / 2 +
+                                    ' H' +
+                                    (p2.x + W / 2) +
+                                    ' V' +
+                                    p2.y
+                                }
+                                className={
                                     'cp-tech-line ' +
-                                        (kind === 'any' ? 'any' : '') +
-                                        ' ' +
-                                        (O.techDone(s, id) ? 'done' : '')
-                                )}
+                                    (kind === 'any' ? 'any' : '') +
+                                    ' ' +
+                                    (O.techDone(s, id) ? 'done' : '')
+                                }
                             ></path>
                         );
                     }
@@ -364,42 +346,33 @@
                 why = st === 'available' ? O.whyNot('tech', s, d, t.id, testCond) : null;
             return (
                 <button
-                    {...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'cp-tech cp-tech-' + st + ' ' + (why ? 'cp-tech-wait' : ''),
-                        style: 'left:' + p.x + 'px;top:' + p.y + 'px;width:' + W + 'px;height:' + H + 'px',
-                        ...HemiGameUI.props(
-                            st === 'available' && !why ? `data-ops="tech|${esc(t.id)}|start"` : ''
-                        ),
-                        title: esc(
-                            [
-                                t.desc,
-                                amountText(d, t.cost) &&
-                                    i18n('sim.campaignOps.28', { cost: amountText(d, t.cost) }),
-                                `${period(n(t.days))}`,
-                                why,
-                            ]
-                                .filter(Boolean)
-                                .join('\n')
-                        ),
-                    })}
+                    type="button"
+                    className={'cp-tech cp-tech-' + st + ' ' + (why ? 'cp-tech-wait' : '')}
+                    style={{ left: `${p.x}px`, top: `${p.y}px`, width: `${W}px`, height: `${H}px` }}
+                    data-ops={st === 'available' && !why ? `tech|${t.id ?? ''}|start` : undefined}
+                    title={[
+                        t.desc,
+                        amountText(d, t.cost) && i18n('sim.campaignOps.28', { cost: amountText(d, t.cost) }),
+                        `${period(n(t.days))}`,
+                        why,
+                    ]
+                        .filter(Boolean)
+                        .join('\n')}
                 >
                     {'\n                '}
                     <span className={'cp-tech-t'}>{`${t.icon ? t.icon + ' ' : ''}${t.title || t.id}`}</span>
                     <span className={'cp-tech-s'}>
-                        {HemiGameUI.content(
-                            st === 'done'
-                                ? i18n('sim.campaignOps.29')
-                                : st === 'current'
-                                  ? i18n('sim.campaignOps.30', { cur: period(left(cur)) })
-                                  : st === 'blocked'
-                                    ? i18n('sim.campaignOps.31')
-                                    : st === 'locked'
-                                      ? i18n('sim.campaignOps.32')
-                                      : why
-                                        ? esc(why)
-                                        : i18n('sim.campaignOps.33', { days: period(n(t.days)) })
-                        )}
+                        {st === 'done'
+                            ? i18n('sim.campaignOps.29')
+                            : st === 'current'
+                              ? i18n('sim.campaignOps.30', { cur: period(left(cur)) })
+                              : st === 'blocked'
+                                ? i18n('sim.campaignOps.31')
+                                : st === 'locked'
+                                  ? i18n('sim.campaignOps.32')
+                                  : why
+                                    ? String(why ?? '')
+                                    : i18n('sim.campaignOps.33', { days: period(n(t.days)) })}
                     </span>
                 </button>
             );
@@ -414,18 +387,18 @@
                                 <b>{curT.title || curT.id}</b>
                                 <span className={'cp-grow'}></span>
                                 <span className={'cp-days'}>
-                                    {HemiGameUI.content(period(left(cur)))} {i18n('sim.campaignOps.20')}
+                                    {period(left(cur))} {i18n('sim.campaignOps.20')}
                                 </span>
                                 <button
                                     type={'button'}
                                     className={'cp-btn'}
-                                    data-ops={HemiGameUI.label('tech|' + esc(cur.id) + '|cancel')}
+                                    data-ops={'tech|' + String(cur.id ?? '') + '|cancel'}
                                 >
                                     {i18n('sim.campaignOps.35')}
                                 </button>
                             </div>
                             <div className={'cp-bar'}>
-                                <i style={HemiGameUI.style('width:' + pct(cur) + '%')}></i>
+                                <i style={{ width: `${pct(cur)}%` }}></i>
                             </div>
                             <div className={'cp-dim'}>{i18n('sim.campaignOps.36')}</div>
                         </>
@@ -434,23 +407,15 @@
                     )}
                     {'\n            '}
                     <div className={'cp-dim'}>
-                        {i18n('sim.campaignOps.38')} {HemiGameUI.content(Object.keys(s.tech.done).length)}
+                        {i18n('sim.campaignOps.38')} {Object.keys(s.tech.done).length}
                         {' / '}
-                        {HemiGameUI.content(list.length)}
+                        {list.length}
                     </div>
                 </div>
                 {'\n            '}
                 <div className={'cp-tech-wrap'}>
-                    <div
-                        className={'cp-tech-board'}
-                        style={HemiGameUI.style('width:' + wpx + 'px;height:' + hpx + 'px')}
-                    >
-                        <svg
-                            className={'cp-tech-svg'}
-                            width={HemiGameUI.label(wpx)}
-                            height={HemiGameUI.label(hpx)}
-                            aria-hidden={'true'}
-                        >
+                    <div className={'cp-tech-board'} style={{ width: `${wpx}px`, height: `${hpx}px` }}>
+                        <svg className={'cp-tech-svg'} width={wpx} height={hpx} aria-hidden={'true'}>
                             {lines}
                         </svg>
                         {nodes}
@@ -467,16 +432,15 @@
                 why = O.whyNot('unit', s, d, u.id, testCond),
                 short = s.shortage.units.includes(u.id);
             return (
-                <div className={HemiGameUI.label('cp-dec ' + (why && !job ? 'off' : ''))}>
+                <div className={'cp-dec ' + (why && !job ? 'off' : '')}>
                     <div className={'cp-grow'}>
                         <b>{`${u.icon ? u.icon + ' ' : ''}${u.name || u.id}`}</b>{' '}
                         <span className={'cp-dim'}>
                             {u.branch || ''}
                             {' × '}
-                            {HemiGameUI.content(cnt)}
-                            {HemiGameUI.content(u.max != null ? ` / ${n(u.max)}` : '')}{' '}
-                            {i18n('sim.campaignOps.39')}{' '}
-                            {HemiGameUI.content(r1(cnt * n(u.strength) * (short ? 0.5 : 1)))}
+                            {cnt}
+                            {u.max != null ? ` / ${n(u.max)}` : ''} {i18n('sim.campaignOps.39')}{' '}
+                            {r1(cnt * n(u.strength) * (short ? 0.5 : 1))}
                         </span>
                         {short ? (
                             <>
@@ -490,40 +454,29 @@
                         {u.desc ? <div className={'cp-dim'}>{u.desc}</div> : ''}
                         {'\n                '}
                         <div className={'cp-dim'}>
-                            {i18n('sim.campaignOps.41')}{' '}
-                            {HemiGameUI.content(amountText(d, u.cost) || esc(i18n('sim.campaignOps.16')))}
+                            {i18n('sim.campaignOps.41')} {amountText(d, u.cost) || i18n('sim.campaignOps.16')}
                             {' · '}
-                            {HemiGameUI.content(period(n(u.days)))}
-                            {HemiGameUI.content(
-                                O.amounts(u.upkeep).length
-                                    ? esc(
-                                          ' ' +
-                                              i18n('sim.campaignOps.42', { upkeep: amountText(d, u.upkeep, '-') })
-                                      )
-                                    : ''
-                            )}
-                            {HemiGameUI.content(
-                                (u.requires || []).length
-                                    ? esc(
-                                          ' ' +
-                                              i18n('sim.campaignOps.18', {
-                                                  title: (u.requires || [])
-                                                      .map((id) => esc((O.byId(d, 'tech', id) || {}).title || id))
-                                                      .join(', '),
-                                              })
-                                      )
-                                    : ''
-                            )}
+                            {period(n(u.days))}
+                            {O.amounts(u.upkeep).length
+                                ? ' ' + i18n('sim.campaignOps.42', { upkeep: amountText(d, u.upkeep, '-') })
+                                : ''}
+                            {(u.requires || []).length
+                                ? ' ' +
+                                  i18n('sim.campaignOps.18', {
+                                      title: (u.requires || [])
+                                          .map((id) => String(((O.byId(d, 'tech', id) || {}).title || id) ?? ''))
+                                          .join(', '),
+                                  })
+                                : ''}
                         </div>
                         {'\n                '}
                         {job ? (
                             <>
                                 <div className={'cp-bar'}>
-                                    <i style={HemiGameUI.style('width:' + pct(job) + '%')}></i>
+                                    <i style={{ width: `${pct(job)}%` }}></i>
                                 </div>
                                 <div className={'cp-dim'}>
-                                    {i18n('sim.campaignOps.43')} {HemiGameUI.content(period(left(job)))}{' '}
-                                    {i18n('sim.campaignOps.20')}
+                                    {i18n('sim.campaignOps.43')} {period(left(job))} {i18n('sim.campaignOps.20')}
                                 </div>
                             </>
                         ) : (
@@ -535,7 +488,7 @@
                         <button
                             type={'button'}
                             className={'cp-btn'}
-                            data-ops={HemiGameUI.label('unit|' + esc(u.id) + '|cancel')}
+                            data-ops={'unit|' + String(u.id ?? '') + '|cancel'}
                         >
                             {i18n('sim.campaignOps.44')}
                         </button>
@@ -543,14 +496,12 @@
                         ''
                     ) : (
                         <button
-                            {...HemiGameUI.fields('button', {
-                                type: 'button',
-                                class: 'cp-btn ' + (why ? '' : 'cp-primary'),
-                                'data-ops': 'unit|' + esc(u.id) + '|start',
-                                ...HemiGameUI.props(why ? 'disabled' : ''),
-                            })}
+                            type="button"
+                            className={'cp-btn ' + (why ? '' : 'cp-primary')}
+                            data-ops={'unit|' + String(u.id ?? '') + '|start'}
+                            disabled={Boolean(why)}
                         >
-                            {why || esc(i18n('sim.campaignOps.45'))}
+                            {why || i18n('sim.campaignOps.45')}
                         </button>
                     )}
                 </div>
@@ -561,7 +512,7 @@
                 <div className={'cp-card'}>
                     <div className={'cp-h'}>{i18n('sim.campaignOps.46')}</div>
                     <div className={'cp-big'}>
-                        {i18n('sim.campaignOps.47')} {HemiGameUI.content(r1(total))}
+                        {i18n('sim.campaignOps.47')} {r1(total)}
                     </div>
                     <div className={'cp-dim'}>{i18n('sim.campaignOps.48')}</div>
                 </div>
@@ -574,10 +525,7 @@
     }
     function tradeHtml(d, s) {
         const names = new Map(
-            (d.world && Array.isArray(d.world.countries) ? d.world.countries : []).map((c) => [
-                c.key,
-                c.name || c.key,
-            ])
+            (d.world && Array.isArray(d.world.countries) ? d.world.countries : []).map((c) => [c.key, c.name || c.key])
         );
         const row = (t) => {
             const st = s.trades[t.id],
@@ -596,7 +544,7 @@
                       cancelled: i18n('sim.campaignOps.54'),
                   }[st.status] || st.status;
             return (
-                <div className={HemiGameUI.label('cp-dec ' + (!active && why ? 'off' : ''))}>
+                <div className={'cp-dec ' + (!active && why ? 'off' : '')}>
                     <div className={'cp-grow'}>
                         <b>{t.title || t.id}</b>{' '}
                         <span className={'cp-dim'}>
@@ -616,13 +564,9 @@
                         {'\n                '}
                         {t.desc ? <div className={'cp-dim'}>{t.desc}</div> : ''}
                         <div className={'cp-dim'}>
-                            {i18n('sim.campaignOps.56')}{' '}
-                            {HemiGameUI.content(amountText(d, t.give) || esc(i18n('sim.contentVote.16')))}{' '}
-                            {i18n('sim.campaignOps.57')}{' '}
-                            {HemiGameUI.content(amountText(d, t.get) || esc(i18n('sim.contentVote.16')))}
-                            {HemiGameUI.content(
-                                n(t.days) > 0 ? ` · ${period(n(t.days))}` : esc(' ' + i18n('sim.campaignOps.58'))
-                            )}
+                            {i18n('sim.campaignOps.56')} {amountText(d, t.give) || i18n('sim.contentVote.16')}{' '}
+                            {i18n('sim.campaignOps.57')} {amountText(d, t.get) || i18n('sim.contentVote.16')}
+                            {n(t.days) > 0 ? ` · ${period(n(t.days))}` : ' ' + i18n('sim.campaignOps.58')}
                         </div>
                     </div>
                     {'\n                '}
@@ -630,20 +574,18 @@
                         <button
                             type={'button'}
                             className={'cp-btn'}
-                            data-ops={HemiGameUI.label('trade|' + esc(t.id) + '|cancel')}
+                            data-ops={'trade|' + String(t.id ?? '') + '|cancel'}
                         >
                             {i18n('sim.campaignOps.59')}
                         </button>
                     ) : (
                         <button
-                            {...HemiGameUI.fields('button', {
-                                type: 'button',
-                                class: 'cp-btn ' + (why ? '' : 'cp-primary'),
-                                'data-ops': 'trade|' + esc(t.id) + '|start',
-                                ...HemiGameUI.props(why ? 'disabled' : ''),
-                            })}
+                            type="button"
+                            className={'cp-btn ' + (why ? '' : 'cp-primary')}
+                            data-ops={'trade|' + String(t.id ?? '') + '|start'}
+                            disabled={Boolean(why)}
                         >
-                            {why || esc(i18n('sim.campaignOps.60'))}
+                            {why || i18n('sim.campaignOps.60')}
                         </button>
                     )}
                 </div>
@@ -654,10 +596,8 @@
             <div className={'cp-card'}>
                 <div className={'cp-h'}>{i18n('sim.campaignOps.61')}</div>
                 <div className={'cp-dim'}>{i18n('sim.campaignOps.62')}</div>
-                {HemiGameUI.content(
-                    HemiGameUI.joinViews(visible.map(row), '') || (
-                        <div className={'cp-dim'}>{i18n('sim.campaignOps.63')}</div>
-                    )
+                {HemiGameUI.joinViews(visible.map(row), '') || (
+                    <div className={'cp-dim'}>{i18n('sim.campaignOps.63')}</div>
                 )}
             </div>
         );

@@ -195,51 +195,61 @@ function factionHomeHtml(p, f) {
     if (!keys.length) return '';
     const home = new Set((f.homeDistricts || []).filter((k) => simState.districtGrid.house?.[k]));
     const pid = JSON.stringify(p.id).replace(/"/g, '&quot;');
-    const nm = (k) => escapeHtmlText(simState.districtNames.house[k] || k);
+    const nm = (k) => String((simState.districtNames.house[k] || k) ?? '');
     const picked = [...home].map(nm).join(', ');
     return (
-        <details className={'faction-home'} style={HemiGameUI.style('margin-bottom:5px;font-size:0.78rem;')}>
+        <details className={'faction-home'} style={{ marginBottom: '5px', fontSize: '0.78rem' }}>
             {'\n                '}
             <summary
-                style={HemiGameUI.style(
-                    'cursor:pointer;color:#888;padding:3px 6px;background:#0a0c10;border:1px solid #222;'
-                )}
+                style={{
+                    cursor: 'pointer',
+                    color: '#888',
+                    padding: '3px 6px',
+                    background: '#0a0c10',
+                    border: '1px solid #222',
+                }}
             >
                 {i18n('sim.faction.4')}{' '}
                 {home.size ? (
-                    <span style={HemiGameUI.style('color:var(--tno-neon);')}>{HemiGameUI.content(picked)}</span>
+                    <span style={{ color: 'var(--tno-neon)' }}>{picked}</span>
                 ) : (
-                    <span style={HemiGameUI.style('color:#555;')}>{i18n('sim.faction.5')}</span>
+                    <span style={{ color: '#555' }}>{i18n('sim.faction.5')}</span>
                 )}
             </summary>
             {'\n                '}
             <div
-                style={HemiGameUI.style(
-                    'max-height:140px;overflow:auto;scrollbar-gutter:stable;display:flex;flex-wrap:wrap;gap:3px 10px;padding:5px 6px;border:1px solid #222;border-top:none;'
-                )}
+                style={{
+                    maxHeight: '140px',
+                    overflow: 'auto',
+                    scrollbarGutter: 'stable',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '3px 10px',
+                    padding: '5px 6px',
+                    border: '1px solid #222',
+                    borderTop: 'none',
+                }}
             >
                 {'\n                    '}
                 {keys.map((k) => (
                     <label
-                        style={HemiGameUI.style(
-                            'display:flex;align-items:center;gap:4px;cursor:pointer;color:#999;'
-                        )}
+                        style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer', color: '#999' }}
                     >
                         <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'checkbox',
-                                ...HemiGameUI.props(home.has(k) ? 'checked' : ''),
-                                onchange:
-                                    'toggleFactionHome(' +
+                            type="checkbox"
+                            defaultChecked={Boolean(home.has(k))}
+                            ref={HemiGameUI.inlineHandler(
+                                'onchange',
+                                'toggleFactionHome(' +
                                     pid +
                                     ",'" +
                                     f.id +
                                     "'," +
-                                    JSON.stringify(k).replace(/"/g, '&quot;') +
-                                    ',this.checked)',
-                            })}
+                                    JSON.stringify(k).replace(/"/g, '"') +
+                                    ',this.checked)'
+                            )}
                         />
-                        {HemiGameUI.content(nm(k))}
+                        {nm(k)}
                     </label>
                 ))}
                 {'\n                '}

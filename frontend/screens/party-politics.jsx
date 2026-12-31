@@ -14,10 +14,9 @@
     const rules = HemiElection.partyPolitics;
     const NW = window.HemiNews;
     if (!NW || !NW.util) return;
-    const { esc, r1, clamp, today, keyOf, strOf, labelOf, realParties, partyById, probOf, chambers, chName } =
-        NW.util;
+    const { r1, clamp, today, keyOf, strOf, labelOf, realParties, partyById, probOf, chambers, chName } = NW.util;
     const L = (k, vars) => i18n('sim.pp.' + k, vars);
-    const E = (k, vars) => esc(L(k, vars));
+    const E = (k, vars) => String(L(k, vars) ?? '');
     const CHS = ['house', 'senate', 'third'];
     const toast = (t) => {
         if (typeof showKbdToast === 'function') showKbdToast(t);
@@ -181,15 +180,14 @@
                     x.funds = Math.round(x.funds + months * (income(x) - x.spend));
                     if (x.funds < 0 && x.spend > income(x)) x.cohesion = r1(clamp(x.cohesion - months)); // 빚을 내서 버티는 당은 흔들린다
                 }
-                [
-                    ['leader', x.leader.terms.leader],
-                    ...CHS.map((ch) => ['floor:' + ch, x.floor.terms[ch]]),
-                ].forEach(([post, tm]) => {
-                    if (tm && tm.until && tm.until <= t && !tm.noted) {
-                        tm.noted = true;
-                        toast(L('termOver', { party: p.name, post: postLabel(post) }));
+                [['leader', x.leader.terms.leader], ...CHS.map((ch) => ['floor:' + ch, x.floor.terms[ch]])].forEach(
+                    ([post, tm]) => {
+                        if (tm && tm.until && tm.until <= t && !tm.noted) {
+                            tm.noted = true;
+                            toast(L('termOver', { party: p.name, post: postLabel(post) }));
+                        }
                     }
-                });
+                );
                 actions.expire(x.dissents, t);
                 const day = x.contest && keyOf(x.contest.date);
                 if (day && day > before && day <= t) {
@@ -236,8 +234,7 @@
         });
         return out;
     }
-    const blocName = (p, fid) =>
-        (blocs(p).find((b) => b.id === String(fid || '')) || { name: L('noFaction') }).name;
+    const blocName = (p, fid) => (blocs(p).find((b) => b.id === String(fid || '')) || { name: L('noFaction') }).name;
     // 파벌 몫(%) — 의원은 의석에서, 당원 · 대의원은 정하지 않았으면 의석 비율과 같다고 본다
     function sharesOf(p, body) {
         return rules.shares(blocs(p), body === 'c' ? undefined : rec(p).shares[body]);
@@ -246,8 +243,7 @@
     const tensionOf = (p, a, b) =>
         same(a || '', b || '') ? 0 : num(rec(p).tension[tKey(a || '', b || '')], a && b ? 30 : 15, 0, 100);
     function addTension(p, a, b, v) {
-        if (!same(a || '', b || ''))
-            own(p).tension[tKey(a || '', b || '')] = Math.round(clamp(tensionOf(p, a, b) + v));
+        if (!same(a || '', b || '')) own(p).tension[tKey(a || '', b || '')] = Math.round(clamp(tensionOf(p, a, b) + v));
     }
     const addCohesion = (p, v) => {
         const x = own(p);
@@ -308,8 +304,7 @@
         chambers().forEach((ch) =>
             factionsOf(p).forEach((f) => {
                 let need =
-                    (f[seatKeyFor(ch)] || 0) -
-                    all.filter((m) => m.ch === ch && out[m.key] === String(f.id)).length;
+                    (f[seatKeyFor(ch)] || 0) - all.filter((m) => m.ch === ch && out[m.key] === String(f.id)).length;
                 for (let i = all.length - 1; i >= 0 && need > 0; i--)
                     if (all[i].ch === ch && !out[all[i].key]) {
                         out[all[i].key] = String(f.id);
@@ -400,13 +395,7 @@
         };
     };
     function runContest(p, ct) {
-        ct.res = rules.contest(
-            ct,
-            weightsOf(ct),
-            turnoutOf(rec(p)),
-            (a, b) => tensionOf(p, a, b),
-            gameSession.random
-        );
+        ct.res = rules.contest(ct, weightsOf(ct), turnoutOf(rec(p)), (a, b) => tensionOf(p, a, b), gameSession.random);
     }
     function applyContest(p, ct) {
         const x = own(p),
@@ -451,14 +440,11 @@
     // ---------------------------------------------------------------
     // 자동 진행 (정당마다 켠다) — 임기가 끝나면 선출 · 위험한 파벌의 탈당 · 결속도와 갈등도가 천천히 보통으로
     // ---------------------------------------------------------------
-    const suspended = (p, name) =>
-        rec(p).dissents.some((d) => d.status === 'suspend' && d.name && d.name === name); // 당원권 정지 중에는 후보가 될 수 없다
+    const suspended = (p, name) => rec(p).dissents.some((d) => d.status === 'suspend' && d.name && d.name === name); // 당원권 정지 중에는 후보가 될 수 없다
     const postsOf = (p) => ['leader', ...floorLeaderChambers(p).map((ch) => 'floor:' + ch)];
     function mkCand(p, name) {
         const m = membersOf(p).find((q) => q.name === name),
-            h = (window.HemiPeople?.people || []).find(
-                (q) => q.name === name && (!q.partyId || same(q.partyId, p.id))
-            ),
+            h = (window.HemiPeople?.people || []).find((q) => q.name === name && (!q.partyId || same(q.partyId, p.id))),
             f = factionsOf(p).find((q) => q.leaderName === name),
             row = rec(p).posts.find((q) => q.name === name);
         return cleanCand({
@@ -709,14 +695,14 @@
             HemiGameUI.surface(
                 bar,
                 <>
-                    <span className={'nw-dim'}>{HemiGameUI.content(E('whipBar'))}</span>
+                    <span className={'nw-dim'}>{E('whipBar')}</span>
                     {list.map((p) => {
                         const w = D.parties[p.id].whip[simState.activeBillId];
                         return (
                             <button type={'button'} className={'nw-btn'} data-whip={p.id}>
                                 {p.name}
                                 {' · '}
-                                {HemiGameUI.content(E(w.stance))}
+                                {E(w.stance)}
                             </button>
                         );
                     })}
@@ -1084,9 +1070,7 @@
     };
     const host = () => document.getElementById('contentPartypol');
     const opt = (v, l, c) => (
-        <option
-            {...HemiGameUI.fields('option', { value: esc(v), ...HemiGameUI.props(same(v, c) ? 'selected' : '') })}
-        >
+        <option value={String(v ?? '')} ref={same(v, c) ? HemiGameUI.preselect : undefined}>
             {l}
         </option>
     );
@@ -1094,37 +1078,28 @@
         <input
             className={'nw-in nw-num'}
             type={'number'}
-            min={HemiGameUI.label(a)}
-            max={HemiGameUI.label(b)}
-            step={HemiGameUI.label(step || 1)}
-            defaultValue={HemiGameUI.label(v)}
-            data-set={HemiGameUI.label(path)}
+            min={String(a ?? '')}
+            max={String(b ?? '')}
+            step={String((step || 1) ?? '')}
+            defaultValue={String(v ?? '')}
+            data-set={String(path ?? '')}
             aria-label={label || ''}
         />
     );
     const inTxt = (path, v, ph, extra) => (
         <input
-            {...HemiGameUI.fields('input', {
-                class: 'nw-in nw-grow',
-                type: 'text',
-                value: esc(v),
-                placeholder: esc(ph || ''),
-                'data-set': path,
-                'aria-label': esc(ph || ''),
-                ...HemiGameUI.props(extra || ''),
-            })}
+            className="nw-in nw-grow"
+            type="text"
+            defaultValue={String(v ?? '')}
+            placeholder={String(ph || '')}
+            data-set={String(path ?? '')}
+            aria-label={String(ph || '')}
+            {...extra}
         />
     );
     const check = (path, v, label) => (
         <label className={'nw-check'}>
-            <input
-                {...HemiGameUI.fields('input', {
-                    type: 'checkbox',
-                    'data-set': path,
-                    ...HemiGameUI.props(v ? 'checked' : ''),
-                })}
-            />{' '}
-            {label}
+            <input type="checkbox" data-set={String(path ?? '')} defaultChecked={Boolean(v)} /> {label}
         </label>
     );
     const slide = (path, label, v, hint) => (
@@ -1134,22 +1109,20 @@
                 type={'range'}
                 min={'0'}
                 max={'100'}
-                defaultValue={HemiGameUI.label(v)}
-                data-set={HemiGameUI.label(path)}
+                defaultValue={String(v ?? '')}
+                data-set={String(path ?? '')}
                 aria-label={label}
             />
-            <output>{HemiGameUI.content(v)}</output>
+            <output>{v}</output>
             {hint ? <small className={'nw-dim'}>{hint}</small> : ''}
         </div>
     );
     const btn = (a, label, cls, v) => (
         <button
-            {...HemiGameUI.fields('button', {
-                type: 'button',
-                class: 'nw-btn ' + (cls || ''),
-                'data-a': a,
-                ...HemiGameUI.props(v != null ? `data-v="${esc(v)}"` : ''),
-            })}
+            type="button"
+            className={'nw-btn ' + (cls || '')}
+            data-a={String(a ?? '')}
+            data-v={v != null ? String(v ?? '') : undefined}
         >
             {label}
         </button>
@@ -1157,10 +1130,10 @@
     const sec = (label, body) => (
         <>
             <div className={'nw-sec'}>{label}</div>
-            {HemiGameUI.content(body)}
+            {body}
         </>
     );
-    const dot = (c) => <i className={'pp-dot'} style={HemiGameUI.style('background:' + esc(c))}></i>;
+    const dot = (c) => <i className={'pp-dot'} style={{ background: String(c ?? '') }}></i>;
     const bar = (parts, label) => (
         <div
             className={'pp-bar'}
@@ -1171,53 +1144,40 @@
                 .filter((x) => x.v > 0)
                 .map((x) => (
                     <i
-                        style={HemiGameUI.style('width:' + x.v + '%;background:' + esc(x.color))}
-                        title={HemiGameUI.label(esc(x.name) + ' ' + r1(x.v) + '%')}
+                        style={{ width: `${x.v}%`, background: String(x.color ?? '') }}
+                        title={String(x.name ?? '') + ' ' + r1(x.v) + '%'}
                     ></i>
                 ))}
         </div>
     );
     const methodSel = (path, o, noAppoint) => (
         <>
-            {HemiGameUI.content(
-                <select
-                    className={'nw-in'}
-                    data-set={HemiGameUI.label(path + '/method')}
-                    aria-label={HemiGameUI.label(E('method'))}
-                >
-                    {HemiGameUI.content(
-                        HemiGameUI.joinViews(
-                            Object.keys(METHODS)
-                                .filter((k) => !(noAppoint && k === 'appoint'))
-                                .map((k) => opt(k, L('by_' + k), o.method)),
-                            ''
-                        )
-                    )}
-                </select>
-            )}
-            {HemiGameUI.content(
-                o.method === 'mixed' ? (
-                    <span className={'nw-row pp-w'}>
-                        {BODIES.map((b) => (
-                            <label>
-                                {HemiGameUI.content(E('body_' + b))}{' '}
-                                {inNum(`${path}/w/${b}`, o.w[b], 0, 100, 1, L('body_' + b))}%
-                            </label>
-                        ))}
-                    </span>
-                ) : (
+            <select className={'nw-in'} data-set={path + '/method'} aria-label={String(E('method') ?? '')}>
+                {HemiGameUI.joinViews(
+                    Object.keys(METHODS)
+                        .filter((k) => !(noAppoint && k === 'appoint'))
+                        .map((k) => opt(k, L('by_' + k), o.method)),
                     ''
-                )
+                )}
+            </select>
+            {o.method === 'mixed' ? (
+                <span className={'nw-row pp-w'}>
+                    {BODIES.map((b) => (
+                        <label>
+                            {E('body_' + b)} {inNum(`${path}/w/${b}`, o.w[b], 0, 100, 1, L('body_' + b))}%
+                        </label>
+                    ))}
+                </span>
+            ) : (
+                ''
             )}
         </>
     );
     const facSel = (path, p, v) => (
-        <select className={'nw-in'} data-set={HemiGameUI.label(path)} aria-label={HemiGameUI.label(E('faction'))}>
-            {HemiGameUI.content(
-                HemiGameUI.joinViews(
-                    blocs(p).map((b) => opt(b.id, b.name, v || '')),
-                    ''
-                )
+        <select className={'nw-in'} data-set={String(path ?? '')} aria-label={String(E('faction') ?? '')}>
+            {HemiGameUI.joinViews(
+                blocs(p).map((b) => opt(b.id, b.name, v || '')),
+                ''
             )}
         </select>
     );
@@ -1249,33 +1209,25 @@
                 return (
                     <div className={'pp-post'}>
                         <b>{postLabel(k)}</b>
-                        <span>
-                            {who ? esc(who) : <span className={'nw-dim'}>{HemiGameUI.content(E('vacant'))}</span>}
-                        </span>
+                        <span>{who ? String(who ?? '') : <span className={'nw-dim'}>{E('vacant')}</span>}</span>
                         <small className={'nw-dim'}>
-                            {HemiGameUI.content(
-                                t && t.since
-                                    ? esc(
-                                          L('termText', {
-                                              from: labelOf(t.since),
-                                              to: t.until ? labelOf(t.until) : L('noLimit'),
-                                          })
-                                      )
-                                    : E('termNone')
-                            )}
+                            {t && t.since
+                                ? String(
+                                      L('termText', {
+                                          from: labelOf(t.since),
+                                          to: t.until ? labelOf(t.until) : L('noLimit'),
+                                      }) ?? ''
+                                  )
+                                : E('termNone')}
                         </small>
-                        {over ? (
-                            <span className={'pp-badge bad'}>{HemiGameUI.content(E('termOverBadge'))}</span>
-                        ) : (
-                            ''
-                        )}
+                        {over ? <span className={'pp-badge bad'}>{E('termOverBadge')}</span> : ''}
                         {'\n                    '}
                         <span className={'nw-row'}>
                             {btn('contest', L('openContest'), '', k)}
                             {who ? (
                                 <>
-                                    {HemiGameUI.content(btn('term', L('startTerm'), '', k))}
-                                    {HemiGameUI.content(btn('resign', L('resign'), 'nw-danger', k))}
+                                    {btn('term', L('startTerm'), '', k)}
+                                    {btn('resign', L('resign'), 'nw-danger', k)}
                                 </>
                             ) : (
                                 ''
@@ -1287,98 +1239,85 @@
             const chs = floorLeaderChambers(p);
             return (
                 <>
-                    {HemiGameUI.content(
-                        sec(
-                            L('secMembers'),
-                            <>
-                                <div className={'pp-grid'}>
-                                    {'\n                    '}
-                                    <label>
-                                        {HemiGameUI.content(E('members'))}
-                                        {inNum('r/members', x.members, 0, BIG, 100, L('members'))}
-                                    </label>
-                                    <label>
-                                        {HemiGameUI.content(E('dues'))}
-                                        {inNum('r/dues', x.dues, 0, BIG, 100, L('dues'))}
-                                    </label>
-                                    {'\n                    '}
-                                    <label>
-                                        {HemiGameUI.content(E('payRate'))}
-                                        {inNum('r/payRate', x.payRate, 0, 100, 1, L('payRate'))}
-                                    </label>
-                                    <label>
-                                        {HemiGameUI.content(E('spend'))}
-                                        {inNum('r/spend', x.spend, 0, BIG, 100, L('spend'))}
-                                    </label>
-                                    <label>
-                                        {HemiGameUI.content(E('funds'))}
-                                        {inNum('r/funds', x.funds, -BIG, BIG, 100, L('funds'))}
-                                    </label>
-                                </div>
+                    {sec(
+                        L('secMembers'),
+                        <>
+                            <div className={'pp-grid'}>
                                 {'\n                    '}
-                                <div className={'nw-dim'}>
-                                    {HemiGameUI.content(
-                                        E('incomeText', {
-                                            income: money(inc),
-                                            net: (net > 0 ? '+' : '') + money(net),
-                                        })
-                                    )}
-                                </div>
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(slide('r/org', L('org'), x.org, L('orgHint', { pct: turnoutOf(x) })))}
-                    {HemiGameUI.content(slide('r/cohesion', L('cohesion'), x.cohesion, L('cohesionHint')))}
-                    {HemiGameUI.content(
-                        sec(
-                            L('secPosts'),
-                            <>
-                                {HemiGameUI.content(post('leader'))}
-                                {HemiGameUI.content(
-                                    HemiGameUI.joinViews(
-                                        chs.map((ch) => post('floor:' + ch)),
-                                        ''
-                                    )
-                                )}
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        sec(
-                            L('secRules'),
-                            <>
-                                <div className={'pp-rule'}>
-                                    <b>{HemiGameUI.content(E('leader'))}</b>
-                                    {methodSel('r/leader', x.leader, true)}
-                                    <label>
-                                        {HemiGameUI.content(E('termMonths'))}{' '}
-                                        {inNum('r/leader/term', x.leader.term, 0, 600, 1, L('termMonths'))}
-                                    </label>
-                                </div>
+                                <label>
+                                    {E('members')}
+                                    {inNum('r/members', x.members, 0, BIG, 100, L('members'))}
+                                </label>
+                                <label>
+                                    {E('dues')}
+                                    {inNum('r/dues', x.dues, 0, BIG, 100, L('dues'))}
+                                </label>
                                 {'\n                    '}
-                                <div className={'pp-rule'}>
-                                    <b>{HemiGameUI.content(E('floor'))}</b>
-                                    {methodSel('r/floor', x.floor, true)}
-                                    <label>
-                                        {HemiGameUI.content(E('termMonths'))}{' '}
-                                        {inNum('r/floor/term', x.floor.term, 0, 600, 1, L('termMonths'))}
-                                    </label>
-                                </div>
-                                <div className={'nw-dim'}>{HemiGameUI.content(E('termHint'))}</div>
-                            </>
-                        )
+                                <label>
+                                    {E('payRate')}
+                                    {inNum('r/payRate', x.payRate, 0, 100, 1, L('payRate'))}
+                                </label>
+                                <label>
+                                    {E('spend')}
+                                    {inNum('r/spend', x.spend, 0, BIG, 100, L('spend'))}
+                                </label>
+                                <label>
+                                    {E('funds')}
+                                    {inNum('r/funds', x.funds, -BIG, BIG, 100, L('funds'))}
+                                </label>
+                            </div>
+                            {'\n                    '}
+                            <div className={'nw-dim'}>
+                                {E('incomeText', {
+                                    income: money(inc),
+                                    net: (net > 0 ? '+' : '') + money(net),
+                                })}
+                            </div>
+                        </>
                     )}
-                    {HemiGameUI.content(
-                        sec(
-                            L('secAuto'),
-                            <>
-                                {['elect', 'leave', 'calm'].map((k) => (
-                                    <div>{check('r/auto/' + k, x.auto[k], L('auto_' + k))}</div>
-                                ))}
-                                <div className={'nw-dim'}>{HemiGameUI.content(E('autoHint'))}</div>
-                                <div className={'nw-row'}>{btn('autoAll', L('autoAll'))}</div>
-                            </>
-                        )
+                    {slide('r/org', L('org'), x.org, L('orgHint', { pct: turnoutOf(x) }))}
+                    {slide('r/cohesion', L('cohesion'), x.cohesion, L('cohesionHint'))}
+                    {sec(
+                        L('secPosts'),
+                        <>
+                            {post('leader')}
+                            {HemiGameUI.joinViews(
+                                chs.map((ch) => post('floor:' + ch)),
+                                ''
+                            )}
+                        </>
+                    )}
+                    {sec(
+                        L('secRules'),
+                        <>
+                            <div className={'pp-rule'}>
+                                <b>{E('leader')}</b>
+                                {methodSel('r/leader', x.leader, true)}
+                                <label>
+                                    {E('termMonths')}{' '}
+                                    {inNum('r/leader/term', x.leader.term, 0, 600, 1, L('termMonths'))}
+                                </label>
+                            </div>
+                            {'\n                    '}
+                            <div className={'pp-rule'}>
+                                <b>{E('floor')}</b>
+                                {methodSel('r/floor', x.floor, true)}
+                                <label>
+                                    {E('termMonths')} {inNum('r/floor/term', x.floor.term, 0, 600, 1, L('termMonths'))}
+                                </label>
+                            </div>
+                            <div className={'nw-dim'}>{E('termHint')}</div>
+                        </>
+                    )}
+                    {sec(
+                        L('secAuto'),
+                        <>
+                            {['elect', 'leave', 'calm'].map((k) => (
+                                <div>{check('r/auto/' + k, x.auto[k], L('auto_' + k))}</div>
+                            ))}
+                            <div className={'nw-dim'}>{E('autoHint')}</div>
+                            <div className={'nw-row'}>{btn('autoAll', L('autoAll'))}</div>
+                        </>
                     )}
                 </>
             );
@@ -1389,7 +1328,7 @@
             if (!fs.length)
                 return (
                     <div className={'nw-empty'}>
-                        {HemiGameUI.content(E('noFactions'))}
+                        {E('noFactions')}
                         <br />
                         {btn('addFaction', L('addFaction'), 'nw-primary')}
                     </div>
@@ -1400,9 +1339,7 @@
                 pt = bs.map((b) => ({
                     name: b.name,
                     color: b.color,
-                    v: posts.length
-                        ? (posts.filter((q) => (q.fid || '') === b.id).length / posts.length) * 100
-                        : 0,
+                    v: posts.length ? (posts.filter((q) => (q.fid || '') === b.id).length / posts.length) * 100 : 0,
                 }));
             const pairs = [];
             bs.forEach((a, i) =>
@@ -1420,187 +1357,150 @@
             );
             return (
                 <>
-                    {HemiGameUI.content(
-                        sec(
-                            L('secShares'),
-                            <>
-                                <table className={'pp-table'}>
-                                    <thead>
-                                        <tr>
-                                            <th>{HemiGameUI.content(E('faction'))}</th>
-                                            <th>
-                                                {HemiGameUI.content(E('body_m'))}
-                                                {' %'}
-                                            </th>
-                                            <th>
-                                                {HemiGameUI.content(E('body_d'))}
-                                                {' %'}
-                                            </th>
-                                            <th>{HemiGameUI.content(E('legislators'))}</th>
-                                            <th>{HemiGameUI.content(E('risk'))}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {'\n                    '}
-                                        {bs.map((b) => {
-                                            const k = b.id ? leaveRisk(p, b.id) : null;
-                                            return (
-                                                <tr>
+                    {sec(
+                        L('secShares'),
+                        <>
+                            <table className={'pp-table'}>
+                                <thead>
+                                    <tr>
+                                        <th>{E('faction')}</th>
+                                        <th>
+                                            {E('body_m')}
+                                            {' %'}
+                                        </th>
+                                        <th>
+                                            {E('body_d')}
+                                            {' %'}
+                                        </th>
+                                        <th>{E('legislators')}</th>
+                                        <th>{E('risk')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {'\n                    '}
+                                    {bs.map((b) => {
+                                        const k = b.id ? leaveRisk(p, b.id) : null;
+                                        return (
+                                            <tr>
+                                                <td>
+                                                    {dot(b.color)}
+                                                    {b.name}
+                                                </td>
+                                                {['m', 'd'].map((c) => (
                                                     <td>
-                                                        {dot(b.color)}
-                                                        {b.name}
+                                                        {b.id
+                                                            ? inNum(
+                                                                  `r/shares/${c}/${b.id}`,
+                                                                  r1(sh[c][b.id]),
+                                                                  0,
+                                                                  100,
+                                                                  0.1,
+                                                                  `${b.name} ${L('body_' + c)}`
+                                                              )
+                                                            : r1(sh[c][''])}
                                                     </td>
-                                                    {['m', 'd'].map((c) => (
-                                                        <td>
-                                                            {b.id
-                                                                ? inNum(
-                                                                      `r/shares/${c}/${b.id}`,
-                                                                      r1(sh[c][b.id]),
-                                                                      0,
-                                                                      100,
-                                                                      0.1,
-                                                                      `${b.name} ${L('body_' + c)}`
-                                                                  )
-                                                                : r1(sh[c][''])}
-                                                        </td>
-                                                    ))}
-                                                    <td>{HemiGameUI.content(b.seats)}</td>
-                                                    <td>
-                                                        {k == null ? (
-                                                            '–'
-                                                        ) : (
-                                                            <>
-                                                                <span
-                                                                    className={HemiGameUI.label(
-                                                                        'pp-badge ' + riskClass(k)
-                                                                    )}
-                                                                >
-                                                                    {HemiGameUI.content(k)} {riskLabel(k)}
-                                                                </span>
-                                                                {btn('splitFrom', L('breakaway'), '', b.id)}
-                                                            </>
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                                {'\n                    '}
-                                {BODIES.map((b) => (
-                                    <div className={'pp-barrow'}>
-                                        <span>{HemiGameUI.content(E('body_' + b))}</span>
-                                        {bar(parts(b), L('body_' + b))}
+                                                ))}
+                                                <td>{b.seats}</td>
+                                                <td>
+                                                    {k == null ? (
+                                                        '–'
+                                                    ) : (
+                                                        <>
+                                                            <span className={'pp-badge ' + riskClass(k)}>
+                                                                {k} {riskLabel(k)}
+                                                            </span>
+                                                            {btn('splitFrom', L('breakaway'), '', b.id)}
+                                                        </>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                            {'\n                    '}
+                            {BODIES.map((b) => (
+                                <div className={'pp-barrow'}>
+                                    <span>{E('body_' + b)}</span>
+                                    {bar(parts(b), L('body_' + b))}
+                                </div>
+                            ))}
+                            <div className={'nw-dim'}>{E('sharesHint')}</div>
+                        </>
+                    )}
+                    {sec(
+                        L('secBoard'),
+                        <>
+                            {posts.length ? (
+                                <div className={'pp-barrow'}>
+                                    <span>{E('board')}</span>
+                                    {bar(pt, L('board'))}
+                                </div>
+                            ) : (
+                                ''
+                            )}
+                            {posts.map((o, i) => (
+                                <div className={'nw-row'}>
+                                    {inTxt(`r/posts/${i}/title`, o.title, L('postTitle'))}
+                                    {inTxt(`r/posts/${i}/name`, o.name, L('name'), { list: 'ppNames' })}
+                                    {facSel(`r/posts/${i}/fid`, p, o.fid)}
+                                    <button
+                                        data-ic={''}
+                                        type={'button'}
+                                        className={'nw-x'}
+                                        data-a={'delPost'}
+                                        data-v={String(i ?? '')}
+                                        aria-label={String(E('remove') ?? '')}
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                            ))}
+                            {btn('addPost', L('addPost'))}
+                        </>
+                    )}
+                    {sec(
+                        L('secTension'),
+                        <>
+                            {HemiGameUI.joinViews(
+                                pairs.map(([a, b]) =>
+                                    slide(`t/${tKey(a.id, b.id)}`, `${a.name} ↔ ${b.name}`, tensionOf(p, a.id, b.id))
+                                ),
+                                ''
+                            )}
+                            <div className={'nw-dim'}>{E('tensionHint')}</div>
+                        </>
+                    )}
+                    {sec(
+                        L('secMemberFac'),
+                        <>
+                            <div className={'nw-row'}>
+                                {inTxt('u/q', ui.q, L('findMember'))}
+                                {counted ? '' : btn('fillFac', L('fillFac'))}
+                            </div>
+                            {counted ? '' : <div className={'nw-dim'}>{E('fillHint')}</div>}
+                            {'\n                    '}
+                            <div className={'pp-members'}>
+                                {hit.slice(0, 60).map((m) => (
+                                    <div className={'nw-row'}>
+                                        <span className={'nw-grow'}>
+                                            {m.name || L('unnamed')} <small className={'nw-dim'}>{m.place}</small>
+                                        </span>
+                                        <select
+                                            className={'nw-in'}
+                                            data-fac={m.key}
+                                            aria-label={(m.name || m.place) + ' ' + L('faction')}
+                                        >
+                                            {HemiGameUI.joinViews(
+                                                bs.map((b) => opt(b.id, b.name, m.fid)),
+                                                ''
+                                            )}
+                                        </select>
                                     </div>
                                 ))}
-                                <div className={'nw-dim'}>{HemiGameUI.content(E('sharesHint'))}</div>
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        sec(
-                            L('secBoard'),
-                            <>
-                                {HemiGameUI.content(
-                                    posts.length ? (
-                                        <div className={'pp-barrow'}>
-                                            <span>{HemiGameUI.content(E('board'))}</span>
-                                            {bar(pt, L('board'))}
-                                        </div>
-                                    ) : (
-                                        ''
-                                    )
-                                )}
-                                {HemiGameUI.content(
-                                    posts.map((o, i) => (
-                                        <div className={'nw-row'}>
-                                            {inTxt(`r/posts/${i}/title`, o.title, L('postTitle'))}
-                                            {inTxt(`r/posts/${i}/name`, o.name, L('name'), 'list="ppNames"')}
-                                            {facSel(`r/posts/${i}/fid`, p, o.fid)}
-                                            <button
-                                                data-ic={''}
-                                                type={'button'}
-                                                className={'nw-x'}
-                                                data-a={'delPost'}
-                                                data-v={HemiGameUI.label(i)}
-                                                aria-label={HemiGameUI.label(E('remove'))}
-                                            >
-                                                ✕
-                                            </button>
-                                        </div>
-                                    ))
-                                )}
-                                {HemiGameUI.content(btn('addPost', L('addPost')))}
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        sec(
-                            L('secTension'),
-                            <>
-                                {HemiGameUI.content(
-                                    HemiGameUI.joinViews(
-                                        pairs.map(([a, b]) =>
-                                            slide(
-                                                `t/${tKey(a.id, b.id)}`,
-                                                `${a.name} ↔ ${b.name}`,
-                                                tensionOf(p, a.id, b.id)
-                                            )
-                                        ),
-                                        ''
-                                    )
-                                )}
-                                {HemiGameUI.content(
-                                    <div className={'nw-dim'}>{HemiGameUI.content(E('tensionHint'))}</div>
-                                )}
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        sec(
-                            L('secMemberFac'),
-                            <>
-                                <div className={'nw-row'}>
-                                    {inTxt('u/q', ui.q, L('findMember'))}
-                                    {counted ? '' : btn('fillFac', L('fillFac'))}
-                                </div>
-                                {counted ? (
-                                    ''
-                                ) : (
-                                    <div className={'nw-dim'}>{HemiGameUI.content(E('fillHint'))}</div>
-                                )}
-                                {'\n                    '}
-                                <div className={'pp-members'}>
-                                    {hit.slice(0, 60).map((m) => (
-                                        <div className={'nw-row'}>
-                                            <span className={'nw-grow'}>
-                                                {m.name || L('unnamed')}{' '}
-                                                <small className={'nw-dim'}>{m.place}</small>
-                                            </span>
-                                            <select
-                                                className={'nw-in'}
-                                                data-fac={m.key}
-                                                aria-label={(m.name || m.place) + ' ' + L('faction')}
-                                            >
-                                                {HemiGameUI.content(
-                                                    HemiGameUI.joinViews(
-                                                        bs.map((b) => opt(b.id, b.name, m.fid)),
-                                                        ''
-                                                    )
-                                                )}
-                                            </select>
-                                        </div>
-                                    ))}
-                                </div>
-                                {hit.length > 60 ? (
-                                    <div className={'nw-dim'}>
-                                        {HemiGameUI.content(E('more', { n: hit.length - 60 }))}
-                                    </div>
-                                ) : (
-                                    ''
-                                )}
-                            </>
-                        )
+                            </div>
+                            {hit.length > 60 ? <div className={'nw-dim'}>{E('more', { n: hit.length - 60 })}</div> : ''}
+                        </>
                     )}
                 </>
             );
@@ -1610,22 +1510,20 @@
             if (!ct)
                 return (
                     <div className={'nw-empty'}>
-                        {HemiGameUI.content(E('noContest'))}
+                        {E('noContest')}
                         <br />
                         <br />
                         <span className={'nw-row pp-center'}>
-                            {HemiGameUI.content(
-                                HemiGameUI.joinViews(
-                                    ['leader', ...floorLeaderChambers(p).map((ch) => 'floor:' + ch)].map((k) =>
-                                        btn(
-                                            'contest',
-                                            L('contestFor', { post: postLabel(k) }),
-                                            k === 'leader' ? 'nw-primary' : '',
-                                            k
-                                        )
-                                    ),
-                                    ''
-                                )
+                            {HemiGameUI.joinViews(
+                                ['leader', ...floorLeaderChambers(p).map((ch) => 'floor:' + ch)].map((k) =>
+                                    btn(
+                                        'contest',
+                                        L('contestFor', { post: postLabel(k) }),
+                                        k === 'leader' ? 'nw-primary' : '',
+                                        k
+                                    )
+                                ),
+                                ''
                             )}
                         </span>
                     </div>
@@ -1637,23 +1535,17 @@
                 ct.res &&
                 ct.res.rounds.map((rd, i) => (
                     <div className={'pp-round'}>
-                        <b>
-                            {HemiGameUI.content(
-                                ct.res.rounds.length > 1 ? E(i ? 'round2' : 'round1') : E('result')
-                            )}
-                        </b>{' '}
-                        <small className={'nw-dim'}>
-                            {HemiGameUI.content(w.m ? E('turnout', { pct: rd.turnout }) : '')}
-                        </small>
+                        <b>{ct.res.rounds.length > 1 ? E(i ? 'round2' : 'round1') : E('result')}</b>{' '}
+                        <small className={'nw-dim'}>{w.m ? E('turnout', { pct: rd.turnout }) : ''}</small>
                         {rd.rows.map((r) => {
                             const c = nm(r.id),
                                 b = blocs(p).find((q) => q.id === c.fid);
                             return (
                                 <div
-                                    className={HemiGameUI.label(
+                                    className={
                                         'pp-res ' +
-                                            (i === ct.res.rounds.length - 1 && r.id === ct.res.winner ? 'win' : '')
-                                    )}
+                                        (i === ct.res.rounds.length - 1 && r.id === ct.res.winner ? 'win' : '')
+                                    }
                                 >
                                     <span>
                                         {dot(b ? b.color : '#888')}
@@ -1661,18 +1553,15 @@
                                     </span>
                                     <span className={'pp-meter'}>
                                         <i
-                                            style={HemiGameUI.style(
-                                                'width:' + r.total + '%;background:' + esc(b ? b.color : '#888')
-                                            )}
+                                            style={{
+                                                width: `${r.total}%`,
+                                                background: String((b ? b.color : '#888') ?? ''),
+                                            }}
                                         ></i>
                                     </span>
-                                    <b>{HemiGameUI.content(r.total)}%</b>
+                                    <b>{r.total}%</b>
                                     <small className={'nw-dim'}>
-                                        {HemiGameUI.content(
-                                            use.length > 1
-                                                ? use.map((k) => `${E('body_' + k)} ${r[k]}`).join(' · ')
-                                                : ''
-                                        )}
+                                        {use.length > 1 ? use.map((k) => `${E('body_' + k)} ${r[k]}`).join(' · ') : ''}
                                     </small>
                                 </div>
                             );
@@ -1681,162 +1570,133 @@
                 ));
             return (
                 <>
-                    {HemiGameUI.content(
+                    <>
                         <>
-                            {HemiGameUI.content(
+                            {sec(
+                                postLabel(ct.post),
                                 <>
-                                    {HemiGameUI.content(
-                                        sec(
-                                            postLabel(ct.post),
-                                            <>
-                                                <div className={'nw-row'}>
-                                                    {inTxt('c/title', ct.title, L('contestTitle'))}
-                                                    <input
-                                                        className={'nw-in'}
-                                                        type={'text'}
-                                                        defaultValue={ct.date}
-                                                        placeholder={strOf(nowKey()) || 'YYYY-MM-DD'}
-                                                        data-set={'c/date'}
-                                                        aria-label={HemiGameUI.label(E('date'))}
-                                                    />
-                                                </div>
-                                                {'\n                    '}
-                                                <div className={'pp-rule'}>
-                                                    {methodSel('c', ct, true)}
-                                                    {check('c/runoff', ct.runoff, L('runoff'))}
-                                                    {check('c/noise', ct.noise, L('noise'))}
-                                                </div>
-                                            </>
-                                        )
-                                    )}
-                                    {HemiGameUI.content(
-                                        sec(
-                                            L('secCands'),
-                                            <>
-                                                {ct.cands.length ? (
-                                                    <table className={'pp-table'}>
-                                                        <thead>
-                                                            <tr>
-                                                                <th>{HemiGameUI.content(E('name'))}</th>
-                                                                <th>{HemiGameUI.content(E('faction'))}</th>
-                                                                {use.map((b) => (
-                                                                    <th>
-                                                                        {HemiGameUI.content(E('body_' + b))}
-                                                                        {' %'}
-                                                                    </th>
-                                                                ))}
-                                                                <th></th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {ct.cands.map((c, i) => (
-                                                                <tr>
-                                                                    <td>{c.name}</td>
-                                                                    <td>{facSel(`c/cands/${i}/fid`, p, c.fid)}</td>
-                                                                    {use.map((b) => (
-                                                                        <td>
-                                                                            {inNum(
-                                                                                `c/cands/${i}/${b}`,
-                                                                                c[b],
-                                                                                0,
-                                                                                100,
-                                                                                0.1,
-                                                                                `${c.name} ${L('body_' + b)}`
-                                                                            )}
-                                                                        </td>
-                                                                    ))}
-                                                                    <td>
-                                                                        <button
-                                                                            data-ic={''}
-                                                                            type={'button'}
-                                                                            className={'nw-x'}
-                                                                            data-a={'delCand'}
-                                                                            data-v={HemiGameUI.label(i)}
-                                                                            aria-label={HemiGameUI.label(
-                                                                                E('remove')
-                                                                            )}
-                                                                        >
-                                                                            ✕
-                                                                        </button>
-                                                                    </td>
-                                                                </tr>
-                                                            ))}
-                                                        </tbody>
-                                                    </table>
-                                                ) : (
-                                                    ''
-                                                )}
-                                                {'\n                    '}
-                                                <div className={'nw-row'}>
-                                                    <input
-                                                        {...HemiGameUI.fields('input', {
-                                                            class: 'nw-in nw-grow',
-                                                            type: 'text',
-                                                            id: 'ppCand',
-                                                            list: 'ppNames',
-                                                            placeholder: E('candPh'),
-                                                            'aria-label': E('candPh'),
-                                                        })}
-                                                    />
-                                                    {btn('addCand', L('addCand'))}
-                                                </div>
-                                                {factionsOf(p).length ? (
-                                                    ''
-                                                ) : (
-                                                    <div className={'nw-dim'}>
-                                                        {HemiGameUI.content(E('candNoFac'))}
-                                                    </div>
-                                                )}
-                                                <div className={'nw-dim'}>{HemiGameUI.content(E('candHint'))}</div>
-                                            </>
-                                        )
-                                    )}
+                                    <div className={'nw-row'}>
+                                        {inTxt('c/title', ct.title, L('contestTitle'))}
+                                        <input
+                                            className={'nw-in'}
+                                            type={'text'}
+                                            defaultValue={ct.date}
+                                            placeholder={strOf(nowKey()) || 'YYYY-MM-DD'}
+                                            data-set={'c/date'}
+                                            aria-label={String(E('date') ?? '')}
+                                        />
+                                    </div>
+                                    {'\n                    '}
+                                    <div className={'pp-rule'}>
+                                        {methodSel('c', ct, true)}
+                                        {check('c/runoff', ct.runoff, L('runoff'))}
+                                        {check('c/noise', ct.noise, L('noise'))}
+                                    </div>
                                 </>
                             )}
-                            {HemiGameUI.content(
-                                <div className={'nw-row'}>
-                                    {ct.cands.length > 1 ? btn('autoCand', L('autoCand')) : ''}
-                                    {ct.cands.length
-                                        ? btn('runContest', ct.res ? L('rerun') : L('run'), 'nw-primary')
-                                        : ''}
-                                    {btn('dropContest', L('dropContest'), 'nw-danger')}
-                                </div>
+                            {sec(
+                                L('secCands'),
+                                <>
+                                    {ct.cands.length ? (
+                                        <table className={'pp-table'}>
+                                            <thead>
+                                                <tr>
+                                                    <th>{E('name')}</th>
+                                                    <th>{E('faction')}</th>
+                                                    {use.map((b) => (
+                                                        <th>
+                                                            {E('body_' + b)}
+                                                            {' %'}
+                                                        </th>
+                                                    ))}
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {ct.cands.map((c, i) => (
+                                                    <tr>
+                                                        <td>{c.name}</td>
+                                                        <td>{facSel(`c/cands/${i}/fid`, p, c.fid)}</td>
+                                                        {use.map((b) => (
+                                                            <td>
+                                                                {inNum(
+                                                                    `c/cands/${i}/${b}`,
+                                                                    c[b],
+                                                                    0,
+                                                                    100,
+                                                                    0.1,
+                                                                    `${c.name} ${L('body_' + b)}`
+                                                                )}
+                                                            </td>
+                                                        ))}
+                                                        <td>
+                                                            <button
+                                                                data-ic={''}
+                                                                type={'button'}
+                                                                className={'nw-x'}
+                                                                data-a={'delCand'}
+                                                                data-v={String(i ?? '')}
+                                                                aria-label={String(E('remove') ?? '')}
+                                                            >
+                                                                ✕
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    ) : (
+                                        ''
+                                    )}
+                                    {'\n                    '}
+                                    <div className={'nw-row'}>
+                                        <input
+                                            className="nw-in nw-grow"
+                                            type="text"
+                                            id="ppCand"
+                                            list="ppNames"
+                                            placeholder={String(E('candPh') ?? '')}
+                                            aria-label={String(E('candPh') ?? '')}
+                                        />
+                                        {btn('addCand', L('addCand'))}
+                                    </div>
+                                    {factionsOf(p).length ? '' : <div className={'nw-dim'}>{E('candNoFac')}</div>}
+                                    <div className={'nw-dim'}>{E('candHint')}</div>
+                                </>
                             )}
                         </>
-                    )}
-                    {HemiGameUI.content(
-                        res
-                            ? sec(
-                                  L('result'),
+                        <div className={'nw-row'}>
+                            {ct.cands.length > 1 ? btn('autoCand', L('autoCand')) : ''}
+                            {ct.cands.length ? btn('runContest', ct.res ? L('rerun') : L('run'), 'nw-primary') : ''}
+                            {btn('dropContest', L('dropContest'), 'nw-danger')}
+                        </div>
+                    </>
+                    {res
+                        ? sec(
+                              L('result'),
+                              <>
+                                  {res}
                                   <>
-                                      {HemiGameUI.content(res)}
-                                      {HemiGameUI.content(
-                                          <>
-                                              <div className={'nw-dim'}>
-                                                  {HemiGameUI.content(
-                                                      E('resEffect', {
-                                                          cohesion:
-                                                              (ct.res.cohesion > 0 ? '+' : '') + ct.res.cohesion,
-                                                          tension: ct.res.tension,
-                                                      })
-                                                  )}
-                                              </div>
-                                              <div className={'nw-row'}>
-                                                  {btn(
-                                                      'applyContest',
-                                                      L('applyContest', {
-                                                          name: nm(ct.res.winner).name || '',
-                                                          post: postLabel(ct.post),
-                                                      }),
-                                                      'nw-primary'
-                                                  )}
-                                              </div>
-                                          </>
-                                      )}
+                                      <div className={'nw-dim'}>
+                                          {E('resEffect', {
+                                              cohesion: (ct.res.cohesion > 0 ? '+' : '') + ct.res.cohesion,
+                                              tension: ct.res.tension,
+                                          })}
+                                      </div>
+                                      <div className={'nw-row'}>
+                                          {btn(
+                                              'applyContest',
+                                              L('applyContest', {
+                                                  name: nm(ct.res.winner).name || '',
+                                                  post: postLabel(ct.post),
+                                              }),
+                                              'nw-primary'
+                                          )}
+                                      </div>
                                   </>
-                              )
-                            : ''
-                    )}
+                              </>
+                          )
+                        : ''}
                 </>
             );
         },
@@ -1851,11 +1711,7 @@
                 return (
                     <div className={'pp-card'}>
                         <div className={'nw-row'}>
-                            <select
-                                className={'nw-in'}
-                                data-set={HemiGameUI.label(path + '/kind')}
-                                aria-label={HemiGameUI.label(E('kind'))}
-                            >
+                            <select className={'nw-in'} data-set={path + '/kind'} aria-label={String(E('kind') ?? '')}>
                                 {opt('bill', L('kindBill'), m.kind)}
                                 {opt('policy', L('kindPolicy'), m.kind)}
                             </select>
@@ -1864,20 +1720,18 @@
                                 <>
                                     <select
                                         className={'nw-in nw-grow'}
-                                        data-set={HemiGameUI.label(path + '/billId')}
-                                        aria-label={HemiGameUI.label(E('bill'))}
+                                        data-set={path + '/billId'}
+                                        aria-label={String(E('bill') ?? '')}
                                     >
-                                        {HemiGameUI.content(
-                                            HemiGameUI.joinViews(
-                                                ob.map((b) => opt(b.id, b.title || L('untitled'), m.billId)),
-                                                ''
-                                            ) || opt('', L('noBill'), '')
-                                        )}
+                                        {HemiGameUI.joinViews(
+                                            ob.map((b) => opt(b.id, b.title || L('untitled'), m.billId)),
+                                            ''
+                                        ) || opt('', L('noBill'), '')}
                                     </select>
                                     <select
                                         className={'nw-in'}
-                                        data-set={HemiGameUI.label(path + '/stance')}
-                                        aria-label={HemiGameUI.label(E('stance'))}
+                                        data-set={path + '/stance'}
+                                        aria-label={String(E('stance') ?? '')}
                                     >
                                         {opt('yea', L('yea'), m.stance)}
                                         {opt('nay', L('nay'), m.stance)}
@@ -1894,7 +1748,7 @@
                         </div>
                         {'\n                    '}
                         {m.method === 'appoint' ? (
-                            <div className={'nw-dim'}>{HemiGameUI.content(E('appointHint'))}</div>
+                            <div className={'nw-dim'}>{E('appointHint')}</div>
                         ) : (
                             HemiGameUI.joinViews(
                                 blocs(p)
@@ -1911,13 +1765,7 @@
                         )}
                         {'\n                    '}
                         <div className={'nw-row'}>
-                            {y == null ? (
-                                ''
-                            ) : (
-                                <span className={'nw-dim nw-grow'}>
-                                    {HemiGameUI.content(E('expect', { pct: y }))}
-                                </span>
-                            )}
+                            {y == null ? '' : <span className={'nw-dim nw-grow'}>{E('expect', { pct: y })}</span>}
                             {btn('decide', L('decide'), 'nw-primary', m.id)}
                             <button
                                 data-ic={''}
@@ -1925,7 +1773,7 @@
                                 className={'nw-x'}
                                 data-a={'delMotion'}
                                 data-v={m.id}
-                                aria-label={HemiGameUI.label(E('remove'))}
+                                aria-label={String(E('remove') ?? '')}
                             >
                                 ✕
                             </button>
@@ -1935,74 +1783,52 @@
             };
             return (
                 <>
-                    {HemiGameUI.content(
-                        <>
-                            {HemiGameUI.content(
-                                <div className={'nw-row'}>{btn('addMotion', L('addMotion'), 'nw-primary')}</div>
-                            )}
-                            {HemiGameUI.content(HemiGameUI.joinViews(open.map(form), ''))}
-                        </>
-                    )}
-                    {HemiGameUI.content(
-                        sec(
-                            L('secDecided'),
-                            closed.length ? (
-                                closed.map((m) => {
-                                    const w =
-                                            m.kind === 'bill' && x.whip[m.billId]?.mid === m.id
-                                                ? x.whip[m.billId]
-                                                : null,
-                                        b = w && billOf(m.billId),
-                                        live = b && ob.includes(b);
-                                    return (
-                                        <div className={'pp-card'}>
-                                            <div className={'nw-row'}>
-                                                <span
-                                                    className={HemiGameUI.label(
-                                                        'pp-badge ' + (m.status === 'passed' ? 'good' : '')
-                                                    )}
-                                                >
-                                                    {HemiGameUI.content(E(m.status))}{' '}
-                                                    {HemiGameUI.content(m.method === 'appoint' ? '' : `${m.yes}%`)}
-                                                </span>
-                                                <b className={'nw-grow'}>{motionTitle(m)}</b>
-                                                <small className={'nw-dim'}>{dateLabel(m.key)}</small>
-                                            </div>
-                                            {'\n                        '}
-                                            <div className={'nw-row'}>
-                                                <span className={'nw-dim nw-grow'}>
-                                                    {HemiGameUI.content(E('by_' + m.method))}
-                                                    {HemiGameUI.content(
-                                                        m.kind === 'bill' && m.status === 'passed'
-                                                            ? ` · ${m.binding ? E('binding') : E('advisory')}`
-                                                            : ''
-                                                    )}
-                                                </span>
-                                                {live ? (
-                                                    <>
-                                                        {HemiGameUI.content(
-                                                            same(simState.activeBillId, b.id) ? (
-                                                                btn('whip', L('applyWhip'), '', b.id)
-                                                            ) : (
-                                                                <span className={'nw-dim'}>
-                                                                    {HemiGameUI.content(E('whipLater'))}
-                                                                </span>
-                                                            )
-                                                        )}
-                                                        {HemiGameUI.content(
-                                                            btn('unwhip', L('unwhip'), 'nw-danger', b.id)
-                                                        )}
-                                                    </>
-                                                ) : (
-                                                    ''
-                                                )}
-                                            </div>
+                    <>
+                        <div className={'nw-row'}>{btn('addMotion', L('addMotion'), 'nw-primary')}</div>
+                        {HemiGameUI.joinViews(open.map(form), '')}
+                    </>
+                    {sec(
+                        L('secDecided'),
+                        closed.length ? (
+                            closed.map((m) => {
+                                const w = m.kind === 'bill' && x.whip[m.billId]?.mid === m.id ? x.whip[m.billId] : null,
+                                    b = w && billOf(m.billId),
+                                    live = b && ob.includes(b);
+                                return (
+                                    <div className={'pp-card'}>
+                                        <div className={'nw-row'}>
+                                            <span className={'pp-badge ' + (m.status === 'passed' ? 'good' : '')}>
+                                                {E(m.status)} {m.method === 'appoint' ? '' : `${m.yes}%`}
+                                            </span>
+                                            <b className={'nw-grow'}>{motionTitle(m)}</b>
+                                            <small className={'nw-dim'}>{dateLabel(m.key)}</small>
                                         </div>
-                                    );
-                                })
-                            ) : (
-                                <div className={'nw-empty'}>{HemiGameUI.content(E('noDecided'))}</div>
-                            )
+                                        {'\n                        '}
+                                        <div className={'nw-row'}>
+                                            <span className={'nw-dim nw-grow'}>
+                                                {E('by_' + m.method)}
+                                                {m.kind === 'bill' && m.status === 'passed'
+                                                    ? ` · ${m.binding ? E('binding') : E('advisory')}`
+                                                    : ''}
+                                            </span>
+                                            {live ? (
+                                                <>
+                                                    {same(simState.activeBillId, b.id) ? (
+                                                        btn('whip', L('applyWhip'), '', b.id)
+                                                    ) : (
+                                                        <span className={'nw-dim'}>{E('whipLater')}</span>
+                                                    )}
+                                                    {btn('unwhip', L('unwhip'), 'nw-danger', b.id)}
+                                                </>
+                                            ) : (
+                                                ''
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })
+                        ) : (
+                            <div className={'nw-empty'}>{E('noDecided')}</div>
                         )
                     )}
                 </>
@@ -2025,14 +1851,12 @@
                             ''
                         ) : (
                             <span
-                                className={HemiGameUI.label(
+                                className={
                                     'pp-badge ' + (d.status === 'expel' ? 'bad' : d.status === 'none' ? '' : 'mid')
-                                )}
+                                }
                             >
-                                {HemiGameUI.content(E('st_' + d.status))}
-                                {HemiGameUI.content(
-                                    d.until && d.status === 'suspend' ? ` ~${esc(labelOf(d.until))}` : ''
-                                )}
+                                {E('st_' + d.status)}
+                                {d.until && d.status === 'suspend' ? ` ~${labelOf(d.until) ?? ''}` : ''}
                             </span>
                         )}
                     </div>
@@ -2056,12 +1880,12 @@
                             ).map((a) => (
                                 <button
                                     type={'button'}
-                                    className={HemiGameUI.label('nw-btn ' + (a === 'expel' ? 'nw-danger' : ''))}
+                                    className={'nw-btn ' + (a === 'expel' ? 'nw-danger' : '')}
                                     data-a={'disc'}
-                                    data-v={HemiGameUI.label(a)}
+                                    data-v={a}
                                     data-id={d.id}
                                 >
-                                    {HemiGameUI.content(E('do_' + a))}
+                                    {E('do_' + a)}
                                 </button>
                             ))}
                         </div>
@@ -2070,43 +1894,33 @@
                     )}
                 </div>
             );
-            if (!l.length) return <div className={'nw-empty'}>{HemiGameUI.content(E('noDissent'))}</div>;
+            if (!l.length) return <div className={'nw-empty'}>{E('noDissent')}</div>;
             return (
                 <>
-                    {HemiGameUI.content(
-                        sec(
-                            L('waiting', { n: wait.length }),
-                            wait.length ? (
-                                <>
-                                    {HemiGameUI.content(HemiGameUI.joinViews(wait.slice(0, 60).map(row), ''))}
-                                    {HemiGameUI.content(
-                                        wait.length > 60 ? (
-                                            <div className={'nw-dim'}>
-                                                {HemiGameUI.content(E('more', { n: wait.length - 60 }))}
-                                            </div>
-                                        ) : (
-                                            ''
-                                        )
-                                    )}
-                                    {HemiGameUI.content(
-                                        wait.length > 1 ? (
-                                            <div className={'nw-row'}>
-                                                {btn('discAll', L('warnAll'), '', 'warn')}
-                                                {btn('discAll', L('passAll'), '', 'none')}
-                                            </div>
-                                        ) : (
-                                            ''
-                                        )
-                                    )}
-                                </>
-                            ) : (
-                                <div className={'nw-empty'}>{HemiGameUI.content(E('noWaiting'))}</div>
-                            )
+                    {sec(
+                        L('waiting', { n: wait.length }),
+                        wait.length ? (
+                            <>
+                                {HemiGameUI.joinViews(wait.slice(0, 60).map(row), '')}
+                                {wait.length > 60 ? (
+                                    <div className={'nw-dim'}>{E('more', { n: wait.length - 60 })}</div>
+                                ) : (
+                                    ''
+                                )}
+                                {wait.length > 1 ? (
+                                    <div className={'nw-row'}>
+                                        {btn('discAll', L('warnAll'), '', 'warn')}
+                                        {btn('discAll', L('passAll'), '', 'none')}
+                                    </div>
+                                ) : (
+                                    ''
+                                )}
+                            </>
+                        ) : (
+                            <div className={'nw-empty'}>{E('noWaiting')}</div>
                         )
                     )}
-                    {HemiGameUI.content(
-                        rest.length ? sec(L('handled'), HemiGameUI.joinViews(rest.slice(0, 60).map(row), '')) : ''
-                    )}
+                    {rest.length ? sec(L('handled'), HemiGameUI.joinViews(rest.slice(0, 60).map(row), '')) : ''}
                 </>
             );
         },
@@ -2122,258 +1936,207 @@
                 fill = filledFactions(p);
             return (
                 <>
-                    {HemiGameUI.content(
-                        <>
-                            {HemiGameUI.content(
-                                sec(
-                                    L('secWho'),
+                    <>
+                        {sec(
+                            L('secWho'),
+                            <>
+                                <div className={'nw-row'}>
+                                    {factionsOf(p).map((f) => (
+                                        <button
+                                            type={'button'}
+                                            className={'nw-chip ' + (s.fids.includes(String(f.id)) ? 'on' : '')}
+                                            style={{ '--c': String(fColor(p, f) ?? '') }}
+                                            data-a={'splitFac'}
+                                            data-v={f.id}
+                                            aria-pressed={String(s.fids.includes(String(f.id)) ?? '')}
+                                        >
+                                            {f.name || L('unnamed')}
+                                            {' ('}
+                                            {seatTotal(f)})
+                                        </button>
+                                    )) || <span className={'nw-dim'}>{E('splitNoFac')}</span>}
+                                </div>
+                                {'\n                    '}
+                                {s.fids.length ? slide('s/follow', L('follow'), s.follow, L('followHint')) : ''}
+                                {'\n                    '}
+                                <details className="pp-details" open={Boolean(ui.q || !factionsOf(p).length)}>
+                                    <summary>{E('pickMembers', { n: plan.picks.length })}</summary>
+                                    {inTxt('u/q', ui.q, L('findMember'))}
+                                    <div className={'pp-members'}>
+                                        {all.slice(0, 80).map((m) => (
+                                            <label className={'nw-check'}>
+                                                <input
+                                                    type="checkbox"
+                                                    data-pick={String(m.key ?? '')}
+                                                    defaultChecked={Boolean(on.has(m.key))}
+                                                />{' '}
+                                                {m.name || L('unnamed')}{' '}
+                                                <small className={'nw-dim'}>
+                                                    {m.place}
+                                                    {' · '}
+                                                    {blocName(p, fill[m.key])}
+                                                </small>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    {all.length > 80 ? (
+                                        <div className={'nw-dim'}>{E('more', { n: all.length - 80 })}</div>
+                                    ) : (
+                                        ''
+                                    )}
+                                </details>
+                            </>
+                        )}
+                        {sec(
+                            L('secWhere'),
+                            <>
+                                <div className={'pp-seg'}>
+                                    {['new', 'join', 'ind'].map((k) => (
+                                        <button
+                                            type={'button'}
+                                            data-a={'splitMode'}
+                                            data-v={k}
+                                            className={s.mode === k ? 'on' : ''}
+                                            aria-pressed={String(s.mode === k ?? '')}
+                                        >
+                                            {E('to_' + k)}
+                                        </button>
+                                    ))}
+                                </div>
+                                {'\n                    '}
+                                {s.mode === 'new' ? (
                                     <>
                                         <div className={'nw-row'}>
-                                            {HemiGameUI.content(
-                                                factionsOf(p).map((f) => (
-                                                    <button
-                                                        type={'button'}
-                                                        className={HemiGameUI.label(
-                                                            'nw-chip ' +
-                                                                (s.fids.includes(String(f.id)) ? 'on' : '')
-                                                        )}
-                                                        style={HemiGameUI.style('--c:' + esc(fColor(p, f)))}
-                                                        data-a={'splitFac'}
-                                                        data-v={f.id}
-                                                        aria-pressed={HemiGameUI.label(
-                                                            s.fids.includes(String(f.id))
-                                                        )}
-                                                    >
-                                                        {f.name || L('unnamed')}
-                                                        {' ('}
-                                                        {HemiGameUI.content(seatTotal(f))})
-                                                    </button>
-                                                )) || (
-                                                    <span className={'nw-dim'}>
-                                                        {HemiGameUI.content(E('splitNoFac'))}
-                                                    </span>
-                                                )
-                                            )}
+                                            {inTxt('s/name', s.name, L('newName'))}
+                                            {inTxt('s/abbr', s.abbr, L('abbr'))}
+                                            <input
+                                                type={'color'}
+                                                defaultValue={s.color}
+                                                data-set={'s/color'}
+                                                aria-label={String(E('color') ?? '')}
+                                            />
                                         </div>
-                                        {'\n                    '}
-                                        {s.fids.length
-                                            ? slide('s/follow', L('follow'), s.follow, L('followHint'))
-                                            : ''}
-                                        {'\n                    '}
-                                        <details
-                                            {...HemiGameUI.fields('details', {
-                                                class: 'pp-details',
-                                                ...HemiGameUI.props(ui.q || !factionsOf(p).length ? 'open' : ''),
-                                            })}
-                                        >
-                                            <summary>
-                                                {HemiGameUI.content(E('pickMembers', { n: plan.picks.length }))}
-                                            </summary>
-                                            {inTxt('u/q', ui.q, L('findMember'))}
-                                            <div className={'pp-members'}>
-                                                {all.slice(0, 80).map((m) => (
-                                                    <label className={'nw-check'}>
-                                                        <input
-                                                            {...HemiGameUI.fields('input', {
-                                                                type: 'checkbox',
-                                                                'data-pick': esc(m.key),
-                                                                ...HemiGameUI.props(
-                                                                    on.has(m.key) ? 'checked' : ''
-                                                                ),
-                                                            })}
-                                                        />{' '}
-                                                        {m.name || L('unnamed')}{' '}
-                                                        <small className={'nw-dim'}>
-                                                            {m.place}
-                                                            {' · '}
-                                                            {blocName(p, fill[m.key])}
-                                                        </small>
-                                                    </label>
-                                                ))}
-                                            </div>
-                                            {all.length > 80 ? (
-                                                <div className={'nw-dim'}>
-                                                    {HemiGameUI.content(E('more', { n: all.length - 80 }))}
-                                                </div>
-                                            ) : (
-                                                ''
-                                            )}
-                                        </details>
-                                    </>
-                                )
-                            )}
-                            {HemiGameUI.content(
-                                sec(
-                                    L('secWhere'),
-                                    <>
-                                        <div className={'pp-seg'}>
-                                            {['new', 'join', 'ind'].map((k) => (
-                                                <button
-                                                    type={'button'}
-                                                    data-a={'splitMode'}
-                                                    data-v={HemiGameUI.label(k)}
-                                                    className={HemiGameUI.label(s.mode === k ? 'on' : '')}
-                                                    aria-pressed={HemiGameUI.label(s.mode === k)}
-                                                >
-                                                    {HemiGameUI.content(E('to_' + k))}
-                                                </button>
-                                            ))}
-                                        </div>
-                                        {'\n                    '}
-                                        {s.mode === 'new' ? (
-                                            <>
-                                                <div className={'nw-row'}>
-                                                    {inTxt('s/name', s.name, L('newName'))}
-                                                    {inTxt('s/abbr', s.abbr, L('abbr'))}
-                                                    <input
-                                                        type={'color'}
-                                                        defaultValue={s.color}
-                                                        data-set={'s/color'}
-                                                        aria-label={HemiGameUI.label(E('color'))}
-                                                    />
-                                                </div>
-                                                <div className={'nw-row'}>
-                                                    <select
-                                                        className={'nw-in nw-grow'}
-                                                        data-set={'s/ideologyId'}
-                                                        aria-label={HemiGameUI.label(E('ideology'))}
-                                                    >
-                                                        {ideologyOptionsHtml(s.ideologyId)}
-                                                    </select>
-                                                    {inTxt('s/leader', s.leader, L('newLeader'), 'list="ppNames"')}
-                                                </div>
-                                                {simState.coalitions.some((c) =>
-                                                    arr(c.members).some((id) => same(id, p.id))
-                                                )
-                                                    ? check('s/coalition', s.coalition, L('stayCoalition'))
-                                                    : ''}
-                                            </>
-                                        ) : (
-                                            ''
-                                        )}
-                                        {'\n                    '}
-                                        {s.mode === 'join' ? (
+                                        <div className={'nw-row'}>
                                             <select
                                                 className={'nw-in nw-grow'}
-                                                data-set={'s/joinId'}
-                                                aria-label={HemiGameUI.label(E('to_join'))}
+                                                data-set={'s/ideologyId'}
+                                                aria-label={String(E('ideology') ?? '')}
                                             >
-                                                {opt('', L('pickParty'), s.joinId)}
-                                                {HemiGameUI.content(
-                                                    HemiGameUI.joinViews(
-                                                        others.map((x) => opt(x.id, x.name, s.joinId)),
-                                                        ''
-                                                    )
-                                                )}
+                                                {ideologyOptionsHtml(s.ideologyId)}
                                             </select>
-                                        ) : (
-                                            ''
-                                        )}
-                                        {'\n                    '}
-                                        {s.mode !== 'ind' && (s.mode === 'join' || s.fids.length > 1)
-                                            ? check('s/keep', s.keep, L('keepFac'))
+                                            {inTxt('s/leader', s.leader, L('newLeader'), { list: 'ppNames' })}
+                                        </div>
+                                        {simState.coalitions.some((c) => arr(c.members).some((id) => same(id, p.id)))
+                                            ? check('s/coalition', s.coalition, L('stayCoalition'))
                                             : ''}
-                                    </>
-                                )
-                            )}
-                            {HemiGameUI.content(
-                                s.mode === 'ind'
-                                    ? ''
-                                    : sec(
-                                          L('secDivide'),
-                                          <>
-                                              <div className={'pp-grid'}>
-                                                  <label>
-                                                      {HemiGameUI.content(E('moveSupport'))}
-                                                      {inNum('s/share', plan.share, 0, 100, 0.1, L('moveSupport'))}
-                                                  </label>
-                                                  <label>
-                                                      {HemiGameUI.content(E('moveMembers'))}
-                                                      {inNum(
-                                                          's/mshare',
-                                                          plan.mshare,
-                                                          0,
-                                                          100,
-                                                          0.1,
-                                                          L('moveMembers')
-                                                      )}
-                                                  </label>
-                                                  <label>
-                                                      {HemiGameUI.content(E('moveFunds'))}
-                                                      {inNum('s/fshare', plan.fshare, 0, 100, 0.1, L('moveFunds'))}
-                                                  </label>
-                                              </div>
-                                              <div className={'nw-dim'}>{HemiGameUI.content(E('divideHint'))}</div>
-                                          </>
-                                      )
-                            )}
-                        </>
-                    )}
-                    {HemiGameUI.content(
-                        <div className={'pp-card pp-preview'}>
-                            <b>{HemiGameUI.content(E('preview'))}</b>
-                            <div>
-                                {L('previewSeats', {
-                                    party: p.name,
-                                    left,
-                                    to:
-                                        s.mode === 'new'
-                                            ? s.name.trim() || L('newParty')
-                                            : s.mode === 'ind'
-                                              ? L('independents')
-                                              : partyById(s.joinId)?.name || '?',
-                                    n: plan.picks.length,
-                                })}
-                                {chambers().length > 1 ? (
-                                    <>
-                                        {' '}
-                                        <small className={'nw-dim'}>
-                                            (
-                                            {HemiGameUI.content(
-                                                chambers()
-                                                    .map(
-                                                        (ch) =>
-                                                            `${esc(chName(ch))} ${plan.picks.filter((m) => m.ch === ch).length}`
-                                                    )
-                                                    .join(' · ')
-                                            )}
-                                            )
-                                        </small>
                                     </>
                                 ) : (
                                     ''
                                 )}
-                            </div>
-                            {'\n                    '}
-                            {s.mode === 'ind' ? (
-                                ''
-                            ) : (
-                                <div className={'nw-dim'}>
-                                    {L('previewProb', {
-                                        a: r1(probOf(p)),
-                                        b: r1(probOf(p) * (1 - plan.share / 100)),
-                                        c: r1((probOf(p) * plan.share) / 100),
-                                        m: money((rec(p).members * plan.mshare) / 100),
-                                    })}
-                                </div>
-                            )}
-                            {err ? <div className={'pp-err'}>{err}</div> : ''}
-                            <div className={'nw-row'}>
-                                {
-                                    <button
-                                        {...HemiGameUI.fields('button', {
-                                            type: 'button',
-                                            class: 'nw-btn nw-primary',
-                                            'data-a': 'doSplit',
-                                            ...HemiGameUI.props(err ? 'disabled' : ''),
-                                        })}
+                                {'\n                    '}
+                                {s.mode === 'join' ? (
+                                    <select
+                                        className={'nw-in nw-grow'}
+                                        data-set={'s/joinId'}
+                                        aria-label={String(E('to_join') ?? '')}
                                     >
-                                        {HemiGameUI.content(E('doSplit'))}
-                                    </button>
-                                }
-                            </div>
+                                        {opt('', L('pickParty'), s.joinId)}
+                                        {HemiGameUI.joinViews(
+                                            others.map((x) => opt(x.id, x.name, s.joinId)),
+                                            ''
+                                        )}
+                                    </select>
+                                ) : (
+                                    ''
+                                )}
+                                {'\n                    '}
+                                {s.mode !== 'ind' && (s.mode === 'join' || s.fids.length > 1)
+                                    ? check('s/keep', s.keep, L('keepFac'))
+                                    : ''}
+                            </>
+                        )}
+                        {s.mode === 'ind'
+                            ? ''
+                            : sec(
+                                  L('secDivide'),
+                                  <>
+                                      <div className={'pp-grid'}>
+                                          <label>
+                                              {E('moveSupport')}
+                                              {inNum('s/share', plan.share, 0, 100, 0.1, L('moveSupport'))}
+                                          </label>
+                                          <label>
+                                              {E('moveMembers')}
+                                              {inNum('s/mshare', plan.mshare, 0, 100, 0.1, L('moveMembers'))}
+                                          </label>
+                                          <label>
+                                              {E('moveFunds')}
+                                              {inNum('s/fshare', plan.fshare, 0, 100, 0.1, L('moveFunds'))}
+                                          </label>
+                                      </div>
+                                      <div className={'nw-dim'}>{E('divideHint')}</div>
+                                  </>
+                              )}
+                    </>
+                    <div className={'pp-card pp-preview'}>
+                        <b>{E('preview')}</b>
+                        <div>
+                            {L('previewSeats', {
+                                party: p.name,
+                                left,
+                                to:
+                                    s.mode === 'new'
+                                        ? s.name.trim() || L('newParty')
+                                        : s.mode === 'ind'
+                                          ? L('independents')
+                                          : partyById(s.joinId)?.name || '?',
+                                n: plan.picks.length,
+                            })}
+                            {chambers().length > 1 ? (
+                                <>
+                                    {' '}
+                                    <small className={'nw-dim'}>
+                                        (
+                                        {chambers()
+                                            .map(
+                                                (ch) =>
+                                                    `${chName(ch) ?? ''} ${plan.picks.filter((m) => m.ch === ch).length}`
+                                            )
+                                            .join(' · ')}
+                                        )
+                                    </small>
+                                </>
+                            ) : (
+                                ''
+                            )}
                         </div>
-                    )}
+                        {'\n                    '}
+                        {s.mode === 'ind' ? (
+                            ''
+                        ) : (
+                            <div className={'nw-dim'}>
+                                {L('previewProb', {
+                                    a: r1(probOf(p)),
+                                    b: r1(probOf(p) * (1 - plan.share / 100)),
+                                    c: r1((probOf(p) * plan.share) / 100),
+                                    m: money((rec(p).members * plan.mshare) / 100),
+                                })}
+                            </div>
+                        )}
+                        {err ? <div className={'pp-err'}>{err}</div> : ''}
+                        <div className={'nw-row'}>
+                            {
+                                <button
+                                    type="button"
+                                    className="nw-btn nw-primary"
+                                    data-a="doSplit"
+                                    disabled={Boolean(err)}
+                                >
+                                    {E('doSplit')}
+                                </button>
+                            }
+                        </div>
+                    </div>
                 </>
             );
         },
@@ -2391,107 +2154,97 @@
             );
             return (
                 <>
-                    {HemiGameUI.content(
-                        sec(
-                            L('secHistory'),
-                            <>
-                                <div className={'nw-row'}>
-                                    <input
-                                        className={'nw-in'}
-                                        type={'text'}
-                                        id={'ppNoteDate'}
-                                        placeholder={strOf(nowKey()) || 'YYYY-MM-DD'}
-                                        aria-label={HemiGameUI.label(E('date'))}
-                                    />
-                                    <input
-                                        className={'nw-in nw-grow'}
-                                        type={'text'}
-                                        id={'ppNoteTitle'}
-                                        placeholder={HemiGameUI.label(E('notePh'))}
-                                        aria-label={HemiGameUI.label(E('notePh'))}
-                                    />
-                                    {btn('addNote', L('addNote'))}
-                                </div>
-                                {'\n                    '}
-                                {h.length ? (
-                                    h.map((e) => (
-                                        <div className={'pp-hist'}>
-                                            <small className={'nw-dim'}>{dateLabel(e.key)}</small>
-                                            <div>
-                                                {histLine(p, e)}
-                                                {e.kind === 'elect' ? (
-                                                    <div className={'nw-dim'}>
-                                                        {[
-                                                            L('by_' + e.method),
-                                                            arr(e.rows)
-                                                                .map((r) => `${r.name} ${r.pct}%`)
-                                                                .join(' · '),
-                                                            e.rounds > 1 ? L('afterRunoff', { pct: e.pct }) : '',
-                                                        ]
-                                                            .filter(Boolean)
-                                                            .join(' · ')}
-                                                    </div>
-                                                ) : (
-                                                    ''
-                                                )}
-                                                {NEWS.includes(e.kind) ? (
-                                                    <div>{btn('article', L('toArticle'), '', e.id)}</div>
-                                                ) : (
-                                                    ''
-                                                )}
-                                            </div>
-                                            <button
-                                                data-ic={''}
-                                                type={'button'}
-                                                className={'nw-x'}
-                                                data-a={'delHist'}
-                                                data-v={e.id}
-                                                aria-label={HemiGameUI.label(E('remove'))}
-                                            >
-                                                ✕
-                                            </button>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <div className={'nw-empty'}>{HemiGameUI.content(E('noHistory'))}</div>
-                                )}
-                            </>
-                        )
-                    )}
-                    {HemiGameUI.content(
-                        sec(
-                            L('secTree'),
-                            <>
-                                {HemiGameUI.content(
-                                    D.genealogy.length ? check('u/allTree', ui.allTree, L('allTree')) : ''
-                                )}
-                                {HemiGameUI.content(
-                                    tree.length ? (
-                                        tree.map((g) => (
-                                            <div className={'pp-tree'}>
-                                                <small className={'nw-dim'}>
-                                                    {dateLabel(g.key)}
-                                                    {' · '}
-                                                    {HemiGameUI.content(E('g_' + g.kind))}
-                                                    {HemiGameUI.content(g.note ? ` · ${esc(g.note)}` : '')}
-                                                    {' · '}
-                                                    {HemiGameUI.content(E('seatsN', { n: g.seats }))}
-                                                </small>
-                                                <div className={'nw-row'}>
-                                                    {HemiGameUI.content(
-                                                        HemiGameUI.joinViews(g.from.map(chip), <span>+</span>)
-                                                    )}
-                                                    <span aria-hidden={'true'}>→</span>
-                                                    {HemiGameUI.content(HemiGameUI.joinViews(g.to.map(chip), ''))}
+                    {sec(
+                        L('secHistory'),
+                        <>
+                            <div className={'nw-row'}>
+                                <input
+                                    className={'nw-in'}
+                                    type={'text'}
+                                    id={'ppNoteDate'}
+                                    placeholder={strOf(nowKey()) || 'YYYY-MM-DD'}
+                                    aria-label={String(E('date') ?? '')}
+                                />
+                                <input
+                                    className={'nw-in nw-grow'}
+                                    type={'text'}
+                                    id={'ppNoteTitle'}
+                                    placeholder={String(E('notePh') ?? '')}
+                                    aria-label={String(E('notePh') ?? '')}
+                                />
+                                {btn('addNote', L('addNote'))}
+                            </div>
+                            {'\n                    '}
+                            {h.length ? (
+                                h.map((e) => (
+                                    <div className={'pp-hist'}>
+                                        <small className={'nw-dim'}>{dateLabel(e.key)}</small>
+                                        <div>
+                                            {histLine(p, e)}
+                                            {e.kind === 'elect' ? (
+                                                <div className={'nw-dim'}>
+                                                    {[
+                                                        L('by_' + e.method),
+                                                        arr(e.rows)
+                                                            .map((r) => `${r.name} ${r.pct}%`)
+                                                            .join(' · '),
+                                                        e.rounds > 1 ? L('afterRunoff', { pct: e.pct }) : '',
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
                                                 </div>
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <div className={'nw-empty'}>{HemiGameUI.content(E('noTree'))}</div>
-                                    )
-                                )}
-                            </>
-                        )
+                                            ) : (
+                                                ''
+                                            )}
+                                            {NEWS.includes(e.kind) ? (
+                                                <div>{btn('article', L('toArticle'), '', e.id)}</div>
+                                            ) : (
+                                                ''
+                                            )}
+                                        </div>
+                                        <button
+                                            data-ic={''}
+                                            type={'button'}
+                                            className={'nw-x'}
+                                            data-a={'delHist'}
+                                            data-v={e.id}
+                                            aria-label={String(E('remove') ?? '')}
+                                        >
+                                            ✕
+                                        </button>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className={'nw-empty'}>{E('noHistory')}</div>
+                            )}
+                        </>
+                    )}
+                    {sec(
+                        L('secTree'),
+                        <>
+                            {D.genealogy.length ? check('u/allTree', ui.allTree, L('allTree')) : ''}
+                            {tree.length ? (
+                                tree.map((g) => (
+                                    <div className={'pp-tree'}>
+                                        <small className={'nw-dim'}>
+                                            {dateLabel(g.key)}
+                                            {' · '}
+                                            {E('g_' + g.kind)}
+                                            {g.note ? ` · ${g.note ?? ''}` : ''}
+                                            {' · '}
+                                            {E('seatsN', { n: g.seats })}
+                                        </small>
+                                        <div className={'nw-row'}>
+                                            {HemiGameUI.joinViews(g.from.map(chip), <span>+</span>)}
+                                            <span aria-hidden={'true'}>→</span>
+                                            {HemiGameUI.joinViews(g.to.map(chip), '')}
+                                        </div>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className={'nw-empty'}>{E('noTree')}</div>
+                            )}
+                        </>
                     )}
                 </>
             );
@@ -2527,7 +2280,7 @@
         if (!box || !box.classList.contains('active') || !box.getClientRects().length) return;
         const p = cur();
         if (!p) {
-            HemiGameUI.surface(box, <div className={'nw-empty'}>{HemiGameUI.content(E('noParty'))}</div>);
+            HemiGameUI.surface(box, <div className={'nw-empty'}>{E('noParty')}</div>);
             return;
         }
         ui.pid = p.id;
@@ -2554,16 +2307,14 @@
         HemiGameUI.surface(
             box,
             <div className={'nw-wrap pp-wrap'}>
-                {ui.view === VIEWS[0] ? <div className={'nw-intro'}>{HemiGameUI.content(E('intro'))}</div> : ''}
+                {ui.view === VIEWS[0] ? <div className={'nw-intro'}>{E('intro')}</div> : ''}
                 {'\n            '}
                 <div className={'nw-row'}>
                     {dot(p.color)}
-                    <select className={'nw-in nw-grow'} data-party={''} aria-label={HemiGameUI.label(E('party'))}>
-                        {HemiGameUI.content(
-                            HemiGameUI.joinViews(
-                                realParties().map((q) => opt(q.id, `${q.name} (${seatTotal(q)})`, p.id)),
-                                ''
-                            )
+                    <select className={'nw-in nw-grow'} data-party={''} aria-label={String(E('party') ?? '')}>
+                        {HemiGameUI.joinViews(
+                            realParties().map((q) => opt(q.id, `${q.name} (${seatTotal(q)})`, p.id)),
+                            ''
                         )}
                     </select>
                 </div>
@@ -2573,7 +2324,7 @@
                         <option value={n}></option>
                     ))}
                 </datalist>
-                {HemiGameUI.content(V[ui.view](p, x))}
+                {V[ui.view](p, x)}
             </div>
         );
         if (open)
@@ -2679,8 +2430,7 @@
             if (blocked()) return;
             const f = filledFactions(p);
             membersOf(p).forEach((m) => {
-                if (f[m.key] !== m.fid)
-                    m.o.factionId = factionsOf(p).find((q) => same(q.id, f[m.key]))?.id || null;
+                if (f[m.key] !== m.fid) m.o.factionId = factionsOf(p).find((q) => same(q.id, f[m.key]))?.id || null;
             });
             // 의원이 의석보다 많은 파벌은 의원 수에 맞춘다
             factionsOf(p).forEach((q) =>

@@ -1,7 +1,7 @@
 // Generated from frontend/screens/campaign-editor-ops.jsx by npm run build.
 // ===== 시나리오 메이커 › 국가 운영 — 자원 · 시설 · 기술 · 부대 · 무역 가이드 입력 (v1.7.1 · 시나리오 0.3.2) =====
 // 규칙과 계산은 js/ops-rules.js. 이 파일은 같은 자료를 칸으로 채우게만 한다 — 프로(JSON) 모드에서는 편집기가 각 목록을 JSON으로 보여 준다.
-// 편집기(js/campaign-editor.js)가 html(api) · bind(body, api)를 부른다. api = { S, getP, setP, touch, render, esc, jsonField, detailMode, uid }
+// 편집기(js/campaign-editor.js)가 html(api) · bind(body, api)를 부른다. api = { S, getP, setP, touch, render, jsonField, detailMode, uid }
 (function () {
     'use strict';
     const SECTIONS = [
@@ -16,22 +16,19 @@
     const list = (S, k) => (Array.isArray(S[k]) ? S[k] : []);
     // 자원 양 칸 — { 자원: 숫자 } (자원 고르기 + 숫자, 줄 더하기 · 빼기)
     function amountField(api, path, label, value) {
-        const { esc, S } = api, res = list(S, 'resources'), entries = value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value) : [];
+        const { S } = api, res = list(S, 'resources'), entries = value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value) : [];
         const opt = (cur) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(res.map((r) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                    value: esc(r.id),
-                    ...HemiGameUI.props(r.id === cur ? 'selected' : ''),
-                }) }, `${r.icon ? r.icon + ' ' : ''}${r.name || r.id}`)))),
-            HemiGameUI.content(cur && !res.some((r) => r.id === cur) ? (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', { value: esc(cur), selected: '' }) },
+            res.map((r) => (HemiGameUI.jsx("option", { value: String(r.id ?? ''), ref: r.id === cur ? HemiGameUI.preselect : undefined }, `${r.icon ? r.icon + ' ' : ''}${r.name || r.id}`))),
+            cur && !res.some((r) => r.id === cur) ? (HemiGameUI.jsx("option", { value: String(cur ?? ''), ref: HemiGameUI.preselect },
                 '⚠ ',
                 cur,
                 " ",
-                i18n('maker.campaignEditorOps.2'))) : (''))));
+                i18n('maker.campaignEditorOps.2'))) : ('')));
         return (HemiGameUI.jsx("div", { className: 'cpo-amount', "data-amount": path },
             HemiGameUI.jsx("span", { className: 'cpo-lab' }, label),
             '\n            ',
-            entries.map(([k, v], i) => (HemiGameUI.jsx("div", { className: 'scn-row', "data-amount-row": HemiGameUI.label(i) },
-                HemiGameUI.jsx("select", { className: 'scn-in', "data-amount-key": '', "aria-label": i18n('maker.campaignEditorOps.ariaRes', { label }) }, HemiGameUI.content(opt(k))),
+            entries.map(([k, v], i) => (HemiGameUI.jsx("div", { className: 'scn-row', "data-amount-row": i },
+                HemiGameUI.jsx("select", { className: 'scn-in', "data-amount-key": '', "aria-label": i18n('maker.campaignEditorOps.ariaRes', { label }) }, opt(k)),
                 HemiGameUI.jsx("input", { className: 'scn-in scn-num', type: 'number', step: 'any', min: '0', "data-amount-val": '', defaultValue: v, "aria-label": i18n('maker.campaignEditorOps.ariaAmt', { label }) }),
                 HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-amount-del": '', "aria-label": i18n('sim.coup.71') }, "\u2715")))),
             '\n            ',
@@ -39,54 +36,38 @@
                 '+ ',
                 label)) : (HemiGameUI.jsx("span", { className: 'scn-dim' }, i18n('maker.campaignEditorOps.3')))));
     }
-    const field = (api, path, label, value, type = 'text', extra = '') => (HemiGameUI.jsx("label", { className: 'cpg-field' },
-        HemiGameUI.jsx("span", null, HemiGameUI.content(api.esc(label))),
-        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                class: 'scn-in',
-                'data-ops-field': api.esc(path),
-                'data-ops-type': type,
-                type: type === 'int' || type === 'num' ? 'number' : 'text',
-                ...HemiGameUI.props(type === 'int' ? 'step="1" min="0"' : type === 'num' ? 'step="any" min="0"' : ''),
-                value: api.esc(value ?? ''),
-                ...HemiGameUI.props(extra),
-            }) })));
+    const field = (api, path, label, value, type = 'text', extra = {}) => (HemiGameUI.jsx("label", { className: 'cpg-field' },
+        HemiGameUI.jsx("span", null, String(label ?? '')),
+        HemiGameUI.jsx("input", { className: "scn-in", "data-ops-field": String(path ?? ''), "data-ops-type": type, type: type === 'int' || type === 'num' ? 'number' : 'text', step: !(type === 'int') && type === 'num' ? 'any' : type === 'int' ? '1' : undefined, min: !(type === 'int') && type === 'num' ? '0' : type === 'int' ? '0' : undefined, defaultValue: String(value ?? ''), ...extra })));
     const check = (api, path, label, on) => (HemiGameUI.jsx("label", { className: 'scn-check' },
-        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                type: 'checkbox',
-                'data-ops-bool': api.esc(path),
-                ...HemiGameUI.props(on ? 'checked' : ''),
-            }) }),
-        HemiGameUI.content(api.esc(label))));
+        HemiGameUI.jsx("input", { type: "checkbox", "data-ops-bool": String(path ?? ''), defaultChecked: Boolean(on) }),
+        String(label ?? '')));
     // 기술 고르기 (필요 기술 · 선행 · 배타)
     function techPick(api, path, label, value, skip) {
-        const { esc, S } = api, tech = list(S, 'tech').filter((t) => t.id !== skip), cur = Array.isArray(value) ? value : [];
+        const { S } = api, tech = list(S, 'tech').filter((t) => t.id !== skip), cur = Array.isArray(value) ? value : [];
         if (!tech.length)
             return '';
         return (HemiGameUI.jsx("div", { className: 'cpo-pick', "data-ops-pick": path },
             HemiGameUI.jsx("span", { className: 'cpo-lab' }, label),
             tech.map((t) => (HemiGameUI.jsx("label", { className: 'scn-check' },
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        type: 'checkbox',
-                        value: esc(t.id),
-                        ...HemiGameUI.props(cur.includes(t.id) ? 'checked' : ''),
-                    }) }),
+                HemiGameUI.jsx("input", { type: "checkbox", defaultValue: String(t.id ?? ''), defaultChecked: Boolean(cur.includes(t.id)) }),
                 t.title || t.id))),
             cur
                 .filter((id) => !tech.some((t) => t.id === id))
                 .map((id) => (HemiGameUI.jsx("label", { className: 'scn-check' },
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', { type: 'checkbox', value: esc(id), checked: '' }) }),
+                HemiGameUI.jsx("input", { type: "checkbox", defaultValue: String(id ?? ''), defaultChecked: true }),
                 '⚠ ',
                 id,
                 " ",
                 i18n('maker.campaignEditorOps.4'))))));
     }
     const rules = (api, path, label, kind) => window.HemiCampaignGuide.rules(path, label, kind, api.getP(path), api.S);
-    const card = (api, k, i, title, inner) => (HemiGameUI.jsx("details", { ...HemiGameUI.fields('details', { class: 'cpg-script', open: '', 'data-ops-item': k + '.' + i }) },
-        HemiGameUI.jsx("summary", null, HemiGameUI.content(api.esc(title))),
-        HemiGameUI.content(inner),
-        HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-danger', "data-ops-del": HemiGameUI.label(k), "data-index": HemiGameUI.label(i) }, HemiGameUI.content(api.esc(i18n('common.delete'))))));
+    const card = (api, k, i, title, inner) => (HemiGameUI.jsx("details", { className: "cpg-script", open: true, "data-ops-item": k + '.' + i },
+        HemiGameUI.jsx("summary", null, String(title ?? '')),
+        inner,
+        HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-danger', "data-ops-del": String(k ?? ''), "data-index": String(i ?? '') }, i18n('common.delete'))));
     function sectionHtml(api) {
-        const { S, esc } = api, p = section;
+        const { S } = api, p = section;
         if (api.detailMode === 'json')
             return api.jsonField(p, SECTIONS.find((s) => s[0] === p)[1], 'list', 14);
         const items = list(S, p);
@@ -94,41 +75,46 @@
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditorOps.5')),
                 '\n            ',
-                HemiGameUI.jsx("div", { className: 'cpo-table' }, items.map((r, i) => (HemiGameUI.jsx("div", { className: 'scn-row cpo-res', "data-ops-item": HemiGameUI.label('resources.' + i) },
-                    field(api, `resources.${i}.icon`, esc(i18n('maker.campaignEditorOps.6')), r.icon, 'text', 'maxlength="4" style="width:56px"'),
-                    field(api, `resources.${i}.name`, esc(i18n('sim.contentDate.11')), r.name),
+                HemiGameUI.jsx("div", { className: 'cpo-table' }, items.map((r, i) => (HemiGameUI.jsx("div", { className: 'scn-row cpo-res', "data-ops-item": 'resources.' + i },
+                    field(api, `resources.${i}.icon`, i18n('maker.campaignEditorOps.6'), r.icon, 'text', {
+                        maxLength: '4',
+                        style: { width: '56px' },
+                    }),
+                    field(api, `resources.${i}.name`, i18n('sim.contentDate.11'), r.name),
                     field(api, `resources.${i}.id`, 'ID', r.id),
-                    field(api, `resources.${i}.unit`, esc(i18n('maker.campaignEditorOps.7')), r.unit, 'text', 'style="width:70px"'),
-                    field(api, `resources.${i}.start`, esc(i18n('maker.campaignEditorOps.8')), r.start, 'num'),
-                    field(api, `resources.${i}.max`, esc(i18n('maker.campaignEditorOps.9')), r.max, 'num'),
-                    HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-ops-del": 'resources', "data-index": HemiGameUI.label(i), "aria-label": i18n('maker.campaignEditorOps.10') }, "\u2715"))))),
+                    field(api, `resources.${i}.unit`, i18n('maker.campaignEditorOps.7'), r.unit, 'text', {
+                        style: { width: '70px' },
+                    }),
+                    field(api, `resources.${i}.start`, i18n('maker.campaignEditorOps.8'), r.start, 'num'),
+                    field(api, `resources.${i}.max`, i18n('maker.campaignEditorOps.9'), r.max, 'num'),
+                    HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-ops-del": 'resources', "data-index": i, "aria-label": i18n('maker.campaignEditorOps.10') }, "\u2715"))))),
                 '\n            ',
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-ops-add": 'resources' }, i18n('maker.campaignEditorOps.11'))));
         if (p === 'facilities')
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditorOps.12')),
                 '\n            ',
-                field(api, 'buildSlots', esc(i18n('maker.campaignEditorOps.13')), S.buildSlots ?? 1, 'int'),
+                field(api, 'buildSlots', i18n('maker.campaignEditorOps.13'), S.buildSlots ?? 1, 'int'),
                 '\n            ',
                 items.map((f, i) => card(api, 'facilities', i, `${f.icon ? f.icon + ' ' : ''}${f.name || f.id}`, HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("div", { className: 'scn-grid2' },
-                        field(api, `facilities.${i}.name`, esc(i18n('sim.contentDate.11')), f.name),
+                        field(api, `facilities.${i}.name`, i18n('sim.contentDate.11'), f.name),
                         field(api, `facilities.${i}.id`, 'ID', f.id),
-                        field(api, `facilities.${i}.icon`, esc(i18n('maker.campaignEditorOps.6')), f.icon),
-                        field(api, `facilities.${i}.days`, esc(i18n('maker.campaignEditorOps.14')), f.days, 'num'),
-                        field(api, `facilities.${i}.start`, esc(i18n('maker.campaignEditorOps.15')), f.start, 'int'),
-                        field(api, `facilities.${i}.max`, esc(i18n('maker.campaignEditorOps.16')), f.max, 'int')),
+                        field(api, `facilities.${i}.icon`, i18n('maker.campaignEditorOps.6'), f.icon),
+                        field(api, `facilities.${i}.days`, i18n('maker.campaignEditorOps.14'), f.days, 'num'),
+                        field(api, `facilities.${i}.start`, i18n('maker.campaignEditorOps.15'), f.start, 'int'),
+                        field(api, `facilities.${i}.max`, i18n('maker.campaignEditorOps.16'), f.max, 'int')),
                     '\n                ',
-                    field(api, `facilities.${i}.desc`, esc(i18n('maker.campaignEditorOps.17')), f.desc),
-                    check(api, `facilities.${i}.buildable`, esc(i18n('maker.campaignEditorOps.18')), f.buildable !== false),
+                    field(api, `facilities.${i}.desc`, i18n('maker.campaignEditorOps.17'), f.desc),
+                    check(api, `facilities.${i}.buildable`, i18n('maker.campaignEditorOps.18'), f.buildable !== false),
                     '\n                ',
-                    amountField(api, `facilities.${i}.cost`, esc(i18n('maker.campaignEditorOps.19')), f.cost),
-                    amountField(api, `facilities.${i}.produce`, esc(i18n('maker.campaignEditorOps.20')), f.produce),
-                    amountField(api, `facilities.${i}.consume`, esc(i18n('maker.campaignEditorOps.21')), f.consume),
-                    amountField(api, `facilities.${i}.upkeep`, esc(i18n('maker.campaignEditorOps.22')), f.upkeep),
+                    amountField(api, `facilities.${i}.cost`, i18n('maker.campaignEditorOps.19'), f.cost),
+                    amountField(api, `facilities.${i}.produce`, i18n('maker.campaignEditorOps.20'), f.produce),
+                    amountField(api, `facilities.${i}.consume`, i18n('maker.campaignEditorOps.21'), f.consume),
+                    amountField(api, `facilities.${i}.upkeep`, i18n('maker.campaignEditorOps.22'), f.upkeep),
                     '\n                ',
-                    techPick(api, `facilities.${i}.requires`, esc(i18n('maker.campaignEditorOps.23')), f.requires),
-                    HemiGameUI.content(rules(api, `facilities.${i}.available`, esc(i18n('maker.campaignEditorOps.24')), 'cond'))))),
+                    techPick(api, `facilities.${i}.requires`, i18n('maker.campaignEditorOps.23'), f.requires),
+                    rules(api, `facilities.${i}.available`, i18n('maker.campaignEditorOps.24'), 'cond')))),
                 '\n            ',
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-ops-add": 'facilities' }, i18n('maker.campaignEditorOps.25'))));
         if (p === 'tech')
@@ -140,62 +126,59 @@
                 '\n            ',
                 items.map((t, i) => card(api, 'tech', i, `${t.icon ? t.icon + ' ' : ''}${t.title || t.id}`, HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("div", { className: 'scn-grid2' },
-                        field(api, `tech.${i}.title`, esc(i18n('sim.contentDate.11')), t.title),
+                        field(api, `tech.${i}.title`, i18n('sim.contentDate.11'), t.title),
                         field(api, `tech.${i}.id`, 'ID', t.id),
-                        field(api, `tech.${i}.icon`, esc(i18n('maker.campaignEditorOps.6')), t.icon),
-                        field(api, `tech.${i}.days`, esc(i18n('maker.campaignEditorOps.28')), t.days, 'num'),
+                        field(api, `tech.${i}.icon`, i18n('maker.campaignEditorOps.6'), t.icon),
+                        field(api, `tech.${i}.days`, i18n('maker.campaignEditorOps.28'), t.days, 'num'),
                         field(api, `tech.${i}.x`, 'X', t.x, 'num'),
                         field(api, `tech.${i}.y`, 'Y', t.y, 'num')),
                     '\n                ',
-                    field(api, `tech.${i}.desc`, esc(i18n('maker.campaignEditorOps.17')), t.desc),
-                    check(api, `tech.${i}.start`, esc(i18n('maker.campaignEditorOps.29')), t.start === true),
+                    field(api, `tech.${i}.desc`, i18n('maker.campaignEditorOps.17'), t.desc),
+                    check(api, `tech.${i}.start`, i18n('maker.campaignEditorOps.29'), t.start === true),
                     '\n                ',
-                    amountField(api, `tech.${i}.cost`, esc(i18n('maker.campaignEditorOps.30')), t.cost),
-                    techPick(api, `tech.${i}.prereq`, esc(i18n('maker.campaignEditorOps.31')), t.prereq, t.id),
-                    techPick(api, `tech.${i}.any`, esc(i18n('maker.campaignEditorOps.32')), t.any, t.id),
-                    techPick(api, `tech.${i}.exclusive`, esc(i18n('maker.campaignEditorOps.33')), t.exclusive, t.id),
+                    amountField(api, `tech.${i}.cost`, i18n('maker.campaignEditorOps.30'), t.cost),
+                    techPick(api, `tech.${i}.prereq`, i18n('maker.campaignEditorOps.31'), t.prereq, t.id),
+                    techPick(api, `tech.${i}.any`, i18n('maker.campaignEditorOps.32'), t.any, t.id),
+                    techPick(api, `tech.${i}.exclusive`, i18n('maker.campaignEditorOps.33'), t.exclusive, t.id),
                     '\n                ',
-                    HemiGameUI.content(rules(api, `tech.${i}.available`, esc(i18n('maker.campaignEditorOps.34')), 'cond')),
-                    HemiGameUI.content(rules(api, `tech.${i}.effects`, esc(i18n('maker.campaignEditorOps.35')), 'eff'))))),
+                    rules(api, `tech.${i}.available`, i18n('maker.campaignEditorOps.34'), 'cond'),
+                    rules(api, `tech.${i}.effects`, i18n('maker.campaignEditorOps.35'), 'eff')))),
                 '\n            ',
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-ops-add": 'tech' }, i18n('maker.campaignEditorOps.36'))));
         if (p === 'units')
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditorOps.37')),
                 '\n            ',
-                field(api, 'recruitSlots', esc(i18n('maker.campaignEditorOps.38')), S.recruitSlots ?? 1, 'int'),
+                field(api, 'recruitSlots', i18n('maker.campaignEditorOps.38'), S.recruitSlots ?? 1, 'int'),
                 '\n            ',
                 items.map((u, i) => card(api, 'units', i, `${u.icon ? u.icon + ' ' : ''}${u.name || u.id}`, HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("div", { className: 'scn-grid2' },
-                        field(api, `units.${i}.name`, esc(i18n('sim.contentDate.11')), u.name),
+                        field(api, `units.${i}.name`, i18n('sim.contentDate.11'), u.name),
                         field(api, `units.${i}.id`, 'ID', u.id),
-                        field(api, `units.${i}.icon`, esc(i18n('maker.campaignEditorOps.6')), u.icon),
-                        field(api, `units.${i}.branch`, esc(i18n('maker.campaignEditorOps.39')), u.branch),
-                        field(api, `units.${i}.strength`, esc(i18n('sim.campaignOps.47')), u.strength, 'num'),
-                        field(api, `units.${i}.days`, esc(i18n('maker.campaignEditorOps.40')), u.days, 'num'),
-                        field(api, `units.${i}.start`, esc(i18n('maker.campaignEditorOps.15')), u.start, 'int'),
-                        field(api, `units.${i}.max`, esc(i18n('maker.campaignEditorOps.16')), u.max, 'int')),
+                        field(api, `units.${i}.icon`, i18n('maker.campaignEditorOps.6'), u.icon),
+                        field(api, `units.${i}.branch`, i18n('maker.campaignEditorOps.39'), u.branch),
+                        field(api, `units.${i}.strength`, i18n('sim.campaignOps.47'), u.strength, 'num'),
+                        field(api, `units.${i}.days`, i18n('maker.campaignEditorOps.40'), u.days, 'num'),
+                        field(api, `units.${i}.start`, i18n('maker.campaignEditorOps.15'), u.start, 'int'),
+                        field(api, `units.${i}.max`, i18n('maker.campaignEditorOps.16'), u.max, 'int')),
                     '\n                ',
-                    field(api, `units.${i}.desc`, esc(i18n('maker.campaignEditorOps.17')), u.desc),
-                    check(api, `units.${i}.recruitable`, esc(i18n('maker.campaignEditorOps.41')), u.recruitable !== false),
+                    field(api, `units.${i}.desc`, i18n('maker.campaignEditorOps.17'), u.desc),
+                    check(api, `units.${i}.recruitable`, i18n('maker.campaignEditorOps.41'), u.recruitable !== false),
                     '\n                ',
-                    amountField(api, `units.${i}.cost`, esc(i18n('maker.campaignEditorOps.42')), u.cost),
-                    amountField(api, `units.${i}.upkeep`, esc(i18n('maker.campaignEditorOps.22')), u.upkeep),
-                    techPick(api, `units.${i}.requires`, esc(i18n('maker.campaignEditorOps.23')), u.requires),
-                    HemiGameUI.content(rules(api, `units.${i}.available`, esc(i18n('maker.campaignEditorOps.43')), 'cond'))))),
+                    amountField(api, `units.${i}.cost`, i18n('maker.campaignEditorOps.42'), u.cost),
+                    amountField(api, `units.${i}.upkeep`, i18n('maker.campaignEditorOps.22'), u.upkeep),
+                    techPick(api, `units.${i}.requires`, i18n('maker.campaignEditorOps.23'), u.requires),
+                    rules(api, `units.${i}.available`, i18n('maker.campaignEditorOps.43'), 'cond')))),
                 '\n            ',
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-ops-add": 'units' }, i18n('maker.campaignEditorOps.44'))));
         if (p === 'trades') {
             const countries = S.world && Array.isArray(S.world.countries) ? S.world.countries : [];
             const partner = (i, cur) => (HemiGameUI.jsx("label", { className: 'cpg-field' },
                 HemiGameUI.jsx("span", null, i18n('maker.campaignEditorOps.45')),
-                HemiGameUI.jsx("select", { className: 'scn-in', "data-ops-field": HemiGameUI.label('trades.' + i + '.partner'), "data-ops-type": 'text' },
+                HemiGameUI.jsx("select", { className: 'scn-in', "data-ops-field": 'trades.' + i + '.partner', "data-ops-type": 'text' },
                     HemiGameUI.jsx("option", { value: '' }, i18n('maker.campaignEditorOps.46')),
-                    countries.map((c) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            value: esc(c.key),
-                            ...HemiGameUI.props(c.key === cur ? 'selected' : ''),
-                        }) }, c.name || c.key))),
-                    cur && !countries.some((c) => c.key === cur) ? (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', { value: esc(cur), selected: '' }) },
+                    countries.map((c) => (HemiGameUI.jsx("option", { value: String(c.key ?? ''), ref: c.key === cur ? HemiGameUI.preselect : undefined }, c.name || c.key))),
+                    cur && !countries.some((c) => c.key === cur) ? (HemiGameUI.jsx("option", { value: String(cur ?? ''), ref: HemiGameUI.preselect },
                         '⚠ ',
                         cur,
                         " ",
@@ -209,34 +192,33 @@
                 '\n            ',
                 items.map((t, i) => card(api, 'trades', i, t.title || t.id, HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("div", { className: 'scn-grid2' },
-                        field(api, `trades.${i}.title`, esc(i18n('sim.contentDate.11')), t.title),
+                        field(api, `trades.${i}.title`, i18n('sim.contentDate.11'), t.title),
                         field(api, `trades.${i}.id`, 'ID', t.id),
                         partner(i, t.partner),
-                        field(api, `trades.${i}.days`, esc(i18n('maker.campaignEditorOps.50')), t.days, 'num')),
+                        field(api, `trades.${i}.days`, i18n('maker.campaignEditorOps.50'), t.days, 'num')),
                     '\n                ',
-                    field(api, `trades.${i}.desc`, esc(i18n('maker.campaignEditorOps.17')), t.desc),
-                    check(api, `trades.${i}.repeat`, esc(i18n('maker.campaignEditorOps.51')), t.repeat === true),
+                    field(api, `trades.${i}.desc`, i18n('maker.campaignEditorOps.17'), t.desc),
+                    check(api, `trades.${i}.repeat`, i18n('maker.campaignEditorOps.51'), t.repeat === true),
                     '\n                ',
-                    amountField(api, `trades.${i}.give`, esc(i18n('maker.campaignEditorOps.52')), t.give),
-                    amountField(api, `trades.${i}.get`, esc(i18n('maker.campaignEditorOps.53')), t.get),
-                    HemiGameUI.content(rules(api, `trades.${i}.visible`, esc(i18n('maker.campaignEditorOps.54')), 'cond')),
-                    HemiGameUI.content(rules(api, `trades.${i}.available`, esc(i18n('maker.campaignEditorOps.55')), 'cond'))))),
+                    amountField(api, `trades.${i}.give`, i18n('maker.campaignEditorOps.52'), t.give),
+                    amountField(api, `trades.${i}.get`, i18n('maker.campaignEditorOps.53'), t.get),
+                    rules(api, `trades.${i}.visible`, i18n('maker.campaignEditorOps.54'), 'cond'),
+                    rules(api, `trades.${i}.available`, i18n('maker.campaignEditorOps.55'), 'cond')))),
                 '\n            ',
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-ops-add": 'trades' }, i18n('maker.campaignEditorOps.56'))));
         }
         return '';
     }
     function html(api) {
-        const esc = api.esc;
         const counts = Object.fromEntries(SECTIONS.map(([k]) => [k, list(api.S, k).length]));
         return (HemiGameUI.jsx("section", { className: 'scn-card' },
             HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('maker.campaignEditorOps.57')),
             HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignEditorOps.58')),
             '\n            ',
-            HemiGameUI.jsx("div", { className: 'scn-seg cpo-seg' }, SECTIONS.map(([k, l]) => (HemiGameUI.jsx("button", { type: 'button', "data-ops-section": HemiGameUI.label(k), className: HemiGameUI.label(k === section ? 'on' : '') },
-                HemiGameUI.content(l),
-                ' ',
-                HemiGameUI.jsx("span", { className: 'scn-n' }, HemiGameUI.content(counts[k])))))),
+            HemiGameUI.jsx("div", { className: 'scn-seg cpo-seg' }, SECTIONS.map(([k, l]) => (HemiGameUI.jsx("button", { type: 'button', "data-ops-section": String(k ?? ''), className: k === section ? 'on' : '' },
+                l,
+                " ",
+                HemiGameUI.jsx("span", { className: 'scn-n' }, counts[k]))))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cpo-body' }, sectionHtml(api))));
     }
@@ -286,10 +268,7 @@
         trades: (api) => ({
             id: api.uid('trade'),
             title: i18n('maker.campaignEditorOps.64'),
-            partner: (api.S.world &&
-                api.S.world.countries &&
-                api.S.world.countries[0] &&
-                api.S.world.countries[0].key) ||
+            partner: (api.S.world && api.S.world.countries && api.S.world.countries[0] && api.S.world.countries[0].key) ||
                 '',
             desc: '',
             give: {},

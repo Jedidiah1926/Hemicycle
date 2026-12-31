@@ -51,18 +51,13 @@
                         <span className={'hemi-load-pct'} aria-hidden={'true'}>
                             <span className={'hemi-load-num'}>
                                 {HemiGameUI.joinViews(
-                                    Array.from({ length: 101 }, (_, i) => <i>{HemiGameUI.content(i)}%</i>),
+                                    Array.from({ length: 101 }, (_, i) => <i>{i}%</i>),
                                     ''
                                 )}
                             </span>
                         </span>
                     </div>
-                    <div
-                        className={'hemi-load-track'}
-                        role={'progressbar'}
-                        aria-valuemin={'0'}
-                        aria-valuemax={'100'}
-                    >
+                    <div className={'hemi-load-track'} role={'progressbar'} aria-valuemin={'0'} aria-valuemax={'100'}>
                         <div className={'hemi-load-fill'}></div>
                     </div>
                     <div className={'hemi-load-note'}></div>
@@ -82,14 +77,12 @@
             CSS.supports &&
             CSS.supports('transition-timing-function', 'linear(0, 0.5 20%, 1)')
         );
-    const when = (v) =>
-        (v <= KNEE ? v / KNEE / SLOW : 1 / SLOW + ((v - KNEE) / (1 - KNEE)) * (1 - 1 / SLOW)) * 100; // 길의 v만큼 갔을 때의 시간(%)
+    const when = (v) => (v <= KNEE ? v / KNEE / SLOW : 1 / SLOW + ((v - KNEE) / (1 - KNEE)) * (1 - 1 / SLOW)) * 100; // 길의 v만큼 갔을 때의 시간(%)
     const numEase = (n) =>
         'linear(' +
         Array.from(
             { length: n + 1 },
-            (_, i) =>
-                `${(i / n).toFixed(4)} ${when(i / n).toFixed(2)}% ${when(Math.min(1, (i + 1) / n)).toFixed(2)}%`
+            (_, i) => `${(i / n).toFixed(4)} ${when(i / n).toFixed(2)}% ${when(Math.min(1, (i + 1) / n)).toFixed(2)}%`
         ).join(', ') +
         ')'; // 막대가 그 숫자에 닿을 때 한 칸씩
     // 막대와 숫자를 늘 함께 새로 출발시킨다 — 따로 두면 바쁠 때 출발 시각이 달라져 서로 어긋난다. 숫자의 자리는 눈에 보이는 막대에서 정한다
@@ -354,8 +347,7 @@
     if (!game && !from) return;
     try {
         preset = !!sessionStorage.getItem('hemiBootPresetId');
-        name =
-            sessionStorage.getItem('hemiBootNewSaveName') || sessionStorage.getItem('hemiBootImportedName') || '';
+        name = sessionStorage.getItem('hemiBootNewSaveName') || sessionStorage.getItem('hemiBootImportedName') || '';
     } catch (e) {
         /* 저장소 없음 */
     }

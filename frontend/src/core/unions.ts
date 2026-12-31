@@ -48,7 +48,7 @@ export function primaryScores(members:Member[],localShare:(p:Member)=>number,cha
 }
 
 function leadFor(u:Union,members:Member[],out:Scores,scope:Scope,ctx:Context,M:Method,
-    assignment:()=>Scores,support:Support) {
+    assignment:()=>Scores,support:Support,random=Math.random) {
     const top = () => members.reduce((best, p) => (out[p.id] || 0) > (out[best.id] || 0) ? p : best, members[0]);
     const byId = (id?:Id|null) => members.find(p => String(p.id) === String(id)) || null;
     if(M.kind === 'top') return top();
@@ -58,7 +58,7 @@ function leadFor(u:Union,members:Member[],out:Scores,scope:Scope,ctx:Context,M:M
     if(M.kind === 'pick') return (M.pick && M.pick(members, p => out[p.id] || 0, { ...ctx, chamber: ch })) || top();
     const total = members.reduce((a, p) => a + (out[p.id] || 0), 0);
     if(total <= 0) return top();
-    const sc = primaryScores(members, p => (out[p.id] || 0) / total, ch, u.mix, support);
+    const sc = primaryScores(members, p => (out[p.id] || 0) / total, ch, u.mix, support, random);
     return members.reduce((best, p) => sc[p.id] > sc[best.id] ? p : best, members[0]);
 }
 
@@ -87,13 +87,13 @@ export function nominate(u:Union,members:Member[],ch:Chamber,M:Method,unionNatio
 }
 
 type Group = {union:Union,members:Member[],method:Method,assignment:()=>Scores}
-export function combine(scores:Scores,scope:Scope,ctx:Context,groups:Group[],support:Support) {
+export function combine(scores:Scores,scope:Scope,ctx:Context,groups:Group[],support:Support,random=Math.random) {
     const out = { ...scores };
     const withdrawn = new Set<string>();
     groups.forEach(({union:u,members:all,method,assignment}) => {
         const members = all.filter(p => Object.hasOwn(out,p.id));
         if(members.length < 2) return;
-        const lead = leadFor(u,members,out,scope,ctx,method,assignment,support);
+        const lead = leadFor(u,members,out,scope,ctx,method,assignment,support,random);
         const others = members.reduce((sum, p) => sum + (p !== lead ? (out[p.id] || 0) : 0), 0);
         const t = transfer(u,method);
         members.forEach(p => { if(p !== lead) { out[p.id] = 0; withdrawn.add(String(p.id)); } });

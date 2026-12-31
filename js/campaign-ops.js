@@ -9,7 +9,6 @@
     const host0 = document.getElementById('mainContentCampaign');
     if (!O || !host0)
         return;
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const C = () => window.HemiCampaign && window.HemiCampaign.state;
     const toast = (t) => {
         if (typeof showKbdToast === 'function')
@@ -100,7 +99,7 @@
             HemiGameUI.jsx("summary", { className: 'cp-h' },
                 i18n('sim.campaignOps.9'),
                 " ",
-                HemiGameUI.content(s.log.length)),
+                s.log.length),
             s.log
                 .slice()
                 .reverse()
@@ -123,7 +122,7 @@
             return (HemiGameUI.jsx("tr", null,
                 HemiGameUI.jsx("td", null, resLabel(d, r.id)),
                 HemiGameUI.jsx("td", { className: 'cp-num' },
-                    HemiGameUI.content(r1(v)),
+                    r1(v),
                     r.unit ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         ' ',
                         HemiGameUI.jsx("span", { className: 'cp-dim' }, r.unit))) : (''),
@@ -131,28 +130,28 @@
                         ' ',
                         HemiGameUI.jsx("span", { className: 'cp-dim' },
                             '/ ',
-                            HemiGameUI.content(n(r.max))))) : ('')),
-                HemiGameUI.jsx("td", { className: HemiGameUI.label('cp-num ' + (f > 0 ? 'cp-up' : f < 0 ? 'cp-down' : '')) },
-                    HemiGameUI.content(f > 0 ? '+' : ''),
-                    HemiGameUI.content(r1(f)))));
+                            n(r.max)))) : ('')),
+                HemiGameUI.jsx("td", { className: 'cp-num ' + (f > 0 ? 'cp-up' : f < 0 ? 'cp-down' : '') },
+                    f > 0 ? '+' : '',
+                    r1(f))));
         });
         const fac = O.list(d, 'facilities').map((f) => {
             const cnt = Math.floor(n(s.facilities[f.id])), job = s.building.find((j) => j.id === f.id), why = O.whyNot('facility', s, d, f.id, testCond), short = s.shortage.facilities.includes(f.id);
-            return (HemiGameUI.jsx("div", { className: HemiGameUI.label('cp-dec ' + (why && !job ? 'off' : '')) },
+            return (HemiGameUI.jsx("div", { className: 'cp-dec ' + (why && !job ? 'off' : '') },
                 HemiGameUI.jsx("div", { className: 'cp-grow' },
                     HemiGameUI.jsx("b", null, `${f.icon ? f.icon + ' ' : ''}${f.name || f.id}`),
                     ' ',
                     HemiGameUI.jsx("span", { className: 'cp-dim' },
                         '× ',
-                        HemiGameUI.content(cnt),
-                        HemiGameUI.content(f.max != null ? ` / ${n(f.max)}` : '')),
+                        cnt,
+                        f.max != null ? ` / ${n(f.max)}` : ''),
                     short ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         ' ',
                         HemiGameUI.jsx("span", { className: 'cp-down' }, i18n('sim.campaignOps.10')))) : (''),
                     '\n                ',
                     f.desc ? HemiGameUI.jsx("div", { className: 'cp-dim' }, f.desc) : '',
                     '\n                ',
-                    HemiGameUI.jsx("div", { className: 'cp-dim' }, HemiGameUI.content([
+                    HemiGameUI.jsx("div", { className: 'cp-dim' }, [
                         O.amounts(f.produce).length
                             ? i18n('sim.campaignOps.11', { produce: amountText(d, f.produce, '+') })
                             : '',
@@ -164,43 +163,38 @@
                             : '',
                     ]
                         .filter(Boolean)
-                        .join(' · ') || i18n('sim.campaignOps.14'))),
+                        .join(' · ') || i18n('sim.campaignOps.14')),
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'cp-dim' },
-                        HemiGameUI.content(f.buildable === false
+                        f.buildable === false
                             ? i18n('sim.campaignOps.15')
                             : i18n('sim.campaignOps.17', {
                                 cost: amountText(d, f.cost) || i18n('sim.campaignOps.16'),
                                 days: period(n(f.days)),
-                            })),
-                        HemiGameUI.content((f.requires || []).length
+                            }),
+                        (f.requires || []).length
                             ? ' ' +
                                 i18n('sim.campaignOps.18', {
                                     title: (f.requires || [])
-                                        .map((id) => esc((O.byId(d, 'tech', id) || {}).title || id))
+                                        .map((id) => String(((O.byId(d, 'tech', id) || {}).title || id) ?? ''))
                                         .join(', '),
                                 })
-                            : '')),
+                            : ''),
                     '\n                ',
                     job ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         HemiGameUI.jsx("div", { className: 'cp-bar' },
-                            HemiGameUI.jsx("i", { style: HemiGameUI.style('width:' + pct(job) + '%') })),
+                            HemiGameUI.jsx("i", { style: { width: `${pct(job)}%` } })),
                         HemiGameUI.jsx("div", { className: 'cp-dim' },
                             i18n('sim.campaignOps.19'),
                             " ",
-                            HemiGameUI.content(period(left(job))),
-                            ' ',
+                            period(left(job)),
+                            " ",
                             i18n('sim.campaignOps.20')))) : ('')),
                 '\n                ',
-                job ? (HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn', "data-ops": HemiGameUI.label('facility|' + esc(f.id) + '|cancel') }, i18n('sim.campaignOps.21'))) : f.buildable === false ? ('') : (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'cp-btn ' + (why ? '' : 'cp-primary'),
-                        'data-ops': 'facility|' + esc(f.id) + '|start',
-                        ...HemiGameUI.props(why ? 'disabled' : ''),
-                    }) }, why || i18n('sim.campaignOps.22')))));
+                job ? (HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn', "data-ops": 'facility|' + String(f.id ?? '') + '|cancel' }, i18n('sim.campaignOps.21'))) : f.buildable === false ? ('') : (HemiGameUI.jsx("button", { type: "button", className: 'cp-btn ' + (why ? '' : 'cp-primary'), "data-ops": 'facility|' + String(f.id ?? '') + '|start', disabled: Boolean(why) }, why || i18n('sim.campaignOps.22')))));
         });
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(rows ? (HemiGameUI.jsx("div", { className: 'cp-card' },
+            rows ? (HemiGameUI.jsx("div", { className: 'cp-card' },
                 HemiGameUI.jsx("div", { className: 'cp-h' }, i18n('sim.campaignOps.23')),
                 HemiGameUI.jsx("table", { className: 'cp-table' },
                     HemiGameUI.jsx("thead", null,
@@ -208,12 +202,12 @@
                             HemiGameUI.jsx("th", null, i18n('sim.campaignOps.23')),
                             HemiGameUI.jsx("th", null, i18n('sim.campaignOps.24')),
                             HemiGameUI.jsx("th", null, i18n('sim.campaignOps.25')))),
-                    HemiGameUI.jsx("tbody", null, rows)))) : ('')),
-            HemiGameUI.content('\n            '),
-            HemiGameUI.content(fac ? (HemiGameUI.jsx("div", { className: 'cp-card' },
+                    HemiGameUI.jsx("tbody", null, rows)))) : (''),
+            '\n            ',
+            fac ? (HemiGameUI.jsx("div", { className: 'cp-card' },
                 HemiGameUI.jsx("div", { className: 'cp-h' }, i18n('sim.campaignOps.26')),
                 HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaignOps.27')),
-                fac)) : (''))));
+                fac)) : ('')));
     }
     // 기술 트리 — 기술마다 x · y 칸 (방향성 트리와 같은 칸 배치), 선은 선행 → 이 기술
     function techHtml(d, s) {
@@ -226,7 +220,7 @@
             if (!a)
                 return '';
             const p1 = pos(a), p2 = pos(t);
-            return (HemiGameUI.jsx("path", { d: HemiGameUI.label('M' +
+            return (HemiGameUI.jsx("path", { d: 'M' +
                     (p1.x + W / 2) +
                     ' ' +
                     (p1.y + H) +
@@ -235,32 +229,25 @@
                     ' H' +
                     (p2.x + W / 2) +
                     ' V' +
-                    p2.y), className: HemiGameUI.label('cp-tech-line ' +
+                    p2.y, className: 'cp-tech-line ' +
                     (kind === 'any' ? 'any' : '') +
                     ' ' +
-                    (O.techDone(s, id) ? 'done' : '')) }));
+                    (O.techDone(s, id) ? 'done' : '') }));
         })), '');
         const cur = s.tech.cur, curT = cur && O.byId(d, 'tech', cur.id);
         const nodes = list.map((t) => {
             const st = O.techState(s, d, t), p = pos(t), why = st === 'available' ? O.whyNot('tech', s, d, t.id, testCond) : null;
-            return (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                    type: 'button',
-                    class: 'cp-tech cp-tech-' + st + ' ' + (why ? 'cp-tech-wait' : ''),
-                    style: 'left:' + p.x + 'px;top:' + p.y + 'px;width:' + W + 'px;height:' + H + 'px',
-                    ...HemiGameUI.props(st === 'available' && !why ? `data-ops="tech|${esc(t.id)}|start"` : ''),
-                    title: esc([
-                        t.desc,
-                        amountText(d, t.cost) &&
-                            i18n('sim.campaignOps.28', { cost: amountText(d, t.cost) }),
-                        `${period(n(t.days))}`,
-                        why,
-                    ]
-                        .filter(Boolean)
-                        .join('\n')),
-                }) },
+            return (HemiGameUI.jsx("button", { type: "button", className: 'cp-tech cp-tech-' + st + ' ' + (why ? 'cp-tech-wait' : ''), style: { left: `${p.x}px`, top: `${p.y}px`, width: `${W}px`, height: `${H}px` }, "data-ops": st === 'available' && !why ? `tech|${t.id ?? ''}|start` : undefined, title: [
+                    t.desc,
+                    amountText(d, t.cost) && i18n('sim.campaignOps.28', { cost: amountText(d, t.cost) }),
+                    `${period(n(t.days))}`,
+                    why,
+                ]
+                    .filter(Boolean)
+                    .join('\n') },
                 '\n                ',
                 HemiGameUI.jsx("span", { className: 'cp-tech-t' }, `${t.icon ? t.icon + ' ' : ''}${t.title || t.id}`),
-                HemiGameUI.jsx("span", { className: 'cp-tech-s' }, HemiGameUI.content(st === 'done'
+                HemiGameUI.jsx("span", { className: 'cp-tech-s' }, st === 'done'
                     ? i18n('sim.campaignOps.29')
                     : st === 'current'
                         ? i18n('sim.campaignOps.30', { cur: period(left(cur)) })
@@ -269,8 +256,8 @@
                             : st === 'locked'
                                 ? i18n('sim.campaignOps.32')
                                 : why
-                                    ? esc(why)
-                                    : i18n('sim.campaignOps.33', { days: period(n(t.days)) })))));
+                                    ? String(why ?? '')
+                                    : i18n('sim.campaignOps.33', { days: period(n(t.days)) }))));
         });
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'cp-card' },
@@ -280,43 +267,43 @@
                         HemiGameUI.jsx("b", null, curT.title || curT.id),
                         HemiGameUI.jsx("span", { className: 'cp-grow' }),
                         HemiGameUI.jsx("span", { className: 'cp-days' },
-                            HemiGameUI.content(period(left(cur))),
+                            period(left(cur)),
                             " ",
                             i18n('sim.campaignOps.20')),
-                        HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn', "data-ops": HemiGameUI.label('tech|' + esc(cur.id) + '|cancel') }, i18n('sim.campaignOps.35'))),
+                        HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn', "data-ops": 'tech|' + String(cur.id ?? '') + '|cancel' }, i18n('sim.campaignOps.35'))),
                     HemiGameUI.jsx("div", { className: 'cp-bar' },
-                        HemiGameUI.jsx("i", { style: HemiGameUI.style('width:' + pct(cur) + '%') })),
+                        HemiGameUI.jsx("i", { style: { width: `${pct(cur)}%` } })),
                     HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaignOps.36')))) : (HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaignOps.37'))),
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'cp-dim' },
                     i18n('sim.campaignOps.38'),
                     " ",
-                    HemiGameUI.content(Object.keys(s.tech.done).length),
+                    Object.keys(s.tech.done).length,
                     ' / ',
-                    HemiGameUI.content(list.length))),
+                    list.length)),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'cp-tech-wrap' },
-                HemiGameUI.jsx("div", { className: 'cp-tech-board', style: HemiGameUI.style('width:' + wpx + 'px;height:' + hpx + 'px') },
-                    HemiGameUI.jsx("svg", { className: 'cp-tech-svg', width: HemiGameUI.label(wpx), height: HemiGameUI.label(hpx), "aria-hidden": 'true' }, lines),
+                HemiGameUI.jsx("div", { className: 'cp-tech-board', style: { width: `${wpx}px`, height: `${hpx}px` } },
+                    HemiGameUI.jsx("svg", { className: 'cp-tech-svg', width: wpx, height: hpx, "aria-hidden": 'true' }, lines),
                     nodes))));
     }
     function milHtml(d, s) {
         const total = O.strength(s, d);
         const units = O.list(d, 'units').map((u) => {
             const cnt = Math.floor(n(s.units[u.id])), job = s.recruiting.find((j) => j.id === u.id), why = O.whyNot('unit', s, d, u.id, testCond), short = s.shortage.units.includes(u.id);
-            return (HemiGameUI.jsx("div", { className: HemiGameUI.label('cp-dec ' + (why && !job ? 'off' : '')) },
+            return (HemiGameUI.jsx("div", { className: 'cp-dec ' + (why && !job ? 'off' : '') },
                 HemiGameUI.jsx("div", { className: 'cp-grow' },
                     HemiGameUI.jsx("b", null, `${u.icon ? u.icon + ' ' : ''}${u.name || u.id}`),
                     ' ',
                     HemiGameUI.jsx("span", { className: 'cp-dim' },
                         u.branch || '',
                         ' × ',
-                        HemiGameUI.content(cnt),
-                        HemiGameUI.content(u.max != null ? ` / ${n(u.max)}` : ''),
-                        ' ',
+                        cnt,
+                        u.max != null ? ` / ${n(u.max)}` : '',
+                        " ",
                         i18n('sim.campaignOps.39'),
                         ' ',
-                        HemiGameUI.content(r1(cnt * n(u.strength) * (short ? 0.5 : 1)))),
+                        r1(cnt * n(u.strength) * (short ? 0.5 : 1))),
                     short ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         ' ',
                         HemiGameUI.jsx("span", { className: 'cp-down' }, i18n('sim.campaignOps.40')))) : (''),
@@ -325,39 +312,33 @@
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'cp-dim' },
                         i18n('sim.campaignOps.41'),
-                        ' ',
-                        HemiGameUI.content(amountText(d, u.cost) || esc(i18n('sim.campaignOps.16'))),
+                        " ",
+                        amountText(d, u.cost) || i18n('sim.campaignOps.16'),
                         ' · ',
-                        HemiGameUI.content(period(n(u.days))),
-                        HemiGameUI.content(O.amounts(u.upkeep).length
-                            ? esc(' ' +
-                                i18n('sim.campaignOps.42', { upkeep: amountText(d, u.upkeep, '-') }))
-                            : ''),
-                        HemiGameUI.content((u.requires || []).length
-                            ? esc(' ' +
+                        period(n(u.days)),
+                        O.amounts(u.upkeep).length
+                            ? ' ' + i18n('sim.campaignOps.42', { upkeep: amountText(d, u.upkeep, '-') })
+                            : '',
+                        (u.requires || []).length
+                            ? ' ' +
                                 i18n('sim.campaignOps.18', {
                                     title: (u.requires || [])
-                                        .map((id) => esc((O.byId(d, 'tech', id) || {}).title || id))
+                                        .map((id) => String(((O.byId(d, 'tech', id) || {}).title || id) ?? ''))
                                         .join(', '),
-                                }))
-                            : '')),
+                                })
+                            : ''),
                     '\n                ',
                     job ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         HemiGameUI.jsx("div", { className: 'cp-bar' },
-                            HemiGameUI.jsx("i", { style: HemiGameUI.style('width:' + pct(job) + '%') })),
+                            HemiGameUI.jsx("i", { style: { width: `${pct(job)}%` } })),
                         HemiGameUI.jsx("div", { className: 'cp-dim' },
                             i18n('sim.campaignOps.43'),
                             " ",
-                            HemiGameUI.content(period(left(job))),
-                            ' ',
+                            period(left(job)),
+                            " ",
                             i18n('sim.campaignOps.20')))) : ('')),
                 '\n                ',
-                job ? (HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn', "data-ops": HemiGameUI.label('unit|' + esc(u.id) + '|cancel') }, i18n('sim.campaignOps.44'))) : u.recruitable === false ? ('') : (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'cp-btn ' + (why ? '' : 'cp-primary'),
-                        'data-ops': 'unit|' + esc(u.id) + '|start',
-                        ...HemiGameUI.props(why ? 'disabled' : ''),
-                    }) }, why || esc(i18n('sim.campaignOps.45'))))));
+                job ? (HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn', "data-ops": 'unit|' + String(u.id ?? '') + '|cancel' }, i18n('sim.campaignOps.44'))) : u.recruitable === false ? ('') : (HemiGameUI.jsx("button", { type: "button", className: 'cp-btn ' + (why ? '' : 'cp-primary'), "data-ops": 'unit|' + String(u.id ?? '') + '|start', disabled: Boolean(why) }, why || i18n('sim.campaignOps.45')))));
         });
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("div", { className: 'cp-card' },
@@ -365,17 +346,14 @@
                 HemiGameUI.jsx("div", { className: 'cp-big' },
                     i18n('sim.campaignOps.47'),
                     " ",
-                    HemiGameUI.content(r1(total))),
+                    r1(total)),
                 HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaignOps.48'))),
             HemiGameUI.jsx("div", { className: 'cp-card' },
                 HemiGameUI.jsx("div", { className: 'cp-h' }, i18n('sim.campaignOps.49')),
                 units)));
     }
     function tradeHtml(d, s) {
-        const names = new Map((d.world && Array.isArray(d.world.countries) ? d.world.countries : []).map((c) => [
-            c.key,
-            c.name || c.key,
-        ]));
+        const names = new Map((d.world && Array.isArray(d.world.countries) ? d.world.countries : []).map((c) => [c.key, c.name || c.key]));
         const row = (t) => {
             const st = s.trades[t.id], why = O.whyNot('trade', s, d, t.id, testCond), active = st && st.status === 'active';
             const left2 = active && st.ends != null ? Math.max(0, st.ends - n(s.day)) : null;
@@ -389,7 +367,7 @@
                     failed: i18n('sim.campaignOps.53'),
                     cancelled: i18n('sim.campaignOps.54'),
                 }[st.status] || st.status;
-            return (HemiGameUI.jsx("div", { className: HemiGameUI.label('cp-dec ' + (!active && why ? 'off' : '')) },
+            return (HemiGameUI.jsx("div", { className: 'cp-dec ' + (!active && why ? 'off' : '') },
                 HemiGameUI.jsx("div", { className: 'cp-grow' },
                     HemiGameUI.jsx("b", null, t.title || t.id),
                     ' ',
@@ -406,26 +384,21 @@
                     t.desc ? HemiGameUI.jsx("div", { className: 'cp-dim' }, t.desc) : '',
                     HemiGameUI.jsx("div", { className: 'cp-dim' },
                         i18n('sim.campaignOps.56'),
-                        ' ',
-                        HemiGameUI.content(amountText(d, t.give) || esc(i18n('sim.contentVote.16'))),
+                        " ",
+                        amountText(d, t.give) || i18n('sim.contentVote.16'),
                         ' ',
                         i18n('sim.campaignOps.57'),
-                        ' ',
-                        HemiGameUI.content(amountText(d, t.get) || esc(i18n('sim.contentVote.16'))),
-                        HemiGameUI.content(n(t.days) > 0 ? ` · ${period(n(t.days))}` : esc(' ' + i18n('sim.campaignOps.58'))))),
+                        " ",
+                        amountText(d, t.get) || i18n('sim.contentVote.16'),
+                        n(t.days) > 0 ? ` · ${period(n(t.days))}` : ' ' + i18n('sim.campaignOps.58'))),
                 '\n                ',
-                active ? (HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn', "data-ops": HemiGameUI.label('trade|' + esc(t.id) + '|cancel') }, i18n('sim.campaignOps.59'))) : (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'cp-btn ' + (why ? '' : 'cp-primary'),
-                        'data-ops': 'trade|' + esc(t.id) + '|start',
-                        ...HemiGameUI.props(why ? 'disabled' : ''),
-                    }) }, why || esc(i18n('sim.campaignOps.60'))))));
+                active ? (HemiGameUI.jsx("button", { type: 'button', className: 'cp-btn', "data-ops": 'trade|' + String(t.id ?? '') + '|cancel' }, i18n('sim.campaignOps.59'))) : (HemiGameUI.jsx("button", { type: "button", className: 'cp-btn ' + (why ? '' : 'cp-primary'), "data-ops": 'trade|' + String(t.id ?? '') + '|start', disabled: Boolean(why) }, why || i18n('sim.campaignOps.60')))));
         };
         const visible = O.list(d, 'trades').filter((t) => s.trades[t.id] || testCond(t.visible));
         return (HemiGameUI.jsx("div", { className: 'cp-card' },
             HemiGameUI.jsx("div", { className: 'cp-h' }, i18n('sim.campaignOps.61')),
             HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaignOps.62')),
-            HemiGameUI.content(HemiGameUI.joinViews(visible.map(row), '') || (HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaignOps.63'))))));
+            HemiGameUI.joinViews(visible.map(row), '') || (HemiGameUI.jsx("div", { className: 'cp-dim' }, i18n('sim.campaignOps.63')))));
     }
     const onTab = () => typeof viewState.currentMainTab !== 'undefined' &&
         viewState.currentMainTab === 'campaign' &&

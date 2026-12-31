@@ -1,3 +1,4 @@
+// Generated from frontend/shared/storage-migrate.ts by npm run build.
 // ===== 브라우저 저장소 키 이름 옮기기 (dno… → hemi…) =====
 // 예전 이름(DATANET Parliament)의 "dno"로 시작하던 저장소 키를 "hemi"로 바꿨다 (예: dnoParliamentSaveSlots → hemiParliamentSaveSlots).
 // 처음 한 번, 예전 키의 값을 그대로(압축된 세이브도 글자 그대로) 새 키로 옮긴다 — 다른 어떤 스크립트보다 먼저 읽어야 한다
@@ -10,25 +11,65 @@
     'use strict';
     const DONE = 'hemiStorageMigrated';
     let ls;
-    try { ls = window.localStorage; if (!ls || ls.getItem(DONE) === '1') return; } catch (e) { return; }
+    try {
+        ls = window.localStorage;
+        if (!ls || ls.getItem(DONE) === '1')
+            return;
+    }
+    catch (e) {
+        return;
+    }
     const OLD = /^([A-Za-z0-9-]+:)?dno([A-Z].*)$/;
     const keys = [];
-    try { for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k && OLD.test(k)) keys.push(k); } } catch (e) { return; }
+    try {
+        for (let i = 0; i < ls.length; i++) {
+            const k = ls.key(i);
+            if (k && OLD.test(k))
+                keys.push(k);
+        }
+    }
+    catch (e) {
+        return;
+    }
     let failed = 0;
     keys.forEach(oldKey => {
         const newKey = oldKey.replace(OLD, (m, ns, rest) => (ns || '') + 'hemi' + rest);
         try {
             const v = ls.getItem(oldKey);
-            if (v === null) return;
+            if (v === null)
+                return;
             if (ls.getItem(newKey) === null) {
-                try { ls.setItem(newKey, v); }
+                try {
+                    ls.setItem(newKey, v);
+                }
                 catch (e) {
                     ls.removeItem(oldKey);
-                    try { ls.setItem(newKey, v); } catch (e2) { try { ls.setItem(oldKey, v); } catch (e3) { /* 되돌릴 수도 없음 */ } failed++; return; }
+                    try {
+                        ls.setItem(newKey, v);
+                    }
+                    catch (e2) {
+                        try {
+                            ls.setItem(oldKey, v);
+                        }
+                        catch (e3) { /* 되돌릴 수도 없음 */ }
+                        failed++;
+                        return;
+                    }
                 }
             }
-            if (ls.getItem(newKey) === v) ls.removeItem(oldKey); else failed++; // 새 키가 이미 다른 값이면 예전 키는 그대로 둔다
-        } catch (e) { failed++; }
+            if (ls.getItem(newKey) === v)
+                ls.removeItem(oldKey);
+            else
+                failed++; // 새 키가 이미 다른 값이면 예전 키는 그대로 둔다
+        }
+        catch (e) {
+            failed++;
+        }
     });
-    if (!failed) { try { ls.setItem(DONE, '1'); } catch (e) { /* 다음에 다시 */ } }
+    if (!failed) {
+        try {
+            ls.setItem(DONE, '1');
+        }
+        catch (e) { /* 다음에 다시 */ }
+    }
 })();

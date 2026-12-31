@@ -87,7 +87,6 @@ function renderPartyList(type) {
                 id: f.id, name: f.name, color: f.usePartyColor ? p.color : f.color, seats: f[seatKey] || 0
             }))
         })),
-        fill: node => fillSeatSumLine(node, type),
         drag: node => startPartyListDragReorder(node, containerId, '.drag-card-partylist-' + type, type),
         logo: id => openPartyLogoTab(id),
         commit(id, value, faction) {
@@ -100,6 +99,7 @@ function renderPartyList(type) {
             return target?.[seatKey] || 0;
         }
     });
+    container.querySelectorAll('[data-seat-sum]').forEach(node => fillSeatSumLine(node, type)); // 합계 줄은 따로 그리는 화면이라 목록이 다 그려진 뒤에
 }
 
 // 의회>설정 하원/상원/삼원 리스트는 전체 정당 중 필터링된 부분집합만 보여주므로,

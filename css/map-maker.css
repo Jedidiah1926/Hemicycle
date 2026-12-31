@@ -1,5 +1,6 @@
 /* ===== 맵 메이커 (map.html) — 위: 이름 · 저장 · 내보내기 / 가운데: 지도 (도구는 지도 위에 얹음) / 오른쪽: 지역구 표 =====
    네온 값이 기본이고 라이트/다크는 --k-… 만 바꾼다. css/modern.css 뒤에 둔다 */
+:root { --tno-panel: #101218; }
 body { --k-bg: #05070a; --k-panel: var(--tno-panel, #101218); --k-field: #000; --k-line: var(--tno-border, #4a5a6a); --k-soft: #232a34; --k-text: var(--tno-text, #e0e0e0); --k-dim: #94a0ad;
     --k-on: var(--tno-neon, #0ff); --k-on-text: #000; --k-hover: color-mix(in srgb, var(--tno-neon, #0ff) 9%, transparent); --k-pick: color-mix(in srgb, var(--tno-neon, #0ff) 16%, transparent);
     --k-accent: var(--tno-neon, #0ff); --k-gold: var(--tno-gold, #ffd700); --k-bad: var(--tno-alert, #f05); --k-canvas: #0a0c11; --k-dot: #1c222c; --k-float: 0 6px 24px rgba(0, 0, 0, .6); }
@@ -8,7 +9,7 @@ html[data-theme-family="modern"] body { --k-bg: var(--m-bg); --k-panel: var(--m-
     --k-canvas: var(--m-surface-2); --k-dot: var(--m-border-strong); --k-float: var(--m-shadow); }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; overflow: hidden; font-family: 'NeoDunggeunmo', 'VT323', monospace; background: var(--k-bg); color: var(--k-text); }
+body { margin: 0; overflow: hidden; font-family: var(--font-pixel); background: var(--k-bg); color: var(--k-text); }
 [hidden] { display: none !important; }
 /* 네온: 둥근모는 굵은 글꼴이 없어 브라우저가 가짜 굵게를 만들면 글자가 뭉개진다 — 다른 네온 화면처럼 보통 굵기로 */
 html:not([data-theme-family="modern"]) body, html:not([data-theme-family="modern"]) body * { font-weight: normal; font-synthesis: none; }

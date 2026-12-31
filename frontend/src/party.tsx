@@ -29,7 +29,7 @@ type Logo = {
   remove: () => void
   set: (mode: string) => void
 }
-type Translate = (key: string) => string
+type Translate = (key: string, args?: Record<string, string>) => string
 function Leader({ person: p, t }: { person: Person; t: Translate }) {
   const ref = useRef<HTMLSelectElement>(null)
   return (
@@ -268,11 +268,13 @@ function FactionBody({
             <input
               type="text"
               className="hex-input"
+              aria-label={t('common.a11y.colorCode', { name: f.name })}
               defaultValue={f.color}
               ref={commit<HTMLInputElement>(f.hex)}
             />
             <input
               type="color"
+              aria-label={t('common.a11y.color', { name: f.name })}
               defaultValue={f.color}
               onInput={(e) => f.pick(e.currentTarget)}
             />

@@ -31,8 +31,7 @@ window.HEMI_OFFICIAL = Object.freeze({
     const playBlocked = () => (isOfficial() && !isSteamBuild() && !isDemoBuild()) || webMoved();
     const releasesUrl = () => String(cfg.releasesUrl || '');
     const steamUrl = () => String(cfg.steamUrl || '');
-    const SAVE_SLOTS_KEY = 'hemiParliamentSaveSlots'; // js/main.js와 같은 키 (본 게임 저장 공간)
-    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const SAVE_SLOTS_KEY = 'hemiParliamentSaveSlots';
     // ---- 세이브 내보내기 — 브라우저에 남은 세이브를 골라 .hemi / .json 파일로 ----
     function savedSlots() {
         try {
@@ -108,44 +107,30 @@ window.HEMI_OFFICIAL = Object.freeze({
             '\n            ',
             slots.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 HemiGameUI.jsx("label", { className: 'hemi-off-all' },
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', { type: 'checkbox', 'data-x': 'all', checked: '' }) }),
-                    ' ',
+                    HemiGameUI.jsx("input", { type: "checkbox", "data-x": "all", defaultChecked: true }),
+                    " ",
                     i18n('sim.official.4'),
                     ' ',
                     HemiGameUI.jsx("span", { className: 'hemi-off-dim' },
                         "(",
-                        HemiGameUI.content(slots.length),
+                        slots.length,
                         i18n('sim.official.5'))),
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'hemi-off-list' }, slots.map((s) => (HemiGameUI.jsx("label", { className: 'hemi-off-item' },
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            'data-id': esc(s.id),
-                            checked: '',
-                        }) }),
+                    HemiGameUI.jsx("input", { type: "checkbox", "data-id": String(s.id ?? ''), defaultChecked: true }),
                     HemiGameUI.jsx("span", { className: 'hemi-off-name' }, slotName(s)),
-                    HemiGameUI.jsx("span", { className: 'hemi-off-dim' }, HemiGameUI.content(s.savedAt ? esc(new Date(s.savedAt).toLocaleString()) : '')))))),
+                    HemiGameUI.jsx("span", { className: 'hemi-off-dim' }, s.savedAt ? new Date(s.savedAt).toLocaleString(document.documentElement.lang || 'ko') : ''))))),
                 '\n            ',
                 HemiGameUI.jsx("div", { className: 'hemi-off-fmt' },
                     HemiGameUI.jsx("span", null, i18n('sim.main.14')),
                     '\n                ',
                     HemiGameUI.jsx("label", null,
-                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                type: 'radio',
-                                name: 'hemiExportFmt',
-                                value: 'hemi',
-                                ...HemiGameUI.props(canHemi ? 'checked' : 'disabled'),
-                            }) }),
+                        HemiGameUI.jsx("input", { type: "radio", name: "hemiExportFmt", defaultValue: "hemi", defaultChecked: Boolean(canHemi), disabled: !canHemi }),
                         ' ',
                         i18n('sim.official.6')),
                     '\n                ',
                     HemiGameUI.jsx("label", null,
-                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                type: 'radio',
-                                name: 'hemiExportFmt',
-                                value: 'json',
-                                ...HemiGameUI.props(canHemi ? '' : 'checked'),
-                            }) }),
+                        HemiGameUI.jsx("input", { type: "radio", name: "hemiExportFmt", defaultValue: "json", defaultChecked: !canHemi }),
                         ' .json')))) : (HemiGameUI.jsx("div", { className: 'hemi-off-empty' }, i18n('sim.official.7'))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'hemi-off-btns' },
@@ -166,11 +151,22 @@ window.HEMI_OFFICIAL = Object.freeze({
                     all.checked = boxes().every((x) => x.checked);
             };
         });
-        q('[data-x="close"]').onclick = () => ov.remove();
+        const close = () => {
+            HemiLayers.leave(ov);
+            ov.remove();
+        };
+        q('[data-x="close"]').onclick = close;
         ov.addEventListener('click', (e) => {
             if (e.target === ov)
-                ov.remove();
+                close();
         });
+        ov.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || HemiLayers.covered(ov, e))
+                return;
+            e.stopPropagation();
+            close();
+        });
+        HemiLayers.enter(ov);
         const go = q('[data-x="go"]');
         if (go)
             go.onclick = async () => {

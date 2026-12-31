@@ -159,7 +159,6 @@ function drawChamber(cvsId, map, total, chamber) {
     }));
 
     const highlightGov = document.getElementById('chkGovHighlight').checked;
-    const chamberVoteState = simState.voteState[chamber] || {};
 
     // Draw dots (with vote state)
     pts.forEach((pt, i) => {
