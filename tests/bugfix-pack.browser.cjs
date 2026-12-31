@@ -64,7 +64,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         assert.ok((await p.textContent('.cal-sum')).includes('199일')); await p.click('.cal-win [data-act="apply"]');
         assert.equal(await p.locator('.cal-win').count(), 0); assert.equal(await date(), '2025-3-31');
         assert.ok((await p.textContent('#dispInfoDate')).endsWith(' 09:59'));
-        await type(2025, 9, 120); assert.equal(await date(), '2025-3-99'); await p.evaluate(() => advanceNationDate(1, 'day')); assert.equal(await date(), '2026-1-1');
+        await p.evaluate(() => { HemiKit.mods.issues.D.popup = false; }); /* 무작위 이슈 창이 단추를 가리지 않게 */ await type(2025, 9, 120); assert.equal(await date(), '2025-3-99'); await p.evaluate(() => advanceNationDate(1, 'day')); assert.equal(await date(), '2026-1-1');
         assert.ok((await p.textContent('#dispInfoDate')).includes('2026년 서리달 1일')); await p.evaluate(() => closeDatePanel()); await p.click('.dib-play[onclick*="week"]'); assert.equal(await date(), '2026-1-10');
         await p.evaluate(() => { switchMainTab('economy'); }); const t0 = await p.evaluate(() => HemiEconomy.state.turn);
         await p.evaluate(() => { document.getElementById('nationDateYear').value = 2027; document.getElementById('nationDateYear').dispatchEvent(new Event('change', { bubbles: true })); }); assert.equal(await p.evaluate(() => HemiEconomy.state.turn) - t0, 4); // 한 해 = 네 분기

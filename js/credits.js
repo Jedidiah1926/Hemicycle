@@ -11,9 +11,8 @@
         { author: '델리델리델리만쥬', ko: '2024 대한민국 총선', en: '2024 South Korean legislative election' },
         { author: '사세공', ko: '2000 대한민국 총선', en: '2000 South Korean legislative election' },
     ];
-    const FORM = 'https://forms.gle/RukfKjvj6YkCtdNZ6'; // 프리셋 · 지도 · 언어 팩 보내기 (구글 폼)
-    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    const T = (key) => esc(i18n(key));
+    const FORM = 'https://forms.gle/RukfKjvj6YkCtdNZ6';
+    const T = (key) => i18n(key);
     let box = null, back = null;
     // 프리셋 목록에서 이름 → 만든 것들. "제작자: 왕조명 & ttorri"처럼 함께 만든 것은 credits로 나눈다
     async function presetPeople() {
@@ -55,6 +54,8 @@
             back.focus();
     }
     function onKey(e) {
+        if (HemiLayers.covered(box, e))
+            return;
         if (e.key === 'Escape') {
             e.stopPropagation();
             close();
@@ -75,88 +76,197 @@
         const menu = document.getElementById('homeLangMenu');
         if (menu)
             menu.style.display = 'none';
-        const canTemplate = typeof window.downloadLangTemplate === 'function' &&
-            !(window.HemiOfficial && HemiOfficial.playBlocked());
+        const canTemplate = typeof window.downloadLangTemplate === 'function' && !(window.HemiOfficial && HemiOfficial.playBlocked());
         box = document.createElement('div');
         box.className = 'credits-overlay';
         HemiGameUI.surface(box, HemiGameUI.jsx("div", { className: 'credits-modal', role: 'dialog', "aria-modal": 'true', "aria-labelledby": 'creditsTitle' },
             '\n            ',
             HemiGameUI.jsx("div", { className: 'credits-head' },
-                HemiGameUI.jsx("h2", { id: 'creditsTitle' }, HemiGameUI.content(T('credits.title'))),
-                HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'credits-x', "data-close": '', "aria-label": HemiGameUI.label(T('credits.close')) }, "\u2715")),
+                HemiGameUI.jsx("h2", { id: 'creditsTitle' }, T('credits.title')),
+                HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'credits-x', "data-close": '', "aria-label": T('credits.close') }, "\u2715")),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'credits-body' },
                 '\n                ',
-                HemiGameUI.jsx("h3", null, HemiGameUI.content(T('credits.made'))),
+                HemiGameUI.jsx("h3", null, T('credits.made')),
                 people([{ name: 'Pilcrow1926' }]),
                 '\n                ',
-                HemiGameUI.jsx("h3", null, HemiGameUI.content(T('credits.presets'))),
+                HemiGameUI.jsx("h3", null, T('credits.presets')),
                 people(makers),
                 '\n                ',
-                HemiGameUI.jsx("h3", null, HemiGameUI.content(T('credits.text'))),
-                TEXT_CONTRIBUTORS.length ? (people(TEXT_CONTRIBUTORS)) : (HemiGameUI.jsx("p", { className: 'credits-dim' }, HemiGameUI.content(T('credits.textEmpty')))),
+                HemiGameUI.jsx("h3", null, T('credits.text')),
+                TEXT_CONTRIBUTORS.length ? (people(TEXT_CONTRIBUTORS)) : (HemiGameUI.jsx("p", { className: 'credits-dim' }, T('credits.textEmpty'))),
                 '\n                ',
                 HemiGameUI.jsx("section", { className: "credits-join", id: "researchCredits" },
                     HemiGameUI.jsx("h3", null, i18n('credits.research')),
                     HemiGameUI.jsx("p", null, i18n('credits.method')),
                     HemiGameUI.jsx("div", { lang: "en", style: { overflowWrap: 'anywhere', lineHeight: 1.6 } }, [
-                        ['Ball, L., Leigh, D., & Loungani, P. (2017). Okun’s law: Fit at 50?', 'Journal of Money, Credit and Banking, 49', '(7), 1413–1441.', '10.1111/jmcb.12420'],
-                        ['Di Tella, R., MacCulloch, R. J., & Oswald, A. J. (2001). Preferences over inflation and unemployment: Evidence from surveys of happiness.', 'American Economic Review, 91', '(1), 335–341.', '10.1257/aer.91.1.335'],
-                        ['Donaldson, D. (2018). Railroads of the Raj: Estimating the impact of transportation infrastructure.', 'American Economic Review, 108', '(4–5), 899–934.', '10.1257/aer.20101199'],
-                        ['Enikolopov, R., Petrova, M., & Zhuravskaya, E. (2011). Media and political persuasion: Evidence from Russia.', 'American Economic Review, 101', '(7), 3253–3285.', '10.1257/aer.101.7.3253'],
-                        ['Green, D. P., & Vavreck, L. (2008). Analysis of cluster-randomized experiments: A comparison of alternative estimation approaches.', 'Political Analysis, 16', '(2), 138–152.', '10.1093/pan/mpm025'],
-                        ['Hummels, D. L., & Schaur, G. (2013). Time as a trade barrier.', 'American Economic Review, 103', '(7), 2935–2959.', '10.1257/aer.103.7.2935'],
-                        ['Jung, H. (2026). Does national voting experience during high school form a voting habit? Evidence from a natural experiment in South Korea.', 'Political Studies Review, 24', '(1), 167–180.', '10.1177/14789299251393102'],
-                        ['Kang, W. C. (2016). Local economic voting and residence-based regionalism in South Korea: Evidence from the 2007 presidential election.', 'Journal of East Asian Studies, 16', '(3), 349–369.', '10.1017/jea.2016.19'],
-                        ['Lee, A.-R., & Glasure, Y. U. (2012). Economic voting in South Korea: Pocketbook or sociotropic?', 'Japanese Journal of Political Science, 13', '(3), 337–353.', '10.1017/S1468109912000138'],
-                        ['Madestam, A., Shoag, D., Veuger, S., & Yanagizawa-Drott, D. (2013). Do political protests matter? Evidence from the Tea Party movement.', 'The Quarterly Journal of Economics, 128', '(4), 1633–1685.', '10.1093/qje/qjt021'],
-                        ['Martínez, L. R. (2022). How much should we trust the dictator’s GDP growth estimates?', 'Journal of Political Economy, 130', '(10), 2731–2769.', '10.1086/720458'],
-                        ['Olken, B. A. (2007). Monitoring corruption: Evidence from a field experiment in Indonesia.', 'Journal of Political Economy, 115', '(2), 200–249.', '10.1086/517935'],
-                        ['Powell, G. B., Jr., & Whitten, G. D. (1993). A cross-national analysis of economic voting: Taking account of the political context.', 'American Journal of Political Science, 37', '(2), 391–414.', '10.2307/2111378'],
-                        ['Ramey, V. A., & Zubairy, S. (2018). Government spending multipliers in good times and in bad: Evidence from US historical data.', 'Journal of Political Economy, 126', '(2), 850–901.', '10.1086/696277'],
-                        ['Romer, C. D., & Romer, D. H. (2004). A new measure of monetary shocks: Derivation and implications.', 'American Economic Review, 94', '(4), 1055–1084.', '10.1257/0002828042002651'],
-                        ['Romer, C. D., & Romer, D. H. (2010). The macroeconomic effects of tax changes: Estimates based on a new measure of fiscal shocks.', 'American Economic Review, 100', '(3), 763–801.', '10.1257/aer.100.3.763'],
-                        ['Svolik, M. W. (2009). Power sharing and leadership dynamics in authoritarian regimes.', 'American Journal of Political Science, 53', '(2), 477–494.', '10.1111/j.1540-5907.2009.00382.x'],
-                        ['Taylor, J. B. (1993). Discretion versus policy rules in practice.', 'Carnegie-Rochester Conference Series on Public Policy, 39', ', 195–214.', '10.1016/0167-2231(93)90009-L'],
-                        ['Thompson, D. M., Wu, J. A., Yoder, J., & Hall, A. B. (2020). Universal vote-by-mail has no impact on partisan turnout or vote share.', 'Proceedings of the National Academy of Sciences, 117', '(25), 14052–14056.', '10.1073/pnas.2007249117'],
-                    ].map(([entry, journal, pages, doi]) => HemiGameUI.jsx("p", { key: doi, style: { paddingLeft: '2em', textIndent: '-2em' } },
+                        [
+                            'Ball, L., Leigh, D., & Loungani, P. (2017). Okun’s law: Fit at 50?',
+                            'Journal of Money, Credit and Banking, 49',
+                            '(7), 1413–1441.',
+                            '10.1111/jmcb.12420',
+                        ],
+                        [
+                            'Di Tella, R., MacCulloch, R. J., & Oswald, A. J. (2001). Preferences over inflation and unemployment: Evidence from surveys of happiness.',
+                            'American Economic Review, 91',
+                            '(1), 335–341.',
+                            '10.1257/aer.91.1.335',
+                        ],
+                        [
+                            'Donaldson, D. (2018). Railroads of the Raj: Estimating the impact of transportation infrastructure.',
+                            'American Economic Review, 108',
+                            '(4–5), 899–934.',
+                            '10.1257/aer.20101199',
+                        ],
+                        [
+                            'Enikolopov, R., Petrova, M., & Zhuravskaya, E. (2011). Media and political persuasion: Evidence from Russia.',
+                            'American Economic Review, 101',
+                            '(7), 3253–3285.',
+                            '10.1257/aer.101.7.3253',
+                        ],
+                        [
+                            'Green, D. P., & Vavreck, L. (2008). Analysis of cluster-randomized experiments: A comparison of alternative estimation approaches.',
+                            'Political Analysis, 16',
+                            '(2), 138–152.',
+                            '10.1093/pan/mpm025',
+                        ],
+                        [
+                            'Hummels, D. L., & Schaur, G. (2013). Time as a trade barrier.',
+                            'American Economic Review, 103',
+                            '(7), 2935–2959.',
+                            '10.1257/aer.103.7.2935',
+                        ],
+                        [
+                            'Jung, H. (2026). Does national voting experience during high school form a voting habit? Evidence from a natural experiment in South Korea.',
+                            'Political Studies Review, 24',
+                            '(1), 167–180.',
+                            '10.1177/14789299251393102',
+                        ],
+                        [
+                            'Kang, W. C. (2016). Local economic voting and residence-based regionalism in South Korea: Evidence from the 2007 presidential election.',
+                            'Journal of East Asian Studies, 16',
+                            '(3), 349–369.',
+                            '10.1017/jea.2016.19',
+                        ],
+                        [
+                            'Lee, A.-R., & Glasure, Y. U. (2012). Economic voting in South Korea: Pocketbook or sociotropic?',
+                            'Japanese Journal of Political Science, 13',
+                            '(3), 337–353.',
+                            '10.1017/S1468109912000138',
+                        ],
+                        [
+                            'Madestam, A., Shoag, D., Veuger, S., & Yanagizawa-Drott, D. (2013). Do political protests matter? Evidence from the Tea Party movement.',
+                            'The Quarterly Journal of Economics, 128',
+                            '(4), 1633–1685.',
+                            '10.1093/qje/qjt021',
+                        ],
+                        [
+                            'Martínez, L. R. (2022). How much should we trust the dictator’s GDP growth estimates?',
+                            'Journal of Political Economy, 130',
+                            '(10), 2731–2769.',
+                            '10.1086/720458',
+                        ],
+                        [
+                            'Olken, B. A. (2007). Monitoring corruption: Evidence from a field experiment in Indonesia.',
+                            'Journal of Political Economy, 115',
+                            '(2), 200–249.',
+                            '10.1086/517935',
+                        ],
+                        [
+                            'Powell, G. B., Jr., & Whitten, G. D. (1993). A cross-national analysis of economic voting: Taking account of the political context.',
+                            'American Journal of Political Science, 37',
+                            '(2), 391–414.',
+                            '10.2307/2111378',
+                        ],
+                        [
+                            'Ramey, V. A., & Zubairy, S. (2018). Government spending multipliers in good times and in bad: Evidence from US historical data.',
+                            'Journal of Political Economy, 126',
+                            '(2), 850–901.',
+                            '10.1086/696277',
+                        ],
+                        [
+                            'Romer, C. D., & Romer, D. H. (2004). A new measure of monetary shocks: Derivation and implications.',
+                            'American Economic Review, 94',
+                            '(4), 1055–1084.',
+                            '10.1257/0002828042002651',
+                        ],
+                        [
+                            'Romer, C. D., & Romer, D. H. (2010). The macroeconomic effects of tax changes: Estimates based on a new measure of fiscal shocks.',
+                            'American Economic Review, 100',
+                            '(3), 763–801.',
+                            '10.1257/aer.100.3.763',
+                        ],
+                        [
+                            'Svolik, M. W. (2009). Power sharing and leadership dynamics in authoritarian regimes.',
+                            'American Journal of Political Science, 53',
+                            '(2), 477–494.',
+                            '10.1111/j.1540-5907.2009.00382.x',
+                        ],
+                        [
+                            'Taylor, J. B. (1993). Discretion versus policy rules in practice.',
+                            'Carnegie-Rochester Conference Series on Public Policy, 39',
+                            ', 195–214.',
+                            '10.1016/0167-2231(93)90009-L',
+                        ],
+                        [
+                            'Thompson, D. M., Wu, J. A., Yoder, J., & Hall, A. B. (2020). Universal vote-by-mail has no impact on partisan turnout or vote share.',
+                            'Proceedings of the National Academy of Sciences, 117',
+                            '(25), 14052–14056.',
+                            '10.1073/pnas.2007249117',
+                        ],
+                    ].map(([entry, journal, pages, doi]) => (HemiGameUI.jsx("p", { key: doi, style: { paddingLeft: '2em', textIndent: '-2em' } },
                         entry,
                         " ",
                         HemiGameUI.jsx("em", null, journal),
                         pages,
-                        " ",
+                        ' ',
                         HemiGameUI.jsx("a", { href: 'https://doi.org/' + doi, target: "_blank", rel: "noopener noreferrer" },
                             "https://doi.org/",
-                            doi)))),
+                            doi))))),
                     HemiGameUI.jsx("p", null, [
-                        ['Integrated Values Surveys (2024) · Our World in Data', 'https://ourworldindata.org/grapher/trust-state-institutions-wvs'],
-                        ['World Bank · WDI', 'https://databank.worldbank.org/source/world-development-indicators'],
-                        ['World Happiness Report · Our World in Data', 'https://ourworldindata.org/grapher/happiness-cantril-ladder'],
+                        [
+                            'Integrated Values Surveys (2024) · Our World in Data',
+                            'https://ourworldindata.org/grapher/trust-state-institutions-wvs',
+                        ],
+                        [
+                            'World Bank · WDI',
+                            'https://databank.worldbank.org/source/world-development-indicators',
+                        ],
+                        [
+                            'World Happiness Report · Our World in Data',
+                            'https://ourworldindata.org/grapher/happiness-cantril-ladder',
+                        ],
                         ['중앙선거관리위원회', 'https://info.nec.go.kr/'],
-                        ['FEC', 'https://www.fec.gov/introduction-campaign-finance/election-results-and-voting-information/'],
-                        ['House of Commons Library', 'https://commonslibrary.parliament.uk/research-briefings/cbp-7529/'],
+                        [
+                            'FEC',
+                            'https://www.fec.gov/introduction-campaign-finance/election-results-and-voting-information/',
+                        ],
+                        [
+                            'House of Commons Library',
+                            'https://commonslibrary.parliament.uk/research-briefings/cbp-7529/',
+                        ],
                         ['Die Bundeswahlleiterin', 'https://www.bundeswahlleiterin.de/bundestagswahlen.html'],
                         ['総務省', 'https://www.soumu.go.jp/senkyo/senkyo_s/data/shugiin/'],
-                    ].map(([title, url]) => HemiGameUI.jsx("a", { key: url, style: { display: 'inline-block', marginRight: '1em' }, href: url, target: "_blank", rel: "noopener noreferrer" }, title)))),
+                    ].map(([title, url]) => (HemiGameUI.jsx("a", { key: url, style: { display: 'inline-block', marginRight: '1em' }, href: url, target: "_blank", rel: "noopener noreferrer" }, title))))),
                 HemiGameUI.jsx("section", { className: 'credits-join', id: 'creditsJoin' },
-                    HemiGameUI.jsx("h3", null, HemiGameUI.content(T('credits.join'))),
+                    HemiGameUI.jsx("h3", null, T('credits.join')),
                     '\n                    ',
-                    HemiGameUI.jsx("p", null, HemiGameUI.content(T('credits.joinText'))),
+                    HemiGameUI.jsx("p", null, T('credits.joinText')),
                     '\n                    ',
                     HemiGameUI.jsx("ol", null,
-                        HemiGameUI.jsx("li", null, HemiGameUI.content(T('credits.step1'))),
-                        HemiGameUI.jsx("li", null, HemiGameUI.content(T('credits.step2'))),
-                        HemiGameUI.jsx("li", null, HemiGameUI.content(T('credits.step3'))),
-                        HemiGameUI.jsx("li", null, HemiGameUI.content(T('credits.step4')))),
+                        HemiGameUI.jsx("li", null, T('credits.step1')),
+                        HemiGameUI.jsx("li", null, T('credits.step2')),
+                        HemiGameUI.jsx("li", null, T('credits.step3')),
+                        HemiGameUI.jsx("li", null, T('credits.step4'))),
                     '\n                    ',
-                    HemiGameUI.jsx("p", { className: 'credits-dim' }, HemiGameUI.content(T('credits.terms'))),
+                    HemiGameUI.jsx("p", { className: 'credits-dim' }, T('credits.terms')),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'credits-btns' },
                         canTemplate ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.jsx("button", { type: 'button', "data-tpl": 'kr' }, HemiGameUI.content(T('credits.tplKo'))),
-                            HemiGameUI.jsx("button", { type: 'button', "data-tpl": 'en' }, HemiGameUI.content(T('credits.tplEn'))))) : (''),
+                            HemiGameUI.jsx("button", { type: 'button', "data-tpl": 'kr' }, T('credits.tplKo')),
+                            HemiGameUI.jsx("button", { type: 'button', "data-tpl": 'en' }, T('credits.tplEn')))) : (''),
                         '\n                        ',
-                        HemiGameUI.jsx("a", { href: HemiGameUI.label(FORM), target: '_blank', rel: 'noopener noreferrer' }, HemiGameUI.content(T('credits.form')))),
+                        HemiGameUI.jsx("a", { href: FORM, target: '_blank', rel: 'noopener noreferrer' }, T('credits.form'))),
                     '\n                '),
                 '\n            ')));
         document.body.appendChild(box);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Boundary, rootOptions } from './recovery'
 import {
   history,
   releaseNotes,
@@ -375,5 +376,9 @@ export function roadmap(node: HTMLElement, props: Props) {
       </>
     )
   }
-  createRoot(node).render(<Hub />)
+  createRoot(node, rootOptions).render(
+    <Boundary host={node}>
+      <Hub />
+    </Boundary>,
+  )
 }

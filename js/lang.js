@@ -199,6 +199,8 @@
     }
 
     const current = getLang();
+    // 날짜 · 줄바꿈 · 화면 읽기 프로그램이 고른 언어를 따르게 한다
+    document.documentElement.lang = { kr: 'ko', jp: 'ja' }[current] || current;
     const hasOwn = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 
     // ===== 키 번역 (0.2.4) =====

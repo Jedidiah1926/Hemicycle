@@ -155,7 +155,7 @@ frontend/src/core/commands.ts는 명령 ID, 예상 순번, 처리 중 재진입�
 - [x] 전체 세이브 읽기·쓰기와 로컬 체크포인트 복원 통합
 - [x] 게임 명령과 HemiKit 로그를 같은 기록에 수집
 
-gameSession.timeline.start(42)로 기록을 시작한다. list()의 index를 replay(index)에 넘겨 해당 시점의 세이브를 복원한다. stop()은 기록을 멈추고 다른 세이브를 열면 기록을 비운다. 기록은 메모리에 최대 64개를 유지하며 전체 JSON이 16M자를 넘으면 가장 최근 하나를 남길 때까지 오래된 기록부터 제거한다. 시드가 있을 때 난수 위치를 세이브에 담는다. 외부 스크립트와 시각 효과까지 명령으로 재실행하는 기능은 제공하지 않는다.
+gameSession.timeline.start(42)로 기록을 시작한다. list()의 index를 replay(index)에 넘겨 해당 시점의 세이브를 복원한다. stop()은 기록을 멈추고 다른 세이브를 열면 기록을 비운다. 기록은 메모리에 최대 64개를 유지하며 전체 JSON이 16M자를 넘으면 가장 최근 하나를 남길 때까지 오래된 기록부터 제거한다. 게임을 열면 난수 위치가 없는 세이브 · 프리셋에는 새 시드를 정하고 세이브의 simulationClock에 담는다. 새 코드의 게임 난수는 gameSession.random()을 쓰고, 화면 표시용 계산은 timeline.peek()으로 감싸며, 연출만 Math.random()을 쓴다 (docs/qa/REPRODUCIBILITY.md). 외부 스크립트와 시각 효과까지 명령으로 재실행하는 기능은 제공하지 않는다.
 
 ### 이후 범위
 
@@ -194,6 +194,12 @@ gameSession.timeline.start(42)로 기록을 시작한다. list()의 index를 rep
 법원 양식, 사이드바 그룹, 튜토리얼, 프리셋·언어 목록은 TSX 컴포넌트가 그린다. 설정은 preferences.tsx의 settingsShell이 화면과 동작을 관리한다. 설정 창을 닫으면 부모 문서의 전체 화면 이벤트와 Electron IPC 구독을 해제한다. 범위 조절은 input으로 미리 보고 브라우저의 change에서 저장한다.
 
 경제·선거·뉴스 등의 화면은 `frontend/screens`에서 JSX로 작성한다. 지도 편집기 입력란은 `frontend/src/map-fields.tsx`에서 관리한다. `frontend`에서 `npm run build`를 실행하면 기존 전역 함수와 로드 순서를 유지하는 브라우저 스크립트를 `js/`에 생성한다. 생성된 파일은 직접 수정하지 않는다.
+
+화면보다 먼저 읽히는 공용 스크립트(달력, 캠페인 시계, 진행 설정, 테마, 세이브 목록과 파일, 메이커 저장소, 세계 지도 자료, 창 순서)는 `frontend/shared/*.ts`에서 작성한다. 같은 빌드가 형식을 검사한 뒤 형식 표기만 지워 `js/`에 같은 이름의 전역 스크립트로 둔다. 다른 파일이 부르는 전역 이름은 `frontend/shared/globals.d.ts`에 적는다.
+
+`frontend/screens/history.jsx`는 세력 변화 기록과 상태를 맡고, 위키 틀 · 진영과 국가 순위 · 그림 저장은 `frontend/screens/history/`의 `wiki.jsx` · `world.jsx` · `export.jsx`가 맡는다. 나눈 파일은 `HemiHistoryParts`에 만드는 함수를 등록하고 history.jsx가 `ctx`(상태와 함께 쓰는 함수)를 넘겨 부른다. 상태는 불러올 때 통째로 바뀌므로 `ctx.S`로 읽는다.
+
+창과 겹친 화면의 키보드 순서는 js/modal-layers.js(HemiLayers) 한 곳에서 정한다. 새 창은 role="dialog"를 달고, 열 때 `HemiLayers.enter(창, 처음 고를 칸)`, 닫을 때 `HemiLayers.leave(창)`을 부른다. 창마다 두는 키 처리는 먼저 `HemiLayers.covered(창, e)`를 확인해 맨 위의 창만 반응하게 한다. Esc 한 번에 창 하나만 닫힌다.
 
 surface는 React 요소를 직접 렌더링한다. `frontend/src/screen-props.tsx`에서 입력 속성과 이벤트를 연결한다. 기존 DOM API가 필요한 곳에서는 nativeNodes로 DOM을 만들며, 편집기에서 화면 변경을 비교할 때는 viewKey를 사용한다.
 

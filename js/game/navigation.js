@@ -22,7 +22,7 @@ function checkResetCouncilSelectionOnLeave() {
     }
 }
 
-function switchMainTab(main) {
+globalThis.switchMainTab = function switchMainTab(main) {
     checkResetVoteSelectionOnLeave();
     checkResetCouncilSelectionOnLeave();
     closeSeatInfoCard();
@@ -33,12 +33,12 @@ function switchMainTab(main) {
     document.getElementById('mainContent' + main.charAt(0).toUpperCase() + main.slice(1)).classList.add('active');
     if(main === 'election') { elecRenderList(); elecRenderRecords(); elecSwitchSub(elecActiveSub()); return; }
     switchSubTab(main, viewState.currentSubTab[main] || defaultSubTabFor(main), false);
-}
+};
 function defaultSubTabFor(main) {
     return main === 'setup' ? 'party' : main === 'cabinet' ? 'system' : main === 'help' ? 'helpsetup' : main === 'vote' ? 'elecGeneral' : main === 'law' ? 'bill' : 'symbol';
 }
 
-function switchSubTab(main, sub, doMainSwitch = true) {
+globalThis.switchSubTab = function switchSubTab(main, sub, doMainSwitch = true) {
     // 구 위치(국가 > 선거 / ⚠) 호환 — 선거 메인탭으로 옮겨짐
     if(main === 'nation' && sub === 'election') { main = 'vote'; sub = 'elec' + viewState.electionInnerTab.charAt(0).toUpperCase() + viewState.electionInnerTab.slice(1); doMainSwitch = true; }
     if(main === 'nation' && sub === 'fraud') { main = 'vote'; doMainSwitch = true; }
@@ -99,18 +99,10 @@ function switchSubTab(main, sub, doMainSwitch = true) {
     if(sub === 'councilArchive') renderArchiveList('council');
     if(sub === 'sign') renderSignList();
     if(sub === 'council') { syncCouncilBillSelect(); renderCouncilActiveBillDisplay(); renderCouncilThresholdUI(); renderCabinetDisplay(); }
-}
+};
 
 // 국가 하위탭 (상징/날짜/저장) — 구 국가 > 설정의 내부 탭. 의회는 의회 > 의회 설정으로 옮겨짐
 viewState.configInnerTab = 'symbol';
-// 예전 호출 호환: 국가의 해당 하위탭(의회는 의회 > 의회 설정)으로 이동
-function switchConfigInnerTab(inner) {
-    if(inner === 'assembly') { switchSubTab('setup', 'assembly'); return; }
-    if(inner === 'save') { openSavePanel(); return; }
-    if(inner === 'date') { openDatePanel(); return; }
-    if(!['symbol','nationSettings'].includes(inner)) inner = 'symbol';
-    switchSubTab('nation', inner);
-}
 // 국가 하위탭이 열릴 때 그 화면을 그린다 (switchSubTab에서 호출)
 function onConfigSubTabShown(sub) {
     if(!['symbol','nationSettings'].includes(sub)) return;
@@ -120,12 +112,6 @@ function onConfigSubTabShown(sub) {
 
 // 입법 메인탭 (제출/상정/표결/기록) — 구 국가 > 입법 · 기록. 국무회의는 내각 > 국무회의
 viewState.legislationInnerTab = 'bill';
-// 예전 호출 호환: 입법 메인탭의 해당 하위탭으로 이동
-function switchLegislationInnerTab(inner) {
-    if(inner === 'council') { switchSubTab('cabinet', 'council'); return; }
-    if(!['bill','table','vote'].includes(inner)) inner = 'bill';
-    switchSubTab('law', inner);
-}
 // 입법 하위탭이 열릴 때 그 화면을 그린다 (switchSubTab에서 호출)
 function onLegislationSubTabShown(sub) {
     if(['bill','table','vote'].includes(sub)) viewState.legislationInnerTab = sub;
@@ -139,11 +125,6 @@ function onLegislationSubTabShown(sub) {
     if(sub === 'bill' && !document.querySelector('#newBillArticles .art-row')) legisRenderArticleEditor('newBillArticles', []);
 }
 
-// 예전 호출 호환: 입법 기록은 입법 > 기록, 선거 기록은 선거 > 기록
-function switchRecordInnerTab(inner) {
-    if(inner === 'elecRecord') { switchSubTab('vote', 'elecRecord'); return; }
-    switchSubTab('law', 'archive');
-}
 
 // 구버전 switchTab 호환
 function switchTab(tabName) {
@@ -402,7 +383,7 @@ function drawMapLater(id) {
     viewState.lazyListDirty.add(id);
     return true;
 }
-function refreshUI() {
+globalThis.refreshUI = function refreshUI() {
     noteStateTouched(); // 실행 취소 캐시 — 안 보이는 목록만 바뀌어 화면 변화가 없어도 "상태가 바뀌었을 수 있음"
     syncDistrictIndependentLinks();
     syncIndependents();
@@ -411,7 +392,7 @@ function refreshUI() {
     LAZY_LISTS.forEach(([id, draw], i) => { if(shownLists[i]) { viewState.lazyListDirty.delete(id); draw(); } else viewState.lazyListDirty.add(id); });
     renderListMemberList();
     renderMembersList();
-}
+};
 // 탭 전환 말고 다른 길로 목록이 보이게 될 때 (안쪽 탭 · 창 크기) — 보이는 순간 밀린 목록을 그린다
 document.addEventListener('DOMContentLoaded', () => {
     if(typeof IntersectionObserver !== 'function') return;

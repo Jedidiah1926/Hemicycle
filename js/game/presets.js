@@ -81,6 +81,7 @@ async function confirmSaveTabNew() {
     autosaveNow(); // 지금 탭(있다면)의 진행 상황을 먼저 그 세이브에 남겨둠 (자동저장이 켜져 있으면)
     // 새 세이브는 지금 화면을 복사하지 않고 완전히 처음(기본 상태)부터 — 프리셋이면 기본 상태 위에 프리셋을 적용
     const prevState = getAppState();
+    if(presetState) delete presetState.simulationClock; // 새 게임마다 새 난수
     try { applyStateFromScratch(presetId ? presetState : null); setSaveView(HemiNewSave); HemiPlay.load(HemiNewSave.takePlay()); }
     catch(e) {
         try { setAppState(prevState); } catch(e2) { /* 되돌리기 실패 — 아래 안내만 */ }
@@ -88,7 +89,7 @@ async function confirmSaveTabNew() {
         return;
     }
     simulate(); refreshUI();
-    const id = 'slot'+Date.now();
+    const id = newSlotId();
     if(!addSaveSlot(id, name, currentStateJSON())) {
         // 저장 공간이 없어 새 세이브를 만들지 못함 — 원래 탭으로 되돌린다
         try { setAppState(prevState); simulate(); refreshUI(); } catch(e) { /* 되돌리기 실패 */ }
@@ -103,19 +104,15 @@ async function confirmSaveTabNew() {
     // 새 탭의 프리셋 목록에서 고른 서독도 프리셋으로만 (튜토리얼은 시작 화면의 튜토리얼 탭에서)
 }
 
-function deleteSaveTab(id) {
-    deleteNamedSlot(id);
-}
-
 // 탭 클릭 시 즉시 전환 — 나가는 탭의 상태는 자동저장으로 남기고, 확인창 없이 대상 탭으로 교체
 function switchToSaveTab(id) {
     if(!localState.noOpenTab && localState.activeSlotId === id) return;
     const go = () => {
         if(!findSave(id)) return;
         const state = loadSlotState(id);
-        if(!state) { showCustomAlert(i18n('sim.tabs.8')); return; }
+        if(!state) { reportUnreadableSave(id); return; }
         try { applyStateSafely(state); }
-        catch(e) { showCustomAlert(i18n('sim.tabs.8')); return; }
+        catch(e) { reportUnreadableSave(id); return; }
         setActiveSlotId(id);
         simulate(); refreshUI();
         markSavedBaseline();
@@ -128,7 +125,11 @@ function switchToSaveTab(id) {
 function confirmSaveBeforeLeaving(message, go) {
     if(localState.noOpenTab || !localState.activeSlotId) { go(); return; }
     flushSaveSoon();
-    if(localState.autosaveEnabled) { saveActiveNow(); go(); return; }
+    if(localState.autosaveEnabled) {
+        // 저장하지 못한 채로 떠나면 바뀐 내용이 사라진다
+        if(saveActiveNow()) go(); else showCustomConfirm(i18n('fault.leave'), go);
+        return;
+    }
     if(!localState.saveDirty) { go(); return; }
     showCustomConfirm(message, () => { if(saveActiveNow()) go(); });
 }
@@ -154,6 +155,7 @@ async function startFromPresetOnBoot(presetId, name) {
         const est = HemiLoad.guess(bytes);
         HemiLoad.set(45, 'sim.load.apply'); HemiLoad.creep(85, est * .7);
         await HemiLoad.paint();
+        delete state.simulationClock; // 새 게임마다 새 난수
         applyStateFromScratch(state); // 프리셋에 없는 값은 이전 세이브가 아니라 기본값으로
         setSaveView(HemiNewSave); HemiPlay.load(HemiNewSave.takePlay());
         // 여기서는 쉬지 않는다 — 쉬면 막대 뒤에 가려진 화면을 통째로 그렸다가 아래에서 다시 그린다 (막대는 CSS로 스스로 움직인다)
@@ -161,7 +163,7 @@ async function startFromPresetOnBoot(presetId, name) {
         HemiLoad.set(85, 'sim.load.save'); HemiLoad.creep(99, est * .3);
         // 첫 저장은 뒤에서 미리 압축해 두고(브라우저 내장 압축 — 화면이 멈추지 않음) 그 글자를 그대로 쓴다
         if(!viewState.dataLang && typeof getLang === 'function' && getLang() === 'kr') viewState.dataLang = 'kr';
-        const id = 'slot' + Date.now(), json = currentStateJSON();
+        const id = newSlotId(), json = currentStateJSON();
         try { if(window.HemiSlotStore && HemiSlotStore.prepack) await HemiSlotStore.prepack(LS_PREFIX + SAVE_SLOTS_KEY, id, json); }
         catch(e) { /* 미리 못 해도 저장은 한다 */ }
         createNamedSlotFromCurrentState(uniqueSaveName(name || preset.title), id, json);

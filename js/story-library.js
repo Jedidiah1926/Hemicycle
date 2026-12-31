@@ -39,7 +39,7 @@
         const before=document.activeElement;
         const close=()=>{box.remove();before?.focus();};
         box.querySelector('[data-cancel]').onclick=close;
-        box.onkeydown=e=>{if(e.key==='Escape')close();if(e.key==='Tab'){const els=[...box.querySelectorAll('button')],i=els.indexOf(document.activeElement);e.preventDefault();els[(i+(e.shiftKey?-1:1)+els.length)%els.length].focus();}};
+        box.onkeydown=e=>{if(HemiLayers.covered(box,e))return;if(e.key==='Escape'){e.stopPropagation();close();}if(e.key==='Tab'){const els=[...box.querySelectorAll('button')],i=els.indexOf(document.activeElement);e.preventDefault();els[(i+(e.shiftKey?-1:1)+els.length)%els.length].focus();}};
         box.querySelectorAll('[data-start]').forEach(b=>b.onclick=async()=>{try{await launch('campaign',item,item.data.starts[+b.dataset.start].id);}catch(e){alertBox(e.message);}});
         document.body.appendChild(box);box.querySelector('button').focus();
     }

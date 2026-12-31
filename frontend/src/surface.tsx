@@ -1,7 +1,9 @@
-import { Fragment } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { flushSync } from 'react-dom'
+import { Boundary, rootOptions } from './recovery'
+import { settle } from './screen-props'
 export * from './screen-props'
+export * from './recovery'
 type Mount = { root: Root; revision: number; first: ChildNode | null }
 const mounts = new WeakMap<HTMLElement, Mount>()
 // Some controllers install listeners on the resulting nodes and measure immediately.
@@ -19,11 +21,15 @@ export function clearView(host: HTMLElement) {
 export function renderView(host: HTMLElement, view: React.ReactNode) {
   let mount = mounts.get(host)
   if (!mount || mount.first !== host.firstChild) {
-    mount = { root: createRoot(host), revision: 0, first: null }
+    mount = { root: createRoot(host, rootOptions), revision: 0, first: null }
     mounts.set(host, mount)
   }
   const { root } = mount
-  const content = <Fragment key={++mount.revision}>{view}</Fragment>
+  const content = (
+    <Boundary key={++mount.revision} host={host}>
+      {settle(view)}
+    </Boundary>
+  )
   flushSync(() => root.render(content))
   mount.first = host.firstChild
 }

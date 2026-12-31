@@ -28,9 +28,13 @@ const assert = require('node:assert/strict')
             const t = performance.now()
             openSettingsPanel('play')
             const frame = document.querySelector('#settingsPanelLayer iframe')
-            await new Promise((resolve) =>
-              frame.addEventListener('load', resolve, { once: true }),
-            )
+            await Promise.race([
+              new Promise((resolve) => frame.addEventListener('load', resolve, { once: true })),
+              new Promise((resolve) => {
+                const check = () => frame.contentDocument?.documentElement?.dataset.settingsReady ? resolve() : requestAnimationFrame(check)
+                check()
+              }),
+            ])
             await new Promise((resolve) =>
               requestAnimationFrame(() => requestAnimationFrame(resolve)),
             )

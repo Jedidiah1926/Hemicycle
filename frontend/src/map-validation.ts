@@ -1,11 +1,5 @@
-const tags = new Set([
-  'path',
-  'polygon',
-  'polyline',
-  'rect',
-  'circle',
-  'ellipse',
-])
+import { SHAPE_TAGS, shapeTag } from './core/content-format'
+
 const record = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v)
 
@@ -31,7 +25,7 @@ export function validMapPreset(value: unknown, format: string): boolean {
   return map.shapes.every(
     (s) =>
       record(s) &&
-      tags.has(String(s.tag ?? 'path')) &&
+      SHAPE_TAGS.includes(shapeTag(s.tag)) &&
       (typeof s.key === 'string' || typeof s.key === 'number') &&
       String(s.key).trim() !== '' &&
       (s.attrs == null || record(s.attrs)),

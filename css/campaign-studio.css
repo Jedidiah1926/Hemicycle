@@ -1,6 +1,6 @@
 /* Campaign Studio adds authoring layout. Shared scn-* controls keep editor.css's
    neon styling; modern colors and rounded surfaces only apply to modern themes. */
-.campaign-studio {
+.campaign-studio, .maker-checks {
     --studio-accent: var(--tno-neon);
     --studio-text: var(--tno-text);
     --studio-muted: #8a94a3;
@@ -12,7 +12,7 @@
     --studio-radius: 0px;
     --studio-radius-sm: 0px;
 }
-html[data-theme-family="modern"] .campaign-studio {
+html[data-theme-family="modern"] :is(.campaign-studio, .maker-checks) {
     --studio-accent: var(--m-accent);
     --studio-text: var(--m-text);
     --studio-muted: var(--m-text-3);

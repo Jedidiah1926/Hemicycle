@@ -21,13 +21,13 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     const result = await page.evaluate(() => {
       const run = (kind, roll) => {
         const confirm = window.showCustomConfirm,
-          random = Math.random
+          random = gameSession.random
         try {
           document
             .querySelector('#contentRevolution [data-kind="' + kind + '"]')
             .click()
           window.showCustomConfirm = (_, yes) => {
-            Math.random = () => roll
+            gameSession.random = () => roll
             yes()
           }
           document.querySelector('#contentRevolution [data-act="go"]').click()
@@ -39,7 +39,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
           ]
         } finally {
           window.showCustomConfirm = confirm
-          Math.random = random
+          gameSession.random = random
         }
       }
       const red = run('communist', 0)

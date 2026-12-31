@@ -63,12 +63,6 @@ function showCustomConfirm(message, onConfirm, onCancel) {
 function clearChamberSeatsForDissolution(chamber) {
     emergencyRules.clearChamber(simState, chamber);
 }
-// 의회 해산 선포 시 현재 존재하는 모든 원(하원/상원/삼원)의 의석을 전부 비운다
-function clearAllSeatsForDissolution() {
-    chamberList().forEach(clearChamberSeatsForDissolution);
-    simulate();
-    refreshUI();
-}
 const DISSOLUTION_KEYS = ['dissolution', 'dissolutionSenate', 'dissolutionHouse'];
 // 의회 해산 대상 — 'all'(의회 전체) 또는 한 원('house'/'senate'/'third')만. 원이 둘 이상일 때만 고를 수 있고,
 // 지금 없는 원을 가리키고 있으면(원 구성 변경 등) 의회 전체로 본다
@@ -202,7 +196,15 @@ function applyMartialLawEffects() {
                 shade.className = 'martial-law-shade';
                 shade.style.cssText =
                     'position:absolute;inset:0;background:rgba(20,0,0,0.72);z-index:50;display:flex;align-items:center;justify-content:center;pointer-events:auto;';
-                HemiGameUI.surface(shade, HemiGameUI.jsx("div", { style: HemiGameUI.style('color:var(--tno-alert);text-shadow:0 0 8px var(--tno-alert);font-size:1.1rem;letter-spacing:2px;border:1px solid var(--tno-alert);padding:10px 18px;background:rgba(0,0,0,0.6);') }, i18n('sim.core.61')));
+                HemiGameUI.surface(shade, HemiGameUI.jsx("div", { style: {
+                        color: 'var(--tno-alert)',
+                        textShadow: '0 0 8px var(--tno-alert)',
+                        fontSize: '1.1rem',
+                        letterSpacing: '2px',
+                        border: '1px solid var(--tno-alert)',
+                        padding: '10px 18px',
+                        background: 'rgba(0,0,0,0.6)',
+                    } }, i18n('sim.core.61')));
                 const box = panel.querySelector('.chamber-box');
                 if (box) {
                     box.style.position = 'relative';
@@ -224,10 +226,19 @@ function applyMartialLawEffects() {
                 vShade.className = 'martial-law-shade';
                 vShade.style.cssText =
                     'position:absolute;inset:0;background:rgba(20,0,0,0.72);z-index:50;display:flex;align-items:center;justify-content:center;pointer-events:auto;';
-                HemiGameUI.surface(vShade, HemiGameUI.jsx("div", { style: HemiGameUI.style('color:var(--tno-alert);text-shadow:0 0 8px var(--tno-alert);font-size:1.1rem;letter-spacing:2px;border:1px solid var(--tno-alert);padding:10px 18px;background:rgba(0,0,0,0.6);text-align:center;') },
+                HemiGameUI.surface(vShade, HemiGameUI.jsx("div", { style: {
+                        color: 'var(--tno-alert)',
+                        textShadow: '0 0 8px var(--tno-alert)',
+                        fontSize: '1.1rem',
+                        letterSpacing: '2px',
+                        border: '1px solid var(--tno-alert)',
+                        padding: '10px 18px',
+                        background: 'rgba(0,0,0,0.6)',
+                        textAlign: 'center',
+                    } },
                     i18n('sim.core.62'),
                     HemiGameUI.jsx("br", null),
-                    HemiGameUI.jsx("span", { style: HemiGameUI.style('font-size:0.8rem;letter-spacing:0;') }, i18n('sim.core.63'))));
+                    HemiGameUI.jsx("span", { style: { fontSize: '0.8rem', letterSpacing: '0' } }, i18n('sim.core.63'))));
                 voteTab.style.position = 'relative';
                 voteTab.appendChild(vShade);
             }
@@ -377,7 +388,7 @@ function resolveCabinetCouncilVote() {
         return;
     // 공석(재직자 없음)인 자리는 표결 정족수에서 제외 — 의회 표결에서 궐석/활동금지 정당을 제외하는 것과 동일한 방식
     const threshold = simState.councilVoteThreshold ?? 0.5;
-    const { yea, nay, abs, total: totalParticipants, required, result, } = HemiElection.legislation.council(getCabinetDisplayRows().flat(), simState.cabinetCouncilVote, threshold);
+    const { yea, nay, abs, total: totalParticipants, result, } = HemiElection.legislation.council(getCabinetDisplayRows().flat(), simState.cabinetCouncilVote, threshold);
     if (!totalParticipants) {
         showCustomAlert(i18n('sim.core.71'));
         return;
@@ -443,8 +454,15 @@ function renderEmergencyPowers() {
             return;
         }
         HemiGameUI.surface(container, HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#666;font-size:0.8rem;margin:16px 0 8px;letter-spacing:1px;border-top:1px solid #222;padding-top:10px;') }, i18n('sim.core.78'))),
-            HemiGameUI.content(keys.map((key) => {
+            HemiGameUI.jsx("div", { style: {
+                    color: '#666',
+                    fontSize: '0.8rem',
+                    margin: '16px 0 8px',
+                    letterSpacing: '1px',
+                    borderTop: '1px solid #222',
+                    paddingTop: '10px',
+                } }, i18n('sim.core.78')),
+            keys.map((key) => {
                 const cfg = EMERGENCY_POWERS[key];
                 const st = simState.emergencyPowers[key];
                 const bg = st.active ? `color-mix(in srgb, ${cfg.color} 15%, transparent)` : 'transparent';
@@ -454,69 +472,54 @@ function renderEmergencyPowers() {
                 const label = locked
                     ? i18n('sim.core.79', { lbl })
                     : `! ${lbl} ${st.active ? i18n('sim.core.80') : i18n('sim.core.81')} !`;
-                const btn = (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        class: 'add-btn',
-                        style: 'margin-top:8px;border-style:solid;border-color:' +
-                            cfg.color +
-                            ';color:' +
-                            cfg.color +
-                            ';text-shadow:0 0 4px ' +
-                            cfg.color +
-                            ';background:' +
-                            bg +
-                            ';box-shadow:' +
-                            shadow +
-                            ';' +
-                            (locked ? 'cursor:default;opacity:0.85;' : ''),
-                        ...HemiGameUI.props(HemiGameUI.bindControl('click', () => toggleEmergencyActive(key))),
-                    }) }, HemiGameUI.content(label)));
+                const btn = (HemiGameUI.jsx("button", { className: "add-btn", style: {
+                        marginTop: '8px',
+                        borderStyle: 'solid',
+                        borderColor: String(cfg.color ?? ''),
+                        color: String(cfg.color ?? ''),
+                        textShadow: `0 0 4px ${cfg.color}`,
+                        background: bg,
+                        boxShadow: shadow,
+                        ...(locked ? { cursor: 'default', opacity: '0.85' } : {}),
+                    }, onClick: HemiGameUI.handle(() => toggleEmergencyActive(key)) }, label));
                 if (key === 'dissolution' && chamberList().length > 1) {
                     const scope = dissolutionScope();
                     const opts = [
                         ['all', i18n('sim.core.82')],
-                        ...chamberList().map((ch) => [
-                            ch,
-                            i18n('sim.core.83', { ch: chamberDisplayName(ch) }),
-                        ]),
+                        ...chamberList().map((ch) => [ch, i18n('sim.core.83', { ch: chamberDisplayName(ch) })]),
                     ];
                     return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(btn),
-                        HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        btn,
+                        HemiGameUI.jsx(HemiGameUI.Fragment, null,
                             '\n                            ',
-                            HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#888;font-size:0.76rem;margin:8px 0 4px;') }, i18n('sim.core.84')),
+                            HemiGameUI.jsx("div", { style: { color: '#888', fontSize: '0.76rem', margin: '8px 0 4px' } }, i18n('sim.core.84')),
                             '\n                            ',
-                            HemiGameUI.jsx("div", { className: 'system-radio-group' }, opts.map(([v, t]) => (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                                    type: 'button',
-                                    class: 'system-radio-btn' +
-                                        (scope === v ? ' active' : ''),
-                                    ...HemiGameUI.props(st.active ? 'disabled' : ''),
-                                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => setDissolutionScope(v))),
-                                }) }, t)))),
+                            HemiGameUI.jsx("div", { className: 'system-radio-group' }, opts.map(([v, t]) => (HemiGameUI.jsx("button", { type: "button", className: 'system-radio-btn' + (scope === v ? ' active' : ''), disabled: Boolean(st.active), onClick: HemiGameUI.handle(() => setDissolutionScope(v)) }, t)))),
                             '\n                            ',
-                            HemiGameUI.jsx("div", { style: HemiGameUI.style('color:#555;font-size:0.72rem;margin-top:4px;') }, i18n('sim.core.85'))))));
+                            HemiGameUI.jsx("div", { style: { color: '#555', fontSize: '0.72rem', marginTop: '4px' } }, i18n('sim.core.85')))));
                 }
                 if (key === 'martialLaw') {
                     return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(btn),
-                        HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                        btn,
+                        HemiGameUI.jsx(HemiGameUI.Fragment, null,
                             '\n                            ',
-                            HemiGameUI.jsx("label", { style: HemiGameUI.style('display:flex;align-items:flex-start;gap:6px;margin-top:6px;cursor:' +
-                                    (st.active ? 'default' : 'pointer') +
-                                    ';color:#888;font-size:0.76rem;line-height:1.4;') },
+                            HemiGameUI.jsx("label", { style: {
+                                    display: 'flex',
+                                    alignItems: 'flex-start',
+                                    gap: '6px',
+                                    marginTop: '6px',
+                                    cursor: st.active ? 'default' : 'pointer',
+                                    color: '#888',
+                                    fontSize: '0.76rem',
+                                    lineHeight: '1.4',
+                                } },
                                 '\n                                ',
-                                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                        type: 'checkbox',
-                                        class: 'chk-alert',
-                                        ...HemiGameUI.props(st.suspendParliament ? 'checked' : ''),
-                                        ...HemiGameUI.props(st.active ? 'disabled' : ''),
-                                        ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => setMartialLawSuspendParliament(field.checked))),
-                                        style: 'margin-top:2px;flex-shrink:0;',
-                                    }) }),
+                                HemiGameUI.jsx("input", { type: "checkbox", className: "chk-alert", defaultChecked: Boolean(st.suspendParliament), disabled: Boolean(st.active), style: { marginTop: '2px', flexShrink: '0' }, ref: HemiGameUI.onCommit((field) => setMartialLawSuspendParliament(field.checked)) }),
                                 '\n                                ',
                                 HemiGameUI.jsx("span", null, i18n('sim.core.86')),
-                                '\n                            ')))));
+                                '\n                            '))));
                 }
                 return btn;
-            }))));
+            })));
     });
 }

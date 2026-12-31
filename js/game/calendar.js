@@ -5,10 +5,6 @@ function setNationSessionType(type) {
     updateDispInfoBar();
 }
 
-// 예전 호출 호환 (모드 선택은 없어짐)
-function setNationDateMode() { updateDispInfoBar(); }
-function setNationSessionMode() { updateDispInfoBar(); }
-
 // 예전 세이브의 "직접 입력" 날짜 · "단순형" 회기 글자를 새 칸으로 옮긴다
 // 날짜: "레이와 1년 4월 20일" → 연호 "레이와" · 1 · 4 · 20 (숫자를 못 찾으면 글자 전체를 연호 칸에 남김)
 // 회기: "제21대 국회 제1회 임시회" → 21 · 국회 · 1 · 임시회
@@ -32,7 +28,7 @@ function migrateLegacyNationDateSession(cfg) {
 }
 
 // 수동 진행형 날짜: +1일/+7일/+1개월 진행 (달력 계산은 js/calendar.js — 월말 · 윤년 · 직접 만든 달력)
-function advanceNationDate(amount, unit) {
+globalThis.advanceNationDate = function advanceNationDate(amount, unit) {
     const yEl = document.getElementById('nationDateYear');
     const mEl = document.getElementById('nationDateMonth');
     const dEl = document.getElementById('nationDateDay');
@@ -46,7 +42,7 @@ function advanceNationDate(amount, unit) {
     dEl.value = now.d;
     updateDispInfoBar();
     autoStartRegularSessions(before, after);
-}
+};
 
 // 없는 날짜(2월 31일 · 13월)를 달력에 있는 가장 가까운 날로 — 칸을 고친 뒤, 세이브를 연 뒤, 달력을 바꾼 뒤. notify면 고쳤다고 알린다
 function clampNationDate(notify) {
@@ -132,14 +128,6 @@ function formatNationDate() {
 // ── 표결일 · 선거일 자동 지정 ──
 // 직접 적지 않았으면 지금 게임 날짜(오른쪽 위 날짜 줄)를 쓴다. 표결일은 직접 적으면 그대로, 비우면 다시 자동
 function nationYearAuto() { return String(document.getElementById('nationDateYear')?.value || '').trim(); }
-function stampBillVoteDate(bill) {
-    if(!bill) return '';
-    if(!bill.voteDate || bill.voteDateAuto) {
-        const nd = formatNationDate();
-        if(nd) { bill.voteDate = nd; bill.voteDateAuto = true; }
-    }
-    return bill.voteDate || '';
-}
 function billVoteDateInputValue(bill) { return bill && !bill.voteDateAuto ? (bill.voteDate || '') : ''; }
 // 비워 둔 날짜 · 연도 칸에 "자동: 지금 날짜"를 보여 줌 (날짜를 넘길 때마다 갱신)
 function refreshAutoDatePlaceholders() {
@@ -200,11 +188,11 @@ function openDatePanel() {
         panel.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
     } else { panel.style.top = ''; panel.style.right = ''; }
     btn?.classList.add('active');
-    panel.querySelector('.save-panel-close')?.focus({ preventScroll: true });
+    HemiLayers.enter(ov, panel.querySelector('.save-panel-close'));
 }
 function closeDatePanel() {
     const ov = document.getElementById('datePanelLayer');
-    if(ov) ov.style.display = 'none';
+    if(ov) { HemiLayers.leave(ov); ov.style.display = 'none'; }
     document.getElementById('dispDateSettingsBtn')?.classList.remove('active');
 }
 function isDatePanelOpen() {

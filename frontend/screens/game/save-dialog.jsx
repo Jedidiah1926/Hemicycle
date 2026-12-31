@@ -17,9 +17,13 @@ function saveNamedSlot() {
     const namedSlots = namedSaves();
     const doSave = () => {
         const existing = namedSaves().find((s) => s.name === name),
-            savedId = existing ? existing.id : 'slot' + Date.now();
+            savedId = existing ? existing.id : newSlotId();
         let ok = false;
         try {
+            if (existing) {
+                if (!saveStateSound()) return;
+                backupBeforeOverwrite(savedId, true);
+            }
             ok = existing
                 ? HemiSlotStore.updateSlot(
                       LS_PREFIX + SAVE_SLOTS_KEY,
@@ -47,7 +51,7 @@ function saveNamedSlot() {
 
 // 새 세이브 생성 흐름(index.html)에서 넘어온 이름으로, 방금 초기화된 현재 상태를 그대로 첫 저장으로 등록
 // id · json: 미리 압축해 둔 것이 있으면 그 번호와 글자 (startFromPresetOnBoot)
-function createNamedSlotFromCurrentState(name, id = 'slot' + Date.now(), json = null) {
+function createNamedSlotFromCurrentState(name, id = newSlotId(), json = null) {
     if (!localState.localStorageAvailable || !name) return;
     if (!viewState.dataLang && typeof getLang === 'function' && getLang() === 'kr') viewState.dataLang = 'kr';
     if (loadSaveMetas().some((s) => !s.isAutosave && s.name === name)) return; // 이미 있으면 조용히 건너뜀
@@ -70,27 +74,6 @@ function createNamedSlotFromCurrentState(name, id = 'slot' + Date.now(), json = 
     renderSaveTabUI();
 }
 
-// 자동저장/이름 붙은 슬롯 공용 — 인게임에서도 이 목록의 "불러오기"로 바로 다른 세이브로 전환 가능.
-// 어떤 슬롯을 불러오든 그 세이브(전용 자동저장을 불러온 경우 그 부모 세이브)가 활성 상태가 됨.
-function loadNamedSlot(id) {
-    const slot = findSave(id),
-        state = slot && loadSlotState(id);
-    if (!slot) return;
-    if (!state) {
-        showCustomAlert(i18n('sim.tabs.8'));
-        return;
-    }
-    showCustomConfirm(i18n('sim.saveAs.6', { name: slot.name }), () => {
-        autosaveNow(); // 지금 탭의 진행 상황을 먼저 그 세이브에 남겨둠 (자동저장이 켜져 있으면)
-        applyStateSafely(state);
-        setActiveSlotId(slot.id);
-        simulate();
-        refreshUI();
-        markSavedBaseline();
-        renderSaveTabUI();
-        showCustomAlert(i18n('sim.saveAs.7', { name: slot.name }));
-    });
-}
 
 // 이름 붙은 세이브를 지우면 그 세이브 전용 자동저장("OO 자동저장")도 함께 정리됨
 function deleteNamedSlot(id) {
@@ -171,7 +154,7 @@ function openSaveSlot(id) {
         state = slot && loadSlotState(id);
     if (!slot) return;
     if (!state) {
-        showCustomAlert(i18n('sim.tabs.8'));
+        reportUnreadableSave(id);
         return;
     }
     const go = () => {
@@ -179,7 +162,7 @@ function openSaveSlot(id) {
         try {
             applyStateSafely(state);
         } catch (e) {
-            showCustomAlert(i18n('sim.tabs.8'));
+            reportUnreadableSave(id);
             return;
         }
         setActiveSlotId(slot.id);
@@ -256,32 +239,26 @@ function renderSaveTabBar() {
             <>
                 {'\n                '}
                 <a
-                    {...HemiGameUI.fields('a', {
-                        class: 'save-tab-home',
-                        href: 'index.html',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('click', () => {
-                                return goHomeScreen();
-                            })
-                        ),
-                        title: escapeHtmlText(i18n('sim.tabBar.2')),
-                        'aria-label': escapeHtmlText(i18n('sim.tabBar.2')),
+                    className="save-tab-home"
+                    href="index.html"
+                    onClick={HemiGameUI.handle(() => {
+                        return goHomeScreen();
                     })}
+                    title={i18n('sim.tabBar.2')}
+                    aria-label={i18n('sim.tabBar.2')}
                 >
                     {'\n                    '}
                     <svg
-                        {...HemiGameUI.fields('svg', {
-                            'data-px': 'home',
-                            viewBox: '0 0 20 20',
-                            width: '17',
-                            height: '17',
-                            'aria-hidden': 'true',
-                            fill: 'none',
-                            stroke: 'currentColor',
-                            'stroke-width': '1.7',
-                            'stroke-linecap': 'round',
-                            'stroke-linejoin': 'round',
-                        })}
+                        data-px="home"
+                        viewBox="0 0 20 20"
+                        width="17"
+                        height="17"
+                        aria-hidden="true"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
                     >
                         {'\n                        '}
                         <path d={'M2.8 9.6 10 3.4l7.2 6.2'}></path>
@@ -296,104 +273,67 @@ function renderSaveTabBar() {
                 <div className={'save-tab-new-wrap'}>
                     {'\n                '}
                     <div
-                        {...HemiGameUI.fields('div', {
-                            'data-ic': '',
-                            class: 'save-tab-new',
-                            id: 'saveTabNewBtn',
-                            ...HemiGameUI.props(HemiGameUI.bindControl('click', () => showSaveTabNewMenu())),
-                            title: escapeHtmlText(i18n('sim.tabBar.3')),
-                        })}
+                        data-ic=""
+                        className="save-tab-new"
+                        id="saveTabNewBtn"
+                        onClick={HemiGameUI.handle(() => showSaveTabNewMenu())}
+                        title={i18n('sim.tabBar.3')}
                     >
                         ➕
                     </div>
                     {'\n                '}
-                    <div
-                        className={'save-tab-new-menu'}
-                        id={'saveTabNewMenu'}
-                        style={HemiGameUI.style('display:none;')}
-                    >
+                    <div className={'save-tab-new-menu'} id={'saveTabNewMenu'} style={{ display: 'none' }}>
                         {'\n                    '}
                         <div
-                            {...HemiGameUI.fields('div', {
-                                class: 'save-tab-new-menu-item',
-                                ...HemiGameUI.props(
-                                    HemiGameUI.bindControl('click', () => {
-                                        pendingPresetId = null;
-                                        showSaveTabNewInput();
-                                    })
-                                ),
+                            className="save-tab-new-menu-item"
+                            onClick={HemiGameUI.handle(() => {
+                                pendingPresetId = null;
+                                showSaveTabNewInput();
                             })}
                         >
                             {i18n('sim.tabBar.7')}
                         </div>
                         {'\n                    '}
                         <div
-                            {...HemiGameUI.fields('div', {
-                                class: 'save-tab-new-menu-item',
-                                ...HemiGameUI.props(
-                                    HemiGameUI.bindControl('click', () => showSaveTabPresetList())
-                                ),
-                            })}
+                            className="save-tab-new-menu-item"
+                            onClick={HemiGameUI.handle(() => showSaveTabPresetList())}
                         >
                             {i18n('sim.tabBar.8')}
                         </div>
                         {'\n                    '}
                         <div
-                            {...HemiGameUI.fields('div', {
-                                class: 'save-tab-new-menu-item',
-                                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => showSaveTabOpenList())),
-                            })}
+                            className="save-tab-new-menu-item"
+                            onClick={HemiGameUI.handle(() => showSaveTabOpenList())}
                         >
                             {i18n('sim.tabBar.9')}
                         </div>
                         {'\n                '}
                     </div>
                     {'\n                '}
-                    <div
-                        className={'save-tab-preset-list'}
-                        id={'saveTabPresetList'}
-                        style={HemiGameUI.style('display:none;')}
-                    ></div>
+                    <div className={'save-tab-preset-list'} id={'saveTabPresetList'} style={{ display: 'none' }}></div>
                     {'\n                '}
-                    <div
-                        className={'save-tab-new-input-wrap'}
-                        id={'saveTabNewInputWrap'}
-                        style={HemiGameUI.style('display:none;')}
-                    >
+                    <div className={'save-tab-new-input-wrap'} id={'saveTabNewInputWrap'} style={{ display: 'none' }}>
                         {'\n                    '}
                         <input
-                            {...HemiGameUI.fields('input', {
-                                type: 'text',
-                                id: 'saveTabNewInput',
-                                maxlength: '40',
-                                placeholder: escapeHtmlText(i18n('sim.tabBar.4')),
-                                ...HemiGameUI.props(
-                                    HemiGameUI.bindControl('keydown', (field, event) => {
-                                        if (event.key === 'Enter') {
-                                            confirmSaveTabNew();
-                                        } else if (event.key === 'Escape') {
-                                            hideSaveTabNewInput();
-                                        }
-                                    })
-                                ),
+                            type="text"
+                            id="saveTabNewInput"
+                            maxLength="40"
+                            placeholder={i18n('sim.tabBar.4')}
+                            onKeyDown={HemiGameUI.handle((field, event) => {
+                                if (event.key === 'Enter') {
+                                    confirmSaveTabNew();
+                                } else if (event.key === 'Escape') {
+                                    event.stopPropagation();
+                                    hideSaveTabNewInput();
+                                }
                             })}
                         />
                         {'\n                    '}
-                        <button
-                            {...HemiGameUI.fields('button', {
-                                'data-ic': '',
-                                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => confirmSaveTabNew())),
-                            })}
-                        >
+                        <button data-ic="" onClick={HemiGameUI.handle(() => confirmSaveTabNew())}>
                             ✓
                         </button>
                         {'\n                    '}
-                        <button
-                            {...HemiGameUI.fields('button', {
-                                'data-ic': '',
-                                ...HemiGameUI.props(HemiGameUI.bindControl('click', () => hideSaveTabNewInput())),
-                            })}
-                        >
+                        <button data-ic="" onClick={HemiGameUI.handle(() => hideSaveTabNewInput())}>
                             ✕
                         </button>
                         {'\n                '}
@@ -404,33 +344,27 @@ function renderSaveTabBar() {
                 <div className={'save-tab-spacer'}></div>
                 {'\n                '}
                 <button
-                    {...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'save-tab-save',
-                        id: 'saveTabSaveBtn',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('click', (field, event) => {
-                                event.stopPropagation();
-                                toggleSavePanel();
-                            })
-                        ),
-                        title: escapeHtmlText(i18n('sim.tabBar.5')),
-                        'aria-haspopup': 'dialog',
+                    type="button"
+                    className="save-tab-save"
+                    id="saveTabSaveBtn"
+                    onClick={HemiGameUI.handle((field, event) => {
+                        event.stopPropagation();
+                        toggleSavePanel();
                     })}
+                    title={i18n('sim.tabBar.5')}
+                    aria-haspopup="dialog"
                 >
                     {'\n                    '}
                     <svg
-                        {...HemiGameUI.fields('svg', {
-                            'data-px': 'save',
-                            viewBox: '0 0 20 20',
-                            width: '15',
-                            height: '15',
-                            'aria-hidden': 'true',
-                            fill: 'none',
-                            stroke: 'currentColor',
-                            'stroke-width': '1.6',
-                            'stroke-linejoin': 'round',
-                        })}
+                        data-px="save"
+                        viewBox="0 0 20 20"
+                        width="15"
+                        height="15"
+                        aria-hidden="true"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinejoin="round"
                     >
                         <path d={'M3.5 4.5a1 1 0 0 1 1-1h9l3 3v9a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z'}></path>
                         <path d={'M6.5 3.5v4h6v-4M6 16.5v-5h8v5'}></path>
@@ -441,34 +375,28 @@ function renderSaveTabBar() {
                 </button>
                 {'\n                '}
                 <button
-                    {...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'save-tab-save',
-                        id: 'saveTabSettingsBtn',
-                        ...HemiGameUI.props(
-                            HemiGameUI.bindControl('click', (field, event) => {
-                                event.stopPropagation();
-                                openSettingsPanel();
-                            })
-                        ),
-                        title: escapeHtmlText(i18n('sim.tabBar.6')),
-                        'aria-haspopup': 'dialog',
+                    type="button"
+                    className="save-tab-save"
+                    id="saveTabSettingsBtn"
+                    onClick={HemiGameUI.handle((field, event) => {
+                        event.stopPropagation();
+                        openSettingsPanel();
                     })}
+                    title={i18n('sim.tabBar.6')}
+                    aria-haspopup="dialog"
                 >
                     {'\n                    '}
                     <svg
-                        {...HemiGameUI.fields('svg', {
-                            'data-px': 'gear',
-                            viewBox: '0 0 24 24',
-                            width: '15',
-                            height: '15',
-                            'aria-hidden': 'true',
-                            fill: 'none',
-                            stroke: 'currentColor',
-                            'stroke-width': '1.8',
-                            'stroke-linecap': 'round',
-                            'stroke-linejoin': 'round',
-                        })}
+                        data-px="gear"
+                        viewBox="0 0 24 24"
+                        width="15"
+                        height="15"
+                        aria-hidden="true"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
                     >
                         <circle cx={'12'} cy={'12'} r={'3'}></circle>
                         <path
@@ -528,16 +456,28 @@ document.addEventListener(
 
 // ===== 설정 창 (탭 바 오른쪽 "설정" 버튼) — 창 자체는 js/settings-window.js, 여기는 게임 화면에서 할 일만 =====
 // 디버그 모드처럼 바로 따라오지 않는 것은 창을 닫을 때 다시 반영한다
+// 창을 닫을 때 다시 그리는 것은 설정이 실제로 바뀌었을 때만 — 그냥 열었다 닫아도 refreshUI()가 화면 전체를 다시 그려 멈칫했다.
+// 설정 창(다른 문서)이 저장소에 쓰면 storage 이벤트가 오고, 이 게임의 진행 · 보기 설정은 저장소를 거치지 않으므로 따로 견준다
+localState.settingsStorageTouched = false;
+window.addEventListener('storage', () => (localState.settingsStorageTouched = true));
+const settingsViewSignature = () => JSON.stringify([HemiPlay.dump(), viewState.menuMode, viewState.partyUi]);
+localState.settingsOpenSignature = null;
 window.HemiSettingsHooks = {
     open() {
         if (typeof closeSavePanel === 'function') closeSavePanel();
         if (typeof closeDatePanel === 'function') closeDatePanel();
         hideSaveTabAllPopups();
-        document.getElementById('saveTabSettingsBtn')?.classList.add('active');
+        const button = document.getElementById('saveTabSettingsBtn');
+        // 눌린 표시만 바뀐다 — 실행 취소 감시에서 뺀다
+        button?.setAttribute('data-undo-ignore', '');
+        button?.classList.add('active');
+        localState.settingsStorageTouched = false;
+        localState.settingsOpenSignature = settingsViewSignature();
     },
     close() {
         document.getElementById('saveTabSettingsBtn')?.classList.remove('active');
         if (window.HemiDev && HemiDev.hiddenGov) HemiDev.hiddenGov.render();
+        if (!localState.settingsStorageTouched && localState.settingsOpenSignature === settingsViewSignature()) return;
         try {
             refreshUI();
         } catch (e) {
@@ -576,11 +516,14 @@ function openSavePanel() {
     renderSaveTabUI();
     ov.style.display = '';
     document.getElementById('saveTabSaveBtn')?.classList.add('active');
-    ov.querySelector('.save-panel-close')?.focus({ preventScroll: true });
+    HemiLayers.enter(ov, ov.querySelector('.save-panel-close'));
 }
 function closeSavePanel() {
     const ov = document.getElementById('savePanelLayer');
-    if (ov) ov.style.display = 'none';
+    if (ov) {
+        HemiLayers.leave(ov);
+        ov.style.display = 'none';
+    }
     document.getElementById('saveTabSaveBtn')?.classList.remove('active');
 }
 function isSavePanelOpen() {

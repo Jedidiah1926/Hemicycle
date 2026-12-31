@@ -8,12 +8,7 @@
 (function () {
     'use strict';
     const FORMAT = 'hemicycle-challenge@1';
-    const OLD_FORMAT = 'hemicycle-scenario@1'; // 0.3.0 처음 판의 이름
-    const esc = (s) =>
-        String(s ?? '').replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-        );
+    const OLD_FORMAT = 'hemicycle-scenario@1';
     const $ = (id) => document.getElementById(id);
     const alertBox = (m, t) =>
         window.HemiUI && HemiUI.alert ? HemiUI.alert(m, t ? { title: t } : undefined) : Promise.resolve(alert(m));
@@ -55,11 +50,13 @@
         };
     }
     let S = blank();
+    // 아직 JSON으로 읽지 못한 칸의 글 { events: '…' } — 화면을 다시 그려도 쓰던 글이 사라지지 않게 둔다
+    let drafts = {};
     let startInfo = null; // 시작 상태 요약 { nation, date, parties: [이름] }
     const LAST = 'hemicycleScenarioLast'; // 저장소 이름은 처음 판 그대로 (만든 챌린지가 그대로 보이게)
 
     // 조건 고르기 — 화면의 칸(kind · p) → 스크립트 모드 조건(JSON)
-    const { OPS, ECON, APPR, KINDS, PV_KINDS, pvKey, KIND_LABEL, partyLabel, opLabel, toCond, autoText } =
+    const { OPS, ECON, APPR, KINDS, PV_KINDS, pvKey, toCond, autoText } =
         window.HemiChallengeData;
     // ---------------------------------------------------------------
     // 화면
@@ -155,18 +152,10 @@
                         <div className={'scn-h'}>{i18n('sim.campaign.80')}</div>
                         {'\n                '}
                         <div className={'scn-seg'}>
-                            <button
-                                type={'button'}
-                                data-start={'preset'}
-                                className={HemiGameUI.label(st.kind !== 'save' ? 'on' : '')}
-                            >
+                            <button type={'button'} data-start={'preset'} className={st.kind !== 'save' ? 'on' : ''}>
                                 {i18n('maker.challengeEditor.10')}
                             </button>
-                            <button
-                                type={'button'}
-                                data-start={'save'}
-                                className={HemiGameUI.label(st.kind === 'save' ? 'on' : '')}
-                            >
+                            <button type={'button'} data-start={'save'} className={st.kind === 'save' ? 'on' : ''}>
                                 {i18n('maker.challengeEditor.11')}
                             </button>
                         </div>
@@ -174,28 +163,15 @@
                         {st.kind === 'save' ? (
                             <div className={'scn-row'}>
                                 <button type={'button'} className={'scn-btn'} id={'scnSaveBtn'}>
-                                    {HemiGameUI.content(
-                                        st.state
-                                            ? esc(i18n('maker.challengeEditor.12'))
-                                            : esc(i18n('maker.challengeEditor.13'))
-                                    )}
+                                    {st.state ? i18n('maker.challengeEditor.12') : i18n('maker.challengeEditor.13')}
                                 </button>
                                 <span className={'scn-dim'}>
-                                    {HemiGameUI.content(
-                                        st.state
-                                            ? esc(st.name || esc(i18n('maker.challengeEditor.14')))
-                                            : esc(i18n('maker.challengeEditor.15'))
-                                    )}
+                                    {st.state
+                                        ? String(st.name || i18n('maker.challengeEditor.14'))
+                                        : i18n('maker.challengeEditor.15')}
                                 </span>
                                 {'\n                       '}
-                                <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'file',
-                                        id: 'scnSaveFile',
-                                        accept: '.hemi,.json,application/json',
-                                        hidden: '',
-                                    })}
-                                />
+                                <input type="file" id="scnSaveFile" accept=".hemi,.json,application/json" hidden />
                             </div>
                         ) : (
                             <select className={'scn-in'} id={'scnPreset'}>
@@ -203,13 +179,11 @@
                                     .filter((p) => !p.comingSoon)
                                     .map((p) => (
                                         <option
-                                            {...HemiGameUI.fields('option', {
-                                                value: esc(p.id),
-                                                ...HemiGameUI.props(p.id === st.preset ? 'selected' : ''),
-                                            })}
+                                            value={String(p.id ?? '')}
+                                            ref={p.id === st.preset ? HemiGameUI.preselect : undefined}
                                         >
                                             {p.title}
-                                            {HemiGameUI.content(p.date ? ` — ${esc(p.date)}` : '')}
+                                            {p.date ? ` — ${p.date ?? ''}` : ''}
                                         </option>
                                     ))}
                             </select>
@@ -218,8 +192,8 @@
                         <div className={'scn-start-info'}>
                             {startInfo ? (
                                 i18n('maker.challengeEditor.18', {
-                                    nation: esc(startInfo.nation || esc(i18n('maker.challengeEditor.16'))),
-                                    date: esc(startInfo.date || esc(i18n('maker.challengeEditor.17'))),
+                                    nation: String(startInfo.nation || i18n('maker.challengeEditor.16')),
+                                    date: String(startInfo.date || i18n('maker.challengeEditor.17')),
                                     parties: parties.length,
                                 })
                             ) : (
@@ -242,11 +216,9 @@
                             <div className={'scn-check-wrap'}>
                                 <label className={'scn-check'}>
                                     <input
-                                        {...HemiGameUI.fields('input', {
-                                            type: 'checkbox',
-                                            'data-fb': 'surviveToDeadline',
-                                            ...HemiGameUI.props(S.surviveToDeadline ? 'checked' : ''),
-                                        })}
+                                        type="checkbox"
+                                        data-fb="surviveToDeadline"
+                                        defaultChecked={Boolean(S.surviveToDeadline)}
                                     />{' '}
                                     {i18n('maker.challengeEditor.21')}
                                 </label>
@@ -268,26 +240,26 @@
                         {['variables', 'events', 'decisions'].map((k) => (
                             <>
                                 <label className={'scn-lab'}>
-                                    {HemiGameUI.content(
+                                    {
                                         {
-                                            variables: esc(i18n('maker.challengeEditor.25')),
-                                            events: esc(i18n('maker.challengeEditor.26')),
-                                            decisions: esc(i18n('maker.challengeEditor.27')),
+                                            variables: i18n('maker.challengeEditor.25'),
+                                            events: i18n('maker.challengeEditor.26'),
+                                            decisions: i18n('maker.challengeEditor.27'),
                                         }[k]
-                                    )}
+                                    }
                                 </label>
                                 {'\n                    '}
                                 <textarea
-                                    {...HemiGameUI.fields('textarea', {
-                                        class: 'scn-in scn-code',
-                                        'data-json': k,
-                                        rows: k === 'variables' ? 3 : 7,
-                                        spellcheck: 'false',
-                                    })}
+                                    className="scn-in scn-code"
+                                    data-json={k}
+                                    rows={k === 'variables' ? 3 : 7}
+                                    spellCheck="false"
                                 >
-                                    {JSON.stringify(S[k], null, 2)}
+                                    {drafts[k] ? drafts[k].text : JSON.stringify(S[k], null, 2)}
                                 </textarea>
-                                <div className={'scn-err'} data-err={HemiGameUI.label(k)}></div>
+                                <div className={'scn-err'} data-err={k}>
+                                    {drafts[k] ? drafts[k].why : ''}
+                                </div>
                             </>
                         ))}
                         {'\n                '}
@@ -303,19 +275,9 @@
                 {'\n        '}
                 <section className={'scn-col'}>
                     {'\n            '}
-                    {condListHtml(
-                        'goals',
-                        esc(i18n('sim.challenge.12')),
-                        esc(i18n('maker.challengeEditor.29')),
-                        parties
-                    )}
+                    {condListHtml('goals', i18n('sim.challenge.12'), i18n('maker.challengeEditor.29'), parties)}
                     {'\n            '}
-                    {condListHtml(
-                        'failures',
-                        esc(i18n('sim.challenge.4')),
-                        esc(i18n('maker.challengeEditor.30')),
-                        parties
-                    )}
+                    {condListHtml('failures', i18n('sim.challenge.4'), i18n('maker.challengeEditor.30'), parties)}
                     {'\n            '}
                     <div className={'scn-card scn-note'}>
                         {'\n                '}
@@ -357,32 +319,24 @@
             <div className={'scn-card'}>
                 {'\n            '}
                 <div className={'scn-h'}>
-                    {HemiGameUI.content(title)} <span className={'scn-n'}>{HemiGameUI.content(list.length)}</span>
+                    {title} <span className={'scn-n'}>{list.length}</span>
                 </div>
                 {'\n            '}
-                <div className={'scn-dim scn-small'}>{HemiGameUI.content(hint)}</div>
+                <div className={'scn-dim scn-small'}>{hint}</div>
                 {'\n            '}
-                {HemiGameUI.content(
-                    HemiGameUI.joinViews(
-                        list.map((g, i) => condRow(key, g, i)),
-                        ''
-                    ) || (
-                        <div className={'scn-empty'}>
-                            {HemiGameUI.content(
-                                key === 'goals'
-                                    ? esc(i18n('maker.challengeEditor.38'))
-                                    : esc(i18n('maker.challengeEditor.39'))
-                            )}
-                        </div>
-                    )
+                {HemiGameUI.joinViews(
+                    list.map((g, i) => condRow(key, g, i)),
+                    ''
+                ) || (
+                    <div className={'scn-empty'}>
+                        {key === 'goals' ? i18n('maker.challengeEditor.38') : i18n('maker.challengeEditor.39')}
+                    </div>
                 )}
                 {'\n            '}
                 <div className={'scn-row'}>
-                    <button type={'button'} className={'scn-btn'} data-add={HemiGameUI.label(key)}>
+                    <button type={'button'} className={'scn-btn'} data-add={String(key ?? '')}>
                         {'+ '}
-                        {HemiGameUI.content(
-                            key === 'goals' ? esc(i18n('sim.challenge.12')) : esc(i18n('sim.challenge.4'))
-                        )}{' '}
+                        {key === 'goals' ? i18n('sim.challenge.12') : i18n('sim.challenge.4')}{' '}
                         {i18n('sim.contentTerritory.3')}
                     </button>
                 </div>
@@ -395,38 +349,25 @@
             k = g.kind || 'custom';
         const party = (
             <input
-                {...HemiGameUI.fields('input', {
-                    class: 'scn-in',
-                    list: 'scnParties',
-                    'data-p': 'party',
-                    value: esc(p.party || ''),
-                    placeholder: esc(i18n('maker.challengeEditor.40')),
-                    style: 'width:150px',
-                })}
+                className="scn-in"
+                list="scnParties"
+                data-p="party"
+                defaultValue={String(p.party || '')}
+                placeholder={i18n('maker.challengeEditor.40')}
+                style={{ width: '150px' }}
             />
         );
         const opn = (
             <select className={'scn-in'} data-p={'op'}>
                 {OPS.map(([v, l]) => (
-                    <option
-                        {...HemiGameUI.fields('option', {
-                            value: v,
-                            ...HemiGameUI.props((p.op || 'gte') === v ? 'selected' : ''),
-                        })}
-                    >
-                        {HemiGameUI.content(l)}
+                    <option value={String(v ?? '')} ref={(p.op || 'gte') === v ? HemiGameUI.preselect : undefined}>
+                        {l}
                     </option>
                 ))}
             </select>
         );
         const num = (
-            <input
-                className={'scn-in scn-num'}
-                type={'number'}
-                step={'any'}
-                data-p={'n'}
-                defaultValue={p.n ?? ''}
-            />
+            <input className={'scn-in scn-num'} type={'number'} step={'any'} data-p={'n'} defaultValue={p.n ?? ''} />
         );
         let fields = '';
         const PV = window.HemiFeatureRules,
@@ -435,36 +376,32 @@
         if (pk)
             fields = pd ? (
                 <>
-                    {HemiGameUI.content(
-                        pd.fields.map((x) =>
-                            x.t === 'party' ? (
-                                party
-                            ) : x.t === 'sel' ? (
-                                <select className={'scn-in'} data-p={HemiGameUI.label(x.k)} aria-label={x.label}>
-                                    {x.opts.map(([v, l]) => (
-                                        <option
-                                            {...HemiGameUI.fields('option', {
-                                                value: v,
-                                                ...HemiGameUI.props((p[x.k] || x.def) === v ? 'selected' : ''),
-                                            })}
-                                        >
-                                            {l}
-                                        </option>
-                                    ))}
-                                </select>
-                            ) : (
-                                <input
-                                    className={'scn-in'}
-                                    data-p={HemiGameUI.label(x.k)}
-                                    defaultValue={p[x.k] || ''}
-                                    placeholder={x.label}
-                                    style={HemiGameUI.style('width:150px')}
-                                />
-                            )
+                    {pd.fields.map((x) =>
+                        x.t === 'party' ? (
+                            party
+                        ) : x.t === 'sel' ? (
+                            <select className={'scn-in'} data-p={String(x.k ?? '')} aria-label={x.label}>
+                                {x.opts.map(([v, l]) => (
+                                    <option
+                                        value={String(v ?? '')}
+                                        ref={(p[x.k] || x.def) === v ? HemiGameUI.preselect : undefined}
+                                    >
+                                        {l}
+                                    </option>
+                                ))}
+                            </select>
+                        ) : (
+                            <input
+                                className={'scn-in'}
+                                data-p={String(x.k ?? '')}
+                                defaultValue={p[x.k] || ''}
+                                placeholder={x.label}
+                                style={{ width: '150px' }}
+                            />
                         )
                     )}
-                    {HemiGameUI.content(num)}
-                    {HemiGameUI.content(opn)}
+                    {num}
+                    {opn}
                 </>
             ) : (
                 <code className={'scn-dim'}>{JSON.stringify(g.condition || {})}</code>
@@ -486,24 +423,16 @@
                                     ['third', i18n('sim.contentSettings.7')],
                                 ].map(([v, l]) => (
                                     <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: v,
-                                            ...HemiGameUI.props((p.chamber || 'house') === v ? 'selected' : ''),
-                                        })}
+                                        value={String(v ?? '')}
+                                        ref={(p.chamber || 'house') === v ? HemiGameUI.preselect : undefined}
                                     >
-                                        {HemiGameUI.content(l)}
+                                        {l}
                                     </option>
                                 ))}
                             </select>
                             {num}
                             <label className={'scn-check'}>
-                                <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'checkbox',
-                                        'data-pb': 'share',
-                                        ...HemiGameUI.props(p.share ? 'checked' : ''),
-                                    })}
-                                />
+                                <input type="checkbox" data-pb="share" defaultChecked={Boolean(p.share)} />
                                 {' %'}
                             </label>
                             {opn}
@@ -525,13 +454,7 @@
                         <>
                             {num}
                             <label className={'scn-check'}>
-                                <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'checkbox',
-                                        'data-pb': 'share',
-                                        ...HemiGameUI.props(p.share !== false ? 'checked' : ''),
-                                    })}
-                                />
+                                <input type="checkbox" data-pb="share" defaultChecked={Boolean(p.share !== false)} />
                                 {' %'}
                             </label>
                             {opn}
@@ -544,12 +467,10 @@
                             <select className={'scn-in'} data-p={'of'}>
                                 {APPR.map(([v, l]) => (
                                     <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: v,
-                                            ...HemiGameUI.props((p.of || 'cabinet') === v ? 'selected' : ''),
-                                        })}
+                                        value={String(v ?? '')}
+                                        ref={(p.of || 'cabinet') === v ? HemiGameUI.preselect : undefined}
                                     >
-                                        {HemiGameUI.content(l)}
+                                        {l}
                                     </option>
                                 ))}
                             </select>
@@ -565,12 +486,10 @@
                             <select className={'scn-in'} data-p={'indicator'}>
                                 {ECON.map(([v, l]) => (
                                     <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: v,
-                                            ...HemiGameUI.props((p.indicator || 'growth') === v ? 'selected' : ''),
-                                        })}
+                                        value={String(v ?? '')}
+                                        ref={(p.indicator || 'growth') === v ? HemiGameUI.preselect : undefined}
                                     >
-                                        {HemiGameUI.content(l)}
+                                        {l}
                                     </option>
                                 ))}
                             </select>
@@ -586,7 +505,7 @@
                             data-p={'date'}
                             placeholder={'YYYY-MM-DD'}
                             defaultValue={p.date || ''}
-                            style={HemiGameUI.style('width:130px')}
+                            style={{ width: '130px' }}
                         />
                     );
                     break;
@@ -601,12 +520,10 @@
                                     ['active', i18n('maker.challengeEditor.41')],
                                 ].map(([v, l]) => (
                                     <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: v,
-                                            ...HemiGameUI.props((p.is || 'banned') === v ? 'selected' : ''),
-                                        })}
+                                        value={String(v ?? '')}
+                                        ref={(p.is || 'banned') === v ? HemiGameUI.preselect : undefined}
                                     >
-                                        {HemiGameUI.content(l)}
+                                        {l}
                                     </option>
                                 ))}
                             </select>
@@ -620,7 +537,7 @@
                             data-p={'flag'}
                             placeholder={i18n('maker.challengeEditor.42')}
                             defaultValue={p.flag || ''}
-                            style={HemiGameUI.style('width:150px')}
+                            style={{ width: '150px' }}
                         />
                     );
                     break;
@@ -632,7 +549,7 @@
                                 data-p={'name'}
                                 placeholder={i18n('maker.challengeEditor.43')}
                                 defaultValue={p.name || ''}
-                                style={HemiGameUI.style('width:120px')}
+                                style={{ width: '120px' }}
                             />
                             {num}
                             {opn}
@@ -642,71 +559,49 @@
                 default:
                     fields = (
                         <textarea
-                            {...HemiGameUI.fields('textarea', {
-                                class: 'scn-in scn-code',
-                                'data-p': 'json',
-                                rows: '3',
-                                spellcheck: 'false',
-                                placeholder: '{ "party_seats": { "party": "ruling", "share": true, "gte": 50 } }',
-                            })}
+                            className="scn-in scn-code"
+                            data-p="json"
+                            rows="3"
+                            spellCheck="false"
+                            placeholder={'{ "party_seats": { "party": "ruling", "share": true, "gte": 50 } }'}
                         >
                             {p.json || JSON.stringify(g.condition || {}, null, 1)}
                         </textarea>
                     );
             }
         return (
-            <div className={'scn-cond'} data-list={HemiGameUI.label(key)} data-i={HemiGameUI.label(i)}>
+            <div className={'scn-cond'} data-list={String(key ?? '')} data-i={String(i ?? '')}>
                 {'\n            '}
                 <div className={'scn-row'}>
                     <select className={'scn-in'} data-kind={''}>
                         {KINDS.map(([v, l]) => (
-                            <option
-                                {...HemiGameUI.fields('option', {
-                                    value: v,
-                                    ...HemiGameUI.props(k === v ? 'selected' : ''),
-                                })}
-                            >
-                                {HemiGameUI.content(l)}
+                            <option value={String(v ?? '')} ref={k === v ? HemiGameUI.preselect : undefined}>
+                                {l}
                             </option>
                         ))}
                         {PV_KINDS.map(([title, list]) => (
-                            <optgroup {...HemiGameUI.fields('optgroup', { label: esc(title) })}>
+                            <optgroup label={String(title ?? '')}>
                                 {list.map(([v, l]) => (
-                                    <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: v,
-                                            ...HemiGameUI.props(k === v ? 'selected' : ''),
-                                        })}
-                                    >
+                                    <option value={String(v ?? '')} ref={k === v ? HemiGameUI.preselect : undefined}>
                                         {l}
                                     </option>
                                 ))}
                             </optgroup>
                         ))}
                         {pk && !pd ? (
-                            <option {...HemiGameUI.fields('option', { value: esc(k), selected: '' })}>{pk}</option>
+                            <option value={String(k ?? '')} ref={HemiGameUI.preselect}>
+                                {pk}
+                            </option>
                         ) : (
                             ''
                         )}
                     </select>
                     {'\n                '}
                     <span className={'scn-grow'}></span>
-                    <button
-                        data-ic={''}
-                        type={'button'}
-                        className={'scn-x'}
-                        data-up={''}
-                        title={i18n('sim.legis.7')}
-                    >
+                    <button data-ic={''} type={'button'} className={'scn-x'} data-up={''} title={i18n('sim.legis.7')}>
                         ↑
                     </button>
-                    <button
-                        data-ic={''}
-                        type={'button'}
-                        className={'scn-x'}
-                        data-del={''}
-                        title={i18n('sim.coup.71')}
-                    >
+                    <button data-ic={''} type={'button'} className={'scn-x'} data-del={''} title={i18n('sim.coup.71')}>
                         ✕
                     </button>
                 </div>
@@ -724,23 +619,11 @@
                     {key === 'goals' ? (
                         <>
                             <label className={'scn-check'}>
-                                <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'checkbox',
-                                        'data-opt': '',
-                                        ...HemiGameUI.props(g.required === false ? 'checked' : ''),
-                                    })}
-                                />{' '}
+                                <input type="checkbox" data-opt="" defaultChecked={Boolean(g.required === false)} />{' '}
                                 {i18n('sim.main.24')}
                             </label>
                             <label className={'scn-check'}>
-                                <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'checkbox',
-                                        'data-hold': '',
-                                        ...HemiGameUI.props(g.hold ? 'checked' : ''),
-                                    })}
-                                />{' '}
+                                <input type="checkbox" data-hold="" defaultChecked={Boolean(g.hold)} />{' '}
                                 {i18n('maker.challengeEditor.44')}
                             </label>
                         </>
@@ -807,15 +690,13 @@
             e.target.value = '';
             if (!f) return;
             try {
-                const obj = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await f.text());
-                if (!obj || !(obj.parliament || obj.data) || !Array.isArray((obj.parliament || obj.data).parties))
-                    throw new Error('not a save');
+                const obj = await Store.readFile(f, ['save']);
                 S.start = { kind: 'save', name: f.name.replace(/\.(hemi|json)$/i, ''), state: obj };
                 startInfo = summarize(obj);
                 render();
                 touch();
             } catch (err) {
-                alertBox(i18n('maker.challengeEditor.46'));
+                alertBox(i18n('maker.challengeEditor.46') + '\n' + err.message);
             }
         });
         body.querySelectorAll('[data-json]').forEach((ta) => {
@@ -823,20 +704,26 @@
                 const k = ta.dataset.json,
                     err = body.querySelector(`[data-err="${k}"]`);
                 try {
-                    const v = JSON.parse(ta.value || (k === 'variables' ? '{}' : '[]'));
-                    if (k === 'variables' ? typeof v !== 'object' || Array.isArray(v) : !Array.isArray(v))
+                    const v = Store.parseJson(ta.value || (k === 'variables' ? '{}' : '[]'));
+                    if (k === 'variables' ? !v || typeof v !== 'object' || Array.isArray(v) : !Array.isArray(v))
                         throw new Error(
                             k === 'variables' ? i18n('maker.challengeEditor.47') : i18n('maker.challengeEditor.48')
                         );
                     S[k] = v;
+                    delete drafts[k];
                     err.textContent = '';
                     touch();
                 } catch (e2) {
                     err.textContent = i18n('maker.challengeEditor.49') + ' ' + e2.message;
+                    drafts[k] = { text: ta.value, why: err.textContent };
                 }
             };
         });
         $('scnExample').onclick = () => {
+            if (hasDraft()) {
+                showIssues();
+                return;
+            }
             S.variables = { ...S.variables, crisis: 0 };
             S.events = [
                 ...S.events,
@@ -966,7 +853,7 @@
             if (next) await openItem(next);
             else {
                 S = blank();
-                startInfo = null;
+                fresh();
                 render();
                 loadStartInfo();
                 await saveNow();
@@ -980,12 +867,7 @@
     function calendarText(c) {
         HemiCalendar.set(c.nationCalendar);
         try {
-            return HemiCalendar.named(
-                c.nationDateYear,
-                c.nationDateMonth || 1,
-                c.nationDateDay || 1,
-                c.nationDateEra
-            );
+            return HemiCalendar.named(c.nationDateYear, c.nationDateMonth || 1, c.nationDateDay || 1, c.nationDateEra);
         } finally {
             HemiCalendar.set(null);
         }
@@ -1038,7 +920,12 @@
     // 저장 · 목록 · 파일
     // ---------------------------------------------------------------
     let saveTimer = 0,
+        saving = 0,
+        saveFailed = false,
         saveTold = false;
+    const hasDraft = () => Object.keys(drafts).length > 0;
+    // 저장하지 못한 것이나 읽지 못한 JSON이 있으면 다른 제작물로 넘어가기 전에 묻는다
+    const mayLeave = async () => (!saveFailed && !hasDraft()) || confirmBox(i18n('maker.content.leaveUnsaved'));
     function touch() {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(saveNow, 500);
@@ -1046,6 +933,7 @@
     async function saveNow() {
         clearTimeout(saveTimer);
         saveTimer = 0;
+        saving++;
         try {
             await dbPut({
                 id: S.id,
@@ -1056,11 +944,15 @@
             localStorage.setItem(LAST, S.id);
             history.replaceState(null, '', 'challenge.html?item=' + encodeURIComponent(S.id));
             saveTold = false;
+            saveFailed = false;
         } catch (e) {
+            saveFailed = true;
             if (!saveTold) {
                 saveTold = true;
                 alertBox(i18n('maker.campaignEditor.377') + '\n' + ((e && e.message) || ''));
             }
+        } finally {
+            saving--;
         }
         refreshLibrary();
     }
@@ -1070,30 +962,21 @@
         HemiGameUI.surface(
             sel,
             <>
-                {HemiGameUI.content(
-                    <option {...HemiGameUI.fields('option', { value: '', disabled: '' })}>
-                        {i18n('maker.challengeEditor.60')}
-                        {HemiGameUI.content(all.length)})
+                <option value="" disabled>
+                    {i18n('maker.challengeEditor.60')}
+                    {all.length})
+                </option>
+                {all.map((it) => (
+                    <option value={String(it.id ?? '')} ref={it.id === S.id ? HemiGameUI.preselect : undefined}>
+                        {it.title}
                     </option>
-                )}
-                {HemiGameUI.content(
-                    all.map((it) => (
-                        <option
-                            {...HemiGameUI.fields('option', {
-                                value: esc(it.id),
-                                ...HemiGameUI.props(it.id === S.id ? 'selected' : ''),
-                            })}
-                        >
-                            {it.title}
-                        </option>
-                    ))
-                )}
+                ))}
             </>
         );
     }
     async function openItem(it) {
         S = normalize(it.data) || blank();
-        startInfo = null;
+        fresh();
         render();
         loadStartInfo();
         try {
@@ -1110,8 +993,7 @@
         ['goals', 'failures', 'events', 'decisions'].forEach((k) => {
             if (!Array.isArray(out[k])) out[k] = [];
         });
-        if (!out.variables || typeof out.variables !== 'object' || Array.isArray(out.variables))
-            out.variables = {};
+        if (!out.variables || typeof out.variables !== 'object' || Array.isArray(out.variables)) out.variables = {};
         if (!out.start || (out.start.kind !== 'save' && out.start.kind !== 'preset')) out.start = b.start;
         ['goals', 'failures'].forEach((k) =>
             out[k].forEach((g) => {
@@ -1136,8 +1018,78 @@
         );
         return d;
     }
+    // 다른 챌린지를 열 때 — 앞 챌린지의 점검 결과 · 쓰던 JSON · 시작 요약을 비운다
+    function fresh() {
+        drafts = {};
+        startInfo = null;
+        closeIssues();
+    }
+    // ---- 점검 — 틀린 곳을 모아 보여 주고, 누르면 그 자리로 ----
+    function issues() {
+        const d = finalData();
+        const place = (path) => {
+            const [root, i] = path.split('.'),
+                title = {
+                    title: i18n('sim.history.110'),
+                    start: i18n('sim.campaign.80'),
+                    deadline: i18n('maker.challengeEditor.20'),
+                    variables: i18n('maker.challengeEditor.25'),
+                    goals: i18n('sim.challenge.12'),
+                    failures: i18n('sim.challenge.4'),
+                }[root];
+            if (root === 'goals' || root === 'failures')
+                return i == null ? title : `${title} ${+i + 1} › ${d[root][+i]?.text || ''}`;
+            return title || HemiCampaignTools.describe(d, path);
+        };
+        return [
+            ...Object.entries(drafts).map(([k, x]) => ({ path: k, level: 'error', message: x.why })),
+            ...HemiCampaignTools.validateChallenge(d),
+        ].map((x) => ({ ...x, where: place(x.path) }));
+    }
+    function showIssues() {
+        HemiGameUI.issueList($('scnIssues'), {
+            t: i18n,
+            items: issues(),
+            title: i18n('maker.content.checkChallenge'),
+            note: i18n('maker.campaignEditor.107'),
+            go: goToIssue,
+            close: closeIssues,
+        });
+    }
+    const closeIssues = () => HemiGameUI.issueList($('scnIssues'), { t: i18n, items: null });
+    function goToIssue(path) {
+        const [root, i] = path.split('.'),
+            body = $('scnBody');
+        const target =
+            root === 'goals' || root === 'failures'
+                ? body.querySelector(`.scn-cond[data-list="${root}"][data-i="${+i}"]`) ||
+                  body.querySelector(`[data-add="${root}"]`)
+                : root === 'start'
+                  ? $('scnPreset') || $('scnSaveBtn')
+                  : body.querySelector(`[data-f="${root}"], [data-json="${root}"]`);
+        if (!target) return;
+        const card = target.closest('.scn-cond') || target;
+        card.scrollIntoView({ block: 'center' });
+        card.classList.add('cpe-issue-target');
+        setTimeout(() => card.classList.remove('cpe-issue-target'), 1600);
+        const field = target.matches('.scn-cond') ? target.querySelector('.scn-fields input, .scn-fields select, .scn-fields textarea') : target;
+        field?.focus({ preventScroll: true });
+        // JSON 칸에서는 그 항목의 id가 적힌 곳을 골라 보여 준다
+        const id = target.matches('[data-json]') && i != null && S[root]?.[+i]?.id;
+        const at = id ? target.value.indexOf(`"id": ${JSON.stringify(id)}`) : -1;
+        if (at >= 0) {
+            target.setSelectionRange(at, at + JSON.stringify(id).length + 6);
+            target.scrollTop = (target.scrollHeight * at) / target.value.length;
+        }
+    }
     async function exportFile() {
         await saveNow();
+        const errors = issues().filter((x) => x.level === 'error');
+        if (errors.length) {
+            showIssues();
+            const first = `${errors[0].where}: ${errors[0].message}`;
+            if (!(await confirmBox(i18n('maker.content.exportErrors', { n: errors.length, first })))) return;
+        }
         const d = finalData();
         const blob = window.HemiFile
             ? await window.HemiFile.encode(d)
@@ -1152,13 +1104,18 @@
     }
     async function importFile(f) {
         try {
-            const raw = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await f.text());
-            if (raw && raw.__hemiFiles) {
-                alertBox(i18n('maker.makerStore.folderFile'));
-                return;
-            }
+            const raw = await Store.readFile(f, ['challenge']);
+            const broken = HemiElection.contentFormat.structureIssues('challenge', raw);
+            if (broken.length)
+                throw Error(
+                    broken
+                        .slice(0, 5)
+                        .map((x) => `${x.path}: ${Store.issueText(x)}`)
+                        .join('\n')
+                );
+            await saveNow();
+            if (!(await mayLeave())) return;
             const d = normalize(raw);
-            if (!d) throw new Error('format');
             const all = await dbTitles().catch(() => []);
             if (
                 all.some((it) => it.id === d.id) &&
@@ -1166,12 +1123,17 @@
             )
                 d.id = uid('scn');
             S = d;
-            startInfo = null;
+            fresh();
             render();
             loadStartInfo();
             await saveNow();
+            const errors = issues().filter((x) => x.level === 'error');
+            if (errors.length) {
+                showIssues();
+                alertBox(i18n('maker.content.openedWithErrors', { n: errors.length }));
+            }
         } catch (e) {
-            alertBox(i18n('maker.challengeEditor.62'));
+            alertBox(i18n('maker.challengeEditor.62') + '\n' + e.message);
         }
     }
 
@@ -1188,7 +1150,14 @@
         }
         const bad = [...d.goals, ...d.failures].find((g) => g.condition == null);
         if (bad) {
+            showIssues();
             alertBox(i18n('maker.challengeEditor.64', { bad: bad.text || bad.id }));
+            return;
+        }
+        const errors = issues().filter((x) => x.level === 'error');
+        if (errors.length) {
+            showIssues();
+            alertBox(i18n('maker.campaignEditor.382') + ' ' + errors.slice(0, 8).map((x) => `${x.where}: ${x.message}`).join('\n- '));
             return;
         }
         const scn = { ...d, start: { kind: st.kind, preset: st.preset, name: st.name } }; // 시작 세이브는 따로 넘김
@@ -1238,8 +1207,9 @@
     // ---------------------------------------------------------------
     $('scnNew').onclick = async () => {
         await saveNow();
+        if (!(await mayLeave())) return;
         S = blank();
-        startInfo = null;
+        fresh();
         render();
         loadStartInfo();
         await saveNow();
@@ -1252,9 +1222,14 @@
     };
     $('scnExport').onclick = exportFile;
     $('scnPlay').onclick = play;
+    $('scnCheck').onclick = showIssues;
     $('scnLibrary').onchange = async (e) => {
         const selected = e.target.value;
         await saveNow();
+        if (!(await mayLeave())) {
+            e.target.value = S.id;
+            return;
+        }
         const it = await dbGet(selected).catch(() => null);
         if (it) openItem(it);
     };
@@ -1264,13 +1239,19 @@
         await saveNow();
         location.href = 'maker.html';
     });
-    window.addEventListener('beforeunload', () => {
+    // 저장이 끝나지 않았거나 실패했거나 읽지 못한 JSON이 있으면 닫기 전에 묻는다
+    window.addEventListener('beforeunload', (e) => {
+        const busy = !!saveTimer || saving > 0;
         if (saveTimer) saveNow();
+        if (busy || saveFailed || hasDraft()) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
     });
     Store.watch(
         KIND,
         () => S.id,
-        () => !!saveTimer
+        () => !!saveTimer || hasDraft()
     );
 
     (async function init() {
@@ -1309,6 +1290,7 @@
         finalData,
         play,
         importFile,
+        issues,
         toCond,
         autoText,
     };

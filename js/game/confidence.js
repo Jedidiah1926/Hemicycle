@@ -58,7 +58,6 @@ function uploadPmNomineePhoto(input) {
     reader.onload = e => { editOffice('nominee', simState.pmNominee, 'photo', e.target.result); renderPmNomineeSection(); };
     reader.readAsDataURL(file);
 }
-function removePmNomineePhoto() { editOffice('nominee', simState.pmNominee, 'photo', ''); renderPmNomineeSection(); }
 
 function submitPmNominationBill() {
     const resolved = simState.pmNominee.linkedSeat ? resolveLinkedSeat(simState.pmNominee.linkedSeat) : null;

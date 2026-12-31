@@ -270,9 +270,10 @@ function parseDistrictJsx(text) {
         let am;
         while((am = attrRe.exec(attrStr))) {
             const [, k, v] = am;
-            const decoded = v.replace(/&quot;/g, '"');
+            const decoded = HemiElection.contentFormat.fromJsxAttr(v);
             if(k === 'data-key') dataKey = decoded;
-            else if(['d','points','cx','cy','r','x','y','width','height','rx','ry','transform'].includes(k)) attrs[k] = decoded;
+            else if(['d','points','cx','cy','r','x','y','width','height','rx','ry','transform','fill-rule'].includes(k)) attrs[k] = decoded;
+            else if(k === 'fillRule') attrs['fill-rule'] = decoded; // 맵 메이커 .jsx의 구멍 뚫린 지역구
         }
         // data-key(원본 지역구 이름, 한글 등 포함)가 있으면 우선 사용 — 컴포넌트 이름(name)은
         // 한글이면 겹치기 쉬운 JS 식별자라 표시용으로 부적합함. 그래도 서로 겹치면 번호를 붙여 구분

@@ -6,14 +6,6 @@
 /* global parties, chamberDisplayName, districtSvgMapFor, renderDistrictSvgInto, districtNames, escapeHtmlText, getAppState, setAppState, switchSubTab, switchDispTab */
 (function () {
     'use strict';
-
-    const esc = (s) =>
-        typeof escapeHtmlText === 'function'
-            ? escapeHtmlText(String(s ?? ''))
-            : String(s ?? '').replace(
-                  /[&<>"]/g,
-                  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
-              );
     const chName = (ch) => (typeof chamberDisplayName === 'function' ? chamberDisplayName(ch) : ch);
     let ledger = []; // [{ id, date, title, year, chamberName, ops: [{ name, color, boostPct, rigged, catchChance, caught }] }]
 
@@ -74,9 +66,7 @@
     function render() {
         const box = document.getElementById('fraudPortal');
         if (!box) return;
-        const ops = (typeof simState.parties !== 'undefined' ? simState.parties : []).filter(
-            (p) => p.fraudAttempt
-        );
+        const ops = (typeof simState.parties !== 'undefined' ? simState.parties : []).filter((p) => p.fraudAttempt);
         const opsHtml = ops.length ? (
             ops.map((p) => {
                 const fa = p.fraudAttempt,
@@ -91,10 +81,8 @@
                     <div className={'fp-op'}>
                         {'\n                '}
                         <div className={'fp-op-head'}>
-                            <span className={'fp-code'}>
-                                {HemiGameUI.content(codeOf(p.id + ':' + fa.chamber))}
-                            </span>
-                            <i className={'fp-dot'} style={HemiGameUI.style('--pc:' + esc(p.color))}></i>
+                            <span className={'fp-code'}>{codeOf(p.id + ':' + fa.chamber)}</span>
+                            <i className={'fp-dot'} style={{ '--pc': p.color }}></i>
                             <b>{p.name}</b>
                             <span className={'fp-tag'}>{chName(fa.chamber)}</span>
                             <span className={'fp-status'}>{i18n('sim.fraudportal.4')}</span>
@@ -104,29 +92,23 @@
                             {'\n                    '}
                             <div>
                                 <span className={'fp-k'}>{i18n('sim.fraudportal.5')}</span>
-                                <span className={'fp-v'}>+{HemiGameUI.content(fa.boostPct || 0)}%p</span>
+                                <span className={'fp-v'}>+{fa.boostPct || 0}%p</span>
                             </div>
                             {'\n                    '}
                             <div>
                                 <span className={'fp-k'}>{i18n('sim.fraudportal.6')}</span>
-                                <span className={'fp-v'}>
-                                    {i18n('sim.common.places', { count: names.length })}
-                                </span>
+                                <span className={'fp-v'}>{i18n('sim.common.places', { count: names.length })}</span>
                             </div>
                             {'\n                    '}
-                            <div className={HemiGameUI.label('fp-risk ' + risk[1])}>
+                            <div className={'fp-risk ' + risk[1]}>
                                 <span className={'fp-k'}>{i18n('sim.fraudportal.8')}</span>
                                 <span className={'fp-v'}>
-                                    {HemiGameUI.content(fa.catchChance ?? 0)}
+                                    {fa.catchChance ?? 0}
                                     {'% · '}
-                                    {HemiGameUI.content(risk[0])}
+                                    {risk[0]}
                                 </span>
                                 <span className={'fp-meter'}>
-                                    <span
-                                        style={HemiGameUI.style(
-                                            'width:' + Math.min(100, fa.catchChance ?? 0) + '%'
-                                        )}
-                                    ></span>
+                                    <span style={{ width: `${Math.min(100, fa.catchChance ?? 0)}%` }}></span>
                                 </span>
                             </div>
                             {'\n                '}
@@ -164,27 +146,25 @@
         const led = ledger.length ? (
             ledger.map((r) =>
                 (r.ops || []).map((o) => (
-                    <div className={HemiGameUI.label('fp-led ' + (o.caught ? 'bad' : 'ok'))}>
+                    <div className={'fp-led ' + (o.caught ? 'bad' : 'ok')}>
                         {'\n                '}
                         <span className={'fp-led-st'}>
-                            {HemiGameUI.content(
-                                o.caught ? esc(i18n('sim.fraudportal.13')) : esc(i18n('sim.fraudportal.14'))
-                            )}
+                            {o.caught ? i18n('sim.fraudportal.13') : i18n('sim.fraudportal.14')}
                         </span>
                         {'\n                '}
-                        <i className={'fp-dot'} style={HemiGameUI.style('--pc:' + esc(o.color))}></i>
+                        <i className={'fp-dot'} style={{ '--pc': String(o.color ?? '') }}></i>
                         <span className={'fp-led-name'}>{o.name}</span>
                         {'\n                '}
                         <span className={'fp-led-meta'}>
                             {[r.title, r.year].filter(Boolean).join(' ')}
                             {' · '}
                             {r.chamberName || ''}
-                            {HemiGameUI.content(r.date ? ` · ${esc(r.date)}` : '')}
+                            {r.date ? ` · ${r.date ?? ''}` : ''}
                             {' · +'}
-                            {HemiGameUI.content(o.boostPct)}
+                            {o.boostPct}
                             {'%p · '}
-                            {HemiGameUI.content(o.rigged)}
-                            {i18n('sim.fraudportal.15')} {HemiGameUI.content(o.catchChance)}%
+                            {o.rigged}
+                            {i18n('sim.fraudportal.15')} {o.catchChance}%
                         </span>
                         {'\n            '}
                     </div>
@@ -226,7 +206,7 @@
                 {'\n            '}
                 <div className={'fp-sec-h'}>
                     <i className={'fp-br'}>{'[ '}</i>
-                    {i18n('sim.fraudportal.24')} <b>{HemiGameUI.content(ops.length)}</b>
+                    {i18n('sim.fraudportal.24')} <b>{ops.length}</b>
                     <i className={'fp-br'}>{' ]'}</i>
                 </div>
                 {'\n            '}
@@ -243,8 +223,7 @@
                 <div className={'fp-ledger'}>{led}</div>
                 {'\n            '}
                 <div className={'fp-foot'}>
-                    {i18n('sim.fraudportal.26')} {HemiGameUI.content(codeOf(onion()).slice(1))}{' '}
-                    {i18n('sim.fraudportal.27')}
+                    {i18n('sim.fraudportal.26')} {codeOf(onion()).slice(1)} {i18n('sim.fraudportal.27')}
                 </div>
                 {'\n        '}
             </div>
@@ -290,12 +269,8 @@
                     {opsCh.length > 1 ? (
                         <div className={'fp-pick'}>
                             {opsCh.map((p) => (
-                                <button
-                                    type={'button'}
-                                    className={HemiGameUI.label(p.id === active.id ? 'on' : '')}
-                                    data-pid={HemiGameUI.label(p.id)}
-                                >
-                                    <i className={'fp-dot'} style={HemiGameUI.style('--pc:' + esc(p.color))}></i>
+                                <button type={'button'} className={p.id === active.id ? 'on' : ''} data-pid={p.id}>
+                                    <i className={'fp-dot'} style={{ '--pc': p.color }}></i>
                                     {p.name}
                                 </button>
                             ))}
@@ -307,7 +282,7 @@
                     <div className={'fp-map-in'}></div>
                     {'\n                '}
                     <div className={'fp-map-legend'}>
-                        <span className={'fp-sw'} style={HemiGameUI.style('--pc:' + esc(active.color))}></span>
+                        <span className={'fp-sw'} style={{ '--pc': active.color }}></span>
                         {i18n('sim.fraudportal.29')} <b>{active.name}</b>
                         {i18n('sim.fraudportal.30')}
                     </div>
@@ -352,8 +327,7 @@
         const me = opsCh.find((p) => p.id === activeBy[ch]) || opsCh[0];
         if (!me) return;
         const owner = opsCh.find((p) => (p.fraudAttempt.riggedDistricts || []).includes(key));
-        if (owner)
-            owner.fraudAttempt.riggedDistricts = owner.fraudAttempt.riggedDistricts.filter((k) => k !== key);
+        if (owner) owner.fraudAttempt.riggedDistricts = owner.fraudAttempt.riggedDistricts.filter((k) => k !== key);
         if (owner !== me) me.fraudAttempt.riggedDistricts = [...(me.fraudAttempt.riggedDistricts || []), key];
         [owner, me].forEach((p) => {
             if (p && !p.fraudAttempt.manualCatch && typeof computeAutoFraudCatchChance === 'function')

@@ -3,11 +3,23 @@
     const store = window.HemiMakerStore,
         types = store.types;
     const $ = (id) => document.getElementById(id);
-    const esc = (s) =>
-        String(s ?? '').replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-        );
+    // 정렬 — 고른 것은 이 기기에 남는다
+    const SORT = 'hemicycleMakerSort',
+        byName = (a, b) => String(a.title || '').localeCompare(String(b.title || ''), undefined, { numeric: true }),
+        byDate = (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0),
+        ORDER = {
+            recent: byDate,
+            old: (a, b) => byDate(b, a),
+            name: byName,
+            kind: (a, b) => Object.keys(types).indexOf(a.kind) - Object.keys(types).indexOf(b.kind) || byName(a, b),
+        };
+    let sort = 'recent';
+    try {
+        sort = localStorage.getItem(SORT);
+    } catch (e) {
+        /* 저장 불가 환경 */
+    }
+    if (!Object.hasOwn(ORDER, sort)) sort = 'recent';
     let filter = new URLSearchParams(location.search).get('type') || 'all',
         projects = [],
         failures = [],
@@ -29,14 +41,14 @@
         if (p.kind !== 'map' || !p.data?.svg)
             return (
                 <div className={'maker-thumb'} aria-hidden={'true'}>
-                    <span>{HemiGameUI.content(ICON[p.kind])}</span>
+                    <span>{ICON[p.kind]}</span>
                 </div>
             );
         const url = URL.createObjectURL(new Blob([p.data.svg], { type: 'image/svg+xml' }));
         urls.push(url);
         return (
             <div className={'maker-thumb'} aria-hidden={'true'}>
-                <img {...HemiGameUI.fields('img', { src: url, alt: '', loading: 'lazy', decoding: 'async' })} />
+                <img src={url} alt="" loading="lazy" decoding="async" />
             </div>
         );
     };
@@ -49,14 +61,12 @@
                 ([k, title]) => (
                     <button
                         type={'button'}
-                        className={HemiGameUI.label('cpe-tab ' + (k === filter ? 'on' : ''))}
-                        aria-pressed={HemiGameUI.label(k === filter)}
-                        data-filter={HemiGameUI.label(k)}
+                        className={'cpe-tab ' + (k === filter ? 'on' : '')}
+                        aria-pressed={String(k === filter ?? '')}
+                        data-filter={String(k ?? '')}
                     >
-                        {HemiGameUI.content(title)}{' '}
-                        <span className={'scn-n'}>
-                            {HemiGameUI.content(projects.filter((p) => k === 'all' || p.kind === k).length)}
-                        </span>
+                        {title}{' '}
+                        <span className={'scn-n'}>{projects.filter((p) => k === 'all' || p.kind === k).length}</span>
                     </button>
                 )
             )
@@ -67,11 +77,7 @@
                 (b) =>
                     (b.onclick = () => {
                         filter = b.dataset.filter;
-                        history.replaceState(
-                            null,
-                            '',
-                            filter === 'all' ? 'maker.html' : 'maker.html?type=' + filter
-                        );
+                        history.replaceState(null, '', filter === 'all' ? 'maker.html' : 'maker.html?type=' + filter);
                         render();
                     })
             );
@@ -80,7 +86,7 @@
             (p) =>
                 (filter === 'all' || p.kind === filter) &&
                 `${p.title} ${p.data?.description || ''} ${p.data?.author || ''}`.toLowerCase().includes(query)
-        );
+        ).sort(ORDER[sort]);
         const bad = store.onDisk('campaign') ? Object.keys(types).flatMap((k) => store.broken(k)) : [];
         $('makerStatus').textContent = failures.length
             ? failures.map((k) => types[k].name + (' ' + i18n('maker.makerHub.2'))).join(' ')
@@ -91,19 +97,19 @@
             $('makerProjects'),
             rows.length ? (
                 rows.map((p, i) => (
-                    <article className={'scn-card maker-project'} data-kind={HemiGameUI.label(p.kind)}>
+                    <article className={'scn-card maker-project'} data-kind={String(p.kind ?? '')}>
                         {thumb(p)}
                         <div className={'maker-project-meta'}>
-                            <span className={'maker-kind'}>{HemiGameUI.content(types[p.kind].name)}</span>
+                            <span className={'maker-kind'}>{types[p.kind].name}</span>
                             <span className={'scn-grow'}></span>
                             <time>{stamp(p.updatedAt)}</time>
                         </div>
-                        <h2>{p.title || esc(i18n('sim.news.8'))}</h2>
+                        <h2>{p.title || i18n('sim.news.8')}</h2>
                         <p className={'scn-dim'}>
                             {p.data?.description ||
                                 (p.kind === 'map'
-                                    ? esc(i18n('maker.makerHub.4', { shapes: p.data?.shapes?.length || 0 }))
-                                    : esc(i18n('maker.makerHub.5')))}
+                                    ? i18n('maker.makerHub.4', { shapes: p.data?.shapes?.length || 0 })
+                                    : i18n('maker.makerHub.5'))}
                         </p>
                         {p.data?.author ? <span className={'scn-dim'}>{p.data.author}</span> : ''}
                         <div className={'maker-project-actions'}>
@@ -117,7 +123,7 @@
                             <button
                                 type={'button'}
                                 className={'scn-btn scn-danger'}
-                                data-delete={HemiGameUI.label(i)}
+                                data-delete={i}
                                 aria-label={i18n('maker.hub.deleteOf', { title: p.title })}
                             >
                                 {i18n('common.delete')}
@@ -128,17 +134,13 @@
             ) : (
                 <div className={'maker-empty'}>
                     <h2>
-                        {HemiGameUI.content(
-                            query
-                                ? i18n('common.noResults')
-                                : failures.length
-                                  ? i18n('maker.makerHub.8')
-                                  : i18n('maker.makerHub.9')
-                        )}
+                        {query
+                            ? i18n('common.noResults')
+                            : failures.length
+                              ? i18n('maker.makerHub.8')
+                              : i18n('maker.makerHub.9')}
                     </h2>
-                    <p className={'scn-dim'}>
-                        {HemiGameUI.content(query ? i18n('maker.makerHub.10') : i18n('maker.makerHub.11'))}
-                    </p>
+                    <p className={'scn-dim'}>{query ? i18n('maker.makerHub.10') : i18n('maker.makerHub.11')}</p>
                 </div>
             )
         );
@@ -175,9 +177,7 @@
     async function load() {
         const id = ++loadId;
         $('makerStatus').textContent = i18n('maker.makerHub.15');
-        const results = await Promise.allSettled(
-            Object.keys(types).map((kind) => store.list(kind, { light: true }))
-        );
+        const results = await Promise.allSettled(Object.keys(types).map((kind) => store.list(kind, { light: true })));
         if (id !== loadId) return;
         projects = [];
         failures = [];
@@ -186,9 +186,18 @@
             if (result.status === 'fulfilled') projects.push(...result.value.map((p) => ({ ...p, kind })));
             else failures.push(kind);
         });
-        projects.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         render();
     }
+    $('makerSort').value = sort;
+    $('makerSort').onchange = (e) => {
+        sort = e.target.value;
+        try {
+            localStorage.setItem(SORT, sort);
+        } catch (err) {
+            /* 저장 불가 환경 */
+        }
+        render();
+    };
     $('makerSearch').oninput = render;
     $('makerRefresh').onclick = load;
     if (store.openDir) {

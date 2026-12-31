@@ -14,11 +14,6 @@
     const Clock = window.HemiCampaignClock;
     let loadingCampaign = false;
     const origInfoBar = window.updateDispInfoBar;
-    const esc = (s) =>
-        String(s ?? '').replace(
-            /[&<>"']/g,
-            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-        );
     const toast = (t) => {
         if (typeof showKbdToast === 'function') showKbdToast(t);
     };
@@ -27,9 +22,9 @@
     };
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const paras = (t) =>
-        esc(t || '')
+        String(t || '')
             .split(/\n{2,}/)
-            .map((p) => <p>{HemiGameUI.content(HemiGameUI.joinViews(p.split(/\n/), <br />))}</p>);
+            .map((p) => <p>{HemiGameUI.joinViews(p.split(/\n/), <br />)}</p>);
 
     let R = null; // 세이브에 붙은 시나리오 상태
     let ui = { view: 'focus', sel: null, treeZoom: 1 };
@@ -42,8 +37,7 @@
             .replace(/[^a-z0-9_.-]/gi, '_')
             .slice(0, 50);
     const modId = () => 'campaign.' + safeId((R && R.data.id) || 'untitled');
-    const andCond = (a, b) =>
-        b == null || (typeof b === 'object' && !Object.keys(b).length) ? a : { all: [a, b] };
+    const andCond = (a, b) => (b == null || (typeof b === 'object' && !Object.keys(b).length) ? a : { all: [a, b] });
     function toMod(d) {
         const vars = { ...(d.variables || {}) };
         const storyEvent = (ev) => ({ ...ev, presentation: ev.presentation || 'narrative' });
@@ -301,9 +295,9 @@
     // 방향성 아이콘 — 그림(iconImage) 또는 이모지(icon)
     const iconOf = (f, cls) =>
         f.iconImage ? (
-            <img className={HemiGameUI.label(cls + '-img')} src={f.iconImage} alt={''} />
+            <img className={cls + '-img'} src={f.iconImage} alt={''} />
         ) : f.icon ? (
-            <span className={HemiGameUI.label(cls + '-ico')}>{f.icon}</span>
+            <span className={cls + '-ico'}>{f.icon}</span>
         ) : (
             ''
         );
@@ -454,10 +448,6 @@
         if (o) endCrisis(c, o);
     }
 
-    // ---------------------------------------------------------------
-    // 한 번 돌리기 (날짜를 넘길 때 · 총선 반영 때)
-    // ---------------------------------------------------------------
-    let lastDay = null;
     function tick(options = {}) {
         if (!R || R.ending) {
             timeController.render();
@@ -465,19 +455,14 @@
         }
         const nd = nowDay();
         const opsChanged = advanceOps(nd);
-        if (
-            options.hourly &&
-            !opsChanged &&
-            (!R.focus.cur || nd - R.focus.cur.started + 1e-8 < R.focus.cur.days)
-        ) {
+        if (options.hourly && !opsChanged && (!R.focus.cur || nd - R.focus.cur.started + 1e-8 < R.focus.cur.days)) {
             updateFocusProgress();
             timeController.render();
             window.dispatchEvent(new Event('hemi-campaign-ticked'));
             return;
         }
         // 방향성
-        if (R.focus.cur && nd != null && nd - (R.focus.cur.started ?? nd) + 1e-8 >= R.focus.cur.days)
-            completeFocus();
+        if (R.focus.cur && nd != null && nd - (R.focus.cur.started ?? nd) + 1e-8 >= R.focus.cur.days) completeFocus();
         // 격변
         crisisList().forEach((c) => {
             const st = R.crises[c.id] || (R.crises[c.id] = { status: 'idle', missions: {} });
@@ -658,7 +643,7 @@
                     className={'cp-super'}
                     role={'dialog'}
                     aria-modal={'true'}
-                    style={HemiGameUI.style(o.color ? `--cp-c:${esc(o.color)}` : '')}
+                    style={o.color ? { '--cp-c': String(o.color ?? '') } : {}}
                 >
                     {'\n            '}
                     {o.image ? <img className={'cp-super-img'} src={o.image} alt={''} /> : ''}
@@ -669,14 +654,14 @@
                     {'\n            '}
                     <div className={'cp-super-body'}>{paras(fillT(o.text || ''))}</div>
                     {'\n            '}
-                    {HemiGameUI.content(o.extra || '')}
+                    {o.extra || ''}
                     {'\n            '}
                     <div className={'cp-row cp-end'}>
                         {(buttons || [{ text: i18n('common.ok'), primary: true }]).map((b, i) => (
                             <button
                                 type={'button'}
-                                className={HemiGameUI.label('cp-btn ' + (b.primary ? 'cp-primary' : ''))}
-                                data-i={HemiGameUI.label(i)}
+                                className={'cp-btn ' + (b.primary ? 'cp-primary' : '')}
+                                data-i={String(i ?? '')}
                             >
                                 {b.text}
                             </button>
@@ -687,10 +672,12 @@
             </div>
         );
         const close = () => {
+            HemiLayers.leave(ov);
             ov.remove();
             document.removeEventListener('keydown', onKey, true);
         };
         const onKey = (e) => {
+            if (HemiLayers.covered(ov, e)) return;
             if (e.key === 'Escape') {
                 e.stopPropagation();
                 close();
@@ -705,7 +692,7 @@
         });
         document.addEventListener('keydown', onKey, true);
         document.body.appendChild(ov);
-        ov.querySelector('.cp-primary, [data-i]')?.focus();
+        HemiLayers.enter(ov, ov.querySelector('.cp-primary, [data-i]'));
     }
     function showIntro() {
         if (!R) return;
@@ -854,27 +841,25 @@
                 <div className={'cp-h'}>
                     {i18n('sim.campaign.41')}{' '}
                     <span className={'cp-dim'}>
-                        {HemiGameUI.content(published.length)}
+                        {published.length}
                         {i18n('sim.campaign.42')}
                     </span>
                 </div>
                 <p className={'cp-dim'}>{i18n('sim.campaign.43')}</p>
-                {HemiGameUI.content(
-                    published.map(([id, record]) => {
-                        const a = articleList().find((a) => a.id === id);
-                        if (!a) return '';
-                        return (
-                            <button type={'button'} className={'cp-btn'} data-read-article={id}>
-                                <b>{record.content?.title || a.title || id}</b>
-                                <span className={'cp-grow'}></span>
-                                <span className={'cp-dim'}>
-                                    {labelOf(record.at)}
-                                    {HemiGameUI.content(record.read ? '' : esc(' ' + i18n('sim.campaign.44')))}
-                                </span>
-                            </button>
-                        );
-                    }) || <div className={'cp-empty'}>{i18n('sim.campaign.45')}</div>
-                )}
+                {published.map(([id, record]) => {
+                    const a = articleList().find((a) => a.id === id);
+                    if (!a) return '';
+                    return (
+                        <button type={'button'} className={'cp-btn'} data-read-article={id}>
+                            <b>{record.content?.title || a.title || id}</b>
+                            <span className={'cp-grow'}></span>
+                            <span className={'cp-dim'}>
+                                {labelOf(record.at)}
+                                {record.read ? '' : ' ' + i18n('sim.campaign.44')}
+                            </span>
+                        </button>
+                    );
+                }) || <div className={'cp-empty'}>{i18n('sim.campaign.45')}</div>}
             </div>
         );
         host.querySelectorAll('[data-read-article]').forEach(
@@ -898,12 +883,10 @@
         bar.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'main-tab-btn',
-                        onclick: "switchMainTab('campaign')",
-                        id: 'mainTabCampaign',
-                        style: 'display:none;',
-                    })}
+                    className="main-tab-btn"
+                    id="mainTabCampaign"
+                    style={{ display: 'none' }}
+                    ref={HemiGameUI.inlineHandler('onclick', "switchMainTab('campaign')")}
                 >
                     {i18n('sim.campaign.46')}
                 </button>
@@ -913,52 +896,38 @@
         ref.parentElement.insertBefore(
             el(
                 <div id={'mainContentCampaign'} className={'main-tab-content'}>
-                    <div
-                        {...HemiGameUI.fields('div', {
-                            class: 'cp-time-bar',
-                            'data-campaign-time': '',
-                            hidden: '',
-                        })}
-                    ></div>
+                    <div className="cp-time-bar" data-campaign-time="" hidden></div>
                     {'\n            '}
-                    <div className={'sub-tab-container'} style={HemiGameUI.style('margin-top:10px;')}>
+                    <div className={'sub-tab-container'} style={{ marginTop: '10px' }}>
                         {'\n                '}
                         <button
-                            {...HemiGameUI.fields('button', {
-                                class: 'sub-tab-btn active',
-                                id: 'subTabCampaign',
-                                onclick: "switchSubTab('campaign','campaign')",
-                            })}
+                            className="sub-tab-btn active"
+                            id="subTabCampaign"
+                            ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('campaign','campaign')")}
                         >
                             {i18n('sim.campaign.47')}
                         </button>
                         {'\n                '}
                         <button
-                            {...HemiGameUI.fields('button', {
-                                class: 'sub-tab-btn',
-                                id: 'subTabCampfocus',
-                                onclick: "switchSubTab('campaign','campfocus')",
-                            })}
+                            className="sub-tab-btn"
+                            id="subTabCampfocus"
+                            ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('campaign','campfocus')")}
                         >
                             {i18n('sim.campaign.48')}
                         </button>
                         {'\n                '}
                         <button
-                            {...HemiGameUI.fields('button', {
-                                class: 'sub-tab-btn',
-                                id: 'subTabCampcrisis',
-                                onclick: "switchSubTab('campaign','campcrisis')",
-                            })}
+                            className="sub-tab-btn"
+                            id="subTabCampcrisis"
+                            ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('campaign','campcrisis')")}
                         >
                             {i18n('sim.campaign.49')}
                         </button>
                         {'\n                '}
                         <button
-                            {...HemiGameUI.fields('button', {
-                                class: 'sub-tab-btn',
-                                id: 'subTabCamparticles',
-                                onclick: "switchSubTab('campaign','camparticles')",
-                            })}
+                            className="sub-tab-btn"
+                            id="subTabCamparticles"
+                            ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('campaign','camparticles')")}
                         >
                             {i18n('sim.news.10')}
                         </button>
@@ -1023,21 +992,17 @@
         after.parentElement.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'disp-tab-btn',
-                        id: 'dispTabCampaign',
-                        'data-tab': 'campaign',
-                        onclick: "switchDispTab('campaign')",
-                        style: 'display:none;',
-                    })}
+                    className="disp-tab-btn"
+                    id="dispTabCampaign"
+                    data-tab="campaign"
+                    style={{ display: 'none' }}
+                    ref={HemiGameUI.inlineHandler('onclick', "switchDispTab('campaign')")}
                 >
                     <span className={'disp-tab-label'}>{i18n('sim.campaign.2')}</span>
                     <span
-                        {...HemiGameUI.fields('span', {
-                            'data-ic': '',
-                            class: 'disp-tab-close',
-                            onclick: "event.stopPropagation();closeDispTab('campaign')",
-                        })}
+                        data-ic=""
+                        className="disp-tab-close"
+                        ref={HemiGameUI.inlineHandler('onclick', "event.stopPropagation();closeDispTab('campaign')")}
                     >
                         ✕
                     </span>
@@ -1104,13 +1069,13 @@
                 <div className={'cp-meter-h'}>
                     <span>{m.name || m.id}</span>
                     <b>
-                        {HemiGameUI.content(Math.round(v * 10) / 10)}
-                        {HemiGameUI.content(hi === 100 && lo === 0 ? '%' : ` / ${hi}`)}
+                        {Math.round(v * 10) / 10}
+                        {hi === 100 && lo === 0 ? '%' : ` / ${hi}`}
                     </b>
                     {m.perMonth ? (
                         <span className={'cp-dim'}>
-                            {HemiGameUI.content(m.perMonth > 0 ? '+' : '')}
-                            {HemiGameUI.content(m.perMonth)}
+                            {m.perMonth > 0 ? '+' : ''}
+                            {m.perMonth}
                             {i18n('sim.campaign.50')}
                         </span>
                     ) : (
@@ -1120,9 +1085,10 @@
                 {'\n            '}
                 <div className={'cp-bar'}>
                     <i
-                        style={HemiGameUI.style(
-                            'width:' + clamp(pct, 0, 100) + '%;' + (m.color ? `background:${esc(m.color)}` : '')
-                        )}
+                        style={{
+                            width: `${clamp(pct, 0, 100)}%`,
+                            ...(m.color ? { background: String(m.color ?? '') } : {}),
+                        }}
                     ></i>
                 </div>
             </div>
@@ -1141,30 +1107,28 @@
                         left = Number(m.days) ? Math.max(0, Number(m.days) - (nd - ms.started)) : null;
                     const pct = Number(m.days) ? clamp(((nd - ms.started) / Number(m.days)) * 100, 0, 100) : 0;
                     return (
-                        <div className={HemiGameUI.label('cp-mission ' + ms.status)}>
+                        <div className={'cp-mission ' + ms.status}>
                             <div className={'cp-mission-h'}>
                                 <span className={'cp-ico'}>
-                                    {HemiGameUI.content(
-                                        { active: '⏳', done: '✔', failed: '✖', cancelled: '–' }[ms.status]
-                                    )}
+                                    {{ active: '⏳', done: '✔', failed: '✖', cancelled: '–' }[ms.status]}
                                 </span>
                                 <b>{fillT(m.title || m.id)}</b>
                                 {'\n                '}
                                 <span className={'cp-grow'}></span>
                                 {ms.status === 'active' && left != null ? (
                                     <span className={'cp-days'}>
-                                        {HemiGameUI.content(period(left))} {i18n('sim.campaign.15')}
+                                        {period(left)} {i18n('sim.campaign.15')}
                                     </span>
                                 ) : (
                                     <span className={'cp-dim'}>
-                                        {HemiGameUI.content(
+                                        {
                                             {
-                                                done: esc(i18n('sim.help.110')),
-                                                failed: esc(i18n('sim.help.112')),
-                                                cancelled: esc(i18n('sim.campaign.52')),
+                                                done: i18n('sim.help.110'),
+                                                failed: i18n('sim.help.112'),
+                                                cancelled: i18n('sim.campaign.52'),
                                                 active: '',
                                             }[ms.status]
-                                        )}
+                                        }
                                     </span>
                                 )}
                             </div>
@@ -1173,7 +1137,7 @@
                             {'\n                '}
                             {ms.status === 'active' && left != null ? (
                                 <div className={'cp-bar cp-bar-thin'}>
-                                    <i style={HemiGameUI.style('width:' + pct + '%')}></i>
+                                    <i style={{ width: `${pct}%` }}></i>
                                 </div>
                             ) : (
                                 ''
@@ -1191,7 +1155,7 @@
             <>
                 <div className={'cp-h'}>{i18n('sim.campaign.53')}</div>
                 {list.map((d) => (
-                    <div className={HemiGameUI.label('cp-dec ' + (d.block ? 'off' : ''))}>
+                    <div className={'cp-dec ' + (d.block ? 'off' : '')}>
                         <div className={'cp-grow'}>
                             <b>{d.title}</b>
                             {d.desc ? <div className={'cp-dim'}>{d.desc}</div> : ''}
@@ -1201,10 +1165,7 @@
                             <div className={'cp-dim'}>
                                 {i18n('sim.scriptmods.37')}{' '}
                                 {HemiOps.amounts(d.cost)
-                                    .map(
-                                        ([k, v]) =>
-                                            `${(HemiOps.byId(R.data, 'resources', k) || {}).name || k} ${v}`
-                                    )
+                                    .map(([k, v]) => `${(HemiOps.byId(R.data, 'resources', k) || {}).name || k} ${v}`)
                                     .join(' · ')}
                             </div>
                         ) : (
@@ -1212,14 +1173,12 @@
                         )}
                         {'\n            '}
                         <button
-                            {...HemiGameUI.fields('button', {
-                                type: 'button',
-                                class: 'cp-btn ' + (d.block ? '' : 'cp-primary'),
-                                'data-take': esc(d.id),
-                                ...HemiGameUI.props(d.block ? 'disabled' : ''),
-                            })}
+                            type="button"
+                            className={'cp-btn ' + (d.block ? '' : 'cp-primary')}
+                            data-take={String(d.id ?? '')}
+                            disabled={Boolean(d.block)}
                         >
-                            {d.block || esc(i18n('sim.scriptmods.38'))}
+                            {d.block || i18n('sim.scriptmods.38')}
                         </button>
                     </div>
                 ))}
@@ -1231,19 +1190,19 @@
         const o = st.outcome && (c.outcomes || []).find((x) => x.id === st.outcome);
         return (
             <div
-                className={HemiGameUI.label('cp-crisis ' + st.status + ' ' + (big ? 'big' : ''))}
-                style={HemiGameUI.style(c.color ? `--cp-c:${esc(c.color)}` : '')}
+                className={'cp-crisis ' + st.status + ' ' + (big ? 'big' : '')}
+                style={c.color ? { '--cp-c': String(c.color ?? '') } : {}}
             >
                 {'\n            '}
                 <div className={'cp-crisis-h'}>
                     <span className={'cp-tag'}>
-                        {HemiGameUI.content(
+                        {
                             {
                                 active: i18n('sim.campaign.54'),
                                 ended: i18n('sim.campaign.55'),
                                 idle: i18n('sim.campaign.56'),
                             }[st.status]
-                        )}
+                        }
                     </span>
                     <b>{c.title || c.id}</b>
                     <span className={'cp-grow'}></span>
@@ -1254,7 +1213,7 @@
                 {'\n            '}
                 {c.desc && (big || st.status === 'active') ? (
                     <div className={'cp-crisis-desc'}>
-                        {big ? paras(fillT(c.desc)) : esc(fillT(c.desc)).slice(0, 160)}
+                        {big ? paras(fillT(c.desc)) : String(fillT(c.desc) ?? '').slice(0, 160)}
                     </div>
                 ) : (
                     ''
@@ -1262,11 +1221,9 @@
                 {'\n            '}
                 {st.status === 'active' ? (
                     <>
-                        {HemiGameUI.content(
-                            HemiGameUI.joinViews((c.meters || []).filter((m) => m && m.id).map(meterHtml), '')
-                        )}
-                        {HemiGameUI.content(missionsHtml(c))}
-                        {HemiGameUI.content(decisionsHtml(c))}
+                        {HemiGameUI.joinViews((c.meters || []).filter((m) => m && m.id).map(meterHtml), '')}
+                        {missionsHtml(c)}
+                        {decisionsHtml(c)}
                     </>
                 ) : (
                     ''
@@ -1330,7 +1287,7 @@
                 {'\n            '}
                 <div className={'cp-head'}>
                     <div className={'cp-kicker'}>{i18n('sim.campaign.59')}</div>
-                    <div className={'cp-title'}>{d.title || esc(i18n('sim.campaign.2'))}</div>
+                    <div className={'cp-title'}>{d.title || i18n('sim.campaign.2')}</div>
                     {d.author ? (
                         <div className={'cp-dim'}>
                             {i18n('sim.campaign.60')} {d.author}
@@ -1378,31 +1335,27 @@
                                 <b>{f ? f.title : cur.id}</b>
                                 <span className={'cp-grow'}></span>
                                 <span className={'cp-days'}>
-                                    {HemiGameUI.content(period(left))} {i18n('sim.campaign.15')}
+                                    {period(left)} {i18n('sim.campaign.15')}
                                 </span>
                             </div>
                             {'\n                    '}
                             <div className={'cp-bar'}>
                                 <i
-                                    style={HemiGameUI.style(
-                                        'width:' +
-                                            (cur.days
-                                                ? clamp(((cur.days - left) / cur.days) * 100, 0, 100)
-                                                : 100) +
-                                            '%'
-                                    )}
+                                    style={{
+                                        width: `${
+                                            cur.days ? clamp(((cur.days - left) / cur.days) * 100, 0, 100) : 100
+                                        }%`,
+                                    }}
                                 ></i>
                             </div>
                         </>
                     ) : (
                         <div className={'cp-dim'}>
-                            {HemiGameUI.content(
-                                avail.length
-                                    ? esc(i18n('sim.campaign.67', { avail: avail.length }))
-                                    : focusList().length
-                                      ? esc(i18n('sim.campaign.68'))
-                                      : esc(i18n('sim.campaign.69'))
-                            )}
+                            {avail.length
+                                ? i18n('sim.campaign.67', { avail: avail.length })
+                                : focusList().length
+                                  ? i18n('sim.campaign.68')
+                                  : i18n('sim.campaign.69')}
                         </div>
                     )}
                     {'\n                '}
@@ -1410,10 +1363,7 @@
                         <div className={'cp-row'}>
                             {avail.slice(0, 6).map((x) => (
                                 <button type={'button'} className={'cp-btn'} data-focus={x.id}>
-                                    {x.title || x.id}{' '}
-                                    <span className={'cp-dim'}>
-                                        {HemiGameUI.content(period(Number(x.days) || 0))}
-                                    </span>
+                                    {x.title || x.id} <span className={'cp-dim'}>{period(Number(x.days) || 0)}</span>
                                 </button>
                             ))}
                         </div>
@@ -1422,31 +1372,27 @@
                     )}
                     {'\n                '}
                     <div className={'cp-dim'}>
-                        {i18n('sim.campaign.70')} {HemiGameUI.content(Object.keys(R.focus.done).length)}
+                        {i18n('sim.campaign.70')} {Object.keys(R.focus.done).length}
                         {' / '}
-                        {HemiGameUI.content(focusList().length)}
+                        {focusList().length}
                     </div>
                 </div>
                 {'\n            '}
                 <div className={'cp-h2'}>
-                    {i18n('sim.campaign.71')} {HemiGameUI.content(active.length)}
+                    {i18n('sim.campaign.71')} {active.length}
                 </div>
                 {'\n            '}
-                {HemiGameUI.content(
-                    HemiGameUI.joinViews(
-                        active.map((c) => crisisCard(c, false)),
-                        ''
-                    ) || <div className={'cp-dim'}>{i18n('sim.campaign.72')}</div>
-                )}
+                {HemiGameUI.joinViews(
+                    active.map((c) => crisisCard(c, false)),
+                    ''
+                ) || <div className={'cp-dim'}>{i18n('sim.campaign.72')}</div>}
                 {'\n            '}
                 {ended.length ? (
                     <>
                         <div className={'cp-h2'}>{i18n('sim.campaign.73')}</div>
-                        {HemiGameUI.content(
-                            HemiGameUI.joinViews(
-                                ended.map((c) => crisisCard(c, false)),
-                                ''
-                            )
+                        {HemiGameUI.joinViews(
+                            ended.map((c) => crisisCard(c, false)),
+                            ''
                         )}
                     </>
                 ) : (
@@ -1504,11 +1450,11 @@
                 <div className={'cp-grow'}>
                     <b>{x.title || x.id}</b>
                     <div className={'cp-dim'}>
-                        {HemiGameUI.content(period(Number(x.days) || 0))}
-                        {HemiGameUI.content(x.desc ? ' · ' + esc(fillT(x.desc)).slice(0, 80) : '')}
+                        {period(Number(x.days) || 0)}
+                        {x.desc ? ' · ' + String(fillT(x.desc) ?? '').slice(0, 80) : ''}
                     </div>
                 </div>
-                {HemiGameUI.content(btn || '')}
+                {btn || ''}
             </div>
         );
         HemiGameUI.surface(
@@ -1524,18 +1470,16 @@
                                 <b>{f ? f.title : cur.id}</b>
                                 <span className={'cp-grow'}></span>
                                 <span className={'cp-days'}>
-                                    {HemiGameUI.content(period(left))} {i18n('sim.campaign.15')}
+                                    {period(left)} {i18n('sim.campaign.15')}
                                 </span>
                             </div>
                             <div className={'cp-bar'}>
                                 <i
-                                    style={HemiGameUI.style(
-                                        'width:' +
-                                            (cur.days
-                                                ? clamp(((cur.days - left) / cur.days) * 100, 0, 100)
-                                                : 100) +
-                                            '%'
-                                    )}
+                                    style={{
+                                        width: `${
+                                            cur.days ? clamp(((cur.days - left) / cur.days) * 100, 0, 100) : 100
+                                        }%`,
+                                    }}
                                 ></i>
                             </div>
                         </>
@@ -1545,24 +1489,22 @@
                 </div>
                 {'\n            '}
                 <div className={'cp-h2'}>
-                    {i18n('sim.campaign.79')} {HemiGameUI.content(by('available').length)}
+                    {i18n('sim.campaign.79')} {by('available').length}
                 </div>
                 {'\n            '}
-                {HemiGameUI.content(
-                    by('available').map((x) =>
-                        item(
-                            x,
-                            <button type={'button'} className={'cp-btn cp-primary'} data-focus={x.id}>
-                                {i18n('sim.campaign.80')}
-                            </button>
-                        )
-                    ) || <div className={'cp-dim'}>{i18n('sim.campaign.81')}</div>
-                )}
+                {by('available').map((x) =>
+                    item(
+                        x,
+                        <button type={'button'} className={'cp-btn cp-primary'} data-focus={x.id}>
+                            {i18n('sim.campaign.80')}
+                        </button>
+                    )
+                ) || <div className={'cp-dim'}>{i18n('sim.campaign.81')}</div>}
                 {'\n            '}
                 {by('done').length ? (
                     <>
                         <div className={'cp-h2'}>
-                            {i18n('sim.campaign.82')} {HemiGameUI.content(by('done').length)}
+                            {i18n('sim.campaign.82')} {by('done').length}
                         </div>
                         {by('done').map((x) =>
                             item(
@@ -1597,26 +1539,22 @@
             <div className={'cp-wrap'}>
                 {'\n            '}
                 <div className={'cp-h2'}>
-                    {i18n('sim.campaign.54')} {HemiGameUI.content(active.length)}
+                    {i18n('sim.campaign.54')} {active.length}
                 </div>
                 {'\n            '}
-                {HemiGameUI.content(
-                    HemiGameUI.joinViews(
-                        active.map((c) => crisisCard(c, false)),
-                        ''
-                    ) || <div className={'cp-dim'}>{i18n('sim.campaign.72')}</div>
-                )}
+                {HemiGameUI.joinViews(
+                    active.map((c) => crisisCard(c, false)),
+                    ''
+                ) || <div className={'cp-dim'}>{i18n('sim.campaign.72')}</div>}
                 {'\n            '}
                 {ended.length ? (
                     <>
                         <div className={'cp-h2'}>
-                            {i18n('sim.campaign.84')} {HemiGameUI.content(ended.length)}
+                            {i18n('sim.campaign.84')} {ended.length}
                         </div>
-                        {HemiGameUI.content(
-                            HemiGameUI.joinViews(
-                                ended.map((c) => crisisCard(c, false)),
-                                ''
-                            )
+                        {HemiGameUI.joinViews(
+                            ended.map((c) => crisisCard(c, false)),
+                            ''
                         )}
                     </>
                 ) : (
@@ -1625,7 +1563,7 @@
                 {'\n            '}
                 {idle.length ? (
                     <div className={'cp-dim'}>
-                        {i18n('sim.campaign.85')} {HemiGameUI.content(idle.length)}
+                        {i18n('sim.campaign.85')} {idle.length}
                         {i18n('sim.campaign.86')}
                     </div>
                 ) : (
@@ -1654,25 +1592,13 @@
             bar,
             <>
                 <div className={'cp-seg'}>
-                    <button
-                        type={'button'}
-                        data-view={'focus'}
-                        className={HemiGameUI.label(ui.view === 'focus' ? 'on' : '')}
-                    >
+                    <button type={'button'} data-view={'focus'} className={ui.view === 'focus' ? 'on' : ''}>
                         {i18n('sim.campaign.62')}
                     </button>
-                    <button
-                        type={'button'}
-                        data-view={'crisis'}
-                        className={HemiGameUI.label(ui.view === 'crisis' ? 'on' : '')}
-                    >
+                    <button type={'button'} data-view={'crisis'} className={ui.view === 'crisis' ? 'on' : ''}>
                         {i18n('sim.campaign.49')}
                     </button>
-                    <button
-                        type={'button'}
-                        data-view={'articles'}
-                        className={HemiGameUI.label(ui.view === 'articles' ? 'on' : '')}
-                    >
+                    <button type={'button'} data-view={'articles'} className={ui.view === 'articles' ? 'on' : ''}>
                         {i18n('sim.news.10')}
                     </button>
                 </div>
@@ -1726,16 +1652,12 @@
                     my = (y1 + y2) / 2;
                 lines = (
                     <>
-                        {HemiGameUI.content(lines)}
-                        {HemiGameUI.content(
-                            <path
-                                {...HemiGameUI.fields('path', {
-                                    d: 'M' + x1 + ',' + y1 + ' V' + my + ' H' + x2 + ' V' + y2,
-                                    class: 'cp-link ' + (R.focus.done[id] ? 'on' : ''),
-                                    ...HemiGameUI.props(dash ? 'stroke-dasharray="5 4"' : ''),
-                                })}
-                            ></path>
-                        )}
+                        {lines}
+                        <path
+                            d={'M' + x1 + ',' + y1 + ' V' + my + ' H' + x2 + ' V' + y2}
+                            className={'cp-link ' + (R.focus.done[id] ? 'on' : '')}
+                            strokeDasharray={dash ? '5 4' : undefined}
+                        ></path>
                     </>
                 );
             };
@@ -1751,28 +1673,13 @@
                         x2 = Math.max(p.x, b.x);
                     lines = (
                         <>
-                            {HemiGameUI.content(lines)}
-                            {HemiGameUI.content(
-                                <>
-                                    <line
-                                        x1={HemiGameUI.label(x1)}
-                                        y1={HemiGameUI.label(y)}
-                                        x2={HemiGameUI.label(x2)}
-                                        y2={HemiGameUI.label(y)}
-                                        className={'cp-excl'}
-                                    ></line>
-                                    <text
-                                        {...HemiGameUI.fields('text', {
-                                            x: (x1 + x2) / 2,
-                                            y: y + 5,
-                                            'text-anchor': 'middle',
-                                            class: 'cp-excl-t',
-                                        })}
-                                    >
-                                        ✕
-                                    </text>
-                                </>
-                            )}
+                            {lines}
+                            <>
+                                <line x1={String(x1 ?? '')} y1={y} x2={x2} y2={y} className={'cp-excl'}></line>
+                                <text x={(x1 + x2) / 2} y={y + 5} textAnchor="middle" className="cp-excl-t">
+                                    ✕
+                                </text>
+                            </>
                         </>
                     );
                 }
@@ -1784,9 +1691,9 @@
             <>
                 <div className={'cp-row cp-tree-tools'}>
                     <span className={'cp-dim'}>
-                        {i18n('sim.campaign.48')} {HemiGameUI.content(Object.keys(R.focus.done).length)}
+                        {i18n('sim.campaign.48')} {Object.keys(R.focus.done).length}
                         {' / '}
-                        {HemiGameUI.content(list.length)} {i18n('sim.campaign.90')}
+                        {list.length} {i18n('sim.campaign.90')}
                     </span>
                     <span className={'cp-grow'}></span>
                     <button
@@ -1799,7 +1706,7 @@
                         ➖
                     </button>
                     <span className={'cp-dim'} data-tree-zoom-label={''}>
-                        {HemiGameUI.content(Math.round(ui.treeZoom * 100))}%
+                        {Math.round(ui.treeZoom * 100)}%
                     </span>
                     <button
                         data-ic={''}
@@ -1815,31 +1722,20 @@
                     </button>
                 </div>
                 <div className={'cp-tree-wrap'}>
-                    <div
-                        style={HemiGameUI.style(
-                            'width:' + maxX * ui.treeZoom + 'px;height:' + maxY * ui.treeZoom + 'px'
-                        )}
-                    >
+                    <div style={{ width: `${maxX * ui.treeZoom}px`, height: `${maxY * ui.treeZoom}px` }}>
                         <div
                             className={'cp-tree hf-scope'}
                             id={'cpFocusTree'}
-                            style={HemiGameUI.style(
-                                'width:' +
-                                    maxX +
-                                    'px;height:' +
-                                    maxY +
-                                    'px;transform:scale(' +
-                                    ui.treeZoom +
-                                    ');transform-origin:top left'
-                            )}
+                            style={{
+                                width: `${maxX}px`,
+                                height: `${maxY}px`,
+                                transform: `scale(${ui.treeZoom})`,
+                                transformOrigin: 'top left',
+                            }}
                         >
-                            {HemiGameUI.content(FV ? FV.styleTag(st, '#cpFocusTree') : '')}
+                            {FV ? FV.styleTag(st, '#cpFocusTree') : ''}
                             {'\n            '}
-                            <svg
-                                className={'cp-tree-svg'}
-                                width={HemiGameUI.label(maxX)}
-                                height={HemiGameUI.label(maxY)}
-                            >
+                            <svg className={'cp-tree-svg'} width={String(maxX ?? '')} height={String(maxY ?? '')}>
                                 {lines}
                             </svg>
                             {'\n            '}
@@ -1858,49 +1754,26 @@
                                             : 0;
                                 const daysText =
                                     s === 'done'
-                                        ? esc(i18n('sim.campaign.90'))
+                                        ? i18n('sim.campaign.90')
                                         : cur
-                                          ? esc(
-                                                i18n('sim.campaign.93', {
-                                                    nd: period(
-                                                        Math.max(
-                                                            0,
-                                                            R.focus.cur.days - (nd - (R.focus.cur.started ?? nd))
-                                                        )
-                                                    ),
-                                                })
-                                            )
+                                          ? i18n('sim.campaign.93', {
+                                                nd: period(
+                                                    Math.max(0, R.focus.cur.days - (nd - (R.focus.cur.started ?? nd)))
+                                                ),
+                                            })
                                           : `${period(Number(f.days) || 0)}`;
                                 return (
                                     <button
                                         type={'button'}
-                                        className={HemiGameUI.label(
-                                            'cp-node hf-node hf-' + s + ' ' + (ui.sel === f.id ? 'sel' : '')
-                                        )}
+                                        className={'cp-node hf-node hf-' + s + ' ' + (ui.sel === f.id ? 'sel' : '')}
                                         data-node={f.id}
-                                        style={HemiGameUI.style(
-                                            'left:' +
-                                                p.x +
-                                                'px;top:' +
-                                                p.y +
-                                                'px;width:' +
-                                                W +
-                                                'px;height:' +
-                                                H +
-                                                'px'
-                                        )}
+                                        style={{ left: `${p.x}px`, top: `${p.y}px`, width: `${W}px`, height: `${H}px` }}
                                         title={f.title || f.id}
                                     >
                                         {'\n                    '}
-                                        {HemiGameUI.content(
-                                            FV
-                                                ? FV.inner(
-                                                      f,
-                                                      { status: s, daysText, progress: pct, current: cur },
-                                                      st
-                                                  )
-                                                : esc(f.title || f.id)
-                                        )}
+                                        {FV
+                                            ? FV.inner(f, { status: s, daysText, progress: pct, current: cur }, st)
+                                            : String((f.title || f.id) ?? '')}
                                     </button>
                                 );
                             })}
@@ -1916,17 +1789,17 @@
                             <b>{sel.title || sel.id}</b>
                             <span className={'cp-grow'}></span>
                             <span className={'cp-dim'}>
-                                {HemiGameUI.content(period(Number(sel.days) || 0))}
+                                {period(Number(sel.days) || 0)}
                                 {' · '}
-                                {HemiGameUI.content(
+                                {
                                     {
-                                        done: esc(i18n('sim.campaign.90')),
-                                        current: esc(i18n('sim.campaign.54')),
-                                        available: esc(i18n('sim.campaign.79')),
-                                        locked: esc(i18n('sim.campaign.94')),
-                                        blocked: esc(i18n('sim.campaign.95')),
+                                        done: i18n('sim.campaign.90'),
+                                        current: i18n('sim.campaign.54'),
+                                        available: i18n('sim.campaign.79'),
+                                        locked: i18n('sim.campaign.94'),
+                                        blocked: i18n('sim.campaign.95'),
                                     }[focusState(sel)]
-                                )}
+                                }
                             </span>
                         </div>
                         {'\n            '}
@@ -1935,9 +1808,7 @@
                         {(sel.prereq || []).length ? (
                             <div className={'cp-dim'}>
                                 {i18n('sim.campaign.96')}{' '}
-                                {HemiGameUI.content(
-                                    sel.prereq.map((id) => esc((focusById(id) || {}).title || id)).join(', ')
-                                )}
+                                {sel.prereq.map((id) => String(((focusById(id) || {}).title || id) ?? '')).join(', ')}
                             </div>
                         ) : (
                             ''
@@ -1946,9 +1817,7 @@
                         {(sel.any || []).length ? (
                             <div className={'cp-dim'}>
                                 {i18n('sim.campaign.97')}{' '}
-                                {HemiGameUI.content(
-                                    sel.any.map((id) => esc((focusById(id) || {}).title || id)).join(', ')
-                                )}
+                                {sel.any.map((id) => String(((focusById(id) || {}).title || id) ?? '')).join(', ')}
                             </div>
                         ) : (
                             ''
@@ -1957,9 +1826,9 @@
                         {(sel.exclusive || []).length ? (
                             <div className={'cp-dim'}>
                                 {i18n('sim.campaign.98')}{' '}
-                                {HemiGameUI.content(
-                                    sel.exclusive.map((id) => esc((focusById(id) || {}).title || id)).join(', ')
-                                )}
+                                {sel.exclusive
+                                    .map((id) => String(((focusById(id) || {}).title || id) ?? ''))
+                                    .join(', ')}
                             </div>
                         ) : (
                             ''
@@ -1969,7 +1838,7 @@
                             <div className={'cp-row'}>
                                 <button type={'button'} className={'cp-btn cp-primary'} data-start-focus={sel.id}>
                                     {i18n('sim.campaign.99')}
-                                    {HemiGameUI.content(period(Number(sel.days) || 0))})
+                                    {period(Number(sel.days) || 0)})
                                 </button>
                             </div>
                         ) : (
@@ -2013,11 +1882,7 @@
                 box,
                 <div className={'cp-empty'}>
                     {i18n('sim.campaign.101')}
-                    {HemiGameUI.content(
-                        crisisList().length
-                            ? esc(' ' + i18n('sim.campaign.102', { crisisList: crisisList().length }))
-                            : ''
-                    )}
+                    {crisisList().length ? ' ' + i18n('sim.campaign.102', { crisisList: crisisList().length }) : ''}
                 </div>
             );
             return;
@@ -2027,26 +1892,22 @@
         HemiGameUI.surface(
             box,
             <>
-                {HemiGameUI.content(
-                    list.length > 1 ? (
-                        <div className={'cp-row'}>
-                            {list.map((c) => (
-                                <button
-                                    type={'button'}
-                                    className={HemiGameUI.label(
-                                        'cp-chip ' + (c === pick ? 'on' : '') + ' ' + R.crises[c.id].status
-                                    )}
-                                    data-pick={c.id}
-                                >
-                                    {c.title || c.id}
-                                </button>
-                            ))}
-                        </div>
-                    ) : (
-                        ''
-                    )
+                {list.length > 1 ? (
+                    <div className={'cp-row'}>
+                        {list.map((c) => (
+                            <button
+                                type={'button'}
+                                className={'cp-chip ' + (c === pick ? 'on' : '') + ' ' + R.crises[c.id].status}
+                                data-pick={c.id}
+                            >
+                                {c.title || c.id}
+                            </button>
+                        ))}
+                    </div>
+                ) : (
+                    ''
                 )}
-                {HemiGameUI.content(crisisCard(pick, true))}
+                {crisisCard(pick, true)}
             </>
         );
         box.querySelectorAll('[data-pick]').forEach((b) => {

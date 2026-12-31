@@ -17,8 +17,6 @@
 (function () {
     'use strict';
     const root = document.documentElement;
-    // 속성 값(value="…")에도 쓰므로 따옴표까지 바꾼다 (main.js의 escapeHtmlText는 따옴표를 그대로 둠)
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const toast = (t) => {
         if (typeof showKbdToast === 'function')
             showKbdToast(t);
@@ -413,9 +411,7 @@
                 if (N.auto.on && b && a.key > b.key) {
                     const months = Math.min(240, Math.floor((dayNum(a.key) - dayNum(b.key)) / HemiCalendar.monthLength() + (N.auto._carry || 0)));
                     N.auto._carry =
-                        (dayNum(a.key) - dayNum(b.key)) / HemiCalendar.monthLength() +
-                            (N.auto._carry || 0) -
-                            months;
+                        (dayNum(a.key) - dayNum(b.key)) / HemiCalendar.monthLength() + (N.auto._carry || 0) - months;
                     asCitizen(() => {
                         for (let i = 0; i < months; i++)
                             autoMonth();
@@ -447,21 +443,9 @@
         const bar = wrap && wrap.querySelector(':scope > .sub-tab-container');
         if (!bar)
             return;
-        bar.appendChild(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'sub-tab-btn',
-                id: 'elecSubTabArticles',
-                onclick: "elecSwitchSub('articles')",
-            }) }, i18n('sim.news.10'))));
-        bar.appendChild(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'sub-tab-btn',
-                id: 'elecSubTabApproval',
-                onclick: "elecSwitchSub('approval')",
-            }) }, i18n('sim.news.apprCit'))));
-        bar.appendChild(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'sub-tab-btn',
-                id: 'elecSubTabMapproval',
-                onclick: "elecSwitchSub('mapproval')",
-            }) }, i18n('sim.news.apprMig'))));
+        bar.appendChild(el(HemiGameUI.jsx("button", { className: "sub-tab-btn", id: "elecSubTabArticles", ref: HemiGameUI.inlineHandler('onclick', "elecSwitchSub('articles')") }, i18n('sim.news.10'))));
+        bar.appendChild(el(HemiGameUI.jsx("button", { className: "sub-tab-btn", id: "elecSubTabApproval", ref: HemiGameUI.inlineHandler('onclick', "elecSwitchSub('approval')") }, i18n('sim.news.apprCit'))));
+        bar.appendChild(el(HemiGameUI.jsx("button", { className: "sub-tab-btn", id: "elecSubTabMapproval", ref: HemiGameUI.inlineHandler('onclick', "elecSwitchSub('mapproval')") }, i18n('sim.news.apprMig'))));
         wrap.appendChild(el(HemiGameUI.jsx("div", { id: 'elecSubArticles', className: 'sub-tab-content' })));
         wrap.appendChild(el(HemiGameUI.jsx("div", { id: 'elecSubApproval', className: 'sub-tab-content' })));
         wrap.appendChild(el(HemiGameUI.jsx("div", { id: 'elecSubMapproval', className: 'sub-tab-content' })));
@@ -477,12 +461,8 @@
         const wrap = document.getElementById('mainContentElection'), bar = wrap && wrap.querySelector(':scope > .sub-tab-container');
         if (!bar)
             return;
-        bar.appendChild(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'sub-tab-btn',
-                id: 'elecSubTab' + cap(key),
-                onclick: "elecSwitchSub('" + key + "')",
-            }) }, label)));
-        wrap.appendChild(el(HemiGameUI.jsx("div", { id: HemiGameUI.label('elecSub' + cap(key)), className: 'sub-tab-content' })));
+        bar.appendChild(el(HemiGameUI.jsx("button", { className: "sub-tab-btn", id: 'elecSubTab' + cap(key), ref: HemiGameUI.inlineHandler('onclick', "elecSwitchSub('" + key + "')") }, label)));
+        wrap.appendChild(el(HemiGameUI.jsx("div", { id: 'elecSub' + cap(key), className: 'sub-tab-content' })));
         SUBS[key] = render;
         MY_SUBS.push(key);
         if (view)
@@ -608,89 +588,58 @@
             '\n            ',
             HemiGameUI.jsx("div", { className: 'nw-bar' },
                 '\n                ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'nw-btn nw-primary',
-                        'data-new': '',
-                        ...HemiGameUI.props(HemiGameUI.bindControl('click', () => {
-                            ui.editing = { draft: blank(), isNew: true };
-                            renderArticles();
-                        })),
+                HemiGameUI.jsx("button", { type: "button", className: "nw-btn nw-primary", "data-new": "", onClick: HemiGameUI.handle(() => {
+                        ui.editing = { draft: blank(), isNew: true };
+                        renderArticles();
                     }) }, i18n('sim.news.16')),
                 '\n                ',
-                HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                        class: 'nw-in',
-                        'data-filter': '',
-                        ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => {
-                            ui.filter = field.value;
-                            renderArticles();
-                        })),
+                HemiGameUI.jsx("select", { className: "nw-in", "data-filter": "", ref: HemiGameUI.onCommit((field) => {
+                        ui.filter = field.value;
+                        renderArticles();
                     }) },
                     HemiGameUI.jsx("option", { value: 'all' },
                         i18n('sim.contentVote.21'),
                         " ",
-                        HemiGameUI.content(N.articles.length)),
-                    HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            value: 'published',
-                            ...HemiGameUI.props(ui.filter === 'published' ? 'selected' : ''),
-                        }) },
+                        N.articles.length),
+                    HemiGameUI.jsx("option", { value: "published", ref: ui.filter === 'published' ? HemiGameUI.preselect : undefined },
                         i18n('sim.news.17'),
                         " ",
-                        HemiGameUI.content(pub)),
-                    HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            value: 'draft',
-                            ...HemiGameUI.props(ui.filter === 'draft' ? 'selected' : ''),
-                        }) },
+                        pub),
+                    HemiGameUI.jsx("option", { value: "draft", ref: ui.filter === 'draft' ? HemiGameUI.preselect : undefined },
                         i18n('sim.news.18'),
                         " ",
-                        HemiGameUI.content(N.articles.length - pub))),
+                        N.articles.length - pub)),
                 '\n                ',
-                HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                        class: 'nw-in',
-                        'data-type': '',
-                        ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => {
-                            ui.type = field.value;
-                            renderArticles();
-                        })),
+                HemiGameUI.jsx("select", { className: "nw-in", "data-type": "", ref: HemiGameUI.onCommit((field) => {
+                        ui.type = field.value;
+                        renderArticles();
                     }) },
                     HemiGameUI.jsx("option", { value: '' }, i18n('sim.news.19')),
-                    TYPES.map(([k, l]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            value: k,
-                            ...HemiGameUI.props(ui.type === k ? 'selected' : ''),
-                        }) }, HemiGameUI.content(l))))),
+                    TYPES.map(([k, l]) => (HemiGameUI.jsx("option", { value: String(k ?? ''), ref: ui.type === k ? HemiGameUI.preselect : undefined }, l)))),
                 '\n                ',
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        class: 'nw-in nw-grow',
-                        type: 'search',
-                        'data-q': '',
-                        ...HemiGameUI.props(HemiGameUI.bindControl('input', searchArticles)),
-                        placeholder: esc(i18n('sim.news.20')),
-                        value: esc(ui.q),
-                    }) }),
+                HemiGameUI.jsx("input", { className: "nw-in nw-grow", type: "search", "data-q": "", onInput: HemiGameUI.handle(searchArticles), placeholder: i18n('sim.news.20'), defaultValue: ui.q }),
                 '\n            '),
             '\n            ',
             list.length ? (list.map((a) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 '\n                ',
-                HemiGameUI.jsx("div", { className: HemiGameUI.label('nw-card ' + (a.status === 'published' ? 'pub' : 'draft')), "data-id": a.id },
+                HemiGameUI.jsx("div", { className: 'nw-card ' + (a.status === 'published' ? 'pub' : 'draft'), "data-id": a.id },
                     '\n                    ',
                     a.photo ? HemiGameUI.jsx("img", { className: 'nw-thumb', src: a.photo, alt: '' }) : '',
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'nw-card-main' },
                         '\n                        ',
                         HemiGameUI.jsx("div", { className: 'nw-card-top' },
-                            HemiGameUI.jsx("span", { className: 'nw-type', style: HemiGameUI.style('--c:' + (TYPE_COLOR[a.type] || '#888')) }, TYPE_LABEL[a.type] || esc(i18n('sim.news.10'))),
+                            HemiGameUI.jsx("span", { className: 'nw-type', style: { '--c': String(TYPE_COLOR[a.type] || '#888') } }, TYPE_LABEL[a.type] || i18n('sim.news.10')),
                             '\n                            ',
-                            HemiGameUI.jsx("span", { className: 'nw-status' }, HemiGameUI.content(a.status === 'published'
-                                ? esc(i18n('sim.news.21'))
-                                : esc(i18n('sim.news.18')))),
+                            HemiGameUI.jsx("span", { className: 'nw-status' }, a.status === 'published' ? i18n('sim.news.21') : i18n('sim.news.18')),
                             HemiGameUI.jsx("span", { className: 'nw-dim' }, labelOf(keyOf(a.date))),
-                            HemiGameUI.content(media() ? media().badges(a) : '')),
+                            media() ? media().badges(a) : ''),
                         '\n                        ',
-                        HemiGameUI.jsx("div", { className: 'nw-card-title' }, a.title || esc(i18n('sim.news.8'))),
+                        HemiGameUI.jsx("div", { className: 'nw-card-title' }, a.title || i18n('sim.news.8')),
                         '\n                        ',
                         a.subtitle ? HemiGameUI.jsx("div", { className: 'nw-card-sub' }, a.subtitle) : '',
                         '\n                        ',
-                        HemiGameUI.jsx("div", { className: 'nw-dim' }, [a.outlet, a.reporter && a.reporter + esc(' ' + i18n('sim.news.22'))]
+                        HemiGameUI.jsx("div", { className: 'nw-dim' }, [a.outlet, a.reporter && a.reporter + (' ' + i18n('sim.news.22'))]
                             .filter(Boolean)
                             .join(' · ')),
                         '\n                        ',
@@ -704,59 +653,29 @@
                         '\n                        ',
                         HemiGameUI.jsx("div", { className: 'nw-row' },
                             '\n                            ',
-                            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                                    type: 'button',
-                                    class: 'nw-btn',
-                                    'data-edit': '',
-                                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => {
-                                        ui.editing = {
-                                            draft: JSON.parse(JSON.stringify(a)),
-                                            isNew: false,
-                                        };
-                                        renderArticles();
-                                    })),
+                            HemiGameUI.jsx("button", { type: "button", className: "nw-btn", "data-edit": "", onClick: HemiGameUI.handle(() => {
+                                    ui.editing = {
+                                        draft: JSON.parse(JSON.stringify(a)),
+                                        isNew: false,
+                                    };
+                                    renderArticles();
                                 }) }, i18n('sim.news.23')),
                             '\n                            ',
-                            a.status === 'published' ? (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                                    type: 'button',
-                                    class: 'nw-btn',
-                                    'data-unpub': '',
-                                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => showCustomConfirm(i18n('sim.news.28', {
-                                        title: a.title || i18n('sim.news.8'),
-                                    }), () => unpublish(a)))),
-                                }) }, i18n('sim.news.24'))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                                        type: 'button',
-                                        class: 'nw-btn nw-primary',
-                                        'data-pub': '',
-                                        ...HemiGameUI.props(HemiGameUI.bindControl('click', () => publish(a))),
-                                    }) }, i18n('sim.news.17')),
-                                a.censored ? (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                                        type: 'button',
-                                        class: 'nw-btn',
-                                        'data-exempt': '',
-                                        ...HemiGameUI.props(HemiGameUI.bindControl('click', () => {
-                                            publish(a, false, true);
-                                            media()?.log(a, 'exempt');
-                                        })),
+                            a.status === 'published' ? (HemiGameUI.jsx("button", { type: "button", className: "nw-btn", "data-unpub": "", onClick: HemiGameUI.handle(() => showCustomConfirm(i18n('sim.news.28', {
+                                    title: a.title || i18n('sim.news.8'),
+                                }), () => unpublish(a))) }, i18n('sim.news.24'))) : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                                HemiGameUI.jsx("button", { type: "button", className: "nw-btn nw-primary", "data-pub": "", onClick: HemiGameUI.handle(() => publish(a)) }, i18n('sim.news.17')),
+                                a.censored ? (HemiGameUI.jsx("button", { type: "button", className: "nw-btn", "data-exempt": "", onClick: HemiGameUI.handle(() => {
+                                        publish(a, false, true);
+                                        media()?.log(a, 'exempt');
                                     }) }, i18n('sim.media.exempt'))) : (''))),
                             '\n                            ',
-                            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                                    type: 'button',
-                                    class: 'nw-btn',
-                                    'data-read': '',
-                                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => readArticle(a))),
-                                }) }, i18n('sim.news.25')),
+                            HemiGameUI.jsx("button", { type: "button", className: "nw-btn", "data-read": "", onClick: HemiGameUI.handle(() => readArticle(a)) }, i18n('sim.news.25')),
                             '\n                            ',
-                            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                                    type: 'button',
-                                    class: 'nw-btn nw-danger',
-                                    'data-del': '',
-                                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => deleteArticle(a))),
-                                }) }, i18n('common.delete')),
+                            HemiGameUI.jsx("button", { type: "button", className: "nw-btn nw-danger", "data-del": "", onClick: HemiGameUI.handle(() => deleteArticle(a)) }, i18n('common.delete')),
                             '\n                        '),
                         '\n                    '),
-                    '\n                '))))) : (HemiGameUI.jsx("div", { className: 'nw-empty' }, HemiGameUI.content(N.articles.length ? esc(i18n('sim.news.26')) : esc(i18n('sim.news.27'))))),
+                    '\n                '))))) : (HemiGameUI.jsx("div", { className: 'nw-empty' }, N.articles.length ? i18n('sim.news.26') : i18n('sim.news.27'))),
             '\n        '));
     }
     function searchArticles(qi) {
@@ -803,13 +722,13 @@
             '\n            ',
             HemiGameUI.jsx("div", { className: 'nw-bar' },
                 HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn', "data-back": '' }, i18n('sim.news.31')),
-                HemiGameUI.jsx("b", { className: 'nw-grow' }, HemiGameUI.content(ui.editing.isNew ? esc(i18n('sim.news.32')) : esc(i18n('sim.news.33')))),
+                HemiGameUI.jsx("b", { className: 'nw-grow' }, ui.editing.isNew ? i18n('sim.news.32') : i18n('sim.news.33')),
                 '\n                ',
                 pub ? HemiGameUI.jsx("span", { className: 'nw-dim' }, i18n('sim.news.34')) : ''),
             '\n            ',
             HemiGameUI.jsx("label", { className: 'nw-lab' }, i18n('sim.news.35')),
             '\n            ',
-            HemiGameUI.jsx("div", { className: 'nw-types' }, TYPES.map(([k, l]) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('nw-chip ' + (a.type === k ? 'on' : '')), "data-type": HemiGameUI.label(k), style: HemiGameUI.style('--c:' + TYPE_COLOR[k]) }, HemiGameUI.content(l))))),
+            HemiGameUI.jsx("div", { className: 'nw-types' }, TYPES.map(([k, l]) => (HemiGameUI.jsx("button", { type: 'button', className: 'nw-chip ' + (a.type === k ? 'on' : ''), "data-type": String(k ?? ''), style: { '--c': String(TYPE_COLOR[k] ?? '') } }, l)))),
             '\n            ',
             HemiGameUI.jsx("label", { className: 'nw-lab' }, i18n('sim.history.110')),
             HemiGameUI.jsx("input", { className: 'nw-in nw-title', "data-f": 'title', maxLength: '120', defaultValue: a.title, placeholder: i18n('sim.news.36') }),
@@ -828,24 +747,11 @@
                 '\n                ',
                 HemiGameUI.jsx("div", null,
                     HemiGameUI.jsx("label", { className: 'nw-lab' }, i18n('sim.news.42')),
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            class: 'nw-in',
-                            'data-f': 'outlet',
-                            list: 'nwOutlets',
-                            maxlength: '40',
-                            value: esc(a.outlet),
-                            placeholder: esc(i18n('sim.news.43')),
-                        }) })),
+                    HemiGameUI.jsx("input", { className: "nw-in", "data-f": "outlet", list: "nwOutlets", maxLength: "40", defaultValue: String(a.outlet ?? ''), placeholder: i18n('sim.news.43') })),
                 '\n                ',
                 HemiGameUI.jsx("div", null,
                     HemiGameUI.jsx("label", { className: 'nw-lab' }, i18n('sim.news.22')),
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            class: 'nw-in',
-                            'data-f': 'reporter',
-                            list: 'nwReporters',
-                            maxlength: '40',
-                            value: esc(a.reporter),
-                        }) })),
+                    HemiGameUI.jsx("input", { className: "nw-in", "data-f": "reporter", list: "nwReporters", maxLength: "40", defaultValue: String(a.reporter ?? '') })),
                 '\n            '),
             '\n            ',
             HemiGameUI.jsx("datalist", { id: 'nwOutlets' }, outlets.map((o) => (HemiGameUI.jsx("option", { value: o })))),
@@ -857,34 +763,25 @@
             HemiGameUI.jsx("div", { className: 'nw-row' },
                 a.photo ? HemiGameUI.jsx("img", { className: 'nw-photo', src: a.photo, alt: '' }) : '',
                 '\n                ',
-                HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn', "data-photo": '' }, HemiGameUI.content(a.photo ? esc(i18n('sim.news.45')) : esc(i18n('sim.news.46')))),
+                HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn', "data-photo": '' }, a.photo ? i18n('sim.news.45') : i18n('sim.news.46')),
                 a.photo ? (HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn', "data-photo-del": '' }, i18n('sim.news.47'))) : (''),
                 '\n                ',
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        type: 'file',
-                        accept: 'image/*',
-                        'data-photo-file': '',
-                        hidden: '',
-                    }) })),
+                HemiGameUI.jsx("input", { type: "file", accept: "image/*", "data-photo-file": "", hidden: true })),
             '\n\n            ',
             HemiGameUI.jsx("div", { className: 'nw-sec' }, i18n('sim.news.48')),
             '\n            ',
             HemiGameUI.jsx("label", { className: 'nw-lab' }, i18n('sim.mainContentSetup.2')),
             '\n            ',
-            HemiGameUI.jsx("div", { className: 'nw-types' }, HemiGameUI.content(plist.map((p) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('nw-chip ' + (a.links.parties.map(String).includes(String(p.id)) ? 'on' : '')), "data-link-party": p.id, style: HemiGameUI.style('--c:' + esc(p.color || '#888')) }, p.name))) || HemiGameUI.jsx("span", { className: 'nw-dim' }, i18n('sim.siege.129')))),
+            HemiGameUI.jsx("div", { className: 'nw-types' }, plist.map((p) => (HemiGameUI.jsx("button", { type: 'button', className: 'nw-chip ' + (a.links.parties.map(String).includes(String(p.id)) ? 'on' : ''), "data-link-party": p.id, style: { '--c': p.color || '#888' } }, p.name))) || HemiGameUI.jsx("span", { className: 'nw-dim' }, i18n('sim.siege.129'))),
             '\n            ',
             HemiGameUI.jsx("label", { className: 'nw-check' },
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        type: 'checkbox',
-                        'data-link-gov': '',
-                        ...HemiGameUI.props(a.links.gov ? 'checked' : ''),
-                    }) }),
+                HemiGameUI.jsx("input", { type: "checkbox", "data-link-gov": "", defaultChecked: Boolean(a.links.gov) }),
                 ' ',
                 i18n('sim.news.49'),
                 tg
                     .filter((t) => t.key !== 'cabinet')
                     .map((t) => t.label + (t.name ? ' ' + t.name : ''))
-                    .join(' · ') || esc(i18n('sim.contentSystem.9')),
+                    .join(' · ') || i18n('sim.contentSystem.9'),
                 ")"),
             '\n            ',
             HemiGameUI.jsx("label", { className: 'nw-lab' }, i18n('sim.news.50')),
@@ -898,13 +795,7 @@
                         HemiGameUI.jsx("button", { "data-ic": '', type: 'button', "data-unlink-person": id }, "\u2715")));
                 }),
                 '\n                ',
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        class: 'nw-in',
-                        'data-add-person': '',
-                        list: 'nwPeople',
-                        placeholder: esc(i18n('sim.news.51')),
-                        style: 'width:140px',
-                    }) })),
+                HemiGameUI.jsx("input", { className: "nw-in", "data-add-person": "", list: "nwPeople", placeholder: i18n('sim.news.51'), style: { width: '140px' } })),
             '\n            ',
             HemiGameUI.jsx("datalist", { id: 'nwPeople' }, people.slice(0, 2000).map((pp) => (HemiGameUI.jsx("option", { value: pp.name })))),
             '\n            ',
@@ -929,21 +820,17 @@
             '\n            ',
             HemiGameUI.jsx("div", { className: 'nw-dim nw-small' }, i18n('sim.news.54')),
             '\n            ',
-            (a.effects || []).map((ef, i) => (HemiGameUI.jsx("div", { className: 'nw-eff-row', "data-eff": HemiGameUI.label(i) },
+            (a.effects || []).map((ef, i) => (HemiGameUI.jsx("div", { className: 'nw-eff-row', "data-eff": String(i ?? '') },
                 '\n                ',
                 HemiGameUI.jsx("select", { className: 'nw-in nw-grow', "data-eff-target": '' },
                     '\n                    ',
-                    HemiGameUI.jsx("optgroup", { ...HemiGameUI.fields('optgroup', { label: esc(i18n('sim.news.grpParty')) }) }, plist.map((p) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            value: 'party:' + esc(p.id),
-                            ...HemiGameUI.props(ef.target === 'party' && String(ef.partyId) === String(p.id)
-                                ? 'selected'
-                                : ''),
-                        }) }, p.name)))),
+                    HemiGameUI.jsx("optgroup", { label: i18n('sim.news.grpParty') }, plist.map((p) => (HemiGameUI.jsx("option", { value: 'party:' + String(p.id), ref: ef.target === 'party' && String(ef.partyId) === String(p.id)
+                            ? HemiGameUI.preselect
+                            : undefined }, p.name)))),
                     '\n                    ',
-                    HemiGameUI.jsx("optgroup", { ...HemiGameUI.fields('optgroup', { label: esc(i18n('sim.news.grpApproval')) }) }, tg.map((t) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                            value: 'approval:' + t.key,
-                            ...HemiGameUI.props(ef.target === 'approval' && ef.which === t.key ? 'selected' : ''),
-                        }) }, t.label)))),
+                    HemiGameUI.jsx("optgroup", { label: i18n('sim.news.grpApproval') }, tg.map((t) => (HemiGameUI.jsx("option", { value: 'approval:' + t.key, ref: ef.target === 'approval' && ef.which === t.key
+                            ? HemiGameUI.preselect
+                            : undefined }, t.label)))),
                     '\n                '),
                 '\n                ',
                 HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', step: '0.1', min: '-30', max: '30', "data-eff-delta": '', defaultValue: ef.delta }),
@@ -963,30 +850,13 @@
             '\n            ',
             HemiGameUI.jsx("div", { className: 'nw-types' },
                 '\n                ',
-                HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('nw-chip ' + (sc.kind === 'national' ? 'on' : '')), "data-scope": 'national' }, i18n('sim.news.13')),
+                HemiGameUI.jsx("button", { type: 'button', className: 'nw-chip ' + (sc.kind === 'national' ? 'on' : ''), "data-scope": 'national' }, i18n('sim.news.13')),
                 '\n                ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'nw-chip ' + (sc.kind === 'region' ? 'on' : ''),
-                        'data-scope': 'region',
-                        ...HemiGameUI.props(svgOn() && regionList(sc.ch || 'house').length
-                            ? ''
-                            : `disabled title="${esc(i18n('sim.news.58'))}"`),
-                    }) }, i18n('sim.mainContentNation.3')),
+                HemiGameUI.jsx("button", { type: "button", className: 'nw-chip ' + (sc.kind === 'region' ? 'on' : ''), "data-scope": "region", disabled: Boolean(!(svgOn() && regionList(sc.ch || 'house').length)), title: !(svgOn() && regionList(sc.ch || 'house').length) ? i18n('sim.news.58') : undefined }, i18n('sim.mainContentNation.3')),
                 '\n                ',
-                HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                        type: 'button',
-                        class: 'nw-chip ' + (sc.kind === 'district' ? 'on' : ''),
-                        'data-scope': 'district',
-                        ...HemiGameUI.props(svgOn() && districtList(sc.ch || 'house').length
-                            ? ''
-                            : `disabled title="${esc(i18n('sim.news.59'))}"`),
-                    }) }, i18n('sim.news.60')),
+                HemiGameUI.jsx("button", { type: "button", className: 'nw-chip ' + (sc.kind === 'district' ? 'on' : ''), "data-scope": "district", disabled: Boolean(!(svgOn() && districtList(sc.ch || 'house').length)), title: !(svgOn() && districtList(sc.ch || 'house').length) ? i18n('sim.news.59') : undefined }, i18n('sim.news.60')),
                 '\n                ',
-                sc.kind !== 'national' && chs.length > 1 ? (HemiGameUI.jsx("select", { className: 'nw-in', "data-scope-ch": '' }, chs.map((c) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                        value: c,
-                        ...HemiGameUI.props((sc.ch || 'house') === c ? 'selected' : ''),
-                    }) }, chName(c)))))) : (''),
+                sc.kind !== 'national' && chs.length > 1 ? (HemiGameUI.jsx("select", { className: 'nw-in', "data-scope-ch": '' }, chs.map((c) => (HemiGameUI.jsx("option", { value: c, ref: (sc.ch || 'house') === c ? HemiGameUI.preselect : undefined }, chName(c)))))) : (''),
                 '\n            '),
             '\n            ',
             sc.kind !== 'national' ? (HemiGameUI.jsx("div", { className: 'nw-pick' },
@@ -998,19 +868,15 @@
                                 : i18n('sim.contentTerritory.1'),
                         }) }),
                     HemiGameUI.jsx("span", { className: 'nw-dim' },
-                        HemiGameUI.jsx("b", { "data-pick-n": '' }, HemiGameUI.content(selKeys.size)),
-                        ' ',
+                        HemiGameUI.jsx("b", { "data-pick-n": '' }, selKeys.size),
+                        " ",
                         HemiGameUI.jsx("span", null, i18n('sim.news.61'))),
                     '\n                    ',
                     HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn', "data-pick-all": '' }, i18n('sim.news.62')),
                     HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn', "data-pick-none": '' }, i18n('sim.news.63'))),
                 '\n                ',
                 HemiGameUI.jsx("div", { className: 'nw-pick-list' }, scopeItems.map((it) => (HemiGameUI.jsx("label", { className: 'nw-check', "data-name": String(it.name).toLowerCase() },
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            'data-pick': esc(it.key),
-                            ...HemiGameUI.props(selKeys.has(String(it.key)) ? 'checked' : ''),
-                        }) }),
+                    HemiGameUI.jsx("input", { type: "checkbox", "data-pick": String(it.key ?? ''), defaultChecked: Boolean(selKeys.has(String(it.key))) }),
                     ' ',
                     it.name)))))) : (''),
             '\n\n            ',
@@ -1019,7 +885,7 @@
                 HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn', "data-back": '' }, i18n('common.cancel')),
                 HemiGameUI.jsx("span", { className: 'nw-grow' }),
                 '\n                ',
-                HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn', "data-save": '' }, HemiGameUI.content(pub ? esc(i18n('sim.main.3')) : esc(i18n('sim.news.64')))),
+                HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn', "data-save": '' }, pub ? i18n('sim.main.3') : i18n('sim.news.64')),
                 '\n                ',
                 pub ? ('') : (HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn nw-primary', "data-save-pub": '' }, i18n('sim.news.65'))),
                 '\n            '),
@@ -1137,9 +1003,7 @@
         });
         $('[data-eff-add]').onclick = () => {
             const p = partyById(a.links.parties[0]) || plist[0];
-            a.effects.push(p
-                ? { target: 'party', partyId: p.id, delta: 1 }
-                : { target: 'approval', which: 'cabinet', delta: 1 });
+            a.effects.push(p ? { target: 'party', partyId: p.id, delta: 1 } : { target: 'approval', which: 'cabinet', delta: 1 });
             rer();
         };
         $('[data-eff-fromlinks]')?.addEventListener('click', () => {
@@ -1222,9 +1086,7 @@
                 !(sc.keys || []).length &&
                 (a.effects || []).some((ef) => ef.target === 'party')) {
                 showCustomAlert(i18n('sim.news.68', {
-                    region: sc.kind === 'region'
-                        ? i18n('sim.mainContentNation.3')
-                        : i18n('sim.contentTerritory.1'),
+                    region: sc.kind === 'region' ? i18n('sim.mainContentNation.3') : i18n('sim.contentTerritory.1'),
                 }));
                 return;
             }
@@ -1300,11 +1162,11 @@
         const val = migrant ? mig : cit, put = migrant ? setMig : setCit;
         const all = (k) => cit(k) === mig(k)
             ? ''
-            : esc(i18n('sim.news.apprAll', {
+            : i18n('sim.news.apprAll', {
                 all: head(k).toFixed(1),
                 cit: cit(k).toFixed(1),
                 mig: mig(k).toFixed(1),
-            }));
+            });
         const tg = targets(), A = N.auto;
         const last = N.history[N.history.length - 1];
         const hasEcon = !!econ();
@@ -1316,7 +1178,7 @@
                 const v = val(t.key), was = last && ((last.by && last.by[migrant ? 'mig' : 'cit']) || last.appr);
                 const prev = was ? Number(was[t.key]) : null;
                 const d = prev != null ? r1(v - prev) : 0;
-                return (HemiGameUI.jsx("div", { className: 'nw-appr', "data-appr": HemiGameUI.label(t.key) },
+                return (HemiGameUI.jsx("div", { className: 'nw-appr', "data-appr": t.key },
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'nw-appr-head' },
                         HemiGameUI.jsx("b", null, t.label),
@@ -1324,20 +1186,20 @@
                         HemiGameUI.jsx("span", { className: 'nw-grow' }),
                         '\n                        ',
                         HemiGameUI.jsx("span", { className: 'nw-appr-v' },
-                            HemiGameUI.content(v.toFixed(1)),
+                            v.toFixed(1),
                             "%"),
-                        d ? (HemiGameUI.jsx("span", { className: HemiGameUI.label('nw-delta ' + (d > 0 ? 'up' : 'down')) },
-                            HemiGameUI.content(d > 0 ? '▲' : '▼'),
-                            HemiGameUI.content(Math.abs(d)))) : ('')),
+                        d ? (HemiGameUI.jsx("span", { className: 'nw-delta ' + (d > 0 ? 'up' : 'down') },
+                            d > 0 ? '▲' : '▼',
+                            Math.abs(d))) : ('')),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'nw-row' },
-                        HemiGameUI.jsx("input", { type: 'range', min: '0', max: '100', step: '0.5', defaultValue: HemiGameUI.label(v), className: 'nw-grow', "data-range": '' }),
-                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '100', step: '0.1', defaultValue: HemiGameUI.label(v), "data-num": '' })),
+                        HemiGameUI.jsx("input", { type: 'range', min: '0', max: '100', step: '0.5', defaultValue: v, className: 'nw-grow', "data-range": '' }),
+                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '100', step: '0.1', defaultValue: v, "data-num": '' })),
                     '\n                    ',
                     HemiGameUI.jsx("div", { className: 'nw-meter' },
-                        HemiGameUI.jsx("i", { style: HemiGameUI.style('width:' + v + '%') })),
+                        HemiGameUI.jsx("i", { style: { width: `${v}%` } })),
                     '\n                    ',
-                    HemiGameUI.jsx("div", { className: 'nw-dim nw-appr-all' }, HemiGameUI.content(all(t.key))),
+                    HemiGameUI.jsx("div", { className: 'nw-dim nw-appr-all' }, all(t.key)),
                     '\n                '));
             }),
             '\n            ',
@@ -1348,43 +1210,39 @@
                 HemiGameUI.jsx("span", { className: 'nw-dim' },
                     HemiGameUI.jsx("span", null, i18n('sim.legis.99')),
                     " ",
-                    HemiGameUI.content(N.history.length)),
+                    N.history.length),
                 N.history.length ? (HemiGameUI.jsx("button", { type: 'button', className: 'nw-btn nw-danger', "data-clear": '' }, i18n('sim.news.76'))) : ('')),
             '\n            ',
             migrant ? ('') : (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                 HemiGameUI.jsx("div", { className: 'nw-sec' }, i18n('sim.news.77')),
                 '\n            ',
                 HemiGameUI.jsx("label", { className: 'nw-check nw-switch' },
-                    HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                            type: 'checkbox',
-                            'data-auto': '',
-                            ...HemiGameUI.props(A.on ? 'checked' : ''),
-                        }) }),
-                    ' ',
+                    HemiGameUI.jsx("input", { type: "checkbox", "data-auto": "", defaultChecked: Boolean(A.on) }),
+                    " ",
                     i18n('sim.news.78')),
                 '\n            ',
-                HemiGameUI.jsx("div", { className: HemiGameUI.label('nw-rules ' + (A.on ? '' : 'off')) },
+                HemiGameUI.jsx("div", { className: 'nw-rules ' + (A.on ? '' : 'off') },
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'nw-rule' },
                         HemiGameUI.jsx("span", null, i18n('sim.news.79')),
-                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '3', step: '0.1', "data-rule": 'econ', defaultValue: HemiGameUI.label(A.econ) }),
-                        HemiGameUI.jsx("span", { className: 'nw-dim' }, HemiGameUI.content(hasEcon ? esc(i18n('sim.news.80')) : esc(i18n('sim.news.81'))))),
+                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '3', step: '0.1', "data-rule": 'econ', defaultValue: A.econ }),
+                        HemiGameUI.jsx("span", { className: 'nw-dim' }, hasEcon ? i18n('sim.news.80') : i18n('sim.news.81'))),
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'nw-rule' },
                         HemiGameUI.jsx("span", null, i18n('sim.news.82')),
-                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '50', step: '0.5', "data-rule": 'decay', defaultValue: HemiGameUI.label(A.decay) }),
+                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '50', step: '0.5', "data-rule": 'decay', defaultValue: A.decay }),
                         HemiGameUI.jsx("span", { className: 'nw-dim' }, i18n('sim.news.83')),
-                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '100', step: '1', "data-rule": 'base', defaultValue: HemiGameUI.label(A.base) }),
+                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '100', step: '1', "data-rule": 'base', defaultValue: A.base }),
                         HemiGameUI.jsx("span", { className: 'nw-dim' }, "%")),
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'nw-rule' },
                         HemiGameUI.jsx("span", null, i18n('sim.news.84')),
-                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '100', step: '5', "data-rule": 'couple', defaultValue: HemiGameUI.label(A.couple) }),
+                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '100', step: '5', "data-rule": 'couple', defaultValue: A.couple }),
                         HemiGameUI.jsx("span", { className: 'nw-dim' }, i18n('sim.news.85'))),
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'nw-rule' },
                         HemiGameUI.jsx("span", null, i18n('sim.news.86')),
-                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '30', step: '1', "data-rule": 'honeymoon', defaultValue: HemiGameUI.label(A.honeymoon) }),
+                        HemiGameUI.jsx("input", { className: 'nw-in nw-num', type: 'number', min: '0', max: '30', step: '1', "data-rule": 'honeymoon', defaultValue: A.honeymoon }),
                         HemiGameUI.jsx("span", { className: 'nw-dim' }, i18n('sim.news.87'))),
                     '\n                ',
                     HemiGameUI.jsx("div", { className: 'nw-dim nw-small' }, i18n('sim.news.88')),
@@ -1451,19 +1309,9 @@
             document.getElementById('dispPanelCabinet');
         if (!after || !ref)
             return;
-        after.parentElement.insertBefore(el(HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                class: 'disp-tab-btn',
-                id: 'dispTabNews',
-                'data-tab': 'news',
-                onclick: "switchDispTab('news')",
-                style: 'display:none;',
-            }) },
+        after.parentElement.insertBefore(el(HemiGameUI.jsx("button", { className: "disp-tab-btn", id: "dispTabNews", "data-tab": "news", style: { display: 'none' }, ref: HemiGameUI.inlineHandler('onclick', "switchDispTab('news')") },
             HemiGameUI.jsx("span", { className: 'disp-tab-label' }, i18n('sim.news.91')),
-            HemiGameUI.jsx("span", { ...HemiGameUI.fields('span', {
-                    'data-ic': '',
-                    class: 'disp-tab-close',
-                    onclick: "event.stopPropagation();closeDispTab('news')",
-                }) }, "\u2715"))), after.nextSibling);
+            HemiGameUI.jsx("span", { "data-ic": "", className: "disp-tab-close", ref: HemiGameUI.inlineHandler('onclick', "event.stopPropagation();closeDispTab('news')") }, "\u2715"))), after.nextSibling);
         ref.parentElement.insertBefore(el(HemiGameUI.jsx("div", { className: 'disp-panel', id: 'dispPanelNews' },
             HemiGameUI.jsx("div", { className: 'chamber-box nw-disp' },
                 HemiGameUI.jsx("div", { className: 'nw-disp-bar', id: 'nwDispBar' }),
@@ -1538,8 +1386,7 @@
     const newest = (a, b) => (keyOf(b.date) || 0) - (keyOf(a.date) || 0) || String(b.id).localeCompare(String(a.id));
     const allPublished = () => N.articles.filter(isPub).sort(newest);
     const articleById = (id) => N.articles.find((a) => a.id === id) || null;
-    const outletName = (id) => media()?.outlet(id)?.name ||
-        (N.articles.find((a) => isPub(a) && nk(a.outlet) === id)?.outlet || '').trim();
+    const outletName = (id) => media()?.outlet(id)?.name || (N.articles.find((a) => isPub(a) && nk(a.outlet) === id)?.outlet || '').trim();
     const validPage = (p) => p.k === 'home' ||
         (p.k === 'type'
             ? !!TYPE_LABEL[p.id] && N.articles.some((a) => isPub(a) && a.type === p.id)
@@ -1614,13 +1461,7 @@
             .filter((o) => o.name)
             .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
     }
-    const go = (k, id, cls, html, style = '') => (HemiGameUI.jsx("a", { ...HemiGameUI.fields('a', {
-            style,
-            class: 'nw-go ' + (cls || ''),
-            role: 'link',
-            tabindex: '0',
-            'data-go': esc(k + ':' + (id || '')),
-        }) }, HemiGameUI.content(html)));
+    const go = (k, id, cls, html, style) => (HemiGameUI.jsx("a", { style: style, className: 'nw-go ' + (cls || ''), role: "link", tabIndex: "0", "data-go": k + ':' + (id || '') }, html));
     const snippet = (s, n) => {
         const x = String(s || '')
             .replace(/\s+/g, ' ')
@@ -1628,8 +1469,8 @@
         return x.length > n ? x.slice(0, n) + '…' : x;
     };
     const titleOf = (a) => a.title || i18n('sim.news.8');
-    const typeTag = (a) => validPage({ k: 'type', id: a.type }) ? (go('type', a.type, 'nw-type', esc(TYPE_LABEL[a.type]), '--c:' + TYPE_COLOR[a.type])) : (HemiGameUI.jsx("span", { className: 'nw-type', style: HemiGameUI.style('--c:' + (TYPE_COLOR[a.type] || '#888')) }, TYPE_LABEL[a.type] || i18n('sim.news.10')));
-    const outletLink = (a) => nk(a.outlet) && validPage({ k: 'outlet', id: nk(a.outlet) }) ? (go('outlet', nk(a.outlet), 'nw-by-outlet', esc(a.outlet))) : a.outlet ? (HemiGameUI.jsx("span", null, a.outlet)) : ('');
+    const typeTag = (a) => validPage({ k: 'type', id: a.type }) ? (go('type', a.type, 'nw-type', String(TYPE_LABEL[a.type] ?? ''), { '--c': TYPE_COLOR[a.type] })) : (HemiGameUI.jsx("span", { className: 'nw-type', style: { '--c': String(TYPE_COLOR[a.type] || '#888') } }, TYPE_LABEL[a.type] || i18n('sim.news.10')));
+    const outletLink = (a) => nk(a.outlet) && validPage({ k: 'outlet', id: nk(a.outlet) }) ? (go('outlet', nk(a.outlet), 'nw-by-outlet', String(a.outlet ?? ''))) : a.outlet ? (HemiGameUI.jsx("span", null, a.outlet)) : ('');
     const byline = (a, hideOutlet) => (HemiGameUI.jsx("div", { className: 'nw-dim nw-by' }, HemiGameUI.joinViews([
         hideOutlet ? '' : outletLink(a),
         a.reporter ? (HemiGameUI.jsx("span", null,
@@ -1642,13 +1483,13 @@
         a.photo && !o.noPhoto ? go('read', a.id, 'nw-pic', HemiGameUI.jsx("img", { src: a.photo, alt: '' })) : '',
         '\n        ',
         o.noType ? '' : typeTag(a),
-        HemiGameUI.jsx("h4", null, go('read', a.id, '', esc(titleOf(a)))),
+        HemiGameUI.jsx("h4", null, go('read', a.id, '', String(titleOf(a) ?? ''))),
         a.subtitle || a.body ? HemiGameUI.jsx("p", null, snippet(a.subtitle || a.body, 90)) : '',
         byline(a, o.noOutlet)));
     const rowHtml = (a, noOutlet) => (HemiGameUI.jsx("article", { className: 'nw-line' },
         HemiGameUI.jsx("div", null,
             typeTag(a),
-            HemiGameUI.jsx("h4", null, go('read', a.id, '', esc(titleOf(a)))),
+            HemiGameUI.jsx("h4", null, go('read', a.id, '', String(titleOf(a) ?? ''))),
             a.subtitle ? HemiGameUI.jsx("div", { className: 'nw-paper-sub' }, a.subtitle) : '',
             a.body ? HemiGameUI.jsx("p", null, snippet(a.body, 160)) : '',
             byline(a, noOutlet)),
@@ -1658,25 +1499,25 @@
         HemiGameUI.jsx("div", null,
             typeTag(a),
             '\n        ',
-            HemiGameUI.jsx("h3", null, go('read', a.id, '', esc(titleOf(a)))),
+            HemiGameUI.jsx("h3", null, go('read', a.id, '', String(titleOf(a) ?? ''))),
             a.subtitle ? HemiGameUI.jsx("div", { className: 'nw-paper-sub' }, a.subtitle) : '',
             a.body ? HemiGameUI.jsx("p", null, snippet(a.body, 180)) : '',
             byline(a, noOutlet))));
-    const secHead = (label, color, more) => (HemiGameUI.jsx("div", { className: 'nw-shead', style: HemiGameUI.style('--c:' + (color || 'currentColor')) },
+    const secHead = (label, color, more) => (HemiGameUI.jsx("div", { className: 'nw-shead', style: { '--c': String(color || 'currentColor') } },
         HemiGameUI.jsx("b", null, label),
-        HemiGameUI.content(more || '')));
+        more || ''));
     const mastHtml = (name, n, extra) => {
         const t = today();
         return (HemiGameUI.jsx("header", { className: 'nw-mast' },
             name,
-            HemiGameUI.content(extra || ''),
+            extra || '',
             HemiGameUI.jsx("div", { className: 'nw-mast-date' },
                 t ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("span", null, labelOf(t.key)),
                     ' · ')) : (''),
                 HemiGameUI.jsx("span", null, i18n('sim.news.99')),
                 " ",
-                HemiGameUI.content(n)),
+                n),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'nw-mast-appr' },
                 HemiGameUI.jsx("span", null, i18n('sim.news.11')),
@@ -1684,42 +1525,26 @@
                     tg.label,
                     " ",
                     HemiGameUI.jsx("b", null,
-                        HemiGameUI.content(head(tg.key).toFixed(1)),
+                        head(tg.key).toFixed(1),
                         "%")))))));
     };
     const emptyHtml = (key = 'sim.news.98') => HemiGameUI.jsx("div", { className: 'nw-empty' }, i18n(key));
     // 맨 위 — 뒤로 · 앞으로 · 메인과 지금 있는 곳
     function webBar() {
         const p = page(), a = p.k === 'read' ? articleById(p.id) : null;
-        const ic = (d) => (HemiGameUI.jsx("svg", { ...HemiGameUI.fields('svg', {
-                viewBox: '0 0 24 24',
-                width: '16',
-                height: '16',
-                fill: 'none',
-                stroke: 'currentColor',
-                'stroke-width': '2',
-                'stroke-linecap': 'round',
-                'stroke-linejoin': 'round',
-                'aria-hidden': 'true',
-            }) },
-            HemiGameUI.jsx("path", { d: HemiGameUI.label(d) })));
-        const b = (act, label, d, on) => (HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                'data-ic': '',
-                type: 'button',
-                class: 'nw-web-b',
-                'data-web': act,
-                title: esc(label),
-                'aria-label': esc(label),
-                ...HemiGameUI.props(on ? '' : 'disabled'),
-            }) }, ic(d)));
-        const parts = [go('home', '', '', esc(paperName()))];
+        const ic = (d) => (HemiGameUI.jsx("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" },
+            HemiGameUI.jsx("path", { d: String(d ?? '') })));
+        const b = (act, label, d, on) => (HemiGameUI.jsx("button", { "data-ic": "", type: "button", className: "nw-web-b", "data-web": String(act ?? ''), title: String(label ?? ''), "aria-label": String(label ?? ''), disabled: !on }, ic(d)));
+        const parts = [go('home', '', '', String(paperName() ?? ''))];
         if (p.k === 'outlet')
             parts.push(HemiGameUI.jsx("span", null, outletName(p.id)));
         if (p.k === 'type')
             parts.push(HemiGameUI.jsx("span", null, TYPE_LABEL[p.id]));
         if (a) {
             parts.push(outletLink(a) ||
-                (validPage({ k: 'type', id: a.type }) ? go('type', a.type, '', esc(TYPE_LABEL[a.type])) : ''));
+                (validPage({ k: 'type', id: a.type })
+                    ? go('type', a.type, '', String(TYPE_LABEL[a.type] ?? ''))
+                    : ''));
             parts.push(HemiGameUI.jsx("span", null, titleOf(a)));
         }
         return (HemiGameUI.jsx("nav", { className: 'nw-web' },
@@ -1727,7 +1552,7 @@
             b('fwd', i18n('sim.news.siteFwd'), 'M9 5l7 7-7 7', canStep(nav.fwd)),
             b('home', i18n('sim.news.siteHome'), 'M4 11l8-7 8 7M6 10v10h12V10', p.k !== 'home'),
             '\n            ',
-            HemiGameUI.jsx("div", { className: 'nw-crumb' }, HemiGameUI.content(HemiGameUI.joinViews(parts.filter(Boolean), HemiGameUI.jsx("i", null, "\u203A"))))));
+            HemiGameUI.jsx("div", { className: 'nw-crumb' }, HemiGameUI.joinViews(parts.filter(Boolean), HemiGameUI.jsx("i", null, "\u203A")))));
     }
     function homeHtml() {
         const list = pageList(), outlets = siteOutlets(), md = media();
@@ -1737,42 +1562,42 @@
         const types = TYPES.filter(([k]) => list.some((a) => a.type === k));
         const polls = md?.latestPolls ? md.latestPolls(3) : [];
         const side = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(outlets.length ? (HemiGameUI.jsx("section", null,
+            outlets.length ? (HemiGameUI.jsx("section", null,
                 secHead(i18n('sim.news.siteOutlets')),
                 outlets.map((o) => go('outlet', o.id, 'nw-olink', HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(md ? md.logoOf(o.name) : ''),
+                    md ? md.logoOf(o.name) : '',
                     HemiGameUI.jsx("span", { className: 'nw-grow' }, o.name),
-                    HemiGameUI.jsx("span", { className: 'nw-dim' }, HemiGameUI.content(o.n))))))) : ('')),
-            HemiGameUI.content('\n            '),
-            HemiGameUI.content(polls.length ? (HemiGameUI.jsx("section", null,
+                    HemiGameUI.jsx("span", { className: 'nw-dim' }, o.n)))))) : (''),
+            '\n            ',
+            polls.length ? (HemiGameUI.jsx("section", null,
                 secHead(i18n('sim.media.polls')),
                 polls.map((x) => (HemiGameUI.jsx("a", { className: 'nw-go nw-plink', role: 'link', tabIndex: '0', "data-poll": x.id },
                     HemiGameUI.jsx("span", null, x.title),
-                    HemiGameUI.jsx("span", { className: 'nw-dim' }, [x.agency, labelOf(keyOf(x.date))].filter(Boolean).join(' · '))))))) : (''))));
+                    HemiGameUI.jsx("span", { className: 'nw-dim' }, [x.agency, labelOf(keyOf(x.date))].filter(Boolean).join(' · '))))))) : ('')));
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             top,
             '\n            ',
-            types.length > 1 ? (HemiGameUI.jsx("div", { className: 'nw-topics' }, HemiGameUI.content(HemiGameUI.joinViews(types.map(([k, l]) => go('type', k, '', esc(l))), '')))) : (''),
+            types.length > 1 ? (HemiGameUI.jsx("div", { className: 'nw-topics' }, HemiGameUI.joinViews(types.map(([k, l]) => go('type', k, '', String(l ?? ''))), ''))) : (''),
             '\n            ',
-            HemiGameUI.jsx("div", { className: HemiGameUI.label('nw-home ' + (outlets.length || polls.length ? '' : 'solo')) },
+            HemiGameUI.jsx("div", { className: 'nw-home ' + (outlets.length || polls.length ? '' : 'solo') },
                 HemiGameUI.jsx("div", { className: 'nw-main' },
                     '\n                ',
                     lead ? leadHtml(lead) : emptyHtml(),
                     '\n                ',
-                    fresh4.length ? (HemiGameUI.jsx("div", { className: 'nw-cols' }, HemiGameUI.content(HemiGameUI.joinViews(fresh4.map((a) => cardHtml(a)), '')))) : (''),
+                    fresh4.length ? (HemiGameUI.jsx("div", { className: 'nw-cols' }, HemiGameUI.joinViews(fresh4.map((a) => cardHtml(a)), ''))) : (''),
                     '\n                ',
                     types.map(([k, l]) => {
                         const mine = later.filter((a) => a.type === k);
                         return mine.length ? (HemiGameUI.jsx("section", null,
-                            secHead(l, TYPE_COLOR[k], go('type', k, 'nw-more', esc(i18n('sim.news.siteMore')))),
-                            HemiGameUI.jsx("div", { className: 'nw-cols' }, HemiGameUI.content(HemiGameUI.joinViews(mine
+                            secHead(l, TYPE_COLOR[k], go('type', k, 'nw-more', i18n('sim.news.siteMore'))),
+                            HemiGameUI.jsx("div", { className: 'nw-cols' }, HemiGameUI.joinViews(mine
                                 .slice(0, mine.length > 3 ? 4 : mine.length > 1 ? 2 : 1)
-                                .map((a) => cardHtml(a, { noType: true })), ''))))) : ('');
+                                .map((a) => cardHtml(a, { noType: true })), '')))) : ('');
                     }),
                     '\n                ',
-                    later.some((a) => !TYPE_LABEL[a.type]) ? (HemiGameUI.jsx("div", { className: 'nw-cols' }, HemiGameUI.content(HemiGameUI.joinViews(later.filter((a) => !TYPE_LABEL[a.type]).map((a) => cardHtml(a)), '')))) : (''),
+                    later.some((a) => !TYPE_LABEL[a.type]) ? (HemiGameUI.jsx("div", { className: 'nw-cols' }, HemiGameUI.joinViews(later.filter((a) => !TYPE_LABEL[a.type]).map((a) => cardHtml(a)), ''))) : (''),
                     '\n            '),
-                outlets.length || polls.length ? (HemiGameUI.jsx("aside", { className: 'nw-side' }, HemiGameUI.content(side))) : (''))));
+                outlets.length || polls.length ? HemiGameUI.jsx("aside", { className: 'nw-side' }, side) : '')));
     }
     function listHtml() {
         // 언론사별 · 주제별
@@ -1786,27 +1611,27 @@
             ].filter(Boolean)
             : [];
         const extra = o ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(facts.length || o.statusText ? (HemiGameUI.jsx("div", { className: 'nw-mast-date' },
+            facts.length || o.statusText ? (HemiGameUI.jsx("div", { className: 'nw-mast-date' },
                 facts.join(' · '),
                 o.statusText ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     ' ',
-                    HemiGameUI.jsx("span", { className: 'md-badge bad' }, o.statusText))) : (''))) : ('')),
-            HemiGameUI.content(o.desc ? HemiGameUI.jsx("div", { className: 'nw-mast-desc' }, o.desc) : ''))) : ('');
+                    HemiGameUI.jsx("span", { className: 'md-badge bad' }, o.statusText))) : (''))) : (''),
+            o.desc ? HemiGameUI.jsx("div", { className: 'nw-mast-desc' }, o.desc) : '')) : ('');
         const name = (HemiGameUI.jsx("div", { className: 'nw-mast-name' },
             o && o.logo ? HemiGameUI.jsx("img", { className: 'nw-mast-logo', src: o.logo, alt: '' }) : '',
             HemiGameUI.jsx("span", null, isOutlet ? outletName(p.id) : TYPE_LABEL[p.id])));
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(mastHtml(name, list.length, extra)),
-            HemiGameUI.content('\n            '),
-            HemiGameUI.content(list.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(leadHtml(list[0], isOutlet)),
-                HemiGameUI.content(HemiGameUI.joinViews(list.slice(1).map((a) => rowHtml(a, isOutlet)), '')))) : (emptyHtml(isOutlet ? 'sim.news.siteNoOutlet' : 'sim.news.98'))),
-            HemiGameUI.content('\n            '),
-            HemiGameUI.content(o && o.polls.length ? (HemiGameUI.jsx("section", null,
+            mastHtml(name, list.length, extra),
+            '\n            ',
+            list.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                leadHtml(list[0], isOutlet),
+                HemiGameUI.joinViews(list.slice(1).map((a) => rowHtml(a, isOutlet)), ''))) : (emptyHtml(isOutlet ? 'sim.news.siteNoOutlet' : 'sim.news.98')),
+            '\n            ',
+            o && o.polls.length ? (HemiGameUI.jsx("section", null,
                 secHead(i18n('sim.media.recPolls')),
                 o.polls.map((x) => (HemiGameUI.jsx("a", { className: 'nw-go nw-plink', role: 'link', tabIndex: '0', "data-poll": x.id },
                     HemiGameUI.jsx("span", null, x.title),
-                    HemiGameUI.jsx("span", { className: 'nw-dim' }, labelOf(keyOf(x.date)))))))) : (''))));
+                    HemiGameUI.jsx("span", { className: 'nw-dim' }, labelOf(keyOf(x.date)))))))) : ('')));
     }
     function storyHtml() {
         const a = articleById(page().id);
@@ -1816,7 +1641,7 @@
             ...a.links.parties
                 .map((id) => partyById(id))
                 .filter(Boolean)
-                .map((p) => (HemiGameUI.jsx("span", { className: 'nw-tag', style: HemiGameUI.style('border-color:' + esc(p.color)) }, p.name))),
+                .map((p) => (HemiGameUI.jsx("span", { className: 'nw-tag', style: { borderColor: String(p.color ?? '') } }, p.name))),
             ...(a.links.gov ? [HemiGameUI.jsx("span", { className: 'nw-tag' }, i18n('sim.coup.28'))] : []),
             ...a.links.people
                 .map((id) => people.find((x) => x.id === id))
@@ -1848,10 +1673,10 @@
         const more = related.length || same.length ? [] : others.slice(0, 3);
         const box = (label, list, o) => list.length ? (HemiGameUI.jsx("section", null,
             secHead(label),
-            HemiGameUI.jsx("div", { className: 'nw-cols' }, HemiGameUI.content(HemiGameUI.joinViews(list.map((x) => cardHtml(x, o)), ''))))) : ('');
+            HemiGameUI.jsx("div", { className: 'nw-cols' }, HemiGameUI.joinViews(list.map((x) => cardHtml(x, o)), '')))) : ('');
         const eff = effectText(a);
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.jsx("header", { className: 'nw-mini' }, nk(a.outlet) ? outletLink(a) : go('home', '', '', esc(paperName()))),
+            HemiGameUI.jsx("header", { className: 'nw-mini' }, nk(a.outlet) ? outletLink(a) : go('home', '', '', String(paperName() ?? ''))),
             '\n            ',
             HemiGameUI.jsx("article", { className: 'nw-story' },
                 '\n                ',
@@ -1869,18 +1694,18 @@
                 '\n                ',
                 a.photo ? HemiGameUI.jsx("img", { className: 'nw-read-photo', src: a.photo, alt: '' }) : '',
                 '\n                ',
-                HemiGameUI.jsx("div", { className: 'nw-read-body' }, esc(a.body || '')
+                HemiGameUI.jsx("div", { className: 'nw-read-body' }, String(a.body || '')
                     .split(/\n{2,}/)
-                    .map((par) => (HemiGameUI.jsx("p", null, HemiGameUI.content(HemiGameUI.joinViews(par.split(/\n/), HemiGameUI.jsx("br", null))))))),
+                    .map((par) => (HemiGameUI.jsx("p", null, HemiGameUI.joinViews(par.split(/\n/), HemiGameUI.jsx("br", null)))))),
                 '\n                ',
-                links.length ? (HemiGameUI.jsx("div", { className: 'nw-row' }, HemiGameUI.content(HemiGameUI.joinViews(links, '')))) : (''),
+                links.length ? HemiGameUI.jsx("div", { className: 'nw-row' }, HemiGameUI.joinViews(links, '')) : '',
                 '\n                ',
                 eff ? (HemiGameUI.jsx("div", { className: 'nw-eff' },
                     '📈 ',
                     eff,
                     ' · ',
                     scopeText(a.scope),
-                    HemiGameUI.content(isPub(a) ? '' : ' ' + esc(i18n('sim.news.72'))))) : (''),
+                    isPub(a) ? '' : ' ' + i18n('sim.news.72'))) : (''),
                 '\n            '),
             '\n            ',
             box(i18n('sim.news.siteRelated'), related),
@@ -1889,7 +1714,7 @@
     }
     function paperHtml() {
         const k = page().k;
-        return (HemiGameUI.jsx("div", { className: 'nw-paper', "data-page": HemiGameUI.label(k) },
+        return (HemiGameUI.jsx("div", { className: 'nw-paper', "data-page": k },
             webBar(),
             HemiGameUI.jsx("div", { className: 'nw-page' }, k === 'home' ? homeHtml() : k === 'read' ? storyHtml() : listHtml())));
     }
@@ -2005,34 +1830,22 @@
         ymax = Math.min(100, Math.ceil(ymax / 10) * 10);
         const Y = (v) => padT + ih - (v / ymax) * ih;
         const pal = forExport || getPal();
-        let g = (HemiGameUI.jsx("rect", { x: '0', y: '0', width: HemiGameUI.label(W), height: HemiGameUI.label(H0), fill: HemiGameUI.label(pal.bg) }));
+        let g = (HemiGameUI.jsx("rect", { x: '0', y: '0', width: String(W ?? ''), height: String(H0 ?? ''), fill: String(pal.bg ?? '') }));
         for (let v = 0; v <= ymax; v += ymax > 50 ? 20 : 10)
             g = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(g),
-                HemiGameUI.content(HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.jsx("line", { x1: HemiGameUI.label(padL), x2: HemiGameUI.label(W - padR), y1: HemiGameUI.label(Y(v)), y2: HemiGameUI.label(Y(v)), stroke: HemiGameUI.label(pal.grid), strokeWidth: '1' }),
-                    HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                            x: padL - 6,
-                            y: Y(v) + 4,
-                            'text-anchor': 'end',
-                            'font-size': '11',
-                            fill: pal.dim,
-                        }) },
-                        HemiGameUI.content(v),
-                        "%")))));
+                g,
+                HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx("line", { x1: padL, x2: W - padR, y1: Y(v), y2: Y(v), stroke: String(pal.grid ?? ''), strokeWidth: '1' }),
+                    HemiGameUI.jsx("text", { x: padL - 6, y: Y(v) + 4, textAnchor: "end", fontSize: "11", fill: String(pal.dim ?? '') },
+                        v,
+                        "%"))));
         // 날짜 눈금 (최대 6개)
         const nt = Math.min(6, H.length);
         for (let i = 0; i < nt; i++) {
             const j = nt === 1 ? 0 : Math.round((i * (H.length - 1)) / (nt - 1));
             g = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(g),
-                HemiGameUI.content(HemiGameUI.jsx("text", { ...HemiGameUI.fields('text', {
-                        x: X(xs[j]),
-                        y: H0 - 12,
-                        'text-anchor': i === 0 ? 'start' : i === nt - 1 ? 'end' : 'middle',
-                        'font-size': '11',
-                        fill: pal.dim,
-                    }) }, shortLabel(H[j])))));
+                g,
+                HemiGameUI.jsx("text", { x: X(xs[j]), y: H0 - 12, textAnchor: i === 0 ? 'start' : i === nt - 1 ? 'end' : 'middle', fontSize: "11", fill: String(pal.dim ?? '') }, shortLabel(H[j]))));
         }
         // 기사 시점
         const pubs = N.articles.filter((a) => a.status === 'published' && keyOf(a.date) != null);
@@ -2041,23 +1854,14 @@
             if (xv == null || xv < x0 || xv > x1)
                 return;
             g = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(g),
-                HemiGameUI.content(HemiGameUI.jsx("g", { className: 'nw-mark' },
-                    HemiGameUI.jsx("line", { ...HemiGameUI.fields('line', {
-                            x1: X(xv),
-                            x2: X(xv),
-                            y1: padT,
-                            y2: padT + ih,
-                            stroke: TYPE_COLOR[a.type] || pal.dim,
-                            'stroke-width': '1',
-                            'stroke-dasharray': '2 3',
-                            opacity: '.7',
-                        }) }),
-                    HemiGameUI.jsx("circle", { cx: HemiGameUI.label(X(xv)), cy: HemiGameUI.label(padT + ih), r: '4', fill: HemiGameUI.label(TYPE_COLOR[a.type] || pal.dim) }),
+                g,
+                HemiGameUI.jsx("g", { className: 'nw-mark' },
+                    HemiGameUI.jsx("line", { x1: X(xv), x2: X(xv), y1: padT, y2: padT + ih, stroke: String((TYPE_COLOR[a.type] || pal.dim) ?? ''), strokeWidth: "1", strokeDasharray: "2 3", opacity: ".7" }),
+                    HemiGameUI.jsx("circle", { cx: X(xv), cy: padT + ih, r: '4', fill: String((TYPE_COLOR[a.type] || pal.dim) ?? '') }),
                     HemiGameUI.jsx("title", null,
                         labelOf(k),
                         ' · ',
-                        a.title)))));
+                        a.title))));
         });
         shown.forEach((s) => {
             let d = '', pen = false;
@@ -2071,38 +1875,23 @@
             });
             if (d)
                 g = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(g),
-                    HemiGameUI.content(HemiGameUI.jsx("path", { ...HemiGameUI.fields('path', {
-                            d: d,
-                            fill: 'none',
-                            stroke: esc(s.color),
-                            'stroke-width': s.dash ? 2 : 2.2,
-                            ...HemiGameUI.props(s.dash ? 'stroke-dasharray="6 4"' : ''),
-                            'stroke-linejoin': 'round',
-                            'stroke-linecap': 'round',
-                        }) }))));
+                    g,
+                    HemiGameUI.jsx("path", { d: d, fill: "none", stroke: s.color, strokeWidth: s.dash ? 2 : 2.2, strokeDasharray: s.dash ? '6 4' : undefined, strokeLinejoin: "round", strokeLinecap: "round" })));
             const li = s.vals
                 .map((v, i) => (v == null ? -1 : i))
                 .filter((i) => i >= 0)
                 .pop();
             if (li != null && li >= 0)
                 g = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                    HemiGameUI.content(g),
-                    HemiGameUI.content(HemiGameUI.jsx("circle", { cx: HemiGameUI.label(X(xs[li])), cy: HemiGameUI.label(Y(s.vals[li])), r: '3', fill: s.color },
+                    g,
+                    HemiGameUI.jsx("circle", { cx: X(xs[li]), cy: Y(s.vals[li]), r: '3', fill: s.color },
                         HemiGameUI.jsx("title", null,
                             s.name,
                             " ",
-                            HemiGameUI.content(s.vals[li]),
-                            "%")))));
+                            s.vals[li],
+                            "%"))));
         });
-        return (HemiGameUI.jsx("svg", { ...HemiGameUI.fields('svg', {
-                xmlns: 'http://www.w3.org/2000/svg',
-                class: 'nw-chart',
-                viewBox: '0 0 ' + W + ' ' + H0,
-                width: W,
-                height: H0,
-                'font-family': esc(pal.font),
-            }) }, g));
+        return (HemiGameUI.jsx("svg", { xmlns: "http://www.w3.org/2000/svg", className: "nw-chart", viewBox: '0 0 ' + W + ' ' + H0, width: String(W ?? ''), height: String(H0 ?? ''), fontFamily: String(pal.font ?? '') }, g));
     }
     const shortLabel = (h) => {
         if (!h)
@@ -2149,19 +1938,19 @@
                     ' · ',
                     HemiGameUI.jsx("span", null, i18n('sim.legis.99')),
                     " ",
-                    HemiGameUI.content(N.history.length),
+                    N.history.length,
                     ' · ',
                     HemiGameUI.jsx("span", null, i18n('sim.news.102')))),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'nw-chart-wrap', id: 'nwChartWrap' }, trendSvg(760, 340)),
             '\n            ',
-            HemiGameUI.jsx("div", { className: 'nw-legend' }, series.map((s) => (HemiGameUI.jsx("button", { type: 'button', className: HemiGameUI.label('nw-leg ' + (trendSel.has(s.id) ? 'on' : '')), "data-ser": s.id },
-                HemiGameUI.jsx("i", { style: HemiGameUI.style('background:' + esc(s.color)), className: HemiGameUI.label(s.dash ? 'dash' : '') }),
+            HemiGameUI.jsx("div", { className: 'nw-legend' }, series.map((s) => (HemiGameUI.jsx("button", { type: 'button', className: 'nw-leg ' + (trendSel.has(s.id) ? 'on' : ''), "data-ser": s.id },
+                HemiGameUI.jsx("i", { style: { background: s.color }, className: s.dash ? 'dash' : '' }),
                 s.name,
                 s.vals.length && s.vals[s.vals.length - 1] != null ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     ' ',
                     HemiGameUI.jsx("span", { className: 'nw-dim' },
-                        HemiGameUI.content(s.vals[s.vals.length - 1]),
+                        s.vals[s.vals.length - 1],
                         "%"))) : (''))))),
             '\n            ',
             N.history.length >= 2 ? changeTable() : '',
@@ -2184,15 +1973,15 @@
                 a.label,
                 i18n('sim.news.104')),
             HemiGameUI.jsx("div", { className: 'nw-change' }, rows.map((r) => (HemiGameUI.jsx("div", null,
-                HemiGameUI.jsx("i", { className: 'nw-dot', style: HemiGameUI.style('background:' + esc(r.color)) }),
+                HemiGameUI.jsx("i", { className: 'nw-dot', style: { background: r.color } }),
                 r.name,
                 HemiGameUI.jsx("span", { className: 'nw-grow' }),
                 HemiGameUI.jsx("b", null,
-                    HemiGameUI.content(r.v),
+                    r.v,
                     "%"),
-                r.d ? (HemiGameUI.jsx("span", { className: HemiGameUI.label('nw-delta ' + (r.d > 0 ? 'up' : 'down')) },
-                    HemiGameUI.content(r.d > 0 ? '▲' : '▼'),
-                    HemiGameUI.content(Math.abs(r.d)))) : (HemiGameUI.jsx("span", { className: 'nw-delta' }, "\u2013"))))))));
+                r.d ? (HemiGameUI.jsx("span", { className: 'nw-delta ' + (r.d > 0 ? 'up' : 'down') },
+                    r.d > 0 ? '▲' : '▼',
+                    Math.abs(r.d))) : (HemiGameUI.jsx("span", { className: 'nw-delta' }, "\u2013"))))))));
     }
     function bindTrend(box) {
         box.querySelectorAll('[data-ser]').forEach((b) => {
@@ -2438,11 +2227,7 @@
         g.fillStyle = pal.text;
         g.font = `bold 34px ${pal.font}`;
         g.textAlign = 'center';
-        g.fillText(p.k === 'outlet'
-            ? outletName(p.id)
-            : p.k === 'type'
-                ? `${paperName()} · ${TYPE_LABEL[p.id]}`
-                : paperName(), W / 2, 62);
+        g.fillText(p.k === 'outlet' ? outletName(p.id) : p.k === 'type' ? `${paperName()} · ${TYPE_LABEL[p.id]}` : paperName(), W / 2, 62);
         g.font = `14px ${pal.font}`;
         g.fillStyle = pal.dim;
         g.fillText(`${t ? tr(labelOf(t.key)) : ''} · ${tr(i18n('sim.news.99'))} ${list.length} · ${tr(i18n('sim.news.11'))} ${targets()
@@ -2497,7 +2282,7 @@
         get state() {
             return N;
         },
-        approval: (k, who) => k in N.approval ? (who === 'citizen' ? cit : who === 'migrant' ? mig : head)(k) : null, // who를 안 적으면 전체
+        approval: (k, who) => (k in N.approval ? (who === 'citizen' ? cit : who === 'migrant' ? mig : head)(k) : null), // who를 안 적으면 전체
         setApproval(k, v) {
             if (!(k in N.approval))
                 return;
@@ -2558,7 +2343,6 @@
             return a;
         },
         util: {
-            esc,
             el,
             r1,
             clamp,

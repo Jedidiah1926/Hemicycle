@@ -280,3 +280,83 @@ test('세이브가 없는 미리보기 폴더는 만들지 않고, 예전에 만
         saves.read('hemicycleTeaserV2-62:'); assert.ok(fs.existsSync(path.join(dir, 'Teaser 1.6.2', '메모.txt')));
     } finally { done(); }
 });
+
+const autos = d => fs.readdirSync(path.join(d, 'backup')).filter(f => !f.includes('upgrade'));
+const make = (saves, nation, extra) => saves.put('', JSON.stringify({ id: 'a', name: '하나' }), JSON.stringify({ meta: { app: 'HEMICYCLE', schema: 1 }, config: { nationName: nation }, ...extra }));
+
+test('자동 백업 — 덮기 전에 만들고, 보관 개수만 남기며, 백업이 가리키는 그림은 지우지 않는다', () => {
+    const { saves, dir, done } = fresh();
+    try {
+        const d = path.join(dir, '하나');
+        make(saves, '0', { logoPhoto: PNG });
+        assert.ok(!fs.existsSync(path.join(d, 'backup')), '끄면(기본) 만들지 않는다');
+        saves.setBackupPolicy(2, 0); // 간격 없이
+        make(saves, '1', { logoPhoto: JPG });
+        const [first] = saves.backups('', 'a');
+        assert.equal(first.kind, 'auto');
+        assert.deepEqual(JSON.parse(saves.loadBackup('', 'a', first.id)).logoPhoto, PNG, '바뀐 그림의 예전 파일이 남아 있다');
+        assert.equal(JSON.parse(saves.load('', 'a')).logoPhoto, JPG);
+        for (const n of ['2', '3', '4']) make(saves, n, {});
+        assert.equal(autos(d).length, 2);
+        assert.deepEqual(saves.backups('', 'a').map(b => JSON.parse(saves.loadBackup('', 'a', b.id)).config.nationName), ['3', '2']);
+        assert.ok(!files(d).some(f => f.startsWith('assets/')), '아무도 가리키지 않는 그림은 지운다');
+        assert.throws(() => saves.loadBackup('', 'a', '../save.json'));
+    } finally { saves.setBackupPolicy(0, 600000); done(); }
+});
+test('자동 백업 — 간격 안에서는 다시 만들지 않고, 형식 번호가 없는 원본은 따로 남긴다', () => {
+    const { saves, dir, done } = fresh();
+    try {
+        saves.put('', JSON.stringify({ id: 'a', name: '하나' }), JSON.stringify({ meta: { app: 'HEMICYCLE' }, config: { nationName: '예전' } }));
+        saves.setBackupPolicy(3, 600000);
+        make(saves, '1'); make(saves, '2');
+        const list = saves.backups('', 'a');
+        assert.deepEqual(list.map(b => b.kind), ['upgrade']);
+        assert.equal(JSON.parse(saves.loadBackup('', 'a', list[0].id)).config.nationName, '예전');
+        saves.setBackupPolicy(1, 0); make(saves, '3'); make(saves, '4');
+        assert.deepEqual(saves.backups('', 'a').map(b => b.kind).sort(), ['auto', 'upgrade'], '원본은 개수 제한으로 지우지 않는다');
+    } finally { saves.setBackupPolicy(0, 600000); done(); }
+});
+test('깨진 save.json · 저장 중 꺼진 세이브는 되살리고 깨진 파일은 남긴다', () => {
+    const { saves, dir, done } = fresh();
+    try {
+        const d = path.join(dir, '하나'), main = path.join(d, 'save.json');
+        saves.setBackupPolicy(3, 0);
+        make(saves, '1'); make(saves, '2');
+        fs.writeFileSync(main, '{"meta":{'); // 잘린 파일
+        let r = saves.list('');
+        assert.deepEqual(r.recovered, ['하나']);
+        assert.equal(JSON.parse(saves.load('', 'a')).config.nationName, '1');
+        assert.equal(fs.readdirSync(d).filter(f => f.startsWith('save.corrupt-')).length, 1);
+        assert.equal(saves.list('').recovered, undefined);
+        // 임시 파일까지 다 써 두고 이름만 못 바꾼 경우 — 그쪽이 더 새것
+        const tmp = JSON.parse(fs.readFileSync(main, 'utf8')); tmp.config.nationName = '쓰던 것';
+        fs.writeFileSync(main + '.7.tmp', JSON.stringify(tmp)); fs.unlinkSync(main);
+        r = saves.list('');
+        assert.equal(r.slots.length, 1);
+        assert.equal(JSON.parse(saves.load('', 'a')).config.nationName, '쓰던 것');
+        // 연 뒤에 깨진 경우도 읽을 때 되살린다
+        fs.writeFileSync(main, '');
+        assert.equal(JSON.parse(saves.load('', 'a')).config.nationName, '1');
+    } finally { saves.setBackupPolicy(0, 600000); done(); }
+});
+test('되살릴 것이 없는 깨진 폴더는 건드리지 않는다', () => {
+    const { saves, dir, done } = fresh();
+    try {
+        make(saves, '1');
+        fs.writeFileSync(path.join(dir, '하나', 'save.json'), '깨짐');
+        assert.equal(saves.list('').slots.length, 0);
+        assert.equal(fs.readFileSync(path.join(dir, '하나', 'save.json'), 'utf8'), '깨짐');
+    } finally { done(); }
+});
+test('예전 .hemi를 폴더로 바꿔 저장하면 원본 내용이 backup에 남는다', () => {
+    const { saves, dir, done } = fresh();
+    try {
+        saves.write('', '[]'); fs.writeFileSync(path.join(dir, '.hemicycle'), '{}');
+        fs.writeFileSync(path.join(dir, '옛것.hemi'), zlib.gzipSync(JSON.stringify({ meta: { app: 'DATANET_PARLIAMENT_SIM', version: '1.3' }, config: { nationName: '원본' } })));
+        const [slot] = saves.list('').slots;
+        saves.put('', JSON.stringify(slot.meta), '{"meta":{"schema":1},"config":{"nationName":"새것"}}');
+        const [b] = saves.backups('', slot.meta.id);
+        assert.equal(b.kind, 'upgrade');
+        assert.equal(JSON.parse(saves.loadBackup('', slot.meta.id, b.id)).config.nationName, '원본');
+    } finally { done(); }
+});

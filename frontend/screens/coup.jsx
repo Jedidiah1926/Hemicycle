@@ -16,9 +16,6 @@
    effRoleLabel, elecRun, elecRunByElection, runPresidentialElection, currentMainTab, currentSubTab */
 (function () {
     'use strict';
-    // 1.6.3 혁명(js/revolution.js)은 아래 window.HemiCoup로 군정 등을 다룬다
-
-    const esc = (s) => (typeof escapeHtmlText === 'function' ? escapeHtmlText(String(s ?? '')) : String(s ?? ''));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const uid = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
@@ -126,9 +123,7 @@
     const isGovParty = (p) =>
         !!p &&
         (p.isRuling ||
-            simState.coalitions.some(
-                (c) => c.isRuling && (c.members || []).some((id) => String(id) === String(p.id))
-            ));
+            simState.coalitions.some((c) => c.isRuling && (c.members || []).some((id) => String(id) === String(p.id))));
     function seatShare(filter) {
         const key = seatKeyFor('house');
         const total = simState.parties.reduce((a, p) => a + (p[key] || 0), 0);
@@ -285,13 +280,7 @@
                 });
                 fx.push(i18n('sim.coup.33'));
             } else fx.push(i18n('sim.coup.34', { chairName: T.junta.chairName, role: m.name || m.role }));
-            HemiElection.regime.installJunta(
-                T.junta,
-                m,
-                simState.president,
-                simState.pm,
-                simState.emergencyPowers
-            );
+            HemiElection.regime.installJunta(T.junta, m, simState.president, simState.pm, simState.emergencyPowers);
             declareMartialLaw();
             fx.push(i18n('sim.coup.35'), i18n('sim.coup.36', { role: m.name || m.role }));
         } else if (type === 'party') {
@@ -488,11 +477,9 @@
         bar.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        onclick: "switchSubTab('cabinet','military')",
-                        id: 'subTabMilitary',
-                    })}
+                    className="sub-tab-btn"
+                    id="subTabMilitary"
+                    ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('cabinet','military')")}
                 >
                     {i18n('sim.coup.56')}
                 </button>
@@ -502,11 +489,9 @@
         bar.insertBefore(
             el(
                 <button
-                    {...HemiGameUI.fields('button', {
-                        class: 'sub-tab-btn',
-                        onclick: "switchSubTab('cabinet','coup')",
-                        id: 'subTabCoup',
-                    })}
+                    className="sub-tab-btn"
+                    id="subTabCoup"
+                    ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('cabinet','coup')")}
                 >
                     {i18n('sim.coup.57')}
                 </button>
@@ -540,9 +525,7 @@
                         <b>
                             {T.junta.chairRole || ''} {T.junta.chairName}
                         </b>
-                        {HemiGameUI.content(
-                            T.junta.since ? esc(' ' + i18n('sim.coup.59', { since: T.junta.since })) : ''
-                        )}
+                        {T.junta.since ? ' ' + i18n('sim.coup.59', { since: T.junta.since }) : ''}
                     </>
                 );
             } else if (b) b.remove();
@@ -551,7 +534,12 @@
     };
 
     // ---- 화면: 군부 ----
-    HemiPlay.listen(id=>{if(id==='depth_military'){renderMilitary();renderCoup();}});
+    HemiPlay.listen((id) => {
+        if (id === 'depth_military') {
+            renderMilitary();
+            renderCoup();
+        }
+    });
     function renderMilitary() {
         const box = document.getElementById('contentMilitary');
         if (!box) return;
@@ -559,65 +547,69 @@
         const avg = T.military.length
             ? Math.round(T.military.reduce((a, m) => a + (Number(m.loyalty) || 0), 0) / T.military.length)
             : null;
-        const level=HemiPlay.depth('military');
-        if(level!=='full'){
-            HemiGameUI.surface(box,<div className="coup-card" data-brief-military={level}>
-                <h3>{i18n('depth.military')} · {i18n('depth.'+level)}</h3>
-                <p>{i18n('depth.military.'+level)}</p>
-                <p>{i18n('sim.groups.loyalty')} · {avg??'—'}</p>
-                {level==='guided' && T.military.map(m=><label key={m.id} className="coup-row">
-                    <b>{m.name||m.role}</b>
-                    <input type="range" min={0} max={100} defaultValue={m.loyalty}
-                        onChange={({currentTarget:el})=>{
-                            m.loyalty=Number(el.value);
-                            if(typeof noteStateTouched==='function') noteStateTouched();
-                            renderMilitary();renderCoup();
-                        }}/>
-                    <span>{m.loyalty}</span>
-                </label>)}
-            </div>);
+        const level = HemiPlay.depth('military');
+        if (level !== 'full') {
+            HemiGameUI.surface(
+                box,
+                <div className="coup-card" data-brief-military={level}>
+                    <h3>
+                        {i18n('depth.military')} · {i18n('depth.' + level)}
+                    </h3>
+                    <p>{i18n('depth.military.' + level)}</p>
+                    <p>
+                        {i18n('sim.groups.loyalty')} · {avg ?? '—'}
+                    </p>
+                    {level === 'guided' &&
+                        T.military.map((m) => (
+                            <label key={m.id} className="coup-row">
+                                <b>{m.name || m.role}</b>
+                                <input
+                                    type="range"
+                                    min={0}
+                                    max={100}
+                                    defaultValue={m.loyalty}
+                                    onChange={({ currentTarget: el }) => {
+                                        m.loyalty = Number(el.value);
+                                        if (typeof noteStateTouched === 'function') noteStateTouched();
+                                        renderMilitary();
+                                        renderCoup();
+                                    }}
+                                />
+                                <span>{m.loyalty}</span>
+                            </label>
+                        ))}
+                </div>
+            );
             return;
         }
         const partyOpts = (sel) => (
             <>
-                {HemiGameUI.content(<option value={''}>{i18n('sim.coup.60')}</option>)}
-                {HemiGameUI.content(
-                    simState.parties
-                        .filter((p) => p.status !== 'dissolved')
-                        .map((p) => (
-                            <option
-                                {...HemiGameUI.fields('option', {
-                                    value: esc(p.id),
-                                    ...HemiGameUI.props(String(p.id) === String(sel) ? 'selected' : ''),
-                                })}
-                            >
-                                {p.name}
-                            </option>
-                        ))
-                )}
+                <option value={''}>{i18n('sim.coup.60')}</option>
+                {simState.parties
+                    .filter((p) => p.status !== 'dissolved')
+                    .map((p) => (
+                        <option value={p.id} ref={String(p.id) === String(sel) ? HemiGameUI.preselect : undefined}>
+                            {p.name}
+                        </option>
+                    ))}
             </>
         );
         const cabinetOpts = () => (
             <>
-                {HemiGameUI.content(<option value={''}>{i18n('sim.coup.61')}</option>)}
-                {HemiGameUI.content(cabinetList().map((c) => <option value={c.id}>{cabinetLinkLabel(c)}</option>))}
+                <option value={''}>{i18n('sim.coup.61')}</option>
+                {cabinetList().map((c) => (
+                    <option value={c.id}>{cabinetLinkLabel(c)}</option>
+                ))}
             </>
         );
         const branchOpts = (sel) => (
             <>
-                {HemiGameUI.content(<option value={''}>{i18n('sim.coup.62')}</option>)}
-                {HemiGameUI.content(
-                    T.branches.map((b) => (
-                        <option
-                            {...HemiGameUI.fields('option', {
-                                value: esc(b.id),
-                                ...HemiGameUI.props(b.id === sel ? 'selected' : ''),
-                            })}
-                        >
-                            {b.name || i18n('sim.core.7')}
-                        </option>
-                    ))
-                )}
+                <option value={''}>{i18n('sim.coup.62')}</option>
+                {T.branches.map((b) => (
+                    <option value={b.id} ref={b.id === sel ? HemiGameUI.preselect : undefined}>
+                        {b.name || i18n('sim.core.7')}
+                    </option>
+                ))}
             </>
         );
         HemiGameUI.surface(
@@ -632,7 +624,7 @@
                         {avg != null ? (
                             <>
                                 {' '}
-                                {i18n('sim.coup.66')} <b>{HemiGameUI.content(avg)}</b>
+                                {i18n('sim.coup.66')} <b>{avg}</b>
                             </>
                         ) : (
                             ''
@@ -648,16 +640,11 @@
                     )}
                 </div>
                 {'\n            '}
-                <details
-                    {...HemiGameUI.fields('details', {
-                        class: 'coup-branches',
-                        ...HemiGameUI.props(ui.branchesOpen ? 'open' : ''),
-                    })}
-                >
+                <details className="coup-branches" open={Boolean(ui.branchesOpen)}>
                     {'\n                '}
                     <summary>
                         {i18n('sim.coup.68')}
-                        {HemiGameUI.content(T.branches.length)})
+                        {T.branches.length})
                     </summary>
                     {'\n                '}
                     <div className={'coup-dim coup-small'}>{i18n('sim.coup.69')}</div>
@@ -703,11 +690,11 @@
                     {'\n                '}
                     <div className={'coup-row'}>
                         {'\n                    '}
-                        <button className={'add-btn'} data-bact={'add'} style={HemiGameUI.style('flex:1;')}>
+                        <button className={'add-btn'} data-bact={'add'} style={{ flex: '1' }}>
                             {i18n('sim.coup.72')}
                         </button>
                         {'\n                    '}
-                        <button className={'add-btn'} data-bact={'reset'} style={HemiGameUI.style('flex:1;')}>
+                        <button className={'add-btn'} data-bact={'reset'} style={{ flex: '1' }}>
                             {i18n('sim.coup.73')}
                         </button>
                         {'\n                '}
@@ -719,29 +706,26 @@
                     <>
                         {'\n                '}
                         <div
-                            className={HemiGameUI.label(
-                                'card-item coup-officer ' +
-                                    (T.junta && T.junta.chairId === m.id ? 'coup-chair' : '')
-                            )}
+                            className={
+                                'card-item coup-officer ' + (T.junta && T.junta.chairId === m.id ? 'coup-chair' : '')
+                            }
                             data-id={m.id}
-                            style={HemiGameUI.style('--coup-branch:' + esc(officerColor(m)))}
+                            style={{ '--coup-branch': officerColor(m) }}
                         >
                             {'\n                    '}
                             <div className={'coup-photo-col'}>
                                 {'\n                        '}
                                 <label className={'leader-photo-box coup-photo'} title={i18n('sim.coup.74')}>
                                     {m.photo ? (
-                                        <img src={HemiGameUI.label(m.photo)} alt={''} />
+                                        <img src={String(m.photo ?? '')} alt={''} />
                                     ) : (
                                         <div className={'photo-ph'}>🎖</div>
                                     )}
                                     <input
-                                        {...HemiGameUI.fields('input', {
-                                            type: 'file',
-                                            accept: 'image/*',
-                                            'data-f': 'photo',
-                                            ...HemiGameUI.props(m.cabinetId ? 'disabled' : ''),
-                                        })}
+                                        type="file"
+                                        accept="image/*"
+                                        data-f="photo"
+                                        disabled={Boolean(m.cabinetId)}
                                     />
                                 </label>
                                 {'\n                        '}
@@ -758,14 +742,12 @@
                                 <div className={'coup-row'}>
                                     {'\n                            '}
                                     <input
-                                        {...HemiGameUI.fields('input', {
-                                            type: 'text',
-                                            'data-f': 'role',
-                                            value: esc(m.role),
-                                            placeholder: esc(i18n('sim.coup.75')),
-                                            class: 'coup-role',
-                                            ...HemiGameUI.props(m.cabinetId ? 'disabled' : ''),
-                                        })}
+                                        type="text"
+                                        data-f="role"
+                                        defaultValue={String(m.role ?? '')}
+                                        placeholder={i18n('sim.coup.75')}
+                                        className="coup-role"
+                                        disabled={Boolean(m.cabinetId)}
                                     />
                                     {'\n                            '}
                                     <button
@@ -781,13 +763,11 @@
                                 </div>
                                 {'\n                        '}
                                 <input
-                                    {...HemiGameUI.fields('input', {
-                                        type: 'text',
-                                        'data-f': 'name',
-                                        value: esc(m.name),
-                                        placeholder: esc(i18n('sim.contentDate.11')),
-                                        ...HemiGameUI.props(m.cabinetId ? 'disabled' : ''),
-                                    })}
+                                    type="text"
+                                    data-f="name"
+                                    defaultValue={String(m.name ?? '')}
+                                    placeholder={i18n('sim.contentDate.11')}
+                                    disabled={Boolean(m.cabinetId)}
                                 />
                                 {'\n                        '}
                                 <div className={'coup-row coup-field'}>
@@ -797,12 +777,7 @@
                                 {'\n                        '}
                                 <div className={'coup-row coup-field'}>
                                     <span>{i18n('sim.mainContentSetup.2')}</span>
-                                    <select
-                                        {...HemiGameUI.fields('select', {
-                                            'data-f': 'partyId',
-                                            ...HemiGameUI.props(m.cabinetId ? 'disabled' : ''),
-                                        })}
-                                    >
+                                    <select data-f="partyId" disabled={Boolean(m.cabinetId)}>
                                         {partyOpts(m.partyId)}
                                     </select>
                                 </div>
@@ -812,7 +787,7 @@
                                         {'\n                        '}
                                         <div className={'coup-row coup-linked'}>
                                             {i18n('sim.coup.77')}
-                                            {cabinetById(m.cabinetId).position || esc(i18n('sim.coup.78'))}
+                                            {cabinetById(m.cabinetId).position || i18n('sim.coup.78')}
                                             {i18n('sim.coup.79')}
                                             {'\n                            '}
                                             <button type={'button'} className={'coup-x'} data-act={'unlinkCab'}>
@@ -835,9 +810,9 @@
                                         max={'100'}
                                         step={'5'}
                                         data-f={'loyalty'}
-                                        defaultValue={HemiGameUI.label(Number(m.loyalty) || 0)}
+                                        defaultValue={Number(m.loyalty) || 0}
                                     />
-                                    <b>{HemiGameUI.content(Number(m.loyalty) || 0)}</b>
+                                    <b>{Number(m.loyalty) || 0}</b>
                                 </div>
                                 {'\n                    '}
                             </div>
@@ -983,10 +958,7 @@
                     {'\n                '}
                     <div className={'coup-dim'}>
                         {i18n('sim.contentSystem.13')} {T.junta.chairRole || ''} <b>{T.junta.chairName}</b>
-                        {HemiGameUI.content(
-                            T.junta.since ? esc(' ' + i18n('sim.coup.59', { since: T.junta.since })) : ''
-                        )}{' '}
-                        {i18n('sim.coup.86')}
+                        {T.junta.since ? ' ' + i18n('sim.coup.59', { since: T.junta.since }) : ''} {i18n('sim.coup.86')}
                     </div>
                     {'\n                '}
                     <div className={'coup-sub'}>{i18n('sim.coup.87')}</div>
@@ -1002,11 +974,9 @@
                         </button>
                         {'\n                    '}
                         <button
-                            {...HemiGameUI.fields('button', {
-                                type: 'button',
-                                class: 'coup-btn',
-                                onclick: "switchSubTab('cabinet','revolution')",
-                            })}
+                            type="button"
+                            className="coup-btn"
+                            ref={HemiGameUI.inlineHandler('onclick', "switchSubTab('cabinet','revolution')")}
                         >
                             {i18n('sim.coup.90')}
                         </button>
@@ -1040,10 +1010,10 @@
         const typeBtn = (k, t) => (
             <button
                 type={'button'}
-                className={HemiGameUI.label('system-radio-btn ' + (type === k ? 'active' : ''))}
-                data-type={HemiGameUI.label(k)}
+                className={'system-radio-btn ' + (type === k ? 'active' : '')}
+                data-type={String(k ?? '')}
             >
-                {HemiGameUI.content(t)}
+                {t}
             </button>
         );
         HemiGameUI.surface(
@@ -1060,9 +1030,9 @@
                         <div className={'coup-intro'}>{i18n('sim.coup.91')}</div>
                         {'\n            '}
                         <div className={'system-radio-group'}>
-                            {typeBtn('military', esc(i18n('sim.coup.56')))}
-                            {typeBtn('party', esc(i18n('sim.mainContentSetup.2')))}
-                            {typeBtn('self', esc(i18n('sim.coup.92', { president: effRoleLabel('president') })))}
+                            {typeBtn('military', i18n('sim.coup.56'))}
+                            {typeBtn('party', i18n('sim.mainContentSetup.2'))}
+                            {typeBtn('self', i18n('sim.coup.92', { president: effRoleLabel('president') }))}
                         </div>
                     </>
                 )}
@@ -1078,18 +1048,11 @@
                                 <select data-pick={'leader'}>
                                     {officers.map((m) => (
                                         <option
-                                            {...HemiGameUI.fields('option', {
-                                                value: esc(m.id),
-                                                ...HemiGameUI.props(m.id === ui.leaderId ? 'selected' : ''),
-                                            })}
+                                            value={String(m.id ?? '')}
+                                            ref={m.id === ui.leaderId ? HemiGameUI.preselect : undefined}
                                         >
-                                            {HemiGameUI.content(
-                                                branchById(m.branchId)
-                                                    ? `[${esc(branchById(m.branchId).name)}] `
-                                                    : ''
-                                            )}
-                                            {m.role} {m.name || esc(i18n('sim.core.7'))} {i18n('sim.coup.94')}{' '}
-                                            {HemiGameUI.content(m.loyalty)}
+                                            {branchById(m.branchId) ? `[${branchById(m.branchId).name ?? ''}] ` : ''}
+                                            {m.role} {m.name || i18n('sim.core.7')} {i18n('sim.coup.94')} {m.loyalty}
                                         </option>
                                     ))}
                                 </select>
@@ -1109,15 +1072,11 @@
                             <select data-pick={'party'}>
                                 {activeParties.map((p) => (
                                     <option
-                                        {...HemiGameUI.fields('option', {
-                                            value: esc(p.id),
-                                            ...HemiGameUI.props(
-                                                String(p.id) === String(ui.partyId) ? 'selected' : ''
-                                            ),
-                                        })}
+                                        value={p.id}
+                                        ref={String(p.id) === String(ui.partyId) ? HemiGameUI.preselect : undefined}
                                     >
-                                        {p.name} {i18n('sim.coup.97')} {HemiGameUI.content(support(p.id))}%
-                                        {HemiGameUI.content(isGovParty(p) ? esc(' ' + i18n('sim.coup.98')) : '')}
+                                        {p.name} {i18n('sim.coup.97')} {support(p.id)}%
+                                        {isGovParty(p) ? ' ' + i18n('sim.coup.98') : ''}
                                     </option>
                                 ))}
                             </select>
@@ -1129,12 +1088,10 @@
                     {type === 'self' ? (
                         <div className={'coup-dim'}>
                             {i18n('sim.coup.99')} {effRoleLabel('president')}{' '}
-                            {simState.president.name || esc(i18n('sim.export.18'))}
-                            {HemiGameUI.content(
-                                partyById(simState.president.partyId)
-                                    ? ` · ${esc(partyById(simState.president.partyId).name)}`
-                                    : ''
-                            )}{' '}
+                            {simState.president.name || i18n('sim.export.18')}
+                            {partyById(simState.president.partyId)
+                                ? ` · ${partyById(simState.president.partyId).name ?? ''}`
+                                : ''}{' '}
                             {i18n('sim.coup.100')}
                         </div>
                     ) : (
@@ -1147,19 +1104,19 @@
                     {'\n                '}
                     <div className={'coup-chance-head'}>
                         <span>{i18n('sim.coup.101')}</span>
-                        <b>{HemiGameUI.content(chance)}%</b>
+                        <b>{chance}%</b>
                     </div>
                     {'\n                '}
                     <div className={'coup-bar'}>
-                        <span style={HemiGameUI.style('width:' + chance + '%')}></span>
+                        <span style={{ width: `${chance}%` }}></span>
                     </div>
                     {'\n                '}
                     {factors.map((x) => (
                         <div className={'coup-factor'}>
                             <span>{x.label}</span>
-                            <span className={HemiGameUI.label(x.v >= 0 ? 'coup-plus' : 'coup-minus')}>
-                                {HemiGameUI.content(x.v >= 0 ? '+' : '')}
-                                {HemiGameUI.content(x.v)}%p
+                            <span className={x.v >= 0 ? 'coup-plus' : 'coup-minus'}>
+                                {x.v >= 0 ? '+' : ''}
+                                {x.v}%p
                             </span>
                         </div>
                     ))}
@@ -1170,8 +1127,7 @@
                 {'\n            '}
                 <button type={'button'} className={'coup-go'} data-act={'go'}>
                     {'⚔ '}
-                    {HemiGameUI.content(T.junta ? esc(i18n('sim.coup.31')) : TYPE_LABEL[type])}{' '}
-                    {i18n('sim.coup.103')}
+                    {T.junta ? i18n('sim.coup.31') : TYPE_LABEL[type]} {i18n('sim.coup.103')}
                 </button>
                 {'\n            '}
                 {last ? resultCard(last) : ''}
@@ -1180,9 +1136,9 @@
                     <details className={'coup-log'}>
                         <summary>
                             {i18n('sim.coup.104')}
-                            {HemiGameUI.content(T.log.length)})
+                            {T.log.length})
                         </summary>
-                        {HemiGameUI.content(HemiGameUI.joinViews(T.log.map(logRow), ''))}
+                        {HemiGameUI.joinViews(T.log.map(logRow), '')}
                     </details>
                 ) : (
                     ''
@@ -1227,23 +1183,21 @@
         })[t] || t;
     function resultCard(x) {
         return (
-            <div className={HemiGameUI.label('coup-result ' + (x.success ? 'ok' : 'fail'))}>
+            <div className={'coup-result ' + (x.success ? 'ok' : 'fail')}>
                 {'\n            '}
                 <div className={'coup-result-head'}>
-                    {HemiGameUI.content(
-                        x.type === 'transfer'
-                            ? esc(i18n('sim.coup.105'))
-                            : x.success
-                              ? esc(i18n('sim.coup.106'))
-                              : esc(i18n('sim.coup.107'))
-                    )}
+                    {x.type === 'transfer'
+                        ? i18n('sim.coup.105')
+                        : x.success
+                          ? i18n('sim.coup.106')
+                          : i18n('sim.coup.107')}
                     {' — '}
                     {typeName(x.type)}
                     {x.chance != null ? (
                         <>
                             {' '}
                             <span className={'coup-dim'}>
-                                {i18n('sim.coup.108')} {HemiGameUI.content(x.chance)}%)
+                                {i18n('sim.coup.108')} {x.chance}%)
                             </span>
                         </>
                     ) : (
@@ -1253,7 +1207,7 @@
                 {'\n            '}
                 <div className={'coup-dim'}>
                     {i18n('sim.coup.99')} {x.leader}
-                    {HemiGameUI.content(x.date ? ` · ${esc(x.date)}` : '')}
+                    {x.date ? ` · ${x.date ?? ''}` : ''}
                 </div>
                 {'\n            '}
                 <ul>
@@ -1268,20 +1222,16 @@
     function logRow(x) {
         return (
             <div className={'coup-log-row'}>
-                <span
-                    className={HemiGameUI.label(
-                        x.type === 'transfer' ? '' : x.success ? 'coup-plus' : 'coup-minus'
-                    )}
-                >
-                    {HemiGameUI.content(x.type === 'transfer' ? '🕊' : x.success ? '✔' : '✘')}
+                <span className={x.type === 'transfer' ? '' : x.success ? 'coup-plus' : 'coup-minus'}>
+                    {x.type === 'transfer' ? '🕊' : x.success ? '✔' : '✘'}
                 </span>
                 {'\n            '}
                 <span>
                     {typeName(x.type)}
                     {' · '}
                     {x.leader}
-                    {HemiGameUI.content(x.date ? ` · ${esc(x.date)}` : '')}
-                    {HemiGameUI.content(x.chance != null ? ` · ${x.chance}%` : '')}
+                    {x.date ? ` · ${x.date ?? ''}` : ''}
+                    {x.chance != null ? ` · ${x.chance}%` : ''}
                 </span>
             </div>
         );
@@ -1299,9 +1249,9 @@
             return T.log;
         },
         installSuccessor(name, takeover) {
-            let m = T.military.find(x => x.name === name && x.id !== T.junta?.chairId);
+            let m = T.military.find((x) => x.name === name && x.id !== T.junta?.chairId);
             if (!m) {
-                m = {id:uid(), name, role:i18n('sim.coup.83'), photo:'', partyId:'', loyalty:60, branchId:''};
+                m = { id: uid(), name, role: i18n('sim.coup.83'), photo: '', partyId: '', loyalty: 60, branchId: '' };
                 T.military.push(m);
             }
             if (takeover) {
@@ -1310,9 +1260,19 @@
                 ui.leaderId = m.id;
                 const effects = applySuccess(type);
                 ui.leaderId = old;
-                T.log.unshift({id:uid(),at:Date.now(),date:formatNationDate(),type,leader:name,target:'',chance:null,success:true,effects});
+                T.log.unshift({
+                    id: uid(),
+                    at: Date.now(),
+                    date: formatNationDate(),
+                    type,
+                    leader: name,
+                    target: '',
+                    chance: null,
+                    success: true,
+                    effects,
+                });
             } else if (T.junta) {
-                HemiElection.regime.installJunta(T.junta,m,simState.president,simState.pm,simState.emergencyPowers);
+                HemiElection.regime.installJunta(T.junta, m, simState.president, simState.pm, simState.emergencyPowers);
             }
             rerenderGov();
             refresh();
@@ -1397,6 +1357,8 @@
         html[data-theme-family="modern"] .coup-branches { border-color: var(--m-border); border-radius: var(--m-radius, 10px); }
         html[data-theme-family="modern"] .coup-branch-tag { border-radius: var(--m-radius-sm, 4px); }
         html[data-theme-family="modern"] .coup-intro, html[data-theme-family="modern"] .coup-dim { color: var(--m-text-3); }
+        html[data-theme-mode="light"] .coup-linked { color: var(--m-info); } html[data-theme-mode="light"] .coup-plus { color: #15803d; }
+        html[data-theme-family="modern"] .coup-branches summary { color: var(--m-text-2); }
         html[data-theme-family="modern"] .coup-summary { color: var(--m-text-2); }
         html[data-theme-family="modern"] .coup-chance { border: 1px solid var(--m-border); border-radius: var(--m-radius-lg, 12px); background: var(--m-surface-2); }
         html[data-theme-family="modern"] .coup-chance-head { color: var(--m-text-2); }

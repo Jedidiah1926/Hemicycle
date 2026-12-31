@@ -325,6 +325,7 @@ function Committees(p: Props) {
             <input
               type="text"
               className="cm-name"
+              aria-label={t('common.a11y.committee')}
               defaultValue={c.name}
               key={c.name}
               ref={commit((el) => c.update('name', el.value))}

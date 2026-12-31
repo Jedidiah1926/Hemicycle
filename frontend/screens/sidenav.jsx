@@ -35,24 +35,20 @@
         <span className={'mn-item-icon'}>
             <svg data-px={'warning'} viewBox={'0 0 20 20'} width={'16'} height={'16'} aria-hidden={'true'}>
                 <path
-                    {...HemiGameUI.fields('path', {
-                        d: 'M10 2.8 18.2 17H1.8Z',
-                        fill: 'none',
-                        stroke: 'currentColor',
-                        'stroke-width': '1.6',
-                        'stroke-linejoin': 'round',
-                    })}
+                    d="M10 2.8 18.2 17H1.8Z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
                 ></path>
                 <line
-                    {...HemiGameUI.fields('line', {
-                        x1: '10',
-                        y1: '8',
-                        x2: '10',
-                        y2: '12.2',
-                        stroke: 'currentColor',
-                        'stroke-width': '1.7',
-                        'stroke-linecap': 'round',
-                    })}
+                    x1="10"
+                    y1="8"
+                    x2="10"
+                    y2="12.2"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
                 ></line>
                 <circle cx={'10'} cy={'14.6'} r={'1'} fill={'currentColor'}></circle>
             </svg>
@@ -264,14 +260,11 @@
             aria-hidden={'true'}
         >
             <rect x={'3'} y={'7'} width={'10'} height={'7.5'} rx={'1.5'} fill={'currentColor'}></rect>
-            <path
-                d={'M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2'}
-                fill={'none'}
-                stroke={'currentColor'}
-                strokeWidth={'1.6'}
-            ></path>
+            <path d={'M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2'} fill={'none'} stroke={'currentColor'} strokeWidth={'1.6'}></path>
         </svg>
     );
+    // 지금 열린 화면은 색으로만 알 수 있어서 화면 읽기 프로그램에도 알린다
+    const markCurrent = (el, on) => (on ? el.setAttribute('aria-current', 'page') : el.removeAttribute('aria-current'));
     // 잠긴 기능을 누르면 — 개발자 모드면 그 기능이 있는 Teaser 화면으로 갈지 묻고, 아니면 언제 열리는지 알려 준다
     function lockedInfo(label, ver, tabId) {
         const msg = i18n('sim.sidenav.7', { label, ver });
@@ -292,7 +285,7 @@
                 <span className={'mn-text'}>
                     {LOCK_SVG}
                     <span className={'mn-locked-label'}></span>
-                    <span className={'mn-lock-ver'}>{HemiGameUI.content(ver)}</span>
+                    <span className={'mn-lock-ver'}>{ver}</span>
                 </span>
             </>
         );
@@ -362,27 +355,6 @@
             return new Set();
         }
     }
-    const CHEV = (
-        <svg
-            data-px={'chevron-up'}
-            className={'mn-chev'}
-            viewBox={'0 0 12 12'}
-            width={'12'}
-            height={'12'}
-            aria-hidden={'true'}
-        >
-            <path
-                {...HemiGameUI.fields('path', {
-                    d: 'M3 7.5 6 4.5 9 7.5',
-                    fill: 'none',
-                    stroke: 'currentColor',
-                    'stroke-width': '1.6',
-                    'stroke-linecap': 'round',
-                    'stroke-linejoin': 'round',
-                })}
-            ></path>
-        </svg>
-    );
     // 폴더 안의 폴더 — 머리를 누르면 그 화면으로(이미 보고 있으면 여닫기), 화살표는 언제나 여닫기
     function subFolder(head, src, show) {
         const wrap = document.createElement('div'),
@@ -432,6 +404,7 @@
                 if (tx.textContent !== v.label) tx.textContent = v.label;
                 it.title = v.label;
                 it.classList.toggle('active', on && !f.closed() && v.id === now);
+                markCurrent(it, on && v.id === now);
                 it.disabled = src.disabled;
                 put(it, v.count);
             });
@@ -497,8 +470,10 @@
             wrap.classList.toggle('solo', d.solo);
             head.disabled = seen.every((m) => m.src.disabled);
             mem.forEach((m) => {
-                if (!m.f) m.el.classList.toggle('active', m.on && !d.closed());
-                else if (d.closed()) [m.el, ...m.f.rows].forEach((x) => x.classList.remove('active'));
+                if (!m.f) {
+                    m.el.classList.toggle('active', m.on && !d.closed());
+                    markCurrent(m.el, m.on);
+                } else if (d.closed()) [m.el, ...m.f.rows].forEach((x) => x.classList.remove('active'));
                 else m.f.sync(m.on);
             });
             head.classList.toggle('active', d.on && d.closed());
@@ -598,13 +573,7 @@
                         aria-label={i18n('sim.sidenav.11')}
                     >
                         {'\n                    '}
-                        <svg
-                            data-px={'sidebar'}
-                            viewBox={'0 0 20 20'}
-                            width={'18'}
-                            height={'18'}
-                            aria-hidden={'true'}
-                        >
+                        <svg data-px={'sidebar'} viewBox={'0 0 20 20'} width={'18'} height={'18'} aria-hidden={'true'}>
                             <rect
                                 x={'2.5'}
                                 y={'3.5'}
@@ -648,38 +617,27 @@
                             strokeWidth={'1.7'}
                         ></circle>
                         <line
-                            {...HemiGameUI.fields('line', {
-                                x1: '12.6',
-                                y1: '12.6',
-                                x2: '17',
-                                y2: '17',
-                                stroke: 'currentColor',
-                                'stroke-width': '1.7',
-                                'stroke-linecap': 'round',
-                            })}
+                            x1="12.6"
+                            y1="12.6"
+                            x2="17"
+                            y2="17"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
                         ></line>
                     </svg>
                     {'\n                '}
                     <input
-                        {...HemiGameUI.fields('input', {
-                            type: 'search',
-                            id: 'mnSearchInput',
-                            placeholder: escapeHtmlText(i18n('sim.sidenav.12')),
-                            autocomplete: 'off',
-                            spellcheck: 'false',
-                            'aria-label': escapeHtmlText(i18n('sim.sidenav.13')),
-                            'aria-controls': 'mnSearchResults',
-                        })}
+                        type="search"
+                        id="mnSearchInput"
+                        placeholder={i18n('sim.sidenav.12')}
+                        autoComplete="off"
+                        spellCheck="false"
+                        aria-label={i18n('sim.sidenav.13')}
+                        aria-controls="mnSearchResults"
                     />
                     {'\n                '}
-                    <div
-                        {...HemiGameUI.fields('div', {
-                            class: 'mn-search-results',
-                            id: 'mnSearchResults',
-                            role: 'listbox',
-                            hidden: '',
-                        })}
-                    ></div>
+                    <div className="mn-search-results" id="mnSearchResults" role="listbox" hidden></div>
                     {'\n            '}
                 </div>
                 {'\n            '}
@@ -766,7 +724,7 @@
                         <span className={'mn-label'}></span>
                         <span className={'mn-lock-badge'} title={i18n('sim.sidenav.14')}>
                             {LOCK_SVG}
-                            <span className={'mn-lock-ver'}>{HemiGameUI.content(fg.ver)}</span>
+                            <span className={'mn-lock-ver'}>{fg.ver}</span>
                         </span>
                         {fg.items ? (
                             <svg
@@ -778,14 +736,12 @@
                                 aria-hidden={'true'}
                             >
                                 <path
-                                    {...HemiGameUI.fields('path', {
-                                        d: 'M3 7.5 6 4.5 9 7.5',
-                                        fill: 'none',
-                                        stroke: 'currentColor',
-                                        'stroke-width': '1.6',
-                                        'stroke-linecap': 'round',
-                                        'stroke-linejoin': 'round',
-                                    })}
+                                    d="M3 7.5 6 4.5 9 7.5"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.6"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
                                 ></path>
                             </svg>
                         ) : (
@@ -932,6 +888,7 @@
                     }
                     if (!f) {
                         el.classList.toggle('active', on);
+                        markCurrent(el, on);
                         return;
                     }
                     // 다른 곳에서 이 화면으로 왔으면 폴더를 펼쳐 어디인지 보인다
@@ -1074,18 +1031,7 @@
     const SEARCH_ALIASES = {
         subTabAssembly: ['의회 설정', '의장석', '의장', '부의장', '의장단', '반원 중앙', '집권 세력 강조'],
         subTabIdeology: ['이념', '서브 이념', '정치 성향'],
-        subTabParty: [
-            '파벌',
-            '합당',
-            '분당',
-            '신당',
-            '당수',
-            '창당',
-            '해산',
-            '활동 금지',
-            '정당 로고',
-            '원내대표',
-        ],
+        subTabParty: ['파벌', '합당', '분당', '신당', '당수', '창당', '해산', '활동 금지', '정당 로고', '원내대표'],
         subTabSettings: [
             '의회 구성',
             '원 구성',
@@ -1115,16 +1061,7 @@
         elecSubTabOverview: ['여론 종합', '시민 이민자'],
         elecSubTabIssues: ['이슈', '사건', '사고', '재난', '현안', '대처', '행동 연동', '정당 성향'],
         elecSubTabTendency: ['지역구 - 시민', '성향', '지역구 성향', '권역 성향'],
-        elecSubTabProb: [
-            '지지율 - 시민',
-            '지지율',
-            '봉쇄조항',
-            '연동형',
-            '병립형',
-            '무당파',
-            '오차',
-            '비례대표 방식',
-        ],
+        elecSubTabProb: ['지지율 - 시민', '지지율', '봉쇄조항', '연동형', '병립형', '무당파', '오차', '비례대표 방식'],
         elecSubTabMtendency: ['이민자 성향'],
         elecSubTabMprob: ['이민자 지지율'],
         subTabElecPresidential: ['대선', '대통령 선거', '결선투표', '총리 직선'],
@@ -1229,17 +1166,7 @@
         ],
         elecSubTabCampaigning: ['선거운동', '유세', '광고', '토론', '토론회', '공약', '선거 자금', '후원금'],
         subTabCompact: ['연정 협상', '신임공급', '합의서', '의제', '직책 배분', '신뢰도', '연정 붕괴'],
-        subTabLocalgov: [
-            '지방정부',
-            '지방의회',
-            '단체장',
-            '조례',
-            '교부금',
-            '지방채',
-            '자치도',
-            '연방',
-            '지역자치',
-        ],
+        subTabLocalgov: ['지방정부', '지방의회', '단체장', '조례', '교부금', '지방채', '자치도', '연방', '지역자치'],
         subTabPoliticians: ['정치인', '경력', '평판', '인지도', '호감도', '스캔들', '은퇴', '후임'],
         subTabSupreme: ['최고 법원', '대법원', '헌법재판소', '재판관', '사법부 독립', '재판'],
         subTabReview: ['위헌 심판', '헌법 재판', '정당 해산 심판', '위헌'],
@@ -1388,23 +1315,19 @@
             });
         });
         // 다음 업데이트에서 열리는 기능 (잠긴 메뉴)
-        document
-            .querySelectorAll('#sideNav .mn-locked, #sideNav .mn-group-locked > .mn-group-head')
-            .forEach((l) => {
-                const label = (l.querySelector('.mn-locked-label, .mn-label') || l).textContent.trim();
-                const ver = (l.querySelector('.mn-lock-ver') || {}).textContent || '';
-                const id = l.dataset.lockedId;
-                const path = i18n('sim.sidenav.15', { label, ver });
-                const go = () => l.click();
-                out.push({ kind: 'menu', text: label, path, go, w: 2, locked: true });
-                withTr(id, SEARCH_ALIASES[id] || []).forEach((k) =>
-                    out.push({ kind: 'alias', text: k, path, go, w: 1.5, locked: true })
-                );
-            });
+        document.querySelectorAll('#sideNav .mn-locked, #sideNav .mn-group-locked > .mn-group-head').forEach((l) => {
+            const label = (l.querySelector('.mn-locked-label, .mn-label') || l).textContent.trim();
+            const ver = (l.querySelector('.mn-lock-ver') || {}).textContent || '';
+            const id = l.dataset.lockedId;
+            const path = i18n('sim.sidenav.15', { label, ver });
+            const go = () => l.click();
+            out.push({ kind: 'menu', text: label, path, go, w: 2, locked: true });
+            withTr(id, SEARCH_ALIASES[id] || []).forEach((k) =>
+                out.push({ kind: 'alias', text: k, path, go, w: 1.5, locked: true })
+            );
+        });
         SEARCH_ACTIONS.forEach((a) =>
-            withTr(a.id, a.keys).forEach((k) =>
-                out.push({ kind: 'alias', text: k, path: a.path, go: a.run, w: 1.5 })
-            )
+            withTr(a.id, a.keys).forEach((k) => out.push({ kind: 'alias', text: k, path: a.path, go: a.run, w: 1.5 }))
         );
         return out;
     }
@@ -1508,6 +1431,7 @@
                 e.preventDefault();
                 pick(results[sel]);
             } else if (e.key === 'Escape') {
+                e.stopPropagation(); // 뒤의 창까지 같이 닫히지 않게
                 input.value = '';
                 close();
                 input.blur();
@@ -1523,8 +1447,7 @@
                 document.body.classList.contains('has-side-nav')
             ) {
                 e.preventDefault();
-                if (document.body.classList.contains('side-nav-collapsed'))
-                    nav.querySelector('#mnCollapseBtn').click();
+                if (document.body.classList.contains('side-nav-collapsed')) nav.querySelector('#mnCollapseBtn').click();
                 input.focus();
                 input.select();
             }

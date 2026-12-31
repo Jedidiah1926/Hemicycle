@@ -2,16 +2,12 @@
 // Form authoring for the existing script JSON, with lossless fallback for custom logic.
 (function () {
     'use strict';
-    const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-    const select = (key, opts, value, groups = null) => (HemiGameUI.jsx("select", { className: 'scn-in', "data-gf": HemiGameUI.label(key), "aria-label": HemiGameUI.label(key) },
-        opts.map(([v, t]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                value: esc(v),
-                ...HemiGameUI.props(String(value) === v ? 'selected' : ''),
-            }) }, t))),
-        HemiGameUI.content(groups)));
+    const select = (key, opts, value, groups = null) => (HemiGameUI.jsx("select", { className: 'scn-in', "data-gf": String(key ?? ''), "aria-label": String(key ?? '') },
+        opts.map(([v, t]) => (HemiGameUI.jsx("option", { value: String(v ?? ''), ref: String(value) === v ? HemiGameUI.preselect : undefined }, t))),
+        groups));
     const input = (key, value, label, type = 'text') => (HemiGameUI.jsx("label", { className: 'cpg-field' },
-        HemiGameUI.jsx("span", null, HemiGameUI.content(label)),
-        HemiGameUI.jsx("input", { className: 'scn-in', "data-gf": HemiGameUI.label(key), type: HemiGameUI.label(type), defaultValue: value })));
+        HemiGameUI.jsx("span", null, label),
+        HemiGameUI.jsx("input", { className: 'scn-in', "data-gf": String(key ?? ''), type: type, defaultValue: value })));
     const CONDITIONS = [
         ['flag', i18n('maker.campaignGuide.1')],
         ['not_flag', i18n('maker.campaignGuide.2')],
@@ -64,25 +60,22 @@
         const groups = PV()
             ? PV()
                 .groups(kind)
-                .map(([label, list]) => (HemiGameUI.jsx("optgroup", { ...HemiGameUI.fields('optgroup', { label: esc(label) }) }, list.map(([value, title]) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                    value,
-                    ...(value === key ? { selected: '' } : {}),
-                }) }, title))))))
+                .map(([label, list]) => (HemiGameUI.jsx("optgroup", { label: String(label ?? '') }, list.map(([value, title]) => (HemiGameUI.jsx("option", { value: value, ref: value === key ? HemiGameUI.preselect : undefined }, title))))))
             : [];
         return select('type', kind === 'cond' ? CONDITIONS : EFFECTS, key, HemiGameUI.jsx(HemiGameUI.Fragment, null, groups));
     };
     const pvFields = (key, v, kind) => {
         const d = pvDef(key, kind), op = kind === 'cond' && OPS.find(([k]) => k in v)?.[0];
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(d.fields.map((x) => {
+            d.fields.map((x) => {
                 const y = v[x.k] ?? x.def;
                 return x.t === 'sel' ? (HemiGameUI.jsx("label", { className: 'cpg-field' },
                     HemiGameUI.jsx("span", null, x.label),
-                    select('pf:' + x.k, x.opts, y))) : (input('pf:' + x.k, y ?? '', esc(x.label), x.t === 'num' ? 'number' : 'text'));
-            })),
-            HemiGameUI.content(op ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(select('op', OPS, op)),
-                HemiGameUI.content(input('number', v[op], i18n('maker.campaignGuide.35'), 'number')))) : (''))));
+                    select('pf:' + x.k, x.opts, y))) : (input('pf:' + x.k, y ?? '', String(x.label ?? ''), x.t === 'num' ? 'number' : 'text'));
+            }),
+            op ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                select('op', OPS, op),
+                input('number', v[op], i18n('maker.campaignGuide.35'), 'number'))) : ('')));
     };
     const OPS_REF = {
         resource: 'resources',
@@ -109,36 +102,34 @@
             const cur = OPS_STR.has(key) ? v : v && v.id, items = opsList(data, ref);
             const opts = [
                 ...items.map((x) => [x.id, `${x.icon ? x.icon + ' ' : ''}${x.name || x.title || x.id}`]),
-                ...(cur && !items.some((x) => x.id === cur)
-                    ? [[cur, i18n('maker.campaignGuide.33', { cur })]]
-                    : []),
+                ...(cur && !items.some((x) => x.id === cur) ? [[cur, i18n('maker.campaignGuide.33', { cur })]] : []),
             ];
             out = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(out),
-                HemiGameUI.content(HemiGameUI.jsx("label", { className: 'cpg-field' },
-                    HemiGameUI.jsx("span", null, HemiGameUI.content({
+                out,
+                HemiGameUI.jsx("label", { className: 'cpg-field' },
+                    HemiGameUI.jsx("span", null, {
                         resources: i18n('sim.campaignOps.23'),
                         facilities: i18n('sim.campaignOps.26'),
                         units: i18n('sim.campaignOps.49'),
                         tech: i18n('sim.campaignOps.6'),
                         trades: i18n('sim.campaignOps.61'),
-                    }[ref])),
-                    opts.length ? (select('opsid', opts, cur ?? '')) : (HemiGameUI.jsx("span", { className: 'scn-dim' }, i18n('maker.campaignGuide.34')))))));
+                    }[ref]),
+                    opts.length ? (select('opsid', opts, cur ?? '')) : (HemiGameUI.jsx("span", { className: 'scn-dim' }, i18n('maker.campaignGuide.34'))))));
         }
         if (OPS_STR.has(key))
             return out;
         if (kind === 'cond') {
             const op = OPS.find(([k]) => k in v)?.[0] || 'gte';
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(out),
-                HemiGameUI.content(select('op', OPS, op)),
-                HemiGameUI.content(input('number', v[op], i18n('maker.campaignGuide.35'), 'number'))));
+                out,
+                select('op', OPS, op),
+                input('number', v[op], i18n('maker.campaignGuide.35'), 'number')));
         }
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-            HemiGameUI.content(out),
-            HemiGameUI.content(input('number', v[OPS_NUMKEY[key]], key === 'add_facility' || key === 'add_units'
+            out,
+            input('number', v[OPS_NUMKEY[key]], key === 'add_facility' || key === 'add_units'
                 ? i18n('maker.campaignGuide.36')
-                : i18n('maker.campaignGuide.37'), 'number'))));
+                : i18n('maker.campaignGuide.37'), 'number')));
     }
     // 세계지도 규칙 — 나라(열쇠) 또는 경제권(id)을 가리키는 칸의 이름과 id 칸
     const WORLD = {
@@ -186,27 +177,27 @@
                 : i18n('maker.campaignGuide.43');
         return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("label", { className: 'cpg-field' },
-                HemiGameUI.jsx("span", null, HemiGameUI.content(who)),
+                HemiGameUI.jsx("span", null, who),
                 select('ref', options.length > 1 || idField === 'id'
                     ? options
                     : [
-                        ['', idField === 'key' ? esc(i18n('maker.campaignGuide.44')) : ''],
-                        [NONE, esc(i18n('sim.worldMap.43'))],
+                        ['', idField === 'key' ? i18n('maker.campaignGuide.44') : ''],
+                        [NONE, i18n('sim.worldMap.43')],
                     ], cur)),
             '\n            ',
             kind === 'cond' ? (HemiGameUI.jsx("label", { className: 'cpg-field' },
                 HemiGameUI.jsx("span", null, i18n('sim.worldMap.48')),
                 select('mode', [
-                    ['all', esc(i18n('sim.news.62'))],
-                    ['any', esc(i18n('maker.campaignGuide.45'))],
+                    ['all', i18n('sim.news.62')],
+                    ['any', i18n('maker.campaignGuide.45')],
                 ], v.mode === 'any' ? 'any' : 'all'))) : (''),
             '\n            ',
             HemiGameUI.jsx("details", { className: 'cpg-regions' },
                 HemiGameUI.jsx("summary", null,
                     HemiGameUI.jsx("b", null,
                         i18n('sim.worldMap.48'),
-                        ' ',
-                        HemiGameUI.jsx("span", { "data-gregion-count": '' }, HemiGameUI.content(picked.length)),
+                        " ",
+                        HemiGameUI.jsx("span", { "data-gregion-count": '' }, picked.length),
                         i18n('sim.worldMap.49')),
                     ' · ',
                     HemiGameUI.jsx("span", { "data-gregion-summary": '' }, summary)),
@@ -214,11 +205,7 @@
                 all.length ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     HemiGameUI.jsx("input", { className: 'scn-in', type: 'search', "data-gregion-search": '', placeholder: i18n('sim.worldMap.24'), "aria-label": i18n('sim.worldMap.25') }),
                     HemiGameUI.jsx("div", { className: 'cpg-region-list' }, all.map((r) => (HemiGameUI.jsx("label", { className: 'scn-check' },
-                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                type: 'checkbox',
-                                'data-gregion': esc(r.key),
-                                ...HemiGameUI.props(picked.includes(r.key) ? 'checked' : ''),
-                            }) }),
+                        HemiGameUI.jsx("input", { type: "checkbox", "data-gregion": String(r.key ?? ''), defaultChecked: Boolean(picked.includes(r.key)) }),
                         HemiGameUI.jsx("span", null, r.name),
                         HemiGameUI.jsx("code", null, r.key))))))) : (HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('maker.campaignGuide.46'))))));
     }
@@ -272,9 +259,7 @@
                 return typeof v === 'string';
             if (!v || typeof v !== 'object' || Array.isArray(v))
                 return false;
-            const allowed = kind === 'cond'
-                ? [...(OPS_REF[key] ? ['id'] : []), ...OPS.map((x) => x[0])]
-                : ['id', OPS_NUMKEY[key]];
+            const allowed = kind === 'cond' ? [...(OPS_REF[key] ? ['id'] : []), ...OPS.map((x) => x[0])] : ['id', OPS_NUMKEY[key]];
             if (Object.keys(v).some((k) => !allowed.includes(k)))
                 return false;
             if (kind === 'cond')
@@ -348,54 +333,54 @@
                 fields = typeSelect(kind, key);
                 if (pvDef(key, kind))
                     fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(fields),
-                        HemiGameUI.content(pvFields(key, v, kind))));
+                        fields,
+                        pvFields(key, v, kind)));
                 else if (WORLD[key])
                     fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(fields),
-                        HemiGameUI.content(worldFields(key, v, kind, data))));
+                        fields,
+                        worldFields(key, v, kind, data)));
                 else if (key in OPS_REF)
                     fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(fields),
-                        HemiGameUI.content(opsFields(key, v, kind, data))));
+                        fields,
+                        opsFields(key, v, kind, data)));
                 else if (typeof v === 'string') {
                     fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                        HemiGameUI.content(fields),
-                        HemiGameUI.content(input('text', v, key.startsWith('date_')
+                        fields,
+                        input('text', v, key.startsWith('date_')
                             ? i18n('maker.campaignGuide.54')
                             : key === 'toast'
                                 ? i18n('maker.campaignGuide.55')
                                 : key === 'fire_event'
                                     ? i18n('maker.campaignGuide.56')
-                                    : i18n('maker.campaignGuide.57')))));
+                                    : i18n('maker.campaignGuide.57'))));
                     if (kind === 'cond' && key === 'flag')
                         fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.content(fields),
-                            HemiGameUI.content(select('focus', [
+                            fields,
+                            select('focus', [
                                 ['', i18n('maker.campaignGuide.58')],
                                 ...(data.focus || []).map((f) => ['focus_' + f.id, f.title || f.id]),
-                            ], ''))));
+                            ], '')));
                 }
                 else {
                     if (key === 'var' || key === 'add_var' || key === 'set_var')
                         fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.content(fields),
-                            HemiGameUI.content(input('name', v.name, i18n('maker.campaignGuide.59')))));
+                            fields,
+                            input('name', v.name, i18n('maker.campaignGuide.59'))));
                     if (key === 'support')
                         fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.content(fields),
-                            HemiGameUI.content(input('party', v.party, i18n('maker.campaignGuide.60')))));
+                            fields,
+                            input('party', v.party, i18n('maker.campaignGuide.60'))));
                     if (kind === 'cond') {
                         const op = OPS.find(([k]) => k in v)?.[0] || 'gte';
                         fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.content(fields),
-                            HemiGameUI.content(select('op', OPS, op)),
-                            HemiGameUI.content(input('number', v[op], i18n('maker.campaignGuide.35'), 'number'))));
+                            fields,
+                            select('op', OPS, op),
+                            input('number', v[op], i18n('maker.campaignGuide.35'), 'number')));
                     }
                     else
                         fields = (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                            HemiGameUI.content(fields),
-                            HemiGameUI.content(input('number', v.value ?? v.add, i18n('maker.campaignGuide.61'), 'number'))));
+                            fields,
+                            input('number', v.value ?? v.add, i18n('maker.campaignGuide.61'), 'number')));
                 }
             }
             else
@@ -403,28 +388,26 @@
                     HemiGameUI.jsx("b", null, i18n('maker.campaignGuide.62')),
                     HemiGameUI.jsx("code", null, JSON.stringify(rule)),
                     HemiGameUI.jsx("small", null, i18n('maker.campaignGuide.63'))));
-            return (HemiGameUI.jsx("div", { className: 'cpg-rule', "data-gr": HemiGameUI.label(i) },
+            return (HemiGameUI.jsx("div", { className: 'cpg-rule', "data-gr": String(i ?? '') },
                 fields,
                 HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'scn-x', "data-gr-remove": '', "aria-label": i18n('maker.campaignGuide.64') }, "\u2715")));
         });
-        return (HemiGameUI.jsx("section", { className: 'cpg-rules', "data-guide": path, "data-gkind": HemiGameUI.label(kind) },
+        return (HemiGameUI.jsx("section", { className: 'cpg-rules', "data-guide": path, "data-gkind": String(kind ?? '') },
             HemiGameUI.jsx("div", { className: 'scn-row' },
                 HemiGameUI.jsx("b", null, label),
                 HemiGameUI.jsx("span", { className: 'scn-grow' }),
                 kind === 'cond'
                     ? select('join', [
-                        ['all', esc(i18n('maker.campaignGuide.65'))],
-                        ['any', esc(i18n('maker.campaignGuide.66'))],
+                        ['all', i18n('maker.campaignGuide.65')],
+                        ['any', i18n('maker.campaignGuide.66')],
                     ], join)
                     : ''),
             html && window.HemiDev && HemiDev.usedVer(items) ? (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                HemiGameUI.content(html),
-                HemiGameUI.content(HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('pv.rule.note', { ver: HemiDev.usedVer(items) }))))) : (html || (HemiGameUI.jsx("p", { className: 'scn-dim' }, HemiGameUI.content(kind === 'cond'
-                ? esc(i18n('maker.campaignGuide.67'))
-                : esc(i18n('maker.campaignGuide.68')))))),
+                html,
+                HemiGameUI.jsx("p", { className: 'scn-dim' }, i18n('pv.rule.note', { ver: HemiDev.usedVer(items) })))) : (html || (HemiGameUI.jsx("p", { className: 'scn-dim' }, kind === 'cond' ? i18n('maker.campaignGuide.67') : i18n('maker.campaignGuide.68')))),
             HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-gr-add": '' },
                 '+ ',
-                HemiGameUI.content(kind === 'cond' ? esc(i18n('maker.campaignGuide.69')) : esc(i18n('maker.campaignGuide.70'))),
+                kind === 'cond' ? i18n('maker.campaignGuide.69') : i18n('maker.campaignGuide.70'),
                 ' ',
                 i18n('sim.contentTerritory.3'))));
     }
@@ -433,13 +416,7 @@
             const path = box.dataset.guide, kind = box.dataset.gkind;
             const get = () => rows(api.get(path), kind);
             const put = (items, join, redraw = false) => {
-                api.set(path, kind === 'cond'
-                    ? !items.length
-                        ? null
-                        : items.length === 1
-                            ? items[0]
-                            : { [join]: items }
-                    : items);
+                api.set(path, kind === 'cond' ? (!items.length ? null : items.length === 1 ? items[0] : { [join]: items }) : items);
                 api.touch();
                 if (redraw)
                     api.render();

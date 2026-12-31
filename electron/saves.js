@@ -62,7 +62,78 @@ function fileJson(slot) {
 // 세이브 폴더마다 마지막으로 부탁받은 쓰기 번호 — 늦게 끝난 예전 쓰기(비동기)가 새 내용을 덮지 않게 한다
 let writeSeq = 0;
 const latestWrite = new Map();
+
+// ---- 자동 백업 ---- save.json을 덮어쓰기 전에 backup/<시각>.json으로 (그림은 함께 쓰고, 그 백업이 있는 동안 지우지 않는다)
+//   처음 덮어쓸 때와 마지막 백업에서 10분이 지났을 때. 보관 개수는 설정(0 = 끔). 형식 번호가 다른 원본은 한 번 따로 남기고 지우지 않는다
+let keepBackups = 0, backupGap = 10 * 60 * 1000;
+const backedUp = new Map(); // 세이브 폴더 → 마지막 백업 시각
+function setBackupPolicy(keep, gap) {
+    if (Number.isInteger(keep) && keep >= 0 && keep <= 50) keepBackups = keep;
+    if (Number.isFinite(gap)) backupGap = gap;
+    return { keep: keepBackups };
+}
+const stampName = (at, kind) => `${String(at).padStart(14, '0')}${kind === 'upgrade' ? '-upgrade' : ''}.json`;
+const UPGRADE = /-upgrade\.json$/;
+function writeBackup(dir, text, kind) {
+    const folder = path.join(dir, savedir.BACKUP);
+    fs.mkdirSync(folder, { recursive: true });
+    let at = Date.now();
+    while (fs.existsSync(path.join(folder, stampName(at, kind)))) at++;
+    const file = path.join(folder, stampName(at, kind));
+    fs.writeFileSync(file + '.tmp', text, { flush: true });
+    fs.renameSync(file + '.tmp', file);
+}
+// 지금 형식(js/election-core.js의 SAVE_SCHEMA)이 아닌 원본인가
+const otherSchema = text => !/"schema":1[,}]/.test(text.slice(0, 400));
+function backupBefore(dir, next) {
+    try {
+        const main = path.join(dir, savedir.MAIN);
+        if (!fs.existsSync(main)) return;
+        const names = savedir.backupNames(dir);
+        const head = Buffer.alloc(400), fd = fs.openSync(main, 'r');
+        let n; try { n = fs.readSync(fd, head, 0, 400, 0); } finally { fs.closeSync(fd); }
+        const upgrade = otherSchema(head.toString('utf8', 0, n)) && !otherSchema(next) && !names.some(f => UPGRADE.test(f));
+        const last = backedUp.get(dir);
+        if (!upgrade && (keepBackups <= 0 || (last !== undefined && Date.now() - last < backupGap))) return;
+        const text = fs.readFileSync(main, 'utf8');
+        JSON.parse(text); // 깨진 내용은 백업으로 치지 않는다
+        writeBackup(dir, text, upgrade ? 'upgrade' : 'auto');
+        backedUp.set(dir, Date.now());
+        const plain = savedir.backupNames(dir).filter(f => !UPGRADE.test(f)).sort().reverse();
+        plain.slice(Math.max(1, keepBackups)).forEach(f => savedir.dropBackup(dir, f));
+    } catch (e) { console.warn('saves: backup failed', path.basename(dir), e && e.message); }
+}
+function backups(ns, id) {
+    const e = entries(ns).get(id);
+    if (!e || !e.folder) return [];
+    return savedir.backupNames(path.join(nsDir(ns), e.file)).sort().reverse()
+        .map(f => ({ id: f, at: parseInt(f, 10), kind: UPGRADE.test(f) ? 'upgrade' : 'auto' }));
+}
+function loadBackup(ns, id, name) {
+    const e = entries(ns).get(id);
+    if (!e || !backups(ns, id).some(b => b.id === name)) throw failure('missing', 'no such backup');
+    const { __hemiSlot, ...state } = savedir.read(path.join(nsDir(ns), e.file), name);
+    return JSON.stringify(state);
+}
+// save.json이 깨졌거나 없으면 되살린다 — 다 써 두고 이름만 못 바꾼 임시 파일, 그다음 가장 최근 백업. 깨진 파일은 옆에 남긴다
+function repair(dir) {
+    const main = path.join(dir, savedir.MAIN), good = f => { try { const o = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\ufeff/, '')); return !!o && typeof o === 'object' && !Array.isArray(o); } catch (e) { return false; } };
+    let names;
+    try { names = fs.readdirSync(dir); } catch (e) { return false; }
+    if (good(main)) return false;
+    const olds = savedir.backupNames(dir).sort().reverse().map(f => path.join(dir, savedir.BACKUP, f));
+    // 마지막 백업보다 먼저 남은 임시 파일은 예전 것
+    const since = olds.length ? fs.statSync(olds[0]).mtimeMs : 0, age = f => fs.statSync(f).mtimeMs;
+    const tmps = names.filter(f => /^save\.json\.\d+\.tmp$/.test(f)).map(f => path.join(dir, f)).filter(f => age(f) >= since).sort((a, b) => age(b) - age(a));
+    const from = tmps.concat(olds).find(good);
+    if (!from) return false;
+    if (fs.existsSync(main)) fs.renameSync(main, path.join(dir, `save.corrupt-${Date.now()}.json`));
+    if (tmps.includes(from)) fs.renameSync(from, main); else fs.copyFileSync(from, main);
+    savedir.forget(dir); heads.delete(dir);
+    return true;
+}
 function writeFolder(dir, json) {
+    backupBefore(dir, json);
     latestWrite.set(dir, ++writeSeq);
     pendingJson.delete(dir);
     const plan = savedir.plan(dir, JSON.parse(json));
@@ -74,6 +145,7 @@ function writeFolder(dir, json) {
 const pending = new Set();
 const pendingJson = new Map(); // 세이브 폴더 → 아직 다 못 쓴 내용
 function writeFolderAsync(dir, json) {
+    backupBefore(dir, json);
     const seq = ++writeSeq, still = () => latestWrite.get(dir) === seq;
     latestWrite.set(dir, seq);
     pendingJson.set(dir, json);
@@ -113,7 +185,7 @@ function list(ns) {
     const dir = nsDir(ns), c = new Map();
     cache.set(ns, c);
     if (!fs.existsSync(path.join(dir, MARKER))) return { initialized: false, slots: [], dir };
-    const slots = [], ids = new Set(), names = fs.readdirSync(dir);
+    const slots = [], ids = new Set(), recovered = [], names = fs.readdirSync(dir);
     // 세이브가 하나도 없는 미리보기 · 로고 폴더는 치운다 (예전에는 앱을 열 때마다 빈 폴더를 버전마다 만들었다)
     if (ns && names.length === 1) { try { fs.unlinkSync(path.join(dir, MARKER)); fs.rmdirSync(dir); } catch (e) { /* 그대로 둔다 */ } return { initialized: true, slots, dir }; }
     for (const f of names) {
@@ -121,9 +193,18 @@ function list(ns) {
         let st, head, folder = false;
         try {
             st = fs.statSync(full);
-            if (st.isDirectory()) { if (!savedir.is(full)) continue; folder = true; st = fs.statSync(path.join(full, savedir.MAIN)); }
+            if (st.isDirectory()) {
+                if (SUBDIR_RE.test(f) && !savedir.is(full)) continue;
+                try { if (savedir.is(full)) { folder = true; head = headOf(full, true, st = fs.statSync(path.join(full, savedir.MAIN))); } }
+                catch (e) { head = null; }
+                if (!head) {
+                    if (!repair(full)) { if (folder) console.warn('save folder skipped:', f); continue; }
+                    folder = true; recovered.push(f);
+                    head = headOf(full, true, st = fs.statSync(path.join(full, savedir.MAIN)));
+                }
+            }
             else if (!/\.(hemi|json)$/i.test(f)) continue;
-            head = headOf(full, folder, st);
+            else head = headOf(full, false, st);
         }
         catch (e) { if (folder) console.warn('save folder skipped:', f, e && e.message); continue; } // 세이브가 아닌 파일 · 깨진 파일은 건너뜀
         if (!head) continue;
@@ -140,12 +221,16 @@ function list(ns) {
         c.set(id, { file: f, folder, name, meta, ...(folder || /\.hemi$/i.test(f) ? null : { sig: '' }) });
     }
     slots.sort((a, b) => String(a.meta.createdAt).localeCompare(String(b.meta.createdAt)));
-    return { initialized: true, slots, dir };
+    return { initialized: true, slots, dir, ...(recovered.length ? { recovered } : null) };
 }
 const entries = ns => { if (!cache.has(ns)) list(ns); return cache.get(ns); };
 // 세이브 하나의 상태 (객체)
 function stateOf(ns, e) {
-    const full = path.join(nsDir(ns), e.file), { __hemiSlot, ...state } = e.folder ? savedir.read(full) : JSON.parse(readText(full));
+    const full = path.join(nsDir(ns), e.file);
+    let obj;
+    try { obj = e.folder ? savedir.read(full) : JSON.parse(readText(full)); }
+    catch (err) { if (!e.folder || !repair(full)) throw err; obj = savedir.read(full); }
+    const { __hemiSlot, ...state } = obj;
     return state;
 }
 // 세이브 하나의 상태 JSON 글자 — 여는 세이브만 읽는다. 없는 세이브면 null, 읽지 못하면 오류
@@ -242,7 +327,11 @@ function put(ns, metaJson, stateJson, later) {
     // 이름만 바뀐 세이브는 폴더째 옮긴다 (안에 따로 넣어 둔 파일도 함께). 안 되면 새로 쓰고 예전 것은 휴지통으로
     const carried = moved && prev.folder && (onlyCase || !fs.existsSync(to)) && savedir.rename(from, to);
     if (carried) prev.file = file;
+    // 예전 한 파일(.hemi · .json) 세이브를 폴더로 바꿀 때 — 원본 내용을 새 폴더에도 남긴다 (휴지통을 못 쓰는 드라이브 대비)
+    let original = null;
+    if (prev && !prev.folder) { try { original = readText(from); } catch (e) { /* 읽지 못함 */ } }
     writeFolder(to, json);
+    if (original != null) { try { writeBackup(to, original, 'upgrade'); } catch (e) { console.warn('saves: could not keep the original', e && e.message); } }
     if (moved && !carried && !onlyCase) discard(from);
     c.set(meta.id, { file, folder: true, name: meta.name, meta });
     return done;
@@ -320,4 +409,4 @@ function codeOf(e) {
     return 'failed';
 }
 
-module.exports = { safeName, codeOf, init, list, load, put, rename, remove, write, idle, pendingCount, moveTo, getDir, isDefault, defaultDir: () => defaultDir(), subdirOf };
+module.exports = { setBackupPolicy, backups, loadBackup, safeName, codeOf, init, list, load, put, rename, remove, write, idle, pendingCount, moveTo, getDir, isDefault, defaultDir: () => defaultDir(), subdirOf };

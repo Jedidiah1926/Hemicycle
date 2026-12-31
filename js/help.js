@@ -180,6 +180,14 @@
                     ],
                 },
                 {
+                    btn: 'subTabAnnals', open: go('nation', 'annals'),
+                    desc: i18n('sim.help.annals'),
+                },
+                {
+                    btn: 'subTabLinks', open: go('nation', 'links'),
+                    desc: i18n('sim.help.links'),
+                },
+                {
                     btn: 'subTabDecisions', open: go('nation', 'decisions'),
                     desc: i18n('sim.help.62'),
                     inner: [
@@ -256,6 +264,11 @@
                     desc: i18n('sim.help.88'),
                 },
                 {
+                    btn: 'elecSubTabIssues', open: goElec('issues'),
+                    desc: i18n('sim.help.issues'),
+                    inner: [[i18n('sim.help.issuesTabs'), i18n('sim.help.issuesTabsText')]],
+                },
+                {
                     btn: 'elecSubTabTendency', open: goElec('tendency'),
                     desc: i18n('sim.help.89'),
                     inner: [[i18n('sim.district.49'), i18n('sim.help.90')]],
@@ -269,8 +282,16 @@
                     desc: i18n('sim.help.92'),
                 },
                 {
-                    title: i18n('sim.help.93'),
-                    desc: i18n('sim.help.94'),
+                    btn: 'elecSubTabApproval', open: goElec('approval'),
+                    desc: i18n('sim.help.approval'),
+                },
+                {
+                    btn: 'elecSubTabMapproval', open: goElec('mapproval'),
+                    desc: i18n('sim.help.mapproval'),
+                },
+                {
+                    btn: 'elecSubTabArticles', open: goElec('articles'),
+                    desc: i18n('sim.help.articles'),
                 },
                 {
                     btn: 'elecSubTabProb', open: goElec('prob'),
@@ -471,6 +492,8 @@
                     desc: i18n('sim.help.170'),
                     inner: [
                         ['Enter', i18n('sim.help.171')],
+                        ['Tab · Shift+Tab', i18n('sim.help.keyTab')],
+                        ['Ctrl+K', i18n('sim.help.keySearch')],
                         ['Ctrl+S', i18n('sim.help.172')],
                         ['Ctrl+Z', i18n('sim.help.173')],
                         ['Esc', i18n('sim.help.174')],
@@ -533,6 +556,10 @@
                 {
                     title: i18n('sim.help.194'), open: () => { if(typeof openDatePanel === 'function') openDatePanel(); },
                     desc: i18n('sim.help.195'),
+                },
+                {
+                    title: i18n('sim.help.scenario'),
+                    desc: i18n('sim.help.scenarioText'),
                 },
                 {
                     title: i18n('sim.help.196'),

@@ -219,13 +219,13 @@
         });
         if (d.variables != null && (!object(d.variables) || Object.values(d.variables).some(x => !Number.isFinite(x)))) add('variables', i18n('maker.campaignTools.93'));
         if (d.focusStyle != null && !object(d.focusStyle)) add('focusStyle', i18n('maker.campaignTools.94'));
-        const events = new Set([...list('events'), ...list('crises').flatMap(c => Array.isArray(c.events) ? c.events : [])].map(e => e.id));
+        const events = new Set([...list('events'), ...crisesOK.flatMap(c => subs(c, 'events'))].map(e => e.id));
         focus.forEach((f, i) => { if (f.event && !events.has(f.event)) add(`focus.${i}.event`, i18n('maker.campaignTools.95', { event: f.event })); });
         crisesOK.forEach((c, i) => { const p = `crises.${i}`; if (c.intro && !events.has(c.intro)) add(p + '.intro', i18n('maker.campaignTools.96', { intro: c.intro })); subs(c, 'outcomes').forEach((o, j) => { if (o.event && !events.has(o.event)) add(`${p}.outcomes.${j}.event`, i18n('maker.campaignTools.95', { event: o.event })); }); subs(c, 'missions').forEach((m, j) => cond(m.start, `${p}.missions.${j}.start`)); });
         // 게임에서는 최상위와 격변 안의 이벤트 · 결정이 한 이름 공간을 쓴다 — 같은 ID면 한쪽이 가려진다
         const clash = (key, label) => {
             const seen = new Map(list(key).map((e, i) => [String(e.id), `${key}.${i}`]));
-            list('crises').forEach((c, i) => { if (object(c)) subs(c, key).forEach((e, j) => { const p = `crises.${i}.${key}.${j}.id`, id = String(e.id); if (seen.has(id)) add(p, i18n('maker.campaignTools.97', { label, v: id, get: seen.get(id) })); else seen.set(id, `crises.${i}.${key}.${j}`); }); });
+            list('crises').forEach((c, i) => { if (object(c) && Array.isArray(c[key])) c[key].forEach((e, j) => { if (!object(e)) return; const p = `crises.${i}.${key}.${j}.id`, id = String(e.id); if (seen.has(id)) add(p, i18n('maker.campaignTools.97', { label, v: id, get: seen.get(id) })); else seen.set(id, `crises.${i}.${key}.${j}`); }); });
         };
         clash('events', i18n('sim.scriptmods.5')); clash('decisions', i18n('sim.help.63'));
         // 창 없이 바로 실행되는 숨은 이벤트끼리 서로 부르면 끝나지 않는다
@@ -344,6 +344,18 @@
         prereq: i18n('maker.campaignTools.173'), any: i18n('maker.campaignTools.174'), exclusive: i18n('maker.campaignTools.175'), fire_event: i18n('maker.campaignTools.176'), cost: i18n('maker.campaignTools.177'), produce: i18n('maker.campaignTools.112'), consume: i18n('maker.campaignTools.113'), upkeep: i18n('maker.campaignTools.114'), requires: i18n('maker.campaignTools.178'), give: i18n('maker.campaignTools.127'), get: i18n('maker.campaignTools.128'), partner: i18n('maker.campaignTools.179'), variables: i18n('maker.campaignTools.180'), time: i18n('maker.campaignTools.181'), then: i18n('maker.campaignTools.182'), else: i18n('maker.campaignTools.183') };
     const SECTION = { starts: i18n('maker.campaignTools.184'), focus: i18n('sim.campaign.48'), events: i18n('sim.scriptmods.5'), decisions: i18n('sim.help.63'), crises: i18n('sim.campaign.49'), endings: i18n('maker.campaignTools.185'), articles: i18n('sim.news.10'), missions: i18n('sim.campaign.51'), outcomes: i18n('maker.campaignTools.185'), meters: i18n('maker.campaignTools.186'), options: i18n('maker.campaignTools.187'), countries: i18n('maker.campaignTools.188'),
         resources: i18n('sim.campaignOps.23'), facilities: i18n('sim.campaignOps.26'), tech: i18n('sim.campaignOps.6'), units: i18n('sim.campaignOps.49'), trades: i18n('sim.campaignOps.8') };
+    // 챌린지 — 이벤트 · 결정 · 변수와 목표 · 실패 조건의 안쪽을 시나리오와 같은 규칙으로 보고, 챌린지에만 있는 칸은 content-format.ts가 본다
+    function validateChallenge(d) {
+        const C = root.HemiElection.contentFormat;
+        const own = C.inspectChallenge(d).map(x => ({ path: x.path, level: x.level, message: i18n('maker.content.' + x.code, x.values) }));
+        if (C.structureIssues('challenge', d).length) return own; // 구조가 깨져 안쪽을 볼 수 없다
+        const g = d.goals || [], f = d.failures || [];
+        const inner = validate({
+            format: 'hemicycle-campaign@1', id: 'x', starts: [{ id: 's', kind: 'preset', preset: 'x' }], variables: d.variables, events: d.events, decisions: d.decisions,
+            endings: [...g, ...f].map((x, i) => ({ id: 'c' + i, condition: x.condition })),
+        }).filter(x => !/^endings\.\d+$/.test(x.path)); // 빈 조건은 own이 알린다
+        return [...own, ...inner.map(x => ({ ...x, path: x.path.replace(/^endings\.(\d+)/, (_, i) => +i < g.length ? 'goals.' + i : 'failures.' + (i - g.length)) }))];
+    }
     function describe(d, path) {
         const parts = String(path || '').split('.'), out = [];
         let cur = d;
@@ -430,7 +442,7 @@
             endings: [{ id: 'dawn', title: i18n('maker.campaignTools.218'), text: i18n('maker.campaignTools.219'), condition: { flag: 'focus_future' } }]
         };
     }
-    const api = { validate, describe, layout, renameFocus, renameCountry, worldCatalog, starter, clone, idOK, LOCKS };
+    const api = { validate, validateChallenge, describe, layout, renameFocus, renameCountry, worldCatalog, starter, clone, idOK, LOCKS };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.HemiCampaignTools = api;
 })(typeof window === 'undefined' ? globalThis : window);

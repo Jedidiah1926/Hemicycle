@@ -105,6 +105,23 @@ export function createTimeline() {
   return {
     random,
     seed,
+    /** 지금 난수 위치 (시드가 없으면 null). 실행 취소 기준점이 낡았는지 확인할 때 씁니다. */
+    get cursor() {
+      return cursor
+    },
+    /** 열린 게임에 시드가 없으면 새로 정합니다. 그 뒤의 게임 난수는 세이브에 남습니다. */
+    ensureSeed() {
+      if (cursor === null) cursor = Math.floor(Math.random() * 4294967296) >>> 0
+    },
+    /** 화면 표시용 계산. 같은 난수를 읽되 게임의 난수 위치는 움직이지 않습니다. */
+    peek<T>(fn: () => T): T {
+      const before = cursor
+      try {
+        return fn()
+      } finally {
+        cursor = before
+      }
+    },
     stop() {
       if (pending) capture()
       stop()

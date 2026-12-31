@@ -109,37 +109,25 @@ function fraudDistrictOptionsHtml(chamber, selected) {
             return '';
         return map.shapes
             .filter((s) => fraudCanRigDistrict(chamber, s.key))
-            .map((s) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                value: s.key,
-                ...HemiGameUI.props(sel.has(s.key) ? 'selected' : ''),
-            }) }, HemiGameUI.content(simState.districtNames.house[s.key] || s.key))));
+            .map((s) => (HemiGameUI.jsx("option", { value: String(s.key ?? ''), ref: sel.has(s.key) ? HemiGameUI.preselect : undefined }, simState.districtNames.house[s.key] || s.key)));
     }
     return districtSortedKeys(chamber)
         .filter((key) => fraudCanRigDistrict(chamber, key))
-        .map((key) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-            value: key,
-            ...HemiGameUI.props(sel.has(key) ? 'selected' : ''),
-        }) }, HemiGameUI.content(simState.districtNames[chamber][key] || key))));
+        .map((key) => (HemiGameUI.jsx("option", { value: String(key ?? ''), ref: sel.has(key) ? HemiGameUI.preselect : undefined }, simState.districtNames[chamber][key] || key)));
 }
 function renderFraudAttemptSection(p) {
     // 모양은 js/fraudportal.js의 뒷세계 포털 스타일(.fl-*)
     const fa = p.fraudAttempt;
     return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
         '\n                ',
-        HemiGameUI.jsx("div", { className: HemiGameUI.label('fl-deal' + (fa ? ' on' : '')) },
+        HemiGameUI.jsx("div", { className: 'fl-deal' + (fa ? ' on' : '') },
             '\n                    ',
             HemiGameUI.jsx("label", { className: 'fl-toggle' },
                 '\n                        ',
-                HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                        'data-fraud-attempt': '',
-                        type: 'checkbox',
-                        class: 'chk-alert',
-                        ...HemiGameUI.props(fa ? 'checked' : ''),
-                        ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => toggleFraudAttempt(p.id, field.checked))),
-                    }) }),
+                HemiGameUI.jsx("input", { "data-fraud-attempt": "", type: "checkbox", className: "chk-alert", defaultChecked: Boolean(fa), ref: HemiGameUI.onCommit((field) => toggleFraudAttempt(p.id, field.checked)) }),
                 ' ',
                 HemiGameUI.jsx("span", null,
-                    HemiGameUI.content(fa ? escapeHtmlText(i18n('sim.fraud.4')) : escapeHtmlText(i18n('sim.fraud.5'))),
+                    fa ? i18n('sim.fraud.4') : i18n('sim.fraud.5'),
                     HemiGameUI.jsx("small", null, i18n('sim.fraud.6'))),
                 '\n                    '),
             '\n                    ',
@@ -151,15 +139,9 @@ function renderFraudAttemptSection(p) {
                         '\n                            ',
                         HemiGameUI.jsx("span", { className: 'fl-k' }, i18n('sim.fraud.7')),
                         '\n                            ',
-                        HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                                class: 'input-alert fl-in',
-                                ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => updateFraudAttempt(p.id, 'chamber', field.value))),
-                            }) },
+                        HemiGameUI.jsx("select", { className: "input-alert fl-in", ref: HemiGameUI.onCommit((field) => updateFraudAttempt(p.id, 'chamber', field.value)) },
                             '\n                                ',
-                            chamberList().map((ch) => (HemiGameUI.jsx("option", { ...HemiGameUI.fields('option', {
-                                    value: ch,
-                                    ...HemiGameUI.props(fa.chamber === ch ? 'selected' : ''),
-                                }) }, HemiGameUI.content(chamberDisplayName(ch))))),
+                            chamberList().map((ch) => (HemiGameUI.jsx("option", { value: ch, ref: fa.chamber === ch ? HemiGameUI.preselect : undefined }, chamberDisplayName(ch)))),
                             '\n                            '),
                         '\n                        '),
                     '\n                        ',
@@ -167,14 +149,7 @@ function renderFraudAttemptSection(p) {
                         '\n                            ',
                         HemiGameUI.jsx("span", { className: 'fl-k' }, i18n('sim.fraud.8')),
                         '\n                            ',
-                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                type: 'number',
-                                class: 'input-alert fl-in',
-                                min: '0',
-                                max: '100',
-                                value: fa.boostPct,
-                                ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => updateFraudAttempt(p.id, 'boostPct', parseFloat(field.value) || 0))),
-                            }) }),
+                        HemiGameUI.jsx("input", { type: "number", className: "input-alert fl-in", min: "0", max: "100", defaultValue: String(fa.boostPct ?? ''), ref: HemiGameUI.onCommit((field) => updateFraudAttempt(p.id, 'boostPct', parseFloat(field.value) || 0)) }),
                         '\n                            ',
                         HemiGameUI.jsx("span", { className: 'fl-u' }, "%p"),
                         '\n                        '),
@@ -183,56 +158,32 @@ function renderFraudAttemptSection(p) {
                         '\n                            ',
                         HemiGameUI.jsx("span", { className: 'fl-k' }, i18n('sim.fraud.9')),
                         '\n                            ',
-                        HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                type: 'number',
-                                class: 'input-alert fl-in',
-                                id: 'fraudCatchInput_' + p.id,
-                                min: '0',
-                                max: '100',
-                                value: fa.catchChance,
-                                ...HemiGameUI.props(fa.manualCatch ? '' : 'disabled'),
-                                ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => updateFraudAttempt(p.id, 'catchChance', parseFloat(field.value) || 0))),
-                            }) }),
+                        HemiGameUI.jsx("input", { type: "number", className: "input-alert fl-in", id: 'fraudCatchInput_' + p.id, min: "0", max: "100", defaultValue: String(fa.catchChance ?? ''), disabled: !fa.manualCatch, ref: HemiGameUI.onCommit((field) => updateFraudAttempt(p.id, 'catchChance', parseFloat(field.value) || 0)) }),
                         '\n                            ',
                         HemiGameUI.jsx("span", { className: 'fl-u' }, "%"),
                         '\n                            ',
                         HemiGameUI.jsx("label", { className: 'fl-manual' },
-                            HemiGameUI.jsx("input", { ...HemiGameUI.fields('input', {
-                                    type: 'checkbox',
-                                    class: 'chk-alert',
-                                    ...HemiGameUI.props(fa.manualCatch ? 'checked' : ''),
-                                    ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => toggleFraudManualCatch(p.id, field.checked))),
-                                }) }),
+                            HemiGameUI.jsx("input", { type: "checkbox", className: "chk-alert", defaultChecked: Boolean(fa.manualCatch), ref: HemiGameUI.onCommit((field) => toggleFraudManualCatch(p.id, field.checked)) }),
                             ' ',
                             i18n('sim.fraud.10')),
                         '\n                        '),
                     '\n                        ',
-                    !fa.manualCatch ? (HemiGameUI.jsx("div", { id: HemiGameUI.label('fraudCatchNote_' + p.id), className: 'fl-note' }, i18n('sim.fraud.3', { catchChance: fa.catchChance }))) : (''),
+                    !fa.manualCatch ? (HemiGameUI.jsx("div", { id: 'fraudCatchNote_' + p.id, className: 'fl-note' }, i18n('sim.fraud.3', { catchChance: fa.catchChance }))) : (''),
                     '\n                        ',
                     HemiGameUI.jsx("div", null,
                         '\n                            ',
                         HemiGameUI.jsx("span", { className: 'fl-k' }, i18n('sim.fraud.12')),
                         '\n                            ',
                         HemiGameUI.jsx("div", { className: 'fl-rig-bar' },
-                            HemiGameUI.jsx("span", { id: HemiGameUI.label('fraudRigCount_' + p.id), className: 'fl-rig-count' }, HemiGameUI.content((fa.riggedDistricts || []).length
-                                ? escapeHtmlText(i18n('sim.fraud.13', {
+                            HemiGameUI.jsx("span", { id: 'fraudRigCount_' + p.id, className: 'fl-rig-count' }, (fa.riggedDistricts || []).length
+                                ? i18n('sim.fraud.13', {
                                     riggedDistricts: fa.riggedDistricts.length,
-                                }))
-                                : escapeHtmlText(i18n('sim.fraud.2')))),
+                                })
+                                : i18n('sim.fraud.2')),
                             HemiGameUI.jsx("span", { className: 'fl-rig-hint' }, i18n('sim.fraud.14')),
-                            HemiGameUI.jsx("button", { ...HemiGameUI.fields('button', {
-                                    type: 'button',
-                                    class: 'fl-clear',
-                                    ...HemiGameUI.props(HemiGameUI.bindControl('click', () => clearFraudRiggedDistricts(p.id))),
-                                    ...HemiGameUI.props((fa.riggedDistricts || []).length ? '' : 'disabled'),
-                                }) }, i18n('sim.fraud.15'))),
+                            HemiGameUI.jsx("button", { type: "button", className: "fl-clear", onClick: HemiGameUI.handle(() => clearFraudRiggedDistricts(p.id)), disabled: Boolean(!(fa.riggedDistricts || []).length) }, i18n('sim.fraud.15'))),
                         '\n                            ',
-                        HemiGameUI.jsx("select", { ...HemiGameUI.fields('select', {
-                                multiple: '',
-                                class: 'input-alert fl-in fl-multi',
-                                ...HemiGameUI.props(HemiGameUI.bindControl('mousedown', (field, event) => fraudRigOptionToggle(event))),
-                                ...HemiGameUI.props(HemiGameUI.bindControl('change', (field) => updateFraudRiggedDistricts(p.id, field))),
-                            }) },
+                        HemiGameUI.jsx("select", { multiple: true, className: "input-alert fl-in fl-multi", onMouseDown: HemiGameUI.handle((field, event) => fraudRigOptionToggle(event)), ref: HemiGameUI.onCommit((field) => updateFraudRiggedDistricts(p.id, field)) },
                             '\n                                ',
                             fraudDistrictOptionsHtml(fa.chamber, fa.riggedDistricts),
                             '\n                            '),
@@ -344,13 +295,13 @@ function renderFraudTab() {
     }
     HemiGameUI.surface(container, list.map((p) => (HemiGameUI.jsx(HemiGameUI.Fragment, null,
         '\n                ',
-        HemiGameUI.jsx("div", { className: 'fl-card', style: HemiGameUI.style('--pc:' + p.color + ';') },
+        HemiGameUI.jsx("div", { className: 'fl-card', style: { '--pc': p.color } },
             '\n                    ',
             HemiGameUI.jsx("div", { className: 'fl-head' },
                 '\n                        ',
                 HemiGameUI.jsx("i", { className: 'fl-dot' }),
                 '\n                        ',
-                HemiGameUI.jsx("span", { className: 'fl-name' }, HemiGameUI.content(p.name)),
+                HemiGameUI.jsx("span", { className: 'fl-name' }, p.name),
                 '\n                        ',
                 p.status === 'banned' ? (HemiGameUI.jsx("span", { className: 'party-status-badge status-banned' }, i18n('sim.vote.32'))) : (''),
                 '\n                    '),

@@ -113,8 +113,9 @@
     // ---- 애니메이션 ----
     // 의석만 있을 때는 초당 30장으로 넉넉하다. 눈이 내릴 때는 화면이 바뀔 때마다(많아야 초당 120장쯤) 그린다 — 30장으로 묶으면 눈이 뚝뚝 끊겨 내려온다.
     // 그래도 따라가지 못하는 컴퓨터에서는 들쭉날쭉한 것보다 고른 30장이 낫다
+    // 다른 창을 보고 있을 때(포커스 없음)도 30장이면 충분하다 — 뒤에 둔 창이 화면 주사율만큼 계속 그리지 않게
     let lag = 0, slow = false;
-    const every = () => (overlay && !slow ? 0.008 : 1 / CFG.fps - 0.002);
+    const every = () => (overlay && !slow && document.hasFocus() ? 0.008 : 1 / CFG.fps - 0.002);
     let last = 0, acc = 0, waveStart = -1, nextWave = 4, raf = 0, running = false;
     function step(t, dt) {
         // 새로 켜질 의석 고르기

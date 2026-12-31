@@ -1,16 +1,4 @@
-// ===== 정당 탭: 무소속 (의원 개별 정보) =====
-// 무소속 정당이 실제 렌더될 때 그 앞에 몇 석이 먼저 놓이는지 계산 (표기용 전역 의석 번호 오프셋)
-function computeIndependentOffset(chamber) {
-    const seatKey = seatKeyFor(chamber);
-    const inKey = inKeyFor(chamber);
-    let offset = 0;
-    for(const p of simState.parties) {
-        if(!p[inKey]) continue;
-        if(p.ideologyId === IND_IDEOLOGY_ID) break;
-        offset += p[seatKey] || 0;
-    }
-    return offset;
-}
+
 
 // 무소속 개별 정보는 지역구 연결 여부에 따라 의원 탭 또는 비례 탭 중 어디서 보이는지 갈리므로,
 // 수정 후 다시 그릴 때는 그 개별 정보가 실제로 표시되는 탭만 다시 그림
