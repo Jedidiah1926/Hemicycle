@@ -49,8 +49,10 @@
         </ul>
     );
 
-    // 같은 논문은 한 번만, 저자 순서로
-    const merge = (more, base) => [...new Map([...more, ...base].map((r) => [r[3], r])).values()].sort((a, b) => a[0].localeCompare(b[0], 'en'));
+    // 참고문헌 한 줄 = [저자(연도). 제목., 기울임(학술지와 권 · 책 · 보고서 · 자료 이름), 나머지, doi, url]. doi가 없으면 url을 적는다 (core/regimes/의 Reference와 같은 순서)
+    // 같은 자료는 한 번만, 저자 순서로. APA 7판은 저자 이름만 비교하므로 '& '는 빼고 견준다
+    const byAuthor = (r) => (r[0] + r[1]).replace('& ', '');
+    const merge = (more, base) => [...new Map([...more, ...base].map((r) => [r[3] || r[4] || r[0] + r[1], r])).values()].sort((a, b) => byAuthor(a).localeCompare(byAuthor(b), 'en'));
 
     function close() {
         if (!box) return;
@@ -76,7 +78,7 @@
     }
     // 체제별 논문은 계산 모듈(core/regimes/)에 적혀 있다. 시작 화면은 그 모듈을 읽지 않으므로 크레딧을 열 때만 불러온다
     const regimeWorks = () => new Promise((resolve) => {
-        const works = () => resolve((window.HemiElection?.regimeProfiles?.references || []).map((r) => [r.entry, r.journal, r.pages, r.doi]));
+        const works = () => resolve((window.HemiElection?.regimeProfiles?.references || []).map((r) => [r.entry, r.journal, r.pages, r.doi, r.url]));
         if (window.HemiElection) return works();
         const s = document.createElement('script');
         s.src = 'js/election-core.js';
@@ -158,27 +160,32 @@
                                 ['Svolik, M. W. (2009). Power sharing and leadership dynamics in authoritarian regimes.', 'American Journal of Political Science, 53', '(2), 477–494.', '10.1111/j.1540-5907.2009.00382.x'],
                                 ['Taylor, J. B. (1993). Discretion versus policy rules in practice.', 'Carnegie-Rochester Conference Series on Public Policy, 39', ', 195–214.', '10.1016/0167-2231(93)90009-L'],
                                 ['Thompson, D. M., Wu, J. A., Yoder, J., & Hall, A. B. (2020). Universal vote-by-mail has no impact on partisan turnout or vote share.', 'Proceedings of the National Academy of Sciences, 117', '(25), 14052–14056.', '10.1073/pnas.2007249117'],
-                            ]).map(([entry,journal,pages,doi])=><p key={doi} style={{paddingLeft:'2em',textIndent:'-2em'}}>
-                                {entry} <em>{journal}</em>{pages} <a href={'https://doi.org/'+doi} target="_blank" rel="noopener noreferrer">https://doi.org/{doi}</a>
-                            </p>)}
-                            <p style={{paddingLeft:'2em',textIndent:'-2em'}}>
-                                Head, K., &amp; Mayer, T. (2013). <em>Gravity equations: Workhorse, toolkit, and cookbook</em> (CEPII Working Paper No. 2013-27). CEPII.
-                            </p>
-                            <p style={{paddingLeft:'2em',textIndent:'-2em'}}>
-                                Syropoulos, C., Felbermayr, G., Kirilakha, A., Yalcin, E., &amp; Yotov, Y. V. (2022). <em>The Global Sanctions Data Base – Release 3: COVID-19, Russia, and multilateral sanctions</em> (CESifo Working Paper No. 10101). CESifo. <a href="https://www.cesifo.org/DocDL/cesifo1_wp10101.pdf" target="_blank" rel="noopener noreferrer">https://www.cesifo.org/DocDL/cesifo1_wp10101.pdf</a>
-                            </p>
+                                // 책 · 작업논문 · 통계 자료
+                                ['Bueno de Mesquita, B., Smith, A., Siverson, R. M., & Morrow, J. D. (2003).', 'The logic of political survival', '. MIT Press.', '10.7551/mitpress/4292.001.0001'],
+                                ['CEPII. (2022).', 'Gravity', ' (Version 202211) [Data set].', '', 'https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8'],
+                                ['Conte, M., Cotterlaz, P., & Mayer, T. (2022).', 'The CEPII Gravity database', ' (CEPII Working Paper No. 2022-05). CEPII.', '', 'https://www.cepii.fr/PDF_PUB/wp/2022/wp2022-05.pdf'],
+                                ['Cracknell, R., Baker, C., & Pollock, L. (2026).', 'General election 2024 results', ' (Research Briefing No. CBP-10009). House of Commons Library.', '', 'https://commonslibrary.parliament.uk/research-briefings/cbp-10009/'],
+                                ['Cracknell, R., Uberoi, E., & Burton, M. (2023).', 'UK election statistics: 1918–2023: A century of elections', ' (Research Briefing No. CBP-7529). House of Commons Library.', '', 'https://commonslibrary.parliament.uk/research-briefings/cbp-7529/'],
+                                ['Die Bundeswahlleiterin. (n.d.).', 'Bundestagswahlen', ' [Bundestag elections]. Retrieved December 30, 2026, from', '', 'https://www.bundeswahlleiterin.de/bundestagswahlen.html'],
+                                ['Federal Election Commission. (n.d.).', 'Election results and voting information', '. Retrieved December 30, 2026, from', '', 'https://www.fec.gov/introduction-campaign-finance/election-results-and-voting-information/'],
+                                ['Fox, J., Weisberg, S., & Price, B. (2026).', 'carData: Companion to applied regression data sets', ' (Version 3.0-6) [R package; BEPS data set]. Comprehensive R Archive Network.', '10.32614/CRAN.package.carData'],
+                                ['Head, K., & Mayer, T. (2013).', 'Gravity equations: Workhorse, toolkit, and cookbook', ' (CEPII Working Paper No. 2013-27). CEPII.', '', 'https://www.cepii.fr/PDF_PUB/wp/2013/wp2013-27.pdf'],
+                                ['Integrated Values Surveys. (2024).', 'Trust in institutions', ' [Data set]. Our World in Data. Retrieved December 30, 2026, from', '', 'https://ourworldindata.org/grapher/trust-state-institutions-wvs'],
+                                ['Jackman, S. (2024).', 'pscl: Classes and methods for R developed in the Political Science Computational Laboratory', ' (Version 1.5.9) [R package; RockTheVote data set]. University of Sydney.', '', 'https://github.com/atahk/pscl/'],
+                                ['Ministry of Internal Affairs and Communications. (n.d.).', '衆議院議員総選挙・最高裁判所裁判官国民審査結果調', ' [Results of House of Representatives general elections and Supreme Court justice reviews]. Retrieved December 30, 2026, from', '', 'https://www.soumu.go.jp/senkyo/senkyo_s/data/shugiin/'],
+                                ['National Election Commission. (n.d.).', '선거통계시스템', ' [Election statistics system]. Retrieved December 30, 2026, from', '', 'https://info.nec.go.kr/'],
+                                ['R Core Team. (n.d.).', 'Quarterly approval ratings of US presidents', ' [Data set]. In The R datasets package. Retrieved December 30, 2026, from', '', 'https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/presidents.html'],
+                                ['Svolik, M. W. (2012).', 'The politics of authoritarian rule', '. Cambridge University Press.', '10.1017/CBO9781139176040'],
+                                ['Syropoulos, C., Felbermayr, G., Kirilakha, A., Yalcin, E., & Yotov, Y. V. (2022).', 'The Global Sanctions Data Base – Release 3: COVID-19, Russia, and multilateral sanctions', ' (CESifo Working Paper No. 10101). CESifo.', '', 'https://www.cesifo.org/DocDL/cesifo1_wp10101.pdf'],
+                                ['Wellbeing Research Centre. (2026).', 'Self-reported life satisfaction', ' [Data set]. Our World in Data. Retrieved December 30, 2026, from', '', 'https://ourworldindata.org/grapher/happiness-cantril-ladder'],
+                                ['World Bank. (2026).', 'World development indicators', ' [Data set]. Retrieved December 30, 2026, from', '', 'https://databank.worldbank.org/source/world-development-indicators'],
+                            ]).map(([entry,title,rest,doi,url])=>{
+                                const link=doi?'https://doi.org/'+doi:url;
+                                return <p key={link||entry+title} style={{paddingLeft:'2em',textIndent:'-2em'}}>
+                                    {entry} <em>{title}</em>{rest}{link?<> <a href={link} target="_blank" rel="noopener noreferrer">{link}</a></>:''}
+                                </p>;
+                            })}
                         </div>
-                        <p>{[
-                            ['Integrated Values Surveys (2024) · Our World in Data','https://ourworldindata.org/grapher/trust-state-institutions-wvs'],
-                            ['CEPII · Gravity V202211','https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8'],
-                            ['World Bank · WDI','https://databank.worldbank.org/source/world-development-indicators'],
-                            ['World Happiness Report · Our World in Data','https://ourworldindata.org/grapher/happiness-cantril-ladder'],
-                            ['중앙선거관리위원회','https://info.nec.go.kr/'],
-                            ['FEC','https://www.fec.gov/introduction-campaign-finance/election-results-and-voting-information/'],
-                            ['House of Commons Library','https://commonslibrary.parliament.uk/research-briefings/cbp-7529/'],
-                            ['Die Bundeswahlleiterin','https://www.bundeswahlleiterin.de/bundestagswahlen.html'],
-                            ['総務省','https://www.soumu.go.jp/senkyo/senkyo_s/data/shugiin/'],
-                        ].map(([title,url])=><a key={url} style={{display:'inline-block',marginRight:'1em'}} href={url} target="_blank" rel="noopener noreferrer">{title}</a>)}</p>
                     </section>
                     <section className={'credits-join'} id={'creditsJoin'}>
                         <h3>{T('credits.join')}</h3>
