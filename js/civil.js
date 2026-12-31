@@ -22,7 +22,7 @@
         log: [],
     });
     const active = () => D().protests.filter((p) => p.status === 'active');
-    const ruleBreak = () => P.martial() || !!P.regime();
+    const ruleBreak = () => P.martial() || !!P.regime() || !HemiRegime.rules().civilLaw;
     // ---- 참가자 ----
     const anger = (p) => clamp((100 - P.appr()) * 0.6 + p.mood * 0.6, 0, 120) / 60;
     function weightOf(area, p, martialFactor) {
@@ -60,7 +60,7 @@
     const sizeOf = (p) => (p.status === 'active' ? sum(crowd(p).map((x) => x.n)) : p.size);
     const total = () => sum(active().map(sizeOf));
     // 혁명 · 정변 위험 — 규모(인구 1%면 50) + 낮은 지지율 + 강경 진압이 쌓인 긴장
-    const risk = () => HemiElection.unrest.risk(total(), P.nationPop(), P.appr(), D().tension, !!P.regime());
+    const risk = () => HemiElection.unrest.risk(total(), P.nationPop(), P.appr(), D().tension, !!P.regime() || !HemiRegime.rules().civilLaw);
     function start(o) {
         const p = {
             id: newId('pr'),
@@ -176,13 +176,15 @@
     }
     function day(c) {
         const days = Math.min(c.days, 365);
+        const floor = P.mods.links?.api?.regimeEffects()?.level.tension || 0;
         let k = c.before;
         for (let i = 0; i < days; i++) {
             k = P.keyAdd(k, 1);
-            if (!active().length && !D().tension)
+            if (!active().length && !D().tension && !floor)
                 break;
             active().forEach((p) => step(p, k));
-            D().tension = clamp(D().tension - 0.3);
+            // 체제가 안고 있는 갈등 아래로는 가라앉지 않는다
+            D().tension = D().tension > floor ? Math.max(floor, D().tension - 0.3) : Math.min(floor, D().tension + 0.3);
         }
         flush();
     }

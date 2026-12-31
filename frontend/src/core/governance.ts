@@ -34,7 +34,7 @@ export function governance(x: Inputs) {
   const approval = score(x.approval)
   const authority = x.martial
     ? 95
-    : { civil: 55, party: 85, junta: 90, absolute: 95 }[x.regime]
+    : { civil: 55, council: 60, personal: 90, theocracy: 85, party: 85, junta: 90, absolute: 95 }[x.regime]
   const model = resolveModel(x)
   const groups = powerGroups(x)
   const pillars = Object.entries(dependencies[model]).map(([id, weight]) => {

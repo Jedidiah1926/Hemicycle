@@ -816,6 +816,8 @@
     // 세계 › 외교 · 무역의 충격 — 아직 경제에 넘기지 않은 몫만, 지금 턴에서 한 번 (js/features/foreign.js)
     const worldFx = (state, dt) =>
         state.turn === E.turn ? window.HemiForeign?.economy(dt) || null : null;
+    // 특수 체제의 벡터장 — 예측용 사본이면 그 사본의 경제 상태로 다시 계산한다 (js/features/links.js)
+    const regimeFx = (state) => window.HemiKit?.mods.links?.api.regimeEffects(state) || null;
     // 이번 턴의 세입 · 세출(연간, GDP 대비 %) — 화면 표시와 계산이 같은 식을 쓴다
     function budgetOf(S2, nat, keys) {
         const v = window.HemiVassals;
@@ -987,6 +989,7 @@
             budgetOf,
             zoneFx,
             worldFx,
+            regimeFx,
             assetEffect,
             taxDefs,
             gauss,
@@ -1637,11 +1640,8 @@
     }
 
     // ================= 예산안 · 세법 (의회 연동) =================
-    // 군정 · 당-국가 체제는 의회를 거치지 않는다. 평의회 체제도 partyState에 담기지만 최고평의회가 예산안을 표결한다
-    const regimeBypass = () => {
-        const party = window.HemiRevolution?.partyState;
-        return !!window.HemiCoup?.junta || (!!party && party.mode !== 'council');
-    };
+    // 군정 · 당-국가 체제는 의회를 거치지 않는다. 평의회 체제는 최고평의회가 예산안을 표결한다 (core/regimes/의 budgetVote)
+    const regimeBypass = () => !HemiRegime.rules().budgetVote;
     const billsOn = () => E.settings.bills && !regimeBypass();
     // 지출 · 세율을 고칠 곳 — 법안 방식이면 "예산안 초안", 아니면 바로
     function fiscalTarget() {
@@ -8079,6 +8079,16 @@
         statusOf,
         signals: () => signals(E),
         enactedSpending: () => effSpend(E),
+        // 기본값보다 더 쓰는 재량지출 (GDP 대비 %p) — 체제 벡터장의 입력
+        spendingGap(state) {
+            const now = effSpend(state), gap = (f) => sum(itemDefs().filter(f).map((d) => (now[d.id] ?? d.s0) - d.s0));
+            return {
+                welfare: gap((d) => d.welfare),
+                investment: gap((d) => ['infra', 'tech', 'human'].includes(d.asset)),
+                defence: gap((d) => d.asset === 'military'),
+            };
+        },
+        structure: (state) => nationalFromDist(state, distList()),
         budget: () => budgetOf(E, E.nat, distList()),
         afterRevolution(kind) {
             const target = HemiElection.fiscal.revolutionTarget(kind);

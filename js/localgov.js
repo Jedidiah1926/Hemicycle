@@ -263,7 +263,7 @@
         const what = o.sys
             ? L('sysBill', { to: L('s_' + o.sys) })
             : L('powBill', { dom: L('d_' + o.dom), to: L('p_' + o.level) });
-        if (P.martial() || P.regime()) {
+        if (P.martial() || P.regime() || !HemiRegime.rules().localAutonomy) {
             apply(o);
             return;
         }
@@ -449,7 +449,7 @@
         powers() {
             const seg = (a, k, opts, cur) => (HemiGameUI.jsx("div", { className: 'pp-seg', role: 'group' }, opts.map(([v, l]) => (HemiGameUI.jsx("button", { type: 'button', "data-a": String(a ?? ''), "data-v": String(k + v ?? ''), className: cur === v ? 'on' : '', "aria-pressed": String(cur === v ?? '') }, l))))), wait = simState.bills.filter((b) => b.pv && b.pv.mod === 'localgov' && !b.pv.done);
             return (HemiGameUI.jsx(HemiGameUI.Fragment, null,
-                H.dim(P.martial() || P.regime() ? L('direct') : L('byBill')),
+                H.dim(P.martial() || P.regime() || !HemiRegime.rules().localAutonomy ? L('direct') : L('byBill')),
                 H.sec(L('system'), HemiGameUI.jsx(HemiGameUI.Fragment, null,
                     seg('sys', '', Object.keys(SYS).map((k) => [k, L('s_' + k)]), D().sys),
                     H.dim(L('sd_' + D().sys)))),
@@ -680,6 +680,7 @@
                 if (D().powers[o.kind === 'tax' ? 'tax' : o.kind === 'order' ? 'police' : 'culture'] === 'local' &&
                     !P.martial() &&
                     !P.regime() &&
+                    HemiRegime.rules().localAutonomy &&
                     D().sys !== 'unitary') {
                     showCustomAlert(L('annulNo'));
                     return false;
