@@ -130,5 +130,12 @@ export const junta: RegimeProfile = {
     { id: 'leon', entry: 'Leon, G. (2014). Loyalty for sale? Military spending and coups d’etat.', journal: 'Public Choice, 159', pages: '(3–4), 363–383.', doi: '10.1007/s11127-013-0124-4' },
     { id: 'marinov', entry: 'Marinov, N., & Goemans, H. (2014). Coups and democracy.', journal: 'British Journal of Political Science, 44', pages: '(4), 799–825.', doi: '10.1017/S0007123413000264' },
     { id: 'svolik', entry: 'Svolik, M. W. (2013). Contracting on violence: The moral hazard in authoritarian repression and military intervention in politics.', journal: 'Journal of Conflict Resolution, 57', pages: '(5), 765–794.', doi: '10.1177/0022002712449327' },
+    // Read for scale, limits and the reaction abroad (core/international/coup.ts)
+    { id: 'davenport', background: true, entry: 'Davenport, C. (2007). State repression and the tyrannical peace.', journal: 'Journal of Peace Research, 44', pages: '(4), 485–504.', doi: '10.1177/0022343307078940' },
+    { id: 'breakdown', background: true, entry: 'Geddes, B., Wright, J., & Frantz, E. (2014). Autocratic breakdown and regime transitions: A new data set.', journal: 'Perspectives on Politics, 12', pages: '(2), 313–331.', doi: '10.1017/S1537592714000851' },
+    { id: 'masaki', background: true, entry: 'Masaki, T. (2016). Coups d’état and foreign aid.', journal: 'World Development, 79', pages: ', 51–68.', doi: '10.1016/j.worlddev.2015.11.004' },
+    { id: 'meyersson', background: true, entry: 'Meyersson, E. (2016).', journal: 'Political man on horseback: Coups and development', pages: ' [Unpublished manuscript]. Stockholm Institute for Transition Economics, Stockholm School of Economics.', url: 'https://www.hhs.se/contentassets/5f04e6ceade84bf882ec6bf118022f7c/meyersson_coups_development.pdf' },
+    { id: 'thyne', background: true, entry: 'Thyne, C., Powell, J., Parrott, S., & VanMeter, E. (2018). Even generals need friends: How domestic and international reactions to coups influence regime survival.', journal: 'Journal of Conflict Resolution, 62', pages: '(7), 1406–1432.', doi: '10.1177/0022002716685611' },
+    { id: 'digest', background: true, entry: 'War Prevention Initiative. (2016, April 4). How domestic protests influence coups.', journal: 'Peace Science Digest, 1', pages: '(5).', url: 'https://warpreventioninitiative.org/domestic-protests-influence-coups/' },
   ],
 }

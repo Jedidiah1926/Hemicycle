@@ -59,12 +59,12 @@ Leon, Masaki, Thyne 등, Acemoglu 등, Svolik, Marinov와 Goemans, Bennett 등, 
 - Davenport, C. (2007). State repression and the tyrannical peace. *Journal of Peace Research, 44*(4), 485–504. https://doi.org/10.1177/0022343307078940
 - Geddes, B., Frantz, E., & Wright, J. G. (2014). Military rule. *Annual Review of Political Science, 17*(1), 147–162. https://doi.org/10.1146/annurev-polisci-032211-213418
 - Geddes, B., Wright, J., & Frantz, E. (2014). Autocratic breakdown and regime transitions: A new data set. *Perspectives on Politics, 12*(2), 313–331. https://doi.org/10.1017/S1537592714000851
-- Johnson, J., & Thyne, C. L. (2018). Squeaky wheels and troop loyalty: How domestic protests influence coups d'état, 1951–2005. *Journal of Conflict Resolution, 62*(3), 597–625. https://doi.org/10.1177/0022002716654742
+- Johnson, J., & Thyne, C. L. (2018). Squeaky wheels and troop loyalty: How domestic protests influence coups d’état, 1951–2005. *Journal of Conflict Resolution, 62*(3), 597–625. https://doi.org/10.1177/0022002716654742
 - Kim, N. K., & Kroeger, A. M. (2018). Regime and leader instability under two forms of military rule. *Comparative Political Studies, 51*(1), 3–37. https://doi.org/10.1177/0010414016688009
-- Leon, G. (2014). Loyalty for sale? Military spending and coups d'etat. *Public Choice, 159*(3–4), 363–383. https://doi.org/10.1007/s11127-013-0124-4
+- Leon, G. (2014). Loyalty for sale? Military spending and coups d’etat. *Public Choice, 159*(3–4), 363–383. https://doi.org/10.1007/s11127-013-0124-4
 - Marinov, N., & Goemans, H. (2014). Coups and democracy. *British Journal of Political Science, 44*(4), 799–825. https://doi.org/10.1017/S0007123413000264
-- Masaki, T. (2016). Coups d'état and foreign aid. *World Development, 79*, 51–68. https://doi.org/10.1016/j.worlddev.2015.11.004
-- Meyersson, E. (2016, April 5). *Political man on horseback: Coups and development* [Unpublished manuscript]. Stockholm Institute for Transition Economics, Stockholm School of Economics. https://www.hhs.se/contentassets/5f04e6ceade84bf882ec6bf118022f7c/meyersson_coups_development.pdf
+- Masaki, T. (2016). Coups d’état and foreign aid. *World Development, 79*, 51–68. https://doi.org/10.1016/j.worlddev.2015.11.004
+- Meyersson, E. (2016). *Political man on horseback: Coups and development* [Unpublished manuscript]. Stockholm Institute for Transition Economics, Stockholm School of Economics. https://www.hhs.se/contentassets/5f04e6ceade84bf882ec6bf118022f7c/meyersson_coups_development.pdf
 - Svolik, M. W. (2013). Contracting on violence: The moral hazard in authoritarian repression and military intervention in politics. *Journal of Conflict Resolution, 57*(5), 765–794. https://doi.org/10.1177/0022002712449327
 - Thyne, C., Powell, J., Parrott, S., & VanMeter, E. (2018). Even generals need friends: How domestic and international reactions to coups influence regime survival. *Journal of Conflict Resolution, 62*(7), 1406–1432. https://doi.org/10.1177/0022002716685611
 - War Prevention Initiative. (2016, April 4). How domestic protests influence coups. *Peace Science Digest, 1*(5). https://warpreventioninitiative.org/domestic-protests-influence-coups/
