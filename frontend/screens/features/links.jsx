@@ -24,6 +24,7 @@
             'inner',
             'pact',
             'law',
+            'world',
         ],
         POWER = [0.5, 1, 1.7],
         DEEP = 4;
@@ -961,6 +962,12 @@
             on: 'econ:crisis',
             run: () => ({ v: act.trust(-2) }),
         },
+        // 외교 · 무역 — 나라 밖의 일이 안으로. 크기는 사건이 정하고(international의 impact), 여기서는 닿는 곳만 정한다
+        { id: 'worldAppr', a: 'world', b: 'appr', u: 'appr', on: 'foreign:event', run: (e) => (e.approval ? { v: act.appr(r1(e.approval)) } : 0) },
+        { id: 'worldArmy', a: 'world', b: 'army', u: 'loyal', on: 'foreign:event', run: (e) => (e.army ? { v: act.loyal(e.army) } : 0) },
+        { id: 'worldCivil', a: 'world', b: 'civil', u: 'anger', on: 'foreign:event', run: (e) => (e.civic ? { v: act.anger(-1.5 * e.civic) } : 0) },
+        { id: 'worldEcon', a: 'world', b: 'econ', u: 'mood', on: 'foreign:event', run: (e) => (e.business ? { v: act.mood(0.5 * e.business) } : 0) },
+        { id: 'worldPress', a: 'world', b: 'press', u: 'story', on: 'foreign:event', run: (e) => (e.major ? { v: print(e.title, 0) } : 0) },
         { id: 'coupEcon', a: 'army', b: 'econ', u: 'mood', on: 'army:coup', run: () => ({ v: act.mood(-8) }) },
         {
             id: 'coupCourt',
@@ -988,8 +995,10 @@
             },
         },
     ];
+    // 순위에 적은 관계에 지금 외교 상태를 덧씌운 목록 (js/features/foreign.js)
+    const countryRows = () => window.HemiForeign?.rows() || window.HemiHistory?.ranking?.rows;
     function syncRelations() {
-        const sources = weights.externalSources(window.HemiHistory?.ranking?.rows);
+        const sources = weights.externalSources(countryRows());
         for (const [id, names] of Object.entries(sources)) {
             if (!names.length && D().groups[id] !== true) delete D().politics[id];
         }
@@ -1009,7 +1018,7 @@
                 .some(d => d.gdp > 0 && d.ind?.[0] > 0) ? economy?.foodIndex : undefined,
             inflation: economy?.infl,
             unemployment: economy?.unemp,
-            countries: window.HemiHistory?.ranking?.rows,
+            countries: countryRows(),
             active: D().groups,
             traits: D().groupTraits,
             leaders: D().transition.leaders,
@@ -1765,6 +1774,7 @@
         army: 'army',
         press: 'press',
         appr: 'appr',
+        foreign: 'world',
     };
     P.order.forEach((m) => {
         const o = m.log;
