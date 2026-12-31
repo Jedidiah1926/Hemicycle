@@ -6835,11 +6835,11 @@ var HemiElection = (function(exports) {
       };
       set("democracy", center.democracy + spread() * (c.bloc ? 9 : 24));
       set("ideology", center.ideology + spread() * (c.bloc ? 12 : 34));
-      set("percapita", 46 + 6 * Math.log(p.gdp / 40) + z * 17);
+      set("percapita", 46 + 6 * Math.log(p.gdp / 40) + z * 24);
       const rich = trait(c, "percapita");
       set("population", p.gdp / Math.exp((rich - 50) / 24));
       set("manuf", samples.center[3] + spread() * samples.scale[3]);
-      set("agri", (samples.center[4] + spread() * samples.scale[4] * 0.6) * Math.exp((50 - rich) / 32));
+      set("agri", (samples.center[4] + spread() * samples.scale[4] * 0.6) * Math.exp((50 - rich) / 23));
       set("resources", 45 + spread() * 24);
       set("stability", 45 + (rich - 50) * 0.3 + spread() * 11);
       set("military", 48 + spread() * 14);

@@ -149,6 +149,7 @@
                             HemiGameUI.jsx("a", { href: "https://www.cesifo.org/DocDL/cesifo1_wp10101.pdf", target: "_blank", rel: "noopener noreferrer" }, "https://www.cesifo.org/DocDL/cesifo1_wp10101.pdf"))),
                     HemiGameUI.jsx("p", null, [
                         ['Integrated Values Surveys (2024) · Our World in Data', 'https://ourworldindata.org/grapher/trust-state-institutions-wvs'],
+                        ['CEPII · Gravity V202211', 'https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8'],
                         ['World Bank · WDI', 'https://databank.worldbank.org/source/world-development-indicators'],
                         ['World Happiness Report · Our World in Data', 'https://ourworldindata.org/grapher/happiness-cantril-ladder'],
                         ['중앙선거관리위원회', 'https://info.nec.go.kr/'],
