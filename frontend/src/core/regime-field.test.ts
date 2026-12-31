@@ -66,6 +66,7 @@ test('every profile uses known names, bounded weights and cited evidence', () =>
     expect(dependencies).toHaveProperty(id)
     const cited = new Set(p.references.map((r) => r.id))
     const own = new Set(Object.keys(p.states ?? {}).map((k) => 'state.' + k))
+    for (const k of p.inputs ?? []) own.add('own.' + k)
     for (const k of Object.keys(p.derive?.({}) ?? {})) own.add('in.' + k)
     for (const t of p.terms) {
       if (t.to.startsWith('state.')) expect(own).toContain(t.to)
@@ -91,7 +92,9 @@ test('one function tells the regimes apart and keeps ordinary procedures otherwi
   expect(identify({ junta: false })).toBe('civil')
   expect(identify({ junta: true, partyState: {} })).toBe('junta')
   expect(identify({ junta: false, partyState: { mode: 'council' } })).toBe('council')
-  expect(identify({ junta: false, partyState: {} })).toBe('party')
+  expect(identify({ junta: false, partyState: { mode: 'theocracy' } })).toBe('theocracy')
+  for (const mode of [undefined, 'vanguard', 'unknown'])
+    expect(identify({ junta: false, partyState: { mode } })).toBe('party')
   expect(identify({ junta: false, monarchy: { kind: 'absolute' } })).toBe('absolute')
   for (const id of ['personal', 'theocracy'])
     expect(identify({ junta: false, powerModel: id })).toBe(profiles[id].byModel ? id : 'civil')

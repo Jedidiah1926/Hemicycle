@@ -3303,6 +3303,7 @@ window.HemiLangPacks.kr = {
   "sim.field.administration": "행정력",
   "sim.field.legitimacy": "정당성",
   "sim.field.origin": "체제 수립 때의 {name}",
+  "sim.field.corruption": "기관 부패",
   "sim.field.tenure": "체제 지속 기간",
   "sim.theocracy.law": "{nm}신정 헌법",
   "sim.theocracy.preamble": "{nm}의 통치는 종교의 가르침에 근거한다.",

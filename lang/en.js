@@ -3313,6 +3313,7 @@ window.HemiLangPacks.en = {
   "sim.field.administration": "Administrative capacity",
   "sim.field.legitimacy": "Legitimacy",
   "sim.field.origin": "{name} when the regime began",
+  "sim.field.corruption": "Agency corruption",
   "sim.field.tenure": "Regime age",
   "sim.theocracy.law": "Theocratic Constitution of {nm}",
   "sim.theocracy.preamble": "Government in {nm} rests on religious teaching.",
