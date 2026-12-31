@@ -9,7 +9,8 @@
 // 모드를 읽어 오는 곳
 //   1) 데스크톱 앱: 모드 폴더 · 창작마당 구독 아이템 (electron/mods.js → window.hemicycleDesktop.modScripts)
 //   2) 국가 › 결정 › 모드에서 "모드 파일 불러오기"로 넣은 .json (이 브라우저 · 앱에 저장 — 모든 세이브에 적용)
-// 켜고 끄기는 이 기기 설정(모든 세이브 공통)이고, 변수 · 플래그 · 이미 일어난 이벤트는 세이브마다 따로다.
+// 어떤 모드를 어떤 순서로 켤지는 frontend/src/content/mods가 정한다 (의존성 · 충돌 · 지원 버전). 문제가 있는 모드만 빠진다.
+// 켜고 끄기와 순서는 이 기기 설정(모든 세이브 공통)이고, 변수 · 플래그 · 이미 일어난 이벤트는 세이브마다 따로다.
 /* global getAppState, setAppState, switchSubTab, parties, coalitions, seatKeyFor, chamberList, elecStore, refreshUI, simulate,
    showCustomAlert, showCustomConfirm, showKbdToast, escapeHtmlText, currentMainTab, currentSubTab, updateDispInfoBar, IND_IDEOLOGY_ID */
 (function () {
@@ -17,7 +18,10 @@
 
     const FORMAT = 'hemicycle-script@1';
     const LS_IMPORTED = 'hemicycleScriptMods'; // [{ data, importedAt }] — 직접 불러온 모드
-    const LS_OFF = 'hemicycleScriptModsOff';
+    const LS_OFF = 'hemicycleScriptModsOff'; // [모드 id] — 꺼 둔 모드
+    const LS_ORDER = 'hemicycleScriptModsOrder'; // [모드 id] — 불러오는 순서
+    const Mods = window.HemiContent.mods;
+    const ISSUE = 'mods.issue.';
     const lsGet = (k, d) => {
         try {
             const v = JSON.parse(localStorage.getItem(k));
@@ -43,12 +47,15 @@
     // ---------------------------------------------------------------
     // mod = { id, name, author, version, desc, source: 'workshop' | 'local' | 'imported', events: [], decisions: [], variables: {}, log: [] }
     let mods = [];
-    function validate(data, source) {
+    const finite = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0); // 모드가 적은 값이 숫자가 아니거나 무한대면 0
+    const issueText = (issue) => i18n(ISSUE + issue.code, Mods.issueVars(issue));
+    function validate(data, source, item) {
         const log = [];
         if (!data || typeof data !== 'object') return { error: i18n('sim.scriptmods.1') };
         if (data.format !== FORMAT) return { error: i18n('sim.scriptmods.2', { FORMAT }) };
-        const id = String(data.id || '').trim();
-        if (!/^[a-z0-9_.-]{1,64}$/i.test(id)) return { error: i18n('sim.scriptmods.3') };
+        const { meta, issues } = Mods.readModMeta(data, item, { trusted: source === 'scenario' });
+        if (!meta)
+            return { error: issues[0].code === 'reserved-id' ? issueText(issues[0]) : i18n('sim.scriptmods.3') };
         const list = (a, what) =>
             Array.isArray(a)
                 ? a.filter((x, i) => {
@@ -62,20 +69,25 @@
         const events = list(data.events, i18n('sim.scriptmods.5')).map((e) => ({
             ...e,
             id: String(e.id),
-            options: Array.isArray(e.options) && e.options.length ? e.options : [{ text: i18n('common.ok') }],
+            options:
+                Array.isArray(e.options) && e.options.some((o) => o && typeof o === 'object')
+                    ? e.options.filter((o) => o && typeof o === 'object')
+                    : [{ text: i18n('common.ok') }],
         }));
         const decisions = list(data.decisions, i18n('sim.scriptmods.6')).map((d) => ({ ...d, id: String(d.id) }));
         const variables =
             data.variables && typeof data.variables === 'object'
-                ? Object.fromEntries(Object.entries(data.variables).map(([k, v]) => [k, Number(v) || 0]))
+                ? Object.fromEntries(Object.entries(data.variables).map(([k, v]) => [k, finite(v)]))
                 : {};
         return {
             mod: {
-                id,
-                name: String(data.name || id),
-                author: String(data.author || ''),
-                version: String(data.version || ''),
-                desc: String(data.description || data.desc || ''),
+                id: meta.id,
+                name: meta.name,
+                author: meta.author,
+                version: meta.version,
+                desc: meta.description,
+                meta,
+                issues,
                 source,
                 events,
                 decisions,
@@ -88,8 +100,13 @@
         const out = [],
             seen = new Set(),
             errors = [];
-        const add = (data, source, extra) => {
-            const r = validate(data, source);
+        const add = (data, source, extra, item) => {
+            let r;
+            try {
+                r = validate(data, source, item);
+            } catch (e) {
+                r = { error: e.message };
+            }
             if (r.error) {
                 errors.push(`${extra?.title || data?.name || '?'}: ${r.error}`);
                 return;
@@ -101,24 +118,87 @@
             seen.add(r.mod.id);
             out.push({ ...r.mod, ...(extra || {}) });
         };
-        const desk =
-            window.hemicycleDesktop && Array.isArray(window.hemicycleDesktop.modScripts)
-                ? window.hemicycleDesktop.modScripts
-                : [];
-        desk.forEach((m) =>
-            add(m.data, m.source === 'workshop' ? 'workshop' : 'local', { title: m.title, folder: m.folder })
+        const found = Mods.collectMods([desktopSource('local'), Mods.workshopSource(workshop), importedSource]);
+        found.failed.forEach((f) => errors.push(`${SRC_LABEL[f.source] || f.source}: ${f.message}`));
+        found.packages.forEach((m) =>
+            add(m.data, m.source, m.source === 'imported' ? {} : { title: m.title, folder: m.folder }, m.item)
         );
-        lsGet(LS_IMPORTED, []).forEach((m) => add(m && m.data, 'imported'));
         // 세이브에 딸린 모드 — 시나리오(js/campaign.js) · 챌린지(js/challenge.js)가 그 세이브에서만 켬 (끄기 목록과 상관없이 늘 켜짐)
         saveMods.forEach((d) => add(d, 'scenario'));
         mods = out;
         loadErrors = errors;
+        arrange();
     }
+    const SRC_LABEL = {
+        workshop: i18n('common.source.workshop'),
+        local: i18n('common.source.mods'),
+        imported: i18n('sim.scriptmods.31'),
+        scenario: i18n('sim.scriptmods.32'),
+    };
+    const deskScripts = () => {
+        const list = window.hemicycleDesktop && window.hemicycleDesktop.modScripts;
+        return Array.isArray(list) ? list.filter(Boolean) : [];
+    };
+    const desktopSource = (id) => ({
+        id,
+        list: () =>
+            deskScripts()
+                .filter((m) => m.source !== 'workshop')
+                .map((m) => ({ ...m, source: id })),
+    });
+    // 앱이 읽어 둔 창작마당 항목 (electron/mods.js). 다른 플랫폼은 같은 모양의 어댑터를 넣으면 된다
+    const workshop = {
+        platform: 'desktop',
+        available: () => deskScripts().length > 0,
+        installed: () => deskScripts().filter((m) => m.source === 'workshop'),
+    };
+    const importedSource = {
+        id: 'imported',
+        list: () => {
+            const list = lsGet(LS_IMPORTED, []);
+            return (Array.isArray(list) ? list : []).filter(Boolean).map((m) => ({ data: m.data, source: 'imported' }));
+        },
+    };
+    const assetMods = () => {
+        const list = window.hemicycleDesktop && window.hemicycleDesktop.modItems;
+        return (Array.isArray(list) ? list : []).map((m) => ({
+            status: m.status,
+            meta: { ...m.meta, dependencies: [], loadAfter: [], requiresContent: [], gameVersion: '' },
+        }));
+    };
+    const userMods = () => mods.filter((m) => m.source !== 'scenario');
+    const idList = (key) => {
+        const v = lsGet(key, []);
+        return Array.isArray(v) ? v.map(String) : [];
+    };
+    // 켜고 끄기 · 순서 · 모드 목록이 바뀔 때마다 다시 정한다. mods는 화면에 보이는 순서(사용자가 정한 순서), activeIds는 실제로 불러오는 순서다
+    function arrange() {
+        const own = userMods();
+        // 언어 팩 · 테마 · 폰트 · 프리셋 모드는 앱이 이미 정했다 (electron/mod-items.js). 스크립트 모드가 가리킬 수 있게 결과만 함께 넣는다
+        const byId = new Map(own.map((m) => [m.id, m]));
+        const assets = assetMods().filter((a) => !byId.has(a.meta.id));
+        const plan = Mods.resolveMods(
+            [...assets, ...own].map(({ meta, issues }) => ({ meta, issues })),
+            {
+                order: [...assets.map((a) => a.meta.id), ...idList(LS_ORDER)],
+                off: new Set([...offSet(), ...assets.filter((a) => a.status !== 'active').map((a) => a.meta.id)]),
+                gameVersion: HemiRelease.current,
+                hasContent: HemiDlc.available,
+            }
+        );
+        plan.mods = plan.mods.filter((r) => byId.has(r.id));
+        plan.active = plan.active.filter((id) => byId.has(id));
+        plan.mods.forEach((r) => Object.assign(byId.get(r.id), { status: r.status, problems: r.issues }));
+        activeIds = plan.active;
+        mods = plan.mods.map((r) => byId.get(r.id)).concat(mods.filter((m) => m.source === 'scenario'));
+    }
+    let activeIds = [];
     let loadErrors = [];
     let saveMods = [];
-    const offSet = () => new Set(lsGet(LS_OFF, []));
-    const isOn = (mod) => mod.source === 'scenario' || !offSet().has(mod.id);
-    const activeMods = () => mods.filter(isOn);
+    const offSet = () => new Set(idList(LS_OFF));
+    const isOn = (mod) => mod.source === 'scenario' || mod.status === 'active';
+    const activeMods = () =>
+        activeIds.map((id) => mods.find((m) => m.id === id)).concat(mods.filter((m) => m.source === 'scenario'));
 
     // ---------------------------------------------------------------
     // 세이브 상태 (scriptMods 칸) — 모드 id마다 따로
@@ -136,10 +216,72 @@
             });
         });
     }
+    // 이 세이브가 쓰던 모드 (contentUse 칸)
+    let use = Mods.readUse(null);
+    const hasData = (id) =>
+        ['flags', 'vars', 'fired', 'taken'].some((k) => Object.keys(S[k][id] || {}).length) ||
+        S.queue.some((q) => q && q.mod === id);
+    const useDiff = () => Mods.compareUse(use, new Map(userMods().map((m) => [m.id, { version: m.version, active: isOn(m) }])));
+    // 기록이 없던 예전 세이브 — 남아 있는 자료로 빠진 모드를 찾는다. 변수는 모드가 켜져 있기만 해도 생기므로
+    // 이벤트 · 결정 · 플래그처럼 실제로 쓴 흔적이 있을 때만 필요한 모드로 본다
+    const played = (id) => ['flags', 'fired', 'taken'].some((k) => Object.keys(S[k][id] || {}).length);
+    function readSavedUse(value) {
+        const saved = Mods.readUse(value);
+        const known = new Set([...saved.mods.map((m) => m.id), ...mods.filter(isOn).map((m) => m.id)]);
+        new Set(['flags', 'fired', 'taken'].flatMap((k) => Object.keys(S[k]))).forEach((id) => {
+            if (known.has(id) || !Mods.validModId(id) || Mods.reservedModId(id) || !played(id)) return;
+            const here = mods.find((m) => m.id === id);
+            saved.mods.push({ id, name: here ? here.name : id, version: here ? here.version : '' });
+        });
+        return saved;
+    }
+    const diffText = (d) =>
+        i18n('mods.use.' + d.kind, { name: d.name, version: d.version || '?', current: d.current || '?' });
+    const localName = (names, id) => HemiContent.dlc.localName(names, getLang(), id);
+    const dlcName = (id) => localName(HemiDlc.catalog.dlcs.get(id)?.name || {}, id);
+    const contentText = (c) =>
+        i18n('dlc.reason.' + c.access.reason, {
+            name: localName(c.name, c.id),
+            dlc: (c.access.missing || [c.access.dlc || c.dlc]).map(dlcName).join(', '),
+        });
+    let noticeT = 0;
+    // 세이브를 열면 한 번 알린다. 실행 취소도 setAppState를 부르지만 그때는 알리지 않는다
+    function noticeUse() {
+        clearTimeout(noticeT);
+        if (localState.isApplyingHistory) return;
+        noticeT = setTimeout(async () => {
+            const mine = noticeT;
+            await HemiDlc.ready; // 상점 확인이 끝나기 전에 DLC가 없다고 알리지 않는다
+            if (mine !== noticeT) return;
+            const diff = useDiff();
+            const content = HemiDlc.missing();
+            const lost = diff.some((d) => d.kind !== 'version');
+            if (lost || content.length)
+                showCustomAlert(
+                    [
+                        ...(content.length ? [i18n('dlc.missing.title'), ...content.map(contentText), i18n('dlc.missing.kept')] : []),
+                        ...(lost ? [i18n('mods.use.title'), ...diff.map(diffText), i18n('mods.use.kept')] : []),
+                    ].join('\n\n')
+                );
+            else if (diff.length) toast(i18n('mods.use.updated', { names: diff.map((d) => d.name).join(', ') }));
+        }, 300);
+    }
     const origGet = window.getAppState;
     window.getAppState = function () {
         const st = origGet.apply(this, arguments);
-        if (st && typeof st === 'object') st.scriptMods = JSON.parse(JSON.stringify(S));
+        if (st && typeof st === 'object') {
+            st.scriptMods = JSON.parse(JSON.stringify(S));
+            const now = Mods.writeUse(
+                use,
+                userMods()
+                    .filter(isOn)
+                    .map((m) => m.meta),
+                hasData,
+                HemiDlc.usedContent()
+            );
+            if (now) st.contentUse = now;
+            else delete st.contentUse;
+        }
         return st;
     };
     const origSet = window.setAppState;
@@ -153,8 +295,11 @@
             if (!S[k] || typeof S[k] !== 'object') S[k] = {};
         });
         if (!Array.isArray(S.queue)) S.queue = [];
+        use = readSavedUse(state && state.contentUse);
+        HemiDlc.loadUsed(state && state.contentUse);
         initVars();
         refresh();
+        noticeUse();
         if (S.queue.length) setTimeout(showNextEvent, 300);
         return r;
     };
@@ -301,7 +446,16 @@
         if (typeof cond !== 'object') return !!cond;
         return Object.entries(cond).every(([k, v]) => testOne(k, v, mod));
     }
+    // 조건 하나가 잘못 적혀 오류가 나도 그 조건만 거짓으로 보고 다른 모드는 계속 검사한다
     function testOne(k, v, mod) {
+        try {
+            return readCond(k, v, mod);
+        } catch (e) {
+            warn(mod, `${k}: ${e.message}`);
+            return false;
+        }
+    }
+    function readCond(k, v, mod) {
         const t = today(mod);
         switch (k) {
             case 'all':
@@ -416,6 +570,13 @@
         });
     }
     function runOne(k, v, mod) {
+        try {
+            applyEffect(k, v, mod);
+        } catch (e) {
+            warn(mod, `${k}: ${e.message}`);
+        }
+    }
+    function applyEffect(k, v, mod) {
         switch (k) {
             case 'set_flag':
                 ns('flags', mod)[v] = true;
@@ -424,11 +585,11 @@
                 delete ns('flags', mod)[v];
                 return;
             case 'set_var':
-                ns('vars', mod)[v.name] = Number(v.value) || 0;
+                ns('vars', mod)[v.name] = finite(v.value);
                 return;
             case 'add_var': {
                 const vars = ns('vars', mod);
-                vars[v.name] = (Number(vars[v.name]) || 0) + (Number(v.value) || 0);
+                vars[v.name] = (Number(vars[v.name]) || 0) + finite(v.value);
                 return;
             }
             case 'support': {
@@ -444,7 +605,10 @@
                     const cur = st[p.id] || (st[p.id] = { prob: 0, err: 0 });
                     cur.prob = Math.max(
                         0,
-                        Math.min(100, 'set' in v ? Number(v.set) || 0 : (Number(cur.prob) || 0) + (Number(v.add) || 0))
+                        Math.min(
+                            100,
+                            'set' in v ? finite(v.set) : (Number(cur.prob) || 0) + finite(v.add)
+                        )
                     );
                 });
                 dirty = true;
@@ -481,7 +645,8 @@
                 if (!e) return warn(mod, i18n('sim.scriptmods.14'));
                 if (!ECON_KEYS.includes(v.indicator))
                     return warn(mod, i18n('sim.scriptmods.15', { indicator: v.indicator }));
-                e[v.indicator] = 'set' in v ? Number(v.set) || 0 : (Number(e[v.indicator]) || 0) + (Number(v.add) || 0);
+                e[v.indicator] =
+                    'set' in v ? finite(v.set) : (Number(e[v.indicator]) || 0) + finite(v.add);
                 try {
                     window.HemiEconomy.refresh();
                 } catch (err) {
@@ -628,16 +793,29 @@
             return;
         }
         if (!force && S.queue.some((q) => q.mod === mod.id && q.ev === ev.id)) return;
-        // 숨은 이벤트는 창 없이 바로 효과만
+        // 숨은 이벤트는 창 없이 바로 효과만. 서로를 끝없이 부르면 멈춘다
         if (ev.hidden) {
-            if (worldChain) worldChainEvents.add(ev.id);
-            ns('fired', mod)[ev.id] = (ns('fired', mod)[ev.id] || 0) + 1;
-            run(ev.immediate, mod);
-            run(ev.options[0].effects, mod);
-            afterEffects();
+            if (hiddenDepth === 0) hiddenCount = 0;
+            if (++hiddenCount > HIDDEN_MAX) return warn(mod, i18n('mods.chain', { max: HIDDEN_MAX, id: ev.id }));
+            hiddenDepth++;
+            try {
+                fireHidden(mod, ev);
+            } finally {
+                hiddenDepth--;
+            }
             return;
         }
         S.queue.push({ mod: mod.id, ev: ev.id });
+    }
+    const HIDDEN_MAX = 200;
+    let hiddenDepth = 0,
+        hiddenCount = 0;
+    function fireHidden(mod, ev) {
+        if (worldChain) worldChainEvents.add(ev.id);
+        ns('fired', mod)[ev.id] = (ns('fired', mod)[ev.id] || 0) + 1;
+        run(ev.immediate, mod);
+        run(ev.options[0].effects, mod);
+        afterEffects();
     }
     // 지도가 바뀌면(시나리오 효과 · 수동 칠하기 · 지도 파일) 날짜를 넘기지 않고 "지도 변경 시"(check: "world") 이벤트를 다시 본다.
     // 효과 목록이 끝난 뒤 한 번 — 알림을 받으면 바로 검사하지 않고 다음 차례로 모은다. 숨은 이벤트가 서로 영토를 바꾸며 끝없이 이어지면 32번에서 멈춘다
@@ -845,12 +1023,6 @@
         if (onTab()) render();
     }
 
-    const SRC_LABEL = {
-        workshop: i18n('common.source.workshop'),
-        local: i18n('common.source.mods'),
-        imported: i18n('sim.scriptmods.31'),
-        scenario: i18n('sim.scriptmods.32'),
-    };
     function render() {
         const host = document.getElementById('contentDecisions');
         if (!host) return;
@@ -963,14 +1135,17 @@
     }
     function modsHtml() {
         const off = offSet();
+        const own = userMods();
         const cards = mods.map((mod) => {
+            const at = own.indexOf(mod);
+            const refs = (list) => list.map((d) => d.id + (d.range ? ` ${d.range}` : '')).join(', ');
             const open = ui.openMod === mod.id;
             const vars = S.vars[mod.id] || {},
                 flags = Object.keys(S.flags[mod.id] || {}),
                 fired = S.fired[mod.id] || {};
             return (
                 <div
-                    className={'sm-mod ' + (mod.source !== 'scenario' && off.has(mod.id) ? 'off' : '')}
+                    className={'sm-mod ' + (mod.status === 'off' ? 'off' : '')}
                     data-mod={mod.id}
                 >
                     {'\n                '}
@@ -988,6 +1163,11 @@
                         {'\n                    '}
                         <span className={'sm-tag'}>{SRC_LABEL[mod.source] || mod.source}</span>
                         {mod.version ? <span className={'sm-dim'}>v{mod.version}</span> : ''}
+                        {mod.status === 'blocked' ? (
+                            <span className={'sm-tag sm-blocked'}>{i18n('mods.blocked')}</span>
+                        ) : (
+                            ''
+                        )}
                     </div>
                     {'\n                '}
                     <div className={'sm-dim'}>
@@ -1004,6 +1184,31 @@
                     {'\n                '}
                     {mod.desc ? <div className={'sm-mod-desc'}>{mod.desc}</div> : ''}
                     {'\n                '}
+                    {mod.meta.gameVersion || mod.meta.requiresContent.length || mod.meta.dependencies.length || mod.meta.conflicts.length ? (
+                        <div className={'sm-dim'}>
+                            {[
+                                mod.meta.gameVersion && i18n('mods.meta.game', { range: mod.meta.gameVersion }),
+                                mod.meta.dependencies.length &&
+                                    i18n('mods.meta.needs', { ids: refs(mod.meta.dependencies) }),
+                                mod.meta.requiresContent.length && i18n('mods.meta.content', { ids: mod.meta.requiresContent.join(', ') }),
+                                mod.meta.conflicts.length &&
+                                    i18n('mods.meta.conflicts', { ids: refs(mod.meta.conflicts) }),
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                        </div>
+                    ) : (
+                        ''
+                    )}
+                    {mod.status === 'blocked' ? (
+                        <ul className={'sm-warn sm-issues'}>
+                            {mod.problems.map((issue, i) => (
+                                <li key={i}>{issueText(issue)}</li>
+                            ))}
+                        </ul>
+                    ) : (
+                        ''
+                    )}
                     {mod.log.length ? (
                         <div className={'sm-warn'}>
                             {'⚠ '}
@@ -1020,6 +1225,22 @@
                     )}
                     {'\n                '}
                     <div className={'sm-row'}>
+                        {at >= 0
+                            ? [-1, 1].map((step) => (
+                                  <button
+                                      key={step}
+                                      type={'button'}
+                                      className={'sm-btn'}
+                                      data-move={step}
+                                      disabled={!own[at + step]}
+                                      title={i18n(step < 0 ? 'mods.up' : 'mods.down')}
+                                      aria-label={`${i18n(step < 0 ? 'mods.up' : 'mods.down')}: ${mod.name}`}
+                                      onClick={() => move(mod.id, step)}
+                                  >
+                                      {step < 0 ? '▲' : '▼'}
+                                  </button>
+                              ))
+                            : ''}
                         <button type={'button'} className={'sm-btn'} data-open={''}>
                             {open ? i18n('sim.scriptmods.43') : i18n('sim.scriptmods.44')}
                         </button>
@@ -1090,11 +1311,33 @@
             );
         });
         const desk = !!window.hemicycleDesktop;
+        const lost = useDiff().filter((d) => d.kind !== 'version');
         return (
             <>
                 <div className={'sm-intro'}>
-                    {i18n('sim.scriptmods.53')} <code>docs/MODDING.md</code>.
+                    {i18n('sim.scriptmods.53')} <code>docs/MODDING.md</code>. {i18n('mods.order')}
                 </div>
+                {lost.length ? (
+                    <div className={'sm-warn sm-lost'}>
+                        <div>{i18n('mods.use.title')}</div>
+                        {lost.map((d) => (
+                            <div className={'sm-tool-row'} key={d.id}>
+                                <span>{diffText(d)}</span>
+                                <button
+                                    type={'button'}
+                                    className={'sm-btn'}
+                                    data-forget={d.id}
+                                    onClick={() => forget(d)}
+                                >
+                                    {i18n('mods.use.forget')}
+                                </button>
+                            </div>
+                        ))}
+                        <div>{i18n('mods.use.kept')}</div>
+                    </div>
+                ) : (
+                    ''
+                )}
                 {'\n            '}
                 {loadErrors.length ? (
                     <div className={'sm-warn'}>
@@ -1124,9 +1367,40 @@
                     <input type="file" accept=".json,application/json" data-file="" hidden />
                 </div>
                 {'\n            '}
-                {cards || <div className={'sm-empty'}>{i18n('sim.scriptmods.58')}</div>}
+                {cards.length ? cards : <div className={'sm-empty'}>{i18n('sim.scriptmods.58')}</div>}
             </>
         );
+    }
+    function move(id, step) {
+        lsSet(
+            LS_ORDER,
+            Mods.moveMod(
+                userMods().map((m) => m.id),
+                idList(LS_ORDER),
+                id,
+                step
+            )
+        );
+        arrange();
+        initVars();
+        render();
+        const card = [...document.querySelectorAll('#contentDecisions .sm-mod')].find((c) => c.dataset.mod === id);
+        const same = card?.querySelector(`[data-move="${step}"]`);
+        (same?.disabled ? card.querySelector(`[data-move="${-step}"]`) : same)?.focus();
+    }
+    // 모드 자료를 이 세이브에서 지운다
+    function wipe(id) {
+        ['flags', 'vars', 'fired', 'taken'].forEach((k) => delete S[k][id]);
+        S.queue = S.queue.filter((q) => q.mod !== id);
+    }
+    function forget(d) {
+        showCustomConfirm(i18n('mods.use.forgetAsk', { name: d.name }), () => {
+            wipe(d.id);
+            use = { ...use, mods: use.mods.filter((m) => m.id !== d.id) };
+            noteStateTouched();
+            setSaveDirty(true);
+            render();
+        });
     }
     function bindMods(host) {
         const fileIn = host.querySelector('[data-file]');
@@ -1154,6 +1428,7 @@
                 if (e.target.checked) s.delete(mod.id);
                 else s.add(mod.id);
                 lsSet(LS_OFF, [...s]);
+                arrange();
                 initVars();
                 render();
             };
@@ -1179,8 +1454,7 @@
             });
             card.querySelector('[data-reset]')?.addEventListener('click', () =>
                 showCustomConfirm(i18n('sim.scriptmods.61', { name: mod.name }), () => {
-                    ['flags', 'vars', 'fired', 'taken'].forEach((k) => delete S[k][mod.id]);
-                    S.queue = S.queue.filter((q) => q.mod !== mod.id);
+                    wipe(mod.id);
                     initVars();
                     render();
                 })
@@ -1368,6 +1642,10 @@
                 d = m && m.decisions.find((x) => x.id === did);
             return d ? peek(() => decisionBlock(m, d)) : i18n('sim.scriptmods.81');
         },
+        // 모드 상태 — 시험 · 진단용
+        plan: () => userMods().map((m) => ({ id: m.id, status: m.status, issues: m.problems })),
+        loadOrder: () => [...activeIds],
+        missing: () => useDiff(),
         example: () => JSON.parse(JSON.stringify(EXAMPLE)),
     };
 
@@ -1400,9 +1678,15 @@
         .sm-dim { color: #888; font-size: .74rem; }
         .sm-mod-desc { color: #aaa; font-size: .76rem; line-height: 1.5; margin: 4px 0; }
         .sm-warn { color: #f0b429; font-size: .74rem; line-height: 1.5; margin: 6px 0; }
+        .sm-blocked { border-color: #f0b429; color: #f0b429; }
+        .sm-issues { padding-left: 18px; }
+        .sm-lost { border: 1px solid #f0b429; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .sm-lost .sm-tool-row > span:first-child { white-space: normal; }
         .sm-tools { border-top: 1px dashed #333; margin-top: 6px; padding-top: 6px; display: flex; flex-direction: column; gap: 6px; }
         .sm-tool-list { display: flex; flex-direction: column; gap: 4px; }
         .sm-tool-row { display: flex; align-items: center; gap: 8px; } .sm-tool-row > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        html[data-theme-family="modern"] :is(.sm-warn, .sm-blocked) { color: var(--m-gold, var(--m-text)); }
+        html[data-theme-family="modern"] :is(.sm-lost, .sm-blocked) { border-color: var(--m-gold, var(--m-border)); }
         html[data-theme-family="modern"] .sm-seg button { border-color: var(--m-border); color: var(--m-text-3); border-radius: var(--m-radius-sm, 8px); }
         html[data-theme-family="modern"] .sm-seg button.on { border-color: var(--m-accent); color: var(--m-accent); }
         html[data-theme-family="modern"] .sm-btn { border-color: var(--m-border); color: var(--m-text); border-radius: var(--m-radius-sm, 8px); }
@@ -1416,4 +1700,10 @@
 
     loadMods();
     initVars();
+    // 소유권이나 DLC 켜고 끄기가 바뀌면 그 콘텐츠를 쓰는 모드를 다시 판단한다
+    HemiDlc.onChange(() => {
+        arrange();
+        initVars();
+        refresh();
+    });
 })();

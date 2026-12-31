@@ -19,6 +19,7 @@
     const PACK_FORMATS = ['dno-lang-pack@1', PACK_FORMAT]; // @1: 예전 사전 팩(keys가 없으면 쓸 게 없어 거절) · @2: 키(keys)
     const KEY_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,119}$/; // 키 이름: 영문 · 숫자 · _ . -
     const PLURAL_CATS = ['zero', 'one', 'two', 'few', 'many', 'other'];
+    const safeText = s => String(s).replace(/</g, '＜').replace(/>/g, '＞');
     const SOURCE_LANG = { code: 'kr', name: '한국어' };
     const BUILTIN = { en: { code: 'en', name: 'English', script: 'lang/en.js' } };
     const MAX_PACK_BYTES = 1500000; // localStorage 용량(보통 5MB)을 세이브와 나눠 쓰므로 팩 하나의 상한
@@ -112,7 +113,6 @@
     // { "one": "{count} seat", "other": "{count} seats" }처럼 복수 범주(Intl.PluralRules)로 적고 count 변수로 고른다
     // trusted: 기본 제공 팩(lang/*.js). 불러온 팩 · 모드 팩은 글자의 < >를 전각(＜ ＞)으로 바꾼다 —
     // 화면이 키 글자를 innerHTML로 넣는 곳이 있어, 팩에 든 태그가 그대로 실행되지 않게
-    const safeText = s => String(s).replace(/</g, '＜').replace(/>/g, '＞');
     function normalizeKeys(raw, trusted) {
         const out = {};
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;

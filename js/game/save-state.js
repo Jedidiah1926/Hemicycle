@@ -546,8 +546,6 @@ function downloadJSON(filename, obj) {
 
 // 저장 창의 "불러오기" — 파일을 지금 세이브에 덮어쓰지 않고, 파일 이름으로 새 세이브(탭)를 만들어 연다
 async function loadJSONFromFile(file) {
-    // Steam 데모: 저장 파일 불러오기는 정식판에서 (정식판 세이브 · 다른 프리셋을 들여와 제한을 우회하지 않게)
-    if(window.HEMI_BUILD && window.HEMI_BUILD.demo) { showCustomAlert(i18n('sim.districtPreset.5')); return; }
     const text = window.HemiFile ? await window.HemiFile.readText(file) : await file.text();
     HemiLoad.begin(String(file.name || '').replace(/\.(hemi|json)$/i, ''));
     HemiLoad.set(10, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(text.length));

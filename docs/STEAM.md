@@ -1,13 +1,12 @@
 # Steam에 올리기
 
-Hemicycle 본편(App ID `5767270`)과 데모를 Steam에 올리는 방법입니다. 게임 코드는 이미 Steam 판을 지원합니다.
+Hemicycle 본편(App ID `5767270`)을 Steam에 올리는 방법입니다. 데모는 [Hemicycle-demo](https://github.com/Jedidiah1926/Hemicycle-demo) 저장소에서 따로 빌드합니다. 게임 코드는 이미 Steam 판을 지원합니다.
 
 ## 지금 되어 있는 것
 
 | 항목 | 상태 | 어디서 |
 |---|---|---|
 | Steam 판 빌드 | 됨 | Actions › **Steam build (Windows)** |
-| 데모 빌드 | 됨 | Actions › **Steam demo** |
 | Steam 오버레이 · 창작마당 | 됨 | `electron/mods.js` (`steamworks.js`, Steam 판에만 들어감) |
 | GitHub 자동 업데이트 끄기 | 됨 | `electron/updater.js` — Steam 판은 Steam이 업데이트 |
 | Steam 없이도 켜지는지 | 빌드마다 확인 | `steam.yml`의 Launch check |

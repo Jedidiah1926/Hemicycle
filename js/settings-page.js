@@ -434,6 +434,42 @@ function changeLanguage(code) {
     if (w.HemiLoad) w.HemiLoad.reload((HemiLang.list().find(l => l.code === code) || {}).name); else w.location.reload(); // 로딩 막대 (js/loadbar.js)
 }
 $id('langList').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b && b.dataset.lang !== getLang()) changeLanguage(b.dataset.lang); });
+// ===== 모드 — 언어 팩 · 테마 · 폰트 · 프리셋 모드 켜고 끄기 (데스크톱 앱만, electron/mod-items.js) =====
+const modApi = desktopApi && desktopApi.setModOn ? desktopApi : null;
+function renderMods(list, changed) {
+    HemiGameUI.switchList($id('modItems'), {
+        empty: i18n('settings.mods.empty'),
+        items: list.map((m, i) => ({
+            id: m.duplicate ? m.meta.id + ':' + i : m.meta.id, name: m.meta.name, desc: m.meta.description, on: m.status !== 'off', locked: m.duplicate,
+            note: [m.kinds.map(k => i18n('settings.mods.kind.' + k)).join(' · '), m.meta.version, m.meta.author, i18n(m.source === 'workshop' ? 'common.source.workshop' : 'common.source.mods')].filter(Boolean).join(' · '),
+            problems: m.issues.map(x => i18n(x.code === 'conflict' ? 'settings.mods.conflict' : 'mods.issue.' + x.code, x.vars))
+        })),
+        change: async (id, on) => {
+            try { renderMods(await modApi.setModOn(id, on), true); }
+            catch (e) { console.warn('mod switch failed:', e); alert(i18n('settings.mods.failed')); }
+        },
+        apply: changed ? { note: i18n('settings.mods.reload'), label: i18n('settings.mods.apply'), run: () => changeLanguage(getLang()) } : undefined
+    });
+}
+if (modApi) { $id('navMods').hidden = false; modApi.listModItems().then(list => renderMods(list)); }
+// ===== DLC — 등록된 DLC가 있을 때만 보인다 (frontend/src/content/dlc/current.ts) =====
+function renderDlc() {
+    const list = HemiDlc.list(), name = d => HemiContent.dlc.localName(d.name, getLang(), d.id);
+    $id('navDlc').hidden = !list.length;
+    if (!list.length) return;
+    HemiGameUI.switchList($id('dlcItems'), {
+        empty: '',
+        items: list.map(d => ({
+            id: d.id, name: name(d), on: d.owned && !d.off, locked: !d.owned,
+            note: [i18n('settings.dlc.kind.' + d.kind), i18n('settings.dlc.' + (d.owned ? 'owned' : !d.known ? 'unverified' : d.free ? 'notClaimed' : 'notOwned'))].join(' · '),
+            desc: d.content.length ? i18n('settings.dlc.contains', { names: d.content.map(name).join(', ') }) : '',
+            problems: d.owned && !d.off && d.missing.length ? [i18n('settings.dlc.needs', { names: d.missing.map(id => name(HemiDlc.catalog.dlcs.get(id))).join(', ') })] : []
+        })),
+        change: (id, on) => HemiDlc.setEnabled(id, on)
+    });
+}
+renderDlc();
+disposeWithSettings(HemiDlc.onChange(renderDlc));
 async function importSettingsLangPack(input) {
     const file = input.files && input.files[0];
     input.value = '';
@@ -479,8 +515,7 @@ async function checkUpdateNow() { if (updApi) { await updApi.checkForUpdates(); 
 async function installUpdateNow() { if (updApi) await updApi.installUpdate(); }
 if (updApi) { disposeWithSettings(updApi.onUpdateStatus(renderUpdate)); updApi.getUpdateState().then(renderUpdate); }
 
-// ===== 개발자 모드 — 코드를 넣으면 티저(미리보기) 화면을 열 수 있다 (js/devmode.js). Steam 데모 빌드에는 없음 =====
-if (window.HEMI_BUILD && window.HEMI_BUILD.demo) $id('devModeGroup').hidden = true;
+// ===== 개발자 모드 — 코드를 넣으면 티저(미리보기) 화면을 열 수 있다 (js/devmode.js) =====
 function renderDevMode(msgKey) {
     renderPlayPrefs(); // 초기화 및 개발자 모드 변경 시 한 번 갱신
     const on = HemiDev.anyOn(), full = HemiDev.isOn();

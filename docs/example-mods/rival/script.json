@@ -1,0 +1,15 @@
+{
+  "format": "hemicycle-script@1",
+  "id": "example.closed-house",
+  "name": "예시: 닫힌 의회",
+  "author": "Hemicycle",
+  "version": "0.9",
+  "gameVersion": ">=0.73",
+  "description": "example.forum과 함께 쓸 수 없는 모드의 예시입니다.",
+  "conflicts": [
+    "example.forum"
+  ],
+  "variables": {
+    "secrecy": 1
+  }
+}

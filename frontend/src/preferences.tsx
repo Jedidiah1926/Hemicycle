@@ -137,6 +137,78 @@ type SettingsShell = {
   actions: Record<string, (field: HTMLElement) => void>
   submit: React.FormEventHandler<HTMLFormElement>
 }
+type SwitchItem = {
+  id: string
+  name: string
+  note: string
+  desc?: string
+  on: boolean
+  locked?: boolean
+  problems: string[]
+}
+/** 이름 · 설명 · 켜고 끄는 스위치가 있는 목록. 켜지지 못한 이유를 아래에 적는다. */
+export const switchList = panel(
+  ({
+    items,
+    empty,
+    change,
+    apply,
+  }: {
+    items: SwitchItem[]
+    empty: string
+    change: (id: string, on: boolean) => void
+    apply?: { note: string; label: string; run: () => void }
+  }) => (
+    <>
+      <div className="set-card">
+        {items.map((m) => (
+          <div className="set-row" key={m.id} data-id={m.id}>
+            <div className="set-text">
+              <div className="set-name">{m.name}</div>
+              <div className="set-desc">{m.note}</div>
+              {m.desc && <div className="set-desc">{m.desc}</div>}
+              {m.problems.map((text) => (
+                <div className="set-desc is-error" key={text}>
+                  {text}
+                </div>
+              ))}
+            </div>
+            <div className="set-ctl">
+              <button
+                type="button"
+                className="set-switch"
+                role="switch"
+                aria-label={m.name}
+                aria-checked={m.on}
+                disabled={m.locked}
+                onClick={() => change(m.id, !m.on)}
+              >
+                <i />
+              </button>
+            </div>
+          </div>
+        ))}
+        {!items.length && (
+          <div className="set-row">
+            <div className="set-desc">{empty}</div>
+          </div>
+        )}
+      </div>
+      {apply && (
+        <div className="set-actions" role="status">
+          <span className="set-desc">{apply.note}</span>
+          <button
+            type="button"
+            className="set-btn primary"
+            onClick={apply.run}
+          >
+            {apply.label}
+          </button>
+        </div>
+      )}
+    </>
+  ),
+)
 export const settingsShell = panel(({ actions, submit }: SettingsShell) => {
   // Range previews use input, persistence follows the native change event.
   const commit = (key: string) => (field: HTMLElement | null) => {
@@ -304,6 +376,28 @@ export const settingsShell = panel(({ actions, submit }: SettingsShell) => {
                 <button type="button" className="mn-item" data-section="lang">
                   <span className="mn-text" data-i18n="settings.lang">
                     언어
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="mn-item"
+                  data-section="mods"
+                  id="navMods"
+                  hidden
+                >
+                  <span className="mn-text" data-i18n="settings.mods">
+                    모드
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="mn-item"
+                  data-section="dlc"
+                  id="navDlc"
+                  hidden
+                >
+                  <span className="mn-text" data-i18n="settings.dlc">
+                    DLC
                   </span>
                 </button>
                 <button
@@ -1230,6 +1324,39 @@ export const settingsShell = panel(({ actions, submit }: SettingsShell) => {
                 </div>
               </div>
             </div>
+          </section>
+
+          <section className="set-section" data-section="mods">
+            <div className="set-block" id="modItems"></div>
+            <div className="set-block">
+              <div className="set-card">
+                <div className="set-row">
+                  <div className="set-text">
+                    <div className="set-name" data-i18n="settings.mods.folder">
+                      모드 폴더
+                    </div>
+                    <div className="set-desc" data-i18n="settings.mods.hint">
+                      스크립트 모드는 게임 화면의 국가 › 결정 › 모드에서 켜고
+                      끕니다
+                    </div>
+                  </div>
+                  <div className="set-ctl">
+                    <button
+                      type="button"
+                      className="set-btn"
+                      onClick={(e) => actions['openMods'](e.currentTarget)}
+                      data-i18n="home.lang.modsFolder"
+                    >
+                      모드 폴더 열기
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="set-section" data-section="dlc">
+            <div className="set-block" id="dlcItems"></div>
           </section>
 
           <section className="set-section" data-section="update">

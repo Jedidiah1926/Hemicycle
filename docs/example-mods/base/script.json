@@ -1,0 +1,30 @@
+{
+  "format": "hemicycle-script@1",
+  "id": "example.forum",
+  "name": "예시: 공론장",
+  "author": "Hemicycle",
+  "version": "1.2.0",
+  "gameVersion": ">=0.73",
+  "description": "다른 모드가 기대는 바탕 모드의 예시입니다.",
+  "variables": {
+    "trust": 50
+  },
+  "decisions": [
+    {
+      "id": "open_forum",
+      "title": "시민 공론장 열기",
+      "desc": "신뢰 +10",
+      "effects": [
+        {
+          "add_var": {
+            "name": "trust",
+            "value": 10
+          }
+        },
+        {
+          "set_flag": "opened"
+        }
+      ]
+    }
+  ]
+}
