@@ -1235,6 +1235,10 @@
         const office = party || simState.govType === 'presidential' || !simState.pm.name ? simState.president : simState.pm;
         const target = !party && simState.govType === 'collective' ? simState.collectiveChair : office;
         Object.assign(target, { name, partyId: party?.partyId ?? lead()?.id ?? null, photo: '', linkedSeat: null });
+        if (party?.mode === 'theocracy') {
+            target.partyId = null;
+            return;
+        }
         const p = party && P.partyById(party.partyId);
         if (p) {
             p.leaderName = name;
@@ -1261,6 +1265,8 @@
             }
             else if (window.HemiCoup?.junta)
                 window.HemiCoup.installSuccessor(name, false);
+            else if (id === 'religion' && window.HemiRevolution?.establishTheocracy(name, lead()?.id))
+                D().powerModel = 'auto';
             else if (window.HemiRoyal?.monarchy?.kind === 'absolute') {
                 if (!window.HemiRoyal.transfer()) {
                     chronicle('noHeir', '', key);

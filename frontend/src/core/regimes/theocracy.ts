@@ -12,11 +12,11 @@ export const theocracy: RegimeProfile = {
     const hardship = Math.max(0, 0.4 * n(x.inflation) + 0.4 * n(x.unemployment) - 0.3 * n(x.growth))
     // Above this level religious legitimacy feeds itself, below it unravels.
     const threshold =
-      -0.1 - 0.3 * n(x['state.clergy']) + 0.4 * n(x.freedom) - 0.2 * n(x.approval)
+      -0.15 * n(x['state.clergy']) + 0.3 * n(x.freedom) - 0.2 * n(x.approval)
     return { hardship, momentum: n(x['state.faith']) - threshold }
   },
   terms: [
-    { to: 'state.faith', on: ['in.momentum'], w: 2, basis: 'evidence', ref: 'bisin' },
+    { to: 'state.faith', on: ['in.momentum'], w: 1.4, basis: 'evidence', ref: 'bisin' },
     { to: 'state.faith', on: ['state.clergy+', 'approval-'], w: -0.6, basis: 'evidence', ref: 'williamson' },
     { to: 'state.faith', on: ['state.clergy+', 'corruption+'], w: -0.9, basis: 'evidence', ref: 'bagherian' },
     { to: 'state.clergy', on: ['state.faith'], w: 1.2, basis: 'evidence', ref: 'bisin' },

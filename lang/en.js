@@ -6342,7 +6342,7 @@ window.HemiLangPacks.en = {
   "sim.revolution.158": "★ Party-state ({name})",
   "sim.revolution.159": "Martial law in force",
   "sim.revolution.160": "Normal government",
-  "sim.revolution.161": "A revolution started by the people. The resulting system depends on the leading ideology — a communist revolution makes a party-state or council state, a democratic revolution topples a dictatorship · military rule and sets up a new constitution. Several parties can also rise together as a revolutionary coalition.",
+  "sim.revolution.161": "A revolution started by the people. The resulting system depends on the leading ideology — a communist revolution makes a party-state or council state, a religious revolution makes a theocracy, and a democratic revolution topples a dictatorship · military rule and sets up a new constitution. Several parties can also rise together as a revolutionary coalition.",
   "sim.revolution.162": "Current system:",
   "sim.revolution.163": "★ Council state",
   "sim.revolution.164": "· Parliament: Supreme Council",
