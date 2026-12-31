@@ -95,7 +95,10 @@
     }
     const cabinetLinkLabel = (c) =>
         `${c.position || i18n('sim.coup.9')}${cabinetEffective(c).name ? ` · ${cabinetEffective(c).name}` : ''}`;
-    let ui = { type: 'military', leaderId: '', partyId: '', lastId: null };
+    let ui = { type: 'military', leaderId: '', partyId: '', lastId: null, personal: true };
+    const links = () => window.HemiKit?.mods.links?.api;
+    // 친위 쿠데타로 개인 독재에 들어갈 수 있는가 — 연동이 켜져 있고, 이미 특수 체제가 아닐 때
+    const canPersonalize = () => HemiRegime.id() === 'civil' && !!links()?.governance?.();
 
     const origGet = window.getAppState;
     window.getAppState = function () {
@@ -239,6 +242,7 @@
             i18n('sim.coup.32', { type: TYPE_LABEL[type] || i18n('sim.coup.31'), leaderName, chance }),
             () => {
                 const success = gameSession.random() * 100 < chance;
+                if (success && type === 'self' && ui.personal && canPersonalize()) links().rememberOrigin();
                 const effects = success ? applySuccess(type) : applyFailure(type);
                 const entry = {
                     id: uid(),
@@ -286,6 +290,7 @@
         } else if (type === 'party') {
             const p = partyById(ui.partyId);
             HemiElection.regime.setGovernment(simState.parties, simState.coalitions, p);
+            const ended = links()?.personalRule?.(false);
             const leader = p.leaderName || i18n('sim.coup.37', { name: p.name }); // 당수 이름을 안 적은 정당은 "OO 대표"로
             Object.assign(simState.president, {
                 name: leader,
@@ -300,12 +305,15 @@
                 i18n('sim.coup.39'),
                 i18n('sim.coup.40', { banned: banned.length })
             );
+            if (ended) fx.push(i18n('sim.coup.personalEnd'));
         } else {
+            const personal = ui.personal && canPersonalize();
             declareMartialLaw();
             const keep = simState.parties.filter(isGovParty).map((p) => p.id);
             if (simState.president.partyId != null) keep.push(simState.president.partyId);
             const banned = banOpposition(keep);
             fx.push(i18n('sim.coup.39'), i18n('sim.coup.40', { banned: banned.length }));
+            if (personal && links().personalRule(true)) fx.push(i18n('sim.coup.personalStart'));
         }
         return fx;
     }
@@ -1093,6 +1101,14 @@
                                 ? ` · ${partyById(simState.president.partyId).name ?? ''}`
                                 : ''}{' '}
                             {i18n('sim.coup.100')}
+                            {canPersonalize() ? (
+                                <label style={{ display: 'block', marginTop: 8 }}>
+                                    <input type={'checkbox'} data-pick={'personal'} defaultChecked={ui.personal} />{' '}
+                                    {i18n('sim.coup.personal')}
+                                </label>
+                            ) : (
+                                ''
+                            )}
                         </div>
                     ) : (
                         ''
@@ -1164,6 +1180,8 @@
                 ui.partyId = ps.value;
                 renderCoup();
             };
+        const own = box.querySelector('[data-pick="personal"]');
+        if (own) own.onchange = () => { ui.personal = own.checked; };
         box.querySelector('[data-act="go"]').onclick = attempt;
         const tr = box.querySelector('[data-act="transfer"]');
         if (tr) tr.onclick = transferToCivilians;

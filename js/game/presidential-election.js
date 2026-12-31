@@ -388,6 +388,9 @@ function applyPresidentialWinner() {
     if (!party)
         return;
     const candidate = resolveElectionCandidate(party);
+    // 다른 정당의 후보가 집권하면 개인 독재는 끝난다. 같은 정당 안의 승계는 그대로 둔다
+    if (String(simState.president.partyId ?? '') !== String(party.id))
+        window.HemiKit?.mods.links?.api?.personalRule?.(false);
     gameSession.send({
         type: 'election.apply',
         office: 'president',

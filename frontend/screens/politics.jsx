@@ -498,11 +498,20 @@
             sideText: i18n('sim.politics.32'),
             sideLabel: i18n('sim.politics.33'),
         },
+        personal: {
+            name: i18n('sim.model.personal'),
+            side: 0.2,
+            opp: 1.5,
+            sideCut: 0.85,
+            sideText: i18n('sim.politics.32'),
+            sideLabel: i18n('sim.politics.28'),
+        },
     };
     const OPP_TEXT = {
         martial: i18n('sim.politics.34'),
         absolute: i18n('sim.politics.35'),
         junta: i18n('sim.politics.36'),
+        personal: i18n('sim.politics.36'),
     };
     function cutSupport(pid, factor) {
         (typeof chamberList === 'function' ? chamberList() : ['house']).forEach((ch) => {

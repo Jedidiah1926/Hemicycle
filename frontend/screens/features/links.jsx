@@ -1212,6 +1212,18 @@
         if(s.nominee===a.id) s.nominee='';
         chronicle(kind,leaderTitle(a,s.leaders[a.id]));
     }
+    // 개인 독재로 들어가고 나온다. 통치 기반의 목록에서 고른 다른 모델은 건드리지 않는다
+    function personalRule(on){
+        if(!M.D) return false;
+        if(on){
+            if(!awake()) return false;
+            D().powerModel='personal';
+            return true;
+        }
+        if(D().powerModel!=='personal') return false;
+        D().powerModel='auto';
+        return true;
+    }
     function coupOutcome(success){
         if(!awake()) return;
         const s=D().transition;
@@ -2634,5 +2646,5 @@
         .lk-svg .lk-n.on rect { stroke: var(--out); }
         .lk-n { cursor: pointer; } .lk-n rect { fill: var(--lk-bg, #14181d); stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .lk-n rect { fill: var(--m-surface); rx: 6px; } .lk-n text { fill: var(--pv-text); font-size: 13px; font-family: inherit; } .lk-n.on rect { stroke-width: 2.5; } .lk-n.off { opacity: .35; } .lk-n:hover rect, .lk-n:focus-visible rect { stroke: var(--pv-text); } .lk-n:focus { outline: none; }
 `);
-    M.api = { registerBallot, ballotBlocked, lastBallot, coupOutcome, electionIncident, intervention, governance, regimeEffects, fieldState, rememberOrigin, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
+    M.api = { registerBallot, ballotBlocked, lastBallot, coupOutcome, personalRule, electionIncident, intervention, governance, regimeEffects, fieldState, rememberOrigin, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
 })();
