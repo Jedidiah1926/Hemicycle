@@ -32,7 +32,7 @@
     const bench = () => rules.bench(D()),
         judge = (id) => D().judges.find((j) => same(j.id, id));
     const ballots = (merit, against, old) =>
-        rules.ballots(D(), merit, against, obj(old), !!P.regime(), gameSession.random);
+        rules.ballots(D(), merit, against, obj(old), !!P.regime() || !HemiRegime.rules().fairCourts, gameSession.random);
     const tally = (votes) => rules.tally(D(), votes);
     const benchView = (part, trial) =>
         part(

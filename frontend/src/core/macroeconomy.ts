@@ -52,6 +52,11 @@ interface Inputs {
   } | null
   /** Trade and sanction effects not yet passed on. Absent without a world. */
   worldFx?: (state: Economy, dt: number) => { level: number; inflation: number; confidence: number } | null
+  /** Regime vector field at this state. Absent for ordinary regimes. */
+  regimeFx?: (state: Economy) => {
+    level: { growth: number; inflation: number; unemployment: number; confidence: number; mood: number }
+    gain: { fiscal: number; monetary: number }
+  } | null
   assetEffect: (state: Economy, key: string) => number
   taxDefs: () => {
     id: string
@@ -97,6 +102,7 @@ export function step(
     budgetOf,
     zoneFx,
     worldFx,
+    regimeFx,
     assetEffect,
     taxDefs,
     gauss,
@@ -118,6 +124,7 @@ export function step(
   if (ev.debtCut)
     N.debt = Math.max(0, N.debt * (1 - Math.min(100, ev.debtCut) / 100))
   const world = worldFx?.(S2, dt) ?? null
+  const regime = regimeFx?.(S2) ?? null
   const evG = ev.g * dt + ev.lvl + (world ? world.level : 0)
   // 0. 진행 중인 패키지 정책
   let print = N.print,
@@ -156,7 +163,7 @@ export function step(
     zNat = zf ? zf.nat * dt : 0
   // 1. 잠재성장
   const pot =
-    1.6 + assetEffect(S2, 'growth') + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0)
+    1.6 + (regime?.level.growth ?? 0) + assetEffect(S2, 'growth') + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0)
   // 2. 수요 충격 (그 턴 GDP 수준 변화 %)
   const realRate = rate - N.inflE
   // Remove the output-gap component and exclude tribute and non-tax revenue.
@@ -164,7 +171,8 @@ export function step(
     (1 + .012 * clamp(N.gap || 0, -10, 10))
   const { state, fiscal, monetary } = policyStep(
     S2.policyMemory, dt, G - (S2.prevG ?? G), taxBase, N.conf,
-    clamp(-.5 * (realRate - 2), -6, 6) + qeDemand,
+    (clamp(-.5 * (realRate - 2), -6, 6) + qeDemand) * (regime?.gain.monetary ?? 1),
+    regime?.gain.fiscal,
   )
   S2.policyMemory = state
   // 하이퍼인플레이션은 경제를 무너뜨린다 (거래 · 저축 · 투자 마비)
@@ -203,7 +211,7 @@ export function step(
   })
   const jobs = sum(Object.values(jobsBy))
   const agriJobs = jobsBy.agri || 0
-  const un = 3 + 4 * sys + assetEffect(S2, 'unemp')
+  const un = 3 + 4 * sys + assetEffect(S2, 'unemp') + (regime?.level.unemployment ?? 0)
   const previousState = economicState(N)
   const response = laborResponse(N, NN)
   // Chain real agricultural output on the same districts across each step.
@@ -312,7 +320,7 @@ export function step(
       ),
     ) + assetEffect(S2, 'infl')
   let target =
-    inflE + pGap + pMoney + pImport + pTax + S2.cost + ev.i + (zf ? zf.infl : 0) + (world ? world.inflation : 0) // 경제권 성장은 대부분 공급 쪽이라 과열로 세지 않는다
+    inflE + pGap + pMoney + pImport + pTax + S2.cost + ev.i + (zf ? zf.infl : 0) + (world ? world.inflation : 0) + (regime?.level.inflation ?? 0) // 경제권 성장은 대부분 공급 쪽이라 과열로 세지 않는다
   if (m > 40) target *= 1 + (m - 40) / 40
   const k = 1 - Math.exp(-2.5 * dt)
   const inflPrev = N.infl
@@ -408,7 +416,7 @@ export function step(
     (S2.settings.indep ? 5 : 0) +
     assetEffect(S2, 'conf') -
     (shutdown ? 10 : 0) +
-    ev.cs + (world ? world.confidence : 0)
+    ev.cs + (world ? world.confidence : 0) + (regime?.level.confidence ?? 0)
   N.conf = clamp(N.conf + (Cstar - N.conf) * (1 - Math.exp(-1.4 * dt)), 0, 100)
   N.yield = Math.max(
     0,
@@ -456,6 +464,7 @@ export function step(
       moodItems +
       moodWelfare * incW +
       assetMood +
+      (regime?.level.mood ?? 0) +
       tax +
       (zf ? zf.moodAll + (zf.mood[kk] || 0) : 0) -
       (shutdown ? 5 : 0)
@@ -497,7 +506,7 @@ export function step(
         )
       }),
     ),
-    other: (zf ? zf.moodAll : 0) - (shutdown ? 5 : 0),
+    other: (zf ? zf.moodAll : 0) + (regime?.level.mood ?? 0) - (shutdown ? 5 : 0),
   }
   // 9. 패키지 정책 남은 턴
   S2.temps = (S2.temps || [])
@@ -523,7 +532,7 @@ export function step(
         money: pMoney,
         imp: pImport,
         cost: S2.cost,
-        other: pTax + ev.i + (zf ? zf.infl : 0),
+        other: pTax + ev.i + (zf ? zf.infl : 0) + (regime?.level.inflation ?? 0),
         adj: N.infl - target,
         prev: inflPrev,
       },

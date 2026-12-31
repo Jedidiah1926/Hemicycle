@@ -29,9 +29,10 @@ export function policyStep(
   taxBase: number,
   confidence: number,
   rateTarget: number,
+  gain = 1,
 ) {
   // Design bounds, not cross-country causal estimates. See docs/evidence/POLICY.md.
-  const multiplier = 0.7 + 0.002 * Math.max(0, Math.min(100, confidence))
+  const multiplier = gain * (0.7 + 0.002 * Math.max(0, Math.min(100, confidence)))
   const spend = release(
     previous?.spending,
     spendingChange * multiplier,
