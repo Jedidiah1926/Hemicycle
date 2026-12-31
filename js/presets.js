@@ -41,8 +41,8 @@
     // 파일 크기(바이트) — 받는 동안 몇 %인지 보여 주려고. 서버가 압축해 보내면 전체 크기를 알 수 없어서 적어 둔다
     // (프리셋을 새로 만들면 tools/make-preset.js가 알려 주는 값으로 — 어긋나면 tests/preset-sizes.test.cjs가 알린다)
     const SCRIPT_BYTES = {
-        'presets/tutorial.en.js': 193542,
-        'presets/tutorial.js': 193080,
+        'presets/tutorial.en.js': 213823,
+        'presets/tutorial.js': 213361,
         'presets/usa.en.js': 1543840,
         'presets/usa.js': 1577658,
         ...(EXTRA.bytes || {}),
