@@ -21,7 +21,7 @@ async function open(browser, { block = false, theme = 'light' } = {}) {
         document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.appendChild(st); });
     }, theme);
     await p.goto(base + '/main.html'); await p.waitForFunction(() => typeof startFromPresetOnBoot === 'function');
-    await p.evaluate(() => startFromPresetOnBoot('builtin:tutorial')); await p.waitForFunction(() => !!activeSlotId && parties.length > 3); await p.waitForTimeout(600);
+    await p.evaluate(() => { gameSession.timeline.seed(1979); return startFromPresetOnBoot('builtin:tutorial') }); await p.waitForFunction(() => !!activeSlotId && parties.length > 3); await p.waitForTimeout(600);
     return { ctx, p, errors };
 }
 async function styles(p) {
