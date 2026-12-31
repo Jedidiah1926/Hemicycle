@@ -270,6 +270,8 @@
         if (type === 'military' || type === 'counter') {
             const m = T.military.find((x) => x.id === ui.leaderId);
             if (!T.junta) {
+                // 무너뜨린 체제가 얼마나 민주적이었는지가 군정의 효과를 정한다 (core/regimes/junta.ts)
+                window.HemiKit?.mods.links?.api?.rememberOrigin?.();
                 T.junta = {
                     prevPresident: snapshotPerson(simState.president),
                     prevPm: snapshotPerson(simState.pm),

@@ -963,17 +963,18 @@
         { id: 'worldCivil', a: 'world', b: 'civil', u: 'anger', on: 'foreign:event', run: (e) => (e.civic ? { v: act.anger(-1.5 * e.civic) } : 0) },
         { id: 'worldEcon', a: 'world', b: 'econ', u: 'mood', on: 'foreign:event', run: (e) => (e.business ? { v: act.mood(0.5 * e.business) } : 0) },
         { id: 'worldPress', a: 'world', b: 'press', u: 'story', on: 'foreign:event', run: (e) => (e.major ? { v: print(e.title, 0) } : 0) },
-        { id: 'coupEcon', a: 'army', b: 'econ', u: 'mood', on: 'army:coup', run: () => ({ v: act.mood(-8) }) },
+        { id: 'coupEcon', a: 'army', b: 'econ', u: 'mood', on: 'army:coup', run: (e) => ({ v: act.mood(e.failed ? -4 : -8) }) },
         {
             id: 'coupCourt',
             a: 'army',
             b: 'court',
             u: 'indep',
             on: 'army:coup',
-            // 실패한 쿠데타 뒤에는 제도가 유의하게 나빠지지 않는다 (docs/evidence/JUNTA.md)
+            // 실패한 쿠데타 뒤에는 제도가 유의하게 나빠지지 않는다 (docs/evidence/regimes/junta.md)
             run: (e) => (e.failed ? 0 : { v: act.indep(-12) }),
         },
-        { id: 'coupCivil', a: 'army', b: 'civil', u: 'anger', on: 'army:coup', run: () => ({ v: act.anger(15) }) },
+        { id: 'coupCivil', a: 'army', b: 'civil', u: 'anger', on: 'army:coup', run: (e) => ({ v: act.anger(e.failed ? 8 : 15) }) },
+        { id: 'coupWorld', a: 'army', b: 'world', u: 'trustA', on: 'army:coup', run: (e) => ({ v: e.failed ? 0 : window.HemiForeign?.coup() || 0 }) },
         {
             id: 'named',
             a: 'press',

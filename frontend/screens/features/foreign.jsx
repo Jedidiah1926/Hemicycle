@@ -194,6 +194,15 @@
             M.render();
         },
         absorb,
+        // 정변으로 민주성이 떨어진 만큼 민주국들의 신뢰가 깎인다 (js/features/links.js). 평균 변화를 돌려준다
+        coup() {
+            const c = W() && D().on && W().countries[W().home];
+            if (!c) return 0;
+            const change = X.coupReaction(W(), W().home, X.trait(c, 'democracy') - homeProfile().democracy);
+            readHome();
+            revision++;
+            return r1(change);
+        },
     };
 
     // ---- 비준 — 기존 의회의 법안과 표결을 쓴다 ----
