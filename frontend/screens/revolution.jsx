@@ -1711,7 +1711,7 @@
         },
         // 당-국가 체제의 지방선거 · 국민투표에는 혁명 정당과 우당만 나온다
         frontShares: (shares) =>
-            S.partyState && !isCouncil() && partyById(S.partyState.partyId)
+            HemiRegime.id() === 'party' && partyById(S.partyState?.partyId)
                 ? HemiElection.regime.frontShares(shares, S.partyState)
                 : shares,
     };

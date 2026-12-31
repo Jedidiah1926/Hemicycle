@@ -8489,6 +8489,7 @@ window.HemiLangPacks.en = {
   "pv.annals.head": "Led by",
   "pv.annals.mainParty": "Ruling party",
   "pv.annals.withP": "With {p}",
+  "pv.annals.rg_party": "Party-state",
   "pv.annals.rg_junta": "Junta",
   "pv.annals.rg_absolute": "Absolute monarchy",
   "pv.annals.rg_martial": "Martial law",

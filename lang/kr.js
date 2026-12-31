@@ -8479,6 +8479,7 @@ window.HemiLangPacks.kr = {
   "pv.annals.head": "이끈 사람",
   "pv.annals.mainParty": "여당",
   "pv.annals.withP": "함께한 정당: {p}",
+  "pv.annals.rg_party": "당-국가 체제",
   "pv.annals.rg_junta": "군사 정권",
   "pv.annals.rg_absolute": "전제 군주정",
   "pv.annals.rg_martial": "계엄",

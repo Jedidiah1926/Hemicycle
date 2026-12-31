@@ -15,6 +15,7 @@ export const party: RegimeProfile = {
     // Reporting. Allied deputies who question ministers are the correcting channel.
     { to: 'state.distortion', on: ['freedom-'], w: 0.9, basis: 'evidence', ref: 'martinez2022' },
     { to: 'state.distortion', on: ['censorship'], w: 0.4, basis: 'design' },
+    { to: 'state.distortion', on: ['corruption+'], w: 0.4, basis: 'design' },
     { to: 'state.distortion', on: ['growth-'], w: 0.4, basis: 'design', ref: 'wallace2016' },
     { to: 'state.distortion', on: ['plural'], w: -1.5, basis: 'evidence', ref: 'malesky2010' },
     { to: 'state.distortion', on: ['plural', 'freedom-'], w: 0.8, basis: 'design' },

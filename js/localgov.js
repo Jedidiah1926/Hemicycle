@@ -76,8 +76,8 @@
         return u;
     }
     function elect(a, u) {
-        const cfg = D().vote, old = u.head.pid;
-        const { votes, comp: seats, winner, } = HemiElection.localGovernment.elect(P.supportIn(a.keys), u.head, u.seats, num(cfg.noise, 5), num(cfg.threshold, 5), cfg.headBy === 'people', P.allot, gameSession.random);
+        const cfg = D().vote, old = u.head.pid, open = P.supportIn(a.keys), base = window.HemiRevolution?.frontShares(open) ?? open;
+        const { votes, comp: seats, winner, } = HemiElection.localGovernment.elect(base, u.head, u.seats, num(cfg.noise, 5), base === open ? num(cfg.threshold, 5) : 0, cfg.headBy === 'people', P.allot, gameSession.random);
         u.comp = seats;
         if (winner != null && !same(old, winner))
             u.head = { name: '', pid: winner, fav: 52 };
@@ -101,6 +101,24 @@
         return votes;
     }
     const addMonths = (k, m) => HemiCalendar.addMonths(k, m);
+    const setHolder = (a, u) => {
+        if (window.PopVote && a.unit !== 'nation')
+            try {
+                window.PopVote.setHolder(`${a.unit}:house:${a.id}`, 'partyId', String(u.head.pid));
+            }
+            catch (e) {
+                /* 지방선거 화면 없음 */
+            }
+    };
+    // 당-국가 체제가 서면 선거 없이 지방의회와 단체장을 바꾼다
+    function seatFront() {
+        const rows = list();
+        rows.forEach(({ a, u }) => {
+            elect(a, u);
+            setHolder(a, u);
+        });
+        return rows.length;
+    }
     function electAll(ids) {
         const as = areas().filter((a) => U(a.id) && (!ids || ids.includes(a.id))), rec = {
             id: newId('le'),
@@ -114,13 +132,7 @@
         as.forEach((a) => {
             const u = U(a.id), before = u.head.pid, votes = elect(a, u);
             rec.rows.push({ id: a.id, name: nameOf(a.id), votes, comp: { ...u.comp }, head: u.head.pid, before });
-            if (window.PopVote && a.unit !== 'nation')
-                try {
-                    window.PopVote.setHolder(`${a.unit}:house:${a.id}`, 'partyId', String(u.head.pid));
-                }
-                catch (e) {
-                    /* 지방선거 화면 없음 */
-                }
+            setHolder(a, u);
         });
         D().elections.unshift(rec);
         D().elections = D().elections.slice(0, 40);
@@ -794,7 +806,7 @@
     });
     const f_spend = { admin: 1.2, edu: 2.2, welfare: 1.8, transport: 1, safety: 0.8 };
     const D = () => M.D, L = M.L;
-    M.api = { make, electAll, autonomy, autoAvg, central, list, balance, change, apply };
+    M.api = { make, electAll, seatFront, autonomy, autoAvg, central, list, balance, change, apply };
     P.rule('localgov', {
         cond: {
             local_autonomy: (v) => P.cmp(autoAvg(), v),
