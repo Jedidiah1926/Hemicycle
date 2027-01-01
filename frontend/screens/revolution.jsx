@@ -270,6 +270,8 @@
     const partyStateSeats = (p, allies) => HemiElection.regime.partyStateSeats(p, allies, seatsContext());
     function endPartyState() {
         if (!S.partyState) return;
+        // 당이 조인 언론을 그만큼 되돌린다
+        if (S.partyState.press) window.HemiMedia?.driftFreedom(S.partyState.press);
         const prev = S.partyState.prevNames || {};
         Object.keys(prev).forEach((ch) => {
             if (prev[ch] != null) setChamberName(ch, prev[ch]);
@@ -494,6 +496,13 @@
             i18n('sim.revolution.81'),
             i18n('sim.revolution.82')
         );
+        // 언론은 당의 지도 아래, 지방은 당이 임명한 단체장 아래 들어간다
+        const freedom = window.HemiMedia?.state?.press?.freedom;
+        if (freedom > 30) {
+            S.partyState.press = -window.HemiMedia.driftFreedom(30 - freedom);
+            fx.push(i18n('sim.partyState.press', { from: freedom, to: 30 }));
+        }
+        if (window.HemiKit?.mods.localgov?.api.seatFront()) fx.push(i18n('sim.partyState.local', { name: p.name }));
         if (ui.newName.trim()) fx.push(i18n('sim.revolution.72', { trim: ui.newName.trim() }));
         if (ui.newFlag) fx.push(i18n('sim.revolution.73'));
         return fx;
@@ -577,8 +586,16 @@
     function yesNoElection() {
         if (!S.partyState || isCouncil() || isTheocracy()) return;
         const p = partyById(S.partyState.partyId);
-        const turnout = 99 + gameSession.random() * 0.9;
-        const yes = 97 + gameSession.random() * 2.9;
+        const kit = window.HemiKit;
+        const vote = HemiElection.regime.acclamation(
+            {
+                approval: kit?.appr() ?? 50,
+                cohesion: window.HemiPartyPolitics?.state.parties?.[p?.id]?.cohesion ?? 70,
+                information: kit?.mods.links?.api.governance()?.information ?? 50,
+            },
+            gameSession.random
+        );
+        if (vote.cost) kit?.addAppr(-vote.cost);
         partyStateSeats(p, S.partyState.allies || []);
         S.log.unshift({
             id: uid(),
@@ -590,7 +607,9 @@
             success: true,
             effects: [
                 i18n('sim.revolution.98'),
-                i18n('sim.revolution.99', { turnout: turnout.toFixed(2), yes: yes.toFixed(2) }),
+                i18n('sim.revolution.99', { turnout: vote.turnout.toFixed(2), yes: vote.yes.toFixed(2) }),
+                i18n('sim.partyState.estimate', { n: vote.estimate.toFixed(0) }),
+                ...(vote.cost ? [i18n('sim.partyState.cost', { n: vote.cost })] : []),
                 i18n('sim.revolution.100'),
             ],
         });
@@ -1847,6 +1866,11 @@
         get partyState() {
             return S.partyState;
         },
+        // 당-국가 체제의 지방선거 · 국민투표에는 혁명 정당과 우당만 나온다
+        frontShares: (shares) =>
+            HemiRegime.id() === 'party' && partyById(S.partyState?.partyId)
+                ? HemiElection.regime.frontShares(shares, S.partyState)
+                : shares,
     };
     window.addEventListener('load', () => setTimeout(refresh, 0));
 })();
