@@ -244,6 +244,11 @@ const VIEWS = ['overview', 'forces', 'fronts', 'supply', 'politics', 'peace', 'p
 
   const look = async (theme, lang) => {
     const { ctx, p } = await open(theme, lang)
+    // 언어와 테마 간 같은 지형과 전선을 비교한다. 무작위 지도에서는 40일 전에 전쟁이 끝날 수 있다.
+    await p.evaluate(() => {
+      let seed = 42
+      gameSession.random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
+    })
     if (lang === 'en') await p.evaluate(() => { document.getElementById('nationNameInput').value = 'Federal Republic of Germany' })
     await start(p)
     await p.evaluate(() => {
