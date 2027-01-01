@@ -2308,12 +2308,12 @@ var HemiElection = (function(exports) {
   const bodies$1 = ["m", "d", "c"];
   const clamp$3 = (x, min = 0, max = 100) => Math.max(min, Math.min(max, x));
   const r1$2 = (x) => Math.round(x * 10) / 10;
-  function normalize$2(values) {
-    const sum2 = values.reduce((a, b) => a + b, 0);
-    return values.map((x) => sum2 > 0 ? x / sum2 * 100 : 100 / values.length);
+  function normalize$2(values2) {
+    const sum2 = values2.reduce((a, b) => a + b, 0);
+    return values2.map((x) => sum2 > 0 ? x / sum2 * 100 : 100 / values2.length);
   }
-  function round100(values) {
-    const out = normalize$2(values).map(r1$2);
+  function round100(values2) {
+    const out = normalize$2(values2).map(r1$2);
     const i = out.indexOf(Math.max(...out));
     if (i >= 0) out[i] = r1$2(out[i] + 100 - out.reduce((a, b) => a + b, 0));
     return out;
@@ -2342,16 +2342,16 @@ var HemiElection = (function(exports) {
   }
   function autoSupport(blocs2, candidates, sharesOf, tension) {
     for (const body2 of bodies$1) {
-      const sh = sharesOf(body2), values = candidates.map(() => 0);
+      const sh = sharesOf(body2), values2 = candidates.map(() => 0);
       for (const b of blocs2) {
         const mine = candidates.map((c) => Number(!!b.id && String(c.fid) === b.id));
         const count2 = mine.reduce((a, x) => a + x, 0);
         const near = normalize$2(candidates.map((c) => 105 - tension(b.id, c.fid)));
         candidates.forEach((_, i) => {
-          values[i] += sh[b.id] / 100 * (count2 ? mine[i] / count2 * 80 + near[i] * 0.2 : near[i]);
+          values2[i] += sh[b.id] / 100 * (count2 ? mine[i] / count2 * 80 + near[i] * 0.2 : near[i]);
         });
       }
-      round100(values).forEach((x, i) => {
+      round100(values2).forEach((x, i) => {
         candidates[i][body2] = x;
       });
     }
@@ -2362,10 +2362,10 @@ var HemiElection = (function(exports) {
       const rows2 = candidates.map(({ id: id2 }) => ({ id: id2, total: 0, m: 0, d: 0, c: 0 }));
       for (const body2 of bodies$1) {
         const sd = !ct.noise ? 0 : body2 === "m" ? 1.5 + (100 - turnout) / 25 : body2 === "d" ? 2.5 : 1.5;
-        const values = round100(candidates.map((c) => Math.max(0, c[body2] + (c[body2] > 0 ? gaussian(random2) * sd : 0))));
+        const values2 = round100(candidates.map((c) => Math.max(0, c[body2] + (c[body2] > 0 ? gaussian(random2) * sd : 0))));
         rows2.forEach((row2, i) => {
-          row2[body2] = values[i];
-          row2.total += values[i] * weights[body2] / sum2;
+          row2[body2] = values2[i];
+          row2.total += values2[i] * weights[body2] / sum2;
         });
       }
       round100(rows2.map((r) => r.total)).forEach((x, i) => {
@@ -2634,9 +2634,9 @@ var HemiElection = (function(exports) {
     mixed: { dk: 0.85, err: 1.05 }
   };
   const margin = (n2) => r1$1(98 / Math.sqrt(Math.max(1, n2)));
-  function fit$1(rows2, values) {
-    const sum2 = values.reduce((a, b) => a + b, 0) || 1;
-    const out = values.map((x) => r1$1(x / sum2 * 100));
+  function fit$1(rows2, values2) {
+    const sum2 = values2.reduce((a, b) => a + b, 0) || 1;
+    const out = values2.map((x) => r1$1(x / sum2 * 100));
     const big = out.indexOf(Math.max(...out));
     if (big >= 0) out[big] = r1$1(out[big] + 100 - out.reduce((a, b) => a + b, 0));
     rows2.forEach((row2, i) => {
@@ -2645,7 +2645,7 @@ var HemiElection = (function(exports) {
   }
   function sample(p, bias = {}, random2 = Math.random) {
     const fx2 = methods$1[p.method];
-    const values = p.rows.map((row2) => {
+    const values2 = p.rows.map((row2) => {
       const t = (row2.actual ?? row2.value) * (row2.key === "dk" ? fx2.dk : 1);
       const sd = Math.sqrt(clamp$1(t) * (100 - clamp$1(t)) / p.n) * fx2.err;
       const b = Number(bias[p.kind === "approval" ? "gov" : row2.key]);
@@ -2655,7 +2655,7 @@ var HemiElection = (function(exports) {
       const z2 = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random2());
       return Math.max(0, t + z2 * sd + shift2);
     });
-    fit$1(p.rows, values);
+    fit$1(p.rows, values2);
   }
   function power(o) {
     const reach2 = clamp$1(o.reach) / 100;
@@ -2736,7 +2736,7 @@ var HemiElection = (function(exports) {
   }, Symbol.toStringTag, { value: "Module" }));
   const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
   const r1 = (v) => Math.round(v * 10) / 10;
-  const sum$1 = (values) => values.reduce((a, b) => a + b, 0);
+  const sum$1 = (values2) => values2.reduce((a, b) => a + b, 0);
   const labor = (d) => d.pop * (d.age?.[1] ?? 0.66);
   function nationalFromDist(S2, keys) {
     let L = 0, P = 0, gdp = 0, un = 0, mood2 = 0, old2 = 0, manuf = 0, agri = 0, income = 0;
@@ -3480,6 +3480,62 @@ var HemiElection = (function(exports) {
       return x.government;
     return "parliamentary";
   }
+  const values = {
+    "jobsReturn": 0.06,
+    "moneyPrices": { "below10": 0.02, "from10to30": 0.437, "above30": 0.709 },
+    "ageGrowth": { "intercept": 2.87, "slope": -0.0626, "range": [1, 30] },
+    "economicVote": { "growth": 0.04, "inflation": 0.045, "unemployment": 0.3, "cap": 5 },
+    "cycle": 2
+  };
+  const potentialGrowth = (old2) => {
+    const { intercept, slope, range: range2 } = values.ageGrowth;
+    return intercept + slope * clamp(Number.isFinite(old2) ? old2 : 17, range2[0], range2[1]);
+  };
+  const moneyInflation = (excess) => {
+    const { below10, from10to30, above30 } = values.moneyPrices;
+    return below10 * Math.min(excess, 10) + from10to30 * clamp(excess - 10, 0, 20) + above30 * Math.max(0, excess - 30);
+  };
+  const findings = [
+    { id: "jobsReturn", grade: "B", refs: ["wdi"] },
+    { id: "okun", grade: "B", refs: ["wdi", "ball2017"] },
+    { id: "moneyPrices", grade: "B", refs: ["wdi", "degrauwe2005"] },
+    { id: "economicVote", grade: "B", refs: ["vparty2022", "vdem2026", "wdi"] },
+    { id: "responsibility", grade: "C", refs: ["powell1993", "vparty2022"] },
+    { id: "ageGrowth", grade: "C", refs: ["wdi", "maestas2023", "acemoglu2017"] },
+    { id: "cycle", grade: "C", refs: ["wdi"] },
+    { id: "coupSuccess", grade: "C", refs: ["powell2011", "vdem2026"] }
+  ];
+  const citations = {
+    acemoglu2017: "Acemoglu & Restrepo (2017)",
+    ball2017: "Ball et al. (2017)",
+    vdem2026: "Coppedge et al. (2026)",
+    degrauwe2005: "De Grauwe & Polan (2005)",
+    vparty2022: "Lindberg et al. (2022)",
+    maestas2023: "Maestas et al. (2023)",
+    powell1993: "Powell & Whitten (1993)",
+    powell2011: "Powell & Thyne (2011)",
+    wdi: "World Bank (2026)"
+  };
+  const references$4 = [
+    { id: "acemoglu2017", entry: "Acemoglu, D., & Restrepo, P. (2017). Secular stagnation? The effect of aging on economic growth in the age of automation.", journal: "American Economic Review, 107", pages: "(5), 174–179.", doi: "10.1257/aer.p20171101" },
+    { id: "ball2017", entry: "Ball, L., Leigh, D., & Loungani, P. (2017). Okun’s law: Fit at 50?", journal: "Journal of Money, Credit and Banking, 49", pages: "(7), 1413–1441.", doi: "10.1111/jmcb.12420" },
+    { id: "vdem2026", entry: "Coppedge, M., Gerring, J., Knutsen, C. H., Lindberg, S. I., Teorell, J., Altman, D., Angiolillo, F., Bernhard, M., Cornell, A., Fish, M. S., Fox, L., Gastaldi, L., Gjerløw, H., Glynn, A., Good God, A., Hicken, A., Kinzelbach, K., Krusell, J., Marquardt, K. L., . . . Ziblatt, D. (2026).", journal: "V-Dem country-year dataset", pages: " (Version 16) [Data set]. Varieties of Democracy Project.", doi: "10.23696/vdemds26" },
+    { id: "degrauwe2005", entry: "De Grauwe, P., & Polan, M. (2005). Is inflation always and everywhere a monetary phenomenon?", journal: "The Scandinavian Journal of Economics, 107", pages: "(2), 239–259.", doi: "10.1111/j.1467-9442.2005.00406.x" },
+    { id: "vparty2022", entry: "Lindberg, S. I., Düpont, N., Higashijima, M., Kavasoglu, Y. B., Marquardt, K. L., Bernhard, M., Döring, H., Hicken, A., Laebens, M., Medzihorsky, J., Neundorf, A., Reuter, O. J., Ruth-Lovell, S., Weghorst, K. R., Wiesehomeier, N., Wright, J., Alizada, N., Bederke, P., Gastaldi, L., . . . Seim, B. (2022).", journal: "Varieties of party identity and organization (V-Party) dataset", pages: " (Version 2) [Data set]. Varieties of Democracy Project.", doi: "10.23696/vpartydsv2" },
+    { id: "maestas2023", entry: "Maestas, N., Mullen, K. J., & Powell, D. (2023). The effect of population aging on economic growth, the labor force, and productivity.", journal: "American Economic Journal: Macroeconomics, 15", pages: "(2), 306–332.", doi: "10.1257/mac.20190196" },
+    { id: "powell1993", entry: "Powell, G. B., Jr., & Whitten, G. D. (1993). A cross-national analysis of economic voting: Taking account of the political context.", journal: "American Journal of Political Science, 37", pages: "(2), 391–414.", doi: "10.2307/2111378" },
+    { id: "powell2011", entry: "Powell, J. M., & Thyne, C. L. (2011). Global instances of coups from 1950 to 2010: A new dataset.", journal: "Journal of Peace Research, 48", pages: "(2), 249–259.", doi: "10.1177/0022343310397436" },
+    { id: "wdi", entry: "World Bank. (2026).", journal: "World development indicators", pages: " [Data set]. Retrieved December 30, 2026, from", url: "https://databank.worldbank.org/source/world-development-indicators" }
+  ];
+  const empirical = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    citations,
+    findings,
+    moneyInflation,
+    potentialGrowth,
+    references: references$4,
+    values
+  }, Symbol.toStringTag, { value: "Module" }));
   const phases = ["stable", "contest", "plot", "war", "vacant"];
   const integer = (n2, max, base2 = 0) => typeof n2 === "number" && Number.isFinite(n2) ? Math.floor(clamp(n2, 0, max)) : base2;
   const text$2 = (s) => typeof s === "string" ? s.slice(0, 100) : "";
@@ -4336,7 +4392,7 @@ var HemiElection = (function(exports) {
   const ceilings = {
     pain: 3,
     jobs: 0.9,
-    purse: 0.45,
+    purse: values.economicVote.cap,
     heads: 0.15,
     coat: 0.4,
     slump: 1.5,
@@ -4375,9 +4431,9 @@ var HemiElection = (function(exports) {
     return unemploymentResponse([...economicState(n2), 100 * mix2.manuf, 100 * mix2.agri, 100 * mix2.old]);
   }
   function economicVote(growth, inflation, unemployment, reference = neutral$2) {
-    const [trend, prices, jobs] = reference;
-    const gap2 = growth - trend;
-    return 2 * (gap2 * (gap2 < 0 ? 0.1 : 0.06) - Math.max(0, inflation - prices - 2) * 0.045 - Math.max(0, unemployment - jobs) * 0.075);
+    const [, prices, jobs] = reference;
+    const w = values.economicVote;
+    return w.growth * (growth - neutral$2[0]) - w.inflation * Math.max(0, inflation - prices - 2) - w.unemployment * Math.max(0, unemployment - jobs);
   }
   function hazard$1(probability, months, power2) {
     return 1 - Math.pow(1 - clamp(probability, 0, 1), months * power2);
@@ -5796,11 +5852,11 @@ var HemiElection = (function(exports) {
       goal: settleAt(d, parts2[d].reduce((n2, p) => n2 + p.value, 0)),
       parts: parts2[d].filter((p) => p.id !== "base" && Math.abs(p.value) >= 0.05).sort((x, y) => Math.abs(y.value) - Math.abs(x.value))
     });
-    const values = Object.fromEntries([
+    const values2 = Object.fromEntries([
       ...stored.map((d) => [d, m[d][k]]),
       ...Object.entries(f2.fixed).map(([d, v]) => [d, v[k]])
     ]);
-    return { values, trust: account("trust"), hostility: account("hostility"), collusion: account("collusion"), fear: account("fear"), sharing: account("sharing") };
+    return { values: values2, trust: account("trust"), hostility: account("hostility"), collusion: account("collusion"), fear: account("fear"), sharing: account("sharing") };
   }
   const bump = (m, d, k, v) => {
     m[d][k] = fine(clamp(m[d][k] + v));
@@ -6504,7 +6560,7 @@ var HemiElection = (function(exports) {
   const mergeFx = (...list2) => {
     const on = list2.filter((x) => !!x);
     if (on.length < 2) return on[0] ?? null;
-    return on.reduce((a, b) => ({ level: a.level + b.level, inflation: a.inflation + b.inflation, confidence: a.confidence + b.confidence, unemployment: (a.unemployment ?? 0) + (b.unemployment ?? 0) }));
+    return on.reduce((a, b) => ({ level: a.level + b.level, inflation: a.inflation + b.inflation, confidence: a.confidence + b.confidence, unemployment: (a.unemployment ?? 0) + (b.unemployment ?? 0), potential: b.potential ?? a.potential }));
   };
   function step$1(S2, r, opts, inputs) {
     const o = opts || {};
@@ -6562,7 +6618,7 @@ var HemiElection = (function(exports) {
     const spend = effSpend2(S2), G = sum$1(Object.values(spend));
     const b0 = budgetOf2(S2, N, keys);
     const zf = zoneFx(), zoneG = (k2) => zf ? (zf.all + (zf.by[k2] || 0)) * dt : 0, zNat = zf ? zf.nat * dt : 0;
-    const pot = 1.6 + (regime2?.level.growth ?? 0) + assetEffect(S2, "growth") + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0);
+    const pot = (world?.potential ?? potentialGrowth(100 * NN.old)) + (regime2?.level.growth ?? 0) + assetEffect(S2, "growth") + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0);
     const realRate = rate2 - N.inflE;
     const taxBase = sum$1(taxDefs().map((t) => b0.rev[t.id] ?? 0)) / (1 + 0.012 * clamp(N.gap || 0, -10, 10));
     const { state, fiscal: fiscal2, monetary } = policyStep(
@@ -6590,7 +6646,7 @@ var HemiElection = (function(exports) {
     S2.wave = (Number(S2.wave) || 0) * Math.exp(-0.9 * dt);
     S2.cost = (Number(S2.cost) || 0) * Math.exp(-1.1 * dt);
     if (r && lvl) {
-      S2.wave += gauss(r) * 1.5 * (0.5 + 0.7 * sys) * lvl * Math.sqrt(dt);
+      S2.wave += gauss(r) * values.cycle * (0.5 + 0.7 * sys) * lvl * Math.sqrt(dt);
       S2.cost += gauss(r) * 0.9 * lvl * Math.sqrt(dt);
       if (r() < 0.05 * lvl * dt) {
         S2.wave -= 3 + 3 * r();
@@ -6623,7 +6679,8 @@ var HemiElection = (function(exports) {
       dlnBy[k2] = dln;
       d.gdp *= Math.exp(dln / 100);
       const unK = un + jobs - agriJobs + agriJobs * d.ind[0] * 8 + (d.uBase || 0) * 0.8 + ev.u;
-      const uc = response2 * (dln - pot * dt - 0.8 * zoneG(k2)), up2 = (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)), uw = d.pop || 1;
+      const uc = response2 * (dln - pot * dt - 0.8 * zoneG(k2)), norm = Number.isFinite(d.uNorm) ? d.uNorm : unK, shift2 = (unK - norm) * (1 - Math.exp(-0.8 * dt)), up2 = shift2 + (norm + shift2 - d.unemp) * (1 - Math.exp(-values.jobsReturn * dt)), uw = d.pop || 1;
+      d.uNorm = norm + shift2;
       uPart.cyc += uc * uw;
       uPart.pull += up2 * uw;
       uPart.w += uw;
@@ -6658,7 +6715,7 @@ var HemiElection = (function(exports) {
     const w = clamp(N.conf / 100 + (S2.settings.indep ? 0.15 : 0), 0, 1);
     const inflE = w * 2 + (1 - w) * (0.6 * N.infl + 0.4 * Math.max(-2, m - pot));
     const dCur = N.cur - (S2.prevCur ?? N.cur);
-    const pGap = 0.35 * N.gap + 0.06 * Math.max(0, N.gap) ** 2, pMoney = 0.45 * (m - pot - 2), pImport = clamp(-0.3 * dCur / dt * 0.25, -10, 30);
+    const pGap = 0.35 * N.gap + 0.06 * Math.max(0, N.gap) ** 2, pMoney = moneyInflation(m - pot), pImport = clamp(-0.3 * dCur / dt * 0.25, -10, 30);
     const pTax = sum$1(
       taxDefs().map(
         (t) => ((taxes[t.id] ?? t.rate0) - t.rate0) * ((t.side || {}).infl || 0)
@@ -6725,7 +6782,8 @@ var HemiElection = (function(exports) {
     N.conf = clamp(N.conf + (Cstar - N.conf) * (1 - Math.exp(-1.4 * dt)), 0, 100);
     N.yield = Math.max(
       0,
-      rate2 + Math.max(0, (65 - N.conf) / 6) + Math.max(0, (N.debt - 90) / 20) + premAdj
+      rate2 + Math.max(0, (65 - N.conf) / 6) + // Bounded: a premium that grows with debt without limit sends debt to infinity within a century.
+      clamp((N.debt - 90) / 20, 0, 15) + premAdj
     );
     const welfareGap = sum$1(
       itemDefs().filter((d) => d.welfare).map((d) => (spend[d.id] ?? d.s0) - d.s0)
@@ -7407,7 +7465,7 @@ var HemiElection = (function(exports) {
     return false;
   }
   function readContent(text2, expected2) {
-    const no = (code2, values = {}) => ({ ok: false, code: code2, values });
+    const no = (code2, values2 = {}) => ({ ok: false, code: code2, values: values2 });
     const source = text2.replace(/^\uFEFF/, "");
     if (!source.trim()) return no("empty");
     let value;
@@ -8756,7 +8814,7 @@ var HemiElection = (function(exports) {
       const both = mean((p) => w.relations[p + ">" + x]?.threat ?? 25);
       danger = Math.max(danger, (Math.min(w.relations[k].threat, both) - 30) / 25);
     }
-    const values = {
+    const values2 = {
       nonaggression: 0.5 + 0.4 * threat + 0.3 * credit,
       defense: -0.9 + 1.1 * danger + 1.5 * strength2 + 0.7 * trust + 0.4 * credit,
       offense: -1.7 + 0.9 * danger + 0.8 * trust + 0.5 * close2,
@@ -8773,7 +8831,7 @@ var HemiElection = (function(exports) {
       border: 0.3 + 0.3 * trust + 0.4 * threat,
       peace: mean((p) => w.engaged?.[id2 + ">" + p] ?? 0.4 + 0.5 * threat + 0.3 * tension)
     };
-    const parts2 = t.clauses.map((c) => ({ key: c, value: values[c] }));
+    const parts2 = t.clauses.map((c) => ({ key: c, value: values2[c] }));
     if (!t.parties.includes(lordOf(w, id2)) && lordOf(w, id2)) parts2.push({ key: "overlord", value: -0.6 });
     parts2.push({ key: "trust", value: 0.5 * trust });
     parts2.push({ key: "tension", value: t.clauses.includes("peace") ? 0 : -0.7 * Math.max(0, tension - 0.5) });
@@ -9108,7 +9166,7 @@ var HemiElection = (function(exports) {
   }
   function response(w, id2, actor, goal) {
     const a = actions[id2], r = relation(w, goal, actor), c = w.countries[goal];
-    const values = [
+    const values2 = [
       ["trust", (r.trust - 45) / 25],
       ["affinity", r.affinity / 45],
       ["dependence", dependence(w, goal, actor) / 40],
@@ -9117,7 +9175,7 @@ var HemiElection = (function(exports) {
     ];
     const parts2 = [
       { key: "base", value: a.bias },
-      ...values.map(([k, v], i) => ({ key: k, value: v * a.w[i] })),
+      ...values2.map(([k, v], i) => ({ key: k, value: v * a.w[i] })),
       { key: "tension", value: a.kind === "demand" ? 0 : -Math.max(0, r.tension - 35) / 30 }
     ];
     return { p: a.kind === "free" ? 1 : logistic$2(parts2.reduce((n2, x) => n2 + x.value, 0)), parts: parts2 };
@@ -15878,7 +15936,7 @@ var HemiElection = (function(exports) {
     }
     function sync(rows2, meta = {}) {
       const d = draft2();
-      for (const { facet, values } of rows2) for (const k of shapes.keys()) change(d, facet, k, values[k] ?? "");
+      for (const { facet, values: values2 } of rows2) for (const k of shapes.keys()) change(d, facet, k, values2[k] ?? "");
       return d.changes.length ? commit(d, { source: "sync", record: false, ...meta }) : null;
     }
     function syncRecords(rows2, fields2) {
@@ -16453,10 +16511,10 @@ var HemiElection = (function(exports) {
     for (const [x, row2] of raw) for (const [y, n2] of row2) row2.set(y, total2.get(x) > 0 ? n2 / total2.get(x) : 0);
     return { rows: raw, missing: missing2 };
   }
-  function transferValues(walk, values) {
+  function transferValues(walk, values2) {
     const to = {};
     let rest = 0;
-    for (const [x, n2] of Object.entries(values)) {
+    for (const [x, n2] of Object.entries(values2)) {
       let used = 0;
       for (const [y, w] of walk.get(x) ?? []) {
         to[y] = (to[y] ?? 0) + n2 * w;
@@ -16792,8 +16850,8 @@ var HemiElection = (function(exports) {
   function mergePacks(sources2, available = () => false) {
     const content2 = emptyContent(), issues = [], locked = [];
     const where = /* @__PURE__ */ new Map();
-    const add = (path2, code2, values, level2 = "error") => {
-      issues.push({ path: path2, code: code2, level: level2, ...values ? { values } : {} });
+    const add = (path2, code2, values2, level2 = "error") => {
+      issues.push({ path: path2, code: code2, level: level2, ...values2 ? { values: values2 } : {} });
     };
     for (const { id: origin, pack: pack2 } of sources2) {
       if (!isRow$1(pack2)) {
@@ -16834,8 +16892,8 @@ var HemiElection = (function(exports) {
       for (const s of sections) for (const e of [...content2[s].values()]) {
         const key2 = `${s}:${e.id}`, path2 = where.get(key2);
         const found2 = [];
-        const no = (p, code2, values, level2 = "error") => {
-          found2.push({ path: p, code: code2, level: level2, ...values ? { values } : {} });
+        const no = (p, code2, values2, level2 = "error") => {
+          found2.push({ path: p, code: code2, level: level2, ...values2 ? { values: values2 } : {} });
         };
         for (const f2 of [...common, ...fields[s]]) field(e, f2, path2, has, no, refs2);
         const known2 = /* @__PURE__ */ new Set(["id", ...[...common, ...fields[s]].map((f2) => f2.k)]);
@@ -18269,7 +18327,7 @@ var HemiElection = (function(exports) {
     const gap2 = 25 * (production(content2, r).output - s.passed);
     const passing = clamp(gap2, -3 * dt, 3 * dt);
     const level2 = passing + ((content2.economies.get(c.economy)?.growth ?? STANDARD_GROWTH) - STANDARD_GROWTH) * dt;
-    return { passing, level: level2, inflation: 0, confidence: clamp(-12 * Math.max(0, z(c.metrics.unrest)), -12, 0), unemployment: clamp(20 * c.displaced, 0, 8) };
+    return { passing, level: level2, potential: STANDARD_GROWTH, inflation: 0, confidence: clamp(-12 * Math.max(0, z(c.metrics.unrest)), -12, 0), unemployment: clamp(20 * c.displaced, 0, 8) };
   }
   function afterEconomy(content2, s, dt) {
     s.passed += economyInput(content2, s, dt).passing / 25;
@@ -19453,6 +19511,7 @@ var HemiElection = (function(exports) {
   exports.electionRounds = electionRounds;
   exports.electoral = index$3;
   exports.emergency = emergency;
+  exports.empirical = empirical;
   exports.eras = index$1;
   exports.excludedParties = excludedParties;
   exports.finalizeSeats = finalizeSeats;

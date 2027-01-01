@@ -1,13 +1,15 @@
 import { economicState, laborResponse } from './spillovers'
+import { moneyInflation, potentialGrowth, values } from './empirical'
 import { policyStep, type PolicyMemory } from './policy-lags'
 import { clamp, sum } from './simulation-math'
 import { nationalFromDist, effTaxes } from './fiscal'
-/** Pushes from outside the domestic economy. `unemployment` shifts the natural rate. */
-export type OutsideEffect = { level: number; inflation: number; confidence: number; unemployment?: number }
+/** Pushes from outside the domestic economy. `unemployment` shifts the natural rate.
+ *  `potential` replaces the modern estimate of yearly potential growth, for eras that bring their own. */
+export type OutsideEffect = { level: number; inflation: number; confidence: number; unemployment?: number; potential?: number }
 export const mergeFx = (...list: (OutsideEffect | null | undefined)[]): OutsideEffect | null => {
   const on = list.filter((x): x is OutsideEffect => !!x)
   if (on.length < 2) return on[0] ?? null
-  return on.reduce((a, b) => ({ level: a.level + b.level, inflation: a.inflation + b.inflation, confidence: a.confidence + b.confidence, unemployment: (a.unemployment ?? 0) + (b.unemployment ?? 0) }))
+  return on.reduce((a, b) => ({ level: a.level + b.level, inflation: a.inflation + b.inflation, confidence: a.confidence + b.confidence, unemployment: (a.unemployment ?? 0) + (b.unemployment ?? 0), potential: b.potential ?? a.potential }))
 }
 type Values = Record<string, number>
 type Random = () => number
@@ -15,7 +17,7 @@ type Base = Parameters<typeof nationalFromDist>[0]['dist'][string]
 interface Economy {
   unit: string
   nat: Values
-  dist: Record<string, Base & { uBase?: number }>
+  dist: Record<string, Base & { uBase?: number; uNorm?: number }>
   settings: { cycle?: number; indep?: boolean }
   rules: Record<string, unknown>
   temps: { type: string; left: number }[]
@@ -170,7 +172,7 @@ export function step(
     zNat = zf ? zf.nat * dt : 0
   // 1. 잠재성장
   const pot =
-    1.6 + (regime?.level.growth ?? 0) + assetEffect(S2, 'growth') + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0)
+    (world?.potential ?? potentialGrowth(100 * NN.old)) + (regime?.level.growth ?? 0) + assetEffect(S2, 'growth') + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0)
   // 2. 수요 충격 (그 턴 GDP 수준 변화 %)
   const realRate = rate - N.inflE
   // Remove the output-gap component and exclude tribute and non-tax revenue.
@@ -201,7 +203,7 @@ export function step(
   S2.wave = (Number(S2.wave) || 0) * Math.exp(-0.9 * dt)
   S2.cost = (Number(S2.cost) || 0) * Math.exp(-1.1 * dt)
   if (r && lvl) {
-    S2.wave += gauss(r) * 1.5 * (0.5 + 0.7 * sys) * lvl * Math.sqrt(dt)
+    S2.wave += gauss(r) * values.cycle * (0.5 + 0.7 * sys) * lvl * Math.sqrt(dt)
     S2.cost += gauss(r) * 0.9 * lvl * Math.sqrt(dt)
     if (r() < 0.05 * lvl * dt) {
       S2.wave -= 3 + 3 * r()
@@ -263,8 +265,13 @@ export function step(
       (d.uBase || 0) * 0.8 +
       ev.u
     const uc = response * (dln - pot * dt - 0.8 * zoneG(k)),
-      up = (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)),
+      // Policy and institutions move the norm, and unemployment with it, at the old design speed.
+      // What a boom or slump left behind fades at the much slower speed seen in the data.
+      norm = Number.isFinite(d.uNorm) ? d.uNorm! : unK,
+      shift = (unK - norm) * (1 - Math.exp(-0.8 * dt)),
+      up = shift + (norm + shift - d.unemp) * (1 - Math.exp(-values.jobsReturn * dt)),
       uw = d.pop || 1
+    d.uNorm = norm + shift
     uPart.cyc += uc * uw
     uPart.pull += up * uw
     uPart.w += uw
@@ -317,7 +324,7 @@ export function step(
   const dCur = N.cur - (S2.prevCur ?? N.cur)
   // 수요 견인(총수요) — 산출 갭(경기 과열)이 클수록 더 가파르게: 과열 쪽은 볼록 (총수요가 공급 능력을 넘으면 물가가 급히 오름)
   const pGap = 0.35 * N.gap + 0.06 * Math.max(0, N.gap) ** 2,
-    pMoney = 0.45 * (m - pot - 2),
+    pMoney = moneyInflation(m - pot),
     pImport = clamp(((-0.3 * dCur) / dt) * 0.25, -10, 30)
   const pTax =
     sum(
@@ -429,7 +436,8 @@ export function step(
     0,
     rate +
       Math.max(0, (65 - N.conf) / 6) +
-      Math.max(0, (N.debt - 90) / 20) +
+      // Bounded: a premium that grows with debt without limit sends debt to infinity within a century.
+      clamp((N.debt - 90) / 20, 0, 15) +
       premAdj,
   )
   // 8. 지역구 민심 · 소득등급

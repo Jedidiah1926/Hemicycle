@@ -1,13 +1,14 @@
 import { samples } from './state-samples'
 import { dependencies, resolveModel, type Structure } from './power-model'
 import { clamp } from './simulation-math'
+import { values } from './empirical'
 
 // Monthly ceilings at normal strength, in points of each destination metric.
 // The two indirect approval channels together contribute at most 1.35 pp/quarter.
 const ceilings: Record<string, number> = {
   pain: 3,
   jobs: 0.9,
-  purse: 0.45,
+  purse: values.economicVote.cap,
   heads: 0.15,
   coat: 0.4,
   slump: 1.5,
@@ -61,14 +62,13 @@ export function economicVote(
   growth: number, inflation: number, unemployment: number,
   reference: StateVector = neutral,
 ) {
-  const [trend, prices, jobs] = reference
-  const gap = growth - trend
-  // Shared strength selected on pre-2020 elections, before the monthly cap.
-  return 2 * (
-    gap * (gap < 0 ? 0.1 : 0.06) -
-    Math.max(0, inflation - prices - 2) * 0.045 -
-    Math.max(0, unemployment - jobs) * 0.075
-  )
+  const [, prices, jobs] = reference
+  const w = values.economicVote
+  // Voters answer to growth itself, and to prices and unemployment above what they are used to.
+  // Form and weights were chosen on elections before 2008 and scored on later ones.
+  return w.growth * (growth - neutral[0]) -
+    w.inflation * Math.max(0, inflation - prices - 2) -
+    w.unemployment * Math.max(0, unemployment - jobs)
 }
 
 export function hazard(probability: number, months: number, power: number) {

@@ -1,0 +1,159 @@
+{
+ "jobsReturn": {
+  "per_horizon": {
+   "1": 0.09,
+   "3": 0.07,
+   "5": 0.06,
+   "10": 0.05
+  },
+  "rule": "median of the 3, 5 and 10 year fits to targets up to 2010",
+  "value": 0.06
+ },
+ "moneyPrices": {
+  "rule": "fit to years before 2005 at target weight 0.8",
+  "below10": 0.019491617348913064,
+  "from10to30": 0.4370169880778587,
+  "above30": 0.7086262287811913,
+  "intercept_not_used": 3.295100146780093
+ },
+ "ageGrowth": {
+  "rule": "half way between the old constant 1.6 and the line fitted to the last 40 years of ten-year averages",
+  "intercept": 2.8704138457673585,
+  "slope": -0.06260539907770643,
+  "full_intercept": 4.140827691534717,
+  "full_slope": -0.12521079815541286
+ },
+ "economicVote": {
+  "rule": "grid, training elections before 2008 only",
+  "reference": "level",
+  "growth": 0.04,
+  "inflation": 0.045,
+  "unemployment": 0.3,
+  "cap": 5,
+  "elections": 465,
+  "held_out": 164,
+  "mse_gain_mean_p5_p95": {
+   "previous": [
+    5.02,
+    1.55,
+    8.94
+   ],
+   "no_economy": [
+    5.58,
+    1.32,
+    10.6
+   ]
+  },
+  "cost_of_ruling_pp": -4.48,
+  "responsibility_single_party": [
+   1.01,
+   0.23
+  ],
+  "responsibility_coalition": [
+   0.94,
+   0.25
+  ]
+ },
+ "benchmarks": {
+  "balance_per_gap_point": {
+   "engine": 0.34,
+   "to_2010": 0.123,
+   "after_2010": 0.235,
+   "revenue_only_after_2010": 0.028
+  },
+  "paid_interest_rate": {
+   "n": 1155,
+   "countries": 74,
+   "median": 4.52,
+   "p99": 12.4,
+   "per_inflation_point": 0.177,
+   "per_debt_point": -0.042,
+   "engine_per_debt_point_above_90": 0.05
+  },
+  "growth_by_battle_deaths_per_100k": {
+   "0": {
+    "n": 4567,
+    "growth": 0.17,
+    "se": 0.07
+   },
+   "0-1": {
+    "n": 615,
+    "growth": 0.63,
+    "se": 0.19
+   },
+   "1-10": {
+    "n": 365,
+    "growth": -0.85,
+    "se": 0.43
+   },
+   "10-50": {
+    "n": 125,
+    "growth": -3.65,
+    "se": 1.09
+   },
+   "50+": {
+    "n": 44,
+    "growth": -8.55,
+    "se": 1.99
+   }
+  },
+  "coups": {
+   "1950-2025": {
+    "country_years": 11062,
+    "attempts": 492,
+    "attempts_per_year": 0.0445,
+    "success": 0.5
+   },
+   "1950-1989": {
+    "country_years": 5062,
+    "attempts": 360,
+    "attempts_per_year": 0.0711,
+    "success": 0.522
+   },
+   "1990-2025": {
+    "country_years": 6000,
+    "attempts": 132,
+    "attempts_per_year": 0.022,
+    "success": 0.439
+   },
+   "closed autocracy": {
+    "country_years": 3268,
+    "attempts": 239,
+    "attempts_per_year": 0.0731,
+    "success": 0.523
+   },
+   "electoral autocracy": {
+    "country_years": 3424,
+    "attempts": 225,
+    "attempts_per_year": 0.0657,
+    "success": 0.524
+   },
+   "electoral democracy": {
+    "country_years": 2249,
+    "attempts": 28,
+    "attempts_per_year": 0.0124,
+    "success": 0.107
+   },
+   "liberal democracy": {
+    "country_years": 2121,
+    "attempts": 0,
+    "attempts_per_year": 0.0,
+    "success": 0.0
+   }
+  },
+  "cycle": {
+   "1970-2007": {
+    "growth_sd": 2.37,
+    "contraction_share": 0.111
+   },
+   "2008-2019": {
+    "growth_sd": 1.9,
+    "contraction_share": 0.133
+   },
+   "2008-2025": {
+    "growth_sd": 2.39,
+    "contraction_share": 0.167
+   }
+  }
+ }
+}

@@ -80,7 +80,7 @@
     const regimeWorks = () => new Promise((resolve) => {
         const works = () => {
             const api = window.HemiElection;
-            const refs = [api?.regimeProfiles, api?.powerNetwork, api?.warfare, api?.eras?.base]
+            const refs = [api?.regimeProfiles, api?.powerNetwork, api?.warfare, api?.eras?.base, api?.empirical]
                 .flatMap(source => source?.references || []);
             resolve([...refs.map(r => [r.entry, r.journal, r.pages, r.doi, r.url]), ...(api?.electoral?.references || [])]);
         };
@@ -90,6 +90,38 @@
         s.onload = s.onerror = works;
         document.head.appendChild(s);
     });
+    // 자료로 확인한 계산식과 그 출처 (core/empirical.ts의 findings)
+    const evidence = () => {
+        const api = window.HemiElection?.empirical;
+        if (!api) return '';
+        const names = {
+            jobsReturn: T('empv.jobsReturn'),
+            okun: T('empv.okun'),
+            moneyPrices: T('empv.moneyPrices'),
+            economicVote: T('empv.economicVote'),
+            responsibility: T('empv.responsibility'),
+            ageGrowth: T('empv.ageGrowth'),
+            cycle: T('empv.cycle'),
+            coupSuccess: T('empv.coupSuccess'),
+        };
+        const grades = { A: T('empv.gradeA'), B: T('empv.gradeB'), C: T('empv.gradeC') };
+        return (
+            <section id={'empvCredits'}>
+                <h4>{T('empv.title')}</h4>
+                <p>{T('empv.intro')}</p>
+                <ul className={'credits-list'}>
+                    {api.findings.map((f) => (
+                        <li key={f.id}>
+                            <b>{names[f.id]}</b>
+                            <span style={{ flexBasis: '100%' }}>
+                                {grades[f.grade]} · {f.refs.map((id) => api.citations[id]).join('; ')}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        );
+    };
     async function open(part) {
         const [makers, regimes] = await Promise.all([presetPeople(), regimeWorks()]);
         close();
@@ -135,6 +167,7 @@
                     <section className="credits-join" id="researchCredits">
                         <h3>{i18n('credits.research')}</h3>
                         <p>{i18n('credits.method')}</p>
+                        {evidence()}
                         <div lang="en" style={{ overflowWrap: 'anywhere', lineHeight: 1.6 }}>
                             {merge(regimes, [
                                 ['Anderson, J. E., & van Wincoop, E. (2003). Gravity with gravitas: A solution to the border puzzle.', 'American Economic Review, 93', '(1), 170–192.', '10.1257/000282803321455214'],
