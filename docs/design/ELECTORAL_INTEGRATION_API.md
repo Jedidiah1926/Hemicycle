@@ -32,6 +32,10 @@
 - B의 유착은 기관 부패도(`integrity.level`)를 천천히 올린다. 부패도는 이미 이쪽 계산에 들어 있으므로 **유착을 따로 곱하지 않는다**. 두 번 세면 같은 원인이 제곱된다.
 - B의 집단 이름과는 `cabinet`↔`leader`, `assembly`↔`ruling`, `police`↔`police`, `prosecution` · `court`↔`court`, `election`↔`bureau`로 맞춘다. 검찰과 법원은 B에서 같은 집단이라 이쪽의 독립성 값을 쓴다.
 
+### PR 21과 합칠 때
+
+충돌하는 곳은 `credits.jsx`, `main.html`, `tests/release.browser.cjs`와 생성 파일(`js/credits.js`, `js/election-core.js`)이다. 앞의 셋은 양쪽 줄을 모두 남긴다. `credits.jsx`에서 `electoral.references`는 이미 배열 꼴이라 `.map`을 거치지 않는다. 생성 파일은 고르지 말고 `frontend`에서 `npm run build`로 다시 만든다.
+
 ## 프로젝트 C — 전쟁 · 대전략
 
 - 지도 원본과 도형 키를 바꾸지 않는다. 선거구는 키를 묶은 표일 뿐이다.
