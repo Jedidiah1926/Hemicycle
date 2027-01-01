@@ -238,10 +238,7 @@
             window.HemiCalendarPanel.apply(structuredClone(cal.config));
     }
     // ---- 전쟁 시스템(프로젝트 C)에 병종과 기술 수준을 넘긴다 ----
-    const unitNames = (id) => {
-        const n = content().units.get(id)?.name, t = nameOf('units', id);
-        return n && typeof n === 'object' ? { ...n } : { [lang()]: t };
-    };
+    const unitNames = (id) => nameOf('units', id);
     const army = { ...E.military(E.emptyContent(), () => null, () => undefined) };
     const provider = { id: 'era', catalog: () => live().catalog(), access: (id) => live().access(id), modifiers: (id) => live().modifiers(id) };
     const live = () => (on() ? E.military(content(), S, unitNames) : army);

@@ -91,7 +91,7 @@
         const of = () => ({ ...f('of', 'sel', ['legitimacy', 'unrest', 'admin', 'central', 'industry', 'commerce', 'literacy', 'inequality', 'capital', 'surveillance', 'information', 'automation'].map(k => [k, i18n('era.' + 'm_' + k)]), 'legitimacy') });
         const id = () => ({ k: 'id', t: 'text', def: '', label: i18n('era.ruleId') });
         return {
-            cond: { era_is: { fields: [id()] }, era_has: { fields: [id()] }, era_metric: { cmp: 50, fields: [of()] }, era_path: { cmp: 50, fields: [id()] } },
+            cond: { era_is: { cmp: 1, fields: [id()] }, era_has: { cmp: 1, fields: [id()] }, era_metric: { cmp: 50, fields: [of()] }, era_path: { cmp: 50, fields: [id()] } },
             eff: { era_begin: { fields: [id()] }, era_metric: { fields: [of(), value(5)] }, era_grant: { fields: [id()] } },
         };
     });

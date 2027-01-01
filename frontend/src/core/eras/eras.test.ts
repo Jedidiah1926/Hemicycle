@@ -284,7 +284,7 @@ describe('words, years and seats', () => {
 
 describe('the link to the war system', () => {
   it('offers units by technology and hides invented ones without alternate history', () => {
-    const s = make('medieval'), m = E.military(C, () => s, (id) => ({ en: id }))
+    const s = make('medieval'), m = E.military(C, () => s, (id) => id.toUpperCase())
     expect(m.access('a')).toContain('knights'); expect(m.access('a')).not.toContain('armoured'); expect(m.access('nobody')).toBeNull()
     const steam = make('modern', { techs: [...start('modern').techs!, 'precision-steam'], alternate: false }), x = E.military(C, () => steam, () => undefined)
     expect(x.access('a')).not.toContain('steam-armour')

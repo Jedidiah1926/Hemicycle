@@ -35,6 +35,7 @@ const ACT = {
     judiciary: { 0: click('#contentSupreme [data-a="fill"]') },
     annals: { 0: click('#contentAnnals [data-a="begin"]') },
     links: { 0: click('#contentLinks button.nw-primary') },
+    eras: { 0: click('#contentEra [data-a="begin"]') },
     issues: { 0: click('#elecSubIssues [data-a="raise"]'), 1: click('#elecSubIssues [data-a="choose"]') },
     history: { 0: click('#contentTimeline .hist-actions button') },
     wiki: { 1: click('#contentWikibox [data-wch="both"]') },

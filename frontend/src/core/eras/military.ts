@@ -4,13 +4,13 @@ import { clamp } from '../simulation-math'
 import { holds, read, z } from './model'
 import type { Content, Id, State } from './types'
 
-export type UnitType = { id: Id; name?: Record<string, string>; branch: 'land' | 'sea' | 'air'; men: number; gear: number; attack: number; defense: number; speed: number; supply: number; fuel: Record<Id, number>; arms?: Id; range?: number; terrain?: Record<Id, number> }
+export type UnitType = { id: Id; name?: string; branch: 'land' | 'sea' | 'air'; men: number; gear: number; attack: number; defense: number; speed: number; supply: number; fuel: Record<Id, number>; arms?: Id; range?: number; terrain?: Record<Id, number> }
 export type Modifiers = { attack: number; defense: number; speed: number; supply: number; organization: number }
 export const armyEffects: Record<Id, Partial<Modifiers>> = {
   'tribal-levy': { organization: 0.75, supply: 0.8 }, 'citizen-militia': { defense: 1.1, organization: 0.9 }, 'knight-service': { attack: 1.05, organization: 0.8 }, mercenaries: { attack: 1.05, organization: 0.9 },
   'standing-army': { organization: 1.1 }, conscription: { defense: 1.05, organization: 1 }, 'professional-force': { attack: 1.05, organization: 1.15 }, 'private-security': { attack: 1.05, defense: 0.9 },
 }
-export function military(content: Content, state: () => State | null, nameOf: (id: Id) => Record<string, string> | undefined) {
+export function military(content: Content, state: () => State | null, nameOf: (id: Id) => string | undefined) {
   const units = (): UnitType[] => [...content.units.values()].map((u) => ({
     id: u.id, ...(nameOf(u.id) ? { name: nameOf(u.id) } : {}), branch: u.branch, men: u.men ?? 1, gear: u.gear ?? 1, attack: u.attack ?? 1, defense: u.defense ?? 1, speed: u.speed ?? 1, supply: u.supply ?? 1,
     fuel: u.fuel ?? {}, ...(u.arms ? { arms: u.arms } : {}), ...(u.range ? { range: u.range } : {}), ...(u.terrain ? { terrain: u.terrain } : {}),

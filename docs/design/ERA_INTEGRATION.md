@@ -42,10 +42,11 @@ type Provider = {
 }
 ```
 
-- 시대 체계를 켜거나 끌 때 `window.HemiWar?.useCatalog?.(provider 또는 null)`를 부릅니다.
+- 시대 체계를 켜거나 끌 때 `window.HemiWar?.useCatalog(provider 또는 null)`를 부릅니다.
 - 전쟁 쪽이 나중에 만들어지면 시작할 때 `window.HemiEra?.military?.()`를 한 번 읽습니다.
 - `UnitType`의 수치는 현대 보병을 1로 둔 설계값입니다. `fuel`은 재화 id마다의 월 소비량입니다.
-- `HemiWar`는 아직 main에 없습니다. 가짜 수신부로만 시험했습니다.
+- 전쟁 모듈은 PR 23에 있고 아직 main에 없습니다. 그 엔진의 목록 읽기(`warfare/catalog.ts`)에 이 제공자를 넣어 병종과 수치가 그대로 전달되는 것까지 확인했습니다.
+- PR 23과는 `credits.jsx`, `economy.jsx`, `fiscal.ts`, `runtime.ts`, `main.html`, `tests/release.browser.cjs`가 겹칩니다. 원본은 양쪽을 모두 남기고 생성 파일은 `npm run build`로 다시 만듭니다.
 
 ## 확장팩
 
