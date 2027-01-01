@@ -11,7 +11,7 @@ const OVERLAND: Partial<Record<LinkKind, number>> = { bridge: 1, tunnel: 1, stra
 const WATER: LinkKind[] = ['sea', 'canal', 'ferry']
 const move = new Map(defaultCatalog.terrains!.map((t) => [t.id, t.move]))
 // 지도 편집기의 지형 이름을 전쟁 엔진의 지형에 맞춘다
-for (const [a, b] of [['wetland', 'marsh'], ['farmland', 'plains'], ['ice', 'hills']]) move.set(a, move.get(b)!)
+for (const [a, b] of [['wetland', 'marsh'], ['farmland', 'plains'], ['ice', 'hills'], ['plateau', 'hills']]) move.set(a, move.get(b)!)
 
 export type Mode = 'any' | 'land' | 'sea'
 export interface Options { mode?: Mode; /** false인 곳은 지나가지 못한다. 출발지와 목적지는 묻지 않는다 */ pass?: (key: Key) => boolean }

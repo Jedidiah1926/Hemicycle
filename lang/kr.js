@@ -7801,6 +7801,7 @@ window.HemiLangPacks.kr = {
   "sim.geo.mountain": "산악",
   "sim.geo.desert": "사막",
   "sim.geo.wetland": "습지",
+  "sim.geo.plateau": "고원",
   "sim.geo.farmland": "농경지",
   "sim.geo.urban": "도시",
   "sim.geo.ice": "빙하",

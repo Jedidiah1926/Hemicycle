@@ -111,7 +111,7 @@
 }
 ```
 
-지형 ID는 plains, forest, hills, mountain, desert, wetland, farmland, urban, ice, water, ocean을 지원합니다.
+지형 ID는 plains, forest, hills, mountain, plateau, desert, wetland, farmland, urban, ice, water, ocean을 지원합니다.
 사용자 색은 #RRGGBB이며 빈 문자열이면 기본색입니다. 고도 미지정 값은 null입니다.
 
 ## GIS와 RGB 원본 가져오기

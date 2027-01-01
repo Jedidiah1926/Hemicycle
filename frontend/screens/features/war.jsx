@@ -47,7 +47,7 @@
         dirty = true,
         moved = false;
     // 지도 편집기의 지형 · 고도(extra.provinceGeography)가 있으면, 전쟁 화면에서 따로 적지 않은 구역의 지형으로 쓴다
-    const SAME = { wetland: 'marsh', farmland: 'plains', ice: 'hills' };
+    const SAME = { wetland: 'marsh', farmland: 'plains', ice: 'hills', plateau: 'hills' };
     function withTerrain(S, list) {
         const notes = obj(S.extra?.provinceGeography), G = window.HemiGeography;
         // 공간 엔진의 연결 · 항만 · 기반시설. 전쟁 화면에서 직접 적은 값이 먼저다

@@ -7811,6 +7811,7 @@ window.HemiLangPacks.en = {
   "sim.geo.mountain": "Mountain",
   "sim.geo.desert": "Desert",
   "sim.geo.wetland": "Wetland",
+  "sim.geo.plateau": "Plateau",
   "sim.geo.farmland": "Farmland",
   "sim.geo.urban": "Urban",
   "sim.geo.ice": "Ice",
