@@ -560,7 +560,8 @@ function readMarket(w: World, value: unknown): Market {
 export function saved(w: World): Record<string, unknown> {
   const pack = (rows: Record<Id, Record<Id, object>>, keys: readonly string[]) => Object.fromEntries(Object.entries(rows).map(([id, row]) =>
     [id, Object.fromEntries(Object.entries(row).map(([g, v]) => [g, keys.map((k) => (v as Record<string, number>)[k])]))]))
+  const { strain: _, engaged: __, ...kept } = w
   const market = { ...w.market, cells: pack(w.market.cells, cellKeys), reports: pack(w.market.reports, reportKeys) }
-  return JSON.parse(JSON.stringify({ ...w, market }, (_, v) => (typeof v === 'number' && !Number.isInteger(v) ? Number(v.toPrecision(7)) : v)))
+  return JSON.parse(JSON.stringify({ ...kept, market }, (_k, v) => (typeof v === 'number' && !Number.isInteger(v) ? Number(v.toPrecision(7)) : v)))
 }
 export { actions, complement, linkOf }

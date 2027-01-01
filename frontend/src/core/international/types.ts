@@ -263,4 +263,20 @@ export interface World {
   log: WorldEvent[]
   /** Last scenario values read, used to detect edits made on other screens. */
   synced: Record<Id, { score: number; relation: string; bloc: string }>
+  /** Wartime limits set by the war engine every week. Derived, never restored. */
+  strain?: Record<Id, Strain>
+  /** How much one side of a running war wants peace, by 'self>enemy'.
+   *  Derived like strain. Without it peace has its general value. */
+  engaged?: Record<string, number>
+}
+export interface Strain {
+  /** Multipliers on usable capacity: every good, then single goods. */
+  load: number
+  goods: Record<Id, number>
+  /** Monthly orders of the armed forces, added to civilian orders. */
+  demand: Record<Id, number>
+  /** Multipliers on civilian demand under rationing. */
+  ration: Record<Id, number>
+  /** Share of overseas trade that still gets through, 0–1. */
+  shipping: number
 }
