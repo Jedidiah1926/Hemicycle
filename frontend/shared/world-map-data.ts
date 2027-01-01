@@ -71,6 +71,33 @@ interface EconomicZone { id: string; name: string; abbr: string; color: string; 
     }
     // geometry가 형식을 확인하므로 그 뒤로는 구역도 파일의 모양을 믿는다
     interface DistrictFile extends JsonObject { district: { svgMap: JsonObject }; worldMap?: unknown; economicRegions?: unknown }
+    const terrainColors = {
+        plains:'#a8c878', forest:'#477a43', hills:'#929f62', mountain:'#94785c',
+        desert:'#e5cd91', wetland:'#628f7d', farmland:'#d2c477', urban:'#85888b',
+        ice:'#d8f0f5', water:'#459db5', ocean:'#286a9b'
+    }
+    type Terrain = keyof typeof terrainColors
+    const geoName = (v:unknown) => typeof v === 'string' ? v.trim().slice(0,80) : ''
+    function province(value:unknown) {
+        const v = object(value) ? value : {}
+        const terrain = typeof v.terrain==='string' && Object.hasOwn(terrainColors,v.terrain) ? v.terrain as Terrain : ''
+        const elevation = typeof v.elevation==='number' && Number.isFinite(v.elevation) &&
+            Math.abs(v.elevation)<=12000 ? v.elevation : null
+        return {region:geoName(v.region), state:geoName(v.state), terrain, elevation,
+            terrainColor:typeof v.terrainColor==='string' && /^#[a-f0-9]{6}$/i.test(v.terrainColor) ? v.terrainColor : ''}
+    }
+    const ramp:[number,number][] = [[-12000,0x081d38],[-4000,0x174873],[-200,0x438db7],
+        [-1,0x91cadd],[0,0x629e55],[500,0xa6be65],[1000,0xd5ce80],[2000,0xc5a16a],
+        [3000,0x997451],[5000,0xf5f7fa]]
+    function elevationColor(m:number|null) {
+        if(m===null || !Number.isFinite(m)) return '#35404b'
+        const i=ramp.findIndex(([h])=>m<=h)
+        if(i<0) return '#f5f7fa'
+        if(!i) return '#081d38'
+        const [low,a]=ramp[i-1], [high,b]=ramp[i], t=(m-low)/(high-low)
+        return '#'+[16,8,0].map(bit=>Math.round(((a>>bit)&255)*(1-t)+((b>>bit)&255)*t)
+            .toString(16).padStart(2,'0')).join('')
+    }
     function read(source: unknown){
         const map=geometry(source),preset=source as DistrictFile,data=clone(preset);
         // Rebuild geometry rather than carrying untrusted SVG event/style attributes into the renderer.
@@ -78,6 +105,12 @@ interface EconomicZone { id: string; name: string; abbr: string; color: string; 
         const keys=new Set(map.shapes.map(sh=>sh.key)),ext=extension(data.worldMap,keys);delete data.worldMap;
         // 파일에 경제권이 들어 있을 때만 economic을 준다 (없으면 null — 부르는 쪽이 지금 경제권을 어떻게 할지 정한다)
         const more=extra(preset.worldMap,['version','countries','owners','colors']);
+        if ('provinceGeography' in more) {
+            const records = more.provinceGeography
+            if (!object(records)) delete more.provinceGeography
+            else more.provinceGeography = Object.fromEntries(Object.entries(records)
+                .filter(([key,v])=>keys.has(key) && object(v)).map(([key,v])=>[key,province(v)]))
+        }
         const eco=object(data.economicRegions)?economic(data.economicRegions,keys):null;delete data.economicRegions;
         return {preset:data,owners:ext.owners,colors:ext.colors,countries:ext.countries,economic:eco,...(Object.keys(more).length?{extra:more}:{})};
     }
@@ -93,6 +126,6 @@ interface EconomicZone { id: string; name: string; abbr: string; color: string; 
         if(eco&&Array.isArray(eco.zones)&&eco.zones.length)out.economicRegions=economic(eco,keys);
         return out;
     }
-    const api={geometry,extension,economic,countryExtras,zoneId,read,normalize,write,color,nationColor,clone};
+    const api={terrainColors,province,elevationColor,geometry,extension,economic,countryExtras,zoneId,read,normalize,write,color,nationColor,clone};
     if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HemiWorldMapData=api;
 })((typeof window === 'undefined' ? globalThis : window) as unknown as ScriptRoot);

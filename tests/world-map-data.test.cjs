@@ -34,3 +34,15 @@ test('economic regions round trip through .hemimap separately from ownership; ol
     // 소유권을 바꿔도 경제권 배정은 그대로
     back.owners[first]='other'; assert.deepEqual({...D.read(D.write(back,[],back.economic)).economic.regions},{[first]:'coast'});
 });
+test('terrain is separate from ownership and ignores invalid data and absent shapes',()=>{
+    const p=preset();
+    p.worldMap={provinceGeography:{a:{terrain:'forest',terrainColor:'url(bad)',elevation:0},ghost:{state:'x'}}};
+    const s=D.normalize(D.read(p));
+    assert.deepEqual(s.extra.provinceGeography,{a:{region:'',state:'',terrain:'forest',terrainColor:'',elevation:0}});
+    assert.deepEqual(D.read(D.write(s)).extra,s.extra);
+    assert.equal(D.province({elevation:Infinity}).elevation,null);
+    assert.equal(D.province({terrain:'constructor'}).terrain,'');
+    assert.notEqual(D.elevationColor(null),D.elevationColor(0));
+    assert.equal(D.elevationColor(3000),'#997451');
+    assert.match(D.elevationColor(-300),/^#[0-9a-f]{6}$/);
+});

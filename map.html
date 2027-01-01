@@ -18,6 +18,7 @@
 <script src="js/cursor.js"></script>
 <script src="js/ui-guard.js"></script>
 <script src="js/maptrace.js"></script>
+<script src="js/map-import.js"></script>
 <script src="js/world-map-data.js"></script>
 <script src="js/savefile.js"></script>
 <script src="js/election-core.js"></script>
@@ -40,8 +41,10 @@
       <input type="text" id="mapProjectTitle" value="새 지도" maxlength="100" spellcheck="false" title="프로젝트 이름" data-i18n-title="map.main.8" data-i18n-aria-label="map.main.8" aria-label="프로젝트 이름">
       <span id="mapSaveStatus" role="status" aria-live="polite" data-i18n="map.main.9">지도를 열면 자동 저장됩니다.</span>
       <span class="mm-spacer"></span>
-      <input id="fileInput" type="file" tabindex="-1" accept=".svg,image/svg+xml,.jsx,.js,text/javascript,.hemimap,.webp,.png,.jpg,.jpeg,.gif,.bmp,.dib,image/bmp,image/x-ms-bmp,image/*" />
+      <input id="fileInput" type="file" tabindex="-1" accept=".svg,image/svg+xml,.jsx,.js,text/javascript,.hemimap,.geojson,.json,.topojson,.shp,.webp,.png,.jpg,.jpeg,.gif,.bmp,.dib,image/bmp,image/x-ms-bmp,image/*" />
       <button type="button" class="mm-btn" id="btnOpenFile" onclick="fileInput.click()" title="SVG · 그림(webp · png · jpg · bmp) · 맵 메이커가 만든 .jsx · 지역구 프리셋 .hemimap" data-i18n-title="map.main.4" data-i18n="map.main.5">지도 열기</button>
+      <input id="geoInput" type="file" hidden accept=".png,.bmp,.geojson,.json,.topojson,.shp"/>
+      <button type="button" class="mm-btn" id="btnGeoImport" onclick="document.getElementById('geoInput').click()" data-i18n-title="map.import.hint">GIS · RGB</button>
       <button type="button" class="mm-btn" id="btnSaveProject" data-i18n="map.main.6">저장</button>
       <div class="mm-menu-wrap">
         <button type="button" class="mm-btn primary" id="btnExportMenu" aria-haspopup="true" aria-expanded="false" data-i18n="sim.main.16">내보내기</button>
@@ -249,6 +252,7 @@ async function parseUploaded() {
   }
   traceFile = null;
   loadedPreset = null;
+  if (/\.(geojson|topojson|json|shp)$/i.test(f.name)) return openPresetFile(f,request,true);
   if (kind === 'hemimap') return openPresetFile(f,request);
   let text = await readFileAsText(f);
   if(request!==fileRevision)return;
@@ -883,9 +887,23 @@ let loadedPreset = null;
 const PRESET_FORMAT = 'hemicycle-districts';
 const SHAPE_ATTRS = ['d', 'points', 'cx', 'cy', 'r', 'x', 'y', 'width', 'height', 'rx', 'ry', 'transform', 'fill-rule'];
 const svgEsc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-async function openPresetFile(f,request) {
+document.getElementById('geoInput').onchange = e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (shapes.length) beforeEdit();
+  openedFile=file;
+  fileNameDisplay.textContent=file.name;
+  document.getElementById('exportName').value=file.name.replace(/\.[^.]+$/, '');
+  ++fileRevision;
+  cancelTrace();
+  traceFile=null;
+  traceBar.hidden=true;
+  return openPresetFile(file,fileRevision,true);
+};
+async function openPresetFile(f,request,geographic=false) {
   let obj, why = '';
-  try { obj = await HemiMakerStore.readFile(f, ['map']); } catch (e) { why = e.message; }
+  try { obj = geographic ? await HemiMapImport.load(f) : await HemiMakerStore.readFile(f, ['map']); } catch (e) { why = e.message; }
   if(request!=null&&request!==fileRevision)return;
   if (why) return alert(i18n('map.page.30') + '\n' + why);
   const bad = obj.district && obj.district.mapMode === 'grid' ? [] : HemiElection.contentFormat.inspectMap(obj).filter(x => x.level === 'error' && x.code !== 'badSeats'); // 의석 칸은 열면서 0으로 고친다
