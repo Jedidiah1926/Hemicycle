@@ -109,18 +109,16 @@ describe('the country', () => {
       for (const m of E.metricIds) expect(Math.abs(E.capacity(C, r, m) - c.metrics[m])).toBeLessThan(1e-6)
     }
   })
-  it('runs 300 years from every start without running away or freezing', () => {
-    for (const id of C.starts.keys()) {
-      const s = make(id, { alternate: true }, 9), first = clone(s.countries.a.metrics)
-      run(s, 300)
-      const c = s.countries.a
-      expect(numbers(s).every(Number.isFinite)).toBe(true)
-      for (const m of E.metricIds) { expect(c.metrics[m]).toBeGreaterThanOrEqual(1); expect(c.metrics[m]).toBeLessThanOrEqual(99) }
-      expect(E.metricIds.some((m) => Math.abs(c.metrics[m] - first[m]) > 1)).toBe(true)
-      expect(Object.values(c.power).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6)
-      expect(s.history.length).toBeLessThanOrEqual(241); expect(s.log.length).toBeLessThanOrEqual(300)
-      for (let y = 0; y < 5; y++) expect(Math.abs(E.economyInput(C, s, 1).level)).toBeLessThan(8)
-    }
+  it.each([...C.starts.keys()])('runs 300 years from %s without running away or freezing', (id) => {
+    const s = make(id, { alternate: true }, 9), first = clone(s.countries.a.metrics)
+    run(s, 300)
+    const c = s.countries.a
+    expect(numbers(s).every(Number.isFinite)).toBe(true)
+    for (const m of E.metricIds) { expect(c.metrics[m]).toBeGreaterThanOrEqual(1); expect(c.metrics[m]).toBeLessThanOrEqual(99) }
+    expect(E.metricIds.some((m) => Math.abs(c.metrics[m] - first[m]) > 1)).toBe(true)
+    expect(Object.values(c.power).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6)
+    expect(s.history.length).toBeLessThanOrEqual(241); expect(s.log.length).toBeLessThanOrEqual(300)
+    for (let y = 0; y < 5; y++) expect(Math.abs(E.economyInput(C, s, 1).level)).toBeLessThan(8)
   })
   it('gives the same future for the same seed, also after a save', () => {
     const a = run(make('modern', { alternate: true }), 15), b = run(make('modern', { alternate: true }), 7)
@@ -204,6 +202,14 @@ describe('the test scenarios', () => {
   it('are eight and sound', () => {
     expect(fixtures).toHaveLength(8)
     for (const f of fixtures) expect(E.checkPack(f.era, E.sourcesOf([])).issues, f.id).toEqual([])
+  })
+  it('include the example of the guide, which settles into its own period', () => {
+    const era = (JSON.parse(readFileSync(new URL('../../../docs/example-era-mod/script.json', dir), 'utf8').toString()) as { era: Pack }).era
+    expect(E.checkPack(era, E.sourcesOf([])).issues).toEqual([])
+    const r = E.mergePacks(E.sourcesOf([{ id: 'example.river', pack: era }])).content, s = E.createState(r, r.starts.get('river-kingdom')!, { seed: 5, home: 'a' })
+    expect([s.countries.a.era, s.countries.a.government, s.countries.a.institutions.includes('water-tax')]).toEqual(['ancient', 'river-kingship', true])
+    run(s, 40, r)
+    expect(numbers(s).every(Number.isFinite)).toBe(true)
   })
   const want: Record<string, [string, string, string?]> = {
     'ancient-republic': ['ancient', 'senatorial-republic'], 'medieval-realm': ['medieval', 'feudal-monarchy'], 'constitutional-kingdom': ['modern', 'constitutional-monarchy'], 'democratic-republic': ['contemporary', 'presidential-democracy'],
