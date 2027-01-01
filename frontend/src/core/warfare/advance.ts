@@ -8,11 +8,16 @@ import { ambitions, occupation, politicsMonth, reconcile, refugees } from './pol
 import { engage, position, resume, settle, noTerms, talks, type Change } from './peace'
 import type { Theatre, WarEvent } from './types'
 
-export interface StepResult { events: WarEvent[]; owners: Record<string, string> }
+export interface StepResult {
+  events: WarEvent[]
+  owners: Record<string, string>
+  /** Factor for the home economy after gaining or losing land. */
+  size: number
+}
 /** Advance by whole days. Thirty single days equal one call with thirty, as
  *  every rhythm follows the saved day number. */
 export function advance(t: Theatre, e: Env, days = 1): StepResult {
-  const out: WarEvent[] = [], change: Change = { owners: {} }
+  const out: WarEvent[] = [], change: Change = { owners: {}, size: 1 }
   for (let d = 0; d < days; d++) {
     t.day++
     const x = index(t, e), live = t.wars.some((w) => w.status !== 'ended')
@@ -38,7 +43,7 @@ export function advance(t: Theatre, e: Env, days = 1): StepResult {
     if (t.day % 30 === 0) month(t, e, out, change)
   }
   if (Object.keys(change.owners).length) e.owners = { ...e.owners, ...change.owners }
-  return { events: out, owners: change.owners }
+  return { events: out, owners: change.owners, size: change.size }
 }
 /** An army whose country is wholly occupied dissolves. */
 function collapse(t: Theatre, x: ReturnType<typeof index>, out: WarEvent[]) {
@@ -57,14 +62,14 @@ function month(t: Theatre, e: Env, out: WarEvent[], change: Change) {
   reconcile(t, e, x, out)
   for (const id of Object.keys(t.forces)) {
     const f = t.forces[id]
-    if (e.auto(id)) govern(t, e, x, id)
+    if (e.auto(id) || (e.delegate && id === t.home)) govern(t, e, x, id)
     muster(t, e, x, id)
     politicsMonth(t, e, x, f, out)
     staff(t, e, id)
   }
   refugees(t, e, x, out)
   talks(t, e, x, out, change)
-  ambitions(t, e, x, out)
+  if (!e.quiet) ambitions(t, e, x, out)
   engage(t, e)
   const late = t.calls.filter((c) => t.day >= c.until)
   if (late.length) t.calls = t.calls.filter((c) => t.day < c.until)
@@ -100,11 +105,11 @@ export function tidy(t: Theatre, e: Env) {
 }
 /** Stop all wars at once, for a game that switches the system off. */
 export function close(t: Theatre, e: Env): StepResult {
-  const out: WarEvent[] = [], change: Change = { owners: {} }
+  const out: WarEvent[] = [], change: Change = { owners: {}, size: 1 }
   for (const w of t.wars) if (w.status !== 'ended') settle(t, e, w, noTerms(), out, change)
   delete e.w.strain
   delete e.w.engaged
   t.fronts = []
-  return { events: out, owners: {} }
+  return { events: out, owners: {}, size: 1 }
 }
 export { enlist, tell }

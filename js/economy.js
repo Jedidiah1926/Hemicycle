@@ -838,7 +838,7 @@
     function budgetOf(S2, nat, keys) {
         const v = window.HemiVassals;
         const vp = v && (v.vassals || []).length ? sum(Object.keys(v.vassalOf || {}).map((k) => popOf(k) || 0)) : null;
-        return HemiElection.fiscal.budgetOf(S2, nat, keys, taxDefs(), itemDefs(), vp, zoneFx()?.cost, window.HemiForeign?.cost(DT[S2.unit] || 0.25));
+        return HemiElection.fiscal.budgetOf(S2, nat, keys, taxDefs(), itemDefs(), vp, zoneFx()?.cost, window.HemiForeign?.cost(DT[S2.unit] || 0.25), window.HemiWar?.cost(DT[S2.unit] || 0.25));
     }
     function recomputeBudget(S2) {
         const keys = distList();
@@ -1279,6 +1279,7 @@
             const seed = hash(`${E.turn}:${E.nat.gdp.toFixed(3)}:${Date.now()}`);
             const rec = step(E, rng(seed));
             window.HemiForeign?.afterTurn(DT[E.unit] || 0.25);
+            window.HemiWar?.afterTurn();
             E.turn++;
             window.HemiEconZones?.afterTurn(DT[E.unit] || 0.25);
             (E.sched || []).forEach((e) => {
@@ -3359,7 +3360,13 @@
                     HemiGameUI.jsx("b", null,
                         pct(b.mand.world, 2),
                         " \u00B7 ",
-                        money(b.mand.world)))) : null)),
+                        money(b.mand.world)))) : null,
+                b.mand.war ? (HemiGameUI.jsx("div", { className: 'econ-kv' },
+                    HemiGameUI.jsx("span", null, i18n('pv.war.budget')),
+                    HemiGameUI.jsx("b", null,
+                        pct(b.mand.war, 2),
+                        " \u00B7 ",
+                        money(b.mand.war)))) : null)),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'econ-sec-h' },
                 DE('revHead'),
@@ -5496,13 +5503,15 @@
             spend.push({ label: i18n('sim.ez.budget'), value: b.mand.zones * G });
         if (b.mand.world)
             spend.push({ label: i18n('pv.foreign.budget'), value: b.mand.world * G });
+        if (b.mand.war)
+            spend.push({ label: i18n('pv.war.budget'), value: b.mand.war * G });
         spend.forEach((s, i) => {
             s.color = SLOT(i);
         });
         const tnames = Object.fromEntries(taxDefs().map((t) => [t.id, t.name]));
         let rev = Object.entries(b.rev)
             .map(([id, v]) => ({
-            label: tnames[id] || (id === '_tribute' ? i18n('econ.ui.162') : id === '_world' ? i18n('pv.foreign.income') : i18n('econ.disp.71')),
+            label: tnames[id] || (id === '_tribute' ? i18n('econ.ui.162') : id === '_world' ? i18n('pv.foreign.income') : id === '_war' ? i18n('pv.war.income') : i18n('econ.disp.71')),
             value: v * G,
         }))
             .sort((a, b2) => b2.value - a.value);
@@ -5842,7 +5851,7 @@
             .sort((a, b2) => b2[1] - a[1])
             .map(([id, v], i) => ({
             id: 'r_' + id,
-            label: tnames[id] || (id === '_tribute' ? i18n('econ.ui.162') : id === '_world' ? i18n('pv.foreign.income') : i18n('econ.disp.71')),
+            label: tnames[id] || (id === '_tribute' ? i18n('econ.ui.162') : id === '_world' ? i18n('pv.foreign.income') : id === '_war' ? i18n('pv.war.income') : i18n('econ.disp.71')),
             value: v * G,
             color: REV(i),
         }));
@@ -5883,6 +5892,7 @@
             ['unemp', i18n('econ.disp.127')],
             ['zones', i18n('sim.ez.budget')],
             ['world', i18n('pv.foreign.budget')],
+            ['war', i18n('pv.war.budget')],
         ].forEach(([k, l]) => {
             const v = (b.mand[k] || 0) * G;
             if (v > 0)

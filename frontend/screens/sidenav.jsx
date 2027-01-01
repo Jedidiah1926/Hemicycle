@@ -187,6 +187,7 @@
             { id: 'members', items: ['subTabMembers', 'subTabList'] },
             { id: 'records', items: ['subTabTimeline', 'subTabWikibox'] },
         ],
+        world: [{ id: 'power', items: ['subTabForeign', 'subTabWar'], open: true }],
         law: [{ id: 'codex', items: ['subTabLawbook', 'subTabConstitution', 'subTabArchive'] }],
         election: [
             {
@@ -1123,6 +1124,7 @@
         subTabNationSettings: ['날짜', '연호', '회기', '다음 회기', '지역구 이름 표시'],
         subTabPeople: ['사람', '인물', '후보', '지역구 후보'],
         subTabForeign: ['외교', '조약', '국제기구', '종속국', '제재', '무역', '공급망', 'diplomacy', 'treaty', 'sanctions', 'trade'],
+        subTabWar: ['전쟁', '대전략', '군대', '부대', '전선', '보급', '동원', '강화', '점령', 'war', 'army', 'front', 'supply', 'peace'],
         subTabUnrecovered: ['미수복', '영토 통일'],
         subTabVassals: ['종속국', '합병', '해방'],
         subTabRanking: ['국가 순위', '냉전'],

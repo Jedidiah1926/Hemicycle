@@ -75,6 +75,7 @@ export function restore(value: unknown, seed = 1, home: Id = ''): Theatre {
     drift: num(b.drift, 0, -5, 5), losses: [num(arr(b.losses)[0], 0), num(arr(b.losses)[1], 0)], ratio: num(b.ratio, 0, -20, 20) }))
   t.calls = arr(s.calls).map(obj).filter((c) => str(c.war)).map((c) => ({ war: str(c.war), by: str(c.by), side: pick(c.side, ['a', 'b'] as const, 'b'), until: num(c.until, 0) }))
   t.payments = arr(s.payments).map(obj).filter((p) => str(p.from) && str(p.to)).map((p) => ({ from: str(p.from), to: str(p.to), percent: num(p.percent, 0, 0, 20), until: num(p.until, 0) }))
+  t.barred = ids(s.barred)
   t.log = arr(s.log).map(obj).filter((e) => str(e.kind)).slice(0, 420).map((e): WarEvent => ({
     day: num(e.day, 0), kind: str(e.kind, 40), a: str(e.a), b: str(e.b), ...(e.at ? { at: str(e.at) } : {}), ...(Number.isFinite(e.n) ? { n: e.n as number } : {}), ...(e.ref ? { ref: str(e.ref) } : {}), ...(e.detail ? { detail: str(e.detail) } : {}) }))
   return t

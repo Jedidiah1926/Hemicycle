@@ -243,5 +243,7 @@ export interface Theatre {
   battles: Battle[]
   calls: { war: Id; by: Id; side: 'a' | 'b'; until: number }[]
   payments: Payment[]
+  /** Wars in which parliament has forbidden the home country to attack. */
+  barred: Id[]
   log: WarEvent[]
 }

@@ -125,7 +125,7 @@ export function bargain(t: Theatre, e: Env, w: War, side: 'a' | 'b'): Terms | nu
   return null
 }
 
-export interface Change { owners: Record<string, Id> }
+export interface Change { owners: Record<string, Id>; size: number }
 export function truce(t: Theatre, e: Env, w: War, days: number, out: WarEvent[]) {
   const x = index(t, e)
   w.status = 'truce'; w.until = t.day + days
@@ -170,8 +170,11 @@ export function settle(t: Theatre, e: Env, w: War, terms: Terms, out: WarEvent[]
   for (const [k, share] of moved) {
     const [from, to] = k.split('>'), a = e.w.countries[from], b = e.w.countries[to], s = Math.min(0.9, share)
     const gdp = a.profile.gdp * s * 0.85, people = trait(a, 'population') * s
-    if (from !== t.home) { setSize(e.w, from, Math.max(0.01, a.profile.gdp - a.profile.gdp * s)); a.profile.population = trait(a, 'population') - people }
-    if (to !== t.home) { setSize(e.w, to, b.profile.gdp + gdp); b.profile.population = trait(b, 'population') + people }
+    a.profile.population = trait(a, 'population') - people
+    b.profile.population = trait(b, 'population') + people
+    // The national economy of the player is a separate model and gets a factor.
+    if (from !== t.home) setSize(e.w, from, Math.max(0.01, a.profile.gdp * (1 - s))); else change.size *= 1 - s
+    if (to !== t.home) setSize(e.w, to, b.profile.gdp + gdp); else change.size *= 1 + gdp / b.profile.gdp
   }
   if (Object.keys(owners).length) Object.assign(change.owners, owners)
   if (terms.percent > 0 && terms.payer) { const to = (w.a.includes(terms.payer) ? w.b : w.a)[0]; t.payments.push({ from: terms.payer, to, percent: terms.percent, until: e.w.month + terms.months }) }
@@ -187,6 +190,7 @@ export function settle(t: Theatre, e: Env, w: War, terms: Terms, out: WarEvent[]
   w.result = va > 2 ? 'a' : va < -2 ? 'b' : 'white'
   t.battles = t.battles.filter((b) => b.war !== w.id)
   t.calls = t.calls.filter((c) => c.war !== w.id)
+  t.barred = t.barred.filter((k) => k !== w.id)
   for (const a of w.a) for (const b of w.b) {
     if (e.w.relations[a + '>' + b]?.manual === 'war') setManual(e.w, a, b, 'neutral')
     for (const [p, q] of [[a, b], [b, a]]) { shift(e.w, p, q, { tension: -25, threat: -8 }); const r = e.w.relations[p + '>' + q]; if (r) r.severed = false }
@@ -205,6 +209,23 @@ export function settle(t: Theatre, e: Env, w: War, terms: Terms, out: WarEvent[]
   repatriate(t, e, x)
   tell(t, out, 'peace', w.a[0], w.b[0], { ref: w.id, detail: w.result, n: Object.keys(owners).length })
 }
+/** One member leaves a coalition. Its partners remember that. */
+export function leave(t: Theatre, e: Env, w: War, id: Id, out: WarEvent[] = []) {
+  const s = sideOf(w, id)
+  if (!s || w.status === 'ended' || w[s][0] === id) return false
+  const x = index(t, e), foes = w[s === 'a' ? 'b' : 'a']
+  w[s] = w[s].filter((k) => k !== id)
+  for (const k of w[s]) shift(e.w, k, id, { trust: -22, affinity: -15, credit: -18 })
+  for (const k of foes) { setManual(e.w, id, k, 'neutral'); shift(e.w, k, id, { tension: -20 }) }
+  x.g.list.forEach((p, i) => {
+    if ((x.own[i] === id && foes.includes(x.ctl[i])) || (x.ctl[i] === id && foes.includes(x.own[i]))) { delete t.control[p.key]; delete t.unrest[p.key]; x.ctl[i] = x.own[i] }
+  })
+  t.battles = t.battles.filter((b) => b.war !== w.id)
+  sides(t, x)
+  repatriate(t, e, x)
+  tell(t, out, 'left', id, w[s][0], { ref: w.id })
+  return true
+}
 /** Monthly talks between states that decide for themselves. */
 export function talks(t: Theatre, e: Env, x: Index, out: WarEvent[], change: Change) {
   for (const w of [...t.wars]) {
@@ -219,6 +240,7 @@ export function talks(t: Theatre, e: Env, x: Index, out: WarEvent[], change: Cha
     }
     // Diplomacy outside this module may already have ended the war.
     if (e.w.relations[a + '>' + b]?.manual !== 'war') { settle(t, e, w, noTerms(), out, change); continue }
+    if (w.offer && t.day - w.offer.day > 60) w.offer = null
     const home = [...w.a, ...w.b].includes(t.home), lead = a === t.home ? 'a' : b === t.home ? 'b' : ''
     if (t.day - w.start < 60) continue
     if (lead && !e.auto(t.home)) {

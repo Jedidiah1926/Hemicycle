@@ -60,7 +60,7 @@ const boldness = { defend: 1.05, balance: 0.42, attack: 0.05 }
 /** Weekly orders for the formations that the country's staff commands. */
 export function command(t: Theatre, e: Env, x: Index, id: Id) {
   const f = t.forces[id], P = x.g.list
-  const own = t.units.filter((u) => u.owner === id && u.auto), land = own.filter((u) => e.c.unit(u.type).branch === 'land')
+  const own = t.units.filter((u) => u.owner === id && (u.auto || (id === t.home && !e.direct))), land = own.filter((u) => e.c.unit(u.type).branch === 'land')
   if (!own.length) return
   const war = [...(x.foes.get(id) ?? [])].some(([, w]) => w.status === 'active')
   const cap = capital(x, id), at = (u: Unit) => x.g.at.get(u.at) ?? -1
@@ -231,7 +231,7 @@ export function govern(t: Theatre, e: Env, x: Index, id: Id) {
   const need = (ratio < 0.5 ? 1 : 0) + (ratio < -0.2 ? 1 : 0) + (home < 0.85 ? 1 : 0) + (foes[0]?.[1] && t.day - foes[0][1].start > 200 ? 1 : 0)
   // Weary societies resist further call-ups, whatever the staff asks for.
   const cap = f.support < 25 || f.exhaustion > 75 ? 1 : f.support < 40 ? 2 : 3
-  f.target = Math.max(f.level - 1, Math.min(cap, Math.max(1, need)))
+  f.target = Math.max(f.level - 1, Math.min(cap, id === t.home ? e.cap ?? 3 : 3, Math.max(1, need)))
   f.economy = f.target >= 3 && f.exhaustion < 70 ? 'total' : f.target >= 1 ? 'partial' : 'civil'
   f.ration = f.food < 0.6 ? 3 : f.food < 0.8 ? 2 : f.economy === 'total' ? 1 : 0
   f.convoy = clamp(60 + 25 * (1 - home) - f.exhaustion * 0.15, 30, 95)

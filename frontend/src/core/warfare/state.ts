@@ -14,6 +14,14 @@ export interface Env {
   c: Content
   /** Whether the engine commands this country's forces. */
   auto(id: Id): boolean
+  /** No state starts a war by its own decision. */
+  quiet?: boolean
+  /** The staff runs the home war effort, and the player decides politics. */
+  delegate?: boolean
+  /** Single home formations may be taken out of the staff's hands. */
+  direct?: boolean
+  /** Highest mobilisation the home staff may order without new consent. */
+  cap?: number
   /** Conditions of the player's country that only the game knows. */
   home: { budget: number; loyalty: number; graft: number; censor: number; freedom: number; officers: { id: string; name: string; loyalty: number }[] }
 }
@@ -22,7 +30,7 @@ export function createTheatre(seed: number, home: Id, people = 1e6): Theatre {
   return {
     version: 1, seed: seed | 0, draws: 0, serial: 0, day: 0, home, people,
     control: {}, damage: {}, unrest: {}, claims: {}, depots: [], grants: [], units: [], commanders: [], forces: {},
-    wars: [], fronts: [], battles: [], calls: [], payments: [], log: [],
+    wars: [], fronts: [], battles: [], calls: [], payments: [], barred: [], log: [],
   }
 }
 
@@ -141,7 +149,8 @@ export function mayPass(t: Theatre, x: Index, id: Id, i: number) {
   if (v == null) x.pass.set(k, v = t.grants.includes(k) || x.view.transit(id, c))
   return v
 }
-export const mayEnter = (t: Theatre, x: Index, id: Id, i: number) => mayPass(t, x, id, i) || fighting(x, id, x.ctl[i])
+export const mayEnter = (t: Theatre, x: Index, id: Id, i: number) => mayPass(t, x, id, i) ||
+  (fighting(x, id, x.ctl[i]) && !(id === t.home && x.own[i] !== id && t.barred.includes(warOf(x, id, x.ctl[i])!.id)))
 
 export function tell(t: Theatre, out: WarEvent[] | undefined, kind: string, a: Id, b: Id, more: Partial<WarEvent> = {}) {
   const e: WarEvent = { day: t.day, kind, a, b, ...more }

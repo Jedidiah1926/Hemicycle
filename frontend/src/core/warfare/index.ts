@@ -10,7 +10,7 @@ export { active, appetite, arming, blockade, civilian, hubs, levels, reach, room
 export { attackers, odds } from './combat'
 export { frontPower, landPower, refront, size } from './front'
 export { answer, causes, crisisRisk, declare, declareError, join, legitimacy, supportTarget, total } from './politics'
-export { bargain, draft, engage, noTerms, position, prospect, resume, sealed, settle, sideOf, truce, weigh, worth } from './peace'
+export { bargain, draft, engage, leave, noTerms, position, prospect, resume, sealed, settle, sideOf, truce, weigh, worth } from './peace'
 export { advance, close, tidy } from './advance'
 export { told, seen } from './report'
 export { cleanTerms, restore, saved } from './save'
