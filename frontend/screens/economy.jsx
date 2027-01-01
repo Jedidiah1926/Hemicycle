@@ -1345,7 +1345,7 @@
             );
             if (E.settings.autoEvents && big.some((e) => e.kind === 'revolt')) goRevolt();
         } else if (evs.length && typeof window.showKbdToast === 'function')
-            window.showKbdToast(evs.map(evText).join(' · '));
+            window.showKbdToast([...new Set(evs.map(evText))].join(' · '));
     }
     function goRevolt() {
         if (document.getElementById('subTabRevolution')) switchSubTab('cabinet', 'revolution');
@@ -1546,6 +1546,7 @@
             JSON.stringify(E._cyc || null),
             !!(window.HemiRoyal && window.HemiRoyal.monarchy),
             window.HemiForeign?.revision || 0,
+            window.HemiWar?.revision || 0,
             window.HemiEra?.revision || 0,
         ].join('\u0001');
         const memo = forecastMemo.get(memoKey);

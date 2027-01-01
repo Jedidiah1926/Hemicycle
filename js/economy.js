@@ -833,14 +833,14 @@
         return Z && Z.active() ? Z.effects() : null;
     };
     // 세계 › 외교 · 무역의 충격 — 아직 경제에 넘기지 않은 몫만, 지금 턴에서 한 번 (js/features/foreign.js)
-    const worldFx = (state, dt) => state.turn === E.turn ? window.HemiForeign?.economy(dt) || null : null;
+    const worldFx = (state, dt) => state.turn === E.turn ? HemiElection.macroeconomy.mergeFx(window.HemiForeign?.economy(dt), window.HemiEra?.economy(dt)) : null;
     // 특수 체제의 벡터장 — 예측용 사본이면 그 사본의 경제 상태로 다시 계산한다 (js/features/links.js)
     const regimeFx = (state) => window.HemiKit?.mods.links?.api.regimeEffects(state) || null;
     // 이번 턴의 세입 · 세출(연간, GDP 대비 %) — 화면 표시와 계산이 같은 식을 쓴다
     function budgetOf(S2, nat, keys) {
         const v = window.HemiVassals;
         const vp = v && (v.vassals || []).length ? sum(Object.keys(v.vassalOf || {}).map((k) => popOf(k) || 0)) : null;
-        return HemiElection.fiscal.budgetOf(S2, nat, keys, taxDefs(), itemDefs(), vp, zoneFx()?.cost, window.HemiForeign?.cost(DT[S2.unit] || 0.25), window.HemiWar?.cost(DT[S2.unit] || 0.25));
+        return HemiElection.fiscal.budgetOf(S2, nat, keys, taxDefs(), itemDefs(), vp, zoneFx()?.cost, window.HemiForeign?.cost(DT[S2.unit] || 0.25), window.HemiWar?.cost(DT[S2.unit] || 0.25), window.HemiEra?.cost());
     }
     function recomputeBudget(S2) {
         const keys = distList();
@@ -1283,6 +1283,7 @@
             const rec = step(E, rng(seed));
             window.HemiForeign?.afterTurn(DT[E.unit] || 0.25);
             window.HemiWar?.afterTurn();
+            window.HemiEra?.afterTurn(DT[E.unit] || 0.25);
             E.turn++;
             window.HemiEconZones?.afterTurn(DT[E.unit] || 0.25);
             (E.sched || []).forEach((e) => {
@@ -1338,7 +1339,7 @@
                 goRevolt();
         }
         else if (evs.length && typeof window.showKbdToast === 'function')
-            window.showKbdToast(evs.map(evText).join(' · '));
+            window.showKbdToast([...new Set(evs.map(evText))].join(' · '));
     }
     function goRevolt() {
         if (document.getElementById('subTabRevolution'))
@@ -1538,6 +1539,8 @@
             JSON.stringify(E._cyc || null),
             !!(window.HemiRoyal && window.HemiRoyal.monarchy),
             window.HemiForeign?.revision || 0,
+            window.HemiWar?.revision || 0,
+            window.HemiEra?.revision || 0,
         ].join('\u0001');
         const memo = forecastMemo.get(memoKey);
         if (memo) {
@@ -3370,7 +3373,13 @@
                     HemiGameUI.jsx("b", null,
                         pct(b.mand.war, 2),
                         " \u00B7 ",
-                        money(b.mand.war)))) : null)),
+                        money(b.mand.war)))) : null,
+                b.mand.era ? (HemiGameUI.jsx("div", { className: 'econ-kv' },
+                    HemiGameUI.jsx("span", null, i18n('era.budget')),
+                    HemiGameUI.jsx("b", null,
+                        pct(b.mand.era, 2),
+                        " \u00B7 ",
+                        money(b.mand.era)))) : null)),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'econ-sec-h' },
                 DE('revHead'),
@@ -5509,6 +5518,8 @@
             spend.push({ label: i18n('pv.foreign.budget'), value: b.mand.world * G });
         if (b.mand.war)
             spend.push({ label: i18n('pv.war.budget'), value: b.mand.war * G });
+        if (b.mand.era > 0)
+            spend.push({ label: i18n('era.budget'), value: b.mand.era * G });
         spend.forEach((s, i) => {
             s.color = SLOT(i);
         });

@@ -1598,3 +1598,12 @@ html[data-theme-family="tno"] :is([style^="color:#666"], [style*=";color:#666"],
 html[data-theme-family="tno"] #districtChamberHouseBtn:is([style*="color: rgb(51, 85, 51)"], [style*="color:#335533"]) { color: #6f9a6f !important; }
 html[data-theme-family="tno"] #districtChamberSenateBtn:is([style*="color: rgb(102, 68, 0)"], [style*="color:#664400"]) { color: #a8782a !important; }
 html[data-theme-family="tno"] #districtChamberThirdBtn:is([style*="color: rgb(106, 0, 128)"], [style*="color:#6a0080"]) { color: #b868cc !important; }
+
+/* 시뮬레이션 도구의 조작부를 패널 상단에 유지한다. */
+.controls-content:has(
+    #mainContentNation.active :is(#contentNetwork, #contentEra).active,
+    #mainContentWorld.active #contentWar.active,
+    #mainContentElection.active :is(#elecSubDistricting, #elecSubElectionlaw).active
+) #nationFlagBanner {
+    display: none !important;
+}

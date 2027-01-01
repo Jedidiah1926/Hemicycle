@@ -47,6 +47,8 @@ const base = process.env.STUDIO_TEST_URL || process.env.HEMI_BASE || 'http://127
         const places = () => p.$$eval('#pvDispNetwork .pn-n', l => Object.fromEntries(l.map(x => [x.dataset.v, x.getAttribute('transform')])));
         if (SHOTS) await p.screenshot({ path: SHOTS + "/first.png" });
         const first = await places();
+        assert.equal(await p.locator("#nationFlagBanner").isVisible(), false);
+        assert.equal(await p.evaluate(() => formatNationDate()), "2024년 1월 2일");
         assert.ok(Object.keys(first).length >= 12); assert.equal(await p.locator('#pvDispNetwork .pn-svg > path').count(), 0);
         for (const id of ['army', 'press', 'business']) {
             await p.locator(`#pvDispNetwork .pn-n[data-v="${id}"]`).click();

@@ -215,17 +215,15 @@ describe('the test scenarios', () => {
     'ancient-republic': ['ancient', 'senatorial-republic'], 'medieval-realm': ['medieval', 'feudal-monarchy'], 'constitutional-kingdom': ['modern', 'constitutional-monarchy'], 'democratic-republic': ['contemporary', 'presidential-democracy'],
     'corporate-state': ['future', 'company-state'], 'steampunk-works': ['modern', 'constitutional-monarchy', 'steampunk'], 'dieselpunk-state': ['modern', 'one-party-state', 'dieselpunk'], 'cyberpunk-city': ['contemporary', 'presidential-democracy', 'cyberpunk'],
   }
-  it('start as described, and run for 50 years', () => {
-    for (const f of fixtures) {
-      const r = E.mergePacks(E.sourcesOf([{ id: f.id, pack: f.era }])), id = f.era.starts![0].id, [era, government, path] = want[id]
-      const s = E.createState(r.content, r.content.starts.get(id)!, { seed: 3, home: 'a', others: [{ id: 'b', name: 'Empire' }, { id: 'c', name: 'Steppe' }] }), c = s.countries.a
-      expect([c.era, c.government]).toEqual([era, government])
-      for (const p of ['steampunk', 'dieselpunk', 'cyberpunk']) if (p === path) expect(c.paths[p].stage, id).toBe(2); else if (id !== 'corporate-state') expect(c.paths[p]?.stage ?? 0, id + p).toBe(0)
-      if (id === 'medieval-realm') expect([s.countries.b.government, s.countries.c.era]).toEqual(['bureaucratic-empire', 'ancient'])
-      run(s, 50, r.content)
-      expect(numbers(s).every(Number.isFinite), id).toBe(true)
-      expect(E.missing(r.content, s), id).toEqual([])
-    }
+  it.each(fixtures)('$id starts as described and runs for 50 years', (f) => {
+    const r = E.mergePacks(E.sourcesOf([{ id: f.id, pack: f.era }])), id = f.era.starts![0].id, [era, government, path] = want[id]
+    const s = E.createState(r.content, r.content.starts.get(id)!, { seed: 3, home: 'a', others: [{ id: 'b', name: 'Empire' }, { id: 'c', name: 'Steppe' }] }), c = s.countries.a
+    expect([c.era, c.government]).toEqual([era, government])
+    for (const p of ['steampunk', 'dieselpunk', 'cyberpunk']) if (p === path) expect(c.paths[p].stage, id).toBe(2); else if (id !== 'corporate-state') expect(c.paths[p]?.stage ?? 0, id + p).toBe(0)
+    if (id === 'medieval-realm') expect([s.countries.b.government, s.countries.c.era]).toEqual(['bureaucratic-empire', 'ancient'])
+    run(s, 50, r.content)
+    expect(numbers(s).every(Number.isFinite), id).toBe(true)
+    expect(E.missing(r.content, s), id).toEqual([])
   })
   it('bring their own goods and groups', () => {
     const f = fixtures.find((x) => x.id.endsWith('steampunk-works'))!, r = E.mergePacks(E.sourcesOf([{ id: 'm', pack: f.era }]))

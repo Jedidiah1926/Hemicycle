@@ -377,23 +377,9 @@
             })), L('actH'));
     }
     // ---- 그림 ----
-    // 자리는 집단마다 정해져 있다. 누구를 고르든, 어떤 집단이 들고 나든 다른 집단은 움직이지 않는다
-    const W = 1000, HH = 684, BOX = { leader: [150, 48], in: [124, 38], out: [126, 38] };
-    const spot = (id) => {
-        const i = N.nodes.indexOf(id) - 1;
-        if (i < 0)
-            return [W / 2, HH / 2];
-        const inner = i < 13, t = ((inner ? i : i - 13 + 0.5) / 13) * Math.PI * 2 - Math.PI / 2;
-        return [W / 2 + (inner ? 300 : 430) * Math.cos(t), HH / 2 + (inner ? 188 : 302) * Math.sin(t)];
-    };
-    const size = (id) => (id === 'leader' ? BOX.leader : N.nodes.indexOf(id) <= 13 ? BOX.in : BOX.out);
+    // 양쪽 목록은 선택과 무관하게 고정하고 선은 가운데 통로에만 그린다.
+    const W = 760, w = 206, h = 58;
     const short = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
-    function spoke(a, b) {
-        const [x1, y1] = spot(a), [x2, y2] = spot(b), len = Math.hypot(x2 - x1, y2 - y1), dx = (x2 - x1) / len, dy = (y2 - y1) / len, ox = -dy * 5, oy = dx * 5;
-        const edge = (id) => { const [w, h] = size(id); return Math.min((w / 2 + 5) / Math.max(Math.abs(dx), 1e-6), (h / 2 + 5) / Math.max(Math.abs(dy), 1e-6)); };
-        const s = edge(a), e = len - edge(b);
-        return `M${r1(x1 + ox + dx * s)} ${r1(y1 + oy + dy * s)} L${r1(x1 + ox + dx * e)} ${r1(y1 + oy + dy * e)}`;
-    }
     const TONE = { ally: 'good', friendly: 'good', neutral: 'calm', tense: 'warm', hostile: 'bad' };
     function near(a) {
         const show = M.ui.show || 'all', { ids } = model();
@@ -405,12 +391,32 @@
     }
     function drawMap(box) {
         const { ids } = model(), q = ids.includes(M.ui.at) ? M.ui.at : '', list = q ? near(q) : [], by = new Map(list.map((r) => [r.id, r]));
+        const HH = Math.ceil(ids.length / 2) * 68 + 12;
+        const side = (id) => ids.indexOf(id) % 2 ? 1 : -1;
+        const spot = (id) => [W / 2 + side(id) * 270, 40 + Math.floor(ids.indexOf(id) / 2) * 68];
+        const ports = (dir) => ids.filter(id => by.has(id) && side(id) === dir);
+        const hubHeight = Math.max(64, 30 * Math.max(ports(-1).length, ports(1).length) + 14);
+        function spoke(a, b) {
+            const out = a === q, id = out ? b : a, dir = side(id), rows = ports(dir);
+            const offset = out ? -7 : 7;
+            const x = W / 2 + dir * 76, y = HH / 2 + (rows.indexOf(id) - (rows.length - 1) / 2) * 30 + offset;
+            const [cx, cy] = spot(id), end = cx - dir * (w / 2 + 5), mid = (end + x) / 2;
+            const startY = cy + offset;
+            return out
+                ? `M${x} ${y} C${mid} ${y} ${mid} ${startY} ${end} ${startY}`
+                : `M${end} ${startY} C${mid} ${startY} ${mid} ${y} ${x} ${y}`;
+        }
         HemiGameUI.surface(box, (HemiGameUI.jsx(HemiGameUI.Fragment, null,
             HemiGameUI.jsx("h3", null, q ? L('mapOf', { a: name(q) }) : L('v_map')),
             H.dim(L(q ? 'mapH' : 'mapPick', { n: SHOWN })),
             HemiGameUI.jsx("svg", { className: "pn-svg", viewBox: `0 0 ${W} ${HH}`, role: "group", "aria-label": L('v_map') },
                 HemiGameUI.jsx("defs", null, ['good', 'calm', 'warm', 'bad'].map((t) => (HemiGameUI.jsx("marker", { key: t, id: 'pn-' + t, viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "11", markerHeight: "11", markerUnits: "userSpaceOnUse", orient: "auto" },
                     HemiGameUI.jsx("path", { d: "M0 0 L10 5 L0 10 L2 5 Z", className: 'pn-' + t }))))),
+                q && HemiGameUI.jsx("g", { className: "pn-hub", transform: `translate(${W / 2} ${HH / 2})`, "aria-hidden": "true" },
+                    HemiGameUI.jsx("rect", { x: "-71", y: -hubHeight / 2, width: "142", height: hubHeight }),
+                    HemiGameUI.jsx("text", { textAnchor: "middle", dy: "5" },
+                        short(name(q), /[가-힣]/.test(name(q)) ? 8 : 14),
+                        HemiGameUI.jsx("title", null, name(q)))),
                 list.flatMap((r) => [[q, r.id, r.one], [r.id, q, r.two]].map(([a, b, v]) => {
                     const tone = TONE[N.standing(v, r.pact)];
                     return HemiGameUI.jsx("path", { key: a + '>' + b, "data-from": a, "data-to": b, className: 'pn-e pn-' + tone + (r.graft >= N.GREY ? ' graft' : ''), d: spoke(a, b), strokeWidth: r1(1.5 + Math.abs(v) / 28), markerEnd: `url(#pn-${tone})` },
@@ -422,13 +428,13 @@
                             signed(v, 0)));
                 })),
                 ids.map((id) => {
-                    const [x, y] = spot(id), [w, h] = size(id), r = by.get(id), label = name(id);
+                    const [x, y] = spot(id), r = by.get(id), label = name(id);
                     return (HemiGameUI.jsx("g", { key: id, className: 'pn-n' + (id === q ? ' on' : '') + (q && id !== q && !r ? ' off' : ''), "data-a": "node", "data-v": id, role: "button", tabIndex: "0", "aria-pressed": String(id === q), "aria-label": label + (r ? ' · ' + L('k_' + r.kind) : ''), transform: `translate(${r1(x)} ${r1(y)})` },
                         HemiGameUI.jsx("rect", { x: -w / 2, y: -h / 2, width: w, height: h }),
-                        HemiGameUI.jsx("text", { textAnchor: "middle", dy: "5" },
-                            short(label, id === 'leader' ? 18 : /[가-힣]/.test(label) ? 8 : 15),
+                        HemiGameUI.jsx("text", { textAnchor: "middle", dy: r ? -5 : 5 },
+                            short(label, /[가-힣]/.test(label) ? 12 : 21),
                             HemiGameUI.jsx("title", null, label)),
-                        r && HemiGameUI.jsx("text", { className: "pn-tag", textAnchor: "middle", y: y < spot(q)[1] ? -h / 2 - 7 : h / 2 + 15 },
+                        r && HemiGameUI.jsx("text", { className: "pn-tag", textAnchor: "middle", y: 17 },
                             r.pact ? L('p_' + r.pact) : L('k_' + r.kind),
                             " ",
                             signed(r.one, 0),
@@ -569,9 +575,9 @@
         .pn-log { display: grid; grid-template-columns: minmax(76px, max-content) 1fr; gap: 4px 10px; padding: 6px 0; border-bottom: 1px solid var(--pv-line); color: var(--pv-text); font-size: .82rem; line-height: 1.5; } .pn-log em { font-style: normal; color: var(--pv-dim); }
         .pn-why { font-size: .78rem; color: var(--pv-text); } .pn-why > div { display: flex; flex-wrap: wrap; gap: 3px 10px; color: var(--pv-dim); font-variant-numeric: tabular-nums; }
         #pvDispNetwork { --pn-good: #3ecf8e; --pn-calm: #8a94a3; --pn-warm: #e0a93b; --pn-bad: #ff6b6f; } html[data-theme-mode="light"] #pvDispNetwork { --pn-good: #1b7a4b; --pn-calm: #66707f; --pn-warm: #8f5b00; --pn-bad: #c2272d; }
-        .pn-svg { width: 100%; height: auto; max-height: 78vh; display: block; } .pn-good { --ink: var(--pn-good); } .pn-calm { --ink: var(--pn-calm); } .pn-warm { --ink: var(--pn-warm); } .pn-bad { --ink: var(--pn-bad); }
+        .pn-svg { width: 100%; height: auto; margin: 12px auto; display: block; } .pn-good { --ink: var(--pn-good); } .pn-calm { --ink: var(--pn-calm); } .pn-warm { --ink: var(--pn-warm); } .pn-bad { --ink: var(--pn-bad); }
         .pn-svg marker path { fill: var(--ink); } .pn-e { fill: none; stroke: var(--ink); } .pn-e.pn-bad { stroke-dasharray: 9 4; } .pn-e.pn-warm { stroke-dasharray: 3 4; } .pn-e.graft { stroke-linecap: round; filter: drop-shadow(0 0 1.5px var(--ink)); }
-        .pn-n { cursor: pointer; } .pn-n rect { fill: #14181d; stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .pn-n rect { fill: var(--m-surface); } .pn-n text { fill: var(--pv-text); font-size: 15px; font-family: inherit; } .pn-n .pn-tag { font-size: 12.5px; paint-order: stroke; stroke: #0c0f13; stroke-width: 3px; } html[data-theme-family="modern"] .pn-n .pn-tag { stroke: var(--m-bg, var(--m-surface)); }
+        .pn-hub rect { fill: none; stroke: var(--pv-text); stroke-width: 2; } .pn-hub text { fill: var(--pv-text); font-size: 15px; font-weight: bold; } .pn-n { cursor: pointer; } .pn-n rect { fill: #14181d; stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .pn-n rect { fill: var(--m-surface); } .pn-n text { fill: var(--pv-text); font-size: 16px; font-family: inherit; } .pn-n .pn-tag { font-size: 14px; paint-order: stroke; stroke: #0c0f13; stroke-width: 3px; } html[data-theme-family="modern"] .pn-n .pn-tag { stroke: var(--m-bg, var(--m-surface)); }
         .pn-n.on rect { stroke: var(--pv-text); stroke-width: 2.5; } .pn-n.off text { opacity: .5; } .pn-n:hover rect, .pn-n:focus-visible rect { stroke: var(--pv-text); } .pn-n:focus { outline: none; }
         .pn-key { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--pv-text); font-size: .8rem; } .pn-key span { display: inline-flex; gap: 6px; align-items: center; }
         .pn-matrix { overflow: auto; scrollbar-gutter: stable; min-height: 0; } .pn-matrix table { border-collapse: separate; border-spacing: 0; font-size: .76rem; color: var(--pv-text); } .pn-matrix th { font-weight: 500; padding: 4px 6px; text-align: left; white-space: nowrap; position: sticky; left: 0; z-index: 1; background: #14181d; } html[data-theme-family="modern"] .pn-matrix th { background: var(--m-surface); } .pn-matrix thead th { position: static; vertical-align: bottom; } .pn-matrix thead th span { writing-mode: vertical-rl; max-height: 130px; overflow: hidden; text-overflow: ellipsis; }

@@ -166,6 +166,7 @@
             { id: 'members', items: ['subTabMembers', 'subTabList'] },
             { id: 'records', items: ['subTabTimeline', 'subTabWikibox'] },
         ],
+        world: [{ id: 'power', items: ['subTabForeign', 'subTabWar'], open: true }],
         law: [{ id: 'codex', items: ['subTabLawbook', 'subTabConstitution', 'subTabArchive'] }],
         vote: [{ id: 'electoral', items: ['subTabDistricting', 'subTabElectionlaw'], after: 'subTabElecSettings' }],
         election: [
@@ -210,6 +211,7 @@
             { id: 'land', items: ['subTabRegions', 'subTabLocalgov', 'subTabUnrecovered', 'subTabVassals'] },
             { id: 'figures', items: ['subTabPeople', 'subTabPoliticians'], after: 'subTabVassals' },
             { id: 'power', items: ['subTabLinks', 'subTabNetwork'] },
+            { id: 'times', items: ['subTabAnnals', 'subTabEra'], after: 'subTabPoliticians' },
         ],
         economy: [{ id: 'indicators', items: ['subTabEcoScenario', 'subTabEcoEvents', 'subTabEcoItems'] }],
     };
@@ -1016,6 +1018,7 @@
         subTabPeople: ['사람', '인물', '후보', '지역구 후보'],
         subTabForeign: ['외교', '조약', '국제기구', '종속국', '제재', '무역', '공급망', 'diplomacy', 'treaty', 'sanctions', 'trade'],
         subTabNetwork: ['권력집단', '동맹', '배신', '유착', '파벌', '핵심 지지 집단', '숙청', 'power network', 'alliance', 'betrayal', 'collusion', 'purge'],
+        subTabWar: ['전쟁', '대전략', '군대', '부대', '전선', '보급', '동원', '강화', '점령', 'war', 'army', 'front', 'supply', 'peace'],
         subTabUnrecovered: ['미수복', '영토 통일'],
         subTabVassals: ['종속국', '합병', '해방'],
         subTabRanking: ['국가 순위', '냉전'],

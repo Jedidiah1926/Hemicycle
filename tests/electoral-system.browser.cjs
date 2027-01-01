@@ -157,7 +157,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         // 세이브 왕복 · 실행 취소 · 이 기능을 모르는 옛 세이브
         const save = await p.evaluate(() => {
             const o = {}, M = HemiKit.mods, pack = () => JSON.stringify([M.districting.dump(), M.electionlaw.dump(), simState.districtSeatCounts], (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)), before = pack(), st = JSON.parse(JSON.stringify(getAppState()));
-            setAppState(st); o.keep = pack() === before; 
+            setAppState(st); o.keep = pack() === before;
                         const old = JSON.parse(JSON.stringify(st)); delete old.pvDistricting; delete old.pvElectionlaw;
             setAppState(old); o.old = [M.districting.dump() ?? null, M.electionlaw.dump() ?? null, Object.keys(M.districting.D.active).length];
             M.districting.go('now'); M.electionlaw.go('body'); advanceNationDate(40);

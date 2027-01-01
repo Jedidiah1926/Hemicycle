@@ -117,11 +117,13 @@ function toggleNationNextSessionType() {
 }
 
 function formatNationDate() {
-    const era = document.getElementById('nationDateEra')?.value?.trim() || '';
+    let era = document.getElementById('nationDateEra')?.value?.trim() || '';
     const y = document.getElementById('nationDateYear')?.value;
     const m = document.getElementById('nationDateMonth')?.value;
     const d = document.getElementById('nationDateDay')?.value;
     if(!y && !m && !d) return era; // 날짜 없이 연호만 적어 둔 경우엔 연호만
+    // 일부 이전 프리셋은 연호 칸에 날짜 전체를 저장했다. 숫자 날짜 입력 시 중복을 막는다.
+    if(y) era = era.replace(/\d+\s*년\s*\d+\s*월\s*\d+\s*일$/, '').trim();
     return HemiCalendar.named(y||'?', m, d||'?', era) || i18n('sim.auto.3', { era: era ? era + ' ' : '', y: y||'?', m: m||'?', v: d||'?' });
 }
 
