@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const savedir = require('./savedir');
+const { unzip } = require('./read-file');
 const { moveTree } = require('./tree');
 const crypto = require('crypto');
 const cardOf = require('../js/save-card');
@@ -163,9 +164,10 @@ function flushPending() {
 // 끝나지 않은 비동기 쓰기를 모두 기다린다 — 앱을 끄기 전(electron/main.js before-quit)
 const idle = () => Promise.allSettled([...pending]).then(flushPending);
 const pendingCount = () => pending.size || pendingJson.size;
+// 글자 하나가 가질 수 있는 가장 긴 길이(약 512MB). 이보다 큰 세이브는 한도가 없어도 열 수 없다
+const MAX_SAVE_TEXT = require('buffer').constants.MAX_STRING_LENGTH;
 function readText(file) {
-    const buf = fs.readFileSync(file);
-    return buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b ? zlib.gunzipSync(buf).toString('utf8') : buf.toString('utf8');
+    return unzip(fs.readFileSync(file), MAX_SAVE_TEXT).toString('utf8');
 }
 
 // ---- 목록 ---- 세이브 파일마다 { meta, raw(목록에 보일 것) } — 바뀌지 않은 파일은 다시 읽지 않는다

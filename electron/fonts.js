@@ -7,6 +7,7 @@ const path = require('path');
 const fs = require('fs');
 const zlib = require('zlib');
 const { pathToFileURL } = require('url');
+const { reason, locate, fail } = require('./read-file');
 
 const FONT_FILE_RE = /\.(ttf|otf|woff2?)$/i;
 const MAX_FONT_BYTES = 60000000; // 한중일 글자가 다 든 폰트는 20~40MB까지 간다
@@ -70,7 +71,8 @@ function inspect(file) {
     return inspected.get(key);
 }
 function inspectFile(file, stat) {
-    if (!stat.isFile() || stat.size > MAX_FONT_BYTES || stat.size < 100) return null;
+    if (stat.isFile() && stat.size > MAX_FONT_BYTES) throw fail('tooBig', { size: Math.round(stat.size / 1048576), max: Math.round(MAX_FONT_BYTES / 1048576) });
+    if (!stat.isFile() || stat.size < 100) return null;
     const buf = fs.readFileSync(file), sig = buf.toString('latin1', 0, 4);
     if (!['\0\x01\0\0', 'OTTO', 'true', 'wOFF', 'wOF2'].includes(sig)) return null;
     const stem = path.basename(file).replace(FONT_FILE_RE, '');
@@ -98,24 +100,25 @@ function inspectFile(file, stat) {
     return info;
 }
 
-const inside = (folder, file) => { const rel = path.relative(folder, file); return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel); };
 const okWeight = w => /^\d{1,4}( \d{1,4})?$/.test(String(w || '')) && String(w).split(' ').every(n => +n >= 1 && +n <= 1000);
 
 // 폴더 → 폰트 하나 { id, source, itemId, folder, title, author, adjust, faces:[{ url, weight, style }] } (폰트가 없으면 null)
-function readFontFolder(folder, base, manifest) {
+// note(파일, code, values, level): 쓰지 못한 파일을 알린다
+function readFontFolder(folder, base, manifest, note = () => {}) {
     let list = Array.isArray(manifest.files) ? manifest.files : manifest.file ? [manifest.file] : null;
     if (!list) { try { list = fs.readdirSync(folder).filter(f => FONT_FILE_RE.test(f)).sort(); } catch (e) { list = []; } }
     const faces = []; let family = '';
     list.slice(0, MAX_FACES).forEach(entry => {
         const spec = entry && typeof entry === 'object' ? entry : { file: entry };
-        const name = String(spec.file || ''), file = path.join(folder, name);
-        if (!FONT_FILE_RE.test(name) || !inside(folder, file) || !fs.existsSync(file)) return; // 폴더 밖 파일은 읽지 않음
+        const name = String(spec.file || '');
         try {
+            if (!FONT_FILE_RE.test(name)) throw fail('badFont');
+            const file = locate(folder, name); // 폴더 밖 파일은 읽지 않음
             const info = inspect(file);
-            if (!info) return;
+            if (!info) throw fail('badFont');
             family = family || info.family;
             faces.push({ url: pathToFileURL(file).href, weight: okWeight(spec.weight) ? String(spec.weight) : info.weight, style: ['normal', 'italic'].includes(spec.style) ? spec.style : info.style });
-        } catch (e) { console.warn('폰트 파일을 읽지 못했습니다:', file, e && e.message); }
+        } catch (e) { const why = reason(e); note(name, why.code, why.values, 'warning'); console.warn('폰트 파일을 읽지 못했습니다:', path.join(folder, name), why.code); }
     });
     if (!faces.length) return null;
     const adjust = Number(manifest.sizeAdjust);

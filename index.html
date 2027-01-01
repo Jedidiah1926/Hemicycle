@@ -21,6 +21,7 @@
     <!-- 번역 엔진은 앞에서 — 튜토리얼 · 프리셋 목록이 읽힐 때부터 i18n()을 쓸 수 있게 (js/lang.js) -->
     <script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
     <script src="js/lang.js"></script>
+    <script src="js/content-core.js"></script>
     <script src="js/savefile.js"></script>
     <script src="js/official.js"></script>
     <script src="js/theme.js"></script>
@@ -54,6 +55,7 @@
     <script src="js/world-rules.js"></script>
     <script src="js/campaign-tools.js"></script>
     <script src="js/maker-store.js"></script>
+    <script src="js/dlc-setup.js"></script><!-- 시나리오 · 챌린지가 쓰는 DLC 확인 -->
     <script src="js/story-library.js" defer></script>
     <script src="js/save-card.js"></script>
     <script src="js/slotstore.js"></script>
@@ -603,15 +605,18 @@
             if(!file) return;
             let text;
             try {
-                text = window.HemiFile ? await window.HemiFile.readText(file) : await file.text();
-                const obj = JSON.parse(text);
+                text = await HemiFile.readText(file);
+                const obj = HemiFile.parseJson(text);
                 // 지역구 프리셋(.hemimap)은 세이브가 아니다 — 게임 안 국가 › 지역구 지도에서 올림
                 if(obj && obj.format === 'hemicycle-districts') { input.value = ''; HemiUI.alert(i18n('saveSelect.districtFile')); return; }
                 if(obj && obj.__hemiFiles) { input.value = ''; HemiUI.alert(i18n('saveSelect.folderFile')); return; } // 세이브 폴더의 save.json만 (electron/savedir.js)
-                const parl = obj.parliament || obj.data;
-                if(!parl || !Array.isArray(parl.parties)) throw new Error('형식이 올바르지 않음');
+                const parl = obj && (obj.parliament || obj.data);
+                if(!parl || !Array.isArray(parl.parties)) {
+                    const found = HemiContent.files.identify(obj);
+                    throw Error(found && found.kind !== 'save' ? i18n('maker.content.wrongKind', { kind: i18n('maker.content.kind.' + found.kind) }) : i18n('maker.content.saveBroken', { path: 'parliament.parties' }));
+                }
             } catch(e) {
-                alert(i18n('saveSelect.importFailed'));
+                alert(i18n('saveSelect.importFailed') + '\n\n' + file.name + ': ' + e.message);
                 input.value = '';
                 return;
             }
@@ -688,12 +693,13 @@
             input.value = '';
             if(!file) return;
             let raw;
-            try { raw = JSON.parse(await file.text()); }
-            catch(e) { alert(i18n('home.lang.readFailed')); return; }
+            try { raw = await HemiFile.readContent(file, 'language'); }
+            catch(e) { alert(i18n('home.lang.importFailed', { error: file.name + ': ' + e.message })); return; }
+            const notes = HemiLang.review(raw).map(x => i18n(HemiContent.files.messageKey(x.code), x.values));
             const result = HemiLang.install(raw);
             if(!result.ok) { alert(i18n('home.lang.importFailed', { error: result.error })); return; }
             renderHomeLangMenu();
-            if(await HemiUI.confirm(i18n('home.lang.imported', { name: result.name }))) { setLang(result.code); HemiLoad.reload(result.name); }
+            if(await HemiUI.confirm([i18n('home.lang.imported', { name: result.name }), ...notes].join('\n\n'))) { setLang(result.code); HemiLoad.reload(result.name); }
         }
         async function downloadLangTemplate(base) {
             if(window.HemiOfficial && window.HemiOfficial.playBlocked()) { alert(i18n('home.lang.templateBlocked')); return; } // js/official.js

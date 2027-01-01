@@ -1601,8 +1601,8 @@ html[data-theme-family="tno"] #districtChamberThirdBtn:is([style*="color: rgb(10
 
 /* 시뮬레이션 도구의 조작부를 패널 상단에 유지한다. */
 .controls-content:has(
-    #mainContentNation.active :is(#contentNetwork, #contentEra).active,
-    #mainContentWorld.active #contentWar.active,
+    #mainContentNation.active :is(#contentNetwork, #contentEra, #contentTechnology).active,
+    #mainContentWorld.active :is(#contentWar, #contentGeography).active,
     #mainContentElection.active :is(#elecSubDistricting, #elecSubElectionlaw).active
 ) #nationFlagBanner {
     display: none !important;

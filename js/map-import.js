@@ -1,12 +1,15 @@
 // Generated from frontend/shared/map-import.ts by npm run build.
 // Local polygon imports. Only paths and explicitly supported attributes cross into the game.
 (function (root) {
-    const fail = (limit = false) => { throw Error(i18n(limit ? 'map.import.limit' : 'map.import.invalid')); };
+    // 첫 줄은 늘 같은 안내, 둘째 줄은 무엇이 어디서 잘못됐는지 (why: compat.map.<code>)
+    const fail = (why = false, values) => {
+        throw Error(i18n(why === true ? 'map.import.limit' : 'map.import.invalid') + (typeof why === 'string' ? '\n' + i18n('compat.map.' + why, values) : ''));
+    };
     const row = (v) => v && typeof v === 'object' && !Array.isArray(v) ? v : fail();
     const list = (v) => Array.isArray(v) && v.length ? v : fail();
     function point(v) {
         const [x, y] = list(v);
-        return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) ? [x, y] : fail();
+        return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) ? [x, y] : fail('badPoint', { value: JSON.stringify(v)?.slice(0, 60) ?? '?' });
     }
     const text = (s) => typeof s === 'string' || typeof s === 'number' ? String(s).trim().slice(0, 100) : '';
     function preset(name, width, height) {
@@ -20,11 +23,14 @@
         let west = Infinity, east = -Infinity, south = Infinity, north = -Infinity;
         if (features.length > 10000)
             fail(true);
-        for (const f of features)
+        for (const [i, f] of features.entries())
             for (const ring of f.rings) {
                 const end = ring[ring.length - 1];
-                if (ring.length < 4 || ring[0][0] !== end[0] || ring[0][1] !== end[1])
-                    fail();
+                const where = { n: i + 1, name: text(f.props.name ?? f.props.NAME ?? f.id) || '?' };
+                if (ring.length < 4)
+                    fail('shortRing', where);
+                if (ring[0][0] !== end[0] || ring[0][1] !== end[1])
+                    fail('openRing', where);
                 for (const [x, y] of ring) {
                     west = Math.min(west, x);
                     east = Math.max(east, x);
@@ -34,7 +40,7 @@
             }
         const w = east - west, h = north - south, scale = 2000 / Math.max(w, h);
         if (!(w > 0 && h > 0 && scale > 0 && Number.isFinite(scale)))
-            fail();
+            fail('flat');
         const out = preset(name, w * scale, h * scale);
         const project = (x) => Math.round(x * scale * 10000) / 10000;
         const names = out.district.names.house;
@@ -70,9 +76,10 @@
             }
             const points = [];
             for (const id of indices) {
-                if (typeof id !== 'number' || !Number.isSafeInteger(id))
-                    return fail();
-                const arc = list(list(data.arcs)[id < 0 ? -id - 1 : id]);
+                const arcs = list(data.arcs);
+                if (typeof id !== 'number' || !Number.isSafeInteger(id) || !arcs[id < 0 ? -id - 1 : id])
+                    return fail('noArc', { id: String(id).slice(0, 20) });
+                const arc = list(arcs[id < 0 ? -id - 1 : id]);
                 if ((budget -= arc.length) < 0)
                     fail(true);
                 let x = 0, y = 0;
@@ -107,7 +114,7 @@
             }
             const g = f.type === 'Feature' ? row(f.geometry) : f;
             if (g.type !== 'Polygon' && g.type !== 'MultiPolygon')
-                fail();
+                fail('notPolygon', { type: String(g.type ?? data.format ?? '?').slice(0, 40) });
             const coords = list(topo ? g.arcs : g.coordinates);
             const rings = g.type === 'Polygon' ? coords.map(ring) : coords.flatMap(poly => list(poly).map(ring));
             features.push({ id: f.id, props: f.properties ? row(f.properties) : {}, rings });
@@ -135,7 +142,7 @@
         const v = new DataView(buf), int = (at) => v.getInt32(at, true);
         if (buf.byteLength < 100 || v.getInt32(0) !== 9994 || v.getInt32(24) * 2 !== buf.byteLength ||
             int(28) !== 1000 || ![5, 15, 25].includes(int(32)))
-            fail();
+            fail('badShp');
         const features = [];
         let total = 0;
         for (let offset = 100; offset < buf.byteLength;) {
@@ -178,13 +185,13 @@
         if (/\.(png|bmp)$/i.test(file.name)) {
             const header = new DataView(await file.slice(0, 32).arrayBuffer());
             if (header.byteLength < 24)
-                fail();
+                fail('badImage');
             if (header.getUint32(0) === 0x89504e47 && header.getUint32(4) === 0x0d0a1a0a) {
                 if (header.getUint32(16) * header.getUint32(20) > 16000000)
                     fail(true);
             }
             else if (header.getUint16(0) !== 0x424d)
-                fail();
+                fail('badImage');
             const trace = root.MapTrace;
             const { width, height, regions } = await trace.traceImage(file, { pixel: true, strictRGB: true, joinSameColor: true });
             if (!regions.length)
@@ -198,8 +205,7 @@
             }
             return out;
         }
-        const data = JSON.parse(await file.text());
-        return json(name, data);
+        return json(name, root.HemiFile.parseJson(await root.HemiFile.readText(file)));
     }
     const api = { json, shp, load };
     if (typeof module !== 'undefined' && module.exports)

@@ -31,7 +31,7 @@ const map = () => ({
       viewBox: '0 0 10 10',
       shapes: [
         { key: 'a', tag: 'path', attrs: { d: 'M0 0H5V5Z' } },
-        { key: 'b', tag: 'rect', attrs: { width: '2' } },
+        { key: 'b', tag: 'rect', attrs: { width: '2', height: '2' } },
       ],
     },
   },

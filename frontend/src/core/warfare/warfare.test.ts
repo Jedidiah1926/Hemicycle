@@ -5,7 +5,7 @@ import { enforceTreaties } from '../international/treaties'
 import { relation } from '../international/diplomacy'
 import { five } from '../international/fixtures'
 import {
-  advance, bargain, buildGraph, causes, close, content, declare, declareError, defaultCatalog, enlist, forget, held, index, landPower, leave, noTerms, odds, order, reach, restore, saved,
+  advance, bargain, buildGraph, causes, close, content, declare, declareError, defaultCatalog, enlist, forget, held, index, landPower, leave, noTerms, odds, order, reach, remap, restore, saved,
   sealed, seize, settle, sketchMap, told, truce, weigh, type Theatre,
 } from './index'
 import { grid, scene } from './fixtures'
@@ -397,3 +397,18 @@ describe('saves and limits', () => {
   }, 30000)
 })
 void createWorld; void bargain; void held; void landPower; void settle
+
+describe('remap', () => {
+  it('moves everything that stands on a province when provinces are merged or split', () => {
+    const s = scene(['aab']), t = s.t; enlist(t, s.e, 'a')
+    const home = t.units.find((u) => !u.sea)!, from = home.at, to = s.e.g.list[s.e.g.list[s.e.g.at.get(from)!].land[0]].key
+    t.control[from] = 'x'; t.damage[from] = 40; t.damage[to] = 10; t.depots = [from, to]
+    t.battles = []; t.fronts = []
+    remap(t, { [from]: to })
+    expect(JSON.stringify([t.control, t.damage, t.unrest, t.claims, t.depots, t.units.map((u) => [u.at, u.path])])).not.toContain(JSON.stringify(from))
+    expect([t.damage[to], t.depots, home.at]).toEqual([40, [to], to])
+    remap(t, {}, { fresh: to })
+    expect([t.damage.fresh, t.control.fresh]).toEqual([40, t.control[to]])
+    expect(home.at).toBe(to)
+  })
+})

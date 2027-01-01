@@ -50,9 +50,20 @@
     function loadInstalled() {
         try {
             const obj = JSON.parse(safeGet(PACKS_KEY) || '{}');
-            return obj && typeof obj === 'object' ? obj : {};
+            // 기록 하나가 이상해도 나머지 언어는 그대로 쓴다
+            return obj && typeof obj === 'object' ? Object.fromEntries(Object.entries(obj).filter(([code, p]) => p && typeof p === 'object' && p.code === code && typeof p.name === 'string')) : {};
         } catch (e) { return {}; }
     }
+    // 목록을 새로 쓰기 전에 — 읽을 수 없는 기록은 지우지 않고 hemiQuarantine:에 옮겨 둔다. 옮기지 못하면 쓰지 않는다
+    function keepUnread() {
+        const raw = safeGet(PACKS_KEY);
+        if (!raw) return true;
+        try { const obj = JSON.parse(raw); if (obj && typeof obj === 'object' && Object.keys(obj).length === Object.keys(loadInstalled()).length) return true; } catch (e) { /* 아래에서 옮긴다 */ }
+        return safeSet('hemiQuarantine:' + PACKS_KEY, raw);
+    }
+    // 건너뛴 팩과 그 까닭 — 설정 › 모드가 보여 준다. 글은 그때 고른 언어로 만든다
+    const problems = [];
+    const note = (entry, code, values = {}, level = 'error') => problems.push({ source: entry && entry.source === 'workshop' ? 'workshop' : 'local', folder: (entry && entry.folder) || '', file: '', level, code, values });
 
     // 모드 · 창작마당 팩 — 형식 검사를 통과한 것만, 같은 코드는 먼저 온 것(모드 폴더 → 창작마당 순)만 쓴다
     const EXTERNAL = (function () {
@@ -60,8 +71,8 @@
         const list = (window.hemicycleDesktop && Array.isArray(window.hemicycleDesktop.modLanguagePacks)) ? window.hemicycleDesktop.modLanguagePacks : [];
         list.forEach(entry => {
             const res = normalizePack(entry && entry.pack);
-            if (res.error) { console.warn('언어 팩을 건너뜀:', entry && entry.folder, res.error); return; }
-            if (out[res.pack.code]) return;
+            if (res.code) { note(entry, res.code, res.values); return; }
+            if (out[res.pack.code]) { note(entry, 'langTwice', { code: res.pack.code }); return; }
             out[res.pack.code] = { ...res.pack, source: entry.source === 'workshop' ? 'workshop' : 'local', itemId: entry.itemId || null };
         });
         return out;
@@ -92,18 +103,21 @@
         ];
     }
 
-    // ---- 팩 검증/정리 — 불러온 JSON을 엔진이 쓰는 형태로 맞추고, 문제가 있으면 이유를 돌려준다 ----
+    // ---- 팩 검증/정리 — 불러온 JSON을 엔진이 쓰는 형태로 맞추고, 문제가 있으면 이유(code · values, 글은 compat.<code>)를 돌려준다 ----
     function normalizePack(raw) {
-        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: '언어 팩 형식이 아닙니다.' };
-        if (raw.format && !PACK_FORMATS.includes(raw.format)) return { error: `지원하지 않는 형식입니다 (${String(raw.format)}).` };
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { code: 'unknown' };
+        if (raw.format && !PACK_FORMATS.includes(raw.format)) {
+            const newer = /^hemicycle-lang@(\d+)$/.exec(String(raw.format));
+            return newer && +newer[1] > 2 ? { code: 'newer', values: { version: +newer[1] } } : { code: 'unknown' };
+        }
         const code = String(raw.code || '').trim().toLowerCase();
-        if (!/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(code)) return { error: '언어 코드(code)가 올바르지 않습니다. 예: "jp", "zh-tw", "en-gb"' };
-        if (code === SOURCE_LANG.code || code === 'ko') return { error: '한국어는 기본 언어라 팩으로 불러올 수 없습니다.' };
-        if (BUILTIN[code]) return { error: `"${code}"는 기본 제공 언어의 코드입니다. 다른 코드(예: "${code}-custom")를 쓰세요.` };
+        if (!/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(code)) return { code: 'langCode', values: { code: code.slice(0, 20) || '?' } };
+        if (code === SOURCE_LANG.code || code === 'ko') return { code: 'langBuiltin', values: { code } };
+        if (BUILTIN[code]) return { code: 'langBuiltin', values: { code } };
         const name = String(raw.name || '').trim();
-        if (!name || name.length > 40) return { error: '언어 이름(name)을 1~40자로 적어 주세요.' };
+        if (!name || name.length > 40) return { code: 'langName' };
         const keys = normalizeKeys(raw.keys);
-        if (!Object.keys(keys).length) return { error: '번역(keys)이 없습니다. 예전 사전(dict) 팩은 더 쓰지 않습니다 — 번역 템플릿을 새로 받아 keys를 채워 주세요.' };
+        if (!Object.keys(keys).length) return { code: 'langEmpty' };
         const months = Array.isArray(raw.months) && raw.months.length === 12 ? raw.months.map(String) : null;
         const neonFont = NEON_FONTS[raw.neonFont] ? String(raw.neonFont) : undefined; // 네온 테마 글꼴 (위 NEON_FONTS 참고)
         return { pack: { format: PACK_FORMAT, code, name, author: String(raw.author || ''), version: String(raw.version || ''), months, keys, ...(neonFont ? { neonFont } : {}) } };
@@ -129,20 +143,24 @@
         return out;
     }
 
+    const problemText = (code, values) => k((code === 'unknown' || code === 'newer' ? 'maker.content.' : 'compat.') + code, values);
+    // 넣기 전후에 알릴 것 (경고만) — 없는 변수 자리, 모르는 키, 빠진 번역. js/content-core.js가 있는 화면에서만
+    const reviewPack = raw => (window.HemiContent && raw && typeof raw === 'object' ? window.HemiContent.files.inspectLanguage(raw.keys, sourceKeys()) : []);
     function installPack(raw) {
         const text = JSON.stringify(raw);
-        if (text.length > MAX_PACK_BYTES) return { ok: false, error: '언어 팩이 너무 큽니다.' };
-        const { pack, error } = normalizePack(raw);
-        if (error) return { ok: false, error };
+        if (text.length > MAX_PACK_BYTES) return { ok: false, error: problemText('langTooBig', { max: MAX_PACK_BYTES / 1000000 }) };
+        const { pack, code, values } = normalizePack(raw);
+        if (code) return { ok: false, error: problemText(code, values) };
+        if (!keepUnread()) return { ok: false, error: problemText('langNoSpace') };
         const installed = loadInstalled();
         installed[pack.code] = pack;
-        if (!safeSet(PACKS_KEY, JSON.stringify(installed))) return { ok: false, error: '저장 공간이 부족해 언어 팩을 저장하지 못했습니다.' };
+        if (!safeSet(PACKS_KEY, JSON.stringify(installed))) return { ok: false, error: problemText('langNoSpace') };
         return { ok: true, code: pack.code, name: pack.name };
     }
 
     function removePack(code) {
         const installed = loadInstalled();
-        if (!installed[code]) return false;
+        if (!installed[code] || !keepUnread()) return false;
         delete installed[code];
         safeSet(PACKS_KEY, JSON.stringify(installed));
         if (safeGet(LANG_KEY) === code && !EXTERNAL[code]) safeSet(LANG_KEY, SOURCE_LANG.code);
@@ -199,6 +217,8 @@
     }
 
     const current = getLang();
+    // 쓰던 언어 팩이 없어졌다(구독 해제 · 폴더 삭제). 고른 언어는 그대로 두어, 다시 넣으면 그 언어로 돌아온다
+    if (safeGet(LANG_KEY) && !isKnown(safeGet(LANG_KEY))) note(null, 'langGone', { code: String(safeGet(LANG_KEY)).slice(0, 20) });
     // 날짜 · 줄바꿈 · 화면 읽기 프로그램이 고른 언어를 따르게 한다
     document.documentElement.lang = { kr: 'ko', jp: 'ja' }[current] || current;
     const hasOwn = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
@@ -349,8 +369,8 @@
     // k(key, vars) = window.i18n: 키 번역 · apply(el): el 안의 data-i18n 채우기 · has(key): 한국어 팩에 있는 키인지
     // month(n): 달 이름 · source(key, vars): 한국어 글자 · i18n.ref(key, vars): 세이브에 남길 { key, vars }
     // missing(): 이 페이지에서 쓰였는데 한국어 팩에도 없는 키 · lang: 지금 언어 코드 · ready: 고른 언어 팩이 준비됐는지
-    window.HemiLang = { list: listLanguages, install: installPack, remove: removePack, template: buildTemplate, validate: normalizePack, format: PACK_FORMAT,
-        lang: current, k, month, source, apply: applyKeys, setTerms, has: key => hasOwn(sourceKeys(), key), missing: () => [...missingKeys],
+    window.HemiLang = { list: listLanguages, install: installPack, remove: removePack, template: buildTemplate, validate: raw => { const r = normalizePack(raw); return r.code ? { ...r, error: problemText(r.code, r.values) } : r; }, format: PACK_FORMAT,
+        lang: current, k, month, source, apply: applyKeys, setTerms, has: key => hasOwn(sourceKeys(), key), missing: () => [...missingKeys], review: reviewPack, problems: () => [...problems],
         translateSubtree: el => applyKeys(el), ready: current === SOURCE_LANG.code };
     window.i18n = k;
 

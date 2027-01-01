@@ -96,6 +96,15 @@
         };
     });
 
+    add(i18n('tech.tab'), 'sim.rules.', ({ f, value }) => {
+        const id = () => ({ k: 'id', t: 'text', def: '', label: i18n('tech.ruleId') });
+        const fields = ['agriculture', 'industry', 'energy', 'transport', 'construction', 'medicine', 'education', 'administration', 'finance', 'communication', 'military', 'seaair', 'space', 'computing', 'environment', 'future'];
+        return {
+            cond: { tech_share: { cmp: 50, fields: [id()] }, tech_level: { cmp: 50, fields: [f('of', 'sel', [['all', i18n('tech.allFields')], ...fields.map(k => [k, i18n('tech.' + 'f_' + k)])], 'all')] } },
+            eff: { tech_progress: { fields: [id(), value(20)] }, tech_share: { fields: [id(), value(10)] } },
+        };
+    });
+
     add(i18n('pv.war.tab'), 'sim.rules.', ({ f, o, value }) => {
         const pick = (...k) => o(...k.map(x => 'war_' + x)).map(([id, name]) => [id.slice(4), name]);
         return {
@@ -106,6 +115,20 @@
             eff: {
                 war_declare: { fields: [rename(f('country', 'text', null, '')), f('of', 'sel', pick('us', 'them'), 'them')] },
                 war_value: { fields: [f('of', 'sel', pick('support', 'exhaustion', 'legitimacy'), 'support'), value(-10)] },
+            },
+        };
+    });
+
+    add(i18n('pv.geography.tab'), 'sim.rules.', ({ f, o }) => {
+        const pick = (...k) => o(...k.map(x => 'geo_' + x)).map(([id, name]) => [id.slice(4), name]), place = f('place', 'text', null, ''), who = rename(f('country', 'text', null, ''));
+        return {
+            cond: {
+                geo_hold: { cmp: 50, fields: [place, who, f('of', 'sel', pick('actual', 'legal'), 'actual')] },
+                geo_parts: { cmp: 2, fields: [who] },
+            },
+            eff: {
+                geo_give: { fields: [place, who, f('of', 'sel', pick('cede', 'occupy'), 'cede')] },
+                geo_free: { fields: [place] },
             },
         };
     });

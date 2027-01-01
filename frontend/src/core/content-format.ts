@@ -88,6 +88,27 @@ export function jsonErrorAt(text: string): { line: number; column: number } | nu
   return { line: before.length, column: before[before.length - 1].length + 1 }
 }
 
+// 이 검사를 나눠 쓰는 화면들이 같은 글을 쓰도록 — 처음부터 있던 코드는 maker.content.*, 나중에 더한 것은 compat.*
+const LATER = new Set([
+  'tooBig', 'tooBigText', 'encoding', 'encodingLoaded', 'tooDeep', 'tooMany', 'flatShape', 'oddShape', 'badPopulation', 'reservedName', 'badNumber', 'badCheck', 'noEvent', 'noDecision', 'hiddenLoop',
+  'langSlots', 'langUnread', 'langUnknown', 'langMissing', 'langTwice', 'langCode', 'langBuiltin', 'langName', 'langEmpty', 'langGone',
+  'themeId', 'themeName', 'themeBase', 'themeColors', 'themeCss', 'themeTwice',
+  'noFile', 'outside', 'notPreset', 'noFont', 'badFont', 'unknownType', 'typeMismatch', 'noContent', 'nested', 'looseFile', 'tooManyFiles', 'scanFailed', 'noPermission',
+])
+/** 오류 코드의 번역 키 */
+export const messageKey = (code: string) => (LATER.has(code) ? 'compat.' : 'maker.content.') + code
+/** 겹친 괄호의 한도. 게임의 파일은 20겹을 넘지 않는다. 조건을 되부르며 읽는 화면이 멈추지 않게 한다 */
+export const MAX_DEPTH = 200
+export function tooDeep(value: unknown, max = MAX_DEPTH): boolean {
+  let level: unknown[] = [value]
+  for (let depth = 0; level.length; depth++) {
+    if (depth > max) return true
+    const next: unknown[] = []
+    for (const v of level) if (v && typeof v === 'object') for (const k in v) { const x = (v as Row)[k]; if (x && typeof x === 'object') next.push(x) }
+    level = next
+  }
+  return false
+}
 /** 파일 글자 → 내용. expected에 없는 종류, 더 새 형식, 깨진 JSON은 까닭과 함께 거절한다 */
 export function readContent(text: string, expected: ContentKind[]): ReadResult {
   const no = (code: string, values: Values = {}): ReadResult => ({ ok: false, code, values })
@@ -103,6 +124,7 @@ export function readContent(text: string, expected: ContentKind[]): ReadResult {
   if (value.__hemiFiles) return no('folder')
   const found = identify(value)
   if (!found) return no('unknown')
+  if (tooDeep(value)) return no('tooDeep', { max: MAX_DEPTH })
   if (!expected.includes(found.kind)) return no('wrongKind', { kind: found.kind })
   // 지도는 형식 번호와 상관없이 읽어 왔고, 세이브는 save-guard가 알린다
   if (found.newer && found.kind !== 'map') return no('newer', { version: found.version })
@@ -208,6 +230,10 @@ export function inspectMap(value: unknown): ContentIssue[] {
       if (!isRow(s) || !key.trim()) out.push({ path, code: 'noKey', level: 'error', values: { n: i + 1 } })
       else if (first.has(key)) out.push({ path, code: 'duplicateKey', level: 'error', values: { id: key, n: (first.get(key) ?? 0) + 1, m: i + 1 } })
       else if (s.attrs != null && !isRow(s.attrs)) out.push({ path: `${path}.attrs`, code: 'badShape', level: 'error', values: { id: key } })
+      else {
+        const why = shapeProblem(s)
+        if (why) out.push({ path: `${path}.attrs`, code: why, level: 'warning', values: { id: key } })
+      }
       first.set(key, first.get(key) ?? i)
       keys.add(key)
     })
@@ -225,6 +251,10 @@ export function inspectMap(value: unknown): ContentIssue[] {
       const n = isRow(seats) ? seats[c] : undefined
       if (n != null && !(typeof n === 'number' && Number.isInteger(n) && n >= 0)) out.push({ path: `district.seatCounts.${key}.${c}`, code: 'badSeats', level: 'error', values: { id: key } })
     }
+  const people = isRow(d.population) ? d.population : {}
+  for (const c of CHAMBERS)
+    for (const [key, n] of Object.entries(isRow(people[c]) ? (people[c] as Row) : {}))
+      if (n != null && n !== '' && !(Number.isFinite(Number(n)) && Number(n) >= 0)) out.push({ path: `district.population.${c}.${key}`, code: 'badPopulation', level: 'warning', values: { id: key } })
   const regions = isRow(value.regions) ? value.regions : {}
   for (const c of CHAMBERS) {
     const known = new Set(rows(isRow(regions.regions) ? regions.regions[c] : []).map((r) => String(r.id)))
@@ -303,4 +333,45 @@ export function drawable(shape: { tag?: unknown; attrs?: unknown }): { tag: stri
   for (const [k, v] of Object.entries(isRow(shape.attrs) ? shape.attrs : {}))
     if (SHAPE_ATTRS.has(k) && (typeof v === 'string' || typeof v === 'number')) attrs[k] = String(v)
   return { tag, attrs }
+}
+// 명령마다 필요한 숫자의 수
+const ARITY: Record<string, number> = { M: 2, L: 2, T: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, A: 7, Z: 0 }
+const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g
+/**
+ * 그려지지 않거나 일부만 그려지는 도형: oddShape 읽을 수 없는 좌표, flatShape 넓이가 없음. 괜찮으면 null.
+ * 예전부터 열리던 지도를 막지 않도록 부르는 쪽은 경고로만 쓴다
+ */
+export function shapeProblem(shape: { tag?: unknown; attrs?: unknown }): 'oddShape' | 'flatShape' | null {
+  const a = isRow(shape.attrs) ? shape.attrs : {}
+  const n = (k: string) => (a[k] == null || a[k] === '' ? 0 : Number(a[k]))
+  const size = (...keys: string[]) => (keys.some((k) => !Number.isFinite(n(k)) || n(k) < 0) ? 'oddShape' : keys.some((k) => n(k) === 0) ? 'flatShape' : null)
+  switch (shapeTag(shape.tag)) {
+    case 'rect': return Number.isFinite(n('x')) && Number.isFinite(n('y')) ? size('width', 'height') : 'oddShape'
+    case 'circle': return Number.isFinite(n('cx')) && Number.isFinite(n('cy')) ? size('r') : 'oddShape'
+    case 'ellipse': return Number.isFinite(n('cx')) && Number.isFinite(n('cy')) ? size('rx', 'ry') : 'oddShape'
+    case 'polygon':
+    case 'polyline': {
+      const text = String(a.points ?? '')
+      const p = (text.match(NUMBER) ?? []).map(Number)
+      if (p.length % 2 || text.replace(NUMBER, '').trim().replace(/[\s,]/g, '') || !p.every(Number.isFinite)) return 'oddShape'
+      return new Set(Array.from({ length: p.length / 2 }, (_, i) => `${p[i * 2]},${p[i * 2 + 1]}`)).size < 3 ? 'flatShape' : null
+    }
+    case 'path': {
+      const d = String(a.d ?? '').trim()
+      if (!d) return 'flatShape'
+      if (!/^[Mm]/.test(d) || /[^MmLlHhVvCcSsQqTtAaZz\d\s,.eE+-]/.test(d)) return 'oddShape'
+      let points = 0
+      for (const [, letter, rest] of d.matchAll(/([MmLlHhVvCcSsQqTtAaZz])([^MmLlHhVvCcSsQqTtAaZz]*)/g)) {
+        const key = letter.toUpperCase()
+        const need = ARITY[key]
+        // 호(A)의 깃발은 숫자를 붙여 쓸 수 있어 수를 세지 않는다
+        const nums = rest.match(NUMBER) ?? []
+        if (nums.some((x) => !Number.isFinite(Number(x)))) return 'oddShape'
+        if (key === 'A' ? !nums.length : need ? !nums.length || nums.length % need : nums.length) return 'oddShape'
+        points += key === 'A' ? 2 : need ? nums.length / need : 0
+      }
+      return points < 3 ? 'flatShape' : null
+    }
+    default: return null
+  }
 }

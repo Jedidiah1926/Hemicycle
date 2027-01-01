@@ -116,11 +116,9 @@
     $('eraInstall').onclick = async () => {
         if (!(await ready()))
             return;
-        let list = [];
-        try {
-            list = JSON.parse(localStorage.getItem(Mods.IMPORTED_KEY)) || [];
-        }
-        catch (e) { /* 깨진 목록은 새로 쓴다 */ }
+        const { list, kept } = Mods.readImported(localStorage); // 깨진 목록은 따로 남긴 뒤 새로 쓴다
+        if (!kept)
+            return say(i18n('sim.scriptmods.63'));
         try {
             localStorage.setItem(Mods.IMPORTED_KEY, JSON.stringify(Mods.withImported(list, structuredClone(S), Date.now())));
         }

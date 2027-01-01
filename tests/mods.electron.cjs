@@ -6,6 +6,8 @@ const put = (name, content, item) => { const d = path.join(data, 'mods', name); 
 (async () => {
     put('sea', { format: 'hemicycle-theme@1', id: 'sea', name: 'Sea', base: 'dark', colors: {} }, { id: 'look.sea', version: '1' });
     put('fr', { format: 'hemicycle-lang@2', code: 'fr', name: 'FR', keys: { a: 'b' } }, { id: 'lang.fr', dependencies: ['look.sea'] });
+    // 읽지 못하는 모드가 섞여 있어도 앱은 열리고 나머지는 쓴다
+    fs.mkdirSync(path.join(data, 'mods', '깨진 모드 é'), { recursive: true }); fs.writeFileSync(path.join(data, 'mods', '깨진 모드 é', '한글.json'), '{"format":\n'); fs.writeFileSync(path.join(data, 'mods', 'loose.json'), '{}');
     const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox', '--disable-gpu', '--proxy-server=127.0.0.1:9'], env: { ...process.env, HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), HEMICYCLE_DATA_DIR: data } });
     try {
         const p = await app.firstWindow(); p.on('pageerror', e => errors.push(e.message));
@@ -15,6 +17,8 @@ const put = (name, content, item) => { const d = path.join(data, 'mods', name); 
         assert.deepEqual(await p.evaluate(() => hemicycleDesktop.readOwnership()), { status: 'none' }, '연결된 상점이 없다');
         await p.evaluate(() => openSettingsPanel('mods'));
         const list = p.frameLocator('#settingsPanelLayer iframe').locator('#modItems');
+        const bad = p.frameLocator('#settingsPanelLayer iframe').locator('#modProblems .compat-problem'); await bad.first().waitFor();
+        assert.deepEqual((await bad.allInnerTexts()).map(t => t.split(':')[0]), ['모드 폴더 › loose.json', '모드 폴더 › 깨진 모드 é › 한글.json']);
         await list.locator('[data-id="look.sea"]').getByRole('switch').click();
         await p.evaluate(() => { window.__before = true; });
         await list.locator('.set-actions button').click();

@@ -78,6 +78,23 @@ function readRefs(value: unknown, field: string, issues: MetaIssue[]) {
   return refs
 }
 
+/** 지원 게임 버전 · 꼭 필요한 모드 · DLC 콘텐츠. 시나리오와 챌린지도 같은 칸을 쓴다 (../files/needs.ts) */
+export function readRequirements(
+  pick: (key: string) => unknown,
+  issues: MetaIssue[],
+) {
+  const value = pick('gameVersion')
+  const range = value == null ? '' : value
+  const ok = typeof range === 'string' && !!parseRange(range)
+  if (!ok)
+    issues.push({ code: 'bad-field', field: 'gameVersion', value: shown(value) })
+  return {
+    gameVersion: ok ? range.trim() : '',
+    dependencies: readRefs(pick('dependencies'), 'dependencies', issues),
+    requiresContent: readRefs(pick('requiresContent'), 'requiresContent', issues),
+  }
+}
+
 /**
  * 모드 정보를 읽는다. 모드 파일(data)에 적은 값이 hemicycle-item.json(item)보다 앞선다.
  * 새 칸이 없는 예전 모드는 의존성 · 충돌 · 지원 버전이 없는 모드로 읽힌다.
@@ -95,17 +112,8 @@ export function readModMeta(
   if (!validModId(id)) return { meta: null, issues: [{ code: 'bad-id' }] }
   if (!trusted && reservedModId(id))
     return { meta: null, issues: [{ code: 'reserved-id', id }] }
-  const gameVersion = pick('gameVersion')
-  const range = gameVersion == null ? '' : gameVersion
-  const rangeOk = typeof range === 'string' && !!parseRange(range)
-  if (!rangeOk)
-    issues.push({
-      code: 'bad-field',
-      field: 'gameVersion',
-      value: shown(gameVersion),
-    })
-  const refs = (field: string) =>
-    readRefs(pick(field), field, issues).filter((r) => r.id !== id)
+  const needs = readRequirements(pick, issues)
+  const refs = (list: ModRef[]) => list.filter((r) => r.id !== id)
   return {
     meta: {
       id,
@@ -113,11 +121,11 @@ export function readModMeta(
       description: text(pick('description') ?? d.desc, 4000),
       author: text(pick('author'), 120),
       version: text(pick('version'), 40).trim(),
-      gameVersion: rangeOk ? range.trim() : '',
-      dependencies: refs('dependencies'),
-      conflicts: refs('conflicts'),
-      loadAfter: refs('loadAfter').map((r) => r.id),
-      requiresContent: refs('requiresContent').map((r) => r.id),
+      gameVersion: needs.gameVersion,
+      dependencies: refs(needs.dependencies),
+      conflicts: refs(readRefs(pick('conflicts'), 'conflicts', issues)),
+      loadAfter: refs(readRefs(pick('loadAfter'), 'loadAfter', issues)).map((r) => r.id),
+      requiresContent: refs(needs.requiresContent).map((r) => r.id),
     },
     issues,
   }

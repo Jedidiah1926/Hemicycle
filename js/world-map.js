@@ -9,8 +9,9 @@
     // 직접 고른 국가 색 { 국가 id: 색 } — 세계지도 파일이 없어도 정할 수 있게 지도(S)와 따로 두고 worldColors 칸에 저장한다. 고르지 않은 나라는 기본 색(autoColor)
     let C = Object.create(null);
     let S = null, revision = 0, loadRequest = 0, selected = '', country = '', tool = 'paint', camera = null, baseBox = null, pan = null, stroke = null, past = [], future = [], nodes = new Map(), 
-    // 전쟁 화면(js/features/war.js)이 붙이는 레이어 — 이 지도의 구역 · 카메라 · 확대를 함께 쓰고 그림과 명령만 따로 맡는다
-    board = null;
+    // 전쟁 · 지리 화면(js/features/war.js · geography.js)이 붙이는 레이어 — 이 지도의 구역 · 카메라 · 확대를 함께 쓰고 그림과 명령만 따로 맡는다. 이름은 세계 메뉴의 탭 이름과 같다
+    boards = new Map();
+    const board = () => boards.get(layer) || null;
     // 경제권(지도상의 경제 지역) — 국가 영토(S.owners)와 별도의 레이어. 같은 지도 · 같은 붓으로 칠하되 자료 · 실행 취소 기록 · 저장 칸(economicRegions)이 따로다.
     // layer: 지금 지도가 보여 주고 칠하는 레이어 ('owners' = 국가 영토, 'zones' = 경제권). 세계 › 지도 / 세계 › 경제권 탭을 따라간다
     let E = D.economic(null), layer = 'owners', zone = '', zPast = [], zFuture = [];
@@ -249,7 +250,8 @@
             HemiGameUI.jsx("span", { className: 'wm-seg', role: 'group', "aria-label": i18n('sim.worldMap.35') },
                 HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => switchSubTab('world', b.dataset.wmLayer === 'zones' ? 'econblocs' : 'worldmap')), "data-wm-layer": "owners" }, i18n('sim.worldMap.38')),
                 HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => switchSubTab('world', b.dataset.wmLayer === 'zones' ? 'econblocs' : 'worldmap')), "data-wm-layer": "zones" }, i18n('sim.sidenav.2')),
-                HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: () => switchSubTab('world', 'war'), "data-wm-layer": "war", hidden: true }, i18n('pv.war.tab'))),
+                HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: () => switchSubTab('world', 'war'), "data-wm-layer": "war", hidden: true }, i18n('pv.war.tab')),
+                HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: () => switchSubTab('world', 'geography'), "data-wm-layer": "geography", hidden: true }, i18n('pv.geography.tab'))),
             HemiGameUI.jsx("span", { className: 'wm-grow' }),
             HemiGameUI.jsx("button", { "data-ic": '', type: 'button', className: 'wm-btn', id: 'wmZoomOut', "aria-label": i18n('sim.worldMap.36') }, "\u2796"),
             HemiGameUI.jsx("span", { id: 'wmZoom' }, "100%"),
@@ -339,6 +341,7 @@
         styleRegion(key);
         showGeo();
         save();
+        window.HemiGeography?.touch('provinces');
     }
     $('wmView').onchange = e => {
         if (stroke)
@@ -443,8 +446,8 @@
         panel.querySelectorAll('[data-wm-layer]').forEach((b) => {
             b.setAttribute('aria-pressed', String(layer === b.dataset.wmLayer));
             b.disabled = !S;
-            if (b.dataset.wmLayer === 'war')
-                b.hidden = !board;
+            if (['war', 'geography'].includes(b.dataset.wmLayer))
+                b.hidden = !boards.has(b.dataset.wmLayer);
         });
         // 직접 수정이 잠긴 시나리오 — 이유를 보여 주고 바꾸는 조작을 끈다 (구역 확인 · 확대/이동 · 내보내기는 그대로)
         $('wmLock').hidden = !lw;
@@ -797,10 +800,12 @@
             return;
         if (stroke)
             finish();
+        const was = board();
         layer = next;
         for (const key of nodes.keys())
             styleRegion(key);
-        board?.show(layer === 'war');
+        was?.show(false);
+        board()?.show(true);
     }
     function styleRegion(key) {
         const node = nodes.get(key);
@@ -821,9 +826,10 @@
             return;
         }
         const r = countryOf(ownerOf(key));
-        if (layer === 'war' && board) {
-            node.setAttribute('fill', board.fill(key) || (r ? colorOf(r.id) : '#35404b'));
-            node.querySelector('title').textContent = `${regionName(key)} · ${board.label(key)}`;
+        const over = board();
+        if (over) {
+            node.setAttribute('fill', over.fill(key) || (r ? colorOf(r.id) : '#35404b'));
+            node.querySelector('title').textContent = `${regionName(key)} · ${over.label(key)}`;
             return;
         }
         node.setAttribute('fill', r ? colorOf(r.id) : '#35404b');
@@ -840,8 +846,7 @@
         const b = baseBox, w = b[2] / camera.zoom, h = b[3] / camera.zoom;
         svg.setAttribute('viewBox', `${camera.x - w / 2} ${camera.y - h / 2} ${w} ${h}`);
         $('wmZoom').textContent = Math.round(camera.zoom * 100) + '%';
-        if (layer === 'war')
-            board?.view();
+        board()?.view();
     }
     function fit() {
         if (!S)
@@ -907,7 +912,7 @@
             }
             fit();
         }
-        board?.mount();
+        boards.forEach((b) => b.mount());
         updateControls();
     }
     // 지도 소유권이 실제로 바뀐 뒤 한 번 알린다 — 스크립트(js/scriptmods.js)와 시나리오(js/campaign.js)가 "지도 변경 시" 조건을 다시 본다.
@@ -982,6 +987,51 @@
         notify(source, keys);
         return keys.length;
     }
+    // 공간 엔진(js/geography-bridge.js)이 지도 자료를 고치는 경계. 권역 · 주 · 지형은 이 지도의 provinceGeography가 원본이다
+    function applyProvinces(rows) {
+        if (!S || !rows.length)
+            return;
+        const extra = (S.extra ??= {}), records = (extra.provinceGeography ??= Object.create(null));
+        for (const [key, patch] of rows) {
+            const value = D.province({ ...provinceAt(key), ...patch });
+            Object.defineProperty(records, key, { value, enumerable: true, configurable: true, writable: true });
+        }
+        geoPast = [];
+        geoFuture = [];
+        editedKey = null;
+        rows.forEach(([key]) => styleRegion(key));
+        updateControls();
+        save();
+    }
+    // 프로빈스를 나누거나 합친 뒤의 새 도형과 소속 표 전체. 없어진 구역의 소속 · 이름은 함께 지우고, 보던 자리와 확대는 그대로 둔다
+    function applyShapes({ shapes, names, owners, zones, areas }) {
+        if (!S)
+            return;
+        const district = S.preset.district, keys = new Set(shapes.map((sh) => sh.key)), only = (t) => Object.assign(Object.create(null), Object.fromEntries(Object.entries(t).filter(([k, v]) => keys.has(k) && v)));
+        district.svgMap = { ...district.svgMap, shapes };
+        district.names = { ...district.names, house: { ...only(names) } };
+        S.owners = only(owners);
+        E.regions = only(zones);
+        if (S.preset.regions?.districtRegionMap?.house)
+            S.preset.regions.districtRegionMap.house = { ...only(areas) };
+        past = [];
+        future = [];
+        zPast = [];
+        zFuture = [];
+        const view = camera && { ...camera }, kept = selected;
+        draw();
+        if (view) {
+            camera = view;
+            setView();
+        }
+        if (keys.has(kept)) {
+            selected = kept;
+            styleRegion(kept);
+        }
+        updateControls();
+        save();
+        notify('script', null, 'shapes');
+    }
     // 스크립트 판정에 쓰는 지금 지도 상태 (지도가 없으면 keys: null)
     function context() {
         const rowIds = new Set(rows().map((r) => String(r.id)));
@@ -1026,7 +1076,7 @@
         if (!S || e.button > 1)
             return;
         const key = e.target.closest('[data-wm-key]')?.dataset.wmKey;
-        const war = layer === 'war' && board && e.button === 0;
+        const war = board() && e.button === 0;
         if (e.button === 1 || !key || war) {
             e.preventDefault();
             pan = {
@@ -1064,7 +1114,7 @@
     function finish(e) {
         // 전쟁 레이어에서는 끌면 지도가 움직이고, 제자리에서 떼면 고른다
         if (e?.type === 'pointerup' && pan?.hit && pan.id === e.pointerId && Math.hypot(e.clientX - pan.x, e.clientY - pan.y) < 5)
-            board?.pick(pan.hit, e);
+            board()?.pick(pan.hit, e);
         if (stroke && (!e || e.pointerId === stroke.id)) {
             const before = stroke.before;
             stroke = null;
@@ -1091,8 +1141,8 @@
         if (e.detail !== 0)
             return;
         const key = e.target.closest('[data-wm-key]')?.dataset.wmKey;
-        if (layer === 'war')
-            return board?.pick(e.target, e);
+        if (board())
+            return board().pick(e.target, e);
         if (key && S) {
             const before = D.clone(current());
             paint(key);
@@ -1115,8 +1165,8 @@
         const key = e.target.closest('[data-wm-key]')?.dataset.wmKey;
         if ((e.key === 'Enter' || e.key === ' ') && key) {
             e.preventDefault();
-            if (layer === 'war')
-                return e.shiftKey ? board?.order(e.target, e) : board?.pick(e.target, e);
+            if (board())
+                return e.shiftKey ? board().order(e.target, e) : board().pick(e.target, e);
             const before = D.clone(current());
             paint(key);
             remember(before);
@@ -1140,10 +1190,10 @@
         }
     });
     svg.addEventListener('contextmenu', (e) => {
-        if (layer !== 'war' || !board)
+        if (!board())
             return;
         e.preventDefault();
-        board.order(e.target, e);
+        board().order(e.target, e);
     });
     $('wmZoomIn').onclick = () => zoom(1.25);
     $('wmZoomOut').onclick = () => zoom(0.8);
@@ -1319,6 +1369,7 @@
         updateControls();
         save();
     };
+    /** 들여온 나라를 게임의 나라에 맞추고, 바뀐 ID 표를 돌려준다 */
     function mergeCountries(data) {
         const mapping = new Map(), existing = rows().slice(), used = new Set();
         for (const r of data.countries) {
@@ -1342,15 +1393,17 @@
         if (Object.keys(kept).length)
             data.kept = kept;
         data.countries = snapshot();
+        return mapping;
     }
     // 지도 파일에 경제권이 들어 있으면 그것으로, 없으면 경제권 목록은 두고 배정만 비운다 — 새 지도의 구역에 옛 배정을 조용히 붙이지 않는다
     function importData(preset) {
         const next = D.read(preset);
         loadRequest++;
-        mergeCountries(next);
+        const renamed = mergeCountries(next);
         E = next.economic || D.economic({ zones: E.zones });
         delete next.economic;
         S = next;
+        window.HemiGeography?.imported(renamed);
         revision++;
         past = [];
         future = [];
@@ -1376,7 +1429,7 @@
             const rgb = /\.(png|bmp)$/i.test(file.name);
             const data = /\.(geojson|topojson|shp|png|bmp)$/i.test(file.name)
                 ? await HemiMapImport.load(file)
-                : JSON.parse(await HemiFile.readText(file));
+                : HemiFile.parseJson(await HemiFile.readText(file));
             const preset = data?.format === 'hemicycle-districts' ? data : HemiMapImport.json(file.name, data);
             D.read(preset);
             if (token !== revision || request !== loadRequest)
@@ -1401,6 +1454,7 @@
     $('wmExport').onclick = async () => {
         if (!S)
             return;
+        window.HemiGeography?.store();
         const out = D.write({ ...S, colors: allColors() }, snapshot(), E);
         const blob = await HemiFile.encode(out), a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -1425,8 +1479,8 @@
             repaint();
             show();
         }
-        else if (main === 'world' && sub === 'war' && board) {
-            setLayer('war');
+        else if (main === 'world' && boards.has(sub)) {
+            setLayer(sub);
             repaint();
             show();
         }
@@ -1442,6 +1496,8 @@
     const origGet = window.getAppState;
     window.getAppState = function () {
         const state = origGet.apply(this, arguments);
+        if (S)
+            window.HemiGeography?.store();
         if (S)
             state.worldMap = D.clone({ ...S, colors: allColors(), countries: snapshot() });
         if (S || Object.keys(C).length)
@@ -1497,17 +1553,24 @@
         fit,
         applyOwners,
         applyZones,
+        applyProvinces,
+        applyShapes,
+        province: provinceAt,
+        // 붓으로 칠하는 중 — 끝나야 한 번의 변경으로 본다
+        get busy() {
+            return !!stroke;
+        },
         context,
         zoneStats: renderZoneStats,
         // 레이어 붙이기 — fill(구역) · label(구역) · pick(요소, 이벤트) · order(요소, 이벤트) · mount() · view() · show(보임)
-        attach(next) {
-            board = next;
-            board.mount();
+        attach(next, id = 'war') {
+            boards.set(id, next);
+            next.mount();
             updateControls();
         },
         svg,
         restyle(keys) {
-            if (layer === 'war')
+            if (board())
                 [...(keys || nodes.keys())].forEach(styleRegion);
         },
         // 화면의 1픽셀이 지도에서 차지하는 길이

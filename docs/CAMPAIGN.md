@@ -131,6 +131,8 @@ gzip으로 압축한 JSON(세이브 .hemi와 같은 방식). 세이브 파일로
 }
 ```
 
+선택 칸 `gameVersion` · `dependencies` · `requiresContent`에 필요한 게임 버전 · 스크립트 모드 · DLC 콘텐츠를 적을 수 있습니다 (모양은 [모드](MODDING.md#다른-모드와의-관계)와 같음). 시작 세이브가 쓰던 모드와 DLC는 적지 않아도 찾아냅니다. 없는 것이 있으면 시작하기 전에 알리고 그래도 시작할지 묻습니다.
+
 ## Campaign Studio 제작 흐름
 
 ### 가이드 / 프로 모드

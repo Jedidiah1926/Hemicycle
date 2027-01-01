@@ -166,7 +166,10 @@
             { id: 'members', items: ['subTabMembers', 'subTabList'] },
             { id: 'records', items: ['subTabTimeline', 'subTabWikibox'] },
         ],
-        world: [{ id: 'diplomacy', items: ['subTabForeign', 'subTabWar'], open: true }],
+        world: [
+            { id: 'geography', items: ['subTabEconblocs', 'subTabGeography'], open: true },
+            { id: 'diplomacy', items: ['subTabForeign', 'subTabWar'], open: true },
+        ],
         law: [{ id: 'codex', items: ['subTabLawbook', 'subTabConstitution', 'subTabArchive'] }],
         vote: [{ id: 'electoral', items: ['subTabDistricting', 'subTabElectionlaw'], after: 'subTabElecSettings' }],
         election: [
@@ -211,7 +214,7 @@
             { id: 'land', items: ['subTabRegions', 'subTabLocalgov', 'subTabUnrecovered', 'subTabVassals'] },
             { id: 'figures', items: ['subTabPeople', 'subTabPoliticians'], after: 'subTabVassals' },
             { id: 'power', items: ['subTabLinks', 'subTabNetwork'] },
-            { id: 'times', items: ['subTabAnnals', 'subTabEra'], after: 'subTabPoliticians' },
+            { id: 'times', items: ['subTabAnnals', 'subTabEra', 'subTabTechnology'], after: 'subTabPoliticians' },
         ],
         economy: [{ id: 'indicators', items: ['subTabEcoScenario', 'subTabEcoEvents', 'subTabEcoItems'] }],
     };
@@ -1019,6 +1022,7 @@
         subTabForeign: ['외교', '조약', '국제기구', '종속국', '제재', '무역', '공급망', 'diplomacy', 'treaty', 'sanctions', 'trade'],
         subTabNetwork: ['권력집단', '동맹', '배신', '유착', '파벌', '핵심 지지 집단', '숙청', 'power network', 'alliance', 'betrayal', 'collusion', 'purge'],
         subTabWar: ['전쟁', '대전략', '군대', '부대', '전선', '보급', '동원', '강화', '점령', 'war', 'army', 'front', 'supply', 'peace'],
+        subTabGeography: ['지리', '프로빈스', '행정구역', '주', '월경지', '점령지', '무주지', '구획', '시간대', '다리', '해협', '경로', '국경', 'geography', 'province', 'region', 'state', 'border', 'exclave', 'route'],
         subTabUnrecovered: ['미수복', '영토 통일'],
         subTabVassals: ['종속국', '합병', '해방'],
         subTabRanking: ['국가 순위', '냉전'],

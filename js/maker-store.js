@@ -85,7 +85,7 @@
         if (!onDisk(kind))
             return local.list(kind);
         const left = await ready(kind), r = await call('list', kind, light);
-        broken[kind] = r.broken;
+        broken[kind] = r.broken.map(folder => { const why = r.reasons && r.reasons[folder]; return why ? `${folder} (${why.file ? why.file + ': ' : ''}${i18n(window.HemiContent.files.messageKey(why.code), why.values)})` : folder; });
         return r.rows.concat(left.filter(x => !r.rows.some(y => y.id === x.id)));
     }
     // 목록에 이름만 필요할 때 — 그림과 시작 세이브를 읽지 않는다
@@ -109,33 +109,12 @@
             throw e;
         } // 폴더에 못 쓰면 앱 안에 두었다가 다음에 옮긴다
     }
-    // 제작물 파일 읽기 — 종류 · 형식 번호 · 깨진 자리를 확인하고, 안 되면 까닭을 글로 던진다 (frontend/src/core/content-format.ts)
-    async function readFile(file, kinds) {
-        let text;
-        try {
-            text = await window.HemiFile.readText(file);
-        }
-        catch (e) {
-            throw Error(i18n('maker.content.unreadable'));
-        }
-        const r = HemiElection.contentFormat.readContent(text, kinds);
-        if (r.ok)
-            return r.value;
-        if (r.code === 'folder')
-            throw Error(i18n('maker.makerStore.folderFile'));
-        throw Error(i18n('maker.content.' + r.code, r.values.kind ? { kind: i18n('maker.content.kind.' + r.values.kind) } : r.values));
-    }
+    // 제작물 파일 읽기 — 종류 · 형식 번호 · 깨진 자리를 확인하고, 안 되면 까닭을 글로 던진다 (savefile.ts)
+    const readFile = (file, kinds) => window.HemiFile.readContent(file, kinds);
     // JSON 칸의 글 → 값. 깨졌으면 몇째 줄 · 칸인지 알려 준다
-    function parseJson(text) {
-        try {
-            return JSON.parse(text);
-        }
-        catch (e) {
-            throw Error(i18n('maker.content.json', HemiElection.contentFormat.jsonErrorAt(text) || { line: 1, column: 1 }));
-        }
-    }
+    const parseJson = (text) => window.HemiFile.parseJson(text);
     // 검사 결과 하나(code · values) → 화면 글
-    const issueText = (x) => i18n('maker.content.' + x.code, x.values);
+    const issueText = (x) => i18n(window.HemiContent.files.messageKey(x.code), x.values);
     // 다른 편집기에서 파일을 고치고 돌아오면 다시 읽는다. busy(): 아직 저장하지 않은 것이 있는지
     function watch(kind, id, busy) {
         if (!disk)

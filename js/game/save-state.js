@@ -257,6 +257,8 @@ function applyDistrictPreset(obj) {
     catch(e) { try { setAppState(prev); } catch(e2) { /* 되돌리기 실패 */ } showCustomAlert(i18n('sim.districtPreset.3')); return false; }
     simulate(); refreshUI();
     const n = d.mapMode === 'svg' ? d.svgMap.shapes.length : Object.keys(d.grid?.house || {}).length;
+    const odd = HemiElection.contentFormat.inspectMap(obj).filter(x => x.level === 'warning'); // 그려지지 않는 도형 · 끊어진 권역은 넣은 뒤 알린다
+    if(odd.length) showCustomAlert([i18n('compat.map.opened', { n: odd.length }), ...odd.slice(0, 8).map(x => i18n(HemiContent.files.messageKey(x.code), x.values)), odd.length > 8 ? i18n('compat.more', { n: odd.length - 8 }) : ''].filter(Boolean).join('\n'));
     if(typeof showKbdToast === 'function') showKbdToast(i18n('sim.districtPreset.4', { name: obj.meta?.name ? ` · ${obj.meta.name}` : '', v: n }));
     return true;
 }
@@ -551,11 +553,14 @@ async function loadJSONFromFile(file) {
     HemiLoad.set(10, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(text.length));
     await HemiLoad.paint();
     setTimeout(HemiLoad.done, 0); // 아래가 끝나면(오류가 나도) 사라진다
-    const obj = JSON.parse(text);
+    const obj = HemiFile.parseJson(text);
     if(isDistrictPreset(obj)) { showCustomAlert(i18n('sim.districtPreset.6')); return; }
     if(obj && obj.__hemiFiles) { showCustomAlert(i18n('saveSelect.folderFile')); return; } // 세이브 폴더의 save.json만 (electron/savedir.js)
     const parl = obj && (obj.parliament || obj.data);
-    if(!parl || !Array.isArray(parl.parties)) throw new Error('not a save file');
+    if(!parl || !Array.isArray(parl.parties)) {
+        const found = HemiContent.files.identify(obj);
+        throw Error(found && found.kind !== 'save' ? i18n('maker.content.wrongKind', { kind: i18n('maker.content.kind.' + found.kind) }) : i18n('maker.content.saveBroken', { path: 'parliament.parties' }));
+    }
     if(localState.localStorageAvailable && namedSaves().length >= MAX_SAVE_SLOTS) {
         showCustomAlert(i18n('sim.districtPreset.7', { MAX_SAVE_SLOTS }));
         return;
@@ -570,6 +575,9 @@ async function loadJSONFromFile(file) {
     createNamedSlotFromCurrentState(name);
     closeSavePanel();
     if(localState.activeSlotId && typeof showKbdToast === 'function') showKbdToast(i18n('sim.districtPreset.8', { name }));
+    // 겹친 ID와 끊어진 참조는 고치지 않고 알린다 (NaN과 잘못된 의석은 applyStateSafely가 고쳐 읽고 알린다)
+    const odd = HemiElection.saveGuard.inspectSave(obj).filter(x => x.code === 'duplicateId' || x.code === 'danglingRef');
+    if(odd.length) showCustomAlert([i18n('compat.save.title', { n: odd.length }), ...odd.slice(0, 8).map(x => i18n('compat.save.' + x.code, { path: x.path })), odd.length > 8 ? i18n('compat.more', { n: odd.length - 8 }) : '', i18n('compat.save.kept')].filter(Boolean).join('\n'));
 }
 
 // ── 새로 시작할 때 쓰는 깨끗한 기본 상태 ──
