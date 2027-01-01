@@ -58,6 +58,8 @@
     const gameDate = () => (typeof formatNationDate === 'function' ? formatNationDate() : '');
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
     const chamberOk = (ch) => (chamberList().includes(ch) ? ch : 'house');
+    // 당-국가 체제면 혁명 정당과 우당만 나온다 (js/revolution.js)
+    const front = (shares) => window.HemiRevolution?.frontShares(shares) ?? shares;
     const runningParties = () => simState.parties.filter((p) => p.status !== 'banned' && p.status !== 'dissolved');
 
     // ---- 지역구 · 인구 ----
@@ -171,7 +173,7 @@
         const turnout = clamp(L.turnout + rand(5), 5, 100) / 100;
         const cast = Math.round(pop * turnout * capacity);
         const votes = {};
-        Object.entries(voterShares(ch, k, 'local', partySharesFor(ch, k, L.noise, noUnions))).forEach(([pid, s]) => {
+        Object.entries(front(voterShares(ch, k, 'local', partySharesFor(ch, k, L.noise, noUnions)))).forEach(([pid, s]) => {
             votes[pid] = cast * s;
         });
         return { pop, cast, votes, missing };
@@ -1115,7 +1117,7 @@
                     missingPop++;
                 }
                 pop = voterPop(ch, k, 'referendum', pop);
-                const shares = voterShares(ch, k, 'referendum', partySharesFor(ch, k, 5));
+                const shares = front(voterShares(ch, k, 'referendum', partySharesFor(ch, k, 5)));
                 parts.push(
                     opinion.referendumArea(
                         R,
@@ -1139,7 +1141,7 @@
                 opinion.referendumArea(
                     R,
                     { key: null, name: i18n('sim.popvote.41'), electorate: NATION_VOTERS },
-                    shares,
+                    front(shares),
                     gameSession.random
                 )
             );

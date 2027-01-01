@@ -53,7 +53,7 @@
     const DEFAULT_POP = 100000;
 
     // ---- 상태 (세이브의 revolution 칸 — 1.6.3 미리보기 세이브는 teaser63 칸) ----
-    //   partyState: null | { partyId, mode:'vanguard'|'council', allies:[pid], bloc:[pid], banned:[pid], prevNames:{house,senate,third}, since }
+    //   partyState: null | { partyId, mode:'vanguard'|'council'|'theocracy', allies:[pid], bloc:[pid], banned:[pid], prevNames:{house,senate,third}, since }
     //     mode 'vanguard' = 당-국가 체제(일당 + 우당), 'council' = 평의회 체제(혁명 연합 bloc이 경쟁 선거) — 예전 세이브엔 mode가 없음(= vanguard)
     //   revBanned: [pid] — 혁명 뒤 활동 금지된 정당 (민주 혁명 때 복권)
     //   log: [{ id, at, date, kind, party, chance, success, effects }]
@@ -87,6 +87,8 @@
         lastId: null,
     };
     const isCouncil = () => !!(S.partyState && S.partyState.mode === 'council');
+    // 신정 — 성직자가 국가원수를 맡고, 자격 심사를 통과한 정당(bloc)끼리 총선을 치른다
+    const isTheocracy = () => !!(S.partyState && S.partyState.mode === 'theocracy');
     // 혁명 연합 — 주도 정당과 함께 일으키는 정당 (고른 것 중 아직 활동 중인 정당만)
     function coalitionOf(leadId) {
         return Object.keys(ui.coalition)
@@ -150,6 +152,7 @@
             pname,
             namesOf,
             popShareLed,
+            clergy: kind === 'clerical' ? clergy() : null,
             martial: simState.emergencyPowers?.martialLaw?.active,
             i18n,
             partyById,
@@ -267,11 +270,78 @@
     const partyStateSeats = (p, allies) => HemiElection.regime.partyStateSeats(p, allies, seatsContext());
     function endPartyState() {
         if (!S.partyState) return;
+        // 당이 조인 언론을 그만큼 되돌린다
+        if (S.partyState.press) window.HemiMedia?.driftFreedom(S.partyState.press);
         const prev = S.partyState.prevNames || {};
         Object.keys(prev).forEach((ch) => {
             if (prev[ch] != null) setChamberName(ch, prev[ch]);
         });
+        if (isTheocracy()) {
+            HemiElection.regime.clearOffices(simState.president);
+            setVeto(S.partyState.prevVeto || 'none');
+        }
         S.partyState = null;
+    }
+    function setVeto(holder) {
+        try {
+            setVetoHolder(holder);
+        } catch (e) {
+            simState.vetoHolder = holder;
+        }
+    }
+    const clergy = () => {
+        const g = window.HemiKit?.mods.links?.api.governance()?.groups.find((x) => x.id === 'religion');
+        return g ? { organization: g.organization, stance: g.stance } : null;
+    };
+    function theocracyConstitution() {
+        const nm = nationName();
+        const T = (k, p) => i18n('sim.theocracy.' + k, p);
+        return {
+            title: T('law', { nm: nm ? nm + ' ' : '' }),
+            preamble: T('preamble', { nm: nm || i18n('sim.revolution.32') }),
+            articles: ['state', 'leader', 'vetting', 'assembly', 'courts'].map((k) => ({
+                title: T(k + 'Title'),
+                text: T(k + 'Text'),
+            })),
+        };
+    }
+    // 신정을 세운다. 혁명이면 고르지 않은 정당이 심사에서 탈락하고, 승계로 넘어가면 정당과 의석은 그대로다
+    function establishTheocracy(p, partners, name, uprising) {
+        const T = (k, v) => i18n('sim.theocracy.' + k, v);
+        const fx = [];
+        window.HemiKit?.mods.links?.api.rememberOrigin();
+        const coupApi = HemiCoup();
+        if (coupApi && coupApi.junta) {
+            coupApi.endJunta('revolution');
+            fx.push(i18n('sim.revolution.64'));
+        }
+        window.HemiRoyal?.dissolve();
+        liftMartialLaw();
+        let bloc = simState.parties.filter(activeParty).map((x) => String(x.id)),
+            banned = [];
+        if (uprising) {
+            const revived = [p, ...partners].filter(revive);
+            if (revived.length) fx.push(i18n('sim.revolution.65', { revived: namesOf(revived) }));
+            const r = HemiElection.regime.revolution(p, partners, simState.parties, simState.coalitions,
+                { regime: 'theocracy', allies: ui.allies }, (id) => activeParty(partyById(id)), isInd);
+            banned = r.banned;
+            bloc = [String(p.id), ...r.allies];
+            S.revBanned = [...new Set([...(S.revBanned || []), ...banned])];
+        }
+        S.partyState = {
+            partyId: p.id, mode: 'theocracy', allies: [], bloc, banned, prevNames: {},
+            prevVeto: simState.vetoHolder || 'none', since: formatNationDate(),
+        };
+        const leader = name || T('cleric');
+        Object.assign(simState.president, { name: leader, photo: '', partyId: null, linkedSeat: null });
+        setVeto('president');
+        if (uprising) {
+            applyNationIdentity();
+            councilSeats(bloc);
+        }
+        setConstitution(theocracyConstitution());
+        fx.push(T('fxLeader', { leader }), T('fxParties', { bloc: bloc.length, banned: banned.length }), T('fxVeto'));
+        return fx;
     }
     function restoreRevBanned() {
         (S.revBanned || []).forEach((id) => {
@@ -289,12 +359,20 @@
             showCustomAlert(i18n('sim.revolution.56'));
             return;
         }
-        if (kind === 'communist' && S.partyState) {
+        if (kind === 'clerical' && !canRevolt(p)) {
+            showCustomAlert(i18n('sim.theocracy.needParty'));
+            return;
+        }
+        if (kind !== 'democratic' && isTheocracy()) {
+            showCustomAlert(i18n('sim.theocracy.already'));
+            return;
+        }
+        if (kind !== 'democratic' && S.partyState) {
             showCustomAlert(isCouncil() ? i18n('sim.revolution.57') : i18n('sim.revolution.58'));
             return;
         }
         const { chance } = revChance(kind, ui.partyId, partners);
-        const label = kind === 'communist' ? i18n('sim.revolution.59') : i18n('sim.revolution.60');
+        const label = kindName(kind);
         const who = [
             p ? i18n('sim.revolution.61', { pname: pname(p) }) : '',
             partners.length ? i18n('sim.revolution.62', { partners: namesOf(partners) }) : '',
@@ -306,9 +384,12 @@
             const effects = success
                 ? kind === 'communist'
                     ? communistWin(p, partners)
+                    : kind === 'clerical'
+                    ? establishTheocracy(p, partners, '', true)
                     : democraticWin(p, partners)
                 : revFail(p, partners);
             if (success) {
+                if (window.HemiKit?.mods.links?.api?.personalRule?.(false)) effects.push(i18n('sim.coup.personalEnd'));
                 const system = window.HemiEconomy?.afterRevolution(kind);
                 if (system) effects.push(i18n('econ.ui.36') + ' → ' + system);
             }
@@ -415,6 +496,13 @@
             i18n('sim.revolution.81'),
             i18n('sim.revolution.82')
         );
+        // 언론은 당의 지도 아래, 지방은 당이 임명한 단체장 아래 들어간다
+        const freedom = window.HemiMedia?.state?.press?.freedom;
+        if (freedom > 30) {
+            S.partyState.press = -window.HemiMedia.driftFreedom(30 - freedom);
+            fx.push(i18n('sim.partyState.press', { from: freedom, to: 30 }));
+        }
+        if (window.HemiKit?.mods.localgov?.api.seatFront()) fx.push(i18n('sim.partyState.local', { name: p.name }));
         if (ui.newName.trim()) fx.push(i18n('sim.revolution.72', { trim: ui.newName.trim() }));
         if (ui.newFlag) fx.push(i18n('sim.revolution.73'));
         return fx;
@@ -430,7 +518,7 @@
             fx.push(i18n('sim.revolution.64'));
         }
         if (S.partyState) {
-            const was = isCouncil() ? i18n('sim.revolution.83') : i18n('sim.revolution.84');
+            const was = isTheocracy() ? i18n('sim.model.theocracy') : isCouncil() ? i18n('sim.revolution.83') : i18n('sim.revolution.84');
             endPartyState();
             fx.push(i18n('sim.revolution.85', { was }));
         }
@@ -496,10 +584,18 @@
     }
     // 당-국가 체제의 선거: 단일 후보 찬반 투표 (의석은 그대로 다시 나눔)
     function yesNoElection() {
-        if (!S.partyState || isCouncil()) return;
+        if (!S.partyState || isCouncil() || isTheocracy()) return;
         const p = partyById(S.partyState.partyId);
-        const turnout = 99 + gameSession.random() * 0.9;
-        const yes = 97 + gameSession.random() * 2.9;
+        const kit = window.HemiKit;
+        const vote = HemiElection.regime.acclamation(
+            {
+                approval: kit?.appr() ?? 50,
+                cohesion: window.HemiPartyPolitics?.state.parties?.[p?.id]?.cohesion ?? 70,
+                information: kit?.mods.links?.api.governance()?.information ?? 50,
+            },
+            gameSession.random
+        );
+        if (vote.cost) kit?.addAppr(-vote.cost);
         partyStateSeats(p, S.partyState.allies || []);
         S.log.unshift({
             id: uid(),
@@ -511,7 +607,9 @@
             success: true,
             effects: [
                 i18n('sim.revolution.98'),
-                i18n('sim.revolution.99', { turnout: turnout.toFixed(2), yes: yes.toFixed(2) }),
+                i18n('sim.revolution.99', { turnout: vote.turnout.toFixed(2), yes: vote.yes.toFixed(2) }),
+                i18n('sim.partyState.estimate', { n: vote.estimate.toFixed(0) }),
+                ...(vote.cost ? [i18n('sim.partyState.cost', { n: vote.cost })] : []),
                 i18n('sim.revolution.100'),
             ],
         });
@@ -577,18 +675,49 @@
             isActive: () => !!S.partyState,
             enter: debugPartyState,
         });
+    // 디버그 모드: 혁명 없이 바로 신정
+    function debugTheocracy() {
+        const p = simState.parties.filter(activeParty).sort((a, b) => support(b.id) - support(a.id))[0];
+        if (S.partyState || !p) {
+            showCustomAlert(i18n(S.partyState ? 'sim.theocracy.exists' : 'sim.revolution.102'));
+            return;
+        }
+        showCustomConfirm(i18n('sim.theocracy.debug'), () => found(p, ''));
+    }
+    function found(p, name) {
+        const effects = establishTheocracy(p, [], name, false);
+        const entry = { id: uid(), at: Date.now(), date: formatNationDate(), kind: 'theocracy', party: '', chance: null, success: true, effects };
+        S.log.unshift(entry);
+        ui.lastId = entry.id;
+        try {
+            simulate();
+            refreshUI();
+        } catch (e) {
+            /* 화면 준비 전 */
+        }
+        if (HemiCoup()) HemiCoup().refresh();
+        refresh();
+    }
+    if (window.HemiDev && HemiDev.hiddenGov)
+        HemiDev.hiddenGov.register({
+            id: 'theocracy',
+            label: i18n('sim.model.theocracy'),
+            version: '1.0',
+            isActive: isTheocracy,
+            enter: debugTheocracy,
+        });
 
     // 당-국가 체제: 직책 이름 · 선거
     const origRole = window.effRoleLabel;
     window.effRoleLabel = function (key) {
         if (S.partyState && key === 'president')
-            return isCouncil() ? i18n('sim.revolution.52') : i18n('sim.revolution.42');
+            return isTheocracy() ? i18n('sim.theocracy.leader') : isCouncil() ? i18n('sim.revolution.52') : i18n('sim.revolution.42');
         return origRole.apply(this, arguments);
     };
     const blockIfPartyState = (fn) =>
         function () {
             // 평의회 체제는 혁명 연합 정당끼리 경쟁 선거 (연합 밖 정당은 활동 금지라 선거에서 빠진다)
-            if (S.partyState && !isCouncil()) {
+            if (S.partyState && !isCouncil() && !isTheocracy()) {
                 showCustomAlert(i18n('sim.revolution.105'));
                 return;
             }
@@ -597,6 +726,17 @@
     ['elecRun', 'elecRunByElection'].forEach((n) => {
         if (typeof window[n] === 'function') window[n] = blockIfPartyState(window[n]);
     });
+    // 신정의 최고지도자는 선거로 뽑지 않는다
+    if (typeof window.runPresidentialElection === 'function') {
+        const vote = window.runPresidentialElection;
+        window.runPresidentialElection = function () {
+            if (isTheocracy()) {
+                showCustomAlert(i18n('sim.theocracy.noVote'));
+                return;
+            }
+            return vote.apply(this, arguments);
+        };
+    }
 
     // ================= 선거인단 =================
     // 선거인 단위 — 권역(기준 원의 권역, 권역에 안 든 지역구는 따로 한 단위) 또는 지역구
@@ -1176,7 +1316,12 @@
                 }
                 HemiGameUI.surface(
                     b,
-                    isCouncil() ? (
+                    isTheocracy() ? (
+                        <>
+                            {i18n('sim.theocracy.banner')} <b>{simState.president.name || ''}</b>
+                            {S.partyState.since ? ' ' + i18n('sim.revolution.152', { since: S.partyState.since }) : ''}
+                        </>
+                    ) : isCouncil() ? (
                         <>
                             {i18n('sim.revolution.150')}{' '}
                             {namesOf((S.partyState.bloc || []).map(partyById).filter(Boolean))}{' '}
@@ -1201,6 +1346,8 @@
             democratic: i18n('sim.revolution.60'),
             communist: i18n('sim.revolution.59'),
             yesno: i18n('sim.revolution.155'),
+            clerical: i18n('sim.theocracy.revolution'),
+            theocracy: i18n('sim.theocracy.founded'),
         })[k] || k;
     function renderRevolution() {
         const box = document.getElementById('contentRevolution');
@@ -1208,7 +1355,7 @@
         const coupApi = HemiCoup();
         const junta = coupApi && coupApi.junta;
         const ps = S.partyState && partyById(S.partyState.partyId);
-        if (ps && ui.kind === 'communist') ui.kind = 'democratic'; // 당-국가 체제는 민주 혁명으로만 무너뜨린다
+        if (ps && ui.kind !== 'democratic') ui.kind = 'democratic'; // 당-국가 체제는 민주 혁명으로만 무너뜨린다
         const kind = ui.kind;
         const cands = simState.parties.filter(canRevolt).filter((p) => !(ps && p === ps));
         if (ui.partyId && !cands.some((p) => String(p.id) === String(ui.partyId))) ui.partyId = '';
@@ -1220,6 +1367,7 @@
             );
             ui.partyId = (left[0] || cands.slice().sort((a, b) => support(b.id) - support(a.id))[0] || {}).id || '';
         }
+        if (kind === 'clerical' && !ui.partyId) ui.partyId = (cands.slice().sort((a, b) => support(b.id) - support(a.id))[0] || {}).id || '';
         const p = partyById(ui.partyId);
         const partners = coalitionOf(ui.partyId);
         const { factors, chance } = revChance(kind, ui.partyId, partners);
@@ -1229,7 +1377,9 @@
         const status = junta
             ? i18n('sim.revolution.156', { chairName: String(junta.chairName ?? '') })
             : ps
-              ? council
+              ? isTheocracy()
+                ? '★ ' + i18n('sim.model.theocracy')
+                : council
                   ? i18n('sim.revolution.157', { blocList: String(namesOf(blocList) ?? '') })
                   : i18n('sim.revolution.158', { name: String(ps.name ?? '') })
               : simState.emergencyPowers?.martialLaw?.active
@@ -1246,7 +1396,16 @@
                     {i18n('sim.revolution.162')} <b>{status}</b>
                 </div>
                 {'\n            '}
-                {ps && council ? (
+                {ps && isTheocracy() ? (
+                    <div className={'rev-ps'} data-theocracy="">
+                        <div className={'rev-ps-title'}>★ {i18n('sim.model.theocracy')}</div>
+                        <div className={'rev-dim'}>
+                            {i18n('sim.theocracy.leader')} {simState.president.name || ''} · {i18n('sim.theocracy.approved')}{' '}
+                            {namesOf((S.partyState.bloc || []).map(partyById).filter(Boolean))}
+                        </div>
+                        <div className={'rev-dim rev-small'}>{i18n('sim.theocracy.guide')}</div>
+                    </div>
+                ) : ps && council ? (
                     <div className={'rev-ps'}>
                         {'\n                '}
                         <div className={'rev-ps-title'}>{i18n('sim.revolution.163')}</div>
@@ -1308,6 +1467,14 @@
                     >
                         {i18n('sim.revolution.59')}
                     </button>
+                    <button
+                        type="button"
+                        className={'system-radio-btn ' + (kind === 'clerical' ? 'active' : '')}
+                        data-kind="clerical"
+                        disabled={Boolean(ps)}
+                    >
+                        {i18n('sim.theocracy.revolution')}
+                    </button>
                     {'\n            '}
                 </div>
                 {'\n            '}
@@ -1358,8 +1525,9 @@
                     ''
                 )}
                 {'\n            '}
-                {kind === 'communist' && p ? (
+                {kind !== 'democratic' && p ? (
                     <>
+                        {kind === 'communist' ? (<>
                         <label className={'rev-dim'}>{i18n('sim.revolution.181')}</label>
                         {'\n            '}
                         <div className={'system-radio-group'}>
@@ -1390,12 +1558,13 @@
                                   ? i18n('sim.revolution.185')
                                   : i18n('sim.revolution.186')}
                         </div>
+                        </>) : <div className={'rev-dim rev-small'}>{i18n('sim.theocracy.intro')}</div>}
                         {'\n            '}
-                        {ui.regime !== 'council' || !partners.length ? (
+                        {kind === 'clerical' || ui.regime !== 'council' || !partners.length ? (
                             <details className="rev-allies" open>
                                 <summary className={'rev-dim'}>
-                                    {i18n('sim.revolution.187')}
-                                    {partners.length ? ' ' + i18n('sim.revolution.188') : ''}
+                                    {kind === 'clerical' ? i18n('sim.theocracy.pick') : i18n('sim.revolution.187')}
+                                    {kind === 'communist' && partners.length ? ' ' + i18n('sim.revolution.188') : ''}
                                 </summary>
                                 {'\n                '}
                                 {partnerPick
@@ -1476,7 +1645,7 @@
                 {'\n            '}
                 <button type={'button'} className={'rev-go'} data-act={'go'}>
                     {'✊ '}
-                    {kind === 'communist' ? i18n('sim.revolution.59') : i18n('sim.revolution.60')}{' '}
+                    {kindName(kind)}{' '}
                     {i18n('sim.revolution.197')}
                 </button>
                 {'\n            '}
@@ -1678,6 +1847,13 @@
     document.head.appendChild(style);
     // 튜토리얼(미리보기 과정)이 진행 상황을 읽는 창구
     window.HemiRevolution = {
+        // 종교계가 승계 경쟁에서 이겼을 때 (js/features/links.js)
+        establishTheocracy(name, partyId) {
+            const p = partyById(partyId) || simState.parties.filter(activeParty).sort((a, b) => support(b.id) - support(a.id))[0];
+            if (!p || S.partyState) return false;
+            found(p, name);
+            return true;
+        },
         dissolve() {
             if (S.partyState) endPartyState();
             restoreRevBanned();
@@ -1690,6 +1866,11 @@
         get partyState() {
             return S.partyState;
         },
+        // 당-국가 체제의 지방선거 · 국민투표에는 혁명 정당과 우당만 나온다
+        frontShares: (shares) =>
+            HemiRegime.id() === 'party' && partyById(S.partyState?.partyId)
+                ? HemiElection.regime.frontShares(shares, S.partyState)
+                : shares,
     };
     window.addEventListener('load', () => setTimeout(refresh, 0));
 })();

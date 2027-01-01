@@ -56,6 +56,8 @@
     const gameDate = () => (typeof formatNationDate === 'function' ? formatNationDate() : '');
     const partyById = (id) => simState.parties.find((p) => String(p.id) === String(id)) || null;
     const chamberOk = (ch) => (chamberList().includes(ch) ? ch : 'house');
+    // 당-국가 체제면 혁명 정당과 우당만 나온다 (js/revolution.js)
+    const front = (shares) => window.HemiRevolution?.frontShares(shares) ?? shares;
     const runningParties = () => simState.parties.filter((p) => p.status !== 'banned' && p.status !== 'dissolved');
     // ---- 지역구 · 인구 ----
     // 미수복 지역(1.6.7 — js/unrecovered.js) · 종속국 땅(1.6.8 — js/vassals.js)은 선거에서 뺀다
@@ -157,7 +159,7 @@
         const turnout = clamp(L.turnout + rand(5), 5, 100) / 100;
         const cast = Math.round(pop * turnout * capacity);
         const votes = {};
-        Object.entries(voterShares(ch, k, 'local', partySharesFor(ch, k, L.noise, noUnions))).forEach(([pid, s]) => {
+        Object.entries(front(voterShares(ch, k, 'local', partySharesFor(ch, k, L.noise, noUnions)))).forEach(([pid, s]) => {
             votes[pid] = cast * s;
         });
         return { pop, cast, votes, missing };
@@ -867,7 +869,7 @@
                     missingPop++;
                 }
                 pop = voterPop(ch, k, 'referendum', pop);
-                const shares = voterShares(ch, k, 'referendum', partySharesFor(ch, k, 5));
+                const shares = front(voterShares(ch, k, 'referendum', partySharesFor(ch, k, 5)));
                 parts.push(opinion.referendumArea(R, { key: k, name: nameOf(ch, k), electorate: pop }, shares, gameSession.random));
             });
         }
@@ -882,7 +884,7 @@
                     if ((store[p.id]?.prob || 0) > 0)
                         shares[p.id] = store[p.id].prob / tot;
                 });
-            parts.push(opinion.referendumArea(R, { key: null, name: i18n('sim.popvote.41'), electorate: NATION_VOTERS }, shares, gameSession.random));
+            parts.push(opinion.referendumArea(R, { key: null, name: i18n('sim.popvote.41'), electorate: NATION_VOTERS }, front(shares), gameSession.random));
         }
         const perception = electionDayPerception();
         if (perception.incident) {

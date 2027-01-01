@@ -1528,6 +1528,14 @@
         render();
     }
 
+    // 체제 벡터장의 입력 (core/regimes/absolute.ts) — 후계: 같은 왕가에 있으면 1, 다른 왕가에만 있으면 0, 없으면 -1
+    const heirClarity = () => {
+        const x = monarchX();
+        if (x && lineOf(x.d, x.c.id).length) return 1;
+        return allClaimants().some((y) => !x || y.c.id !== x.c.id) ? 0 : -1;
+    };
+    window.HemiRegimeInputs = window.HemiRegimeInputs || {};
+    window.HemiRegimeInputs.absolute = () => ({ heir: heirClarity(), dispute: S.dispute ? 1 : 0 });
     window.HemiRoyal = {
         transfer() {
             if (!S.monarchy || !allClaimants().some((x) => x.c.id !== S.monarchy.claimantId)) return false;
