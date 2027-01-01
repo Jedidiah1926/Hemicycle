@@ -163,7 +163,9 @@ const VIEWS = ['overview', 'forces', 'fronts', 'supply', 'politics', 'peace', 'p
       const barred = HemiWar.state.barred.includes(w.id), f = HemiWar.state.forces[HemiWar.state.home]
       // 공격이 막힌 전쟁에서는 명령도 거절된다
       M.api.days(60)
-      return { vote, barred, posture: f.posture, attacking: HemiWar.state.units.filter((u) => u.owner === HemiWar.state.home && u.orders === 'attack').length }
+      // 빼앗긴 우리 땅을 되찾는 반격은 막지 않는다. 남의 땅을 치는 명령만 센다
+      const e = M.api.env(), x = W.index(HemiWar.state, e), abroad = (u) => x.own[e.g.at.get(u.path[0].replace(/^[~^]/, ''))] !== HemiWar.state.home
+      return { vote, barred, posture: f.posture, attacking: HemiWar.state.units.filter((u) => u.owner === HemiWar.state.home && u.orders === 'attack' && abroad(u)).length }
     })
     assert.deepEqual(urgent, { vote: 30, barred: true, posture: 'defend', attacking: 0 })
     // 군정은 표결 없이 시작하지만, 장교가 등을 돌리면 명령이 먹히지 않는다
