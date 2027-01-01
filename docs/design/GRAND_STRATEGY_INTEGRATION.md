@@ -39,9 +39,15 @@ HemiWar.useCatalog(null)   // 기본 부대로 돌아가기
 
 지금은 군부 장교의 평균 충성도만 읽습니다. 군부 · 군수 기업 · 정당 사이의 관계가 들어오면 `war.jsx`의 `stances`와 `env().home`에서 값을 바꿔 읽으면 됩니다. 전쟁이 군부에 주는 영향은 `HemiWar.state.forces[home]`의 `influence`와 `loyalty`에 있습니다.
 
+PR 21과는 `sidenav.jsx`, `credits.jsx`, `tests/release.browser.cjs`와 생성 파일이 겹칩니다. 목록에 항목을 더한 곳이라 양쪽을 모두 남기고 `npm run build`로 다시 만들면 됩니다.
+
 ## 프로젝트 A (선거)
 
 영토가 바뀌어도 선거구와 유권자 수는 바꾸지 않습니다. 선거구를 다시 나눠야 하면 `hemi-world-map-changed` 이벤트의 `source: 'war'`를 들으면 됩니다.
+
+## 지도 지형 편집 (PR 22)
+
+`worldMap.extra.provinceGeography`에 지형과 고도가 있으면 전쟁 계산이 읽습니다. 전쟁 화면의 구역 편집에서 정한 지형이 먼저입니다. 습지는 `marsh`, 농지는 `plains`, 얼음은 `hills`로 봅니다. 지형이 없으면 고도 1,500 m부터 산악, 500 m부터 구릉입니다. `water`와 `ocean`은 아직 통행 제한으로 쓰지 않습니다.
 
 ## 세이브
 

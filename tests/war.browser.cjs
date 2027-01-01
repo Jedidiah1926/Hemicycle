@@ -134,6 +134,12 @@ const VIEWS = ['overview', 'forces', 'fronts', 'supply', 'politics', 'peace', 'p
     // ----- 구역 편집은 지도와 함께 저장된다 -----
     const place = await p.evaluate(() => { const M = war(), k = war().api.env().g.list[3].key; M.ui.at = k; M.def.changed('u/prov/terrain', 'mountain'); const a = war().api.env().g.list[3].terrain; const st = JSON.parse(JSON.stringify(getAppState())); setAppState(st); return [a, war().api.env().g.list[3].terrain] })
     assert.deepEqual(place, ['mountain', 'mountain'])
+    // 지도 편집기에 적은 지형 · 고도를 읽되, 전쟁 화면에서 정한 지형이 먼저다
+    assert.deepEqual(await p.evaluate(() => {
+      const S = HemiWorldMap.state, l = S.preset.district.svgMap.shapes, old = S.extra; l.slice(5, 7).forEach((s) => { delete s.province?.terrain })
+      S.extra = { ...old, provinceGeography: { [l[3].key]: { terrain: 'desert' }, [l[5].key]: { terrain: 'wetland' }, [l[6].key]: { terrain: '', elevation: 1800 } } }
+      war().api.board.show(true); const r = [3, 5, 6].map((i) => war().api.env().g.list[i].terrain); S.extra = old; war().api.board.show(true); return r
+    }), ['mountain', 'marsh', 'mountain'])
 
     // ----- 끄면 영향이 모두 사라지고, 예전 세이브(칸 없음)도 열린다 -----
     const off = await p.evaluate(async () => {

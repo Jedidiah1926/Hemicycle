@@ -35,15 +35,30 @@
     const martial = () => P.martial();
     // ---- 지도와 나라 상태 ----
     let graph = null, seenMap = null, seenCount = -1, owners = {}, dirty = true, moved = false;
+    // 지도 편집기의 지형 · 고도(extra.provinceGeography)가 있으면, 전쟁 화면에서 따로 적지 않은 구역의 지형으로 쓴다
+    const SAME = { wetland: 'marsh', farmland: 'plains', ice: 'hills' };
+    function withTerrain(S, list) {
+        const notes = S.extra?.provinceGeography;
+        if (!notes || typeof notes !== 'object')
+            return list;
+        return list.map((s) => {
+            const v = notes[s.key], own = W.provinceData(s);
+            if (!v || own.terrain)
+                return s;
+            const id = SAME[v.terrain] || v.terrain, terrain = content.terrains.some((k) => k.id === id) ? id : typeof v.elevation === 'number' ? (v.elevation >= 1500 ? 'mountain' : v.elevation >= 500 ? 'hills' : '') : '';
+            return terrain ? { ...s, province: { ...own, terrain } } : s;
+        });
+    }
     function geography() {
         const S = mapOf();
         if (!S)
             return null;
         const list = S.preset.district.svgMap.shapes;
         if (dirty || S !== seenMap || list.length !== seenCount) {
-            const box = S.preset.district.svgMap.viewBox.split(/[\s,]+/).map(Number), sign = W.signature(list, box);
+            const land = withTerrain(S, list);
+            const box = S.preset.district.svgMap.viewBox.split(/[\s,]+/).map(Number), sign = W.signature(land, box);
             if (graph?.sign !== sign) {
-                graph = W.buildGraph(list, box);
+                graph = W.buildGraph(land, box);
                 moved = true;
             }
             seenMap = S;
@@ -836,6 +851,8 @@
         },
         show(v) {
             shown = v;
+            if (v)
+                dirty = true;
             paint();
         },
         view: () => paint(true),
