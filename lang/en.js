@@ -3359,7 +3359,6 @@ window.HemiLangPacks.en = {
   "sim.theocracy.penalty": "banned + support halved (punished by the religious authorities)",
   "sim.field.state.clergy": "Clerical power",
   "sim.field.state.faith": "Religious legitimacy",
-  "sim.field.in.hardship": "Economic hardship",
   "sim.field.in.momentum": "Religious legitimacy above its threshold",
   "sim.field.confidence": "Economic confidence",
   "sim.field.state.throne": "Legitimacy of the crown",

@@ -3349,7 +3349,6 @@ window.HemiLangPacks.kr = {
   "sim.theocracy.penalty": "활동 금지 + 지지율 절반 (종교 당국의 처벌)",
   "sim.field.state.clergy": "성직 기구의 비중",
   "sim.field.state.faith": "종교적 정당성",
-  "sim.field.in.hardship": "경제 고통",
   "sim.field.in.momentum": "종교적 정당성의 문턱 대비 여유",
   "sim.field.confidence": "경제 신뢰도",
   "sim.field.state.throne": "왕위 정통성",

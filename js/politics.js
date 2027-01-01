@@ -390,6 +390,8 @@
         }
         if (r === 'junta')
             return (window.HemiCoup.military || []).some((m) => String(m.partyId) === String(p.id)) || isGov(p);
+        if (r === 'party' && (window.HemiRevolution.partyState.allies || []).some((id) => String(id) === String(p.id)))
+            return true;
         return r !== 'normal' && isGov(p);
     }
     const RULES = {
@@ -426,12 +428,30 @@
             sideText: i18n('sim.politics.27'),
             sideLabel: i18n('sim.politics.28'),
         },
+        personal: {
+            name: i18n('sim.model.personal'),
+            side: 0.2,
+            opp: 1.5,
+            sideCut: 0.85,
+            sideText: i18n('sim.politics.32'),
+            sideLabel: i18n('sim.politics.28'),
+        },
+        party: {
+            name: i18n('sim.revolution.84'),
+            side: 0.2,
+            opp: 1.5,
+            sideCut: 0.9,
+            sideText: i18n('sim.partyState.fraud'),
+            sideLabel: i18n('sim.partyState.front'),
+        },
     };
     const OPP_TEXT = {
         martial: i18n('sim.politics.34'),
         absolute: i18n('sim.politics.35'),
         junta: i18n('sim.politics.36'),
         theocracy: i18n('sim.theocracy.penalty'),
+        personal: i18n('sim.politics.36'),
+        party: i18n('sim.politics.36'),
     };
     function cutSupport(pid, factor) {
         (typeof chamberList === 'function' ? chamberList() : ['house']).forEach((ch) => {
