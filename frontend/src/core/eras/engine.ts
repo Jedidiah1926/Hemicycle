@@ -1,8 +1,13 @@
 // Monthly progress of every country. Randomness comes from the saved seed, so a
 // reloaded game continues the same way.
 import { clamp, sum } from '../simulation-math'
-import { attitude, capacity, classShares, contribution, holds, logistic, policyCost, production, read, rivalries, score, settle, softmax, unmet, z, type External, type Reading } from './model'
-import { metricIds, metrics as spans, policyIds, type Content, type Country, type CountryStart, type Effects, type Entry, type Event, type Id, type Incident, type InstitutionEntry, type Metric, type Metrics, type Policy, type Reform, type Selection, type StartEntry, type State, type TechEntry, type Term } from './types'
+import { LISTED } from '../technology/catalog'
+import { chooseStandards, society, spreadMonth, standardsOf, type Standards } from '../technology/diffusion'
+import { attraction, freshResearch, labTargets, migration, researchCost, researchMonth, setQueue, talentMonth } from '../technology/research'
+import { govern } from '../technology/government'
+import { total } from '../technology/use'
+import { attitude, capacity, classShares, contribution, drive, holds, interest, logistic, policyCost, production, read, rivalries, score, settle, softmax, unmet, z, type External, type Reading } from './model'
+import { metricIds, metrics as spans, policyIds, type Content, type Country, type CountryStart, type Effects, type Entry, type Event, type Id, type Incident, type InstitutionEntry, type Metric, type Metrics, type Policy, type Reform, type Selection, type StartEntry, type State, type Term } from './types'
 
 const DT = 1 / 12
 const KEEP = { log: 300, history: 240, incidents: 3 }
@@ -38,14 +43,45 @@ export function techsOf(content: Content, listed: Id[] = []) {
   listed.forEach(learn)
   return [...known]
 }
+/** What a country has to know already, given its period and the rest of its knowledge. Starts and saves made before a technology was listed do not name it. */
+export function assumed(content: Content, c: Country) {
+  const order = [...content.eras.keys()], at = order.indexOf(c.era), known = new Set(c.techs)
+  const sure = [...content.techs.values()].filter((t) => t.assumed && !known.has(t.id) && t.kind !== 'fictional' && ((t.era && order.includes(t.era) && order.indexOf(t.era) < at) || t.assumed.some((id) => known.has(id))))
+  return sure.length ? techsOf(content, [...c.techs, ...sure.map((t) => t.id)]) : techsOf(content, c.techs)
+}
+/** Brings a save up to the present list of technologies without moving any of its figures. */
+export function update(content: Content, s: State) {
+  if ((s.listed ?? 0) >= LISTED) return false
+  const output = production(content, read(s.countries[s.home])).output
+  for (const c of Object.values(s.countries)) {
+    const before = read(c), was = metricIds.map((k) => drive(content, before, k))
+    // Technologies from mods that are missing now stay on the list.
+    c.techs = [...new Set([...c.techs, ...assumed(content, c)])]
+    for (const id of c.techs) delete c.progress[id]
+    const after = read(c)
+    metricIds.forEach((k, i) => { c.offset[k] += was[i] - drive(content, after, k) })
+    c.labor = production(content, after).labor
+    c.research.talent = 20 + 0.6 * c.metrics.schooling
+    c.research.science = clamp(c.metrics.schooling, 5, 95)
+    c.research.labs = labTargets(after)
+    c.research.aging = society(content, after).elders
+    if (c.focus) setQueue(content, c, [c.focus, ...c.research.queue], after)
+  }
+  const h = s.countries[s.home]
+  s.passed += production(content, read(h)).output - output
+  s.elders = h.research.aging
+  s.listed = LISTED
+  return true
+}
 export function createCountry(content: Content, start: CountryStart, external?: External): Country {
   const gov = content.governments.get(start.government ?? '') ?? [...content.governments.values()][0]
   const c: Country = {
     era: content.eras.has(start.era ?? '') ? start.era! : ([...content.eras.keys()][0] ?? ''),
-    economy: '', government: gov?.id ?? '', institutions: [], techs: techsOf(content, start.techs), progress: {},
+    economy: '', government: gov?.id ?? '', institutions: [], techs: techsOf(content, start.techs), progress: {}, pilot: {}, adoption: {}, research: freshResearch(),
     metrics: { ...neutral(), ...start.metrics }, offset: neutral(), power: {}, paths: {}, groups: {}, policies: noPolicies(), focus: '', reform: null, displaced: 0, labor: 0,
   }
   for (const k of metricIds) c.metrics[k] = clamp(c.metrics[k], 1, 99)
+  c.techs = assumed(content, c)
   for (const id of [...(gov?.institutions ?? []), ...(start.institutions ?? [])]) place(content, c, id)
   const usable = [...content.powers.values()].filter((p) => holds(read(c), p.requires) && !(p.fictional && !start.power?.[p.id]))
   const given = usable.filter((p) => (start.power?.[p.id] ?? 0) > 0)
@@ -55,6 +91,10 @@ export function createCountry(content: Content, start: CountryStart, external?: 
   for (const id of Object.keys(c.groups)) c.groups[id].stance = stanceOf(content, read(c), id)
   c.economy = bestEconomy(content, read(c)) ?? ''
   c.labor = production(content, read(c)).labor
+  c.research.talent = 20 + 0.6 * c.metrics.schooling
+  c.research.science = clamp(c.metrics.schooling, 5, 95)
+  c.research.labs = labTargets(read(c))
+  c.research.aging = society(content, read(c)).elders
   // Paths already under way at the start are part of the resting state.
   for (const p of content.paths.values()) if (p.kind === 'historical' && holds(read(c), p.requires)) { const s = logistic(score(read(c), p.score)); c.paths[p.id] = { z: s, stage: s >= 0.65 ? 2 : s >= 0.35 ? 1 : 0 } }
   settle(content, c, external)
@@ -71,6 +111,8 @@ export function createState(content: Content, start: StartEntry, options: { seed
   const r = read(s.countries[s.home])
   s.passed = production(content, r).output
   s.baseCost = upkeep(content, s.countries[s.home])
+  s.elders = s.countries[s.home].research.aging
+  s.listed = LISTED
   record(s)
   return s
 }
@@ -124,24 +166,7 @@ function bestEconomy(content: Content, r: Reading) {
   const list = [...content.economies.values()].filter((e) => holds(r, e.requires)).map((e) => ({ id: e.id, v: score(r, e.fit) + (e.id === r.c.economy ? 0.25 : 0) }))
   return list.sort((a, b) => b.v - a.v)[0]?.id
 }
-/** Research capacity. 1 is roughly a modern industrial country; advanced schooling counts for more than basic literacy (Squicciarini & Voigtländer, 2015). */
-export const research = (r: Reading) => {
-  const m = r.c.metrics
-  return 0.12 + 2 * logistic(-1.2 + 1.4 * z(m.schooling) + 0.25 * z(m.literacy) + 0.4 * z(m.comms) + 0.5 * z(m.commerce) + 0.3 * z(m.urban) - 0.3 * Math.max(0, z(m.information))) * (1 + 1.2 * r.policy.research)
-}
-/** Technologies that could be worked on now. */
-export const open = (content: Content, r: Reading, alternate: boolean): TechEntry[] =>
-  [...content.techs.values()].filter((t) => !r.techs.has(t.id) && (alternate || t.kind !== 'fictional') && holds(r, t.requires))
-/** Share of the work each open technology gets. Familiar power sources draw further work, which is how one path locks in (Arthur, 1989). */
-export function agenda(content: Content, r: Reading, alternate: boolean) {
-  const list = open(content, r, alternate).map((t) => ({ t, fit: clamp(score(r, t.speed), -1.6, 1.6) + (t.power ? 1.5 * (r.c.power[t.power] ?? 0) : 0) + (r.c.focus === t.id ? 1.4 : 0) }))
-  const share = softmax(list.map((x) => [x.t.id, x.fit]))
-  return list.map((x) => ({ ...x, share: share[x.t.id] }))
-}
-/** Contact spreads methods already in use elsewhere (Comin & Hobijn, 2010, for the fact of long adoption lags). */
-const spread = (known: number, r: Reading) => 1 + 5 * known * logistic(1.2 * z(r.c.metrics.comms) + 1.2 * z(r.c.metrics.commerce))
-/** Work done on a technology in one average month, as a share of the whole. */
-export const pace = (r: Reading, x: { t: TechEntry; fit: number; share: number }, known = 0) => (DT * 4 * research(r) * x.share * Math.exp(0.5 * x.fit) * spread(known, r)) / Math.max(0.1, x.t.cost ?? 10)
+export { agenda, open, pace, research } from '../technology/research'
 
 /** Shares of the power sources. Use makes a source more useful, so the order of discovery can decide the outcome. */
 function powers(content: Content, r: Reading, alternate: boolean) {
@@ -173,7 +198,8 @@ export function support(content: Content, c: Country, id: Id, government = false
   for (const [g, v] of Object.entries(c.groups)) { const e = content.groups.get(g); if (e) n += 0.6 * v.influence * (attitude(after, e) - attitude(now, e)) + 0.15 * v.influence * v.stance }
   for (const [k, w] of Object.entries(classShares(content, now))) { const e = content.classes.get(k)!; n += 0.4 * w * (attitude(after, e) - attitude(now, e)) }
   // Literate, urban and mobile societies ask for a say. A design assumption: studies find the correlation, not one cause.
-  const m = c.metrics, demand = (z(m.literacy) + z(m.urban) + z(m.mobility)) / 3
+  // Means of spreading news let people organise; studies find this for printing and mobile phones in particular settings.
+  const m = c.metrics, demand = (z(m.literacy) + z(m.urban) + z(m.mobility)) / 3 + 0.3 * Math.tanh(total(content, now, 'society', 'voice') / 1.5)
   n += 1.2 * demand * (participation(content, then) - participation(content, c))
   return Math.tanh(1.5 * n + 0.2 * z(c.metrics.legitimacy))
 }
@@ -209,8 +235,6 @@ function chooseReform(content: Content, c: Country) {
   const ranked = options(content, c).filter((o) => !o.missing.length && o.slot !== 'other').map((o) => ({ o, v: o.support + gain(content, c, o) - bar(o) })).sort((a, b) => b.v - a.v)
   return ranked[0]?.v > 0 ? ranked[0].o : null
 }
-/** What the state expects to get out of a change: revenue, control and order, less the price. */
-const interest: Effects = { admin: 0.5, central: 0.3, commerce: 0.2, literacy: 0.15, legitimacy: 0.5, unrest: -0.5 }
 function gain(content: Content, c: Country, o: Option) {
   const r = read(c)
   const worth = (id: Id) => {
@@ -246,7 +270,13 @@ const stronger = (c: Country, i: Incident): Side => {
 }
 
 // ----- the month -----
-export type Advance = { auto: (id: Id) => boolean; external?: External; known?: Map<Id, number> }
+export type Advance = {
+  auto: (id: Id) => boolean
+  external?: External
+  /** How freely the home country can learn from another, 0 (cut off) to 2 (close cooperation). */
+  channel?: (country: Id) => number
+}
+type Month = Advance & { known: (id: Id, country: Id) => number; standards: Standards; attraction: number }
 const known = (s: State) => {
   const n = new Map<Id, number>(), all = Object.values(s.countries)
   for (const c of all) for (const t of c.techs) n.set(t, (n.get(t) ?? 0) + 1)
@@ -255,10 +285,18 @@ const known = (s: State) => {
 }
 export const adoption = known
 export function advance(content: Content, s: State, options: Advance): Event[] {
-  const out: Event[] = [], shares = known(s)
+  update(content, s)
+  const out: Event[] = [], shares = known(s), all = Object.entries(s.countries)
+  // The home country learns from others as far as its relations allow.
+  const near = new Map<Id, number>(), weight = options.channel ? sum(all.map(([id]) => (id === s.home ? 1 : options.channel!(id)))) : 0
+  if (options.channel) for (const [id, c] of all) for (const t of c.techs) near.set(t, (near.get(t) ?? 0) + (id === s.home ? 1 : options.channel(id)) / Math.max(1, all.length, weight))
+  const month: Month = {
+    ...options, standards: standardsOf(s), attraction: sum(all.map(([, c]) => attraction(read(c)))) / Math.max(1, all.length),
+    known: (t, id) => (options.channel && id === s.home ? near : shares).get(t) ?? 0,
+  }
   s.month++
   if (s.audit > 0) s.audit--
-  for (const [id, c] of Object.entries(s.countries)) step(content, s, id, c, { ...options, known: shares }, out)
+  for (const [id, c] of Object.entries(s.countries)) step(content, s, id, c, month, out)
   s.log = [...s.log, ...out.filter((e) => e.country === s.home || e.kind === 'era')].slice(-KEEP.log)
   if (s.month % 3 === 0) record(s)
   return out
@@ -268,7 +306,7 @@ function record(s: State) {
   s.history.push({ m: s.month, x: metricIds.map((k) => Math.round(c.metrics[k] * 10) / 10), p: Object.fromEntries(Object.entries(c.paths).map(([k, v]) => [k, Math.round(v.z * 100) / 100])) })
   if (s.history.length > KEEP.history) s.history = s.history.filter((_, i) => i % 2 === 1 || i > KEEP.history / 2)
 }
-function step(content: Content, s: State, id: Id, c: Country, o: Advance, out: Event[]) {
+function step(content: Content, s: State, id: Id, c: Country, o: Month, out: Event[]) {
   const home = id === s.home, auto = o.auto(id), r = read(c)
   const say = (kind: string, ref: Id, value?: number) => out.push({ month: s.month, country: id, kind, ref, ...(value === undefined ? {} : { value }) })
   const external = home ? o.external : undefined
@@ -277,13 +315,11 @@ function step(content: Content, s: State, id: Id, c: Country, o: Advance, out: E
   const metrics = {} as Metrics
   for (const k of metricIds) metrics[k] = clamp(c.metrics[k] + (capacity(content, r, k, external) - c.metrics[k]) * (1 - Math.exp(-DT / spans[k])), 1, 99)
   const power = powers(content, r, s.alternate)
-  const found: Id[] = []
-  const progress: Record<Id, number> = { ...c.progress }
-  for (const x of agenda(content, r, s.alternate)) {
-    const luck = 0.5 + random(s) + (random(s) < 0.01 ? 4 : 0)
-    const p = (progress[x.t.id] ?? 0) + pace(r, x, o.known!.get(x.t.id) ?? 0) * luck
-    if (p >= 1) { found.push(x.t.id); delete progress[x.t.id] } else progress[x.t.id] = p
-  }
+  const roll = () => random(s)
+  const { progress, found } = researchMonth(content, c, r, s.alternate, (t) => o.known(t, id), roll, say)
+  const spread = spreadMonth(content, c, r, o.standards, home, roll, say)
+  chooseStandards(content, c, r, o.standards, auto, roll, say)
+  talentMonth(c, r, o.attraction)
   const influence = groupShares(content, r)
   const groups: Country['groups'] = {}
   for (const [g, target] of Object.entries(influence)) {
@@ -321,14 +357,18 @@ function step(content: Content, s: State, id: Id, c: Country, o: Advance, out: E
     }
   }
 
-  Object.assign(c, { metrics, power, progress, groups, paths })
+  Object.assign(c, { metrics, power, progress, groups, paths, ...spread })
   // Left alone for a year, a dispute is settled by whoever is stronger.
   if (home) for (const i of s.incidents.filter((x) => s.month - x.month >= 12)) { resolve(s, c, i, stronger(c, i)); say('incident-auto', i.rivalry, i.heat) }
   for (const t of found) {
     c.techs.push(t)
-    if (c.focus === t) c.focus = ''
+    c.pilot[t] = 0
+    delete c.research.licences[t]
     say('tech', t)
   }
+  // What the queue is waiting for may have become possible.
+  if (found.length || (c.research.queue.length && !c.focus)) setQueue(content, c, c.research.queue.length ? c.research.queue : c.focus ? [c.focus] : [], read(c))
+  for (const [t, from] of Object.entries(c.research.licences)) if (!s.countries[from]?.techs.includes(t) || (home && o.channel && o.channel(from) <= 0)) { delete c.research.licences[t]; say('tech-cut', t) }
 
   if (c.reform) reform(content, s, c, say)
   else if (auto && random(s) < 0.02) {
@@ -338,8 +378,13 @@ function step(content: Content, s: State, id: Id, c: Country, o: Advance, out: E
 
   // Workers made redundant by new methods look for other work for years.
   const now = read(c), labor = production(content, now).labor
-  c.displaced = clamp(c.displaced * Math.exp(-DT / 5) + Math.max(0, c.labor - labor) * 0.5, 0, 1)
+  // So do those whose trade a technology replaces as it spreads.
+  const people = society(content, now), fewer = c.research.jobs === null ? 0 : Math.max(0, c.research.jobs - people.jobs)
+  c.displaced = clamp(c.displaced * Math.exp(-DT / 5) + Math.max(0, c.labor - labor) * 0.5 + fewer * 0.15, 0, 1)
   c.labor = labor
+  c.research.jobs = people.jobs
+  c.research.aging += (people.elders - c.research.aging) * (1 - Math.exp(-DT / 25))
+  if (auto && s.month % 12 === c.techs.length % 12) govern(content, s, id, c, now, { ...o, random: () => random(s) })
 
   const economy = bestEconomy(content, now)
   if (economy && economy !== c.economy) { c.economy = economy; say('economy', economy) }
@@ -372,8 +417,10 @@ function reform(content: Content, s: State, c: Country, say: (kind: string, ref:
 /** Yearly cost of extra effort and of institutions added since the start, percent of output. */
 export const budgetCost = (content: Content, s: State) => {
   const c = s.countries[s.home]
-  return sum(policyIds.map((k) => (c.policies[k] / 100) * policyCost[k])) + upkeep(content, c) - s.baseCost
+  return sum(policyIds.map((k) => (c.policies[k] / 100) * policyCost[k])) + upkeep(content, c) - s.baseCost + sum(Object.values(researchCost(content, c))) + agingCost(s)
 }
+/** Pensions and care for a population older than at the start, percent of output. */
+export const agingCost = (s: State) => clamp(0.06 * (s.countries[s.home].research.aging - (s.elders ?? s.countries[s.home].research.aging)), -1, 3)
 /** Yearly potential growth the game's economy assumes without an era. */
 export const STANDARD_GROWTH = 1.6
 /** What the next economic turn of `dt` years receives. The level moves towards what present methods allow, at most 3 percent a year. */

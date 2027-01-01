@@ -1,9 +1,9 @@
 // The fields of every section. Validation, the maker's forms and the guide all
 // read this table, so a new field is added in one place.
-import { concepts, metricIds, origins, selections, slots, steps, systems, type Section } from './types'
+import { concepts, metricIds, origins, selections, slots, societyKeys, steps, systems, techFields, techSectors, terrainKeys, type Section } from './types'
 
 export type Field =
-  | { k: string; t: 'names' | 'bool' | 'cond' | 'terms' | 'effects' | 'terminology' | 'labels' | 'config' | 'reigns' | 'rivalries' | 'date' | 'metrics' | 'countries' | 'content'; must?: boolean }
+  | { k: string; t: 'names' | 'bool' | 'cond' | 'terms' | 'effects' | 'terminology' | 'labels' | 'config' | 'reigns' | 'rivalries' | 'date' | 'metrics' | 'countries' | 'content' | 'impacts' | 'standards' | 'sources'; must?: boolean }
   | { k: string; t: 'num'; min: number; max: number; def?: number; must?: boolean }
   | { k: string; t: 'pick'; of: readonly string[]; must?: boolean }
   | { k: string; t: 'ref' | 'refs' | 'map'; to: Section; max?: number; must?: boolean }
@@ -12,7 +12,7 @@ const num = (k: string, min: number, max: number, def?: number): Field => ({ k, 
 const pick = (k: string, of: readonly string[], must = false): Field => ({ k, t: 'pick', of, must })
 const ref = (k: string, to: Section, must = false): Field => ({ k, t: 'ref', to, must })
 const refs = (k: string, to: Section): Field => ({ k, t: 'refs', to })
-const f = (k: string, t: 'bool' | 'cond' | 'terms' | 'effects' | 'terminology' | 'labels' | 'config' | 'reigns' | 'rivalries' | 'date' | 'metrics' | 'countries' | 'names' | 'content', must = false): Field => ({ k, t, must })
+const f = (k: string, t: 'bool' | 'cond' | 'terms' | 'effects' | 'terminology' | 'labels' | 'config' | 'reigns' | 'rivalries' | 'date' | 'metrics' | 'countries' | 'names' | 'content' | 'impacts' | 'standards' | 'sources', must = false): Field => ({ k, t, must })
 const start: Field[] = [ref('era', 'eras'), ref('government', 'governments'), refs('institutions', 'institutions'), refs('techs', 'techs'), f('metrics', 'metrics'), { k: 'power', t: 'map', to: 'powers', max: 1000 }]
 
 /** Fields every entry has. */
@@ -31,7 +31,10 @@ export const fields: Record<Section, Field[]> = {
   powers: [f('fit', 'terms'), f('fictional', 'bool')],
   classes: [f('share', 'terms'), refs('likes', 'institutions'), refs('dislikes', 'institutions')],
   groups: [f('influence', 'terms'), f('stance', 'terms'), refs('likes', 'institutions'), refs('dislikes', 'institutions')],
-  techs: [ref('era', 'eras'), pick('kind', ['historical', 'fictional']), num('cost', 0.1, 500, 10), f('speed', 'terms'), f('effects', 'effects'), ref('power', 'powers')],
+  techs: [
+    ref('era', 'eras'), pick('field', techFields), pick('kind', ['historical', 'projected', 'fictional']), pick('nature', ['basic', 'applied']), num('cost', 0.1, 500, 10), num('risk', 0, 1, 0.3), f('speed', 'terms'), f('effects', 'effects'), f('impacts', 'impacts'), f('society', 'effects'), f('terrain', 'effects'), ref('power', 'powers'),
+    pick('sector', techSectors), num('diffusion', 0.1, 5, 1), f('adopt', 'terms'), refs('carriers', 'techs'), refs('replaces', 'techs'), f('standards', 'standards'), f('rivalries', 'rivalries'), refs('assumed', 'techs'), f('sources', 'sources'),
+  ],
   paths: [pick('kind', ['historical', 'fictional'], true), f('score', 'terms', true), f('effects', 'effects'), f('rivalries', 'rivalries'), f('terms', 'terminology')],
   features: [],
   units: [pick('branch', ['land', 'sea', 'air'], true), num('men', 0, 10, 1), num('gear', 0, 50, 1), num('attack', 0, 100, 1), num('defense', 0, 100, 1), num('speed', 0, 50, 1), num('supply', 0, 50, 1), { k: 'fuel', t: 'map', to: 'goods', max: 100 }, ref('arms', 'goods'), num('range', 0, 50, 0), f('fictional', 'bool')],
@@ -43,4 +46,4 @@ export const sourceSections: Record<string, Section> = { power: 'powers', tech: 
 export const conditionSections: Record<string, Section> = { tech: 'techs', institution: 'institutions', government: 'governments', era: 'eras', economy: 'economies', path: 'paths', power: 'powers', group: 'groups' }
 export const conceptIds = concepts
 export const sectorIds = ['agri', 'manuf', 'services', 'information'] as const
-export const mapKeys = (k: string): readonly string[] => (k === 'sectors' ? sectorIds : metricIds)
+export const mapKeys = (k: string): readonly string[] => (k === 'sectors' ? sectorIds : k === 'terrain' ? terrainKeys : k === 'society' ? societyKeys : metricIds)

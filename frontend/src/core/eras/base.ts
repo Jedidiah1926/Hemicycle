@@ -4,6 +4,7 @@
 import { defaultGoods, defaultInputs } from '../international/goods'
 import type { ActorEntry, BodyEntry, ClassEntry, Condition, EconomyEntry, Effects, EraEntry, FeatureEntry, GoodEntry, GovernmentEntry, GroupEntry, Id, InstitutionEntry, MethodEntry, Metric, Metrics, Pack, PathEntry, PowerEntry, StartEntry, TechEntry, Term, UnitEntry } from './types'
 import { metricIds } from './types'
+import { network, technologySources } from '../technology/catalog'
 
 /** 'a b|c i:law m:urban>30 p:steam>0.2 !d' → a and (b or c) and the institution and both readings and not d. */
 function need(text: string): Condition | undefined {
@@ -301,7 +302,7 @@ const paths: PathEntry[] = [
   { id: 'information-society', kind: 'historical', ...when('internet'), score: terms('-1, metric.comms 1, metric.media .8, power.compute 1'), effects: { comms: 0.2 }, rivalries: [{ id: 'press-power', a: 'publishers', b: 'conglomerates', driver: terms('-1, metric.information 1.5') }] },
   { id: 'steampunk', kind: 'fictional', ...when('steam-engine steelmaking'), score: terms('-4.5, power.steam 3.6, metric.industry .8, tech.precision-steam .9, tech.mechanical-computing .9, tech.steam-carriage .5, tech.airship-fleet .5, tech.computer -2'), effects: { industry: 0.4, transport: 0.3, labor: 0.3, inequality: 0.2 },
     rivalries: [{ id: 'engineer-noble', a: 'engineers', b: 'aristocrats', driver: terms('-.6, metric.schooling .8, metric.mobility -.8, institution.estates .8') }, { id: 'mill-strike', a: 'industrialists', b: 'unions', driver: terms('-.6, metric.inequality 1.5, metric.labor .8') }] },
-  { id: 'dieselpunk', kind: 'fictional', ...when('combustion-engine assembly-line'), score: terms('-4.2, power.combustion 3.6, metric.industry .8, metric.media .6, metric.capital .8, metric.central .6, tech.heavy-diesel .9, tech.synthetic-fuel .7, tech.mass-loudspeakers .7, tech.internet -2'), effects: { capital: 0.4, central: 0.4, media: 0.3, information: 0.3 },
+  { id: 'dieselpunk', kind: 'fictional', ...when('combustion-engine assembly-line'), score: terms('-4.2, power.combustion 3.6, metric.industry .8, metric.media .6, metric.capital .8, metric.central .6, tech.heavy-diesel .9, tech.synthetic-fuel .7, tech.mass-loudspeakers .7, tech.diesel-electric-works 1.6, tech.internet -2'), effects: { capital: 0.4, central: 0.4, media: 0.3, information: 0.3 },
     rivalries: [{ id: 'state-trust', a: 'officials', b: 'conglomerates', driver: terms('-.8, metric.capital 1.2, metric.central .8') }, { id: 'plant-strike', a: 'conglomerates', b: 'unions', driver: terms('-.8, metric.inequality 1.4, metric.labor .8') }] },
   { id: 'cyberpunk', kind: 'fictional', ...when('internet'), score: terms('-3.8, metric.capital 2, metric.information 1.8, metric.automation 1, metric.surveillance .8, power.compute 2, tech.private-networks .8, tech.synthetic-staff .6, institution.antitrust -.6, institution.rights-charter -.5'), effects: { inequality: 0.4, surveillance: 0.4, information: 0.4, central: -0.3 },
     rivalries: [{ id: 'state-company', a: 'officials', b: 'conglomerates', driver: terms('-.6, metric.capital 1.4, metric.central .6') }, { id: 'data-rights', a: 'net-activists', b: 'conglomerates', driver: terms('-.6, metric.information 1.2, metric.surveillance 1') }] },
@@ -332,7 +333,7 @@ const starts: StartEntry[] = [
     metrics: levels(15, 12, 12, 8, 7, 6, 8, 10, 6, 18, 8, 3, 3, 4, 45, 10, 68, 55, 30), power: { muscle: 0.8, water: 0.2 } },
   { id: 'early', era: 'early', government: 'royal-absolutism', techs: ids('alphabet printing joint-stock gunpowder postal-service siegecraft heavy-plough windmill stirrup clockwork guildcraft irrigation'), institutions: ids('estates freehold wage-labor tax-farming coinage chartered-universities charity-hospitals alms church-authority sold-offices standing-army licensed-print merchant-banks'),
     metrics: levels(30, 38, 25, 18, 22, 15, 14, 20, 14, 40, 22, 12, 5, 12, 40, 15, 68, 50, 32), power: { muscle: 0.7, water: 0.3 } },
-  { id: 'modern', era: 'modern', government: 'constitutional-monarchy', techs: ids('alphabet railways telegraph steelmaking vaccination sanitation mass-schooling rotary-press chemistry rifling textile-machines joint-stock postal-service irrigation heavy-plough windmill stirrup siegecraft'), institutions: ids('legal-equality private-capital wage-labor excise metal-standard chartered-universities public-health poor-relief toleration merit-service conscription free-press central-bank patent-office'),
+  { id: 'modern', era: 'modern', government: 'constitutional-monarchy', techs: ids('alphabet railways telegraph steelmaking vaccination sanitation mass-schooling rotary-press chemistry rifling textile-machines joint-stock postal-service irrigation heavy-plough windmill stirrup siegecraft machine-tools thermodynamics steamships gas-lighting official-statistics public-debt photography'), institutions: ids('legal-equality private-capital wage-labor excise metal-standard chartered-universities public-health poor-relief toleration merit-service conscription free-press central-bank patent-office'),
     metrics: levels(50, 55, 50, 45, 60, 40, 40, 32, 55, 60, 48, 40, 18, 25, 35, 40, 66, 52, 35), power: { muscle: 0.3, water: 0.1, steam: 0.6 } },
   { id: 'contemporary', era: 'contemporary', government: 'presidential-democracy', techs: ids('alphabet internet robotics satellites container-shipping antibiotics synthetic-fertilizer armour survey-sampling television nuclear-fission oil-refining railways rotary-press sanitation textile-machines joint-stock postal-service solar-grid machine-learning irrigation heavy-plough windmill stirrup siegecraft'), institutions: ids('legal-equality private-capital labor-code income-tax fiat-money compulsory-school universal-care social-insurance secular-state merit-service professional-force open-network central-bank trade-unions patent-office antitrust'),
     metrics: levels(78, 65, 80, 85, 95, 78, 80, 58, 55, 82, 60, 82, 48, 45, 50, 45, 45, 52, 30), power: { combustion: 0.35, electricity: 0.4, compute: 0.25 } },
@@ -342,12 +343,13 @@ const starts: StartEntry[] = [
 export const base: Pack = {
   format: 'hemicycle-era@1', id: 'base',
   calendars: [{ id: 'common' }, { id: 'even', config: { months: Array.from({ length: 12 }, () => ({ days: 30 })), leap: null, hours: 24, minutes: 60, week: 6 } }],
-  eras, actors, bodies, governments, institutions, economies, goods, methods, powers, classes, groups, techs, paths, features, units, starts,
+  eras, actors, bodies, governments, institutions, economies, goods, methods, powers, classes, groups, techs: network(techs), paths, features, units, starts,
   references: [
     { id: 'acemoglu2020', entry: 'Acemoglu, D., & Restrepo, P. (2020). Robots and jobs: Evidence from US labor markets.', journal: 'Journal of Political Economy, 128', pages: '(6), 2188–2244.', doi: '10.1086/705716' },
     { id: 'arthur1989', entry: 'Arthur, W. B. (1989). Competing technologies, increasing returns, and lock-in by historical events.', journal: 'The Economic Journal, 99', pages: '(394), 116–131.', doi: '10.2307/2234208' },
     { id: 'caprettini2020', entry: 'Caprettini, B., & Voth, H.-J. (2020). Rage against the machines: Labor-saving technology and unrest in industrializing England.', journal: 'American Economic Review: Insights, 2', pages: '(3), 305–320.', doi: '10.1257/aeri.20190385' },
     { id: 'comin2010', entry: 'Comin, D., & Hobijn, B. (2010). An exploration of technology diffusion.', journal: 'American Economic Review, 100', pages: '(5), 2031–2059.', doi: '10.1257/aer.100.5.2031' },
     { id: 'squicciarini2015', entry: 'Squicciarini, M. P., & Voigtländer, N. (2015). Human capital and industrialization: Evidence from the Age of Enlightenment.', journal: 'The Quarterly Journal of Economics, 130', pages: '(4), 1825–1883.', doi: '10.1093/qje/qjv025' },
+    ...technologySources,
   ],
 }

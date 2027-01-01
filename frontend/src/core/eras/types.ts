@@ -115,10 +115,49 @@ export type MethodEntry = Entry & {
 export type PowerEntry = Entry & { fit?: Term[]; fictional?: boolean }
 export type ClassEntry = Entry & { share?: Term[]; likes?: Id[]; dislikes?: Id[] }
 export type GroupEntry = Entry & { influence?: Term[]; stance?: Term[]; likes?: Id[]; dislikes?: Id[] }
+// ----- technology -----
+export const techFields = ['agriculture', 'industry', 'energy', 'transport', 'construction', 'medicine', 'education', 'administration', 'finance', 'communication', 'military', 'seaair', 'space', 'computing', 'environment', 'future'] as const
+export type TechField = (typeof techFields)[number]
+/** Who mainly puts a technology to use. It decides where it spreads first. */
+export const techSectors = ['agri', 'manuf', 'services', 'state'] as const
+export type TechSector = (typeof techSectors)[number]
+/** What a technology does to distance, terrain and resources. Strengths are in log units and add up. Read by the map engine. */
+export const terrainKeys = ['road', 'rail', 'tunnel', 'cold', 'air', 'information', 'water', 'energy'] as const
+export type TerrainKey = (typeof terrainKeys)[number]
+/** Slow effects on the population: lifespan, births, demand for labour, ability to organise, pollution. */
+export const societyKeys = ['life', 'births', 'jobs', 'voice', 'pollution'] as const
+export type SocietyKey = (typeof societyKeys)[number]
+export type Impact = { metric: Metric; terms: Term[] }
+export type Standard = { id: Id; name?: Names }
 export type TechEntry = Entry & {
   era?: Id
-  /** 'fictional' technologies need a world that allows alternate history. */
-  kind?: 'historical' | 'fictional'
+  /** 'fictional' technologies need a world that allows alternate history. 'projected' ones are a guess at the future and carry no evidence. */
+  kind?: 'historical' | 'projected' | 'fictional'
+  field?: TechField
+  nature?: 'basic' | 'applied'
+  sector?: TechSector
+  /** How fast it spreads once on the market; 1 is usual. */
+  diffusion?: number
+  /** Institutions and conditions that help or hinder its spread. */
+  adopt?: Term[]
+  /** Technologies whose own spread limits how far this one can go. */
+  carriers?: Id[]
+  /** Older technologies this one pushes out of use. */
+  replaces?: Id[]
+  /** Chance of setbacks, 0 to 1. */
+  risk?: number
+  terrain?: Partial<Record<TerrainKey, number>>
+  society?: Partial<Record<SocietyKey, number>>
+  /** Effects that depend on the country, added in proportion to use. */
+  impacts?: Impact[]
+  /** Disputes that flare up while it spreads. */
+  rivalries?: Rivalry[]
+  /** Competing versions. A country settles on one, and gains when others chose the same. */
+  standards?: Standard[]
+  /** A later addition to the list. A country that knows any of these, or started in a later period, is taken to know it already. */
+  assumed?: Id[]
+  /** Studies behind the direction of its effects. */
+  sources?: Id[]
   /** Years of work at research capacity 1. */
   cost?: number
   speed?: Term[]
@@ -167,6 +206,38 @@ export type Issue = { path: string; code: string; level: 'error' | 'warning'; va
 
 // ----- saved state -----
 export type Reform = { id: Id; slot: Slot | 'government'; /** Months already spent. */ done: number; by: 'player' | 'auto' }
+export const talentPolicies = ['none', 'keep', 'invite'] as const
+export type TalentPolicy = (typeof talentPolicies)[number]
+export const labIds = ['univ', 'inst', 'firm'] as const
+export type Lab = (typeof labIds)[number]
+/** How a country organises research. Absent parts of old saves are filled in on first use. */
+export type Research = {
+  /** In order of priority. May hold technologies that are not open yet. */
+  queue: Id[]
+  /** Emphasis on basic research, 0 to 100. */
+  basic: number
+  /** Openness to foreign methods, 0 to 100. */
+  open: number
+  /** Public money for universities, state institutes and firms, 0 to 100. */
+  fund: Record<Lab, number>
+  talentPolicy: TalentPolicy
+  labs: Record<Lab, number> | null
+  /** Stock of basic knowledge and of trained people, 0 to 100. */
+  science: number
+  talent: number
+  /** Failures so far on a technology under way. Each one teaches something. */
+  lessons: Record<Id, number>
+  /** Technologies being taken over from another country. */
+  licences: Record<Id, Id>
+  support: Id[]
+  restrain: Id[]
+  /** Regions of the player's country where new technology is tried first. */
+  hubs: string[]
+  standard: Record<Id, Id>
+  /** Share of old people in percent, and the labour demand last measured. */
+  aging: number
+  jobs: number | null
+}
 export type Country = {
   era: Id
   economy: Id
@@ -174,6 +245,10 @@ export type Country = {
   institutions: Id[]
   techs: Id[]
   progress: Record<Id, number>
+  /** Known technologies not in general use yet: how far the first product is, then the share of possible users. Absent means in full use. */
+  pilot: Record<Id, number>
+  adoption: Record<Id, number>
+  research: Research
   metrics: Metrics
   /** Keeps the starting state at rest, so that only changes move a country. */
   offset: Metrics
@@ -206,6 +281,10 @@ export type State = {
   incidents: Incident[]
   log: Event[]
   history: { m: number; x: number[]; p: Record<Id, number> }[]
+  /** Which additions to the built-in list this save already knows about. */
+  listed?: number
+  /** Share of old people at the start, percent. */
+  elders?: number
 }
 export type Incident = { id: string; month: number; path: Id; rivalry: Id; a: Id; b: Id; heat: number }
 export type Event = { month: number; country: Id; kind: string; ref: Id; value?: number }
