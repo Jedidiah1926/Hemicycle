@@ -14,12 +14,13 @@
 ## 출시 준비
 
 - [ ] 33. Windows 정식 설치판 제작 및 설치·실행 검증
-- [ ] 34. Steam 및 STOVE 실환경 연동
+  - [ ] Microsoft Store 제출용 MSIX 패키지 제작 및 설치·업데이트 검증
+- [ ] 34. Steam 및 Microsoft Store 실환경 연동
   - [ ] Steam Workshop 실제 구독 및 배포 검증
-  - [ ] STOVE SDK 연동
+  - [ ] Microsoft Partner Center에 정식판 패키지 등록 및 스토어 배포 테스트
 - [ ] 35. 도전과제 및 클라우드 저장
 - [ ] 36. DLC 소유권 및 콘텐츠 활성화 실환경 연동
-  - [ ] Steam·STOVE 구매 정보 연동
+  - [ ] Steam과 Microsoft Store에서 DLC 구매·환불에 따른 소유권 변경 확인
   - [ ] 실제 DLC 콘텐츠 접근 권한 적용
 - [ ] 38. 전체 도움말 정비 및 신규 기능 안내 최종 점검
 - [ ] 39. 최종 최적화 및 출시 전 QA
