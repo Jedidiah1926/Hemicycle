@@ -2492,6 +2492,18 @@
                     text: i18n('tut.eras.13'),
                 },
                 {
+                    before: [closePanels, pvView('tech', 'tree')],
+                    target: '#contentTechnology',
+                    title: i18n('tut.eras.18'),
+                    text: i18n('tut.eras.19'),
+                },
+                {
+                    before: [closePanels, pvView('tech', 'spread')],
+                    target: '#contentTechnology',
+                    title: i18n('tut.eras.20'),
+                    text: i18n('tut.eras.21'),
+                },
+                {
                     before: [closePanels, pvView('era', 'paths')],
                     target: '#contentEra',
                     title: i18n('tut.eras.14'),

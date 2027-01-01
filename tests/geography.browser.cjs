@@ -159,10 +159,12 @@ const VIEWS = ['overview', 'province', 'admin', 'layers', 'network', 'history']
 
     // ----- 경제권과 지역구 -----
     const two = await p.evaluate(() => HemiEconomy.districts().slice(0, 2)), mine = await p.evaluate(({ near, over }) => G.atlas.members('owner', me).filter((k) => k !== near && k !== over).slice(0, 2), at)
+    // 경제권에 기록한 기반시설이 실제 지리 엔진을 거쳐 기술 보급에 쓰인다.
     const econ = await p.evaluate(([keys, d]) => {
       const rec = (link) => ({ pop: null, gdp: null, ind: null, infra: 64, link, est: false })
       HemiEconZones.write(keys.map((k, i) => [k, rec(d[i])]))
       const a = G.atlas, before = a.keys().map((k) => a.facet('admin', k)).join(), r = { pop: a.value(keys[0], 'population')?.value === HemiEconomy.state.dist[d[0]].pop, infra: a.value(keys[0], 'infra')?.value, dist: G.district(keys[0]), zones: Object.keys(a.layer('ext.electoral.house')?.zones || {}).length, no: G.edit({ do: 'record', keys: [keys[0]], patch: { population: 5 } }).code, cut: G.edit({ do: 'split', key: keys[0], line: [[0, 0], [1, 1]] }).code }
+      if (!HemiTech.regions().some(region => region.roads === 1)) throw Error("기술 보급에 지역 기반시설이 반영되지 않았습니다")
       // 선거구만 바꾼다
       HemiKit.mods.districting.D.active.house = { of: { [d[1]]: d[0] }, names: { [d[0]]: '합친 선거구' } }
       return new Promise((f) => setTimeout(() => { const b = G.atlas, l = b.layer('ext.electoral.house'); f({ ...r, merged: Object.values(l.zones).map((z) => z.name), same: b.zones(keys[0], l.id)[0][0] === b.zones(keys[1], l.id)[0][0], admin: b.keys().map((k) => b.facet('admin', k)).join() === before }) }, 20))

@@ -4,9 +4,10 @@
 // institutions and paths, and c_i is set so that the starting state is at rest.
 // Every row of |A| sums to less than 2, which keeps the feedback a contraction:
 // values stay inside 0 to 100 and settle. All sizes are design values.
-import type { Condition, Content, Country, Effects, Id, Metric, Metrics, Policy, Term } from './types'
+import type { Condition, Content, Country, Effects, Id, Metric, Metrics, Policy, Rivalry, Term } from './types'
 import { metricIds, policyIds } from './types'
 import { clamp, sum } from '../simulation-math'
+import { reach, share, total, use } from '../technology/use'
 
 export const logistic = (x: number) => 1 / (1 + Math.exp(-x))
 export const logit = (p: number) => Math.log(p / (1 - p))
@@ -42,6 +43,8 @@ export const policyEffects: Record<Policy, Effects> = {
   welfare: { inequality: -0.7, unrest: -0.4, legitimacy: 0.3 },
   control: { surveillance: 1, central: 0.3, unrest: -0.5, legitimacy: -0.25, mobility: -0.2 },
 }
+/** What the state expects to get out of a change: revenue, control and order, less the price. */
+export const interest: Effects = { admin: 0.5, central: 0.3, commerce: 0.2, literacy: 0.15, legitimacy: 0.5, unrest: -0.5 }
 /** Yearly cost of full effort, percent of output. */
 export const policyCost: Record<Policy, number> = { research: 1, education: 1.5, transport: 1.5, administration: 0.8, industry: 1.5, welfare: 2.5, control: 1 }
 
@@ -57,7 +60,7 @@ export function delivered(c: Country): Record<Policy, number> {
   return Object.fromEntries(policyIds.map((k) => [k, (clamp(safe(c.policies[k])) / 100) * capacity * spread])) as Record<Policy, number>
 }
 
-export type Reading = { c: Country; techs: Set<Id>; institutions: Set<Id>; policy: Record<Policy, number> }
+export type Reading = { c: Country; techs: Set<Id>; institutions: Set<Id>; policy: Record<Policy, number>; /** What the technologies in use add to each metric. Filled when first asked for. */ tech?: { content: Content; push: Partial<Record<Metric, number>> } }
 export const read = (c: Country): Reading => ({ c, techs: new Set(c.techs), institutions: new Set(c.institutions), policy: delivered(c) })
 function factor(r: Reading, source: string) {
   const sign = source.at(-1)
@@ -67,7 +70,7 @@ function factor(r: Reading, source: string) {
   switch (key.slice(0, dot)) {
     case 'metric': v = z(safe(r.c.metrics[id as Metric], 50)); break
     case 'power': v = safe(r.c.power[id]); break
-    case 'tech': v = r.techs.has(id) ? 1 : 0; break
+        case 'tech': v = share(r, id); break
     case 'institution': v = r.institutions.has(id) ? 1 : 0; break
     case 'government': v = r.c.government === id ? 1 : 0; break
     case 'path': v = safe(r.c.paths[id]?.z); break
@@ -90,13 +93,35 @@ export function softmax(scores: [Id, number][]): Record<Id, number> {
 export const attitude = (r: Reading, e: { likes?: Id[]; dislikes?: Id[] }) =>
   (e.likes ?? []).filter((i) => r.institutions.has(i)).length - (e.dislikes ?? []).filter((i) => r.institutions.has(i)).length
 
+/** What one technology adds to a metric: its effect and whatever depends on the country, in proportion to use. */
+function techPush(content: Content, r: Reading, id: Id, metric: Metric) {
+  const t = content.techs.get(id)
+  let v = t?.effects?.[metric] ?? 0
+  for (const x of t?.impacts ?? []) if (x.metric === metric) v += score(r, x.terms)
+  return v && v * use(content, r, id)
+}
+function techPushes(content: Content, r: Reading) {
+  if (r.tech?.content === content) return r.tech.push
+  const push: Partial<Record<Metric, number>> = {}
+  for (const id of r.techs) {
+    const t = content.techs.get(id)
+    if (!t || (!t.effects && !t.impacts)) continue
+    const u = use(content, r, id)
+    if (!u) continue
+    for (const k in t.effects) push[k as Metric] = (push[k as Metric] ?? 0) + u * t.effects[k as Metric]!
+    for (const x of t.impacts ?? []) push[x.metric] = (push[x.metric] ?? 0) + u * score(r, x.terms)
+  }
+  r.tech = { content, push }
+  return push
+}
 export type Part = { from: string; id?: Id; value: number }
 /** Everything that pushes one metric, without the resting offset. */
-export function pushes(content: Content, r: Reading, metric: Metric, external: External = {}): Part[] {
+export function pushes(content: Content, r: Reading, metric: Metric, external: External = {}, parts = true): Part[] {
   const { c } = r, out: Part[] = []
   const add = (from: string, value: number | undefined, id?: Id) => { if (value) out.push({ from, value, ...(id ? { id } : {}) }) }
   for (const [k, w] of Object.entries(coupling[metric]) as [Metric, number][]) add('metric', w * z(c.metrics[k]), k)
-  for (const id of c.techs) add('tech', content.techs.get(id)?.effects?.[metric], id)
+  for (const id of parts ? c.techs : []) { const v = techPush(content, r, id, metric); if (v) add('tech', v, id) }
+  if (!parts) add('tech', techPushes(content, r)[metric])
   for (const id of c.institutions) add('institution', content.institutions.get(id)?.effects?.[metric], id)
   add('government', content.governments.get(c.government)?.effects?.[metric], c.government)
   for (const [id, p] of Object.entries(c.paths)) add('path', (content.paths.get(id)?.effects?.[metric] ?? 0) * p.z, id)
@@ -106,7 +131,10 @@ export function pushes(content: Content, r: Reading, metric: Metric, external: E
     // New machines hurt most where people already have little to fall back on.
     add('machines', 0.3 * Math.max(0, z(c.metrics.automation)) * Math.max(0, z(c.metrics.inequality)))
     add('rivalry', 0.8 * heat(content, r))
+    // People who can read about dirty air and water complain about it.
+    add('pollution', 0.12 * Math.max(0, total(content, r, 'society', 'pollution')) * Math.max(0, z(c.metrics.literacy)))
   }
+  if (c.research.talentPolicy === 'keep') add('talent', metric === 'mobility' ? -0.2 : metric === 'legitimacy' ? -0.05 : 0)
   if (metric === 'legitimacy' || metric === 'unrest') add('classes', (metric === 'unrest' ? -0.35 : 0.35) * mood(content, r))
   if (external[metric] != null) add('outside', 1.2 * z(external[metric]!))
   return out
@@ -119,15 +147,22 @@ export function mood(content: Content, r: Reading) {
 export const classShares = (content: Content, r: Reading) =>
   softmax([...content.classes.values()].filter((k) => holds(r, k.requires)).map((k) => [k.id, score(r, k.share)]))
 /** How sharp the struggles of the active paths are, 0 to 1. */
-export const rivalries = (content: Content, r: Reading) => Object.entries(r.c.paths).flatMap(([path, p]) => (content.paths.get(path)?.rivalries ?? []).map((v) => {
-  const a = r.c.groups[v.a]?.influence ?? 0, b = r.c.groups[v.b]?.influence ?? 0
-  // A contest needs two sides of comparable weight.
-  const even = a + b > 0 ? (4 * a * b) / (a + b) ** 2 : 0
-  return { path, rivalry: v, heat: p.z * even * logistic(score(r, v.driver)) }
-}))
+export const rivalries = (content: Content, r: Reading) => {
+  const contest = (path: Id, v: Rivalry, strength: number) => {
+    const a = r.c.groups[v.a]?.influence ?? 0, b = r.c.groups[v.b]?.influence ?? 0
+    // A contest needs two sides of comparable weight.
+    const even = a + b > 0 ? (4 * a * b) / (a + b) ** 2 : 0
+    return { path, rivalry: v, heat: strength * even * logistic(score(r, v.driver)) }
+  }
+  return [
+    ...Object.entries(r.c.paths).flatMap(([path, p]) => (content.paths.get(path)?.rivalries ?? []).map((v) => contest(path, v, p.z))),
+    // A new technology divides people most while some use it and others do not.
+    ...Object.entries(r.c.adoption).flatMap(([id, a]) => (content.techs.get(id)?.rivalries ?? []).map((v) => contest(id, v, 0.7 * 4 * a * (1 - a)))),
+  ]
+}
 const heat = (content: Content, r: Reading) => Math.min(1, sum(rivalries(content, r).map((x) => x.heat)))
 
-export const drive = (content: Content, r: Reading, metric: Metric, external?: External) => sum(pushes(content, r, metric, external).map((p) => p.value))
+export const drive = (content: Content, r: Reading, metric: Metric, external?: External) => sum(pushes(content, r, metric, external, false).map((p) => p.value))
 export const capacity = (content: Content, r: Reading, metric: Metric, external?: External) => 100 * logistic(clamp(r.c.offset[metric] + drive(content, r, metric, external), -20, 20))
 /** Chooses the resting offsets so that the present state stays put until something changes. */
 export function settle(content: Content, c: Country, external?: External) {
@@ -164,13 +199,15 @@ export function production(content: Content, r: Reading) {
     const good = content.goods.get(m.good)
     if (!good || !holds(r, good.requires) || !holds(r, m.requires)) continue
     // A method that needs engines is worth little until the power source has spread.
-    const reach = m.power ? 0.25 + 0.75 * Math.min(1, 2 * safe(r.c.power[m.power])) : 1
-    const value = (m.output ?? 1) * reach
+    const engines = m.power ? 0.25 + 0.75 * Math.min(1, 2 * safe(r.c.power[m.power])) : 1
+    // So is one that few have taken up yet.
+    const spread = 0.25 + 0.75 * Math.min(1, 1.5 * reach(r, m.requires))
+    const value = (m.output ?? 1) * engines * spread
     if (value > (best.get(m.good)?.value ?? 0)) best.set(m.good, { id: m.id, value, labor: m.labor ?? 1, inputs: m.inputs ?? {} })
   }
   let weight = 0, output = 0, labor = 0
   for (const [id, b] of best) {
-    const w = content.goods.get(id)!.final ?? 1
+    const g = content.goods.get(id)!, w = (g.final ?? 1) * reach(r, g.requires)
     weight += w
     output += w * Math.log(Math.max(1e-3, b.value))
     labor += w * Math.log(Math.max(1e-3, b.labor))

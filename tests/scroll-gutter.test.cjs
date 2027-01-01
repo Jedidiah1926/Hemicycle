@@ -1,7 +1,7 @@
 // 스크롤이 생기고 사라질 때 화면이 옆으로 움직이지 않게 — overflow(-y): auto를 쓰는 규칙에는 scrollbar-gutter: stable이 함께 있어야 한다
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), root = path.join(__dirname, '..');
 // 가로 · 세로로 끌어 보는 그림판과, 화면이 아주 좁을 때 페이지 전체가 스크롤되는 규칙
-const OK = [/\.cpe-tree-wrap/, /\.cp-tech-wrap/, /\.cp-tree-wrap/, /\.econ-tablewrap/, /tree-viewport/, /body\.home-page/, /body \{ overflow: auto; \} \.mm-app/, /\.save-select-columns \{ grid-template-columns: 1fr/];
+const OK = [/\.cpe-tree-wrap/, /\.cp-tech-wrap/, /\.cp-tree-wrap/, /\.tech-map/, /\.econ-tablewrap/, /tree-viewport/, /body\.home-page/, /body \{ overflow: auto; \} \.mm-app/, /\.save-select-columns \{ grid-template-columns: 1fr/];
 const files = [...fs.readdirSync(path.join(root, 'css')).filter(f => f.endsWith('.css')).map(f => 'css/' + f), ...['js', 'js/game', 'js/features'].flatMap(d => fs.readdirSync(path.join(root, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f)), ...fs.readdirSync(root).filter(f => f.endsWith('.html') && !/^teaser/.test(f))];
 const bad = [];
 files.forEach(f => { const s = fs.readFileSync(path.join(root, f), 'utf8'); for (const m of s.matchAll(/overflow(-y)?: ?(auto|scroll)(?![\w-])/g)) {

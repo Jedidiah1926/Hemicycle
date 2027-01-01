@@ -1,9 +1,11 @@
 // Checks a pack and joins packs into one set of content. Nothing here throws:
 // a broken entry is left out with a reason, and everything else keeps working.
 import { common, conceptIds, conditionSections, countryFields, fields, mapKeys, sourceSections, type Field } from './schema'
-import { FORMAT, metricIds, policyIds, sections, type Condition, type Content, type Entry, type Id, type Issue, type Pack, type Section, type Sections, type Term } from './types'
+import { FORMAT, metricIds, policyIds, sections, type Condition, type Content, type Entry, type Id, type Impact, type Issue, type Pack, type Section, type Sections, type Term } from './types'
 
 type Row = Record<string, unknown>
+/** Invented or still to come, so nothing about it can have been measured. */
+const unmeasured = (row: Row) => row.kind === 'fictional' || row.kind === 'projected' || row.fictional === true
 const ID = /^[a-z0-9][a-z0-9_.-]{0,63}$/i
 export const validId = (id: unknown): id is Id => typeof id === 'string' && ID.test(id) && !(id in Object.prototype)
 const isRow = (v: unknown): v is Row => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -76,7 +78,7 @@ function field(row: Row, f: Field, path: string, has: Has, no: Report, refs: Set
       if (!isRow(v)) return no(at, 'map')
       return Object.entries(v).forEach(([id, n]) => { ref(f.to, id, `${at}.${id}`); range(n, `${at}.${id}`, 0, f.max ?? 1, no) })
     case 'cond': return condition(v, at, has, no)
-    case 'terms': return terms(v, at, has, no, refs, row.kind === 'fictional' || row.fictional === true)
+    case 'terms': return terms(v, at, has, no, refs, unmeasured(row))
     case 'effects': case 'metrics':
       if (!isRow(v)) return no(at, 'map')
       return Object.entries(v).forEach(([k, n]) => {
@@ -102,8 +104,21 @@ function field(row: Row, f: Field, path: string, has: Has, no: Report, refs: Set
       return v.forEach((r: unknown, i) => {
         if (!isRow(r) || !validId(r.id) || r.a === r.b) return no(`${at}.${i}`, 'rivalry')
         ref('groups', r.a, `${at}.${i}.a`); ref('groups', r.b, `${at}.${i}.b`)
-        if (r.driver !== undefined) terms(r.driver, `${at}.${i}.driver`, has, no, refs, row.kind === 'fictional')
+        if (r.driver !== undefined) terms(r.driver, `${at}.${i}.driver`, has, no, refs, unmeasured(row))
       })
+    case 'impacts':
+      if (!Array.isArray(v) || v.length > 20) return no(at, 'list')
+      return v.forEach((r: unknown, i) => {
+        if (!isRow(r) || !metricIds.includes(r.metric as never)) return no(`${at}.${i}`, 'metric', { id: String(isRow(r) ? r.metric : '') })
+        terms(r.terms, `${at}.${i}.terms`, has, no, refs, unmeasured(row))
+      })
+    case 'standards':
+      if (!Array.isArray(v) || v.length > 8 || new Set(v.map((r) => (isRow(r) ? r.id : ''))).size < v.length) return no(at, 'list')
+      return v.forEach((r: unknown, i) => { if (!isRow(r) || !validId(r.id)) no(`${at}.${i}`, 'id', { id: String(isRow(r) ? r.id : '') }); else if (r.name !== undefined) names(r.name, `${at}.${i}.name`, no) })
+    case 'sources':
+      if (!Array.isArray(v) || v.length > 20) return no(at, 'list')
+      if (v.length && unmeasured(row)) return no(at, 'fictionalEvidence')
+      return v.forEach((id, i) => { if (!refs.has(String(id))) no(`${at}.${i}`, 'reference', { id: String(id) }) })
     case 'date': return isRow(v) && Number.isInteger(v.year) && Math.abs(v.year as number) <= 99999 ? undefined : no(at, 'date')
     case 'countries':
       if (!isRow(v) || Object.keys(v).length > LIMIT.entries) return no(at, 'map')
@@ -230,4 +245,4 @@ export function checkPack(pack: unknown, base: Source[] = [], available?: (conte
 }
 /** Terms of a section entry that rest on research, for the credits and the guide. */
 export const evidenceTerms = (content: Content) => sections.flatMap((s) => ([...content[s].values()] as (Entry & Row)[]).flatMap((e) =>
-  fields[s].filter((f) => f.t === 'terms').flatMap((f) => ((e[f.k] as Term[]) ?? []).filter((t) => t.basis === 'evidence').map((t) => ({ section: s, id: e.id, term: t })))))
+  fields[s].flatMap((f) => (f.t === 'terms' ? ((e[f.k] as Term[]) ?? []) : f.t === 'impacts' ? ((e[f.k] as Impact[]) ?? []).flatMap((x) => x.terms) : [])).filter((t) => t.basis === 'evidence').map((t) => ({ section: s, id: e.id, term: t }))))

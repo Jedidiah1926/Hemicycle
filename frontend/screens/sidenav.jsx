@@ -235,7 +235,7 @@
             { id: 'land', items: ['subTabRegions', 'subTabLocalgov', 'subTabUnrecovered', 'subTabVassals'] },
             { id: 'figures', items: ['subTabPeople', 'subTabPoliticians'], after: 'subTabVassals' },
             { id: 'power', items: ['subTabLinks', 'subTabNetwork'] },
-            { id: 'times', items: ['subTabAnnals', 'subTabEra'], after: 'subTabPoliticians' },
+            { id: 'times', items: ['subTabAnnals', 'subTabEra', 'subTabTechnology'], after: 'subTabPoliticians' },
         ],
         economy: [{ id: 'indicators', items: ['subTabEcoScenario', 'subTabEcoEvents', 'subTabEcoItems'] }],
     };
