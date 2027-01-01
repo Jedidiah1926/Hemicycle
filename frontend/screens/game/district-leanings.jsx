@@ -469,7 +469,7 @@ function tendencySvgBuildOverallFill() {
     (districtSvgMapFor(viewState.tendencySvgChamber)?.shapes || []).forEach((s) => {
         const key = s.key;
         const nm = simState.districtNames.house[key] || key;
-        const seats = simState.districtSeatCounts[key]?.[viewState.tendencySvgChamber] || 0;
+        const seats = districtSeatsAt(viewState.tendencySvgChamber, key);
         if (seats <= 0) {
             fillMap[key] = '#141414';
             titleMap[key] = i18n('sim.district.36', { nm });
@@ -525,7 +525,7 @@ function tendencySvgBuildPartyFill(p) {
     const maxVal = Math.max(
         0,
         ...shapes.map((s) =>
-            (simState.districtSeatCounts[s.key]?.[viewState.tendencySvgChamber] || 0) > 0
+            districtSeatsAt(viewState.tendencySvgChamber, s.key) > 0
                 ? Number(districtTendencyFor(s.key, viewState.tendencySvgChamber).values[p.id]) || 0
                 : 0
         )
@@ -533,7 +533,7 @@ function tendencySvgBuildPartyFill(p) {
     shapes.forEach((s) => {
         const key = s.key;
         const nm = simState.districtNames.house[key] || key;
-        const seats = simState.districtSeatCounts[key]?.[viewState.tendencySvgChamber] || 0;
+        const seats = districtSeatsAt(viewState.tendencySvgChamber, key);
         if (seats <= 0) {
             fillMap[key] = '#141414';
             titleMap[key] = i18n('sim.district.36', { nm });
@@ -1100,7 +1100,7 @@ function tendencySvgRenderMaps(quick) {
         return;
     }
     const nm = simState.districtNames.house[key] || key;
-    const seats = simState.districtSeatCounts[key]?.[viewState.tendencySvgChamber] || 0;
+    const seats = districtSeatsAt(viewState.tendencySvgChamber, key);
     const chLabel = {
         house: document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5'),
         senate: document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6'),

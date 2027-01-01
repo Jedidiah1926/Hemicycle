@@ -103,7 +103,7 @@ function unionShareMapFor(u, chamber) {
     );
     const tend = (k, pid) =>
         simState.districtMapMode === 'svg'
-            ? districtTendencyValue(k, chamber, pid)
+            ? districtVoteValue(k, chamber, pid)
             : Number(simState.tendencyData[pid]?.[k]) || 0;
     const map = candSplitAssign(members, keys, M.weights ? M.weights(members, chamber) : members.map(() => 1), tend);
     if (localState.unionShareCache) localState.unionShareCache[ck] = map;

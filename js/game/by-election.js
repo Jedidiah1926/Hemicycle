@@ -118,7 +118,7 @@ function elecSaveRecord(title, year, chamber, seatMap, weightedResult, districtR
             return { id:p.id, name:p.name, color:p.color, prob: (w && wTotal>0) ? w.w/wTotal : 0, seats: s?.n||0 };
         }),
         totalSeats: seatMap.reduce((a,b)=>a+b.n,0),
-        districtResults: (districtResults || []).map(d => ({ ...d, districtName: simState.districtNames[chamber][d.key] || '' }))
+        districtResults: (districtResults || []).map(d => ({ ...d, districtName: window.HemiElectoral?.name(chamber, d.key) || simState.districtNames[chamber][d.key] || '' }))
     };
     simState.elecRecords.unshift(record);
     elecRenderRecords();
