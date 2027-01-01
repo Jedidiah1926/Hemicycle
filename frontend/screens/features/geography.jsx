@@ -219,7 +219,7 @@
         const host = layer.querySelector('.gg-pick'), list = [...new Set([...chosen(), at(), ui().view === 'network' ? ui().to : ''])].filter(Boolean).slice(0, 400);
         if (!host || !list.length) return;
         list.forEach((k) => {
-            const n = window.HemiWorldMap.svg.querySelector(`:scope > [data-wm-key="${CSS.escape(k)}"]`);
+            const n = window.HemiWorldMap.node(k);
             if (!n) return;
             const c = document.createElementNS(NS, n.tagName);
             for (const t of n.attributes) if (!/^(data-|tabindex|role|class|fill$)/.test(t.name)) c.setAttribute(t.name, t.value);

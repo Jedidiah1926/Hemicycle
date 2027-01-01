@@ -870,7 +870,7 @@
         const box = layer.querySelector('.wr-shade'), e = env();
         if (!box || !e) return;
         Object.keys(T().control).forEach((k) => {
-            const n = [...window.HemiWorldMap.svg.querySelectorAll(`[data-wm-key="${CSS.escape(k)}"]`)][0];
+            const n = window.HemiWorldMap.node(k);
             if (!n) return;
             const c = document.createElementNS(NS, n.tagName);
             for (const a of n.attributes) if (!/^(data-|tabindex|role|class|fill$)/.test(a.name)) c.setAttribute(a.name, a.value);
