@@ -277,7 +277,7 @@ var HemiElection = (function(exports) {
       (_, i) => !cast2 || cast2.has(i) ? votes[i] : void 0
     );
   }
-  function council(rows2, votes, threshold) {
+  function council$1(rows2, votes, threshold) {
     const counts = tally$3(rows2, (d) => !d.vacant, (d) => votes[d.voteKey]);
     const required2 = requiredSeats(counts.total, threshold);
     return { ...counts, required: required2, result: counts.yea >= required2 ? "pass" : "fail" };
@@ -351,7 +351,7 @@ var HemiElection = (function(exports) {
     chambers,
     committee,
     committeeTally,
-    council,
+    council: council$1,
     propose: propose$1,
     requiredSeats,
     resolve: resolve$1,
@@ -542,7 +542,7 @@ var HemiElection = (function(exports) {
   }
   const same$4 = (a, b) => a != null && b != null && String(a) === String(b);
   const independent = (p) => same$4(p.ideologyId, 9999);
-  function party$1(s, id) {
+  function party$2(s, id) {
     const p = s.parties.find((p2) => same$4(p2.id, id));
     if (!p) throw Error("unknown-party");
     return p;
@@ -573,12 +573,12 @@ var HemiElection = (function(exports) {
     const ref2 = c.ref;
     const source = ref2.type === "list" ? ref2.partyId : m.partyId;
     if (source == null) throw Error("missing-affiliation");
-    const from = party$1(s, source);
+    const from = party$2(s, source);
     const key2 = seatKeys[ref2.chamber];
     const n2 = Number(from[key2] ?? 0);
     if (!Number.isSafeInteger(n2) || n2 < 1) throw Error("invalid-seats");
     if (c.type === "member.vacate") return { type: "member.vacated", ref: c.ref, from: from.id };
-    const to = party$1(s, c.to);
+    const to = party$2(s, c.to);
     if (same$4(from.id, to.id)) throw Error("same-party");
     const flag = ref2.chamber === "house" ? "inHouse" : ref2.chamber === "senate" ? "inSenate" : "inThird";
     if (to.status === "dissolved" || to[flag] === false) throw Error("inactive-party");
@@ -596,13 +596,13 @@ var HemiElection = (function(exports) {
       return;
     }
     const ref2 = e.ref, ch = ref2.chamber, key2 = seatKeys[ch];
-    const from = party$1(s, e.from);
+    const from = party$2(s, e.from);
     if (e.type === "member.vacated") {
       from[key2] = Number(from[key2]) - 1;
       m.vacant = true;
       return;
     }
-    const to = party$1(s, e.to);
+    const to = party$2(s, e.to);
     if (ref2.type === "list") {
       const lists = s.listMembers[ch], source = lists[ref2.partyId];
       const listed = m;
@@ -734,7 +734,7 @@ var HemiElection = (function(exports) {
     s.independents = s.independents.filter((x) => active2.includes(x.chamber));
   }
   function removeParty(s, id) {
-    const target2 = party$1(s, id);
+    const target2 = party$2(s, id);
     s.parties.splice(s.parties.indexOf(target2), 1);
     const keep = (x) => !same$4(x, id) && !String(x).startsWith(id + "__");
     const drop = (obj2) => {
@@ -1146,15 +1146,15 @@ var HemiElection = (function(exports) {
     if (!c) throw Error("unknown-coalition");
     return c;
   }
-  const party = (s, id) => s.parties.find((p) => same$2(p.id, id));
+  const party$1 = (s, id) => s.parties.find((p) => same$2(p.id, id));
   function decideCoalition(s, a) {
     switch (a.kind) {
       case "vacateMinisters":
-        if (!party(s, a.party)) throw Error("unknown-party");
+        if (!party$1(s, a.party)) throw Error("unknown-party");
         break;
       case "settle":
         if (a.posts?.some((post) => !a.ids.some((id) => same$2(id, post.pid)))) throw Error("unknown-partner");
-        if (!a.ids.some((id) => same$2(id, a.lead)) || a.ids.some((id) => !party(s, id)) || new Set(a.ids.map(String)).size !== a.ids.length || a.ids.length < 2) throw Error("invalid-agreement");
+        if (!a.ids.some((id) => same$2(id, a.lead)) || a.ids.some((id) => !party$1(s, id)) || new Set(a.ids.map(String)).size !== a.ids.length || a.ids.length < 2) throw Error("invalid-agreement");
         break;
       case "add":
         if (s.coalitions.some((c) => same$2(c.id, a.id))) throw Error("duplicate-coalition");
@@ -1166,7 +1166,7 @@ var HemiElection = (function(exports) {
       }
       case "lead": {
         const c = coalition(s, a.id);
-        if (a.party != null && (!party(s, a.party) || !c.members.some((id) => same$2(id, a.party)))) throw Error("not-member");
+        if (a.party != null && (!party$1(s, a.party) || !c.members.some((id) => same$2(id, a.party)))) throw Error("not-member");
         break;
       }
       case "edit":
@@ -1183,7 +1183,7 @@ var HemiElection = (function(exports) {
         break;
       case "rule":
         if (a.target === "coalition") coalition(s, a.id);
-        else if (a.target !== "party" || !party(s, a.id)) throw Error("unknown-party");
+        else if (a.target !== "party" || !party$1(s, a.id)) throw Error("unknown-party");
         break;
       case "clear":
         break;
@@ -1225,7 +1225,7 @@ var HemiElection = (function(exports) {
       case "remove": {
         const c = coalition(s, a.id);
         if (c.isRuling) for (const id of c.members) {
-          const p = party(s, id);
+          const p = party$1(s, id);
           if (p) p.isRuling = false;
         }
         s.coalitions.splice(s.coalitions.indexOf(c), 1);
@@ -1241,16 +1241,16 @@ var HemiElection = (function(exports) {
         coalition(s, a.id)[a.field] = a.value;
         break;
       case "lead":
-        coalition(s, a.id).leadPartyId = a.party == null ? null : party(s, a.party).id;
+        coalition(s, a.id).leadPartyId = a.party == null ? null : party$1(s, a.party).id;
         break;
       case "detach": {
-        const c = coalition(s, a.id), p = party(s, a.member);
+        const c = coalition(s, a.id), p = party$1(s, a.member);
         if (c.isRuling && a.role === "member" && p && c.members.some((x) => same$2(x, p.id))) p.isRuling = false;
         detach(c, a.member, a.role);
         break;
       }
       case "assign": {
-        const p = party(s, a.member), id = p?.id ?? a.member;
+        const p = party$1(s, a.member), id = p?.id ?? a.member;
         const c = a.id == null ? null : coalition(s, a.id);
         const lead = same$2(c?.leadPartyId, id);
         if (p) p.isRuling = false;
@@ -1278,7 +1278,7 @@ var HemiElection = (function(exports) {
   }
   function settle$2(s, a) {
     let c = s.coalitions.find((x) => same$2(x.id, a.id));
-    const lead = party(s, a.lead);
+    const lead = party$1(s, a.lead);
     if (!c) {
       c = {
         id: a.id,
@@ -1292,7 +1292,7 @@ var HemiElection = (function(exports) {
       s.coalitions.push(c);
     }
     for (const id of a.ids) {
-      const p = party(s, id);
+      const p = party$1(s, id);
       if (a.confidence && !same$2(id, a.lead)) {
         applyCoalition(s, { kind: "assign", id: c.id, member: p.id, role: "external" });
         continue;
@@ -1304,7 +1304,7 @@ var HemiElection = (function(exports) {
       for (const member of keys) applyCoalition(s, { kind: "assign", id: c.id, member, role: "member" });
     }
     for (const appointment of a.posts ?? []) {
-      const p = party(s, appointment.pid);
+      const p = party$1(s, appointment.pid);
       const pm = appointment.id === "pm";
       const ministers = s.cabinetMembers ??= [];
       let post = pm ? s.pm ??= {} : ministers.find((m) => (m.position || "").trim() === appointment.title.trim());
@@ -1557,14 +1557,14 @@ var HemiElection = (function(exports) {
     while (factions.some((x) => String(x.id) === String(id))) id = base + "_" + target2 + "_" + ++i;
     return id;
   }
-  function mergePartiesInto(simState, target2, sources, keepAsFaction, isNewParty, stamp) {
-    const srcIds = new Set(sources.map((p) => p.id));
-    const sourceKeys = new Set(sources.map((p) => String(p.id)));
+  function mergePartiesInto(simState, target2, sources2, keepAsFaction, isNewParty, stamp) {
+    const srcIds = new Set(sources2.map((p) => p.id));
+    const sourceKeys = new Set(sources2.map((p) => String(p.id)));
     const mapId = (id) => srcIds.has(id) ? target2.id : id;
     const dedupe = (arr2) => arr2.filter((v, i) => arr2.indexOf(v) === i);
     if (!target2.factions) target2.factions = [];
     const homeCoalition = simState.coalitions.find((c) => !isNewParty && (c.members || []).includes(target2.id)) || simState.coalitions.find((c) => (c.members || []).some((m) => srcIds.has(m)));
-    sources.forEach((src) => {
+    sources2.forEach((src) => {
       const factionRemap = /* @__PURE__ */ Object.create(null);
       (src.factions || []).forEach((f) => {
         let fid = f.id;
@@ -1613,10 +1613,10 @@ var HemiElection = (function(exports) {
     });
     chambers.forEach((ch) => {
       const k = seatKeyFor(ch), ik = inKeyFor(ch);
-      target2[k] = (target2[k] || 0) + sources.reduce((a, p) => a + (p[k] || 0), 0);
-      target2[ik] = !!target2[ik] || sources.some((p) => p[ik]);
+      target2[k] = (target2[k] || 0) + sources2.reduce((a, p) => a + (p[k] || 0), 0);
+      target2[ik] = !!target2[ik] || sources2.some((p) => p[ik]);
     });
-    target2.isRuling = !!target2.isRuling || sources.some((p) => p.isRuling);
+    target2.isRuling = !!target2.isRuling || sources2.some((p) => p.isRuling);
     simState.coalitions.forEach((c) => {
       let members = dedupe((c.members || []).map(mapId));
       if (c !== homeCoalition) members = members.filter((m) => m !== target2.id);
@@ -1630,7 +1630,7 @@ var HemiElection = (function(exports) {
     chambers.forEach((ch) => {
       const st = simState.elecStore[ch] || {};
       let prob = st[target2.id]?.prob || 0, err = st[target2.id]?.err || 0, had = !!st[target2.id];
-      sources.forEach((p) => {
+      sources2.forEach((p) => {
         if (st[p.id]) {
           prob += st[p.id].prob || 0;
           err = Math.max(err, st[p.id].err || 0);
@@ -1641,7 +1641,7 @@ var HemiElection = (function(exports) {
       if (had) st[target2.id] = { ...st[target2.id] || {}, prob, err };
       Object.values(simState.regionVoteStore[ch] || {}).forEach((byParty) => {
         let p2 = byParty[target2.id]?.prob || 0, had2 = !!byParty[target2.id];
-        sources.forEach((p) => {
+        sources2.forEach((p) => {
           if (byParty[p.id]) {
             p2 += byParty[p.id].prob || 0;
             had2 = true;
@@ -1653,7 +1653,7 @@ var HemiElection = (function(exports) {
     });
     Object.values(simState.districtSvgTendency).forEach((byCh) => Object.values(byCh || {}).forEach((byParty) => {
       let v = byParty[target2.id] || 0, had = target2.id in byParty;
-      sources.forEach((p) => {
+      sources2.forEach((p) => {
         if (p.id in byParty) {
           v += Number(byParty[p.id]) || 0;
           had = true;
@@ -1664,7 +1664,7 @@ var HemiElection = (function(exports) {
     }));
     const mergedTendency = { ...simState.tendencyData[target2.id] || {} };
     let hadTendency = !!simState.tendencyData[target2.id];
-    sources.forEach((p) => {
+    sources2.forEach((p) => {
       Object.entries(simState.tendencyData[p.id] || {}).forEach(([key2, v]) => {
         mergedTendency[key2] = Math.min(100, (mergedTendency[key2] || 0) + (Number(v) || 0));
         hadTendency = true;
@@ -1677,7 +1677,7 @@ var HemiElection = (function(exports) {
       const link2 = o.linkedSeat;
       if (link2?.type === "list" && sourceKeys.has(String(link2.partyId))) o.linkedSeat = { ...link2, partyId: target2.id };
     }
-    sources.forEach((p) => {
+    sources2.forEach((p) => {
       if (simState.presElectionCandidateOverrides[p.id] && !simState.presElectionCandidateOverrides[target2.id]) simState.presElectionCandidateOverrides[target2.id] = simState.presElectionCandidateOverrides[p.id];
       delete simState.presElectionCandidateOverrides[p.id];
     });
@@ -2261,12 +2261,12 @@ var HemiElection = (function(exports) {
   const bodies = ["m", "d", "c"];
   const clamp$3 = (x, min = 0, max = 100) => Math.max(min, Math.min(max, x));
   const r1$2 = (x) => Math.round(x * 10) / 10;
-  function normalize(values) {
+  function normalize$1(values) {
     const sum2 = values.reduce((a, b) => a + b, 0);
     return values.map((x) => sum2 > 0 ? x / sum2 * 100 : 100 / values.length);
   }
   function round100(values) {
-    const out = normalize(values).map(r1$2);
+    const out = normalize$1(values).map(r1$2);
     const i = out.indexOf(Math.max(...out));
     if (i >= 0) out[i] = r1$2(out[i] + 100 - out.reduce((a, b) => a + b, 0));
     return out;
@@ -2299,7 +2299,7 @@ var HemiElection = (function(exports) {
       for (const b of blocs) {
         const mine = candidates.map((c) => Number(!!b.id && String(c.fid) === b.id));
         const count2 = mine.reduce((a, x) => a + x, 0);
-        const near = normalize(candidates.map((c) => 105 - tension(b.id, c.fid)));
+        const near = normalize$1(candidates.map((c) => 105 - tension(b.id, c.fid)));
         candidates.forEach((_, i) => {
           values[i] += sh[b.id] / 100 * (count2 ? mine[i] / count2 * 80 + near[i] * 0.2 : near[i]);
         });
@@ -2334,7 +2334,7 @@ var HemiElection = (function(exports) {
       const [a, b] = first.rows.slice(0, 2).map((row2) => ({ ...base[row2.id], ...row2 }));
       for (const body of bodies) for (const other of first.rows.slice(2)) {
         const fid = base[other.id].fid;
-        const [ta, tb] = normalize([105 - tension(fid, a.fid), 105 - tension(fid, b.fid)]);
+        const [ta, tb] = normalize$1([105 - tension(fid, a.fid), 105 - tension(fid, b.fid)]);
         a[body] += other[body] * ta / 100;
         b[body] += other[body] * tb / 100;
       }
@@ -2403,10 +2403,10 @@ var HemiElection = (function(exports) {
       if (i.status !== "open") continue;
       let yes = 0, no = 0;
       for (const m of t.members) {
-        const pos = same$1(i.by, m.pid) ? "yes" : i.pos[m.pid];
+        const pos2 = same$1(i.by, m.pid) ? "yes" : i.pos[m.pid];
         const w = Math.sqrt(seats2(m.pid) || 1);
-        if (pos === "yes") yes += w;
-        if (pos === "no") no += w;
+        if (pos2 === "yes") yes += w;
+        if (pos2 === "no") no += w;
       }
       const roll = random();
       if (roll < (yes + 0.5) / (yes + no + 1) * 0.7) {
@@ -2615,9 +2615,9 @@ var HemiElection = (function(exports) {
     const exposure = reach2 / (0.18 + 0.4 * reach2);
     return clamp$1(o.influence / 50 * (0.5 + o.trust / 100) * exposure, 0, 4);
   }
-  function factor(o, preference, delta, government2, freedom) {
+  function factor$1(o, preference, delta, government2, freedom, regime2 = 1) {
     const s = preference / 100;
-    const k = power(o) * (delta > 0 ? 1 + 0.5 * s : 1 - 0.5 * s);
+    const k = regime2 * power(o) * (delta > 0 ? 1 + 0.5 * s : 1 - 0.5 * s);
     return delta > 0 && government2 ? k * Math.min(1, 0.5 + freedom / 140) : k;
   }
   function censorship$1(a, c, government2, exists) {
@@ -2676,7 +2676,7 @@ var HemiElection = (function(exports) {
     __proto__: null,
     censorship: censorship$1,
     economicEffect,
-    factor,
+    factor: factor$1,
     fit,
     margin,
     partyEffect,
@@ -3079,7 +3079,7 @@ var HemiElection = (function(exports) {
     const {
       parties: parties2,
       partyState,
-      junta,
+      junta: junta2,
       military,
       isCouncil,
       pname,
@@ -3089,12 +3089,15 @@ var HemiElection = (function(exports) {
       i18n,
       partyById,
       isGovParty,
-      support: support2
+      support: support2,
+      clergy
     } = ctx;
     const f = [];
     const add = (label, v) => f.push({ label, v: Math.round(v) });
     add(i18n("sim.revolution.3"), 10);
-    if (junta) add(i18n("sim.revolution.4"), 20);
+    if (kind === "clerical")
+      add(i18n("sim.theocracy.clergy"), clergy ? -(clergy.stance * clergy.organization) / 125 : 0);
+    if (junta2) add(i18n("sim.revolution.4"), 20);
     else if (partyState && kind === "democratic")
       add(isCouncil() ? i18n("sim.revolution.5") : i18n("sim.revolution.6"), 15);
     else {
@@ -3104,7 +3107,7 @@ var HemiElection = (function(exports) {
       );
       add(i18n("sim.revolution.7", { gov: Math.round(gov) }), (100 - gov) * 0.3);
     }
-    if (martial && !junta) add(i18n("sim.core.46"), 10);
+    if (martial && !junta2) add(i18n("sim.core.46"), 10);
     const bannedN = parties2.filter((p2) => p2.status === "banned").length;
     if (bannedN)
       add(i18n("sim.revolution.8", { bannedN }), Math.min(20, bannedN * 4));
@@ -3405,6 +3408,8 @@ var HemiElection = (function(exports) {
       army: 5
     },
     semi: { citizens: 30, legislature: 30, ruling: 20, local: 10, army: 10 },
+    // Elected workers' councils: unions and the supreme council, not a single party
+    council: { labor: 35, legislature: 25, citizens: 15, local: 15, ruling: 10 },
     party: { ruling: 55, bureau: 20, intel: 15, army: 10 },
     junta: { army: 60, intel: 20, police: 10, ruling: 10 },
     personal: { insiders: 40, intel: 30, army: 20, ruling: 10 },
@@ -3817,7 +3822,7 @@ var HemiElection = (function(exports) {
     const loss2 = Math.max(1, Math.round(risk2 * (kind === "roll" ? 4 : 8)));
     return { kind, loss: loss2 };
   }
-  const profiles$1 = {
+  const profiles$2 = {
     purge: [5, 0, 7, 2, 6],
     crackdown: [0, 6, 1, 7, 3],
     fraud: [3, 0, 2, 8, 4],
@@ -3828,7 +3833,7 @@ var HemiElection = (function(exports) {
     if (!Array.isArray(entries)) return [];
     const days2 = Number.isFinite(elapsed) ? Math.max(0, Math.floor(elapsed)) : 0;
     return entries.filter(
-      (e) => e && typeof e.kind === "string" && Object.hasOwn(profiles$1, e.kind) && (e.key == null || Number.isSafeInteger(e.key)) && Number.isFinite(e.age) && e.age >= 0
+      (e) => e && typeof e.kind === "string" && Object.hasOwn(profiles$2, e.kind) && (e.key == null || Number.isSafeInteger(e.key)) && Number.isFinite(e.age) && e.age >= 0
     ).map((e) => ({
       ...e,
       age: e.age + (now && e.key && between ? clamp(between(e.key, now) - e.age, 0, days2) : days2)
@@ -3837,7 +3842,7 @@ var HemiElection = (function(exports) {
   function politicalCosts(entries = []) {
     let loyalty = 0, coercion = 0, administration = 0, legitimacy2 = 0, succession = 0;
     for (const { kind, age } of entries) {
-      const [l, c, a, g2, s] = profiles$1[kind];
+      const [l, c, a, g2, s] = profiles$2[kind];
       const early = Math.max(0, 1 - age / 90);
       const late = Math.max(0, Math.min((age - 30) / 150, 1, (1080 - age) / 720));
       loyalty += l * early;
@@ -3855,18 +3860,18 @@ var HemiElection = (function(exports) {
     };
   }
   function externalSources(rows2 = []) {
-    const sources = {
+    const sources2 = {
       suzerain: [],
       ally: [],
       enemy: [],
       org: [],
       capital: []
     };
-    if (!Array.isArray(rows2)) return sources;
+    if (!Array.isArray(rows2)) return sources2;
     const home = rows2.find((r) => r?.self);
-    if (!home) return sources;
+    if (!home) return sources2;
     if (typeof home.memberships === "string")
-      sources.org = [
+      sources2.org = [
         ...new Set(
           home.memberships.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean)
         )
@@ -3875,14 +3880,14 @@ var HemiElection = (function(exports) {
       if (!r || r.self || r.id == null || String(r.id) === String(home.id))
         continue;
       const name = typeof r.name === "string" && r.name.trim() || String(r.id);
-      if (r.relation === "overlord") sources.suzerain.push(name);
+      if (r.relation === "overlord") sources2.suzerain.push(name);
       else if (r.relation === "war" || r.relation === "hostile")
-        sources.enemy.push(name);
+        sources2.enemy.push(name);
       else if (r.relation === "ally" || !r.relation && home.bloc && home.defenseBloc === home.bloc && r.bloc === home.bloc)
-        sources.ally.push(name);
-      if (r.investor === true) sources.capital.push(name);
+        sources2.ally.push(name);
+      if (r.investor === true) sources2.capital.push(name);
     }
-    return sources;
+    return sources2;
   }
   const duration = {
     deal: 90,
@@ -3977,7 +3982,7 @@ var HemiElection = (function(exports) {
     if (saved2.waiting) return respond(saved2);
     return respond(advanceGroup(a, saved2, elapsed));
   }
-  const profiles = [
+  const profiles$1 = [
     ["ruling", "base", "cohesion", "approval", "bureau", 85],
     ["opposition", "base", "speech", "independence", "press", 65],
     ["army", "base", "military", "order", "police", 90],
@@ -4005,26 +4010,26 @@ var HemiElection = (function(exports) {
     ["org", "external", "independence", "speech", "court", 50],
     ["capital", "external", "growth", "independence", "business", 65]
   ];
-  const index$3 = (value, fallback = 50) => typeof value === "number" && Number.isFinite(value) ? clamp(value) : fallback;
-  const scale = (n2, base, slope) => typeof n2 === "number" ? index$3(50 + (n2 - base) * slope) : 50;
+  const index$4 = (value, fallback = 50) => typeof value === "number" && Number.isFinite(value) ? clamp(value) : fallback;
+  const scale = (n2, base, slope) => typeof n2 === "number" ? index$4(50 + (n2 - base) * slope) : 50;
   function powerGroups(x) {
     const model = resolveModel(x);
     const monarchy = !!x.monarchy || x.regime === "absolute" || model === "absolute" || model === "constitutional";
     const signals = {
-      approval: index$3(x.approval),
-      cohesion: index$3(x.cohesion),
-      local: index$3(x.local),
-      military: index$3(x.military),
-      order: 100 - index$3(x.tension),
-      independence: index$3(x.independence),
-      speech: clamp(index$3(x.freedom) - (x.censorship ? 30 : 0)),
+      approval: index$4(x.approval),
+      cohesion: index$4(x.cohesion),
+      local: index$4(x.local),
+      military: index$4(x.military),
+      order: 100 - index$4(x.tension),
+      independence: index$4(x.independence),
+      speech: clamp(index$4(x.freedom) - (x.censorship ? 30 : 0)),
       emergency: x.martial ? 100 : 0,
       crown: monarchy ? 100 : 0,
       growth: scale(x.growth, 2, 8),
       jobs: scale(x.unemployment, 5, -6),
       prices: scale(x.inflation, 2, -6)
     };
-    const read = (k) => k.startsWith("-") ? 100 - index$3(signals[k.slice(1)]) : index$3(signals[k]);
+    const read = (k) => k.startsWith("-") ? 100 - index$4(signals[k.slice(1)]) : index$4(signals[k]);
     const loyalties = {
       army: x.military,
       ruling: x.cohesion,
@@ -4037,38 +4042,38 @@ var HemiElection = (function(exports) {
       ally: 65
     };
     const external = externalSources(x.countries);
-    const groups = profiles.map(
+    const groups = profiles$1.map(
       ([id, category, primary, secondary, link2, weight2]) => {
         const fixed = category === "base" || id === "royal" && monarchy || id === "insiders" && model === "personal";
-        const sources = external[id] ?? [];
-        const active2 = fixed || sources.length > 0 || x.active?.[id] === true;
+        const sources2 = external[id] ?? [];
+        const active2 = fixed || sources2.length > 0 || x.active?.[id] === true;
         const t = x.traits?.[id] ?? {};
         const politics = readPolitics(x.politics?.[id]);
         const effect2 = politicalEffects(politics);
         const satisfaction2 = clamp(
-          effect2.relief + Math.round(
-            0.65 * index$3(t.priority, read(primary)) + 0.35 * index$3(t.secondary, read(secondary))
+          effect2.relief + (x.regimeShift?.[id] ?? 0) + Math.round(
+            0.65 * index$4(t.priority, read(primary)) + 0.35 * index$4(t.secondary, read(secondary))
           )
         );
         const loyalty = clamp(
-          index$3(t.loyalty, index$3(loyalties[id])) + effect2.loyalty + (x.leaders?.[id]?.bias ?? 0)
+          index$4(t.loyalty, index$4(loyalties[id])) + effect2.loyalty + (x.leaders?.[id]?.bias ?? 0)
         );
-        const organization = index$3(
+        const organization = index$4(
           t.organization,
           id === "citizens" ? 30 : Math.round(weight2 * 0.85)
         );
-        const autonomy2 = index$3(
+        const autonomy2 = index$4(
           t.autonomy,
-          category === "external" ? 95 : id === "court" ? index$3(x.independence) : 50
+          category === "external" ? 95 : id === "court" ? index$4(x.independence) : 50
         );
-        const legitimacy2 = index$3(t.legitimacy, id === "crime" ? 10 : 50);
-        const influence = index$3(t.influence, weight2);
+        const legitimacy2 = index$4(t.legitimacy, id === "crime" ? 10 : 50);
+        const influence = index$4(t.influence, weight2);
         const stance = 0.7 * satisfaction2 + 0.3 * loyalty - 50;
         return {
           id,
           category,
           fixed,
-          sources,
+          sources: sources2,
           active: active2,
           satisfaction: satisfaction2,
           loyalty,
@@ -4124,7 +4129,7 @@ var HemiElection = (function(exports) {
     const local = score(x.local), tension = score(x.tension);
     const freedom = score(x.freedom), courts = score(x.independence);
     const approval = score(x.approval);
-    const authority = x.martial ? 95 : { civil: 55, party: 85, junta: 90, absolute: 95 }[x.regime];
+    const authority = x.martial ? 95 : { civil: 55, council: 60, personal: 90, theocracy: 85, party: 85, junta: 90, absolute: 95 }[x.regime];
     const model = resolveModel(x);
     const groups = powerGroups(x);
     const pillars = Object.entries(dependencies[model]).map(([id, weight2]) => {
@@ -4418,6 +4423,760 @@ var HemiElection = (function(exports) {
     transfers,
     unemploymentResponse
   }, Symbol.toStringTag, { value: "Module" }));
+  const scales$1 = {
+    growth: [2, 5],
+    inflation: [2, 8],
+    unemployment: [5, 8],
+    mood: [50, 50],
+    debt: [60, 60],
+    // 0 = fully planned, 1 = fully market
+    market: [0.5, 0.5],
+    agri: [0.1, 0.2],
+    manuf: [0.25, 0.2],
+    // Discretionary spending relative to each item's default, % of GDP
+    welfare: [0, 5],
+    investment: [0, 3],
+    defence: [0, 3],
+    approval: [50, 50],
+    freedom: [50, 50],
+    courts: [50, 50],
+    army: [50, 50],
+    cohesion: [50, 50],
+    local: [50, 50],
+    tension: [0, 50],
+    // 1 - sum of squared seat shares: 0 for a single party
+    plural: [0, 1],
+    // Union members, % of the population
+    union: [0, 20],
+    censorship: [0, 1],
+    martial: [0, 1],
+    war: [0, 1],
+    // Number of sanction packages in force against the country
+    sanctions: [0, 2],
+    // Years since the regime was established
+    tenure: [0, 10],
+    // Indices of the power report, computed without the regime's own shifts
+    information: [50, 50],
+    administration: [50, 50],
+    legitimacy: [50, 50],
+    // Mean corruption level of the public agencies
+    corruption: [15, 45],
+    // Investors' confidence in the economy
+    confidence: [60, 40]
+  };
+  const sources = Object.keys(scales$1);
+  const standing$1 = {
+    approval: 1.2,
+    freedom: 2,
+    army: 2,
+    cohesion: 2,
+    courts: 1.5,
+    local: 1.5
+  };
+  const levels$1 = {
+    growth: 2.5,
+    // % per year
+    inflation: 6,
+    // percentage points of the target
+    unemployment: 4,
+    // percentage points of the natural rate
+    confidence: 15,
+    mood: 12,
+    tension: 25
+    // floor that unrest does not decay below
+  };
+  const gains = ["fiscal", "monetary", "press", "protest", "vote"];
+  const GROUP = 25;
+  const standingTargets = Object.keys(standing$1);
+  function normalize(raw) {
+    const x = {};
+    for (const [key2, value] of Object.entries(raw)) {
+      if (typeof value !== "number" || !Number.isFinite(value)) continue;
+      const [center, width] = key2 in scales$1 ? scales$1[key2] : key2.startsWith("group.") ? [0, 50] : key2.startsWith("weight.") ? [50, 50] : [0, 1];
+      x[key2] = clamp((value - center) / width, -1.5, 1.5);
+    }
+    return x;
+  }
+  function derived(profile2, x) {
+    if (!profile2?.derive) return x;
+    const out = { ...x };
+    for (const [k, v] of Object.entries(profile2.derive(x))) out[`in.${k}`] = Number.isFinite(v) ? clamp(v, -1.5, 1.5) : 0;
+    return out;
+  }
+  function factor(x, f) {
+    const sign2 = f.at(-1);
+    if (sign2 === "+" || sign2 === "-") {
+      const v = x[f.slice(0, -1)] ?? 0;
+      return Math.max(0, sign2 === "+" ? v : -v);
+    }
+    return x[f] ?? 0;
+  }
+  const contribution = (t, x) => t.on.reduce((n2, f) => n2 * factor(x, f), t.w);
+  function drive(profile2, x, to) {
+    let n2 = 0;
+    for (const t of profile2?.terms ?? []) if (t.to === to) n2 += contribution(t, x);
+    return Math.tanh(n2);
+  }
+  const settled = (years) => 1 - Math.exp(-Math.max(0, years) / 0.5);
+  function evaluate(profile2, state, strength2 = 1) {
+    const x = derived(profile2, state);
+    const level2 = Object.fromEntries(
+      Object.entries(levels$1).map(([k, cap]) => [k, cap * strength2 * drive(profile2, x, k)])
+    );
+    level2.tension = Math.max(0, level2.tension);
+    const gain = Object.fromEntries(
+      gains.map((k) => [k, 2 ** clamp(strength2 * drive(profile2, x, `gain.${k}`), -1, 1)])
+    );
+    const group = {};
+    for (const t of profile2?.terms ?? []) {
+      if (!t.to.startsWith("group.")) continue;
+      const id = t.to.slice(6);
+      group[id] ??= GROUP * strength2 * drive(profile2, x, t.to);
+    }
+    const rate2 = Object.fromEntries(
+      standingTargets.map((k) => [k, standing$1[k] * strength2 * drive(profile2, x, k)])
+    );
+    return { rate: rate2, level: level2, gain, group };
+  }
+  const DECAY = -Math.log(0.75);
+  const DAY = 1 / 30.4;
+  function advanceField(profile2, start, memory, months, strength2 = 1) {
+    const u = { ...memory.stock };
+    const own = Object.entries(profile2?.states ?? {});
+    const states = Object.fromEntries(own.map(([k, s]) => [k, clamp(memory.states[k] ?? s.start ?? 0, -1, 1)]));
+    const x = { ...start };
+    const days2 = Math.round(clamp(months, 0, 12) / DAY);
+    const keep = Math.exp(-DECAY * DAY);
+    for (let day = 0; day < days2; day++) {
+      for (const [k] of own) x[`state.${k}`] = states[k];
+      const now = derived(profile2, x);
+      const rates = standingTargets.map((k) => standing$1[k] * strength2 * drive(profile2, now, k));
+      for (const [k, { tau }] of own)
+        states[k] += (drive(profile2, now, `state.${k}`) - states[k]) * (1 - Math.exp(-DAY / Math.max(tau, DAY)));
+      standingTargets.forEach((k, i) => {
+        const before = u[k] ?? 0;
+        const after = before * keep + rates[i] * (1 - keep) / DECAY;
+        u[k] = after;
+        if (x[k] != null) x[k] = clamp(x[k] + (after - before) / scales$1[k][1], -1.5, 1.5);
+      });
+    }
+    for (const k of standingTargets) if (Math.abs(u[k] ?? 0) < 1e-5) delete u[k];
+    return { stock: u, states };
+  }
+  function explain(profile2, state) {
+    const x = derived(profile2, state);
+    const rows2 = /* @__PURE__ */ new Map();
+    for (const t of profile2?.terms ?? []) {
+      const value = contribution(t, x);
+      if (Math.abs(value) < 0.02) continue;
+      if (!rows2.has(t.to)) rows2.set(t.to, []);
+      rows2.get(t.to).push({ on: t.on, value, basis: t.basis });
+    }
+    return [...rows2].map(([to, parts]) => ({
+      to,
+      parts: parts.sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
+    }));
+  }
+  const regimeField = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    advanceField,
+    contribution,
+    evaluate,
+    explain,
+    normalize,
+    settled,
+    sources,
+    standingTargets
+  }, Symbol.toStringTag, { value: "Module" }));
+  const council = {
+    id: "council",
+    institutions: { budgetVote: true, civilLaw: true, localAutonomy: true, fairCourts: true, democracy: 50 },
+    states: {
+      // How far unions, councils and planning act together rather than each firm for itself
+      coordination: { tau: 9 },
+      // How far workers actually take part in decisions
+      participation: { tau: 12 }
+    },
+    // Wage pressure peaks at middling coordination. Broad coordination internalizes
+    // the cost; at the other end only market competition restrains single firms.
+    derive: (x) => {
+      const c = clamp(x["state.coordination"] ?? 0, -1, 1);
+      const competition = clamp((1 + (x.market ?? 0)) / 2, 0, 1);
+      return { wagepush: 1 - c * c * (c < 0 ? competition : 1) };
+    },
+    terms: [
+      { to: "state.coordination", on: ["union"], w: 0.8, basis: "design" },
+      { to: "state.coordination", on: ["cohesion"], w: 0.5, basis: "design" },
+      { to: "state.coordination", on: ["group.labor"], w: 0.6, basis: "design" },
+      { to: "state.coordination", on: ["administration"], w: 0.5, basis: "design" },
+      { to: "state.coordination", on: ["plural"], w: -0.7, basis: "design" },
+      { to: "state.coordination", on: ["martial"], w: -0.6, basis: "design" },
+      { to: "state.participation", on: [], w: 0.4, basis: "design" },
+      { to: "state.participation", on: ["freedom"], w: 0.7, basis: "design" },
+      { to: "state.participation", on: ["union"], w: 0.4, basis: "design" },
+      { to: "state.participation", on: ["tenure"], w: -0.5, basis: "design" },
+      { to: "state.participation", on: ["unemployment+"], w: -0.3, basis: "design" },
+      { to: "state.participation", on: ["censorship"], w: -0.6, basis: "design" },
+      { to: "state.participation", on: ["martial"], w: -0.8, basis: "design" },
+      // Worker-run firms keep members on in a slump and share the loss through pay.
+      { to: "unemployment", on: ["growth-"], w: -0.9, basis: "evidence", ref: "pencavel" },
+      { to: "unemployment", on: ["growth+"], w: 0.4, basis: "evidence", ref: "alves" },
+      { to: "unemployment", on: ["in.wagepush"], w: 0.3, basis: "evidence", ref: "calmfors" },
+      { to: "mood", on: ["growth"], w: 0.4, basis: "evidence", ref: "pencavel" },
+      { to: "growth", on: ["state.participation"], w: 0.5, basis: "evidence", ref: "doucouliagos" },
+      { to: "growth", on: ["state.coordination+", "investment"], w: 0.4, basis: "design" },
+      { to: "growth", on: ["market-", "state.coordination-"], w: -0.8, basis: "design" },
+      { to: "inflation", on: ["in.wagepush", "union+"], w: 0.5, basis: "design" },
+      { to: "inflation", on: ["in.wagepush", "unemployment-"], w: 0.6, basis: "design" },
+      // Investment runs on credit whose cost inflation wipes out, so it heats faster the higher prices already rise.
+      { to: "inflation", on: ["investment+"], w: 0.4, basis: "design" },
+      { to: "inflation", on: ["investment+", "inflation+"], w: 0.6, basis: "evidence", ref: "kraft" },
+      // Services in kind replace wage claims only where the councils bargain together.
+      { to: "inflation", on: ["welfare", "state.coordination"], w: -0.6, basis: "design" },
+      { to: "gain.monetary", on: ["market-"], w: -0.7, basis: "evidence", ref: "kraft" },
+      { to: "gain.monetary", on: ["inflation+"], w: -0.4, basis: "evidence", ref: "kraft" },
+      { to: "gain.fiscal", on: ["state.coordination"], w: 0.4, basis: "design" },
+      { to: "confidence", on: [], w: -0.3, basis: "design" },
+      { to: "confidence", on: ["market"], w: 0.5, basis: "design" },
+      { to: "confidence", on: ["state.coordination"], w: 0.4, basis: "design" },
+      { to: "confidence", on: ["tenure"], w: 0.3, basis: "design" },
+      // Budgets people help to write follow what they want.
+      { to: "mood", on: ["welfare", "state.participation+"], w: 0.7, basis: "evidence", ref: "goncalves" },
+      { to: "group.citizens", on: ["welfare", "state.participation+"], w: 0.5, basis: "evidence", ref: "goncalves" },
+      // State ownership of the press lowers its freedom; rival parties and active members defend it.
+      { to: "freedom", on: ["market-"], w: -0.8, basis: "evidence", ref: "djankov" },
+      { to: "freedom", on: ["plural", "state.participation"], w: 0.9, basis: "design" },
+      { to: "freedom", on: ["censorship"], w: -0.5, basis: "design" },
+      { to: "freedom", on: ["war"], w: -0.4, basis: "design" },
+      { to: "gain.press", on: ["freedom"], w: 0.5, basis: "design" },
+      { to: "gain.press", on: ["censorship"], w: -0.4, basis: "design" },
+      // Voice at work carries over into politics: grievances reach the street sooner,
+      // unless the councils themselves settle them.
+      { to: "gain.protest", on: ["state.participation", "mood-"], w: 1.2, basis: "evidence", ref: "budd" },
+      { to: "gain.protest", on: ["state.coordination"], w: -0.5, basis: "design" },
+      { to: "gain.vote", on: ["plural"], w: -0.6, basis: "evidence", ref: "powell" },
+      { to: "approval", on: ["state.participation"], w: 0.4, basis: "design" },
+      { to: "approval", on: ["group.labor"], w: 0.5, basis: "design" },
+      { to: "approval", on: ["plural", "tension"], w: -0.6, basis: "design" },
+      { to: "approval", on: ["state.participation+", "censorship"], w: -0.6, basis: "design" },
+      { to: "tension", on: ["unemployment+"], w: 0.5, basis: "design" },
+      { to: "tension", on: ["plural", "mood-"], w: 0.8, basis: "design" },
+      { to: "tension", on: ["group.business-"], w: 0.3, basis: "design" },
+      { to: "tension", on: ["state.coordination"], w: -0.4, basis: "design" },
+      { to: "cohesion", on: ["plural", "tension"], w: -0.6, basis: "design" },
+      { to: "cohesion", on: ["approval"], w: 0.4, basis: "design" },
+      { to: "courts", on: [], w: -0.3, basis: "design" },
+      { to: "courts", on: ["plural"], w: 0.5, basis: "design" },
+      { to: "courts", on: ["martial"], w: -0.9, basis: "design" },
+      { to: "local", on: ["state.participation"], w: 0.5, basis: "design" },
+      { to: "local", on: ["unemployment"], w: -0.3, basis: "design" },
+      { to: "army", on: ["state.participation+", "approval"], w: 0.5, basis: "design" },
+      { to: "army", on: ["war", "approval"], w: 0.5, basis: "design" },
+      { to: "army", on: ["defence"], w: 0.3, basis: "design" },
+      { to: "army", on: ["tension"], w: -0.4, basis: "design" },
+      { to: "group.labor", on: ["state.participation"], w: 0.7, basis: "design" },
+      { to: "group.labor", on: ["market+"], w: -0.5, basis: "design" },
+      { to: "group.labor", on: ["martial"], w: -0.6, basis: "design" },
+      { to: "group.business", on: [], w: -0.5, basis: "design" },
+      { to: "group.business", on: ["market"], w: 0.8, basis: "design" },
+      { to: "group.bureau", on: ["state.participation"], w: -0.3, basis: "design" },
+      { to: "group.local", on: ["state.participation"], w: 0.4, basis: "design" }
+    ],
+    references: [
+      { id: "alves", entry: "Alves, G., Burdín, G., & Dean, A. (2016). Workplace democracy and job flows.", journal: "Journal of Comparative Economics, 44", pages: "(2), 258–271.", doi: "10.1016/j.jce.2015.09.001" },
+      { id: "budd", entry: "Budd, J. W., Lamare, J. R., & Timming, A. R. (2018). Learning about democracy at work: Cross-national evidence on individual employee voice influencing political participation in civil society.", journal: "ILR Review, 71", pages: "(4), 956–985.", doi: "10.1177/0019793917746619" },
+      { id: "calmfors", entry: "Calmfors, L., & Driffill, J. (1988). Bargaining structure, corporatism and macroeconomic performance.", journal: "Economic Policy, 3", pages: "(6), 13–61.", doi: "10.2307/1344503" },
+      { id: "djankov", entry: "Djankov, S., McLiesh, C., Nenova, T., & Shleifer, A. (2003). Who owns the media?", journal: "The Journal of Law and Economics, 46", pages: "(2), 341–382.", doi: "10.1086/377116" },
+      { id: "doucouliagos", entry: "Doucouliagos, C. (1995). Worker participation and productivity in labor-managed and participatory capitalist firms: A meta-analysis.", journal: "ILR Review, 49", pages: "(1), 58–77.", doi: "10.1177/001979399504900104" },
+      { id: "goncalves", entry: "Gonçalves, S. (2014). The effects of participatory budgeting on municipal expenditures and infant mortality in Brazil.", journal: "World Development, 53", pages: ", 94–110.", doi: "10.1016/j.worlddev.2013.01.009" },
+      { id: "kraft", entry: "Kraft, E., & Vodopivec, M. (1992). How soft is the budget constraint for Yugoslav firms?", journal: "Journal of Comparative Economics, 16", pages: "(3), 432–455.", doi: "10.1016/0147-5967(92)90166-5" },
+      { id: "pencavel", entry: "Pencavel, J., Pistaferri, L., & Schivardi, F. (2006). Wages, employment, and capital in capitalist and worker-owned firms.", journal: "ILR Review, 60", pages: "(1), 23–44.", doi: "10.1177/001979390606000102" },
+      { id: "powell", entry: "Powell, G. B., Jr., & Whitten, G. D. (1993). A cross-national analysis of economic voting: Taking account of the political context.", journal: "American Journal of Political Science, 37", pages: "(2), 391–414.", doi: "10.2307/2111378" }
+    ]
+  };
+  const party = {
+    id: "party",
+    institutions: { budgetVote: false, civilLaw: false, localAutonomy: false, fairCourts: false, democracy: 12 },
+    states: {
+      // Memory of the revolution. Nothing renews it, so it only fades (half in about ten years).
+      legacy: { tau: 175, start: 1 },
+      // How far reports drift from reality on their way up the party.
+      distortion: { tau: 9 }
+    },
+    terms: [
+      // Reporting. Allied deputies who question ministers are the correcting channel.
+      { to: "state.distortion", on: ["freedom-"], w: 0.9, basis: "evidence", ref: "martinez2022" },
+      { to: "state.distortion", on: ["censorship"], w: 0.4, basis: "design" },
+      { to: "state.distortion", on: ["corruption+"], w: 0.4, basis: "design" },
+      { to: "state.distortion", on: ["growth-"], w: 0.4, basis: "design", ref: "wallace2016" },
+      { to: "state.distortion", on: ["plural"], w: -1.5, basis: "evidence", ref: "malesky2010" },
+      { to: "state.distortion", on: ["plural", "freedom-"], w: 0.8, basis: "design" },
+      // Legitimacy moves from the revolution to economic results.
+      { to: "approval", on: ["state.legacy"], w: 0.4, basis: "design" },
+      { to: "approval", on: ["growth"], w: 0.5, basis: "design" },
+      { to: "approval", on: ["growth", "state.legacy"], w: -0.35, basis: "design" },
+      { to: "approval", on: ["state.distortion+", "growth-"], w: -0.5, basis: "design" },
+      // Party, security forces and cadres.
+      { to: "cohesion", on: ["state.legacy"], w: 0.6, basis: "evidence", ref: "lachapelle2020" },
+      { to: "cohesion", on: ["tenure"], w: 0.2, basis: "design" },
+      { to: "cohesion", on: ["tension+"], w: -0.7, basis: "design" },
+      // An outside threat closes ranks while the revolution is remembered.
+      { to: "cohesion", on: ["tension+", "state.legacy"], w: 0.8, basis: "design" },
+      { to: "army", on: ["state.legacy"], w: 0.5, basis: "evidence", ref: "lachapelle2020" },
+      { to: "army", on: ["cohesion"], w: 0.4, basis: "design" },
+      { to: "army", on: ["tension+", "approval-"], w: -0.8, basis: "design" },
+      { to: "courts", on: [], w: -0.7, basis: "design" },
+      { to: "local", on: ["cohesion"], w: 0.4, basis: "design" },
+      { to: "local", on: ["growth"], w: 0.3, basis: "design" },
+      { to: "group.bureau", on: ["growth"], w: 0.25, basis: "design", ref: "li2005" },
+      { to: "group.bureau", on: ["cohesion"], w: 0.4, basis: "design", ref: "shih2012" },
+      { to: "group.ruling", on: ["state.legacy"], w: 0.3, basis: "design" },
+      { to: "group.intel", on: ["tension+"], w: 0.5, basis: "design" },
+      { to: "group.citizens", on: ["tension+"], w: 0.3, basis: "design", ref: "chen2016" },
+      // Press. Control tightens against mobilization rather than against criticism.
+      { to: "freedom", on: [], w: -0.5, basis: "design" },
+      { to: "freedom", on: ["tension+"], w: -0.9, basis: "evidence", ref: "king2013" },
+      { to: "freedom", on: ["freedom-"], w: 0.8, basis: "design" },
+      { to: "gain.press", on: ["state.distortion+"], w: -0.8, basis: "design" },
+      // Unrest: censorship breeds resentment in calm times and breaks up crowds in
+      // turmoil; martial law works only as well as the army is loyal.
+      { to: "tension", on: ["freedom-", "approval-"], w: 0.8, basis: "design" },
+      { to: "tension", on: ["censorship"], w: 0.12, basis: "design" },
+      { to: "tension", on: ["censorship", "tension+"], w: -0.5, basis: "design" },
+      { to: "tension", on: ["martial", "army-"], w: 0.9, basis: "design" },
+      { to: "tension", on: ["martial", "army+"], w: -0.6, basis: "design" },
+      { to: "tension", on: ["plural", "tension+"], w: -0.4, basis: "design" },
+      { to: "gain.protest", on: [], w: -0.4, basis: "design" },
+      { to: "gain.protest", on: ["censorship", "tension+"], w: -0.5, basis: "design" },
+      { to: "gain.protest", on: ["tension+", "army-"], w: 1.2, basis: "design" },
+      { to: "gain.vote", on: [], w: -0.8, basis: "design", ref: "knutsen2017" },
+      // Economy. An established party makes promises to investors credible; a
+      // planned economy hides unemployment and turns spending into shortages.
+      { to: "confidence", on: ["tenure"], w: 0.35, basis: "evidence", ref: "gehlbach2011" },
+      { to: "confidence", on: ["cohesion-"], w: -0.5, basis: "design" },
+      { to: "confidence", on: ["state.distortion+"], w: -0.4, basis: "design" },
+      { to: "growth", on: ["market-", "state.legacy"], w: 0.5, basis: "design" },
+      { to: "growth", on: ["market-"], w: -0.5, basis: "evidence", ref: "kornai1986" },
+      { to: "growth", on: ["state.distortion+"], w: -0.3, basis: "design" },
+      { to: "growth", on: ["confidence", "tenure"], w: 0.2, basis: "design" },
+      { to: "inflation", on: ["market-", "investment+"], w: 0.6, basis: "evidence", ref: "kornai1986" },
+      { to: "unemployment", on: ["market-"], w: -0.6, basis: "design" },
+      { to: "mood", on: ["market-", "inflation+"], w: -0.8, basis: "design" },
+      { to: "gain.fiscal", on: ["state.distortion+"], w: -0.4, basis: "design" }
+    ],
+    references: [
+      { id: "chen2016", entry: "Chen, J., Pan, J., & Xu, Y. (2016). Sources of authoritarian responsiveness: A field experiment in China.", journal: "American Journal of Political Science, 60", pages: "(2), 383–400.", doi: "10.1111/ajps.12207" },
+      { id: "gehlbach2011", entry: "Gehlbach, S., & Keefer, P. (2011). Investment without democracy: Ruling-party institutionalization and credible commitment in autocracies.", journal: "Journal of Comparative Economics, 39", pages: "(2), 123–139.", doi: "10.1016/j.jce.2011.04.002" },
+      { id: "king2013", entry: "King, G., Pan, J., & Roberts, M. E. (2013). How censorship in China allows government criticism but silences collective expression.", journal: "American Political Science Review, 107", pages: "(2), 326–343.", doi: "10.1017/S0003055413000014" },
+      { id: "knutsen2017", entry: "Knutsen, C. H., Nygård, H. M., & Wig, T. (2017). Autocratic elections: Stabilizing tool or force for change?", journal: "World Politics, 69", pages: "(1), 98–143.", doi: "10.1017/S0043887116000149" },
+      { id: "kornai1986", entry: "Kornai, J. (1986). The soft budget constraint.", journal: "Kyklos, 39", pages: "(1), 3–30.", doi: "10.1111/j.1467-6435.1986.tb01252.x" },
+      { id: "lachapelle2020", entry: "Lachapelle, J., Levitsky, S., Way, L. A., & Casey, A. E. (2020). Social revolution and authoritarian durability.", journal: "World Politics, 72", pages: "(4), 557–600.", doi: "10.1017/S0043887120000106" },
+      { id: "li2005", entry: "Li, H., & Zhou, L.-A. (2005). Political turnover and economic performance: The incentive role of personnel control in China.", journal: "Journal of Public Economics, 89", pages: "(9–10), 1743–1762.", doi: "10.1016/j.jpubeco.2004.06.009" },
+      { id: "malesky2010", entry: "Malesky, E., & Schuler, P. (2010). Nodding or needling: Analyzing delegate responsiveness in an authoritarian parliament.", journal: "American Political Science Review, 104", pages: "(3), 482–502.", doi: "10.1017/S0003055410000250" },
+      { id: "martinez2022", entry: "Martínez, L. R. (2022). How much should we trust the dictator’s GDP growth estimates?", journal: "Journal of Political Economy, 130", pages: "(10), 2731–2769.", doi: "10.1086/720458" },
+      { id: "shih2012", entry: "Shih, V., Adolph, C., & Liu, M. (2012). Getting ahead in the Communist Party: Explaining the advancement of Central Committee members in China.", journal: "American Political Science Review, 106", pages: "(1), 166–187.", doi: "10.1017/S0003055411000566" },
+      { id: "wallace2016", entry: "Wallace, J. L. (2016). Juking the stats? Authoritarian information problems in China.", journal: "British Journal of Political Science, 46", pages: "(1), 11–29.", doi: "10.1017/S0007123414000106" }
+    ]
+  };
+  const evidence = (to, on, w, ref2) => ({ to, on, w, basis: "evidence", ref: ref2 });
+  const design = (to, on, w) => ({ to, on, w, basis: "design" });
+  const junta = {
+    id: "junta",
+    institutions: (s) => ({
+      budgetVote: false,
+      civilLaw: false,
+      localAutonomy: false,
+      fairCourts: false,
+      // A junta that lets the assembly sit is still far from democratic.
+      democracy: s.suspended === false ? 26 : 18
+    }),
+    states: {
+      // -1 collegial, 1 one-man rule
+      rule: { tau: 24, start: -0.5 },
+      // Rifts within the command
+      split: { tau: 6 },
+      // Pressure to return power to civilians
+      handover: { tau: 9 }
+    },
+    // From the military and coup screens: spread of officers' loyalty, and controlled elections allowed
+    inputs: ["rift", "managed"],
+    // Protest shakes the army here through its own terms.
+    replaces: ["unrest"],
+    derive: (x) => ({
+      // How democratic the overthrown order was, 0 to 1. Unknown counts as half.
+      democratic: clamp((0.5 + 0.5 * (x["origin.freedom"] ?? 0)) * clamp(2 * (x["origin.plural"] ?? 0.5), 0, 1), 0, 1),
+      // The part of the army's budget claim that is unmet. A disloyal army asks for more.
+      arrears: x.defence == null ? 0 : Math.max(0, 0.12 * (1 + 0.5 * Math.max(0, -(x.army ?? 0))) - x.defence),
+      shared: (1 - (x["state.rule"] ?? 0)) / 2
+    }),
+    terms: [
+      design("state.rule", ["tenure"], 0.6),
+      design("state.rule", ["army+"], 0.4),
+      design("state.rule", ["group.intel+"], 0.4),
+      design("state.rule", ["state.split+", "in.shared"], -0.5),
+      evidence("state.split", ["in.shared"], 0.25, "kim"),
+      design("state.split", ["growth-", "in.shared"], 1.2),
+      design("state.split", ["tension+", "in.shared"], 0.8),
+      design("state.split", ["in.arrears"], 2),
+      design("state.split", ["army+"], -0.4),
+      design("state.split", ["own.rift"], 0.7),
+      design("state.handover", [], -0.5),
+      evidence("state.handover", ["state.split+", "in.shared"], 1.2, "geddes"),
+      evidence("state.handover", ["state.rule+"], -0.6, "kim"),
+      evidence("state.handover", ["sanctions"], 0.5, "marinov"),
+      design("state.handover", ["tension+"], 0.6),
+      design("state.handover", ["legitimacy-"], 0.5),
+      design("state.handover", ["in.democratic"], 0.4),
+      design("state.handover", ["own.managed"], -0.3),
+      evidence("growth", ["in.democratic"], -0.58, "acemoglu"),
+      design("confidence", ["in.democratic"], -0.5),
+      design("confidence", ["state.split+"], -0.5),
+      design("confidence", ["martial", "administration+"], 0.3),
+      design("mood", ["in.democratic"], -0.3),
+      design("mood", ["martial", "tension+"], -0.5),
+      design("inflation", ["defence+", "debt+"], 0.5),
+      design("gain.fiscal", ["administration"], 0.4),
+      design("gain.fiscal", ["state.split+"], -0.3),
+      evidence("freedom", ["in.democratic"], -1.1, "bjornskov"),
+      design("freedom", ["martial"], -0.4),
+      design("freedom", ["tension+", "state.rule+"], -0.8),
+      design("freedom", ["approval+", "in.shared"], 0.5),
+      design("freedom", ["state.handover+"], 0.8),
+      design("gain.press", ["freedom-"], -0.8),
+      design("gain.press", ["censorship", "information-"], -0.5),
+      evidence("courts", [], -0.5, "bennett"),
+      design("courts", ["in.democratic"], -0.4),
+      design("courts", ["martial"], -0.3),
+      design("courts", ["in.shared"], 0.3),
+      evidence("army", ["in.arrears"], -2, "leon"),
+      design("army", ["defence+"], 0.8),
+      evidence("army", ["tension+"], -0.8, "johnson"),
+      design("army", ["state.split+"], -0.6),
+      design("army", ["growth"], 0.3),
+      // Emergency rule quiets the streets only where it can be enforced.
+      design("tension", ["martial", "administration-"], 1.2),
+      design("tension", ["martial", "administration+"], -0.8),
+      design("tension", ["martial", "union+"], 0.5),
+      design("tension", ["in.democratic"], 0.35),
+      design("tension", ["growth-"], 0.4),
+      design("tension", ["state.handover+"], -0.5),
+      design("gain.protest", ["martial", "administration+"], -1),
+      design("gain.protest", ["martial", "administration-"], 0.8),
+      design("gain.protest", ["growth-", "union+"], 0.5),
+      design("gain.protest", ["state.split+"], 0.4),
+      design("approval", ["in.democratic"], -0.4),
+      design("approval", ["martial", "tension+"], -0.5),
+      design("approval", ["state.handover+"], 0.4),
+      evidence("group.army", ["in.arrears"], -3, "bove"),
+      design("group.army", ["defence+"], 0.6),
+      design("group.army", ["state.handover+"], -0.7),
+      evidence("group.army", ["tension+", "martial"], 0.3, "svolik"),
+      design("group.police", ["martial"], 0.3),
+      design("group.intel", ["state.rule"], 0.6),
+      design("group.business", ["martial", "administration+"], 0.3),
+      design("group.business", ["state.split+"], -0.4),
+      design("group.labor", [], -0.2),
+      design("group.labor", ["martial", "union+"], -0.6),
+      design("group.opposition", ["in.democratic"], -0.6),
+      design("group.opposition", ["state.handover+"], 0.5),
+      design("group.opposition", ["own.managed"], 0.3),
+      design("group.citizens", ["in.democratic"], -0.4),
+      design("group.citizens", ["state.handover+"], 0.3),
+      design("group.citizens", ["corruption+"], -0.4),
+      design("group.press", ["in.democratic"], -0.4),
+      design("group.local", [], -0.4)
+    ],
+    references: [
+      { id: "acemoglu", entry: "Acemoglu, D., Naidu, S., Restrepo, P., & Robinson, J. A. (2019). Democracy does cause growth.", journal: "Journal of Political Economy, 127", pages: "(1), 47–100.", doi: "10.1086/700936" },
+      { id: "bennett", entry: "Bennett, D. L., Bjørnskov, C., & Gohmann, S. F. (2021). Coups, regime transitions, and institutional consequences.", journal: "Journal of Comparative Economics, 49", pages: "(2), 627–643.", doi: "10.1016/j.jce.2020.05.008" },
+      { id: "bjornskov", entry: "Bjørnskov, C., Freytag, A., & Gutmann, J. (2022). Coups and the dynamics of media freedom.", journal: "Economic Modelling, 116", pages: ", 106025.", doi: "10.1016/j.econmod.2022.106025" },
+      { id: "bove", entry: "Bove, V., & Nisticò, R. (2014). Military in politics and budgetary allocations.", journal: "Journal of Comparative Economics, 42", pages: "(4), 1065–1078.", doi: "10.1016/j.jce.2014.02.002" },
+      { id: "geddes", entry: "Geddes, B., Frantz, E., & Wright, J. G. (2014). Military rule.", journal: "Annual Review of Political Science, 17", pages: "(1), 147–162.", doi: "10.1146/annurev-polisci-032211-213418" },
+      { id: "johnson", entry: "Johnson, J., & Thyne, C. L. (2018). Squeaky wheels and troop loyalty: How domestic protests influence coups d’état, 1951–2005.", journal: "Journal of Conflict Resolution, 62", pages: "(3), 597–625.", doi: "10.1177/0022002716654742" },
+      { id: "kim", entry: "Kim, N. K., & Kroeger, A. M. (2018). Regime and leader instability under two forms of military rule.", journal: "Comparative Political Studies, 51", pages: "(1), 3–37.", doi: "10.1177/0010414016688009" },
+      { id: "leon", entry: "Leon, G. (2014). Loyalty for sale? Military spending and coups d’etat.", journal: "Public Choice, 159", pages: "(3–4), 363–383.", doi: "10.1007/s11127-013-0124-4" },
+      { id: "marinov", entry: "Marinov, N., & Goemans, H. (2014). Coups and democracy.", journal: "British Journal of Political Science, 44", pages: "(4), 799–825.", doi: "10.1017/S0007123413000264" },
+      { id: "svolik", entry: "Svolik, M. W. (2013). Contracting on violence: The moral hazard in authoritarian repression and military intervention in politics.", journal: "Journal of Conflict Resolution, 57", pages: "(5), 765–794.", doi: "10.1177/0022002712449327" },
+      // Read for scale, limits and the reaction abroad (core/international/coup.ts)
+      { id: "davenport", background: true, entry: "Davenport, C. (2007). State repression and the tyrannical peace.", journal: "Journal of Peace Research, 44", pages: "(4), 485–504.", doi: "10.1177/0022343307078940" },
+      { id: "breakdown", background: true, entry: "Geddes, B., Wright, J., & Frantz, E. (2014). Autocratic breakdown and regime transitions: A new data set.", journal: "Perspectives on Politics, 12", pages: "(2), 313–331.", doi: "10.1017/S1537592714000851" },
+      { id: "masaki", background: true, entry: "Masaki, T. (2016). Coups d’état and foreign aid.", journal: "World Development, 79", pages: ", 51–68.", doi: "10.1016/j.worlddev.2015.11.004" },
+      { id: "meyersson", background: true, entry: "Meyersson, E. (2016).", journal: "Political man on horseback: Coups and development", pages: " [Unpublished manuscript]. Stockholm Institute for Transition Economics, Stockholm School of Economics.", url: "https://www.hhs.se/contentassets/5f04e6ceade84bf882ec6bf118022f7c/meyersson_coups_development.pdf" },
+      { id: "thyne", background: true, entry: "Thyne, C., Powell, J., Parrott, S., & VanMeter, E. (2018). Even generals need friends: How domestic and international reactions to coups influence regime survival.", journal: "Journal of Conflict Resolution, 62", pages: "(7), 1406–1432.", doi: "10.1177/0022002716685611" },
+      { id: "digest", background: true, entry: "War Prevention Initiative. (2016, April 4). How domestic protests influence coups.", journal: "Peace Science Digest, 1", pages: "(5).", url: "https://warpreventioninitiative.org/domestic-protests-influence-coups/" }
+    ]
+  };
+  const pos = (n2 = 0) => Math.max(0, n2);
+  const personal = {
+    id: "personal",
+    institutions: { budgetVote: false, civilLaw: false, localAutonomy: false, fairCourts: false, democracy: 14 },
+    byModel: true,
+    states: { grip: { tau: 12, start: 0.3 }, loyalism: { tau: 18 } },
+    derive: (x) => {
+      const intel = x["group.intel"] ?? 0;
+      const army = x.army ?? 0;
+      return {
+        // Danger from the army, the inner circle and the street, 0 to about 1.
+        threat: 0.4 * pos(-army) + 0.35 * pos(-(x["group.insiders"] ?? 0)) + 0.25 * pos(x.tension),
+        // Capacity to repress. Below zero the same repression backfires.
+        force: 1.2 * intel + 0.4 * army,
+        // The secret services outgrow the army they watch.
+        guard: pos(intel - army)
+      };
+    },
+    terms: [
+      // Concentration of power
+      { to: "state.grip", on: [], w: 1, basis: "design" },
+      { to: "state.grip", on: ["group.insiders"], w: 0.4, basis: "design" },
+      { to: "state.grip", on: ["group.intel"], w: 0.4, basis: "design" },
+      { to: "state.grip", on: ["courts+"], w: -0.6, basis: "design" },
+      { to: "state.grip", on: ["army-"], w: -0.5, basis: "design" },
+      { to: "state.loyalism", on: ["state.grip", "in.threat"], w: 2.5, basis: "design", ref: "viziers" },
+      { to: "state.loyalism", on: ["state.grip"], w: 0.3, basis: "design", ref: "viziers" },
+      // Economy. Blattman et al. find no robust effect on inflation, so there is none here.
+      { to: "growth", on: ["state.grip"], w: -0.6, basis: "evidence", ref: "penalty" },
+      { to: "growth", on: ["state.grip", "information"], w: 0.4, basis: "design" },
+      { to: "growth", on: ["state.grip", "state.loyalism+"], w: -0.4, basis: "design", ref: "viziers" },
+      { to: "confidence", on: ["state.grip", "courts-"], w: -1, basis: "design", ref: "penalty" },
+      { to: "gain.fiscal", on: ["state.grip", "state.loyalism+"], w: -1, basis: "design" },
+      { to: "gain.fiscal", on: ["state.grip", "corruption+"], w: -0.8, basis: "design" },
+      { to: "gain.vote", on: ["state.grip", "freedom-"], w: -1, basis: "design", ref: "informational" },
+      // Press and courts
+      { to: "freedom", on: ["state.grip"], w: -0.7, basis: "design", ref: "repression" },
+      { to: "freedom", on: ["state.grip", "in.threat"], w: -1.5, basis: "design" },
+      // A leader who is short of information and not in danger lets the press report on officials.
+      { to: "freedom", on: ["state.grip", "information-"], w: 1, basis: "design", ref: "media" },
+      { to: "gain.press", on: ["state.grip", "freedom-"], w: -1, basis: "design" },
+      { to: "courts", on: ["state.grip"], w: -0.8, basis: "design" },
+      { to: "courts", on: ["state.grip", "in.threat"], w: -1, basis: "design" },
+      // Public opinion: hidden failure helps until the slump is felt
+      { to: "approval", on: ["state.grip", "freedom-"], w: 0.5, basis: "evidence", ref: "informational" },
+      { to: "approval", on: ["state.grip", "growth-"], w: -1.2, basis: "design", ref: "informational" },
+      // Unrest: a loyal security apparatus deters it, a weak one provokes it
+      { to: "gain.protest", on: ["state.grip", "in.force+"], w: -1.2, basis: "evidence", ref: "uprisings" },
+      { to: "gain.protest", on: ["state.grip", "in.force-"], w: 1.2, basis: "design" },
+      { to: "tension", on: ["state.grip", "approval-"], w: 1, basis: "design" },
+      { to: "tension", on: ["state.grip", "tension", "in.force"], w: -1, basis: "design" },
+      // Army, party and local leaders
+      { to: "army", on: ["state.grip", "in.guard"], w: -1.2, basis: "design", ref: "counterbalance" },
+      { to: "army", on: ["state.grip", "growth"], w: 0.6, basis: "design" },
+      { to: "cohesion", on: ["state.grip", "growth"], w: 0.6, basis: "design" },
+      { to: "cohesion", on: ["state.grip", "in.threat"], w: -1, basis: "design" },
+      { to: "local", on: ["state.grip", "administration"], w: 0.6, basis: "design" },
+      // Power groups
+      { to: "group.insiders", on: ["state.grip"], w: 0.4, basis: "design" },
+      { to: "group.insiders", on: ["growth"], w: 0.6, basis: "design" },
+      { to: "group.insiders", on: ["state.grip", "in.threat"], w: -1.2, basis: "design", ref: "viziers" },
+      { to: "group.intel", on: ["state.grip"], w: 0.4, basis: "design" },
+      { to: "group.intel", on: ["in.threat"], w: 0.8, basis: "design" },
+      { to: "group.army", on: ["state.grip", "in.guard"], w: -1, basis: "design", ref: "counterbalance" },
+      { to: "group.ruling", on: ["state.grip"], w: -0.4, basis: "design" },
+      { to: "group.bureau", on: ["state.loyalism+"], w: -0.8, basis: "design", ref: "viziers" },
+      { to: "group.court", on: ["state.grip"], w: -0.5, basis: "design" },
+      { to: "group.business", on: ["state.grip", "courts-"], w: -0.7, basis: "design", ref: "penalty" },
+      { to: "group.opposition", on: ["state.grip"], w: -0.7, basis: "evidence", ref: "repression" }
+    ],
+    references: [
+      { id: "penalty", entry: "Blattman, C., Gehlbach, S., & Yu, Z. (2025).", journal: "The personalist penalty: Varieties of autocracy and economic growth", pages: " (NBER Working Paper No. 34093). National Bureau of Economic Research.", doi: "10.3386/w34093" },
+      { id: "uprisings", entry: "Chin, J., Song, W., & Wright, J. (2023). Personalization of power and mass uprisings in dictatorships.", journal: "British Journal of Political Science, 53", pages: "(1), 25–44.", doi: "10.1017/S0007123422000114" },
+      { id: "counterbalance", entry: "De Bruin, E. (2018). Preventing coups d’état: How counterbalancing works.", journal: "Journal of Conflict Resolution, 62", pages: "(7), 1433–1458.", doi: "10.1177/0022002717692652" },
+      { id: "media", entry: "Egorov, G., Guriev, S., & Sonin, K. (2009). Why resource-poor dictators allow freer media: A theory and evidence from panel data.", journal: "American Political Science Review, 103", pages: "(4), 645–668.", doi: "10.1017/S0003055409990219" },
+      { id: "viziers", entry: "Egorov, G., & Sonin, K. (2011). Dictators and their viziers: Endogenizing the loyalty–competence trade-off.", journal: "Journal of the European Economic Association, 9", pages: "(5), 903–930.", doi: "10.1111/j.1542-4774.2011.01033.x" },
+      { id: "repression", entry: "Frantz, E., Kendall-Taylor, A., Wright, J., & Xu, X. (2020). Personalization of power and repression in dictatorships.", journal: "The Journal of Politics, 82", pages: "(1), 372–377.", doi: "10.1086/706049" },
+      { id: "informational", entry: "Guriev, S., & Treisman, D. (2019). Informational autocrats.", journal: "Journal of Economic Perspectives, 33", pages: "(4), 100–127.", doi: "10.1257/jep.33.4.100" }
+    ]
+  };
+  const theocracy = {
+    id: "theocracy",
+    institutions: { budgetVote: true, civilLaw: false, localAutonomy: false, fairCourts: false, democracy: 20 },
+    states: { clergy: { tau: 18, start: 0.4 }, faith: { tau: 24, start: 0.3 } },
+    derive: (x) => {
+      const n2 = (v) => v ?? 0;
+      const hardship = Math.max(0, 0.4 * n2(x.inflation) + 0.4 * n2(x.unemployment) - 0.3 * n2(x.growth));
+      const threshold = -0.15 * n2(x["state.clergy"]) + 0.3 * n2(x.freedom) - 0.2 * n2(x.approval);
+      return { hardship, momentum: n2(x["state.faith"]) - threshold };
+    },
+    terms: [
+      { to: "state.faith", on: ["in.momentum"], w: 1.4, basis: "evidence", ref: "bisin" },
+      { to: "state.faith", on: ["state.clergy+", "approval-"], w: -0.6, basis: "evidence", ref: "williamson" },
+      { to: "state.faith", on: ["state.clergy+", "corruption+"], w: -0.9, basis: "evidence", ref: "bagherian" },
+      { to: "state.clergy", on: ["state.faith"], w: 1.2, basis: "evidence", ref: "bisin" },
+      { to: "state.clergy", on: ["in.hardship"], w: 0.8, basis: "evidence", ref: "chaney" },
+      { to: "approval", on: ["state.faith"], w: 0.5, basis: "evidence", ref: "bisin" },
+      { to: "approval", on: ["state.clergy+", "state.faith-"], w: -0.8, basis: "evidence", ref: "fox" },
+      { to: "freedom", on: ["state.clergy+"], w: -0.9, basis: "design" },
+      { to: "freedom", on: ["state.clergy+", "in.hardship"], w: -0.4, basis: "design" },
+      { to: "courts", on: ["state.clergy+"], w: -0.9, basis: "design" },
+      { to: "army", on: ["state.faith"], w: 0.5, basis: "design" },
+      { to: "army", on: ["state.clergy+", "group.religion"], w: 0.4, basis: "design" },
+      { to: "cohesion", on: ["state.clergy+", "in.hardship"], w: -0.5, basis: "design" },
+      { to: "local", on: ["state.faith"], w: 0.4, basis: "design" },
+      { to: "growth", on: ["state.clergy+"], w: -0.3, basis: "evidence", ref: "bisin2021" },
+      { to: "growth", on: ["state.clergy+", "agri+"], w: -0.3, basis: "evidence", ref: "bazzi" },
+      { to: "confidence", on: ["state.clergy+", "in.hardship"], w: -0.5, basis: "design" },
+      { to: "mood", on: ["state.faith", "in.hardship"], w: 0.6, basis: "design" },
+      { to: "gain.fiscal", on: ["state.clergy+"], w: -0.4, basis: "design" },
+      { to: "gain.vote", on: ["state.faith"], w: -0.5, basis: "design" },
+      { to: "gain.press", on: ["state.faith"], w: -0.5, basis: "design" },
+      { to: "tension", on: ["state.clergy+", "state.faith-"], w: 1.6, basis: "design" },
+      { to: "tension", on: ["in.hardship", "state.faith-"], w: 0.6, basis: "design" },
+      { to: "gain.protest", on: ["state.faith"], w: -0.7, basis: "design" },
+      // Clerics can hold a crowd back or lead it, depending on their own stance.
+      { to: "gain.protest", on: ["state.clergy+", "in.hardship", "group.religion"], w: -0.8, basis: "evidence", ref: "chaney" },
+      { to: "group.religion", on: ["state.clergy"], w: 0.9, basis: "design" },
+      { to: "group.religion", on: ["state.clergy+", "in.hardship"], w: 0.5, basis: "evidence", ref: "chaney" },
+      { to: "group.court", on: ["state.clergy"], w: 0.4, basis: "design" },
+      { to: "group.ruling", on: ["state.clergy+", "in.hardship"], w: -0.4, basis: "design" },
+      { to: "group.citizens", on: ["state.faith"], w: 0.6, basis: "design" },
+      { to: "group.army", on: ["state.faith"], w: 0.3, basis: "design" },
+      { to: "group.press", on: ["state.clergy+"], w: -0.6, basis: "design" },
+      { to: "group.academia", on: ["state.clergy+"], w: -0.6, basis: "design" },
+      { to: "group.business", on: ["state.clergy+"], w: -0.4, basis: "design" }
+    ],
+    references: [
+      { id: "bagherian", entry: "Bagherian, M., Sayyad, P., Sheibani, H., & Rios, K. (2025). Fallout of faith in Iran: How religious leaders’ hypocrisy undermines beliefs while parents’ devotion sustains it.", journal: "Psychology of Religion and Spirituality, 17", pages: "(4), 427–436.", doi: "10.1037/rel0000567" },
+      { id: "bazzi", entry: "Bazzi, S., Koehler-Derrick, G., & Marx, B. (2020). The institutional foundations of religious politics: Evidence from Indonesia.", journal: "The Quarterly Journal of Economics, 135", pages: "(2), 845–911.", doi: "10.1093/qje/qjz038" },
+      { id: "bisin2021", entry: "Bisin, A., Rubin, J., Seror, A., & Verdier, T. (2021).", journal: "Culture, institutions & the long divergence", pages: " (CESifo Working Paper No. 8900). CESifo.", doi: "10.2139/ssrn.3791869" },
+      { id: "bisin", entry: "Bisin, A., Rubin, J., Seror, A., & Verdier, T. (2024). Culture, institutions and the long divergence.", journal: "Journal of Economic Growth, 29", pages: "(1), 1–40.", doi: "10.1007/s10887-023-09227-7" },
+      { id: "chaney", entry: "Chaney, E. (2013). Revolt on the Nile: Economic shocks, religion, and political power.", journal: "Econometrica, 81", pages: "(5), 2033–2053.", doi: "10.3982/ECTA10233" },
+      { id: "fox", entry: "Fox, J., & Breslawski, J. (2023). State support for religion and government legitimacy in Christian-majority countries.", journal: "American Political Science Review, 117", pages: "(4), 1395–1409.", doi: "10.1017/S0003055422001320" },
+      { id: "williamson", entry: "Williamson, S., Yildirim, A. K., Grewal, S., & Kuenkler, M. (2023). Preaching politics: How politicization undermines religious authority in the Middle East.", journal: "British Journal of Political Science, 53", pages: "(2), 555–574.", doi: "10.1017/S000712342200028X" }
+    ]
+  };
+  const up = (n2 = 0) => Math.max(0, n2);
+  const absolute = {
+    id: "absolute",
+    // The assembly only advises, but while it sits the budget goes through it.
+    // Once it is suspended the crown rules by decree.
+    institutions: (s) => ({
+      budgetVote: !s.suspended,
+      civilLaw: false,
+      localAutonomy: false,
+      fairCourts: false,
+      democracy: 15
+    }),
+    states: {
+      throne: { tau: 9, start: 0.3 },
+      court: { tau: 6, start: 0.3 }
+    },
+    // Read from the royal house: 1 an heir in the ruling house, 0 only in another
+    // house, -1 none; and whether a rival contests the crown.
+    inputs: ["heir", "dispute"],
+    derive: (x) => ({
+      hardship: Math.min(1, 0.5 * up(-(x.growth ?? 0)) + 0.4 * up(x.inflation) + 0.4 * up(x.unemployment)),
+      // An assembly counts only while it sits and holds more than one party.
+      assembly: up(x.plural) * (1 - Math.min(1, up(x.martial)))
+    }),
+    terms: [
+      // Legitimacy of the crown
+      { to: "state.throne", on: ["state.throne"], w: 0.6, basis: "design" },
+      { to: "state.throne", on: ["state.court"], w: 0.8, basis: "design" },
+      { to: "state.throne", on: ["own.heir"], w: 0.25, basis: "evidence", ref: "kokkonen2014" },
+      { to: "state.throne", on: ["own.dispute"], w: -1.1, basis: "design" },
+      { to: "state.throne", on: ["in.hardship"], w: -0.4, basis: "design" },
+      { to: "state.throne", on: ["group.religion"], w: 0.3, basis: "evidence", ref: "cosgel2009" },
+      // A free press vouches for a crown that delivers and exposes one that does not.
+      { to: "state.throne", on: ["freedom"], w: 0.3, basis: "design" },
+      { to: "state.throne", on: ["freedom", "in.hardship"], w: -0.9, basis: "design" },
+      // An assembly lends consent to a strong crown and a platform against a weak one.
+      { to: "state.throne", on: ["in.assembly", "state.throne"], w: 0.6, basis: "design" },
+      { to: "state.throne", on: ["martial"], w: -0.15, basis: "design" },
+      // Cohesion of the court
+      { to: "state.court", on: ["state.court"], w: 0.5, basis: "design" },
+      { to: "state.court", on: ["state.throne"], w: 0.8, basis: "design" },
+      { to: "state.court", on: ["own.heir"], w: 0.25, basis: "evidence", ref: "kokkonen2014" },
+      { to: "state.court", on: ["own.dispute"], w: -0.6, basis: "design" },
+      { to: "state.court", on: ["army"], w: 0.4, basis: "design" },
+      { to: "state.court", on: ["debt+"], w: -0.4, basis: "design" },
+      // Martial law rallies a loyal court and speeds the exit of a divided one.
+      { to: "state.court", on: ["martial", "state.court"], w: 0.5, basis: "design" },
+      // Pillars of the regime
+      { to: "group.royal", on: ["state.throne"], w: 0.6, basis: "design" },
+      { to: "group.royal", on: ["own.heir"], w: 0.4, basis: "evidence", ref: "kokkonen2014" },
+      { to: "group.royal", on: ["own.dispute"], w: -1.2, basis: "design" },
+      { to: "group.army", on: ["state.court"], w: 0.6, basis: "design" },
+      { to: "group.army", on: ["own.dispute"], w: -0.4, basis: "design" },
+      { to: "group.religion", on: ["state.throne"], w: 0.5, basis: "design" },
+      { to: "group.business", on: ["own.heir"], w: 0.2, basis: "evidence", ref: "knutsen2013" },
+      { to: "army", on: ["state.court"], w: 0.35, basis: "design" },
+      { to: "cohesion", on: ["state.court"], w: 0.3, basis: "design" },
+      { to: "approval", on: ["state.throne"], w: 0.4, basis: "design" },
+      { to: "approval", on: ["own.dispute"], w: -0.3, basis: "design" },
+      { to: "local", on: ["state.throne"], w: 0.3, basis: "design" },
+      { to: "local", on: ["martial"], w: -0.2, basis: "design" },
+      // Press and courts
+      { to: "freedom", on: [], w: -0.4, basis: "design" },
+      { to: "freedom", on: ["martial"], w: -0.4, basis: "design" },
+      { to: "freedom", on: ["state.throne"], w: 0.3, basis: "design" },
+      { to: "courts", on: [], w: -0.4, basis: "design" },
+      { to: "courts", on: ["martial"], w: -0.3, basis: "design" },
+      { to: "courts", on: ["in.assembly"], w: 0.5, basis: "design" },
+      { to: "gain.press", on: ["state.throne"], w: -0.5, basis: "design" },
+      // Economy: published estimates of growth under monarchy disagree (garoupa2026),
+      // so there is no growth term on purpose.
+      { to: "confidence", on: ["own.heir"], w: 0.3, basis: "evidence", ref: "knutsen2013" },
+      { to: "confidence", on: ["courts"], w: 0.3, basis: "evidence", ref: "guillen2018" },
+      { to: "confidence", on: ["own.dispute"], w: -0.7, basis: "design" },
+      { to: "confidence", on: ["martial"], w: -0.25, basis: "design" },
+      { to: "confidence", on: ["state.throne"], w: 0.2, basis: "design" },
+      { to: "confidence", on: ["debt+", "in.assembly"], w: 0.2, basis: "design" },
+      { to: "mood", on: ["own.dispute"], w: -0.4, basis: "design" },
+      { to: "mood", on: ["state.throne"], w: 0.2, basis: "design" },
+      // Streets and ballots
+      { to: "tension", on: ["state.throne-"], w: 0.5, basis: "design" },
+      { to: "tension", on: ["state.throne-", "in.hardship"], w: 0.8, basis: "design" },
+      { to: "tension", on: ["own.dispute"], w: 0.5, basis: "design" },
+      { to: "gain.protest", on: ["in.hardship", "state.throne"], w: -1, basis: "design" },
+      { to: "gain.protest", on: ["martial", "state.court"], w: -0.5, basis: "design" },
+      // Voters blame the crown rather than the ministry it appoints.
+      { to: "gain.vote", on: [], w: -0.5, basis: "design" }
+    ],
+    references: [
+      { id: "cosgel2009", entry: "Coşgel, M., Miceli, T., & Ahmed, R. (2009). Law, state power, and taxation in Islamic history.", journal: "Journal of Economic Behavior & Organization, 71", pages: "(3), 704–717.", doi: "10.1016/j.jebo.2009.02.017" },
+      { id: "egorov2009", entry: "Egorov, G., Guriev, S., & Sonin, K. (2009). Why resource-poor dictators allow freer media: A theory and evidence from panel data.", journal: "American Political Science Review, 103", pages: "(4), 645–668.", doi: "10.1017/S0003055409990219", background: true },
+      { id: "garoupa2026", entry: "Garoupa, N., & Spruk, R. (2026). Constitutional monarchy and long-run economic growth: Friends or foes?", journal: "European Journal of Law and Economics, 61", pages: "(1–2), 113–150.", doi: "10.1007/s10657-025-09859-7", background: true },
+      { id: "gerring2021", entry: "Gerring, J., Wig, T., Veenendaal, W., Weitzel, D., Teorell, J., & Kikuta, K. (2021). Why monarchy? The rise and demise of a regime type.", journal: "Comparative Political Studies, 54", pages: "(3–4), 585–622.", doi: "10.1177/0010414020938090", background: true },
+      { id: "guillen2018", entry: "Guillén, M. F. (2018). Symbolic unity, dynastic continuity, and countervailing power: Monarchies, republics, and the economy.", journal: "Social Forces, 97", pages: "(2), 607–648.", doi: "10.1093/sf/soy037" },
+      { id: "knutsen2013", entry: "Knutsen, C. H., & Fjelde, H. (2013). Property rights in dictatorships: Kings protect property better than generals or party bosses.", journal: "Contemporary Politics, 19", pages: "(1), 94–114.", doi: "10.1080/13569775.2013.773205" },
+      { id: "kokkonen2014", entry: "Kokkonen, A., & Sundell, A. (2014). Delivering stability—Primogeniture and autocratic survival in European monarchies 1000–1800.", journal: "American Political Science Review, 108", pages: "(2), 438–453.", doi: "10.1017/S000305541400015X" }
+    ]
+  };
+  const profiles = {
+    council,
+    party,
+    junta,
+    personal,
+    theocracy,
+    absolute
+  };
+  const profileOf = (model) => Object.hasOwn(profiles, model) ? profiles[model] : void 0;
+  function identify$1(s) {
+    if (s.powerModel && profileOf(s.powerModel)?.byModel) return s.powerModel;
+    if (s.junta) return "junta";
+    if (s.partyState) {
+      const mode = s.partyState.mode;
+      return mode && profileOf(mode) ? mode : "party";
+    }
+    return s.monarchy?.kind === "absolute" ? "absolute" : "civil";
+  }
+  const ordinary = { budgetVote: true, civilLaw: true, localAutonomy: true, fairCourts: true, democracy: 72 };
+  function institutionsOf(s) {
+    const rules = profileOf(identify$1(s))?.institutions ?? ordinary;
+    return typeof rules === "function" ? rules(s) : rules;
+  }
+  const workKey = (r) => r.doi ?? r.url ?? r.entry + r.journal;
+  const byAuthor = (r) => (r.entry + r.journal).replace("& ", "");
+  const references = [
+    ...new Map(Object.values(profiles).flatMap((p) => p.references).map((r) => [workKey(r), r])).values()
+  ].sort((a, b) => byAuthor(a).localeCompare(byAuthor(b), "en"));
+  const index$3 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    identify: identify$1,
+    institutionsOf,
+    profileOf,
+    profiles,
+    references
+  }, Symbol.toStringTag, { value: "Module" }));
   function release$1(stock, impulse, years, meanMonths) {
     const [start, pending2] = stock ?? [0, 0];
     const first = start + impulse;
@@ -4426,8 +5185,8 @@ var HemiElection = (function(exports) {
     const next = [first * survival, (pending2 + first * t) * survival];
     return { next, realized: first + pending2 - next[0] - next[1] };
   }
-  function policyStep(previous, years, spendingChange, taxBase, confidence, rateTarget) {
-    const multiplier = 0.7 + 2e-3 * Math.max(0, Math.min(100, confidence));
+  function policyStep(previous, years, spendingChange, taxBase, confidence, rateTarget, gain = 1) {
+    const multiplier = gain * (0.7 + 2e-3 * Math.max(0, Math.min(100, confidence)));
     const spend = release$1(
       previous?.spending,
       spendingChange * multiplier,
@@ -4464,6 +5223,7 @@ var HemiElection = (function(exports) {
       budgetOf: budgetOf2,
       zoneFx,
       worldFx,
+      regimeFx,
       assetEffect,
       taxDefs,
       gauss,
@@ -4483,6 +5243,7 @@ var HemiElection = (function(exports) {
     if (ev.debtCut)
       N.debt = Math.max(0, N.debt * (1 - Math.min(100, ev.debtCut) / 100));
     const world = worldFx?.(S2, dt) ?? null;
+    const regime2 = regimeFx?.(S2) ?? null;
     const evG = ev.g * dt + ev.lvl + (world ? world.level : 0);
     let print = N.print, rateAdj = 0, premAdj = 0, qeDemand = 0;
     (S2.temps || []).forEach((tp) => {
@@ -4505,7 +5266,7 @@ var HemiElection = (function(exports) {
     const spend = effSpend2(S2), G = sum(Object.values(spend));
     const b0 = budgetOf2(S2, N, keys);
     const zf = zoneFx(), zoneG = (k2) => zf ? (zf.all + (zf.by[k2] || 0)) * dt : 0, zNat = zf ? zf.nat * dt : 0;
-    const pot = 1.6 + assetEffect(S2, "growth") + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0);
+    const pot = 1.6 + (regime2?.level.growth ?? 0) + assetEffect(S2, "growth") + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0);
     const realRate = rate2 - N.inflE;
     const taxBase = sum(taxDefs().map((t) => b0.rev[t.id] ?? 0)) / (1 + 0.012 * clamp(N.gap || 0, -10, 10));
     const { state, fiscal: fiscal2, monetary } = policyStep(
@@ -4514,7 +5275,8 @@ var HemiElection = (function(exports) {
       G - (S2.prevG ?? G),
       taxBase,
       N.conf,
-      clamp(-0.5 * (realRate - 2), -6, 6) + qeDemand
+      (clamp(-0.5 * (realRate - 2), -6, 6) + qeDemand) * (regime2?.gain.monetary ?? 1),
+      regime2?.gain.fiscal
     );
     S2.policyMemory = state;
     const hyperDrag = -Math.min(15, 0.04 * Math.max(0, N.infl - 30)) * dt;
@@ -4548,7 +5310,7 @@ var HemiElection = (function(exports) {
     });
     const jobs = sum(Object.values(jobsBy));
     const agriJobs = jobsBy.agri || 0;
-    const un = 3 + 4 * sys + assetEffect(S2, "unemp");
+    const un = 3 + 4 * sys + assetEffect(S2, "unemp") + (regime2?.level.unemployment ?? 0);
     const previousState = economicState(N);
     const response2 = laborResponse(N, NN);
     const agriculture = () => sum(keys.map((k2) => S2.dist[k2].gdp * S2.dist[k2].ind[0]));
@@ -4565,11 +5327,11 @@ var HemiElection = (function(exports) {
       dlnBy[k2] = dln;
       d.gdp *= Math.exp(dln / 100);
       const unK = un + jobs - agriJobs + agriJobs * d.ind[0] * 8 + (d.uBase || 0) * 0.8 + ev.u;
-      const uc = response2 * (dln - pot * dt - 0.8 * zoneG(k2)), up = (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)), uw = d.pop || 1;
+      const uc = response2 * (dln - pot * dt - 0.8 * zoneG(k2)), up2 = (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)), uw = d.pop || 1;
       uPart.cyc += uc * uw;
-      uPart.pull += up * uw;
+      uPart.pull += up2 * uw;
       uPart.w += uw;
-      d.unemp = clamp(d.unemp + uc + up, 0.5, 60);
+      d.unemp = clamp(d.unemp + uc + up2, 0.5, 60);
     });
     if (previousAgriculture > 0) {
       N.foodIndex = (N.foodIndex ?? 100) * (agriculture() / previousAgriculture);
@@ -4606,7 +5368,7 @@ var HemiElection = (function(exports) {
         (t) => ((taxes[t.id] ?? t.rate0) - t.rate0) * ((t.side || {}).infl || 0)
       )
     ) + assetEffect(S2, "infl");
-    let target2 = inflE + pGap + pMoney + pImport + pTax + S2.cost + ev.i + (zf ? zf.infl : 0) + (world ? world.inflation : 0);
+    let target2 = inflE + pGap + pMoney + pImport + pTax + S2.cost + ev.i + (zf ? zf.infl : 0) + (world ? world.inflation : 0) + (regime2?.level.inflation ?? 0);
     if (m > 40) target2 *= 1 + (m - 40) / 40;
     const k = 1 - Math.exp(-2.5 * dt);
     const inflPrev = N.infl;
@@ -4663,7 +5425,7 @@ var HemiElection = (function(exports) {
       );
     });
     const safeX = inflSafeExtra(growthTrend(N));
-    const Cstar = 77 - 0.25 * Math.max(0, N.debt - 60) - 1.2 * Math.max(0, N.infl - 4 - safeX) - 1.5 * Math.max(0, -balance - 3) + 0.12 * (N.mood - 50) - 0.6 * Math.max(0, m - 10) + (S2.settings.indep ? 5 : 0) + assetEffect(S2, "conf") - (shutdown ? 10 : 0) + ev.cs + (world ? world.confidence : 0);
+    const Cstar = 77 - 0.25 * Math.max(0, N.debt - 60) - 1.2 * Math.max(0, N.infl - 4 - safeX) - 1.5 * Math.max(0, -balance - 3) + 0.12 * (N.mood - 50) - 0.6 * Math.max(0, m - 10) + (S2.settings.indep ? 5 : 0) + assetEffect(S2, "conf") - (shutdown ? 10 : 0) + ev.cs + (world ? world.confidence : 0) + (regime2?.level.confidence ?? 0);
     N.conf = clamp(N.conf + (Cstar - N.conf) * (1 - Math.exp(-1.4 * dt)), 0, 100);
     N.yield = Math.max(
       0,
@@ -4691,7 +5453,7 @@ var HemiElection = (function(exports) {
           tax += dlt * s.moodHigh * Math.max(0, (d.income - 2.5) / 2);
         if (s.moodLow) tax += dlt * s.moodLow * Math.max(0, (3.5 - d.income) / 2);
       });
-      const Mstar = 55 - 1.5 * (d.unemp - 5) - 0.8 * Math.max(0, N.infl - 3 - safeX) - 0.1 * Math.max(0, N.infl - 15 - 2 * safeX) + 0.8 * clamp(gA, -10, 10) + moodItems + moodWelfare * incW + assetMood + tax + (zf ? zf.moodAll + (zf.mood[kk] || 0) : 0) - (shutdown ? 5 : 0);
+      const Mstar = 55 - 1.5 * (d.unemp - 5) - 0.8 * Math.max(0, N.infl - 3 - safeX) - 0.1 * Math.max(0, N.infl - 15 - 2 * safeX) + 0.8 * clamp(gA, -10, 10) + moodItems + moodWelfare * incW + assetMood + (regime2?.level.mood ?? 0) + tax + (zf ? zf.moodAll + (zf.mood[kk] || 0) : 0) - (shutdown ? 5 : 0);
       d.mood = clamp(
         d.mood + (clamp(Mstar, 0, 100) - d.mood) * (1 - Math.exp(-1.6 * dt)),
         0,
@@ -4719,7 +5481,7 @@ var HemiElection = (function(exports) {
           return ((taxes[t.id] ?? t.rate0) - t.rate0) * ((s.moodHigh || 0) * 0.35 + (s.moodLow || 0) * 0.3);
         })
       ),
-      other: (zf ? zf.moodAll : 0) - (shutdown ? 5 : 0)
+      other: (zf ? zf.moodAll : 0) + (regime2?.level.mood ?? 0) - (shutdown ? 5 : 0)
     };
     S2.temps = (S2.temps || []).map((tp) => ({ ...tp, left: tp.left - 1 })).filter((tp) => tp.left > 0);
     S2.pkgUsed = 0;
@@ -4742,7 +5504,7 @@ var HemiElection = (function(exports) {
           money: pMoney,
           imp: pImport,
           cost: S2.cost,
-          other: pTax + ev.i + (zf ? zf.infl : 0),
+          other: pTax + ev.i + (zf ? zf.infl : 0) + (regime2?.level.inflation ?? 0),
           adj: N.infl - target2,
           prev: inflPrev
         },
@@ -4922,10 +5684,28 @@ var HemiElection = (function(exports) {
       });
     });
   }
-  function installJunta(junta, m, president, pm, emergencyPowers) {
-    junta.chairId = m.id;
-    junta.chairName = m.name || m.role;
-    junta.chairRole = m.role;
+  function frontShares(base, { partyId, allies = [] }) {
+    const total2 = Object.values(base).reduce((a, b) => a + b, 0) || 1;
+    const weights = allies.map((id) => Math.max(total2 / 100, base[id] || 0));
+    const all = weights.reduce((a, b) => a + b, 0);
+    const out = { [partyId]: all ? total2 * 0.85 : total2 };
+    allies.forEach((id, i) => {
+      out[id] = total2 * 0.15 * weights[i] / all;
+    });
+    return out;
+  }
+  function acclamation(x, random) {
+    const turnout = 99 + random() * 0.9;
+    const yes = 97 + random() * 2.9;
+    const actual = Math.min(turnout, 45 + 0.35 * x.approval + 0.2 * x.cohesion + (random() - 0.5) * 4);
+    const estimate2 = actual + (turnout - actual) * 0.7 * (1 - x.information / 100);
+    const cost = Math.round(Math.max(0, turnout - actual - 25) * 0.3) / 10;
+    return { turnout, yes, actual, estimate: estimate2, cost };
+  }
+  function installJunta(junta2, m, president, pm, emergencyPowers) {
+    junta2.chairId = m.id;
+    junta2.chairName = m.name || m.role;
+    junta2.chairRole = m.role;
     Object.assign(president, {
       name: m.name || m.role,
       photo: m.photo || "",
@@ -4945,8 +5725,10 @@ var HemiElection = (function(exports) {
   }
   const regime = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
+    acclamation,
     clearOffices,
     councilSeats,
+    frontShares,
     installJunta,
     largestRemainder,
     partyStateSeats,
@@ -7311,6 +8093,18 @@ var HemiElection = (function(exports) {
       sanctions: (id) => sanctionsOn(w, id).map(({ id: ref2, senders, since, org }) => ({ id: ref2, senders: [...senders], since, org }))
     };
   }
+  function coupReaction(w, id, fall) {
+    const depth = Math.min(1, Math.max(0, fall) / 50);
+    let total2 = 0, n2 = 0;
+    for (const [other, c] of Object.entries(w.countries)) {
+      const weight2 = Math.max(0, (trait(c, "democracy") - 50) / 50) * depth;
+      if (other === id || !weight2) continue;
+      shift(w, other, id, { trust: -20 * weight2, affinity: -20 * weight2, tension: 8 * weight2 });
+      total2 -= 20 * weight2;
+      n2++;
+    }
+    return n2 ? total2 / n2 : 0;
+  }
   const beyond = (v, band) => Math.sign(v) * Math.max(0, Math.abs(v) - band);
   function economyInput(w, passed, dt) {
     const c = conditions(w, w.home);
@@ -7979,6 +8773,7 @@ var HemiElection = (function(exports) {
     closeness,
     complement,
     conditions,
+    coupReaction,
     createWorld,
     defaultGoods,
     defaultInputs,
@@ -9256,10 +10051,10 @@ var HemiElection = (function(exports) {
         u.men += add;
         f.pool -= add;
       }
-      const up = Math.min(1 - u.gear, 0.1 * u.supply);
-      if (up > 1e-3 && k.gear > 0) {
-        const q = up * u.men * k.gear * f.kit, s = take(w, f, armsGood(w, k.arms), q);
-        u.gear += up * s;
+      const up2 = Math.min(1 - u.gear, 0.1 * u.supply);
+      if (up2 > 1e-3 && k.gear > 0) {
+        const q = up2 * u.men * k.gear * f.kit, s = take(w, f, armsGood(w, k.arms), q);
+        u.gear += up2 * s;
         f.due += 100 * q * s / c.profile.gdp;
       }
     }
@@ -10654,8 +11449,8 @@ var HemiElection = (function(exports) {
   function told(t, e, u) {
     const f = t.forces[u.owner], c = t.commanders.find((v) => v.id === u.commander);
     const bias = f.audited > 0 ? 0.04 : clamp(Math.max(f.graft, e.home.graft) * 0.5 + (60 - (c?.loyalty ?? f.loyalty)) / 260, 0, 0.45);
-    const up = (v, top) => v + (top - v) * bias;
-    return { men: up(u.men, u.full), gear: up(u.gear, 1), org: up(u.org, 85), supply: up(u.supply, 1), morale: up(u.morale, 70), bias };
+    const up2 = (v, top) => v + (top - v) * bias;
+    return { men: up2(u.men, u.full), gear: up2(u.gear, 1), org: up2(u.org, 85), supply: up2(u.supply, 1), morale: up2(u.morale, 70), bias };
   }
   function seen(t, e, u, near) {
     const friend = t.wars.some((w) => w.status !== "ended" && (w.a.includes(t.home) && w.a.includes(u.owner) || w.b.includes(t.home) && w.b.includes(u.owner)));
@@ -10951,6 +11746,8 @@ var HemiElection = (function(exports) {
   exports.partyRules = parties;
   exports.recountMandates = recountMandates;
   exports.regime = regime;
+  exports.regimeField = regimeField;
+  exports.regimeProfiles = index$3;
   exports.restoreBills = restoreBills;
   exports.roster = roster;
   exports.saveBackups = saveBackups;

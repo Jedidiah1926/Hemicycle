@@ -436,13 +436,27 @@
                 simState.coalitions.some(
                     (c) => c.isRuling && (c.members || []).some((id) => String(id) === String(p.id))
                 )));
+    // 지금의 체제와 그 체제에서 살아 있는 절차 — 기능마다 군정 · 혁명 · 왕정을 따로 묻지 않고 여기서 읽는다 (core/regimes/)
+    const situation = () => ({
+        junta: !!window.HemiCoup?.junta,
+        partyState: window.HemiRevolution?.partyState,
+        monarchy: window.HemiRoyal?.monarchy,
+        powerModel: window.HemiKit?.mods.links?.D?.powerModel,
+        suspended: !!(simState.emergencyPowers?.martialLaw?.active && simState.emergencyPowers.martialLaw.suspendParliament),
+    });
+    window.HemiRegime = {
+        id: () => HemiElection.regimeProfiles.identify(situation()),
+        rules: () => HemiElection.regimeProfiles.institutionsOf(situation()),
+    };
     function regime() {
         if (window.HemiCoup && window.HemiCoup.junta) return 'junta';
         const m = window.HemiRoyal && window.HemiRoyal.monarchy;
         if (m && m.kind === 'absolute') return 'absolute';
         if (typeof simState.emergencyPowers !== 'undefined' && simState.emergencyPowers?.martialLaw?.active)
             return 'martial';
-        return 'normal';
+        // 부정선거 처리 규칙(RULES)을 따로 둔 체제
+        const id = window.HemiRegime.id();
+        return Object.hasOwn(RULES, id) ? id : 'normal';
     }
     // 정권 쪽 정당인가
     function onSide(p, r) {
@@ -456,8 +470,8 @@
         }
         if (r === 'junta')
             return (window.HemiCoup.military || []).some((m) => String(m.partyId) === String(p.id)) || isGov(p);
-        if (r === 'martial') return isGov(p);
-        return false;
+        if (r === 'party' && (window.HemiRevolution.partyState.allies || []).some((id) => String(id) === String(p.id))) return true;
+        return r !== 'normal' && isGov(p);
     }
     const RULES = {
         normal: null,
@@ -485,11 +499,38 @@
             sideText: i18n('sim.politics.32'),
             sideLabel: i18n('sim.politics.33'),
         },
+        theocracy: {
+            name: i18n('sim.model.theocracy'),
+            side: 0.4,
+            opp: 1.5,
+            sideCut: 0.8,
+            sideText: i18n('sim.politics.27'),
+            sideLabel: i18n('sim.politics.28'),
+        },
+        personal: {
+            name: i18n('sim.model.personal'),
+            side: 0.2,
+            opp: 1.5,
+            sideCut: 0.85,
+            sideText: i18n('sim.politics.32'),
+            sideLabel: i18n('sim.politics.28'),
+        },
+        party: {
+            name: i18n('sim.revolution.84'),
+            side: 0.2,
+            opp: 1.5,
+            sideCut: 0.9,
+            sideText: i18n('sim.partyState.fraud'),
+            sideLabel: i18n('sim.partyState.front'),
+        },
     };
     const OPP_TEXT = {
         martial: i18n('sim.politics.34'),
         absolute: i18n('sim.politics.35'),
         junta: i18n('sim.politics.36'),
+        theocracy: i18n('sim.theocracy.penalty'),
+        personal: i18n('sim.politics.36'),
+        party: i18n('sim.politics.36'),
     };
     function cutSupport(pid, factor) {
         (typeof chamberList === 'function' ? chamberList() : ['house']).forEach((ch) => {

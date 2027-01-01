@@ -94,7 +94,10 @@
         });
     }
     const cabinetLinkLabel = (c) => `${c.position || i18n('sim.coup.9')}${cabinetEffective(c).name ? ` · ${cabinetEffective(c).name}` : ''}`;
-    let ui = { type: 'military', leaderId: '', partyId: '', lastId: null };
+    let ui = { type: 'military', leaderId: '', partyId: '', lastId: null, personal: true };
+    const links = () => window.HemiKit?.mods.links?.api;
+    // 친위 쿠데타로 개인 독재에 들어갈 수 있는가 — 연동이 켜져 있고, 이미 특수 체제가 아닐 때
+    const canPersonalize = () => HemiRegime.id() === 'civil' && !!links()?.governance?.();
     const origGet = window.getAppState;
     window.getAppState = function () {
         const st = origGet.apply(this, arguments);
@@ -246,6 +249,8 @@
         const { chance } = coupChance(type, { leaderId: ui.leaderId, partyId: ui.partyId });
         showCustomConfirm(i18n('sim.coup.32', { type: TYPE_LABEL[type] || i18n('sim.coup.31'), leaderName, chance }), () => {
             const success = gameSession.random() * 100 < chance;
+            if (success && type === 'self' && ui.personal && canPersonalize())
+                links().rememberOrigin();
             const effects = success ? applySuccess(type) : applyFailure(type);
             const entry = {
                 id: uid(),
@@ -267,10 +272,16 @@
     }
     function applySuccess(type) {
         const fx = [];
+        // 신정은 군부나 정당이 권력을 잡으면 끝난다
+        if ((type === 'military' || type === 'party') && window.HemiRevolution?.partyState?.mode === 'theocracy')
+            window.HemiRevolution.dissolve();
         if (type === 'military' || type === 'counter') {
             const m = T.military.find((x) => x.id === ui.leaderId);
             if (!T.junta) {
+                // 무너뜨린 체제가 얼마나 민주적이었는지가 군정의 효과를 정한다 (core/regimes/junta.ts)
+                window.HemiKit?.mods.links?.api?.rememberOrigin?.();
                 T.junta = {
+                    democracy: window.HemiForeign?.democracy(),
                     prevPresident: snapshotPerson(simState.president),
                     prevPm: snapshotPerson(simState.pm),
                     prevRuling: Object.fromEntries(simState.parties.map((p) => [p.id, !!p.isRuling])),
@@ -294,6 +305,7 @@
         else if (type === 'party') {
             const p = partyById(ui.partyId);
             HemiElection.regime.setGovernment(simState.parties, simState.coalitions, p);
+            const ended = links()?.personalRule?.(false);
             const leader = p.leaderName || i18n('sim.coup.37', { name: p.name }); // 당수 이름을 안 적은 정당은 "OO 대표"로
             Object.assign(simState.president, {
                 name: leader,
@@ -304,14 +316,19 @@
             declareMartialLaw();
             const banned = banOpposition([p.id]);
             fx.push(i18n('sim.coup.38', { name: p.name, president: effRoleLabel('president'), leader }), i18n('sim.coup.39'), i18n('sim.coup.40', { banned: banned.length }));
+            if (ended)
+                fx.push(i18n('sim.coup.personalEnd'));
         }
         else {
+            const personal = ui.personal && canPersonalize();
             declareMartialLaw();
             const keep = simState.parties.filter(isGovParty).map((p) => p.id);
             if (simState.president.partyId != null)
                 keep.push(simState.president.partyId);
             const banned = banOpposition(keep);
             fx.push(i18n('sim.coup.39'), i18n('sim.coup.40', { banned: banned.length }));
+            if (personal && links().personalRule(true))
+                fx.push(i18n('sim.coup.personalStart'));
         }
         return fx;
     }
@@ -894,7 +911,11 @@
                         ? ` · ${partyById(simState.president.partyId).name ?? ''}`
                         : '',
                     ' ',
-                    i18n('sim.coup.100'))) : (''),
+                    i18n('sim.coup.100'),
+                    canPersonalize() ? (HemiGameUI.jsx("label", { style: { display: 'block', marginTop: 8 } },
+                        HemiGameUI.jsx("input", { type: 'checkbox', "data-pick": 'personal', defaultChecked: ui.personal }),
+                        ' ',
+                        i18n('sim.coup.personal'))) : (''))) : (''),
                 '\n            '),
             '\n            ',
             HemiGameUI.jsx("div", { className: 'coup-chance' },
@@ -951,6 +972,9 @@
                 ui.partyId = ps.value;
                 renderCoup();
             };
+        const own = box.querySelector('[data-pick="personal"]');
+        if (own)
+            own.onchange = () => { ui.personal = own.checked; };
         box.querySelector('[data-act="go"]').onclick = attempt;
         const tr = box.querySelector('[data-act="transfer"]');
         if (tr)
@@ -1007,6 +1031,14 @@
                 x.date ? ` · ${x.date ?? ''}` : '',
                 x.chance != null ? ` · ${x.chance}%` : '')));
     }
+    // 군정 벡터장이 읽는 값 — 지휘관 충성도의 표준편차(25면 1)와 관제 선거 허용 (core/regimes/junta.ts)
+    (window.HemiRegimeInputs ??= {}).junta = () => {
+        const l = T.military.map((m) => Number(m.loyalty) || 0), mean = l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
+        return {
+            rift: Math.sqrt(l.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, l.length)) / 25,
+            managed: window.HemiFraudRegime?.managed ? 1 : 0,
+        };
+    };
     // 1.6.3 티저가 쓰는 창구
     window.HemiCoup = {
         get junta() {

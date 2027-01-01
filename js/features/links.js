@@ -58,6 +58,7 @@
         uncertain: false,
         powerModel: 'auto',
         transition: weights.restoreTransition(),
+        regime: { model: '', days: 0, stock: {}, states: {}, origin: {}, sent: {} },
         groups: {},
         groupTraits: {},
         politics: {},
@@ -81,13 +82,7 @@
         .map((q) => q.id)
         .sort()
         .join(','), pn = (id) => (P.partyById(id) || {}).name || '';
-    const currentRegime = () => window.HemiCoup?.junta
-        ? 'junta'
-        : window.HemiRevolution?.partyState
-            ? 'party'
-            : window.HemiRoyal?.monarchy?.kind === 'absolute'
-                ? 'absolute'
-                : 'civil';
+    const currentRegime = () => HemiRegime.id();
     const context = () => weights.politicalContext({ government: simState.govType, regime: currentRegime(), model: M.D?.powerModel,
         monarchy: !!window.HemiRoyal?.monarchy }, P.rulers().map(p => P.seatsOf(p, 'house') || 0), P.totalSeats('house'));
     function contextSummary() {
@@ -280,7 +275,7 @@
             who: () => (lead() || {}).id,
             read: () => {
                 const e = P.econ();
-                return e ? weights.economicVote(num(e.growth, 2), num(e.infl), num(e.unemp), weights.economicState(window.HemiEconomy?.state?.nat || {})) * context().responsibility : 0;
+                return e ? weights.economicVote(num(e.growth, 2), num(e.infl), num(e.unemp), weights.economicState(window.HemiEconomy?.state?.nat || {})) * context().responsibility * gainOf('vote') : 0;
             },
             put: (v) => act.prob(v, (lead() || {}).id),
             need: () => camp() && lead(),
@@ -447,7 +442,7 @@
             a: 'econ',
             b: 'civil',
             u: 'start',
-            odds: () => civil() && civil().active().length < 2 ? clamp((pain(P.econ()) - 1.5) * 0.06, 0, 0.4) : 0,
+            odds: () => civil() && civil().active().length < 2 ? clamp((pain(P.econ()) - 1.5) * 0.06 * gainOf('protest'), 0, 0.4) : 0,
             title: () => L('rBread'),
             run: () => {
                 const o = arr(mod('civil').D.orgs).find((x) => x.kind === 'union');
@@ -472,7 +467,7 @@
                 !civil()
                     .active()
                     .some((p) => p.goal === 'resign')
-                ? clamp((28 - P.appr()) * 0.015, 0, 0.35)
+                ? clamp((28 - P.appr()) * 0.015 * gainOf('protest'), 0, 0.35)
                 : 0,
             title: () => L('rFed', { v: r1(P.appr()) }),
             run: () => {
@@ -949,16 +944,25 @@
         { id: 'worldCivil', a: 'world', b: 'civil', u: 'anger', on: 'foreign:event', run: (e) => (e.civic ? { v: act.anger(-1.5 * e.civic) } : 0) },
         { id: 'worldEcon', a: 'world', b: 'econ', u: 'mood', on: 'foreign:event', run: (e) => (e.business ? { v: act.mood(0.5 * e.business) } : 0) },
         { id: 'worldPress', a: 'world', b: 'press', u: 'story', on: 'foreign:event', run: (e) => (e.major ? { v: print(e.title, 0) } : 0) },
-        { id: 'coupEcon', a: 'army', b: 'econ', u: 'mood', on: 'army:coup', run: () => ({ v: act.mood(-8) }) },
+        { id: 'coupEcon', a: 'army', b: 'econ', u: 'mood', on: 'army:coup', run: (e) => ({ v: act.mood(e.failed ? -4 : -8) }) },
         {
             id: 'coupCourt',
             a: 'army',
             b: 'court',
             u: 'indep',
             on: 'army:coup',
-            run: () => ({ v: act.indep(-12) }),
+            // 실패한 쿠데타 뒤에는 제도가 유의하게 나빠지지 않는다 (docs/evidence/regimes/junta.md)
+            run: (e) => (e.failed ? 0 : { v: act.indep(-12) }),
         },
-        { id: 'coupCivil', a: 'army', b: 'civil', u: 'anger', on: 'army:coup', run: () => ({ v: act.anger(15) }) },
+        { id: 'coupCivil', a: 'army', b: 'civil', u: 'anger', on: 'army:coup', run: (e) => ({ v: act.anger(e.failed ? 8 : 15) }) },
+        { id: 'coupWorld', a: 'army', b: 'world', u: 'trustA', on: 'army:coup', run: (e) => {
+                // 정변 직전의 민주성은 한 번만 쓴다 — 역쿠데타에는 다시 반응하지 않는다
+                const j = window.HemiCoup?.junta, before = j?.democracy;
+                if (e.failed || !j)
+                    return 0;
+                delete j.democracy;
+                return { v: window.HemiForeign?.coup(before) || 0 };
+            } },
         {
             id: 'named',
             a: 'press',
@@ -985,14 +989,147 @@
                 delete D().politics[id];
         }
     }
+    // ---- 체제 벡터장 — 계수는 frontend/src/core/regimes/, 계산은 core/regime-field.ts ----
+    const field = HemiElection.regimeField;
+    const profile = () => HemiElection.regimeProfiles.profileOf(context().model);
+    const strength = () => power() * field.settled(num(D().regime.days) / 365);
+    // 경제를 뺀 나머지 상태. 예측은 한 번에 수백 턴을 계산하므로 같은 실행 안에서는 다시 읽지 않는다
+    let political = null;
+    function politicalState() {
+        if (political)
+            return political;
+        const g = weights.governance(governanceInput()), press = window.HemiMedia?.state?.press, seats = P.realParties().map((p) => num(P.seatsOf(p, 'house'))), total = sum(seats), world = window.HemiForeign?.war() ? window.HemiForeign.world : null, relations = world ? Object.keys(world.countries).filter((k) => k !== world.home).map((k) => HemiElection.international.status(world, world.home, k)) : [];
+        political = {
+            approval: P.appr(),
+            freedom: press?.freedom,
+            censorship: press?.censor?.on ? 1 : 0,
+            courts: indep() ?? undefined,
+            army: army().length ? sum(army().map((o) => num(o.loyalty, 50))) / army().length : undefined,
+            cohesion: lead() ? recOf(lead().id)?.cohesion : undefined,
+            local: localApproval().fav,
+            tension: mod('civil')?.D?.tension,
+            plural: total ? 1 - sum(seats.map((n) => (n / total) ** 2)) : undefined,
+            union: (100 * sum(arr(mod('civil')?.D?.orgs).filter((o) => o.kind === 'union').map((o) => num(o.members)))) / Math.max(1, P.nationPop()),
+            martial: P.martial() ? 1 : 0,
+            war: relations.includes('war') ? 1 : 0,
+            sanctions: world ? window.HemiForeign.war().sanctions(world.home).length : 0,
+            tenure: num(D().regime.days) / 365,
+            corruption: sum(weights.agencies.map((id) => num(D().integrity[id].level))) / weights.agencies.length,
+            information: g.information, administration: g.administration, legitimacy: g.legitimacy,
+            ...Object.fromEntries(g.groups.filter((a) => a.active).flatMap((a) => [['group.' + a.id, a.stance], ['weight.' + a.id, a.influence]])),
+            ...Object.fromEntries(Object.entries(D().regime.states).map(([k, v]) => ['state.' + k, v])),
+            ...Object.fromEntries(Object.entries(D().regime.origin).map(([k, v]) => ['origin.' + k, v])),
+            // 그 체제의 화면에만 있는 값 — window.HemiRegimeInputs[체제]
+            ...Object.fromEntries(Object.entries(window.HemiRegimeInputs?.[profile()?.id]?.() || {}).map(([k, v]) => ['own.' + k, v])),
+        };
+        queueMicrotask(() => { political = null; });
+        return political;
+    }
+    function fieldState(economy) {
+        const E = window.HemiEconomy, s = economy || (E?.ready ? E.state : null), n = s?.nat;
+        const mix = s && E.structure(s);
+        return field.normalize({
+            ...politicalState(),
+            ...(n ? {
+                growth: n.growth, inflation: n.infl, unemployment: n.unemp, mood: n.mood, debt: n.debt, confidence: n.conf,
+                market: num(s.sys, 0.5), agri: mix.agri, manuf: mix.manuf, ...E.spendingGap(s),
+            } : {}),
+        });
+    }
+    function regimeEffects(economy) {
+        if (!M.D || !awake() || D().off.regime)
+            return null;
+        const p = profile();
+        return p?.terms.length ? field.evaluate(p, fieldState(economy), strength()) : null;
+    }
+    const gainOf = (k) => regimeEffects()?.gain[k] ?? 1;
+    // 체제가 밀어내는 힘은 쌓였다가 체제가 사라지면 같은 빠르기로 풀린다. 실제로 옮긴 만큼(sent)만 되돌린다
+    const DRIFT = {
+        approval: [0.1, act.appr],
+        freedom: [1, (v) => window.HemiMedia?.driftFreedom(v) || 0],
+        army: [0.5, act.loyal],
+        cohesion: [0.5, (v) => (lead() ? act.cohesion(v, lead().id) : 0)],
+        courts: [0.5, act.indep],
+        local: [0.5, (v) => act.heads(v, (x) => x.u.head.pid && P.isGov(P.partyById(x.u.head.pid) || {}))],
+    };
+    let before = null;
+    const rememberOrigin = () => { if (M.D && awake())
+        before = fieldState(); };
+    function regimeDays(days) {
+        const s = D().regime, p = D().off.regime ? undefined : profile();
+        const model = p?.terms.length ? p.id : '';
+        if (s.model !== model) {
+            // 체제가 선 순간의 상태. 사건이 값을 바꾸기 전에 rememberOrigin()을 불러 두었으면 그때의 값
+            Object.assign(s, { model, days: 0, states: {}, origin: model ? before || fieldState() : {} });
+            before = null;
+            political = null;
+        }
+        if (!days || (!model && !Object.keys(s.stock).length && !Object.keys(s.sent).length))
+            return;
+        political = null;
+        Object.assign(s, field.advanceField(model ? p : undefined, model ? fieldState() : {}, s, days / 30.4, strength()));
+        if (model)
+            s.days += days;
+        for (const k of field.standingTargets) {
+            const [step, put] = DRIFT[k], was = num(s.sent[k]);
+            const n = r1(Math.round((num(s.stock[k]) - was) / step) * step);
+            if (n)
+                s.sent[k] = r1(was + num(put(n)));
+            if (!s.sent[k])
+                delete s.sent[k];
+        }
+        political = null;
+    }
+    const fl = (k) => (k.startsWith('group.') ? groupLabel(k.slice(6)) : k.startsWith('weight.') ? groupLabel(k.slice(7)) + ' ' + groupLabel('influence') : k.startsWith('origin.') ? i18n('sim.field.origin', { name: fl(k.slice(7)) }) : i18n('sim.field.' + k));
+    function regimePanel() {
+        const p = profile(), e = regimeEffects();
+        if (!p?.terms.length)
+            return '';
+        const x = e && fieldState();
+        const value = (to) => {
+            const [kind, id] = to.split('.');
+            if (kind === 'gain')
+                return '×' + e.gain[id].toFixed(2);
+            if (kind === 'group')
+                return signed(r1(e.group[id]));
+            if (kind === 'state')
+                return signed(Math.round(100 * num(D().regime.states[id])));
+            if (to in e.level)
+                return signed(r1(e.level[to])) + (['growth', 'inflation', 'unemployment'].includes(to) ? '%p' : '');
+            return signed(Math.round(e.rate[to] * 100) / 100) + i18n('sim.field.monthly');
+        };
+        return HemiGameUI.jsx("details", { className: "nw-card", id: "regimeField" },
+            HemiGameUI.jsx("summary", null,
+                i18n('sim.field.title'),
+                " \u00B7 ",
+                i18n('sim.model.' + p.id)),
+            H.dim(i18n('sim.field.hint')),
+            HemiGameUI.jsx("label", { className: "lk-row lk-ck" },
+                HemiGameUI.jsx("input", { type: "checkbox", "data-set": "u/tick", "data-link": "regime", defaultChecked: !D().off.regime }),
+                HemiGameUI.jsx("span", null, i18n('sim.field.on'))),
+            e && field.explain(p, x).map((row) => HemiGameUI.jsx("div", { className: "lk-row", key: row.to, "data-field": row.to },
+                HemiGameUI.jsx("b", null,
+                    fl(row.to),
+                    " ",
+                    value(row.to)),
+                depth('politics') !== 'auto' && HemiGameUI.jsx("div", { className: "nw-dim" }, row.parts.map((t, i) => HemiGameUI.jsx("span", { key: i, style: { display: 'inline-block', marginRight: 12 } },
+                    t.on.length ? t.on.map((f) => fl(f.replace(/[+-]$/, '')) + (f.endsWith('+') ? '↑' : f.endsWith('-') ? '↓' : '')).join(' × ') : i18n('sim.field.constant'),
+                    ' ',
+                    signed(t.value, 2),
+                    t.basis === 'design' ? ' *' : ''))))),
+            e && depth('politics') !== 'auto' && H.dim(i18n('sim.field.design')));
+    }
     function governance() {
         if (!M.D || !awake())
             return null;
         funding();
+        return weights.governance({ ...governanceInput(), regimeShift: regimeEffects()?.group });
+    }
+    function governanceInput() {
         const officers = army(), party = lead(), press = window.HemiMedia?.state?.press;
         const regime = currentRegime();
         const economy = window.HemiEconomy?.state?.nat;
-        return weights.governance({
+        return {
             monarchy: !!window.HemiRoyal?.monarchy,
             growth: economy?.growth,
             foodIndex: window.HemiEconomy?.ready && Object.values(window.HemiEconomy.state.dist)
@@ -1021,7 +1158,7 @@
             censorship: press?.censor?.on,
             independence: indep() ?? undefined,
             uncertain: D().uncertain === true,
-        });
+        };
     }
     const groupLabel = key => i18n('sim.groups.' + key);
     function recordPolitics(id, kind) {
@@ -1084,6 +1221,21 @@
             s.nominee = '';
         chronicle(kind, leaderTitle(a, s.leaders[a.id]));
     }
+    // 개인 독재로 들어가고 나온다. 통치 기반의 목록에서 고른 다른 모델은 건드리지 않는다
+    function personalRule(on) {
+        if (!M.D)
+            return false;
+        if (on) {
+            if (!awake())
+                return false;
+            D().powerModel = 'personal';
+            return true;
+        }
+        if (D().powerModel !== 'personal')
+            return false;
+        D().powerModel = 'auto';
+        return true;
+    }
     function coupOutcome(success) {
         if (!awake())
             return;
@@ -1107,6 +1259,10 @@
         const office = party || simState.govType === 'presidential' || !simState.pm.name ? simState.president : simState.pm;
         const target = !party && simState.govType === 'collective' ? simState.collectiveChair : office;
         Object.assign(target, { name, partyId: party?.partyId ?? lead()?.id ?? null, photo: '', linkedSeat: null });
+        if (party?.mode === 'theocracy') {
+            target.partyId = null;
+            return;
+        }
         const p = party && P.partyById(party.partyId);
         if (p) {
             p.leaderName = name;
@@ -1133,6 +1289,8 @@
             }
             else if (window.HemiCoup?.junta)
                 window.HemiCoup.installSuccessor(name, false);
+            else if (id === 'religion' && window.HemiRevolution?.establishTheocracy(name, lead()?.id))
+                D().powerModel = 'auto';
             else if (window.HemiRoyal?.monarchy?.kind === 'absolute') {
                 if (!window.HemiRoyal.transfer()) {
                     chronicle('noHeir', '', key);
@@ -1912,6 +2070,7 @@
             H.stat(rows.map(([label, v]) => [label, typeof v === 'number' ? Math.round(v) : v])),
             H.check('d/uncertain', !!D().uncertain, i18n('sim.power.uncertain')),
             H.dim(i18n('sim.power.note')),
+            regimePanel(),
             ballotPanel(),
             petitions(),
             integrityPanel(g),
@@ -1920,7 +2079,7 @@
             politicsPanel(g),
             groupReport(g)));
     }
-    const linkOf = Object.fromEntries(LINKS.map((l) => [l.id, l])), awake = () => D().on && HemiPlay.on('flow'), isOn = (l) => awake() && !D().off[l.id], power = () => POWER[D().power] || 1;
+    const linkOf = Object.fromEntries(LINKS.map((l) => [l.id, l])), awake = () => D().on && HemiPlay.on('flow'), isOn = (l) => awake() && !D().off[l.id] && !(l.read && !D().off.regime && profile()?.replaces?.includes(l.id)), power = () => POWER[D().power] || 1;
     // 사건의 크기 — 심각도에 수사 · 재판 · 유죄를 곱한다. 무혐의면 되돌린다
     const scale = (e) => num(e.sev, 2) * ({ rumour: 0.35, probe: 0.5, trial: 0.85, guilty: 1.7, cleared: -0.8 }[e.how] ?? 0);
     const partyOf = (id) => {
@@ -2078,11 +2237,13 @@
     }, artIds = () => arr(P.NW.state.articles)
         .filter((a) => a.status === 'published')
         .map((a) => String(a.id)), ecoEv = () => arr(window.HemiEconomy && HemiEconomy.state && HemiEconomy.state.events);
+    // 민정 이양도 같은 목록에 적히지만 정변이 아니다
+    const coupLog = () => arr(window.HemiCoup && HemiCoup.log).filter((x) => x.type !== 'transfer');
     const look = () => ({
         bill: Object.fromEntries(simState.bills.map((b) => [b.id, st(b)])),
         rec: arr(simState.elecRecords).map((r) => String(r.id)),
         ecoN: ecoEv().length,
-        coup: arr(window.HemiCoup && HemiCoup.log).length,
+        coup: coupLog().length,
         art: artIds(),
     });
     function scan() {
@@ -2117,7 +2278,7 @@
             .slice(-2)
             .forEach((v) => emit('econ:crisis', (v.key ? i18n(v.key, v.vars) : v.label) || L('crisis'), {}));
         if (n.coup > o.coup)
-            emit('army:coup', L('coup'), {});
+            emit('army:coup', L('coup'), { failed: coupLog()[0].success === false });
         arr(P.NW.state.articles)
             .filter((a) => n.art.includes(String(a.id)) && !o.art.includes(String(a.id)))
             .slice(0, 3)
@@ -2162,6 +2323,7 @@
             const advance = groupDepth(a) === 'auto' ? weights.delegatedGroup : weights.advanceGroup;
             applyPolitics(a, advance(a, a.politics, c.days));
         }
+        regimeDays(c.days);
         const gov = governance();
         const succession = D().transition;
         if (succession.phase === 'vacant' && headName()) {
@@ -2431,6 +2593,9 @@
             d.integrity = weights.restoreIntegrity(d.integrity);
             d.integrityLog = arr(d.integrityLog).filter(e => e && weights.agencies.includes(e.id) && typeof e.kind === 'string').slice(0, 80);
             d.costs = weights.ageCosts(d.costs, 0);
+            const points = (o) => Object.fromEntries(HemiElection.regimeField.standingTargets.map((k) => [k, num(obj(o)[k])]).filter(([, v]) => v).map(([k, v]) => [k, clamp(v, -30, 30)]));
+            const saved = obj(d.regime);
+            d.regime = { model: typeof saved.model === 'string' ? saved.model : '', days: Math.max(0, num(saved.days)), stock: points(saved.stock), states: Object.fromEntries(Object.entries(obj(saved.states)).filter(([k, v]) => k !== '__proto__' && Number.isFinite(v)).map(([k, v]) => [k, clamp(v, -1, 1)])), origin: Object.fromEntries(Object.entries(obj(saved.origin)).filter(([k, v]) => k !== '__proto__' && Number.isFinite(v)).map(([k, v]) => [k, clamp(v, -1.5, 1.5)])), sent: points(saved.sent) };
             d.groupHistory = arr(d.groupHistory).filter(e => e && typeof e.id === 'string' && typeof e.kind === 'string' && Number.isFinite(e.key)).slice(0, 40);
             d.past = arr(d.past).filter((x) => x && x.v);
             const ok = (l) => arr(l)
@@ -2442,6 +2607,8 @@
         },
         loaded() {
             seen = null;
+            before = null;
+            political = null;
             chain = [];
             setTimeout(() => {
                 seen = look();
@@ -2680,5 +2847,5 @@
         .lk-svg .lk-n.on rect { stroke: var(--out); }
         .lk-n { cursor: pointer; } .lk-n rect { fill: var(--lk-bg, #14181d); stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .lk-n rect { fill: var(--m-surface); rx: 6px; } .lk-n text { fill: var(--pv-text); font-size: 13px; font-family: inherit; } .lk-n.on rect { stroke-width: 2.5; } .lk-n.off { opacity: .35; } .lk-n:hover rect, .lk-n:focus-visible rect { stroke: var(--pv-text); } .lk-n:focus { outline: none; }
 `);
-    M.api = { registerBallot, ballotBlocked, lastBallot, coupOutcome, electionIncident, intervention, governance, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
+    M.api = { registerBallot, ballotBlocked, lastBallot, coupOutcome, personalRule, electionIncident, intervention, governance, regimeEffects, fieldState, rememberOrigin, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
 })();

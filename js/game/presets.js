@@ -70,7 +70,7 @@ async function confirmSaveTabNew() {
             presetMeta = await HemiPresets.find(presetId);
             HemiLoad.begin(name); HemiLoad.reading(HemiPresets.sizeOf(presetMeta));
             presetState = await HemiPresets.loadState(presetMeta, HemiLoad.download);
-        } catch(e) { HemiLoad.done(); showCustomAlert(i18n('sim.run.3')); return; }
+        } catch(e) { HemiLoad.done(); showCustomAlert(HemiPresets.failText(e)); return; }
         // 여기서만 틈을 준다 — 아래는 새 세이브가 생길 때까지 이어서 해야 지금 세이브에 섞이지 않는다
         HemiLoad.set(45, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(HemiPresets.sizeOf(presetMeta)));
         await HemiLoad.paint();
@@ -168,7 +168,7 @@ async function startFromPresetOnBoot(presetId, name) {
         createNamedSlotFromCurrentState(uniqueSaveName(name || preset.title), id, json);
         HemiLoad.learn(bytes, performance.now() - t0);
     } catch(e) {
-        showCustomAlert(i18n('sim.run.3'));
+        showCustomAlert(HemiPresets.failText(e));
     } finally { HemiLoad.done(); }
     try {
         // 프리셋을 못 불러왔거나 세이브를 만들지 못했으면 빈 화면 (아무 세이브에도 저장하지 않음)

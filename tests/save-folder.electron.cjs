@@ -5,11 +5,11 @@ const launch = () => _electron.launch({ executablePath: path.join(root, 'node_mo
 const ready = p => p.waitForFunction(() => typeof activeSlotId !== 'undefined' && activeSlotId && !document.getElementById('hemiLoad'), null, { timeout: 60000 });
 (async () => {
     let app = await launch(), p = await app.firstWindow(); const errors = []; p.on('pageerror', e => errors.push(e.message)); await p.waitForLoadState();
-    const dir = await p.evaluate(() => hemicycleDesktop.saves.dir()), d = path.join(dir, '한국 시험');
-    await p.evaluate(() => { sessionStorage.setItem('hemiBootPresetId', 'builtin:korea2000'); sessionStorage.setItem('hemiBootNewSaveName', '한국 시험'); location.href = 'main.html'; });
+    const dir = await p.evaluate(() => hemicycleDesktop.saves.dir()), d = path.join(dir, '미국 시험');
+    await p.evaluate(() => { sessionStorage.setItem('hemiBootPresetId', 'builtin:usa'); sessionStorage.setItem('hemiBootNewSaveName', '미국 시험'); location.href = 'main.html'; });
     await p.waitForURL(/main\.html/); await ready(p);
     await p.evaluate(() => { nationName = '시험국'; saveActiveNow(true); }); await p.waitForTimeout(1500);
-    assert.deepEqual(fs.readdirSync(dir).sort(), ['.hemicycle', '한국 시험'], '빈 미리보기 폴더가 없다');
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['.hemicycle', '미국 시험'], '빈 미리보기 폴더가 없다');
     const img = fs.readdirSync(path.join(d, 'assets')); assert.ok(img.length > 10 && img.every(f => /\.(webp|png|jpg|svg)$/.test(f)), img.join());
     const main = fs.readFileSync(path.join(d, 'save.json'), 'utf8'); assert.ok(!main.includes('data:image/webp') && main.includes('hemi-asset:assets/'));
     const want = await p.evaluate(() => JSON.stringify(parties.map(x => [x.name, x.logoPhoto, x.leaderPhoto]))); await app.close();
