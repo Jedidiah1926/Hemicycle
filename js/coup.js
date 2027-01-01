@@ -278,7 +278,10 @@
         if (type === 'military' || type === 'counter') {
             const m = T.military.find((x) => x.id === ui.leaderId);
             if (!T.junta) {
+                // 무너뜨린 체제가 얼마나 민주적이었는지가 군정의 효과를 정한다 (core/regimes/junta.ts)
+                window.HemiKit?.mods.links?.api?.rememberOrigin?.();
                 T.junta = {
+                    democracy: window.HemiForeign?.democracy(),
                     prevPresident: snapshotPerson(simState.president),
                     prevPm: snapshotPerson(simState.pm),
                     prevRuling: Object.fromEntries(simState.parties.map((p) => [p.id, !!p.isRuling])),
@@ -1028,6 +1031,14 @@
                 x.date ? ` · ${x.date ?? ''}` : '',
                 x.chance != null ? ` · ${x.chance}%` : '')));
     }
+    // 군정 벡터장이 읽는 값 — 지휘관 충성도의 표준편차(25면 1)와 관제 선거 허용 (core/regimes/junta.ts)
+    (window.HemiRegimeInputs ??= {}).junta = () => {
+        const l = T.military.map((m) => Number(m.loyalty) || 0), mean = l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
+        return {
+            rift: Math.sqrt(l.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, l.length)) / 25,
+            managed: window.HemiFraudRegime?.managed ? 1 : 0,
+        };
+    };
     // 1.6.3 티저가 쓰는 창구
     window.HemiCoup = {
         get junta() {

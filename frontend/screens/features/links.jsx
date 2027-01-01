@@ -963,16 +963,24 @@
         { id: 'worldCivil', a: 'world', b: 'civil', u: 'anger', on: 'foreign:event', run: (e) => (e.civic ? { v: act.anger(-1.5 * e.civic) } : 0) },
         { id: 'worldEcon', a: 'world', b: 'econ', u: 'mood', on: 'foreign:event', run: (e) => (e.business ? { v: act.mood(0.5 * e.business) } : 0) },
         { id: 'worldPress', a: 'world', b: 'press', u: 'story', on: 'foreign:event', run: (e) => (e.major ? { v: print(e.title, 0) } : 0) },
-        { id: 'coupEcon', a: 'army', b: 'econ', u: 'mood', on: 'army:coup', run: () => ({ v: act.mood(-8) }) },
+        { id: 'coupEcon', a: 'army', b: 'econ', u: 'mood', on: 'army:coup', run: (e) => ({ v: act.mood(e.failed ? -4 : -8) }) },
         {
             id: 'coupCourt',
             a: 'army',
             b: 'court',
             u: 'indep',
             on: 'army:coup',
-            run: () => ({ v: act.indep(-12) }),
+            // 실패한 쿠데타 뒤에는 제도가 유의하게 나빠지지 않는다 (docs/evidence/regimes/junta.md)
+            run: (e) => (e.failed ? 0 : { v: act.indep(-12) }),
         },
-        { id: 'coupCivil', a: 'army', b: 'civil', u: 'anger', on: 'army:coup', run: () => ({ v: act.anger(15) }) },
+        { id: 'coupCivil', a: 'army', b: 'civil', u: 'anger', on: 'army:coup', run: (e) => ({ v: act.anger(e.failed ? 8 : 15) }) },
+        { id: 'coupWorld', a: 'army', b: 'world', u: 'trustA', on: 'army:coup', run: (e) => {
+            // 정변 직전의 민주성은 한 번만 쓴다 — 역쿠데타에는 다시 반응하지 않는다
+            const j = window.HemiCoup?.junta, before = j?.democracy;
+            if (e.failed || !j) return 0;
+            delete j.democracy;
+            return { v: window.HemiForeign?.coup(before) || 0 };
+        } },
         {
             id: 'named',
             a: 'press',
@@ -1933,11 +1941,13 @@
                 .filter((a) => a.status === 'published')
                 .map((a) => String(a.id)),
         ecoEv = () => arr(window.HemiEconomy && HemiEconomy.state && HemiEconomy.state.events);
+    // 민정 이양도 같은 목록에 적히지만 정변이 아니다
+    const coupLog = () => arr(window.HemiCoup && HemiCoup.log).filter((x) => x.type !== 'transfer');
     const look = () => ({
         bill: Object.fromEntries(simState.bills.map((b) => [b.id, st(b)])),
         rec: arr(simState.elecRecords).map((r) => String(r.id)),
         ecoN: ecoEv().length,
-        coup: arr(window.HemiCoup && HemiCoup.log).length,
+        coup: coupLog().length,
         art: artIds(),
     });
     function scan() {
@@ -1975,7 +1985,7 @@
             .filter((v) => v.kind === 'crisis' || (v.kind === 'cycle' && /slump/.test(v.key || '')))
             .slice(-2)
             .forEach((v) => emit('econ:crisis', (v.key ? i18n(v.key, v.vars) : v.label) || L('crisis'), {}));
-        if (n.coup > o.coup) emit('army:coup', L('coup'), {});
+        if (n.coup > o.coup) emit('army:coup', L('coup'), { failed: coupLog()[0].success === false });
         arr(P.NW.state.articles)
             .filter((a) => n.art.includes(String(a.id)) && !o.art.includes(String(a.id)))
             .slice(0, 3)

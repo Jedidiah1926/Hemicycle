@@ -20,5 +20,6 @@ export {
 } from './trade'
 export { defaultGoods, defaultInputs } from './goods'
 export { warView } from './war'
+export { coupReaction } from './coup'
 export { economyInput, budgetCost } from './domestic'
 export * from './world'
