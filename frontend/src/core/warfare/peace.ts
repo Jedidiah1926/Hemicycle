@@ -65,9 +65,14 @@ export function weigh(t: Theatre, e: Env, w: War, terms: Terms, side: 'a' | 'b')
   const parts = worth(t, e, x, w, terms, side)
   const score = side === 'a' ? w.score : -w.score
   const aims = side === 'a' ? (w.goal === 'territory' ? 1.15 : w.goal === 'regime' ? 1.25 : 0.8) : 0.9
-  parts.push({ key: 'prospect', value: -(p - 0.5) * 62 * aims * (1 - 0.75 * clamp(score, 0, 100) / 100) - Math.max(-20, Math.min(20, score * 0.25)) })
+  let hope = (p - 0.5) * 62 * aims * (1 - 0.75 * clamp(score, 0, 100) / 100) + Math.max(-20, Math.min(20, score * 0.25))
+  // A winner cannot hope for more than its own best terms. Without this limit
+  // it would fight on for ever against an enemy that has nothing left.
+  if (score > 50) hope = Math.min(hope, 0.7 * Math.max(0, worth(t, e, x, w, draft(t, e, w, side), side).reduce((n, v) => n + v.value, 0)))
+  parts.push({ key: 'prospect', value: -hope })
   parts.push({ key: 'exhaustion', value: f ? f.exhaustion * 0.3 : 10 })
-  parts.push({ key: 'support', value: f ? (50 - f.support) * 0.22 : 0 })
+  // Popular support prolongs a contest, not a war that is already won.
+  parts.push({ key: 'support', value: f ? Math.max(score > 50 ? 0 : -11, (50 - f.support) * 0.22) : 0 })
   parts.push({ key: 'hardship', value: clamp(conditions(e.w, lead).hardship * 0.3, 0, 14) })
   // A side that holds no ground of its own can no longer refuse.
   if (!w[side].some((k) => held(x, k).some((i) => x.own[i] === k))) parts.push({ key: 'collapse', value: 400 })
@@ -220,7 +225,7 @@ export function leave(t: Theatre, e: Env, w: War, id: Id, out: WarEvent[] = []) 
   x.g.list.forEach((p, i) => {
     if ((x.own[i] === id && foes.includes(x.ctl[i])) || (x.ctl[i] === id && foes.includes(x.own[i]))) { delete t.control[p.key]; delete t.unrest[p.key]; x.ctl[i] = x.own[i] }
   })
-  t.battles = t.battles.filter((b) => b.war !== w.id)
+  t.battles = t.battles.filter((b) => b.war !== w.id || x.ctl[x.g.at.get(b.at)!] !== id)
   sides(t, x)
   repatriate(t, e, x)
   tell(t, out, 'left', id, w[s][0], { ref: w.id })

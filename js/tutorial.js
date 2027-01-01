@@ -1863,6 +1863,49 @@
             ],
         },
         {
+            id: 'war',
+            title: i18n('tut.war.1'),
+            summary: i18n('tut.war.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('war', 'overview')],
+                    target: '#contentWar',
+                    allow: ['#contentWar'],
+                    title: i18n('tut.war.3'),
+                    text: i18n('tut.war.4'),
+                    task: () => !!(window.HemiWar?.on && window.HemiWar.state),
+                    done: i18n('tut.war.5'),
+                },
+                {
+                    before: [closePanels, pvView('war', 'forces')],
+                    target: '#contentWar',
+                    allow: ['#contentWar'],
+                    title: i18n('tut.war.6'),
+                    text: i18n('tut.war.7'),
+                    task: () => window.HemiPlay?.depth('military') === 'auto' || (pvMod('war')?.ui.units || []).length > 0,
+                    done: i18n('tut.war.8'),
+                },
+                {
+                    before: [closePanels, pvView('war', 'fronts')],
+                    target: '#contentWar',
+                    title: i18n('tut.war.9'),
+                    text: i18n('tut.war.10'),
+                },
+                {
+                    before: [closePanels, pvView('war', 'politics')],
+                    target: '#contentWar',
+                    title: i18n('tut.war.11'),
+                    text: i18n('tut.war.12'),
+                },
+                {
+                    before: [closePanels, pvView('war', 'peace')],
+                    target: '#contentWar',
+                    title: i18n('tut.war.13'),
+                    text: i18n('tut.war.14'),
+                },
+            ],
+        },
+        {
             id: 'partypol',
             since: '1.7.3',
             title: i18n('tut.partypol.1'),
@@ -2344,7 +2387,7 @@
             title: i18n('tut.folder.country'),
             lessons: ['map', 'localgov', 'unrecovered', 'vassals', 'people', 'politicians', 'citizens'],
         },
-        { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc'] },
+        { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc', 'war'] },
         { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
         { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links', 'issues'] },
     ];

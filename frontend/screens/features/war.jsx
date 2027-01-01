@@ -35,8 +35,8 @@
     const locked = () => P.lockWhy('worldMap');
     const officers = () => arr(window.HemiCoup?.military);
     const hasParliament = () => P.totalSeats('house') > 0;
-    // 전쟁을 정하는 사람 — 의회가 있는 나라는 표결, 군정 · 당국가 · 절대군주정은 통치자
-    const ruled = () => !!(window.HemiCoup?.junta || window.HemiRevolution?.partyState || window.HemiRoyal?.monarchy?.kind === 'absolute') || !hasParliament();
+    // 전쟁을 정하는 사람 — 의회가 있는 나라는 표결, 군정 · 당국가 · 절대군주정 · 개인 독재는 통치자
+    const ruled = () => !!(window.HemiCoup?.junta || window.HemiRevolution?.partyState || window.HemiRoyal?.monarchy?.kind === 'absolute' || P.mods.links?.D?.powerModel === 'personal') || !hasParliament();
     const martial = () => P.martial();
 
     // ---- 지도와 나라 상태 ----
@@ -95,8 +95,19 @@
         }
         if (T().home !== w.home) T().home = w.home;
         const e = env();
-        if (!T().forces[w.home]) W.enlist(T(), e, w.home);
+        if (!T().forces[w.home]) {
+            W.enlist(T(), e, w.home);
+            // 이웃 나라의 군대는 처음부터 지도에 있다. 먼 나라의 군대는 전쟁에 들어올 때 생긴다
+            beside(e).forEach((id) => !T().forces[id] && W.enlist(T(), e, id));
+        }
         return e;
+    }
+    /** 지도에서 땅이나 가까운 바다로 이어진 나라 */
+    function beside(e) {
+        const x = W.index(T(), e), near = new Set();
+        x.own.forEach((o, i) => o === T().home && [...e.g.list[i].land, ...e.g.list[i].sea].forEach((j) => e.w.countries[x.own[j]] && near.add(x.own[j])));
+        near.delete(T().home);
+        return [...near].sort();
     }
     const mine = () => T().forces[T().home];
     const warsOf = (open = true) => T().wars.filter((w) => (!open || w.status !== 'ended') && W.sideOf(w, T().home));
@@ -108,7 +119,7 @@
     function stances(just) {
         const order = arr(simState.ideologies).filter((i) => !i.disabled), f = T()?.forces[T().home];
         return P.realParties().filter((p) => p.status !== 'banned' && P.seatsOf(p, 'house') > 0).map((p) => {
-            const at = order.findIndex((i) => same(i.id, p.ideologyId)),
+            const at = order.findIndex((i) => same(i.id, p.ideologyId) || arr(i.subs).some((s) => same(s.id, p.ideologyId))),
                 pos = at < 0 || order.length < 2 ? 0 : (at / (order.length - 1)) * 2 - 1;
             const parts = [['gov', P.isGov(p) ? 1.5 : -0.7], ['ideology', 0.9 * pos], ['legitimacy', (just - 48) / 18], ['support', f && warsOf().length ? (f.support - 48) / 22 : 0]];
             const z = sum(parts.map((x) => x[1]));
@@ -245,11 +256,11 @@
     };
 
     // ---- 이름과 숫자 ----
-    const own = (k, id, name) => name || (i18n.has?.('pv.war.' + k + id) === false ? id : L(k + id));
+    const own = (k, id, name) => name || (HemiLang.has('pv.war.' + k + id) ? L(k + id) : id);
     const typeName = (id) => own('u_', id, content.unit(id).name);
     const landName = (id) => own('t_', id, content.terrain(id).name);
     const unitName = (u) => (u.name.startsWith('#') ? typeName(u.type) + ' ' + u.name.slice(1) : u.name);
-    const chief = (c) => (!c ? '—' : c.name || L('general', { n: c.id.slice(1) }));
+    const chief = (c) => (!c ? '—' : c.name || L('general', { n: T().commanders.filter((v) => v.owner === c.owner).indexOf(c) + 1 }));
     const pct = (v, d = 0) => (100 * v).toFixed(d) + '%';
     const many = (n) => (n >= 1e6 ? L('mil', { n: (n / 1e6).toFixed(1) }) : n >= 1e4 ? L('thou', { n: Math.round(n / 1e3).toLocaleString() }) : fmt(n));
     const tone = (v) => (v > 0 ? 'good' : v < 0 ? 'bad' : '');
@@ -298,9 +309,8 @@
         return d;
     };
     const targets = () => {
-        const w = window.HemiForeign.world, x = W.index(T(), env());
-        const near = new Set(w.countries[w.home].neighbors);
-        return Object.keys(w.countries).filter((id) => id !== w.home && x.own.includes(id)).sort((a, b) => near.has(b) - near.has(a) || num(w.relations[w.home + '>' + b]?.tension) - num(w.relations[w.home + '>' + a]?.tension));
+        const e = env(), w = e.w, x = W.index(T(), e), near = new Set(beside(e));
+        return Object.keys(w.countries).filter((id) => id !== w.home && x.own.includes(id) && !x.foes.get(w.home)?.has(id)).sort((a, b) => near.has(b) - near.has(a) || num(w.relations[w.home + '>' + b]?.tension) - num(w.relations[w.home + '>' + a]?.tension));
     };
     function begin(a, vote) {
         const e = live(), out = [];
@@ -402,7 +412,7 @@
         // ----- 개전 -----
         declare(v) {
             const d = draftWar(), e = env(), bad = W.declareError(T(), e, e.w.home, d.at);
-            if (bad) return toast(L('no_' + bad));
+            if (bad) return toast(L('no_' + (bad === 'rights' ? 'lord' : bad)));
             const who = nameOf(d.at), just = W.legitimacy(T(), e, e.w.home, d.at, d.cause, d.goal).value;
             if (v === 'bill') {
                 const old = P.billOf(D().bills['to:' + d.at]);
@@ -920,7 +930,7 @@
                 <details data-k={'just'}><summary>{L('whyT')}</summary>{parts(just.parts, 'j_')}</details>
                 {H.dim(duty.length ? L('dutyN', { who: duty.join(', ') }) : L('dutyNone'))}
                 {ruled() ? H.dim(L('ruleHint')) : H.dim(L('voteHint', { n: r1(vote.yes) }))}
-                {bad ? H.dim(L('no_' + bad)) : null}
+                {bad ? H.dim(L('no_' + (bad === 'rights' ? 'lord' : bad))) : null}
                 {H.row(ruled() ? H.btn('declare', L('ruleBtn'), 'nw-primary', 'rule', !!bad) : <>{H.btn('declare', L('billBtn'), 'nw-primary', 'bill', !!bad)}{H.btn('declare', L('urgentBtn'), '', 'urgent', !!bad)}</>)}
             </details>
         );
@@ -1063,7 +1073,7 @@
                     {H.meter(f.exhaustion, L('exhaustion'), f.exhaustion > 65 ? 'bad' : f.exhaustion > 35 ? 'mid' : 'good')}
                     {H.stat([[L('deadT'), many(f.dead)], [L('hiddenT'), many(f.hidden), L('hiddenHint')], [L('captured'), many(f.captured)], [L('influence'), Math.round(f.influence)], [L('loyalty'), Math.round(f.loyalty)], [L('crisisT'), l.length ? pct(risk, 1) : '—', L('perMonth')]])}
                     {H.stat([[L('fled'), many(f.refugees)], [L('hosted'), many(f.hosted)], [L('level'), L('l_' + f.level)]])}
-                    {hasParliament() ? H.sec(L('stanceT'), H.table([L('party'), L('seats'), L('stance')], stances(just).sort((a, b) => b.seats - a.seats).map((v) => [H.party(v.p), v.seats, <span title={v.parts.map((p) => L('v_' + p[0] + 'P') + ' ' + signed(p[1])).join(', ')}>{L(v.yes > 0.65 ? 'forWar' : v.yes < 0.35 ? 'againstWar' : 'splitWar')} ({pct(v.yes)})</span>])), L('stanceHint')) : null}
+                    {l.length && hasParliament() ? H.sec(L('stanceT'), H.table([L('party'), L('seats'), L('stance')], stances(just).sort((a, b) => b.seats - a.seats).map((v) => [H.party(v.p), v.seats, <span title={v.parts.map((p) => L('k_' + p[0]) + ' ' + signed(p[1])).join(', ')}>{L(v.yes > 0.65 ? 'forWar' : v.yes < 0.35 ? 'againstWar' : 'splitWar')} ({pct(v.yes)})</span>])), L('stanceHint')) : null}
                     {H.sec(L('occupiedT'), <>
                         {brief() ? null : H.grid(sel('u/rule', f.rule, ['lenient', 'military', 'exploit'].map((k) => [k, L('ru_' + k)]), L('ruleT')))}
                         {H.dim(L('ruHint_' + f.rule))}
@@ -1245,8 +1255,11 @@
             confirm(a, passed) {
                 const w = T()?.wars.find((x) => x.id === a.war);
                 if (!w || w.status === 'ended') return;
-                if (passed) w.vote = 0;
-                else bar(w);
+                if (passed) {
+                    w.vote = 0;
+                    // 늦게라도 승인하면 다시 공격할 수 있다
+                    T().barred = T().barred.filter((id) => id !== w.id);
+                } else if (!T().barred.includes(w.id)) bar(w);
             },
             level(a, passed) {
                 if (!passed || !T()) return;
@@ -1286,7 +1299,7 @@
             console.error('[war] era', x);
         }
     }, { once: true });
-    M.api = { live, env, begin, days, terms, command, board, stances, verdict, apply };
+    M.api = { live, env, beside, begin, days, terms, command, board, stances, verdict, apply };
 
     P.rule('war', {
         cond: {
@@ -1319,7 +1332,7 @@
         '.wr-parts, .wr-terms { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: .78rem; color: var(--pv-dim); } .wr-parts li { display: flex; justify-content: space-between; gap: 10px; } .wr-terms li { color: var(--pv-text); } .wr-terms li::before { content: "· "; }' +
         '.pvk b.good, .wr-parts b.good { color: #3f9d63; } .pvk b.bad, .wr-parts b.bad { color: #d9534f; } html[data-theme-family="modern"] .pvk :is(b.good) { color: color-mix(in srgb, #2b8a50 75%, var(--pv-text)); } html[data-theme-family="modern"] .pvk :is(b.bad) { color: color-mix(in srgb, #c93a36 78%, var(--pv-text)); }' +
         '.wr-score { position: relative; height: 10px; background: var(--pv-soft); border: 1px solid var(--pv-line); } .wr-score::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--pv-dim); } .wr-score i { position: absolute; top: 0; bottom: 0; background: #3f9d63; } .wr-score i.bad { background: #d9534f; }' +
-        '.wr-list { max-height: 300px; overflow: auto; scrollbar-gutter: stable; } .wr-log { max-height: 320px; overflow-y: auto; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 3px; } .wr-chart { width: 120px; height: 30px; } .wr-chart polyline { fill: none; stroke: var(--pv-text); stroke-width: 1.5; } .wr-chart line { stroke: var(--pv-line); }'
+        '.wr-list :is(th, td) { white-space: nowrap; padding-inline: 5px; } .wr-list :is(th, td):first-child { width: 22px; } .wr-list { max-height: 300px; overflow: auto; scrollbar-gutter: stable; } .wr-log { max-height: 320px; overflow-y: auto; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 3px; } .wr-chart { width: 120px; height: 30px; } .wr-chart polyline { fill: none; stroke: var(--pv-text); stroke-width: 1.5; } .wr-chart line { stroke: var(--pv-line); }'
     );
     void showCustomAlert;
 })();

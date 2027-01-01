@@ -5166,7 +5166,7 @@ var HemiElection = (function(exports) {
   }
   const workKey = (r) => r.doi ?? r.url ?? r.entry + r.journal;
   const byAuthor = (r) => (r.entry + r.journal).replace("& ", "");
-  const references = [
+  const references$1 = [
     ...new Map(Object.values(profiles).flatMap((p) => p.references).map((r) => [workKey(r), r])).values()
   ].sort((a, b) => byAuthor(a).localeCompare(byAuthor(b), "en"));
   const index$3 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
@@ -5175,7 +5175,7 @@ var HemiElection = (function(exports) {
     institutionsOf,
     profileOf,
     profiles,
-    references
+    references: references$1
   }, Symbol.toStringTag, { value: "Module" }));
   function release$1(stock, impulse, years, meanMonths) {
     const [start, pending2] = stock ?? [0, 0];
@@ -10412,7 +10412,7 @@ var HemiElection = (function(exports) {
   const boldness = { defend: 1.05, balance: 0.42, attack: 0.05 };
   function command(t, e, x, id) {
     const f = t.forces[id], P = x.g.list;
-    const own = t.units.filter((u) => u.owner === id && (u.auto || id === t.home && !e.direct)), land = own.filter((u) => e.c.unit(u.type).branch === "land");
+    const own = t.units.filter((u) => u.owner === id && (u.auto || id === t.home && e.direct === false)), land = own.filter((u) => e.c.unit(u.type).branch === "land");
     if (!own.length) return;
     const war = [...x.foes.get(id) ?? []].some(([, w]) => w.status === "active");
     const cap = capital(x, id), at = (u) => x.g.at.get(u.at) ?? -1;
@@ -10645,11 +10645,11 @@ var HemiElection = (function(exports) {
     else if (f.level > f.target) f.level--;
     const goal = standing(c, t.people) * levels[f.level], gapTo = goal - active(t, f);
     const pace2 = (0.18 + 0.2 * trait(c, "infra") / 100) * (0.55 + 0.45 * clamp(f.support) / 50 * 0.9) * (1 - 0.5 * f.graft);
-    if (gapTo > 0) {
+    if (gapTo > 0 && (!war || held(x, id).length)) {
       const n2 = Math.min(f.reserve, gapTo * clamp(pace2, 0.05, 0.6));
       f.reserve -= n2;
       f.pool += n2;
-    } else {
+    } else if (gapTo < 0) {
       const spare = Math.min(f.pool, -gapTo);
       f.pool -= spare;
       f.reserve += spare;
@@ -11047,9 +11047,11 @@ var HemiElection = (function(exports) {
     const parts = worth(t, e, x, w, terms, side);
     const score2 = side === "a" ? w.score : -w.score;
     const aims = side === "a" ? w.goal === "territory" ? 1.15 : w.goal === "regime" ? 1.25 : 0.8 : 0.9;
-    parts.push({ key: "prospect", value: -(p - 0.5) * 62 * aims * (1 - 0.75 * clamp(score2, 0, 100) / 100) - Math.max(-20, Math.min(20, score2 * 0.25)) });
+    let hope = (p - 0.5) * 62 * aims * (1 - 0.75 * clamp(score2, 0, 100) / 100) + Math.max(-20, Math.min(20, score2 * 0.25));
+    if (score2 > 50) hope = Math.min(hope, 0.7 * Math.max(0, worth(t, e, x, w, draft(t, e, w, side), side).reduce((n2, v) => n2 + v.value, 0)));
+    parts.push({ key: "prospect", value: -hope });
     parts.push({ key: "exhaustion", value: f ? f.exhaustion * 0.3 : 10 });
-    parts.push({ key: "support", value: f ? (50 - f.support) * 0.22 : 0 });
+    parts.push({ key: "support", value: f ? Math.max(score2 > 50 ? 0 : -11, (50 - f.support) * 0.22) : 0 });
     parts.push({ key: "hardship", value: clamp(conditions(e.w, lead).hardship * 0.3, 0, 14) });
     if (!w[side].some((k) => held(x, k).some((i) => x.own[i] === k))) parts.push({ key: "collapse", value: 400 });
     parts.push({ key: "sunk", value: -clamp(9 - (t.day - w.start) / 25, 0, 9) });
@@ -11253,7 +11255,7 @@ var HemiElection = (function(exports) {
         x.ctl[i] = x.own[i];
       }
     });
-    t.battles = t.battles.filter((b) => b.war !== w.id);
+    t.battles = t.battles.filter((b) => b.war !== w.id || x.ctl[x.g.at.get(b.at)] !== id);
     sides(t, x);
     repatriate(t, e, x);
     tell(t, out, "left", id, w[s][0], { ref: w.id });
@@ -11628,6 +11630,15 @@ var HemiElection = (function(exports) {
     return t;
   }
   const saved = (t) => JSON.parse(JSON.stringify(t));
+  const references = [
+    { id: "bueno", entry: "Bueno de Mesquita, B., Siverson, R. M., & Woller, G. (1992). War and the fate of regimes: A comparative analysis.", journal: "American Political Science Review, 86", pages: "(3), 638–646.", doi: "10.2307/1964127" },
+    { id: "davenport", entry: "Davenport, C., Moore, W. H., & Poe, S. C. (2003). Sometimes you just have to leave: Domestic threats and forced migration, 1964–1989.", journal: "International Interactions, 29", pages: "(1), 27–55.", doi: "10.1080/03050620304597" },
+    { id: "davis", entry: "Davis, D. R., & Weinstein, D. E. (2002). Bones, bombs, and break points: The geography of economic activity.", journal: "American Economic Review, 92", pages: "(5), 1269–1289.", doi: "10.1257/000282802762024502" },
+    { id: "fearon", entry: "Fearon, J. D. (1995). Rationalist explanations for war.", journal: "International Organization, 49", pages: "(3), 379–414.", doi: "10.1017/S0020818300033324" },
+    { id: "gartner", entry: "Gartner, S. S., & Segura, G. M. (1998). War, casualties, and public opinion.", journal: "Journal of Conflict Resolution, 42", pages: "(3), 278–300.", doi: "10.1177/0022002798042003004" },
+    { id: "glick", entry: "Glick, R., & Taylor, A. M. (2010). Collateral damage: Trade disruption and the economic impact of war.", journal: "The Review of Economics and Statistics, 92", pages: "(1), 102–127.", doi: "10.1162/rest.2009.12023" },
+    { id: "mueller", entry: "Mueller, J. E. (1970). Presidential popularity from Truman to Johnson.", journal: "American Political Science Review, 64", pages: "(1), 18–34.", doi: "10.2307/1955610" }
+  ];
   const index = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     active,
@@ -11684,6 +11695,7 @@ var HemiElection = (function(exports) {
     provinceData,
     raise,
     reach,
+    references,
     refront,
     restore,
     resume,

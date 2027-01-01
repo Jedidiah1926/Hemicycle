@@ -88,6 +88,20 @@
         },
     }));
 
+    add(i18n('pv.war.tab'), 'sim.rules.', ({ f, o, value }) => {
+        const pick = (...k) => o(...k.map(x => 'war_' + x)).map(([id, name]) => [id.slice(4), name]);
+        return {
+            cond: {
+                war_active: { cmp: 1, fields: [] },
+                war_value: { cmp: 50, fields: [f('of', 'sel', pick('support', 'exhaustion', 'level', 'dead', 'score'), 'support')] },
+            },
+            eff: {
+                war_declare: { fields: [rename(f('country', 'text', null, '')), f('of', 'sel', pick('us', 'them'), 'them')] },
+                war_value: { fields: [f('of', 'sel', pick('support', 'exhaustion', 'legitimacy'), 'support'), value(-10)] },
+            },
+        };
+    });
+
     const OPS = ['gte', 'lte', 'gt', 'lt', 'eq', 'ne'], table = kind => (kind === 'cond' ? COND : EFF);
     const isNum = v => v !== '' && v != null && typeof v !== 'boolean' && Number.isFinite(Number(v));
     const label = (key, kind) => { const d = table(kind)[key]; return d.ver ? `${d.name} (${d.ver})` : d.name; };

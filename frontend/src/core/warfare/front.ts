@@ -60,7 +60,7 @@ const boldness = { defend: 1.05, balance: 0.42, attack: 0.05 }
 /** Weekly orders for the formations that the country's staff commands. */
 export function command(t: Theatre, e: Env, x: Index, id: Id) {
   const f = t.forces[id], P = x.g.list
-  const own = t.units.filter((u) => u.owner === id && (u.auto || (id === t.home && !e.direct))), land = own.filter((u) => e.c.unit(u.type).branch === 'land')
+  const own = t.units.filter((u) => u.owner === id && (u.auto || (id === t.home && e.direct === false))), land = own.filter((u) => e.c.unit(u.type).branch === 'land')
   if (!own.length) return
   const war = [...(x.foes.get(id) ?? [])].some(([, w]) => w.status === 'active')
   const cap = capital(x, id), at = (u: Unit) => x.g.at.get(u.at) ?? -1
@@ -267,8 +267,9 @@ export function muster(t: Theatre, e: Env, x: Index, id: Id) {
   const goal = standing(c, t.people) * levels[f.level], gapTo = goal - active(t, f)
   // Call-up speed follows administration and consent, not the decree alone.
   const pace = (0.18 + 0.2 * trait(c, 'infra') / 100) * (0.55 + 0.45 * clamp(f.support) / 50 * 0.9) * (1 - 0.5 * f.graft)
-  if (gapTo > 0) { const n = Math.min(f.reserve, gapTo * clamp(pace, 0.05, 0.6)); f.reserve -= n; f.pool += n }
-  else {
+  // Nobody can be called up in a country that is wholly occupied.
+  if (gapTo > 0 && (!war || held(x, id).length)) { const n = Math.min(f.reserve, gapTo * clamp(pace, 0.05, 0.6)); f.reserve -= n; f.pool += n }
+  else if (gapTo < 0) {
     const spare = Math.min(f.pool, -gapTo)
     f.pool -= spare; f.reserve += spare
     if (f.level === 0 && !war) for (const u of t.units) if (u.owner === id && u.full > 0) {

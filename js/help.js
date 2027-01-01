@@ -440,6 +440,11 @@
                     btn: 'subTabEconblocs', open: go('world', 'econblocs'),
                     desc: i18n('sim.help.141'),
                 },
+                {
+                    btn: 'subTabWar', open: go('world', 'war'),
+                    desc: i18n('sim.help.war'),
+                    inner: [[i18n('sim.help.warMap'), i18n('sim.help.warMapText')], [i18n('sim.help.warDepth'), i18n('sim.help.warDepthText')]],
+                },
             ],
         },
         layout: {
