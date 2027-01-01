@@ -79,9 +79,9 @@
         HemiGameUI.jsx("div", { className: 'wm-row' },
             HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmOpen' }, i18n('sim.worldMap.8')),
             HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmExport' }, i18n('sim.main.16')),
-            HemiGameUI.jsx("input", { type: "file", id: "wmFile", accept: ".hemimap,.json,application/json", hidden: true })),
+            HemiGameUI.jsx("input", { type: "file", id: "wmFile", accept: ".hemimap,.json,.geojson,.topojson,.shp,.png,.bmp,application/json", hidden: true })),
         '\n    ',
-        HemiGameUI.jsx("p", { id: 'wmStatus', className: 'wm-dim', role: 'status' }, i18n('sim.worldMap.9')),
+        HemiGameUI.jsx("p", { id: 'wmStatus', className: 'wm-dim', role: 'status' }, i18n('map.import.hint')),
         HemiGameUI.jsx("p", { id: "wmLock", className: "wm-lock", role: "status", hidden: true }),
         '\n    ',
         HemiGameUI.jsx("div", { id: "wmGeo", hidden: true },
@@ -430,7 +430,7 @@
             }));
         }
         else
-            status(i18n('sim.worldMap.9'));
+            status(i18n('map.import.hint'));
         if (selected && S) {
             const id = ownerOf(selected), r = countryOf(id);
             $('wmRegion').textContent = `${regionName(selected)} · ${r ? name(r) : i18n('sim.worldMap.43')}`;
@@ -1344,15 +1344,24 @@
             return;
         }
         try {
-            const data = JSON.parse(await HemiFile.readText(file));
-            D.read(data);
+            const rgb = /\.(png|bmp)$/i.test(file.name);
+            const data = /\.(geojson|topojson|shp|png|bmp)$/i.test(file.name)
+                ? await HemiMapImport.load(file)
+                : JSON.parse(await HemiFile.readText(file));
+            const preset = data?.format === 'hemicycle-districts' ? data : HemiMapImport.json(file.name, data);
+            D.read(preset);
             if (token !== revision || request !== loadRequest)
                 return;
             if (S && !(await HemiUI.confirm(i18n('sim.worldMap.68'))))
                 return;
             if (token !== revision || request !== loadRequest)
                 return;
-            importData(data);
+            if (lockWhy('worldMap'))
+                return;
+            importData(preset);
+            geoMode = rgb ? 'terrain' : 'territory';
+            $('wmView').value = geoMode;
+            repaint();
             show();
         }
         catch (err) {

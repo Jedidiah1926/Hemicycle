@@ -191,6 +191,7 @@
     function tracePixel(img, IW, IH, o) {
         // 너무 큰 그림만 화소를 고르게 골라 줄인다 (부드럽게 섞지 않음 — 섞으면 새 색이 생긴다)
         const MAXPX = 16e6;
+        if (o.strictRGB && (IW*IH > MAXPX || IW>16384 || IH>16384)) throw Error(i18n('map.import.limit'));
         const sc = IW * IH > MAXPX ? Math.sqrt(MAXPX / (IW * IH)) : 1;
         const W = Math.max(1, Math.round(IW * sc)), H = Math.max(1, Math.round(IH * sc));
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -213,6 +214,7 @@
             let id;
             if (o.joinSameColor && byColor.has(k)) id = byColor.get(k);
             else { id = comps.length; comps.push({ id, key: k, area: 0, edge: 0, keep: true }); byColor.set(k, id); }
+            if (o.strictRGB && comps.length > 10000) throw Error(i18n('map.import.limit'));
             const c = comps[id];
             let qh = 0, qt = 0;
             queue[qt++] = s; lab[s] = id;
@@ -225,6 +227,12 @@
                 if (y > 0 && lab[i - W] === -1 && key[i - W] === k) { lab[i - W] = id; queue[qt++] = i - W; }
                 if (y < H - 1 && lab[i + W] === -1 && key[i + W] === k) { lab[i + W] = id; queue[qt++] = i + W; }
             }
+        }
+        if (o.strictRGB) {
+            // Every opaque RGB value, including black and white, is a province identifier.
+            const regions = [];
+            ringsToPaths(lab, W, H, comps, 1, 0, c => '#' + c.key.toString(16).padStart(6,'0'), regions);
+            return {width:W, height:H, regions};
         }
         // 가는 검은 선은 지역이 아니라 경계 — 이웃 지역이 나눠 갖는다
         const lum = k => 0.299 * (k >> 16 & 255) + 0.587 * (k >> 8 & 255) + 0.114 * (k & 255);
@@ -264,11 +272,14 @@
     }
 
     // 지역마다 화소 경계를 방향 있는 변으로 모아 고리로 이어 <path>로 — eps가 0이면 단순화 없이 화소 경계 그대로 (일직선 위의 점만 뺌)
-    function ringsToPaths(lab, W, H, kept, k, eps, colorOf) {
+    function ringsToPaths(lab, W, H, kept, k, eps, colorOf, regions) {
         const N = W * H, VW = W + 1;
         const idx = new Map(kept.map((c, n) => [c.id, n]));
         const edges = kept.map(() => new Map());
-        const addEdge = (m, a, b) => { let l = m.get(a); if (!l) m.set(a, (l = [])); l.push(b); };
+        let edgeCount = 0;
+        const addEdge = (m, a, b) => {
+            if (regions && ++edgeCount > 600000) throw Error(i18n('map.import.limit'));
+            let l = m.get(a); if (!l) m.set(a, (l = [])); l.push(b); };
         for (let i = 0; i < N; i++) {
             const c = lab[i]; if (c < 0) continue;
             const n = idx.get(c); if (n === undefined) continue;
@@ -306,7 +317,8 @@
                     d += 'M' + sp.map(p => f(p[0]) + ',' + f(p[1])).join('L') + 'Z';
                 }
             }
-            if (d) paths.push(`<path id="${String(i18n('map.trace.regionN', { n: rank + 1 })).replace(/[&<>"]/g, '_')}" d="${d}" fill="${colorOf(kept[n])}" fill-rule="evenodd" stroke="#333" stroke-width="0.6" vector-effect="non-scaling-stroke"/>`);
+            if (regions && d) regions.push({color:colorOf(kept[n]),d});
+            else if (d) paths.push(`<path id="${String(i18n('map.trace.regionN', { n: rank + 1 })).replace(/[&<>"]/g, '_')}" d="${d}" fill="${colorOf(kept[n])}" fill-rule="evenodd" stroke="#333" stroke-width="0.6" vector-effect="non-scaling-stroke"/>`);
         });
         return paths;
     }

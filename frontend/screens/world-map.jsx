@@ -109,11 +109,11 @@
                 <button type={'button'} className={'wm-btn'} id={'wmExport'}>
                     {i18n('sim.main.16')}
                 </button>
-                <input type="file" id="wmFile" accept=".hemimap,.json,application/json" hidden />
+                <input type="file" id="wmFile" accept=".hemimap,.json,.geojson,.topojson,.shp,.png,.bmp,application/json" hidden />
             </div>
             {'\n    '}
             <p id={'wmStatus'} className={'wm-dim'} role={'status'}>
-                {i18n('sim.worldMap.9')}
+                {i18n('map.import.hint')}
             </p>
             <p id="wmLock" className="wm-lock" role="status" hidden></p>
             {'\n    '}
@@ -604,7 +604,7 @@
                     assigned2: n - assigned,
                 })
             );
-        } else status(i18n('sim.worldMap.9'));
+        } else status(i18n('map.import.hint'));
         if (selected && S) {
             const id = ownerOf(selected),
                 r = countryOf(id);
@@ -1565,12 +1565,20 @@
             return;
         }
         try {
-            const data = JSON.parse(await HemiFile.readText(file));
-            D.read(data);
+            const rgb = /\.(png|bmp)$/i.test(file.name);
+            const data = /\.(geojson|topojson|shp|png|bmp)$/i.test(file.name)
+                ? await HemiMapImport.load(file)
+                : JSON.parse(await HemiFile.readText(file));
+            const preset = data?.format === 'hemicycle-districts' ? data : HemiMapImport.json(file.name, data);
+            D.read(preset);
             if (token !== revision || request !== loadRequest) return;
             if (S && !(await HemiUI.confirm(i18n('sim.worldMap.68')))) return;
             if (token !== revision || request !== loadRequest) return;
-            importData(data);
+            if (lockWhy('worldMap')) return;
+            importData(preset);
+            geoMode = rgb ? 'terrain' : 'territory';
+            $('wmView').value = geoMode;
+            repaint();
             show();
         } catch (err) {
             if (token === revision && request === loadRequest)
