@@ -20,9 +20,16 @@
         past = [],
         future = [],
         nodes = new Map(),
+        keyList = [],
+        index = new Map(),
+        virtual = false, // 도형이 많은 지도: 가리키거나 고른 구역만 SVG 도형으로 만든다
+        hovered = '',
         // 전쟁 · 지리 화면(js/features/war.js · geography.js)이 붙이는 레이어 — 이 지도의 구역 · 카메라 · 확대를 함께 쓰고 그림과 명령만 따로 맡는다. 이름은 세계 메뉴의 탭 이름과 같다
         boards = new Map();
     const board = () => boards.get(layer) || null;
+    // 그리기 엔진 (js/map-view.js). 없거나 쓰지 않으면 모든 구역을 SVG로 그린다
+    const V = window.HemiMapView,
+        MANY = 400;
     // 경제권(지도상의 경제 지역) — 국가 영토(S.owners)와 별도의 레이어. 같은 지도 · 같은 붓으로 칠하되 자료 · 실행 취소 기록 · 저장 칸(economicRegions)이 따로다.
     // layer: 지금 지도가 보여 주고 칠하는 레이어 ('owners' = 국가 영토, 'zones' = 경제권). 세계 › 지도 / 세계 › 경제권 탭을 따라간다
     let E = D.economic(null),
@@ -50,15 +57,33 @@
             : r.name || i18n('sim.worldMap.1');
     const snapshot = () =>
         rows().map((r) => ({ id: String(r.id), name: name(r), flag: r.flag || '🏳', self: !!r.self }));
-    const countryOf = (id) => rows().find((r) => String(r.id) === String(id));
+    // 구역을 한꺼번에 칠하는 동안에는 나라와 색을 한 번씩만 찾는다
+    let memo = null;
+    const once = (kind, id, find) => {
+        if (!memo) return find();
+        const k = kind + id;
+        if (!memo.has(k)) memo.set(k, find());
+        return memo.get(k);
+    };
+    const bulk = (run) => {
+        if (memo) return run();
+        memo = new Map();
+        try {
+            return run();
+        } finally {
+            memo = null;
+        }
+    };
+    const countryOf = (id) => once('r', id, () => rows().find((r) => String(r.id) === String(id)));
     // 기본 색: 이름이 알려진 나라는 정해 둔 색, 나머지는 id로 고른 팔레트 색 (순서가 바뀌거나 다른 나라를 지워도 그대로)
     const autoColor = (r) =>
         D.nationColor(name(r)) ||
         palette[[...String(r.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % palette.length];
-    const colorOf = (id) => {
-        const r = countryOf(id);
-        return r ? C[String(id)] || autoColor(r) : '#35404b';
-    };
+    const colorOf = (id) =>
+        once('c', id, () => {
+            const r = countryOf(id);
+            return r ? C[String(id)] || autoColor(r) : '#35404b';
+        });
     // 예전 판은 목록 순서대로 팔레트 색을 모든 나라에 적어 두었다 — 그 색은 고른 것이 아니므로, 기본 색이 정해진 나라면 버린다. list: 그 색을 적은 파일의 나라 목록
     const chosenColors = (colors, list) =>
         Object.assign(
@@ -435,6 +460,15 @@
                     >
                         {i18n('pv.geography.tab')}
                     </button>
+                    <button
+                        type="button"
+                        className="wm-btn"
+                        onClick={() => switchSubTab('world', 'cartography')}
+                        data-wm-layer="cartography"
+                        hidden
+                    >
+                        {i18n('pv.cartography.tab')}
+                    </button>
                 </span>
                 <span className={'wm-grow'}></span>
                 <button
@@ -458,6 +492,9 @@
                 </button>
                 <button type={'button'} className={'wm-btn'} id={'wmFit'}>
                     {i18n('sim.worldMap.39')}
+                </button>
+                <button type={'button'} className={'wm-btn'} id={'wmFull'} aria-pressed={'false'}>
+                    {i18n('pv.cartography.full')}
                 </button>
             </div>
             <div id={'wmViewport'} className={'wm-viewport'}>
@@ -578,7 +615,7 @@
         $('wmColor').value = colorOf(country);
         $('wmColor').disabled = !country;
         $('wmColorReset').disabled = !C[country];
-        for (const id of ['wmZoomOut', 'wmZoomIn', 'wmFit']) $(id).disabled = !S;
+        for (const id of ['wmZoomOut', 'wmZoomIn', 'wmFit', 'wmFull']) $(id).disabled = !S;
         $('wmExport').disabled = !S;
         $('wmClear').disabled = !S;
         $('wmUndo').disabled = !past.length;
@@ -588,14 +625,14 @@
             .forEach((b) => b.setAttribute('aria-pressed', String(tool === b.dataset.wmTool)));
         const counts = new Map();
         let assigned = 0;
-        if (S)
+        if (S) bulk(() =>
             Object.keys(S.owners).forEach((key) => {
                 const id = ownerOf(key);
                 if (countryOf(id)) {
                     counts.set(id, (counts.get(id) || 0) + 1);
                     assigned++;
                 }
-            });
+            }));
         const lw = lockWhy('worldMap');
         // 색 네모는 누르면 그 나라의 색을 고르는 칸, 이름은 칠할 나라를 고르는 단추
         HemiGameUI.countries($('wmLegend'), {
@@ -635,7 +672,7 @@
         panel.querySelectorAll('[data-wm-layer]').forEach((b) => {
             b.setAttribute('aria-pressed', String(layer === b.dataset.wmLayer));
             b.disabled = !S;
-            if (['war', 'geography'].includes(b.dataset.wmLayer)) b.hidden = !boards.has(b.dataset.wmLayer);
+            if (['war', 'geography', 'cartography'].includes(b.dataset.wmLayer)) b.hidden = !boards.has(b.dataset.wmLayer);
         });
         // 직접 수정이 잠긴 시나리오 — 이유를 보여 주고 바꾸는 조작을 끈다 (구역 확인 · 확대/이동 · 내보내기는 그대로)
         $('wmLock').hidden = !lw;
@@ -956,7 +993,7 @@
         $('weColor').oninput = (e) => {
             if (D.color(e.target.value)) {
                 z.color = e.target.value;
-                if (layer === 'zones') for (const k of nodes.keys()) if (zoneOf(k) === z.id) styleRegion(k);
+                if (layer === 'zones') for (const k of keyList) if (zoneOf(k) === z.id) styleRegion(k);
                 legend();
             }
         };
@@ -1004,7 +1041,7 @@
         renderZoneStats();
     }
     function retitle() {
-        for (const k of nodes.keys()) if (zoneOf(k) === zone) styleRegion(k);
+        for (const k of keyList) if (zoneOf(k) === zone) styleRegion(k);
     }
     function renderFound() {
         const q = $('weSearch').value.trim().toLowerCase(),
@@ -1077,39 +1114,111 @@
         if (stroke) finish();
         const was = board();
         layer = next;
-        for (const key of nodes.keys()) styleRegion(key);
+        styleAll();
         was?.show(false);
         board()?.show(true);
+        V?.refresh();
     }
-    function styleRegion(key) {
-        const node = nodes.get(key);
-        if (!node) return;
-        node.classList.toggle('wm-selected', selected === key);
+    /** 구역의 색과 설명. 설명은 SVG 도형이 있을 때만 만든다 */
+    function look(key) {
         if (geoActive()) {
             const v = provinceAt(key);
-            node.setAttribute('fill', geoFill(v));
-            node.querySelector('title').textContent = geoTitle(key,v);
-            return;
+            return [geoFill(v), () => geoTitle(key, v)];
         }
         if (layer === 'zones') {
             const z = zoneById(zoneOf(key));
-            node.setAttribute('fill', z ? zoneColor(z) : '#35404b');
-            node.querySelector('title').textContent =
-                `${regionName(key)} · ${z ? zoneLabel(z) : i18n('sim.worldMap.43')}`;
+            return [
+                z ? zoneColor(z) : '#35404b',
+                () => `${regionName(key)} · ${z ? zoneLabel(z) : i18n('sim.worldMap.43')}`,
+            ];
+        }
+        const r = countryOf(ownerOf(key)),
+            over = board();
+        if (over)
+            return [over.fill(key) || (r ? colorOf(r.id) : '#35404b'), () => `${regionName(key)} · ${over.label(key)}`];
+        return [
+            r ? colorOf(r.id) : '#35404b',
+            () => `${regionName(key)} · ${r ? name(r) : i18n('sim.worldMap.43')}`,
+        ];
+    }
+    function styleRegion(key) {
+        const i = index.get(key);
+        if (i === undefined) return;
+        const [fill, text] = look(key);
+        V?.paint(i, fill, ownerOf(key), layer === 'zones' ? zoneOf(key) : '');
+        if (virtual && key === selected && !nodes.has(key)) return make(key);
+        const node = nodes.get(key);
+        if (!node) return;
+        if (virtual && key !== selected && key !== hovered && node !== document.activeElement) {
+            node.remove();
+            nodes.delete(key);
             return;
         }
-        const r = countryOf(ownerOf(key));
-        const over = board();
-        if (over) {
-            node.setAttribute('fill', over.fill(key) || (r ? colorOf(r.id) : '#35404b'));
-            node.querySelector('title').textContent = `${regionName(key)} · ${over.label(key)}`;
-            return;
+        node.classList.toggle('wm-selected', selected === key);
+        node.setAttribute('fill', fill);
+        // 말풍선을 직접 그리는 화면에서는 브라우저의 기본 말풍선이 겹치지 않게 이름만 적는다
+        const quiet = !!board()?.quiet;
+        node.querySelector('title').textContent = quiet ? '' : text();
+        if (quiet) node.setAttribute('aria-label', text());
+        else node.removeAttribute('aria-label');
+    }
+    const styleAll = () => bulk(() => keyList.forEach(styleRegion));
+    const shapeOf = (sh) => {
+        const n = document.createElementNS(NS, sh.tag);
+        for (const [k, v] of Object.entries(sh.attrs)) n.setAttribute(k, v);
+        n.setAttribute('fill-rule', sh.attrs['fill-rule'] || 'evenodd');
+        n.setAttribute('vector-effect', 'non-scaling-stroke');
+        return n;
+    };
+    /** 구역의 SVG 도형을 지도에 넣는다 */
+    function make(key) {
+        const n = shapeOf(S.preset.district.svgMap.shapes[index.get(key)]);
+        n.dataset.wmKey = key;
+        n.setAttribute('tabindex', '0');
+        n.setAttribute('role', 'button');
+        n.appendChild(document.createElementNS(NS, 'title'));
+        if (virtual) svg.prepend(n);
+        else svg.appendChild(n);
+        nodes.set(key, n);
+        styleRegion(key);
+        return n;
+    }
+    /** 도형이 많은 지도에서 가리키는 구역만 도형으로 둔다 */
+    function hover(key) {
+        if (key === hovered) return;
+        const was = hovered;
+        hovered = key;
+        if (virtual) {
+            if (was) styleRegion(was);
+            if (key && !nodes.has(key)) make(key);
         }
-        node.setAttribute('fill', r ? colorOf(r.id) : '#35404b');
-        node.querySelector('title').textContent = `${regionName(key)} · ${r ? name(r) : i18n('sim.worldMap.43')}`;
+    }
+    /** 가리킨 곳의 구역. 도형이 없거나 지도가 기울어 있으면 엔진에 묻는다 */
+    function keyAt(e, under = e.target) {
+        const k = under?.closest?.('[data-wm-key]')?.dataset.wmKey;
+        if (k || under !== svg || !(virtual || V?.tilted)) return k;
+        return keyList[V.pick(e.clientX, e.clientY)];
+    }
+    const nodeAt = (e) => {
+        const k = e.target === svg ? keyAt(e) : '';
+        return k ? nodes.get(k) || make(k) : e.target;
+    };
+    /** 그리는 방식이 바뀌었을 때 SVG 도형만 다시 만든다. 지도 · 카메라 · 고른 것은 그대로다 */
+    function build() {
+        nodes.forEach((n) => n.remove());
+        nodes.clear();
+        hovered = '';
+        virtual = !!S && keyList.length > MANY && !!V?.drawing;
+        if (!S) return;
+        if (!virtual) {
+            const first = svg.firstChild;
+            bulk(() => keyList.forEach(make));
+            // 다른 화면이 얹은 레이어는 도형 위에 둔다
+            if (first) while (svg.firstChild !== nodes.get(keyList[0])) svg.appendChild(svg.firstChild);
+        } else styleAll();
     }
     function repaint() {
-        for (const key of nodes.keys()) styleRegion(key);
+        styleAll();
         updateControls();
     }
     function setView() {
@@ -1119,6 +1228,7 @@
             h = b[3] / camera.zoom;
         svg.setAttribute('viewBox', `${camera.x - w / 2} ${camera.y - h / 2} ${w} ${h}`);
         $('wmZoom').textContent = Math.round(camera.zoom * 100) + '%';
+        V?.camera(camera.x, camera.y, camera.zoom);
         board()?.view();
     }
     function fit() {
@@ -1163,23 +1273,12 @@
             camera = null;
             $('wmZoom').textContent = '100%';
         }
-        if (S) {
-            for (const sh of S.preset.district.svgMap.shapes) {
-                const n = document.createElementNS(NS, sh.tag);
-                for (const [k, v] of Object.entries(sh.attrs)) n.setAttribute(k, v);
-                n.setAttribute('fill-rule', sh.attrs['fill-rule'] || 'evenodd');
-                n.setAttribute('vector-effect', 'non-scaling-stroke');
-                n.dataset.wmKey = sh.key;
-                n.setAttribute('tabindex', '0');
-                n.setAttribute('role', 'button');
-                const title = document.createElementNS(NS, 'title');
-                n.appendChild(title);
-                svg.appendChild(n);
-                nodes.set(sh.key, n);
-                styleRegion(sh.key);
-            }
-            fit();
-        }
+        const shapes = S ? S.preset.district.svgMap.shapes : [];
+        keyList = shapes.map((sh) => sh.key);
+        index = new Map(keyList.map((k, i) => [k, i]));
+        V?.load(S ? shapes : null, baseBox || undefined);
+        build();
+        if (S) fit();
         boards.forEach((b) => b.mount());
         updateControls();
     }
@@ -1337,8 +1436,9 @@
     }
     svg.addEventListener('pointerdown', (e) => {
         if (!S || e.button > 1) return;
-        const key = e.target.closest('[data-wm-key]')?.dataset.wmKey;
+        const key = keyAt(e);
         const war = board() && e.button === 0;
+        if (war && board().grab?.(e, key)) return;
         if (e.button === 1 || !key || war) {
             e.preventDefault();
             pan = {
@@ -1348,7 +1448,7 @@
                 cx: camera.x,
                 cy: camera.y,
                 scale: svg.getScreenCTM().a,
-                hit: war ? e.target : null,
+                hit: war ? nodeAt(e) : null,
             };
             svg.setPointerCapture(e.pointerId);
             svg.classList.add('wm-panning');
@@ -1366,9 +1466,18 @@
             camera.y = pan.cy - (e.clientY - pan.y) / pan.scale;
             setView();
         } else if (stroke?.id === e.pointerId && tool !== 'inspect') {
-            const n = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-wm-key]');
-            if (n && svg.contains(n)) paint(n.dataset.wmKey);
+            const under = document.elementFromPoint(e.clientX, e.clientY),
+                k = under && svg.contains(under) ? keyAt(e, under) : '';
+            if (k) paint(k);
+        } else if (!stroke) {
+            const k = keyAt(e) || '';
+            hover(k);
+            board()?.hover?.(k, e);
         }
+    });
+    svg.addEventListener('pointerleave', (e) => {
+        hover('');
+        board()?.hover?.('', e);
     });
     function finish(e) {
         // 전쟁 레이어에서는 끌면 지도가 움직이고, 제자리에서 떼면 고른다
@@ -1395,8 +1504,8 @@
     });
     svg.addEventListener('click', (e) => {
         if (e.detail !== 0) return;
-        const key = e.target.closest('[data-wm-key]')?.dataset.wmKey;
-        if (board()) return board().pick(e.target, e);
+        const key = keyAt(e);
+        if (board()) return board().pick(nodeAt(e), e);
         if (key && S) {
             const before = D.clone(current());
             paint(key);
@@ -1417,10 +1526,16 @@
     );
     svg.addEventListener('keydown', (e) => {
         if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
-        const key = e.target.closest('[data-wm-key]')?.dataset.wmKey;
+        let key = e.target.closest('[data-wm-key]')?.dataset.wmKey;
+        // 도형이 많은 지도에는 구역마다 초점을 둘 수 없어, 지도에 초점이 있으면 화면 한가운데의 구역을 고른다
+        if (!key && e.target === svg && (virtual || V?.tilted)) {
+            const b = svg.getBoundingClientRect();
+            key = keyList[V.pick(b.left + b.width / 2, b.top + b.height / 2)];
+        }
         if ((e.key === 'Enter' || e.key === ' ') && key) {
             e.preventDefault();
-            if (board()) return e.shiftKey ? board().order(e.target, e) : board().pick(e.target, e);
+            const target = nodes.get(key) || make(key);
+            if (board()) return e.shiftKey ? board().order(target, e) : board().pick(target, e);
             const before = D.clone(current());
             paint(key);
             remember(before);
@@ -1442,11 +1557,30 @@
     svg.addEventListener('contextmenu', (e) => {
         if (!board()) return;
         e.preventDefault();
-        board().order(e.target, e);
+        board().order(nodeAt(e), e);
     });
     $('wmZoomIn').onclick = () => zoom(1.25);
     $('wmZoomOut').onclick = () => zoom(0.8);
     $('wmFit').onclick = fit;
+    // 지도 전체 화면 — 게임 창 안을 지도로 채운다. Esc로 돌아간다
+    function full(on) {
+        panel.querySelector('.wm-board').classList.toggle('gr-full', on);
+        $('wmFull').setAttribute('aria-pressed', String(on));
+        $('wmFull').textContent = i18n(on ? 'pv.cartography.fullEnd' : 'pv.cartography.full');
+    }
+    const isFull = () => panel.querySelector('.wm-board').classList.contains('gr-full');
+    $('wmFull').onclick = () => full(!isFull());
+    window.addEventListener(
+        'keydown',
+        (e) => {
+            if (e.key !== 'Escape' || !isFull()) return;
+            e.preventDefault();
+            e.stopPropagation();
+            full(false);
+            $('wmFull').focus();
+        },
+        true
+    );
     $('wmCountry').onchange = (e) => {
         country = e.target.value;
         updateControls();
@@ -1455,7 +1589,7 @@
     function tint(id, hex) {
         if (lockWhy('worldMap') || !countryOf(id) || !D.color(hex)) return;
         C[id] = hex;
-        if (layer === 'owners') for (const k of nodes.keys()) if (ownerOf(k) === id) styleRegion(k);
+        if (layer === 'owners') for (const k of keyList) if (ownerOf(k) === id) styleRegion(k);
         const sw = [...$('wmLegend').querySelectorAll('[data-wm-tint]')].find((i) => i.dataset.wmTint === id);
         if (sw) {
             if (sw.value !== hex) sw.value = hex;
@@ -1734,6 +1868,7 @@
     window.switchDispTab = function (id) {
         const r = origDisp.apply(this, arguments);
         if (id === 'worldmap') repaint();
+        else full(false);
         return r;
     };
     const origGet = window.getAppState;
@@ -1813,8 +1948,22 @@
             updateControls();
         },
         svg,
+        /** 구역의 SVG 도형. 지도에 없으면 같은 모양을 새로 만들어 준다 (모양을 베껴 덮을 때 쓴다) */
+        node: (key) => nodes.get(key) || (index.has(key) ? shapeOf(S.preset.district.svgMap.shapes[index.get(key)]) : null),
+        get keys() {
+            return keyList;
+        },
+        indexOf: (key) => index.get(key) ?? -1,
+        get camera() {
+            return camera && { ...camera };
+        },
+        get box() {
+            return baseBox;
+        },
+        ready: () => V?.ready() ?? Promise.resolve(),
+        bulk,
         restyle(keys) {
-            if (board()) [...(keys || nodes.keys())].forEach(styleRegion);
+            if (board()) bulk(() => [...(keys || keyList)].forEach(styleRegion));
         },
         // 화면의 1픽셀이 지도에서 차지하는 길이
         get pixel() {
@@ -1828,5 +1977,6 @@
         },
         save,
     };
+    V?.mount({ viewport: $('wmViewport'), svg, rebuild: () => { build(); boards.forEach((b) => b.mount()); }, zones: () => layer === 'zones' });
     draw();
 })();

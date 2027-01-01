@@ -783,97 +783,97 @@ economy:calmText:t#1,경제성장,frontend/screens/economy.jsx,2559,calmText,t,A
 economy:yearAt:return#1,경제성장,frontend/screens/economy.jsx,3254,yearAt,return,E.unit === 'quarter' ? 4 : HemiCalendar.months(),무차원 (배율 · 점수),4,U,,제한을 기록하지 않음,,N19
 economy:yearAt:return#2,경제성장,frontend/screens/economy.jsx,3256,yearAt,return,t * DT[E.unit] + 1e-6,무차원 (배율 · 점수),0.000001,U,,제한을 기록하지 않음,,N19
 economy:treasuryTurn:return#1,경제성장,frontend/screens/economy.jsx,3265,treasuryTurn,return,"AD.advise(E, adviceCtx(), A.actions, 9)",무차원 (배율 · 점수),9,U,,제한을 기록하지 않음,,N19
-economy:usePackage:E.nat.cur#1,경제성장,frontend/screens/economy.jsx,3661,usePackage,E.nat.cur,E.nat.cur *= 0.88,무차원 (배율 · 점수),0.88,U,,제한을 기록하지 않음,,N19
-economy:usePackage:E.nat.conf#1,정치적 신뢰,frontend/screens/economy.jsx,3662,usePackage,E.nat.conf,E.nat.conf - 5,점 (0–100),5,U,,제한을 기록하지 않음,,N19
-economy:usePackage:left#1,경제성장,frontend/screens/economy.jsx,3667,usePackage,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
-economy:usePackage:argument#1,경제성장,frontend/screens/economy.jsx,3668,usePackage,argument,spanLabel(4),무차원 (배율 · 점수),4,U,,제한을 기록하지 않음,,N19
-economy:usePackage:left#2,경제성장,frontend/screens/economy.jsx,3671,usePackage,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
-economy:usePackage:left#3,경제성장,frontend/screens/economy.jsx,3674,usePackage,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
-economy:usePackage:argument#2,경제성장,frontend/screens/economy.jsx,3675,usePackage,argument,spanLabel(4),무차원 (배율 · 점수),4,U,,제한을 기록하지 않음,,N19
-economy:norm:out[j]#1,경제성장,frontend/screens/economy.jsx,4407,norm,out[j],(1 - out[i]) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:add:id#1,경제성장,frontend/screens/economy.jsx,5017,add,id,Math.random() * 1e4,무차원 (배율 · 점수),10000,U,,제한을 기록하지 않음,,N19
-economy:add:y#1,경제성장,frontend/screens/economy.jsx,5019,add,y,"num(y, next.y, -9999, 99999)",무차원 (배율 · 점수),-9999,U,,제한을 기록하지 않음,,N19
-economy:add:y#2,경제성장,frontend/screens/economy.jsx,5019,add,y,"num(y, next.y, -9999, 99999)",무차원 (배율 · 점수),99999,U,,제한을 기록하지 않음,,N19
-economy:add:dur#1,경제성장,frontend/screens/economy.jsx,5021,add,dur,"num(val('dur'), T.dur, 1, 240)",무차원 (배율 · 점수),240,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:max#1,경제성장,frontend/screens/economy.jsx,5307,readDefEdit,max,"n('max', 0.1, 100)",% 또는 %p,0.1,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:jobs#1,실업,frontend/screens/economy.jsx,5308,readDefEdit,jobs,"n('jobs', -5, 5)",무차원 (배율 · 점수),-5,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:jobs#2,실업,frontend/screens/economy.jsx,5308,readDefEdit,jobs,"n('jobs', -5, 5)",무차원 (배율 · 점수),5,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:mood#1,정치적 신뢰,frontend/screens/economy.jsx,5309,readDefEdit,mood,"n('mood', -5, 5)",점 (0–100),-5,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:mood#2,정치적 신뢰,frontend/screens/economy.jsx,5309,readDefEdit,mood,"n('mood', -5, 5)",점 (0–100),5,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:eff#1,경제성장,frontend/screens/economy.jsx,5310,readDefEdit,eff,"n('eff', 0.2, 1)",무차원 (배율 · 점수),0.2,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:base#1,경제성장,frontend/screens/economy.jsx,5320,readDefEdit,base,"n('base', 0, 5)",무차원 (배율 · 점수),5,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:growth#1,경제성장,frontend/screens/economy.jsx,5322,readDefEdit,growth,"n('growth', -3, 3)",% 또는 %p/년,-3,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:growth#2,경제성장,frontend/screens/economy.jsx,5322,readDefEdit,growth,"n('growth', -3, 3)",% 또는 %p/년,3,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:infl#1,물가,frontend/screens/economy.jsx,5322,readDefEdit,infl,"n('infl', -3, 3)",% 또는 %p,-3,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:infl#2,물가,frontend/screens/economy.jsx,5322,readDefEdit,infl,"n('infl', -3, 3)",% 또는 %p,3,U,,제한을 기록하지 않음,,N19
-economy:readDefEdit:decay#1,산업 · 생산성,frontend/screens/economy.jsx,5332,readDefEdit,decay,"n('decay', 0, 0.5)",무차원 (배율 · 점수),0.5,U,,제한을 기록하지 않음,,N19
-economy:prefColor:return#1,경제성장,frontend/screens/economy.jsx,6094,prefColor,return,v / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:prefColor:return#2,경제성장,frontend/screens/economy.jsx,6094,prefColor,return,"Math.min(1, v / 2) * 55",무차원 (배율 · 점수),55,U,,제한을 기록하지 않음,,N19
-economy:prefColor:return#3,경제성장,frontend/screens/economy.jsx,6096,prefColor,return,-v / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:prefColor:return#4,경제성장,frontend/screens/economy.jsx,6096,prefColor,return,"Math.min(1, -v / 2) * 55",무차원 (배율 · 점수),55,U,,제한을 기록하지 않음,,N19
-economy:rangeYears:return#1,경제성장,frontend/screens/economy.jsx,6259,rangeYears,return,(Number(r) || 0) / 4,무차원 (배율 · 점수),4,U,,제한을 기록하지 않음,,N19
-economy:recessions:condition#1,경제성장,frontend/screens/economy.jsx,6293,recessions,condition,i - s >= 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:METRICS:min#1,경제성장,frontend/screens/economy.jsx,6671,METRICS,min,min: -5,무차원 (배율 · 점수),-5,U,,제한을 기록하지 않음,,N19
-economy:METRICS:max#1,경제성장,frontend/screens/economy.jsx,6672,METRICS,max,max: 60,% 또는 %p,60,U,,제한을 기록하지 않음,,N19
-economy:note:hyper#1,경제성장,frontend/screens/economy.jsx,6681,note,hyper,5 + inflSafeExtra(g),무차원 (배율 · 점수),5,U,,제한을 기록하지 않음,,N19
-economy:METRICS:min#2,경제성장,frontend/screens/economy.jsx,6687,METRICS,min,min: -10,무차원 (배율 · 점수),-10,U,,제한을 기록하지 않음,,N19
-economy:METRICS:max#2,경제성장,frontend/screens/economy.jsx,6688,METRICS,max,max: 10,% 또는 %p,10,U,,제한을 기록하지 않음,,N19
-economy:METRICS:max#3,경제성장,frontend/screens/economy.jsx,6697,METRICS,max,max: 40,% 또는 %p,40,U,,제한을 기록하지 않음,,N19
-economy:METRICS:max#4,경제성장,frontend/screens/economy.jsx,6706,METRICS,max,max: 250,% 또는 %p,250,U,,제한을 기록하지 않음,,N19
-economy:METRICS:max#5,경제성장,frontend/screens/economy.jsx,6715,METRICS,max,max: 100,% 또는 %p,100,U,,제한을 기록하지 않음,,N19
-economy:METRICS:max#6,경제성장,frontend/screens/economy.jsx,6724,METRICS,max,max: 100,% 또는 %p,100,U,,제한을 기록하지 않음,,N19
-economy:mut:left#1,경제성장,frontend/screens/economy.jsx,6735,mut,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
-economy:mut:left#2,경제성장,frontend/screens/economy.jsx,6741,mut,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
-economy:mut:s.nat.cur#1,경제성장,frontend/screens/economy.jsx,6747,mut,s.nat.cur,s.nat.cur *= 0.88,무차원 (배율 · 점수),0.88,U,,제한을 기록하지 않음,,N19
-economy:mut:s.nat.conf#1,정치적 신뢰,frontend/screens/economy.jsx,6748,mut,s.nat.conf,s.nat.conf - 5,점 (0–100),5,U,,제한을 기록하지 않음,,N19
-economy:mut:left#3,경제성장,frontend/screens/economy.jsx,6754,mut,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
-economy:mut:left#4,경제성장,frontend/screens/economy.jsx,6760,mut,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
-economy:flat:return#2,경제성장,frontend/screens/economy.jsx,6784,flat,return,Math.abs(d) < 0.05,무차원 (배율 · 점수),0.05,U,,제한을 기록하지 않음,,N19
-economy:SLOT:return#1,경제성장,frontend/screens/economy.jsx,7040,SLOT,return,i % 8,무차원 (배율 · 점수),8,U,,제한을 기록하지 않음,,N19
-economy:REV:return#1,경제성장,frontend/screens/economy.jsx,7078,REV,return,"Math.min(i, 5)",무차원 (배율 · 점수),5,U,,제한을 기록하지 않음,,N19
-economy:fmean:width#1,경제성장,frontend/screens/economy.jsx,7116,fmean,width,width: 1.5,무차원 (배율 · 점수),1.5,U,,제한을 기록하지 않음,,N19
-economy:moodColor:return#1,경제성장,frontend/screens/economy.jsx,7496,moodColor,return,0.5 + (m - 50) / 30,무차원 (배율 · 점수),0.5,U,,제한을 기록하지 않음,,N19
-economy:moodColor:return#2,경제성장,frontend/screens/economy.jsx,7496,moodColor,return,m - 50,무차원 (배율 · 점수),50,U,,제한을 기록하지 않음,,N19
-economy:moodColor:return#3,경제성장,frontend/screens/economy.jsx,7496,moodColor,return,(m - 50) / 30,무차원 (배율 · 점수),30,U,,제한을 기록하지 않음,,N19
-economy:moodColor:return#4,경제성장,frontend/screens/economy.jsx,7496,moodColor,return,"clamp(0.5 + (m - 50) / 30, 0, 0.999)",무차원 (배율 · 점수),0.999,U,,제한을 기록하지 않음,,N19
-economy:regionFill:return#1,경제성장,frontend/screens/economy.jsx,7505,regionFill,return,hi > lo ? (v - lo) / (hi - lo) : 0.5,무차원 (배율 · 점수),0.5,U,,제한을 기록하지 않음,,N19
-economy:box:rx#1,경제성장,frontend/screens/economy.jsx,7771,box,rx,r.width / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:box:rx#2,경제성장,frontend/screens/economy.jsx,7771,box,rx,r.height / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:dash:return#1,경제성장,frontend/screens/economy.jsx,7784,dash,return,b.w * 3,무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
-economy:dash:return#2,경제성장,frontend/screens/economy.jsx,7784,dash,return,b.w * 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:dash:return#3,경제성장,frontend/screens/economy.jsx,7786,dash,return,b.w * 1.5,무차원 (배율 · 점수),1.5,U,,제한을 기록하지 않음,,N19
-economy:box:inset#1,경제성장,frontend/screens/economy.jsx,7791,box,inset,b.w / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:box:argument#1,경제성장,frontend/screens/economy.jsx,7799,box,argument,inset * 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:box:argument#2,경제성장,frontend/screens/economy.jsx,7801,box,argument,inset * 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:box:argument#3,경제성장,frontend/screens/economy.jsx,7821,box,argument,(t?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:box:argument#4,경제성장,frontend/screens/economy.jsx,7821,box,argument,(t?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:box:argument#5,경제성장,frontend/screens/economy.jsx,7822,box,argument,(bt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:box:argument#6,경제성장,frontend/screens/economy.jsx,7822,box,argument,(bt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:box:argument#7,경제성장,frontend/screens/economy.jsx,7823,box,argument,(lt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:box:argument#8,경제성장,frontend/screens/economy.jsx,7823,box,argument,(lt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:box:argument#9,경제성장,frontend/screens/economy.jsx,7824,box,argument,(rt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:box:argument#10,경제성장,frontend/screens/economy.jsx,7824,box,argument,(rt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:text:argument#1,경제성장,frontend/screens/economy.jsx,7837,text,argument,fr.height / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:text:argument#2,경제성장,frontend/screens/economy.jsx,7837,text,argument,parseFloat(cs.fontSize) || 12,무차원 (배율 · 점수),12,U,,제한을 기록하지 않음,,N19
-economy:text:argument#3,경제성장,frontend/screens/economy.jsx,7837,text,argument,(parseFloat(cs.fontSize) || 12) * 0.36,무차원 (배율 · 점수),0.36,U,,제한을 기록하지 않음,,N19
-economy:text:argument#4,경제성장,frontend/screens/economy.jsx,7837,text,argument,parseFloat(cs.fontSize) || 12,무차원 (배율 · 점수),12,U,,제한을 기록하지 않음,,N19
-economy:text:size#1,경제성장,frontend/screens/economy.jsx,7846,text,size,parseFloat(cs.fontSize) || 12,무차원 (배율 · 점수),12,U,,제한을 기록하지 않음,,N19
-economy:text:argument#5,경제성장,frontend/screens/economy.jsx,7849,text,argument,size * 0.28,무차원 (배율 · 점수),0.28,U,,제한을 기록하지 않음,,N19
-economy:text:argument#6,경제성장,frontend/screens/economy.jsx,7849,text,argument,r.height / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:text:argument#7,경제성장,frontend/screens/economy.jsx,7849,text,argument,size * 0.36,무차원 (배율 · 점수),0.36,U,,제한을 기록하지 않음,,N19
-economy:text:condition#1,경제성장,frontend/screens/economy.jsx,7874,text,condition,Math.abs(cr.top - last.r.top) < 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:text:size#2,경제성장,frontend/screens/economy.jsx,7881,text,size,parseFloat(cs.fontSize) || 12,무차원 (배율 · 점수),12,U,,제한을 기록하지 않음,,N19
-economy:text:y#1,경제성장,frontend/screens/economy.jsx,7884,text,y,l.r.height / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:text:y#2,경제성장,frontend/screens/economy.jsx,7884,text,y,size * 0.36,무차원 (배율 · 점수),0.36,U,,제한을 기록하지 않음,,N19
-economy:walk:condition#1,경제성장,frontend/screens/economy.jsx,7907,walk,condition,n.nodeType === 3,무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
-economy:econExport:w#1,경제성장,frontend/screens/economy.jsx,7940,econExport,w,Math.ceil(r.width) || 600,무차원 (배율 · 점수),600,U,,제한을 기록하지 않음,,N19
-economy:econExport:h#1,경제성장,frontend/screens/economy.jsx,7941,econExport,h,Math.ceil(r.height) || 300,무차원 (배율 · 점수),300,U,,제한을 기록하지 않음,,N19
-economy:econExport:scale#1,경제성장,frontend/screens/economy.jsx,7954,econExport,scale,"[1, 2, 3]",무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:econExport:scale#2,경제성장,frontend/screens/economy.jsx,7954,econExport,scale,"[1, 2, 3]",무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
-economy:econExport:scale#3,경제성장,frontend/screens/economy.jsx,7956,econExport,scale,"typeof viewState.exportScale !== 'undefined' && [1, 2, 3].includes(viewState.exportScale) ? viewState.exportScale : 2",무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-economy:econExport:argument#1,경제성장,frontend/screens/economy.jsx,7969,econExport,argument,"c.toDataURL(format === 'jpg' ? 'image/jpeg' : 'image/png', 0.95)",무차원 (배율 · 점수),0.95,U,,제한을 기록하지 않음,,N19
-economy:c:return#1,경제성장,frontend/screens/economy.jsx,8040,c,return,v * 1000,무차원 (배율 · 점수),1000,U,,제한을 기록하지 않음,,N19
-economy:c:return#2,경제성장,frontend/screens/economy.jsx,8040,c,return,Math.round(v * 1000) / 1000,무차원 (배율 · 점수),1000,U,,제한을 기록하지 않음,,N19
+economy:usePackage:E.nat.cur#1,경제성장,frontend/screens/economy.jsx,3665,usePackage,E.nat.cur,E.nat.cur *= 0.88,무차원 (배율 · 점수),0.88,U,,제한을 기록하지 않음,,N19
+economy:usePackage:E.nat.conf#1,정치적 신뢰,frontend/screens/economy.jsx,3666,usePackage,E.nat.conf,E.nat.conf - 5,점 (0–100),5,U,,제한을 기록하지 않음,,N19
+economy:usePackage:left#1,경제성장,frontend/screens/economy.jsx,3671,usePackage,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
+economy:usePackage:argument#1,경제성장,frontend/screens/economy.jsx,3672,usePackage,argument,spanLabel(4),무차원 (배율 · 점수),4,U,,제한을 기록하지 않음,,N19
+economy:usePackage:left#2,경제성장,frontend/screens/economy.jsx,3675,usePackage,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
+economy:usePackage:left#3,경제성장,frontend/screens/economy.jsx,3678,usePackage,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
+economy:usePackage:argument#2,경제성장,frontend/screens/economy.jsx,3679,usePackage,argument,spanLabel(4),무차원 (배율 · 점수),4,U,,제한을 기록하지 않음,,N19
+economy:norm:out[j]#1,경제성장,frontend/screens/economy.jsx,4411,norm,out[j],(1 - out[i]) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:add:id#1,경제성장,frontend/screens/economy.jsx,5021,add,id,Math.random() * 1e4,무차원 (배율 · 점수),10000,U,,제한을 기록하지 않음,,N19
+economy:add:y#1,경제성장,frontend/screens/economy.jsx,5023,add,y,"num(y, next.y, -9999, 99999)",무차원 (배율 · 점수),-9999,U,,제한을 기록하지 않음,,N19
+economy:add:y#2,경제성장,frontend/screens/economy.jsx,5023,add,y,"num(y, next.y, -9999, 99999)",무차원 (배율 · 점수),99999,U,,제한을 기록하지 않음,,N19
+economy:add:dur#1,경제성장,frontend/screens/economy.jsx,5025,add,dur,"num(val('dur'), T.dur, 1, 240)",무차원 (배율 · 점수),240,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:max#1,경제성장,frontend/screens/economy.jsx,5311,readDefEdit,max,"n('max', 0.1, 100)",% 또는 %p,0.1,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:jobs#1,실업,frontend/screens/economy.jsx,5312,readDefEdit,jobs,"n('jobs', -5, 5)",무차원 (배율 · 점수),-5,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:jobs#2,실업,frontend/screens/economy.jsx,5312,readDefEdit,jobs,"n('jobs', -5, 5)",무차원 (배율 · 점수),5,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:mood#1,정치적 신뢰,frontend/screens/economy.jsx,5313,readDefEdit,mood,"n('mood', -5, 5)",점 (0–100),-5,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:mood#2,정치적 신뢰,frontend/screens/economy.jsx,5313,readDefEdit,mood,"n('mood', -5, 5)",점 (0–100),5,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:eff#1,경제성장,frontend/screens/economy.jsx,5314,readDefEdit,eff,"n('eff', 0.2, 1)",무차원 (배율 · 점수),0.2,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:base#1,경제성장,frontend/screens/economy.jsx,5324,readDefEdit,base,"n('base', 0, 5)",무차원 (배율 · 점수),5,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:growth#1,경제성장,frontend/screens/economy.jsx,5326,readDefEdit,growth,"n('growth', -3, 3)",% 또는 %p/년,-3,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:growth#2,경제성장,frontend/screens/economy.jsx,5326,readDefEdit,growth,"n('growth', -3, 3)",% 또는 %p/년,3,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:infl#1,물가,frontend/screens/economy.jsx,5326,readDefEdit,infl,"n('infl', -3, 3)",% 또는 %p,-3,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:infl#2,물가,frontend/screens/economy.jsx,5326,readDefEdit,infl,"n('infl', -3, 3)",% 또는 %p,3,U,,제한을 기록하지 않음,,N19
+economy:readDefEdit:decay#1,산업 · 생산성,frontend/screens/economy.jsx,5336,readDefEdit,decay,"n('decay', 0, 0.5)",무차원 (배율 · 점수),0.5,U,,제한을 기록하지 않음,,N19
+economy:prefColor:return#1,경제성장,frontend/screens/economy.jsx,6098,prefColor,return,v / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:prefColor:return#2,경제성장,frontend/screens/economy.jsx,6098,prefColor,return,"Math.min(1, v / 2) * 55",무차원 (배율 · 점수),55,U,,제한을 기록하지 않음,,N19
+economy:prefColor:return#3,경제성장,frontend/screens/economy.jsx,6100,prefColor,return,-v / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:prefColor:return#4,경제성장,frontend/screens/economy.jsx,6100,prefColor,return,"Math.min(1, -v / 2) * 55",무차원 (배율 · 점수),55,U,,제한을 기록하지 않음,,N19
+economy:rangeYears:return#1,경제성장,frontend/screens/economy.jsx,6263,rangeYears,return,(Number(r) || 0) / 4,무차원 (배율 · 점수),4,U,,제한을 기록하지 않음,,N19
+economy:recessions:condition#1,경제성장,frontend/screens/economy.jsx,6297,recessions,condition,i - s >= 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:METRICS:min#1,경제성장,frontend/screens/economy.jsx,6675,METRICS,min,min: -5,무차원 (배율 · 점수),-5,U,,제한을 기록하지 않음,,N19
+economy:METRICS:max#1,경제성장,frontend/screens/economy.jsx,6676,METRICS,max,max: 60,% 또는 %p,60,U,,제한을 기록하지 않음,,N19
+economy:note:hyper#1,경제성장,frontend/screens/economy.jsx,6685,note,hyper,5 + inflSafeExtra(g),무차원 (배율 · 점수),5,U,,제한을 기록하지 않음,,N19
+economy:METRICS:min#2,경제성장,frontend/screens/economy.jsx,6691,METRICS,min,min: -10,무차원 (배율 · 점수),-10,U,,제한을 기록하지 않음,,N19
+economy:METRICS:max#2,경제성장,frontend/screens/economy.jsx,6692,METRICS,max,max: 10,% 또는 %p,10,U,,제한을 기록하지 않음,,N19
+economy:METRICS:max#3,경제성장,frontend/screens/economy.jsx,6701,METRICS,max,max: 40,% 또는 %p,40,U,,제한을 기록하지 않음,,N19
+economy:METRICS:max#4,경제성장,frontend/screens/economy.jsx,6710,METRICS,max,max: 250,% 또는 %p,250,U,,제한을 기록하지 않음,,N19
+economy:METRICS:max#5,경제성장,frontend/screens/economy.jsx,6719,METRICS,max,max: 100,% 또는 %p,100,U,,제한을 기록하지 않음,,N19
+economy:METRICS:max#6,경제성장,frontend/screens/economy.jsx,6728,METRICS,max,max: 100,% 또는 %p,100,U,,제한을 기록하지 않음,,N19
+economy:mut:left#1,경제성장,frontend/screens/economy.jsx,6739,mut,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
+economy:mut:left#2,경제성장,frontend/screens/economy.jsx,6745,mut,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
+economy:mut:s.nat.cur#1,경제성장,frontend/screens/economy.jsx,6751,mut,s.nat.cur,s.nat.cur *= 0.88,무차원 (배율 · 점수),0.88,U,,제한을 기록하지 않음,,N19
+economy:mut:s.nat.conf#1,정치적 신뢰,frontend/screens/economy.jsx,6752,mut,s.nat.conf,s.nat.conf - 5,점 (0–100),5,U,,제한을 기록하지 않음,,N19
+economy:mut:left#3,경제성장,frontend/screens/economy.jsx,6758,mut,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
+economy:mut:left#4,경제성장,frontend/screens/economy.jsx,6764,mut,left,left: 4,일 또는 턴,4,U,,제한을 기록하지 않음,,N19
+economy:flat:return#2,경제성장,frontend/screens/economy.jsx,6788,flat,return,Math.abs(d) < 0.05,무차원 (배율 · 점수),0.05,U,,제한을 기록하지 않음,,N19
+economy:SLOT:return#1,경제성장,frontend/screens/economy.jsx,7044,SLOT,return,i % 8,무차원 (배율 · 점수),8,U,,제한을 기록하지 않음,,N19
+economy:REV:return#1,경제성장,frontend/screens/economy.jsx,7082,REV,return,"Math.min(i, 5)",무차원 (배율 · 점수),5,U,,제한을 기록하지 않음,,N19
+economy:fmean:width#1,경제성장,frontend/screens/economy.jsx,7120,fmean,width,width: 1.5,무차원 (배율 · 점수),1.5,U,,제한을 기록하지 않음,,N19
+economy:moodColor:return#1,경제성장,frontend/screens/economy.jsx,7500,moodColor,return,0.5 + (m - 50) / 30,무차원 (배율 · 점수),0.5,U,,제한을 기록하지 않음,,N19
+economy:moodColor:return#2,경제성장,frontend/screens/economy.jsx,7500,moodColor,return,m - 50,무차원 (배율 · 점수),50,U,,제한을 기록하지 않음,,N19
+economy:moodColor:return#3,경제성장,frontend/screens/economy.jsx,7500,moodColor,return,(m - 50) / 30,무차원 (배율 · 점수),30,U,,제한을 기록하지 않음,,N19
+economy:moodColor:return#4,경제성장,frontend/screens/economy.jsx,7500,moodColor,return,"clamp(0.5 + (m - 50) / 30, 0, 0.999)",무차원 (배율 · 점수),0.999,U,,제한을 기록하지 않음,,N19
+economy:regionFill:return#1,경제성장,frontend/screens/economy.jsx,7509,regionFill,return,hi > lo ? (v - lo) / (hi - lo) : 0.5,무차원 (배율 · 점수),0.5,U,,제한을 기록하지 않음,,N19
+economy:box:rx#1,경제성장,frontend/screens/economy.jsx,7775,box,rx,r.width / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:box:rx#2,경제성장,frontend/screens/economy.jsx,7775,box,rx,r.height / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:dash:return#1,경제성장,frontend/screens/economy.jsx,7788,dash,return,b.w * 3,무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
+economy:dash:return#2,경제성장,frontend/screens/economy.jsx,7788,dash,return,b.w * 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:dash:return#3,경제성장,frontend/screens/economy.jsx,7790,dash,return,b.w * 1.5,무차원 (배율 · 점수),1.5,U,,제한을 기록하지 않음,,N19
+economy:box:inset#1,경제성장,frontend/screens/economy.jsx,7795,box,inset,b.w / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:box:argument#1,경제성장,frontend/screens/economy.jsx,7803,box,argument,inset * 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:box:argument#2,경제성장,frontend/screens/economy.jsx,7805,box,argument,inset * 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:box:argument#3,경제성장,frontend/screens/economy.jsx,7825,box,argument,(t?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:box:argument#4,경제성장,frontend/screens/economy.jsx,7825,box,argument,(t?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:box:argument#5,경제성장,frontend/screens/economy.jsx,7826,box,argument,(bt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:box:argument#6,경제성장,frontend/screens/economy.jsx,7826,box,argument,(bt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:box:argument#7,경제성장,frontend/screens/economy.jsx,7827,box,argument,(lt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:box:argument#8,경제성장,frontend/screens/economy.jsx,7827,box,argument,(lt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:box:argument#9,경제성장,frontend/screens/economy.jsx,7828,box,argument,(rt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:box:argument#10,경제성장,frontend/screens/economy.jsx,7828,box,argument,(rt?.w || 0) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:text:argument#1,경제성장,frontend/screens/economy.jsx,7841,text,argument,fr.height / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:text:argument#2,경제성장,frontend/screens/economy.jsx,7841,text,argument,parseFloat(cs.fontSize) || 12,무차원 (배율 · 점수),12,U,,제한을 기록하지 않음,,N19
+economy:text:argument#3,경제성장,frontend/screens/economy.jsx,7841,text,argument,(parseFloat(cs.fontSize) || 12) * 0.36,무차원 (배율 · 점수),0.36,U,,제한을 기록하지 않음,,N19
+economy:text:argument#4,경제성장,frontend/screens/economy.jsx,7841,text,argument,parseFloat(cs.fontSize) || 12,무차원 (배율 · 점수),12,U,,제한을 기록하지 않음,,N19
+economy:text:size#1,경제성장,frontend/screens/economy.jsx,7850,text,size,parseFloat(cs.fontSize) || 12,무차원 (배율 · 점수),12,U,,제한을 기록하지 않음,,N19
+economy:text:argument#5,경제성장,frontend/screens/economy.jsx,7853,text,argument,size * 0.28,무차원 (배율 · 점수),0.28,U,,제한을 기록하지 않음,,N19
+economy:text:argument#6,경제성장,frontend/screens/economy.jsx,7853,text,argument,r.height / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:text:argument#7,경제성장,frontend/screens/economy.jsx,7853,text,argument,size * 0.36,무차원 (배율 · 점수),0.36,U,,제한을 기록하지 않음,,N19
+economy:text:condition#1,경제성장,frontend/screens/economy.jsx,7878,text,condition,Math.abs(cr.top - last.r.top) < 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:text:size#2,경제성장,frontend/screens/economy.jsx,7885,text,size,parseFloat(cs.fontSize) || 12,무차원 (배율 · 점수),12,U,,제한을 기록하지 않음,,N19
+economy:text:y#1,경제성장,frontend/screens/economy.jsx,7888,text,y,l.r.height / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:text:y#2,경제성장,frontend/screens/economy.jsx,7888,text,y,size * 0.36,무차원 (배율 · 점수),0.36,U,,제한을 기록하지 않음,,N19
+economy:walk:condition#1,경제성장,frontend/screens/economy.jsx,7911,walk,condition,n.nodeType === 3,무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
+economy:econExport:w#1,경제성장,frontend/screens/economy.jsx,7944,econExport,w,Math.ceil(r.width) || 600,무차원 (배율 · 점수),600,U,,제한을 기록하지 않음,,N19
+economy:econExport:h#1,경제성장,frontend/screens/economy.jsx,7945,econExport,h,Math.ceil(r.height) || 300,무차원 (배율 · 점수),300,U,,제한을 기록하지 않음,,N19
+economy:econExport:scale#1,경제성장,frontend/screens/economy.jsx,7958,econExport,scale,"[1, 2, 3]",무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:econExport:scale#2,경제성장,frontend/screens/economy.jsx,7958,econExport,scale,"[1, 2, 3]",무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
+economy:econExport:scale#3,경제성장,frontend/screens/economy.jsx,7960,econExport,scale,"typeof viewState.exportScale !== 'undefined' && [1, 2, 3].includes(viewState.exportScale) ? viewState.exportScale : 2",무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+economy:econExport:argument#1,경제성장,frontend/screens/economy.jsx,7973,econExport,argument,"c.toDataURL(format === 'jpg' ? 'image/jpeg' : 'image/png', 0.95)",무차원 (배율 · 점수),0.95,U,,제한을 기록하지 않음,,N19
+economy:c:return#1,경제성장,frontend/screens/economy.jsx,8044,c,return,v * 1000,무차원 (배율 · 점수),1000,U,,제한을 기록하지 않음,,N19
+economy:c:return#2,경제성장,frontend/screens/economy.jsx,8044,c,return,Math.round(v * 1000) / 1000,무차원 (배율 · 점수),1000,U,,제한을 기록하지 않음,,N19
 features.foreign:homeProfile:democracy#1,외교,frontend/screens/features/foreign.jsx,35,homeProfile,democracy,"num(press?.freedom, 50)",무차원 (배율 · 점수),50,U,,제한을 기록하지 않음,,N19
 features.foreign:homeProfile:democracy#2,외교,frontend/screens/features/foreign.jsx,35,homeProfile,democracy,"num(press?.freedom, 50) - 50",무차원 (배율 · 점수),50,U,,제한을 기록하지 않음,,N19
 features.foreign:homeProfile:democracy#3,외교,frontend/screens/features/foreign.jsx,35,homeProfile,democracy,"(num(press?.freedom, 50) - 50) * 0.25",무차원 (배율 · 점수),0.25,U,,제한을 기록하지 않음,,N19
@@ -1465,8 +1465,8 @@ features.war:markOf:return#1,전쟁,frontend/screens/features/war.jsx,890,markOf
 features.war:markOf:return#2,전쟁,frontend/screens/features/war.jsx,890,markOf,return,k.defense * 1.2,무차원 (배율 · 점수),1.2,D,docs/evidence/WARFARE.md,제한을 기록하지 않음,,N33
 features.war:markOf:return#3,전쟁,frontend/screens/features/war.jsx,890,markOf,return,k.speed < 1.2,무차원 (배율 · 점수),1.2,D,docs/evidence/WARFARE.md,제한을 기록하지 않음,,N33
 features.war:overlay:size#1,전쟁,frontend/screens/features/war.jsx,905,overlay,size,g.step / 46,무차원 (배율 · 점수),46,D,docs/evidence/WARFARE.md,제한을 기록하지 않음,,N33
-features.war:months:return#1,전쟁,frontend/screens/features/war.jsx,1055,months,return,r.need > 1e-9,무차원 (배율 · 점수),1e-9,D,docs/evidence/WARFARE.md,제한을 기록하지 않음,,N33
-features.war:changed:condition#1,전쟁,frontend/screens/features/war.jsx,1316,changed,condition,D().law < 2,무차원 (배율 · 점수),2,D,docs/evidence/WARFARE.md,제한을 기록하지 않음,,N33
+features.war:months:return#1,전쟁,frontend/screens/features/war.jsx,1061,months,return,r.need > 1e-9,무차원 (배율 · 점수),1e-9,D,docs/evidence/WARFARE.md,제한을 기록하지 않음,,N33
+features.war:changed:condition#1,전쟁,frontend/screens/features/war.jsx,1323,changed,condition,D().law < 2,무차원 (배율 · 점수),2,D,docs/evidence/WARFARE.md,제한을 기록하지 않음,,N33
 fraudportal:codeOf:h#1,선거 · 투표율,frontend/screens/fraudportal.jsx,36,codeOf,h,h = 2166136261,무차원 (배율 · 점수),2166136261,U,,제한을 기록하지 않음,,N19
 fraudportal:RISK:return#1,선거 · 투표율,frontend/screens/fraudportal.jsx,45,RISK,return,v < 20,무차원 (배율 · 점수),20,U,,제한을 기록하지 않음,,N19
 fraudportal:RISK:return#2,선거 · 투표율,frontend/screens/fraudportal.jsx,47,RISK,return,v < 45,무차원 (배율 · 점수),45,U,,제한을 기록하지 않음,,N19
@@ -2306,6 +2306,7 @@ electoral.geometry:links:d#1,선거 · 투표율,frontend/src/core/electoral/geo
 electoral.geometry:tolerance:return#1,선거 · 투표율,frontend/src/core/electoral/geometry.ts,274,tolerance,return,"0.006 * Math.hypot(box[2] - box[0], box[3] - box[1])",무차원 (배율 · 점수),0.006,D,docs/qa/ELECTORAL_SYSTEM.md,제한을 기록하지 않음,,N33
 electoral.geometry:sharedBorder:return#1,선거 · 투표율,frontend/src/core/electoral/geometry.ts,282,sharedBorder,return,"2 * reach(a.geo, limit)",무차원 (배율 · 점수),2,D,docs/qa/ELECTORAL_SYSTEM.md,제한을 기록하지 않음,,N33
 electoral.geometry:sharedBorder:return#2,선거 · 투표율,frontend/src/core/electoral/geometry.ts,282,sharedBorder,return,0.01 * a.geo.perimeter,무차원 (배율 · 점수),0.01,D,docs/qa/ELECTORAL_SYSTEM.md,제한을 기록하지 않음,,N33
+electoral.land:LIMIT:LIMIT#1,선거 · 투표율,frontend/src/core/electoral/land.ts,19,LIMIT,LIMIT,LIMIT = 400,무차원 (배율 · 점수),400,D,docs/qa/ELECTORAL_SYSTEM.md,제한을 기록하지 않음,,N33
 electoral.population:LIMIT:LIMIT#1,선거 · 투표율,frontend/src/core/electoral/population.ts,6,LIMIT,LIMIT,LIMIT = 1.05,무차원 (배율 · 점수),1.05,D,docs/qa/ELECTORAL_SYSTEM.md,제한을 기록하지 않음,,N33
 electoral.population:restoreGrowth:out[id]#1,선거 · 투표율,frontend/src/core/electoral/population.ts,12,restoreGrowth,out[id],"safe(v[1], -0.05, 0.05)",무차원 (배율 · 점수),-0.05,D,docs/qa/ELECTORAL_SYSTEM.md,제한을 기록하지 않음,,N33
 electoral.population:restoreGrowth:out[id]#2,선거 · 투표율,frontend/src/core/electoral/population.ts,12,restoreGrowth,out[id],"safe(v[1], -0.05, 0.05)",무차원 (배율 · 점수),0.05,D,docs/qa/ELECTORAL_SYSTEM.md,제한을 기록하지 않음,,N33
@@ -10029,33 +10030,33 @@ js.features.reaction:'court:nominate':return#1,정당 지지율,js/features/reac
 js.features.reaction:'court:nominate':return#2,정당 지지율,js/features/reaction.js,194,'court:nominate',return,"gov([0, .1], .05, .3)",무차원 (배율 · 점수),0.05,D,docs/BALANCE-1.7.9.md,제한을 기록하지 않음,,N33
 js.features.reaction:'court:nominate':return#3,정당 지지율,js/features/reaction.js,194,'court:nominate',return,"gov([0, .1], .05, .3)",무차원 (배율 · 점수),0.3,D,docs/BALANCE-1.7.9.md,제한을 기록하지 않음,,N33
 js.features.reaction:imp:return#1,정당 지지율,js/features/reaction.js,195,imp,return,v * .7,무차원 (배율 · 점수),0.7,D,docs/BALANCE-1.7.9.md,제한을 기록하지 않음,,N33
-js.game.district-election:elecSvgBuildResultFill:return#1,선거 · 투표율,js/game/district-election.js,80,elecSvgBuildResultFill,return,"tendencyColorForPct(e.party.color, 85)",무차원 (배율 · 점수),85,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:spanQ#1,선거 · 투표율,js/game/district-election.js,216,elecDrawDistrictResult,spanQ,(maxQ - minQ + 1) + 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:spanR#1,선거 · 투표율,js/game/district-election.js,217,elecDrawDistrictResult,spanR,(maxR - minR + 1) + 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:sizeByW#1,선거 · 투표율,js/game/district-election.js,218,elecDrawDistrictResult,sizeByW,spanQ * 1.5,무차원 (배율 · 점수),1.5,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:sizeByW#2,선거 · 투표율,js/game/district-election.js,218,elecDrawDistrictResult,sizeByW,spanQ * 1.5 + 0.5,무차원 (배율 · 점수),0.5,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:sizeByH#1,선거 · 투표율,js/game/district-election.js,219,elecDrawDistrictResult,sizeByH,Math.sqrt(3),무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:sizeByH#2,선거 · 투표율,js/game/district-election.js,219,elecDrawDistrictResult,sizeByH,Math.sqrt(3),무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:sizeByH#3,선거 · 투표율,js/game/district-election.js,219,elecDrawDistrictResult,sizeByH,Math.sqrt(3)/2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:size#1,선거 · 투표율,js/game/district-election.js,220,elecDrawDistrictResult,size,"Math.min(sizeByW, sizeByH, 30)",무차원 (배율 · 점수),30,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:cq#1,선거 · 투표율,js/game/district-election.js,221,elecDrawDistrictResult,cq,(minQ + maxQ) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:cr#1,선거 · 투표율,js/game/district-election.js,222,elecDrawDistrictResult,cr,(minR + maxR) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:offX#1,선거 · 투표율,js/game/district-election.js,223,elecDrawDistrictResult,offX,w/2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:offX#2,선거 · 투표율,js/game/district-election.js,223,elecDrawDistrictResult,offX,3/2,무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:offX#3,선거 · 투표율,js/game/district-election.js,223,elecDrawDistrictResult,offX,3/2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:offY#1,선거 · 투표율,js/game/district-election.js,224,elecDrawDistrictResult,offY,h/2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:offY#2,선거 · 투표율,js/game/district-election.js,224,elecDrawDistrictResult,offY,Math.sqrt(3),무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:offY#3,선거 · 투표율,js/game/district-election.js,224,elecDrawDistrictResult,offY,Math.sqrt(3)/2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:offY#4,선거 · 투표율,js/game/district-election.js,224,elecDrawDistrictResult,offY,Math.sqrt(3),무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:corners#1,선거 · 투표율,js/game/district-election.js,235,elecDrawDistrictResult,corners,size*0.93,무차원 (배율 · 점수),0.93,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:ctx.lineWidth#1,선거 · 투표율,js/game/district-election.js,243,elecDrawDistrictResult,ctx.lineWidth,ctx.lineWidth = 0.8,무차원 (배율 · 점수),0.8,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:corners#2,선거 · 투표율,js/game/district-election.js,256,elecDrawDistrictResult,corners,size*0.93,무차원 (배율 · 점수),0.93,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:ctx.lineWidth#2,선거 · 투표율,js/game/district-election.js,264,elecDrawDistrictResult,ctx.lineWidth,ctx.lineWidth = 1.2,무차원 (배율 · 점수),1.2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:ctx.shadowBlur#1,선거 · 투표율,js/game/district-election.js,275,elecDrawDistrictResult,ctx.shadowBlur,ctx.shadowBlur = 6,무차원 (배율 · 점수),6,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:ctx.lineWidth#3,선거 · 투표율,js/game/district-election.js,277,elecDrawDistrictResult,ctx.lineWidth,ctx.lineWidth = 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:ctx.lineWidth#4,선거 · 투표율,js/game/district-election.js,283,elecDrawDistrictResult,ctx.lineWidth,ctx.lineWidth = 1.5,무차원 (배율 · 점수),1.5,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:argument#1,선거 · 투표율,js/game/district-election.js,284,elecDrawDistrictResult,argument,"[2,2]",무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
-js.game.district-election:elecDrawDistrictResult:argument#2,선거 · 투표율,js/game/district-election.js,284,elecDrawDistrictResult,argument,"[2,2]",무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecSvgBuildResultFill:return#1,선거 · 투표율,js/game/district-election.js,82,elecSvgBuildResultFill,return,"tendencyColorForPct(e.party.color, 85)",무차원 (배율 · 점수),85,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:spanQ#1,선거 · 투표율,js/game/district-election.js,218,elecDrawDistrictResult,spanQ,(maxQ - minQ + 1) + 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:spanR#1,선거 · 투표율,js/game/district-election.js,219,elecDrawDistrictResult,spanR,(maxR - minR + 1) + 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:sizeByW#1,선거 · 투표율,js/game/district-election.js,220,elecDrawDistrictResult,sizeByW,spanQ * 1.5,무차원 (배율 · 점수),1.5,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:sizeByW#2,선거 · 투표율,js/game/district-election.js,220,elecDrawDistrictResult,sizeByW,spanQ * 1.5 + 0.5,무차원 (배율 · 점수),0.5,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:sizeByH#1,선거 · 투표율,js/game/district-election.js,221,elecDrawDistrictResult,sizeByH,Math.sqrt(3),무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:sizeByH#2,선거 · 투표율,js/game/district-election.js,221,elecDrawDistrictResult,sizeByH,Math.sqrt(3),무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:sizeByH#3,선거 · 투표율,js/game/district-election.js,221,elecDrawDistrictResult,sizeByH,Math.sqrt(3)/2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:size#1,선거 · 투표율,js/game/district-election.js,222,elecDrawDistrictResult,size,"Math.min(sizeByW, sizeByH, 30)",무차원 (배율 · 점수),30,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:cq#1,선거 · 투표율,js/game/district-election.js,223,elecDrawDistrictResult,cq,(minQ + maxQ) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:cr#1,선거 · 투표율,js/game/district-election.js,224,elecDrawDistrictResult,cr,(minR + maxR) / 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:offX#1,선거 · 투표율,js/game/district-election.js,225,elecDrawDistrictResult,offX,w/2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:offX#2,선거 · 투표율,js/game/district-election.js,225,elecDrawDistrictResult,offX,3/2,무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:offX#3,선거 · 투표율,js/game/district-election.js,225,elecDrawDistrictResult,offX,3/2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:offY#1,선거 · 투표율,js/game/district-election.js,226,elecDrawDistrictResult,offY,h/2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:offY#2,선거 · 투표율,js/game/district-election.js,226,elecDrawDistrictResult,offY,Math.sqrt(3),무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:offY#3,선거 · 투표율,js/game/district-election.js,226,elecDrawDistrictResult,offY,Math.sqrt(3)/2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:offY#4,선거 · 투표율,js/game/district-election.js,226,elecDrawDistrictResult,offY,Math.sqrt(3),무차원 (배율 · 점수),3,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:corners#1,선거 · 투표율,js/game/district-election.js,237,elecDrawDistrictResult,corners,size*0.93,무차원 (배율 · 점수),0.93,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:ctx.lineWidth#1,선거 · 투표율,js/game/district-election.js,245,elecDrawDistrictResult,ctx.lineWidth,ctx.lineWidth = 0.8,무차원 (배율 · 점수),0.8,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:corners#2,선거 · 투표율,js/game/district-election.js,258,elecDrawDistrictResult,corners,size*0.93,무차원 (배율 · 점수),0.93,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:ctx.lineWidth#2,선거 · 투표율,js/game/district-election.js,266,elecDrawDistrictResult,ctx.lineWidth,ctx.lineWidth = 1.2,무차원 (배율 · 점수),1.2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:ctx.shadowBlur#1,선거 · 투표율,js/game/district-election.js,277,elecDrawDistrictResult,ctx.shadowBlur,ctx.shadowBlur = 6,무차원 (배율 · 점수),6,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:ctx.lineWidth#3,선거 · 투표율,js/game/district-election.js,279,elecDrawDistrictResult,ctx.lineWidth,ctx.lineWidth = 2,무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:ctx.lineWidth#4,선거 · 투표율,js/game/district-election.js,285,elecDrawDistrictResult,ctx.lineWidth,ctx.lineWidth = 1.5,무차원 (배율 · 점수),1.5,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:argument#1,선거 · 투표율,js/game/district-election.js,286,elecDrawDistrictResult,argument,"[2,2]",무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
+js.game.district-election:elecDrawDistrictResult:argument#2,선거 · 투표율,js/game/district-election.js,286,elecDrawDistrictResult,argument,"[2,2]",무차원 (배율 · 점수),2,U,,제한을 기록하지 않음,,N19
 js.game.election-run:elecRun:speed#1,선거 · 투표율,js/game/election-run.js,113,elecRun,speed,101 - parseInt(document.getElementById('elecSpeed').value),무차원 (배율 · 점수),101,U,,제한을 기록하지 않음,,N19
 js.game.election-run:elecRun:speed#2,선거 · 투표율,js/game/election-run.js,113,elecRun,speed,(101 - parseInt(document.getElementById('elecSpeed').value)) * 1.5,무차원 (배율 · 점수),1.5,U,,제한을 기록하지 않음,,N19
 js.game.election-run:runCount:districtSpeed#1,선거 · 투표율,js/game/election-run.js,282,runCount,districtSpeed,"Math.max(speed, 20)",거리,20,U,,제한을 기록하지 않음,,N19
