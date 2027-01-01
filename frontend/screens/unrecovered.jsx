@@ -286,6 +286,27 @@
         else delete unrecovered[key];
         refreshUI();
     }
+    // 선거구 획정(js/features/districting.js)이 강화 조약으로 오간 땅을 정리할 때 쓴다. 지역구를 고르는 일은 그쪽이 한다
+    window.HemiUnrecovered = {
+        /** 지역구들을 이 이름의 종류로 넣는다. 같은 이름의 종류가 있으면 그대로 쓴다 */
+        mark(keys, name) {
+            if (!keys.length) return;
+            const t = territories.find((x) => x.name === name) || addTerritory(name);
+            keys.forEach((k) => {
+                unrecovered[k] = t.id;
+            });
+            refreshUI();
+        },
+        /** 되찾은 지역구를 일반 지역구로 돌린다. 비게 된 종류는 통합했을 때처럼 없앤다 */
+        free(keys) {
+            const was = new Set(keys.map((k) => unrecovered[k]).filter(Boolean));
+            if (!was.size) return;
+            keys.forEach((k) => delete unrecovered[k]);
+            territories = territories.filter((t) => !was.has(t.id) || keysOf(t.id).length);
+            if (brush !== 'erase' && !territoryById(brush)) brush = null;
+            refreshUI();
+        },
+    };
     function dropTerritory(id) {
         keysOf(id).forEach((k) => delete unrecovered[k]);
         territories = territories.filter((x) => x.id !== id);

@@ -49,8 +49,8 @@ test('건설 · 연구 · 모집 — 비용은 시작 때 한 번, 기간이 차
     assert.match(O.whyNot('facility', s, d, 'mill'), /먼저 연구: 베세머 공법/);
     assert.equal(O.start('tech', s, d, 'bessemer', 0), null);
     assert.equal(s.stock.money, 80);
-    assert.equal(O.whyNot('tech', s, d, 'open_hearth'), '선행 기술 필요');
-    assert.equal(O.start('tech', s, d, 'crucible', 0), '선행 기술 필요');
+    assert.equal(O.whyNot('tech', s, d, 'open_hearth'), '선행 운영 기술 필요');
+    assert.equal(O.start('tech', s, d, 'crucible', 0), '선행 운영 기술 필요');
     O.advance(s, d, 3.5); assert.equal(O.techDone(s, 'bessemer'), false);
     const r = O.advance(s, d, 4); assert.deepEqual(r.researched, ['bessemer']); assert.equal(O.techDone(s, 'bessemer'), true);
     // 배타 — 하나를 고르면 다른 쪽은 막힌다
@@ -120,10 +120,10 @@ test('검사기 — 통합 예제는 통과, 운영 자료의 참조 · 숫자 �
     d.decisions[0].cost = { gold: 5 }; d.decisions[1].effects = [{ add_units: { id: 'cavalry', count: 1 } }, { add_resource: { id: 'money' } }];
     d.articles[0].trigger = { all: [{ resource: { id: 'steel', gte: 'many' } }, { tech_done: 'telegraph' }] };
     let e = errs(d);
-    for (const [p, re] of [['facilities.3.consume.gold', /없는 자원/], ['facilities.3.requires.1', /없는 기술: nope/], ['units.0.upkeep.food', /0 이상/], ['units.0.start', /정수/],
+    for (const [p, re] of [['facilities.3.consume.gold', /없는 자원/], ['facilities.3.requires.1', /없는 운영 기술: nope/], ['units.0.upkeep.food', /0 이상/], ['units.0.start', /정수/],
         ['tech.1', /도달할 수 없습니다/], ['tech.2', /도달할 수 없습니다/], ['trades.0.partner', /나라 목록에 없는 상대: empire/], ['trades.1.give', /자원 ID/],
         ['decisions.0.cost.gold', /없는 자원/], ['decisions.1.effects.0.add_units.id', /없는 부대: cavalry/], ['decisions.1.effects.1.add_resource', /형식/],
-        ['articles.0.trigger.all.0.resource.gte', /숫자/], ['articles.0.trigger.all.1.tech_done', /없는 기술: telegraph/]]) assert.ok(has(e, p, re), p + ' ' + JSON.stringify(e.map(x => x.path)));
+        ['articles.0.trigger.all.0.resource.gte', /숫자/], ['articles.0.trigger.all.1.tech_done', /없는 운영 기술: telegraph/]]) assert.ok(has(e, p, re), p + ' ' + JSON.stringify(e.map(x => x.path)));
     assert.equal(T.describe(d, 'facilities.3.consume.gold'), '제철소 › 소비');
     // 운영을 쓰지 않는 예전 시나리오는 그대로
     assert.deepEqual(T.validate(T.starter('old')), []);

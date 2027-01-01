@@ -9,6 +9,7 @@
 | `anchor(ch, key)` | 단위가 속한 선거구의 대표 키. 나뉘지 않았으면 그대로 |
 | `name(ch, key)` | 묶인 선거구의 이름. 없으면 `''` |
 | `group(ch, key)` | 여러 단위를 묶은 선거구면 `[단위 키, 유권자 몫][]`, 아니면 `null` |
+| `land` | 영토가 바뀌었지만 아직 선거구에 반영하지 않은 구역의 수 |
 | `plan(ch)` | 지금 쓰는 묶음의 사본 `{ of }` 또는 `null` |
 | `prepare(ch)` | 총선 직전에 `election-run.js`가 부른다. 확정된 안을 적용하고 후보 등록을 심사한다 |
 | `bridge.list()` | 선관위 · 경찰 · 검찰 · 법원의 `{ id, independence, capacity, trust }` (0~100) |
@@ -40,6 +41,9 @@
 
 - 지도 원본과 도형 키를 바꾸지 않는다. 선거구는 키를 묶은 표일 뿐이다.
 - 잃은 땅과 속국은 이미 있는 `isDistrictUnrecovered` · `isDistrictVassal`로 묶음에서 뺀다.
+- `HemiWorldMap.applyOwners(바뀜, 'war' | 'script')`가 내는 `hemi-world-map-changed`의 `detail.from`(구역 → 옛 주인)을 듣고 잃은 땅과 얻은 땅을 `pvDistricting.land`에 적는다. `'manual'`은 적지 않는다. 선거구와 의석은 사람이 정리할 때(최소 단계는 다음 날) 바뀐다.
+- 정리하면 `HemiUnrecovered.mark(지역구들, 종류 이름)` · `free(지역구들)`로 미수복 지역에 넣거나 뺀 뒤, 까닭이 `territory`인 획정안을 만든다. 두 지도는 합치지 않고 직접 이은 것 → 같은 키 → 같은 이름의 차례로만 잇는다(`core/electoral/land.ts`).
+- 점령만 된 땅은 아직 우리 영토이므로 선거구를 바꾸지 않는다.
 - 도형을 더하거나 지우면 다음 계산에서 새 단위는 저마다 한 선거구가 되고 없어진 단위는 묶음에서 빠진다.
 
 ## 프로젝트 D — 시대 확장
