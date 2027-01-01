@@ -9883,6 +9883,30 @@ var HemiElection = (function(exports) {
     else u.men = 0;
     stop(u);
   }
+  function rehome(t, e) {
+    const lost = (k) => !e.g.at.has(k.replace(/^[~^]/, ""));
+    if (!t.units.some((u) => lost(u.at) || u.path.some(lost)) && !t.battles.some((b) => lost(b.at)) && ![t.control, t.damage, t.unrest, t.claims].some((r) => Object.keys(r).some(lost)) && !t.depots.some(lost)) return false;
+    for (const r of [t.control, t.damage, t.unrest, t.claims]) for (const k of Object.keys(r)) if (lost(k)) delete r[k];
+    t.depots = t.depots.filter((k) => !lost(k));
+    t.battles = t.battles.filter((b) => !lost(b.at));
+    forget(t);
+    const x = index$1(t, e);
+    for (const u of [...t.units]) {
+      if (u.path.some(lost)) stop(u);
+      if (!lost(u.at)) continue;
+      stop(u);
+      u.sea = false;
+      const sea = e.c.unit(u.type).branch === "sea", base = held(x, u.owner).filter((i) => !sea || x.g.list[i].port > 0), cap = capital(x, u.owner);
+      const to = base.includes(cap) ? cap : base[0];
+      if (to != null) place(x, u, to);
+      else {
+        const f = t.forces[u.owner];
+        if (f) f.reserve += u.men;
+        remove(t, x, u);
+      }
+    }
+    return true;
+  }
   function repatriate(t, e, x) {
     for (const u of t.units) {
       const i = x.g.at.get(u.at);
@@ -11320,6 +11344,7 @@ var HemiElection = (function(exports) {
   }
   function advance(t, e, days2 = 1) {
     const out = [], change = { owners: {}, size: 1 };
+    rehome(t, e);
     for (let d = 0; d < days2; d++) {
       t.day++;
       const x = index$1(t, e), live = t.wars.some((w) => w.status !== "ended");
@@ -11697,6 +11722,7 @@ var HemiElection = (function(exports) {
     reach,
     references,
     refront,
+    rehome,
     restore,
     resume,
     room,

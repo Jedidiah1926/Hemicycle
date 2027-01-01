@@ -1,5 +1,5 @@
 import type { Env, Index } from './state'
-import { allied, fighting, held, index, mayEnter, mayPass, place, seize, strength, tell, warOf } from './state'
+import { allied, capital, fighting, forget, held, index, mayEnter, mayPass, place, remove, seize, strength, tell, warOf } from './state'
 import type { Id, Theatre, Unit, WarEvent } from './types'
 
 /** Days for an average formation to cross to a neighbour on plain ground. */
@@ -186,6 +186,27 @@ function escape(t: Theatre, e: Env, x: Index, u: Unit) {
   else if (b === 'sea') u.sea = true
   else u.men = 0
   stop(u)
+}
+/** Fit the state to a map that was replaced or cut: nothing may stand on a
+ *  province that no longer exists. */
+export function rehome(t: Theatre, e: Env) {
+  const lost = (k: string) => !e.g.at.has(k.replace(/^[~^]/, ''))
+  if (!t.units.some((u) => lost(u.at) || u.path.some(lost)) && !t.battles.some((b) => lost(b.at)) && ![t.control, t.damage, t.unrest, t.claims].some((r) => Object.keys(r).some(lost)) && !t.depots.some(lost)) return false
+  for (const r of [t.control, t.damage, t.unrest, t.claims]) for (const k of Object.keys(r)) if (lost(k)) delete (r as Record<string, unknown>)[k]
+  t.depots = t.depots.filter((k) => !lost(k)); t.battles = t.battles.filter((b) => !lost(b.at))
+  forget(t)
+  const x = index(t, e)
+  for (const u of [...t.units]) {
+    if (u.path.some(lost)) stop(u)
+    if (!lost(u.at)) continue
+    stop(u); u.sea = false
+    const sea = e.c.unit(u.type).branch === 'sea', base = held(x, u.owner).filter((i) => !sea || x.g.list[i].port > 0), cap = capital(x, u.owner)
+    const to = base.includes(cap) ? cap : base[0]
+    if (to != null) place(x, u, to)
+    // A fleet in a landlocked country or an army without land goes home for good.
+    else { const f = t.forces[u.owner]; if (f) f.reserve += u.men; remove(t, x, u) }
+  }
+  return true
 }
 /** Bring formations that stand where they may no longer stay back home. */
 export function repatriate(t: Theatre, e: Env, x: Index) {

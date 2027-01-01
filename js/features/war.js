@@ -34,7 +34,7 @@
     const ruled = () => !!(window.HemiCoup?.junta || window.HemiRevolution?.partyState || window.HemiRoyal?.monarchy?.kind === 'absolute' || P.mods.links?.D?.powerModel === 'personal') || !hasParliament();
     const martial = () => P.martial();
     // ---- 지도와 나라 상태 ----
-    let graph = null, seenMap = null, seenCount = -1, owners = {}, dirty = true;
+    let graph = null, seenMap = null, seenCount = -1, owners = {}, dirty = true, moved = false;
     function geography() {
         const S = mapOf();
         if (!S)
@@ -42,8 +42,10 @@
         const list = S.preset.district.svgMap.shapes;
         if (dirty || S !== seenMap || list.length !== seenCount) {
             const box = S.preset.district.svgMap.viewBox.split(/[\s,]+/).map(Number), sign = W.signature(list, box);
-            if (graph?.sign !== sign)
+            if (graph?.sign !== sign) {
                 graph = W.buildGraph(list, box);
+                moved = true;
+            }
             seenMap = S;
             seenCount = list.length;
             dirty = false;
@@ -88,6 +90,12 @@
         if (T().home !== w.home)
             T().home = w.home;
         const e = env();
+        // 지도를 바꾸면 없어진 구역에 있던 부대와 점령 기록을 정리한다
+        if (moved) {
+            moved = false;
+            if (W.rehome(T(), e))
+                W.refront(T(), W.index(T(), e));
+        }
         if (!T().forces[w.home]) {
             W.enlist(T(), e, w.home);
             // 이웃 나라의 군대는 처음부터 지도에 있다. 먼 나라의 군대는 전쟁에 들어올 때 생긴다
@@ -767,9 +775,31 @@
     let layer = null, shown = false, queued = 0, drawn = '';
     const scale = ['#7b2d2d', '#a5642f', '#b99a3c', '#6f9a4b', '#3f8f5f'];
     const onMap = () => shown && document.getElementById('dispPanelWorldmap')?.classList.contains('active');
+    // 지도는 구역마다 색과 이름표를 묻는다. 한 번 그리는 동안에는 같은 계산 환경을 쓴다
+    let shared = null;
+    function still() {
+        if (!shared) {
+            shared = { e: D().on && T() ? env() : null };
+            queueMicrotask(() => {
+                shared = null;
+            });
+        }
+        return shared.e;
+    }
+    // 보급 · 지형 · 피해 지도에서 구역에 적는 값
+    function valueAt(e, x, i) {
+        const mode = M.ui.mode || 'control', p = e.g.list[i];
+        if (mode === 'terrain')
+            return landName(p.terrain);
+        if (mode === 'supply')
+            return W.mayPass(T(), x, T().home, i) && x.ctl[i] ? pct(W.reach(T(), e, x, T().home)[i]) : '';
+        if (mode === 'damage')
+            return T().damage[p.key] || T().unrest[p.key] ? pct(T().damage[p.key] || 0) + ' · ' + Math.round(T().unrest[p.key] || 0) : '';
+        return '';
+    }
     const board = {
         fill(key) {
-            const e = shown && D().on && T() ? env() : null, i = e?.g.at.get(key);
+            const e = shown ? still() : null, i = e?.g.at.get(key);
             if (i == null)
                 return '';
             const x = W.index(T(), e), mode = M.ui.mode || 'control';
@@ -786,11 +816,11 @@
             return x.ctl[i] ? colorOf(x.ctl[i]) : '';
         },
         label(key) {
-            const e = D().on && T() ? env() : null, i = e?.g.at.get(key);
+            const e = still(), i = e?.g.at.get(key);
             if (i == null)
                 return '';
             const x = W.index(T(), e);
-            return [x.own[i] ? nameOf(x.own[i]) : i18n('sim.worldMap.43'), x.ctl[i] !== x.own[i] ? L('heldBy', { who: nameOf(x.ctl[i]) }) : '', landName(e.g.list[i].terrain)].filter(Boolean).join(' · ');
+            return [x.own[i] ? nameOf(x.own[i]) : i18n('sim.worldMap.43'), x.ctl[i] !== x.own[i] ? L('heldBy', { who: nameOf(x.ctl[i]) }) : '', landName(e.g.list[i].terrain), ['supply', 'damage'].includes(M.ui.mode) && valueAt(e, x, i) ? L('m_' + M.ui.mode) + ' ' + valueAt(e, x, i) : ''].filter(Boolean).join(' · ');
         },
         mount() {
             drawn = '';
@@ -923,6 +953,7 @@
                     HemiGameUI.jsx("rect", { width: 3 * size, height: 8 * size, fill: '#111', opacity: 0.55 }))),
             HemiGameUI.jsx("g", { className: 'wr-shade' }),
             aim != null ? HemiGameUI.jsx("circle", { className: 'wr-aim', cx: g.list[aim].x, cy: g.list[aim].y, r: g.step * 0.42, strokeWidth: 2 * size }) : null,
+            (M.ui.mode || 'control') !== 'control' && g.step / px > 34 ? HemiGameUI.jsx("g", { className: 'wr-value', fontSize: 9 * size }, g.list.map((q) => HemiGameUI.jsx("text", { key: q.key, x: q.x, y: q.y - 11 * size }, valueAt(e, x, q.i)))) : null,
             HemiGameUI.jsx("g", { className: 'wr-line', strokeWidth: 5 * size }, line.map(([i, j]) => {
                 const a = g.list[i], b = g.list[j], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, r = Math.min(g.step, d) * 0.42, u = (-(b.y - a.y) / d) * r, v = ((b.x - a.x) / d) * r, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
                 return HemiGameUI.jsx("line", { key: i + '-' + j, x1: mx - u, y1: my - v, x2: mx + u, y2: my + v });
@@ -1534,7 +1565,7 @@
     });
     P.css('.wr-layer { pointer-events: none; } .wr-unit { pointer-events: auto; cursor: pointer; } .wr-unit > rect:first-of-type { fill: #f3f0e6; stroke: #1a1d21; stroke-width: 1.4; } .wr-unit .wr-flag { stroke: none; } .wr-unit text { font: 700 9px system-ui, sans-serif; text-anchor: middle; fill: #16191d; }' +
         '.wr-unit.me > rect:first-of-type { stroke-width: 2.4; } .wr-unit.on > rect:first-of-type { fill: #ffe27a; stroke: #b56a00; } .wr-mark { fill: none; stroke: #16191d; stroke-width: 1.8; } .wr-mark .wr-dot { fill: #16191d; } .wr-org { fill: #2f9e5b; }' +
-        '.wr-line line { stroke: #ff3b30; stroke-linecap: butt; paint-order: stroke; filter: drop-shadow(0 0 1px #000); } .wr-path { fill: none; stroke: #fff; stroke-dasharray: 6 4; vector-effect: none; filter: drop-shadow(0 0 1px #000); } .wr-path.hit { stroke: #ffb020; stroke-dasharray: none; }' +
+        '.wr-value text { text-anchor: middle; font-weight: 700; fill: #fff; stroke: #101418; stroke-width: .22em; paint-order: stroke; } .wr-line line { stroke: #ff3b30; stroke-linecap: butt; paint-order: stroke; filter: drop-shadow(0 0 1px #000); } .wr-path { fill: none; stroke: #fff; stroke-dasharray: 6 4; vector-effect: none; filter: drop-shadow(0 0 1px #000); } .wr-path.hit { stroke: #ffb020; stroke-dasharray: none; }' +
         '.wr-battle circle { fill: #7a1420; stroke: #fff; stroke-width: 1.5; } .wr-battle path { stroke: #fff; stroke-width: 2.2; } .wr-battle text { font: 700 10px system-ui, sans-serif; text-anchor: middle; fill: #fff; paint-order: stroke; stroke: #000; stroke-width: 2.5px; } .wr-aim { fill: none; stroke: #fff; stroke-dasharray: 5 3; } .wr-depot { fill: #ffd166; stroke: #111; }' +
         '.wr-parts, .wr-terms { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: .78rem; color: var(--pv-dim); } .wr-parts li { display: flex; justify-content: space-between; gap: 10px; } .wr-terms li { color: var(--pv-text); } .wr-terms li::before { content: "· "; }' +
         '.pvk b.good, .wr-parts b.good { color: #3f9d63; } .pvk b.bad, .wr-parts b.bad { color: #d9534f; } html[data-theme-family="modern"] .pvk :is(b.good) { color: color-mix(in srgb, #2b8a50 75%, var(--pv-text)); } html[data-theme-family="modern"] .pvk :is(b.bad) { color: color-mix(in srgb, #c93a36 78%, var(--pv-text)); }' +

@@ -1,7 +1,7 @@
 import type { Env } from './state'
 import { command as staff, enlist, held, index, remove, sides, tell } from './state'
 import { command, govern, muster, refront } from './front'
-import { march1 } from './move'
+import { march1, rehome } from './move'
 import { fight, recover, skirmish } from './combat'
 import { supplyWeek } from './supply'
 import { ambitions, occupation, politicsMonth, reconcile, refugees } from './politics'
@@ -18,6 +18,7 @@ export interface StepResult {
  *  every rhythm follows the saved day number. */
 export function advance(t: Theatre, e: Env, days = 1): StepResult {
   const out: WarEvent[] = [], change: Change = { owners: {}, size: 1 }
+  rehome(t, e)
   for (let d = 0; d < days; d++) {
     t.day++
     const x = index(t, e), live = t.wars.some((w) => w.status !== 'ended')

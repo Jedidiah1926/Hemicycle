@@ -5,7 +5,7 @@ export {
   allied, branchPower, capital, citizens, createTheatre, customary, enlist, fighting, forget, held, index, leader, mayEnter, mayPass,
   raise, seaShare, seize, sides, standing, strength, warOf, type Env,
 } from './state'
-export { arrival, order, route, stop, stepDays } from './move'
+export { arrival, order, rehome, route, stop, stepDays } from './move'
 export { active, appetite, arming, blockade, civilian, hubs, levels, reach, room, strain, take, upkeep, armsGood, foodGood } from './supply'
 export { attackers, odds } from './combat'
 export { frontPower, landPower, refront, size } from './front'

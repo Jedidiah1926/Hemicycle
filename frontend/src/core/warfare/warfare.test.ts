@@ -341,6 +341,18 @@ describe('saves and limits', () => {
     for (let i = 0; i < 90; i++) { advance(s.t, s.e, 1); advance(t2, e2, 1) }
     expect(saved(t2)).toEqual(saved(s.t))
   })
+  it('follows the player to another map in the middle of a war', () => {
+    const s = scene(['aabb', 'aabb'], {}, { auto: 'all' }), next = grid(['.ab.', '.ab.'], {})
+    declare(s.t, s.e, 'a', 'b', 'incident', 'punish'); advance(s.t, s.e, 40)
+    s.t.depots.push('p0_0'); s.t.claims.p3_0 = ['a']
+    const other = grid(['cab'])
+    for (const m of [next, other, grid(['bb'])]) {
+      Object.assign(s.e, { g: m.graph, owners: m.owners })
+      advance(s.t, s.e, 60); check(s.t)
+      for (const u of s.t.units) expect(m.graph.at.has(u.at)).toBe(true)
+    }
+    expect(s.t.depots).toEqual([])
+  })
   it('reads damaged and empty saves', () => {
     for (const v of [null, {}, [], { version: 1 }, { version: 1, units: [1, null, { id: 'x' }], wars: [{ id: 'w', a: ['a'] }], forces: { a: null }, control: 3 }, { version: 9, day: 4 }]) expect(sound(restore(v, 4, 'a'))).toBe('')
   })

@@ -1,5 +1,5 @@
 // 세계 › 전쟁 — 대전략 켜기, 의회 승인, 지도 명령, 전선, 저장, 강화와 영토 이전, 복잡도, 끄기, 언어 · 테마
-//   node tools/run-tests.cjs tests/war.browser.cjs        (묶음만: node tests/war.browser.cjs flow | rule | long | look)
+//   node tools/run-tests.cjs tests/war.browser.cjs        (묶음만: node tests/war.browser.cjs flow | rule | long | big | look)
 const { chromium } = require('playwright'), assert = require('node:assert/strict')
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', shots = process.env.SHOTS
 const VIEWS = ['overview', 'forces', 'fronts', 'supply', 'politics', 'peace', 'province', 'record']
@@ -211,6 +211,31 @@ const VIEWS = ['overview', 'forces', 'fronts', 'supply', 'politics', 'peace', 'p
     await ctx.close()
   }
 
+  // 구역 1,000개 · 나라 40개. 하루 계산과 지도 다시 그리기를 잰다
+  const big = async () => {
+    const { ctx, p } = await open()
+    await start(p)
+    const r = await p.evaluate(async () => {
+      const list = HemiHistory.ranking.rows; for (let i = list.length; i < 40; i++) list.push({ ...list[1], id: 'big' + i, name: '가상국 ' + i, self: false })
+      const ids = list.map((v) => String(v.id)).sort((a, b) => (b === HemiWar.state.home) - (a === HemiWar.state.home)), C = 40, R = 25
+      const m = W.sketchMap(ids.map((id) => ({ id, name: id, weight: 1, self: id === HemiWar.state.home })), 7, '큰 지도')
+      const shapes = [], owners = {}
+      for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) { const key = 'b' + x + '_' + y; shapes.push({ key, tag: 'rect', attrs: { x: String(x * 30), y: String(y * 30), width: '30', height: '30' } }); owners[key] = ids[Math.floor(y / 5) * 8 + Math.floor(x / 5)] }
+      Object.assign(m.district.svgMap, { viewBox: `0 0 ${C * 30} ${R * 30}`, shapes }); m.worldMap.owners = owners; if (m.district.names) m.district.names.house = {}
+      HemiWorldMap.importData(m); clearDialogs()
+      const M = war(), t = HemiWar.state, near = M.api.beside(M.api.live()); near.slice(0, 3).forEach((at) => M.api.begin({ at, cause: 'none', goal: 'punish' }, 0))
+      M.go('fronts'); HemiWorldMap.show(); await new Promise((f) => setTimeout(f, 300))
+      const days = []; for (let i = 0; i < 60; i++) { const s = performance.now(); M.api.days(1); days.push(performance.now() - s); if (i % 10 === 9) await new Promise(requestAnimationFrame) }
+      // 그리기 한 번: 칠하기와 부대 · 전선 표시를 모두 새로 한다
+      const frames = []; for (let i = 0; i < 12; i++) { const s = performance.now(); M.api.board.show(true); await new Promise(requestAnimationFrame); await new Promise((f) => setTimeout(f)); frames.push(performance.now() - s) }
+      const mid = (l) => +[...l].sort((a, b) => a - b)[l.length >> 1].toFixed(1)
+      return { provinces: M.api.env().g.list.length, countries: new Set(Object.values(HemiWorldMap.state.owners)).size, units: t.units.length, fronts: t.fronts.length, day: mid(days), worst: +Math.max(...days).toFixed(1), frame: mid(frames), drawn: document.querySelectorAll('.wr-unit').length }
+    })
+    console.log('큰 지도', JSON.stringify(r))
+    assert.ok(r.provinces === 1000 && r.fronts > 0 && r.drawn > 0 && r.day < 30 && r.frame < 120, JSON.stringify(r))
+    await ctx.close()
+  }
+
   const look = async (theme, lang) => {
     const { ctx, p } = await open(theme, lang)
     if (lang === 'en') await p.evaluate(() => { document.getElementById('nationNameInput').value = 'Federal Republic of Germany' })
@@ -244,7 +269,7 @@ const VIEWS = ['overview', 'forces', 'fronts', 'supply', 'politics', 'peace', 'p
   }
   try {
     const only = process.argv[2], on = (k) => !only || only === k
-    await Promise.all([on('flow') && flow(), on('rule') && rule(), on('long') && long()])
+    await Promise.all([on('flow') && flow(), on('rule') && rule(), on('long') && long(), on('big') && big()])
     if (on('look')) for (const set of [[['tno', 'kr'], ['dark', 'en'], ['light', 'kr']], [['tno', 'en'], ['dark', 'kr'], ['light', 'en']]]) await Promise.all(set.map((x) => look(...x)))
     assert.deepEqual([...new Set(errors)], [])
     console.log('War passed: ' + (only || 'all'))
