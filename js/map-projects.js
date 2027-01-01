@@ -100,7 +100,9 @@
     (async () => {
         try {
             const params = new URLSearchParams(location.search), id = params.get('item') || (!params.has('new') && localStorage.getItem(store.types.map.last));
-            if (id) { const item = await store.get('map', id); if (item) restore(item); else status(i18n('map.projects.13')); }
+            const world = params.get('from') === 'world' ? await HemiFile.take('worldToMap') : null; // 세계 메이커에서 넘긴 지도
+            if (world) { openPresetData(world, true); $('exportName').value = world.meta?.name || 'map'; $('mapProjectTitle').value = world.meta?.name || i18n('map.projects.2'); }
+            else if (id) { const item = await store.get('map', id); if (item) restore(item); else status(i18n('map.projects.13')); }
         } catch (e) { status(i18n('map.projects.14')); }
         finally {
             restoring = false;

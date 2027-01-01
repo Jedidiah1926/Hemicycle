@@ -28,7 +28,7 @@
     const stamp = (date) =>
         Number.isFinite(date) ? new Date(date).toLocaleDateString(document.documentElement.lang || 'ko') : '';
     // 맵은 지도 그림을, 나머지는 종류 아이콘을 카드 위에 — 저장된 SVG는 <img>로만 보여서 안에 스크립트가 있어도 돌지 않는다
-    const ICON = { map: '🗺', campaign: '📜', challenge: '🎯', era: '⏳' };
+    const ICON = { map: '🗺', campaign: '📜', challenge: '🎯', era: '⏳', world: '🌍' };
     let urls = [];
     const thumb = (p) => {
         if (p.kind !== 'map' || !p.data?.svg)
@@ -102,7 +102,9 @@
                             {p.data?.description ||
                                 (p.kind === 'map'
                                     ? i18n('maker.makerHub.4', { shapes: p.data?.shapes?.length || 0 })
-                                    : i18n('maker.makerHub.5'))}
+                                    : p.kind === 'world'
+                                      ? i18n('maker.worldforge.hubCount', { n: p.data?.provinces?.length || 0, c: p.data?.countries?.length || 0 })
+                                      : i18n('maker.makerHub.5'))}
                         </p>
                         {p.data?.author ? <span className={'scn-dim'}>{p.data.author}</span> : ''}
                         <div className={'maker-project-actions'}>

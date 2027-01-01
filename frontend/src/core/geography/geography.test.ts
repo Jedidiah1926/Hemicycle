@@ -372,7 +372,7 @@ describe('기존 엔진과의 일치', () => {
       mine.forEach((m, j) => expect(m[1]).toBeCloseTo(theirs[j][1], 6))
     })
   })
-  it('지형 목록은 지도 편집기와 같다', () => { expect([...TERRAINS].sort()).toEqual(['desert', 'farmland', 'forest', 'hills', 'ice', 'mountain', 'ocean', 'plains', 'urban', 'water', 'wetland']) })
+  it('지형 목록은 지도 편집기와 같다', () => { expect([...TERRAINS].sort()).toEqual(['desert', 'farmland', 'forest', 'hills', 'ice', 'mountain', 'ocean', 'plains', 'plateau', 'urban', 'water', 'wetland']) })
   it('원본 도형의 넓이는 나눠도 같다', () => { const w = small(); expect(areaOf(rings(w.shapes[0]))).toBeGreaterThan(0) })
 })
 

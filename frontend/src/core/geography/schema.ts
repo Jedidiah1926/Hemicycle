@@ -5,7 +5,7 @@ import type { Field, Industry, Names, ProvinceRecord, Source, Transport } from '
 /** sum 나누면 쪼개지고 합치면 더해진다 · mean 가중 평균 · area 넓은 쪽의 값 · max 큰 값 · join 합집합 · keep 남는 쪽의 값 */
 export type Rule = 'sum' | 'mean' | 'area' | 'max' | 'join' | 'keep'
 type Spec = { rule: Rule; by?: 'population' | 'area' | 'output'; min?: number; max?: number; whole?: boolean; options?: readonly string[]; free?: boolean }
-export const TERRAINS = ['plains', 'forest', 'hills', 'mountain', 'desert', 'wetland', 'farmland', 'urban', 'ice', 'water', 'ocean'] as const
+export const TERRAINS = ['plains', 'forest', 'hills', 'mountain', 'plateau', 'desert', 'wetland', 'farmland', 'urban', 'ice', 'water', 'ocean'] as const
 export const CLIMATES = ['tropical', 'arid', 'temperate', 'continental', 'polar'] as const
 export const SOILS = ['loam', 'clay', 'sand', 'silt', 'peat', 'chalk', 'rock', 'permafrost'] as const
 export const COVERS = ['cropland', 'forest', 'grassland', 'shrub', 'wetland', 'built', 'bare', 'snow', 'water'] as const

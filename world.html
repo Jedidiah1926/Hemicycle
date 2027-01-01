@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hemicycle — Worlds</title>
+  <script src="js/game-ui.js"></script>
+    <script src="js/storage-migrate.js"></script><!-- 저장소 키 이름 옮기기 (dno… → hemi…) — 맨 먼저 -->
+  <script src="js/calendar.js"></script>
+  <script src="js/pickers.js"></script>
+  <script src="js/thememode.js"></script>
+  <script src="js/modal-layers.js"></script>
+  <script src="js/dialogs.js"></script>
+  <!-- 번역 엔진은 앞에서 — 뒤에 읽히는 스크립트가 처음부터 i18n()을 쓸 수 있게 -->
+  <script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
+  <script src="js/lang.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/cursor.js"></script>
+  <script src="js/ui-guard.js"></script>
+  <script src="js/savefile.js"></script>
+  <script src="js/election-core.js"></script>
+  <script src="js/release.js"></script>
+  <script src="js/content-core.js"></script>
+  <script src="js/dlc-setup.js"></script>
+  <script src="js/maker-store.js"></script>
+  <script src="js/presets.js"></script>
+  <script src="js/world-map-data.js"></script>
+  <script src="js/map-import.js"></script>
+  <script src="js/world-forge.js"></script>
+  <link rel="stylesheet" href="fonts/neodgm/style.css">
+  <link rel="stylesheet" href="css/editor.css">
+  <link rel="stylesheet" href="css/scrollbars.css">
+  <link rel="stylesheet" href="css/controls.css">
+  <link rel="stylesheet" href="css/modern.css">
+  <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
+  <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
+  <link rel="stylesheet" href="css/icons.css">
+  <link rel="stylesheet" href="css/world-forge.css">
+  <script src="js/modern-style-index.js"></script>
+</head>
+
+<body>
+  <!-- 세계 메이커 — GIS · 그림 · 높이 자료로 세계를 만들어 지도와 시나리오로 내보낸다 (docs/geography/WORLD_FORGE.md) -->
+  <div class="scn-frame wf-frame">
+    <header class="scn-head">
+      <a class="scn-back" id="wfBack" href="maker.html" data-i18n="map.main.2">← 제작물 목록</a>
+      <div class="scn-head-title" data-i18n="maker.worldforge.maker">세계 메이커</div>
+      <input class="scn-in" id="wfName" maxlength="80" aria-label="세계 이름" data-i18n-aria-label="maker.worldforge.worldName">
+      <span class="scn-dim" id="wfSaved" role="status"></span>
+      <span class="scn-grow"></span>
+      <select id="wfLibrary" class="scn-in" aria-label="내 세계" data-i18n-aria-label="maker.worldforge.library"></select>
+      <button type="button" class="scn-btn" id="wfNew" data-i18n="maker.era.newFile">새로 만들기</button>
+      <button type="button" class="scn-btn scn-danger" id="wfDelete" data-i18n="common.delete">삭제</button>
+    </header>
+    <main id="wfBody"></main>
+  </div>
+  <script src="js/world-maker.js"></script>
+</body>
+</html>
