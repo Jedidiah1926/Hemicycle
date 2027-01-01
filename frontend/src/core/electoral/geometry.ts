@@ -256,26 +256,39 @@ export function links(parts: number[][], geo: Geo[]) {
   }
   return pairs
 }
+/** 이웃 판정에 쓰는 도형 하나 — core/geography도 같은 잣대로 경계를 잰다 */
+export type Site = { geo: Geo; rings: Ring[] }
+export function prepare(key: string, rings: Ring[]): Site {
+  const geo = measure(key, rings)
+  return { geo, rings: coarse(rings, Math.sqrt(geo.area)) }
+}
+/** 그림 사이의 틈으로 봐주는 폭. 지도 전체 크기에서 정한다 */
+export function tolerance(geo: Geo[]) {
+  const drawn = geo.filter((g) => g.area > 0), box = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const g of drawn) {
+    box[0] = Math.min(box[0], g.box[0])
+    box[1] = Math.min(box[1], g.box[1])
+    box[2] = Math.max(box[2], g.box[2])
+    box[3] = Math.max(box[3], g.box[3])
+  }
+  return drawn.length ? 0.006 * Math.hypot(box[2] - box[0], box[3] - box[1]) : 0
+}
+/** 두 도형이 맞닿은 길이. 이웃이 아니면 0 */
+export function sharedBorder(p: Site, q: Site, limit: number) {
+  const [a, b] = p.geo.area <= q.geo.area ? [p, q] : [q, p]
+  if (!a.geo.area) return 0
+  const shared = touching(a, b, limit)
+  // 꼭짓점 하나만 닿은 것은 이웃으로 보지 않는다
+  return shared - 2 * reach(a.geo, limit) >= 0.01 * a.geo.perimeter ? shared : 0
+}
 export function buildGraph(shapes: Shape[]): Graph {
-  const items = shapes.map((s) => {
-    const rings = outline(s)
-    const geo = measure(s.key, rings)
-    return { geo, rings: coarse(rings, Math.sqrt(geo.area)) }
-  })
-  const geo = items.map((i) => i.geo), drawn = geo.filter((g) => g.area > 0)
-  const limit = drawn.length
-    ? 0.006 * Math.hypot(
-        Math.max(...drawn.map((g) => g.box[2])) - Math.min(...drawn.map((g) => g.box[0])),
-        Math.max(...drawn.map((g) => g.box[3])) - Math.min(...drawn.map((g) => g.box[1])))
-    : 0
+  const items = shapes.map((s) => prepare(s.key, outline(s)))
+  const geo = items.map((i) => i.geo), limit = tolerance(geo)
   const border = geo.map(() => new Map<number, number>()), bridge = geo.map(() => new Map<number, number>())
   for (let i = 0; i < items.length; i++)
     for (let j = i + 1; j < items.length; j++) {
-      const [a, b] = geo[i].area <= geo[j].area ? [items[i], items[j]] : [items[j], items[i]]
-      if (!a.geo.area) continue
-      const shared = touching(a, b, limit)
-      // 꼭짓점 하나만 닿은 것은 이웃으로 보지 않는다
-      if (shared - 2 * reach(a.geo, limit) >= 0.01 * a.geo.perimeter) {
+      const shared = sharedBorder(items[i], items[j], limit)
+      if (shared) {
         border[i].set(j, shared)
         border[j].set(i, shared)
       }
