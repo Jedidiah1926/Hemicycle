@@ -49,6 +49,8 @@ interface Window {
   HemiFile: { readText(file: Blob): Promise<string>; parseJson(text: string): unknown; readContent(file: Blob, kinds: string | string[]): Promise<unknown>; [name: string]: unknown }
   HemiPlay: { touched: (() => void) | null; [name: string]: unknown }
   HemiMakerStore: unknown
+  /** js/official-challenges.js */
+  HemiOfficialChallenges: unknown
   HemiEmoji: unknown
   HemiModernStyleIndex?: { start(): void }
   HemiSettingsHooks?: { open?(): void; close?(): void; language?(code: string): void }

@@ -134,12 +134,14 @@
         opinion: i18n('sim.campaign.9'),
         economy: i18n('sim.campaign.10'),
     };
+    // 시나리오가 없는 세이브에서는 챌린지가 적은 잠금(playRules.locks)을 같은 규칙으로 따른다 (js/challenge.js)
     const lockReason = (name) => (R &&
         !loadingCampaign &&
         isObj(R.playRules) &&
         isObj(R.playRules.locks) &&
         R.playRules.locks[name] === true &&
         LOCK_REASON[name]) ||
+        (!R && LOCK_REASON[name] && window.HemiChallenge?.lockReason?.(name)) ||
         null;
     // 스크립트 판정에 쓰는 지금 상태 (js/world-rules.js의 ctx) — 이 시나리오의 스크립트가 아니면 null
     function worldContext(id) {
