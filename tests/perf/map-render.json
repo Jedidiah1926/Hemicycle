@@ -1,0 +1,2094 @@
+{
+ "date": "2027-01-01",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.60GHz",
+ "cores": 4,
+ "base": "dc5882a",
+ "gpu": "SwiftShader (software)",
+ "solo": [
+  {
+   "n": 100,
+   "name": "base",
+   "engine": "svg",
+   "rounds": 3,
+   "load": 49.5,
+   "import": 13.2,
+   "panWide": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 10.8
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 7.8
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 8
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 49.4,
+    "p50": 49.9,
+    "p95": 50.4,
+    "p99": 50.4,
+    "max": 50.4,
+    "over120": 0,
+    "cpu": 11.7
+   },
+   "layer": {
+    "n": 18,
+    "mean": 52.1,
+    "p50": 50.1,
+    "p95": 66.7,
+    "p99": 66.7,
+    "max": 66.7,
+    "over120": 0,
+    "cpu": 68.3
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 19.5,
+    "p50": 16.7,
+    "p95": 33.4,
+    "p99": 116.6,
+    "max": 116.7,
+    "over120": 0,
+    "cpu": 33.5
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 18.2,
+    "swapped": 18.2
+   },
+   "nodes": {
+    "empty": 15120,
+    "loaded": 15581,
+    "swapped": 15581
+   },
+   "gpu": null
+  },
+  {
+   "n": 100,
+   "name": "after/auto",
+   "engine": "canvas",
+   "rounds": 3,
+   "load": 99.8,
+   "import": 14.6,
+   "panWide": {
+    "n": 180,
+    "mean": 16.9,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 33.3,
+    "max": 33.4,
+    "over120": 0,
+    "cpu": 11
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 11
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 13.5
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 121.8,
+    "p50": 116.7,
+    "p95": 147.6,
+    "p99": 147.6,
+    "max": 147.6,
+    "over120": 3,
+    "cpu": 46.7
+   },
+   "layer": {
+    "n": 18,
+    "mean": 82.9,
+    "p50": 83.3,
+    "p95": 83.6,
+    "p99": 83.6,
+    "max": 83.6,
+    "over120": 0,
+    "cpu": 90
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 19.4,
+    "p50": 16.7,
+    "p95": 33.4,
+    "p99": 83.4,
+    "max": 100,
+    "over120": 0,
+    "cpu": 26.8
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 18.7,
+    "swapped": 18.8
+   },
+   "nodes": {
+    "empty": 15184,
+    "loaded": 15631,
+    "swapped": 15631
+   },
+   "gpu": {
+    "engine": "canvas",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 5,
+    "provinces": 100,
+    "tiles": 7,
+    "tileMs": 4
+   }
+  },
+  {
+   "n": 100,
+   "name": "after/svg",
+   "engine": "svg",
+   "rounds": 3,
+   "load": 50,
+   "import": 13.9,
+   "panWide": {
+    "n": 180,
+    "mean": 16.9,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 33.3,
+    "max": 33.4,
+    "over120": 0,
+    "cpu": 11.8
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 7.7
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 8.3
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 49.5,
+    "p50": 49.9,
+    "p95": 50.2,
+    "p99": 50.2,
+    "max": 50.2,
+    "over120": 0,
+    "cpu": 13.3
+   },
+   "layer": {
+    "n": 18,
+    "mean": 49.5,
+    "p50": 49.9,
+    "p95": 50.2,
+    "p99": 50.2,
+    "max": 50.2,
+    "over120": 0,
+    "cpu": 68.3
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 18.5,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 83.4,
+    "max": 116.7,
+    "over120": 0,
+    "cpu": 28.3
+   },
+   "heap": {
+    "empty": 13.2,
+    "loaded": 18.3,
+    "swapped": 18.8
+   },
+   "nodes": {
+    "empty": 15163,
+    "loaded": 15621,
+    "swapped": 15627
+   },
+   "gpu": {
+    "engine": "svg"
+   }
+  },
+  {
+   "n": 100,
+   "name": "after/webgl",
+   "engine": "webgl",
+   "rounds": 3,
+   "load": 330.4,
+   "import": 16.5,
+   "panWide": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 23.2
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 20
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 20.3
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 66.1,
+    "p50": 66.5,
+    "p95": 67.2,
+    "p99": 67.2,
+    "max": 67.2,
+    "over120": 0,
+    "cpu": 50
+   },
+   "layer": {
+    "n": 18,
+    "mean": 67.1,
+    "p50": 66.5,
+    "p95": 83.4,
+    "p99": 83.4,
+    "max": 83.4,
+    "over120": 0,
+    "cpu": 98.3
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 24.4,
+    "p50": 16.7,
+    "p95": 33.4,
+    "p99": 133.3,
+    "max": 150,
+    "over120": 2,
+    "cpu": 41.7
+   },
+   "heap": {
+    "empty": 13.2,
+    "loaded": 18.7,
+    "swapped": 18.8
+   },
+   "nodes": {
+    "empty": 15166,
+    "loaded": 15626,
+    "swapped": 15626
+   },
+   "gpu": {
+    "engine": "webgl",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 6,
+    "provinces": 100,
+    "tiles": 0,
+    "tileMs": 0,
+    "gl": {
+     "buffers": 6,
+     "textures": 3,
+     "bytes": 163072,
+     "triangles": 1400,
+     "segments": 1760,
+     "calls": 3
+    }
+   }
+  },
+  {
+   "n": 1000,
+   "name": "base",
+   "engine": "svg",
+   "rounds": 3,
+   "load": 118.6,
+   "import": 44.5,
+   "panWide": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 17.5
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 9.5
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 11.8
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 49.5,
+    "p50": 49.9,
+    "p95": 50.3,
+    "p99": 50.3,
+    "max": 50.3,
+    "over120": 0,
+    "cpu": 20
+   },
+   "layer": {
+    "n": 18,
+    "mean": 82.9,
+    "p50": 83.1,
+    "p95": 92.8,
+    "p99": 92.8,
+    "max": 92.8,
+    "over120": 0,
+    "cpu": 133.3
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 18.5,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 116.6,
+    "max": 116.7,
+    "over120": 0,
+    "cpu": 32.8
+   },
+   "heap": {
+    "empty": 12.7,
+    "loaded": 19.7,
+    "swapped": 19.8
+   },
+   "nodes": {
+    "empty": 15139,
+    "loaded": 18236,
+    "swapped": 18236
+   },
+   "gpu": null
+  },
+  {
+   "n": 1000,
+   "name": "after/auto",
+   "engine": "canvas",
+   "rounds": 3,
+   "load": 242.9,
+   "import": 34.3,
+   "panWide": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 7.5
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 9.5
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 11.5
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 121.8,
+    "p50": 116.7,
+    "p95": 147.8,
+    "p99": 147.8,
+    "max": 147.8,
+    "over120": 3,
+    "cpu": 41.7
+   },
+   "layer": {
+    "n": 18,
+    "mean": 99.6,
+    "p50": 100,
+    "p95": 100.1,
+    "p99": 100.1,
+    "max": 100.1,
+    "over120": 0,
+    "cpu": 101.7
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 18.2,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 100,
+    "max": 100,
+    "over120": 0,
+    "cpu": 25.2
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 22,
+    "swapped": 22.2
+   },
+   "nodes": {
+    "empty": 15184,
+    "loaded": 15283,
+    "swapped": 15283
+   },
+   "gpu": {
+    "engine": "canvas",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 23,
+    "provinces": 1000,
+    "tiles": 6,
+    "tileMs": 4.9
+   }
+  },
+  {
+   "n": 1000,
+   "name": "after/svg",
+   "engine": "svg",
+   "rounds": 3,
+   "load": 134.3,
+   "import": 51.9,
+   "panWide": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 17.7
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 9.2
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 11.5
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 49.6,
+    "p50": 50,
+    "p95": 50.3,
+    "p99": 50.3,
+    "max": 50.3,
+    "over120": 0,
+    "cpu": 20
+   },
+   "layer": {
+    "n": 18,
+    "mean": 85.7,
+    "p50": 83.3,
+    "p95": 116.5,
+    "p99": 116.5,
+    "max": 116.5,
+    "over120": 0,
+    "cpu": 138.3
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 18.9,
+    "p50": 16.7,
+    "p95": 33.3,
+    "p99": 100,
+    "max": 133.4,
+    "over120": 1,
+    "cpu": 34
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 20.1,
+    "swapped": 20.2
+   },
+   "nodes": {
+    "empty": 15181,
+    "loaded": 18325,
+    "swapped": 18325
+   },
+   "gpu": {
+    "engine": "svg"
+   }
+  },
+  {
+   "n": 1000,
+   "name": "after/webgl",
+   "engine": "webgl",
+   "rounds": 3,
+   "load": 369.8,
+   "import": 41.9,
+   "panWide": {
+    "n": 180,
+    "mean": 36.5,
+    "p50": 33.4,
+    "p95": 50,
+    "p99": 66.6,
+    "max": 66.7,
+    "over120": 0,
+    "cpu": 45.2
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 19.8
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 19.4,
+    "p50": 16.7,
+    "p95": 33.3,
+    "p99": 33.5,
+    "max": 50,
+    "over120": 0,
+    "cpu": 22.8
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 82.7,
+    "p50": 66.9,
+    "p95": 100.1,
+    "p99": 100.1,
+    "max": 100.1,
+    "over120": 0,
+    "cpu": 68.3
+   },
+   "layer": {
+    "n": 18,
+    "mean": 83,
+    "p50": 83.3,
+    "p95": 83.9,
+    "p99": 83.9,
+    "max": 83.9,
+    "over120": 0,
+    "cpu": 111.7
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 37.3,
+    "p50": 33.3,
+    "p95": 50.1,
+    "p99": 150,
+    "max": 150.1,
+    "over120": 3,
+    "cpu": 54
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 22.1,
+    "swapped": 22.2
+   },
+   "nodes": {
+    "empty": 15166,
+    "loaded": 15330,
+    "swapped": 15330
+   },
+   "gpu": {
+    "engine": "webgl",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 27,
+    "provinces": 1000,
+    "tiles": 0,
+    "tileMs": 0,
+    "gl": {
+     "buffers": 6,
+     "textures": 3,
+     "bytes": 693712,
+     "triangles": 14000,
+     "segments": 16520,
+     "calls": 3
+    }
+   }
+  },
+  {
+   "n": 5000,
+   "name": "base",
+   "engine": "svg",
+   "rounds": 3,
+   "load": 399.7,
+   "import": 130.5,
+   "panWide": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 40.7
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 15.2
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.9,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 33.3,
+    "max": 33.3,
+    "over120": 0,
+    "cpu": 23.5
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 49.6,
+    "p50": 50,
+    "p95": 50.2,
+    "p99": 50.2,
+    "max": 50.2,
+    "over120": 0,
+    "cpu": 43.3
+   },
+   "layer": {
+    "n": 18,
+    "mean": 258,
+    "p50": 253.3,
+    "p95": 299.9,
+    "p99": 299.9,
+    "max": 299.9,
+    "over120": 18,
+    "cpu": 336.7
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 20.8,
+    "p50": 16.7,
+    "p95": 33.3,
+    "p99": 166.7,
+    "max": 183.3,
+    "over120": 3,
+    "cpu": 47.2
+   },
+   "heap": {
+    "empty": 12.7,
+    "loaded": 29.7,
+    "swapped": 33.6
+   },
+   "nodes": {
+    "empty": 15138,
+    "loaded": 30236,
+    "swapped": 30236
+   },
+   "gpu": null
+  },
+  {
+   "n": 5000,
+   "name": "after/auto",
+   "engine": "canvas",
+   "rounds": 3,
+   "load": 495.1,
+   "import": 84.6,
+   "panWide": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 7.5
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 10.3
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 12
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 130.1,
+    "p50": 116.7,
+    "p95": 197.7,
+    "p99": 197.7,
+    "max": 197.7,
+    "over120": 3,
+    "cpu": 56.7
+   },
+   "layer": {
+    "n": 18,
+    "mean": 134.8,
+    "p50": 133.6,
+    "p95": 150.4,
+    "p99": 150.4,
+    "max": 150.4,
+    "over120": 11,
+    "cpu": 188.3
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 19.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 166.6,
+    "max": 166.6,
+    "over120": 3,
+    "cpu": 27.2
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 34.4,
+    "swapped": 41.7
+   },
+   "nodes": {
+    "empty": 15184,
+    "loaded": 15285,
+    "swapped": 15285
+   },
+   "gpu": {
+    "engine": "canvas",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 191,
+    "provinces": 5000,
+    "tiles": 4,
+    "tileMs": 12
+   }
+  },
+  {
+   "n": 5000,
+   "name": "after/svg",
+   "engine": "svg",
+   "rounds": 3,
+   "load": 418.2,
+   "import": 137.5,
+   "panWide": {
+    "n": 180,
+    "mean": 16.9,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 33.3,
+    "max": 33.4,
+    "over120": 0,
+    "cpu": 40.3
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 14.7
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.8,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 33.4,
+    "over120": 0,
+    "cpu": 24
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 49.3,
+    "p50": 49.9,
+    "p95": 50.2,
+    "p99": 50.2,
+    "max": 50.2,
+    "over120": 0,
+    "cpu": 43.3
+   },
+   "layer": {
+    "n": 18,
+    "mean": 265.4,
+    "p50": 266,
+    "p95": 298.1,
+    "p99": 298.1,
+    "max": 298.1,
+    "over120": 18,
+    "cpu": 373.3
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 22,
+    "p50": 16.7,
+    "p95": 33.4,
+    "p99": 166.6,
+    "max": 183.3,
+    "over120": 3,
+    "cpu": 48.8
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 37.3,
+    "swapped": 37.4
+   },
+   "nodes": {
+    "empty": 15181,
+    "loaded": 30321,
+    "swapped": 30321
+   },
+   "gpu": {
+    "engine": "svg"
+   }
+  },
+  {
+   "n": 5000,
+   "name": "after/webgl",
+   "engine": "webgl",
+   "rounds": 3,
+   "load": 680.1,
+   "import": 92.9,
+   "panWide": {
+    "n": 180,
+    "mean": 72.7,
+    "p50": 66.7,
+    "p95": 83.4,
+    "p99": 133.4,
+    "max": 150,
+    "over120": 3,
+    "cpu": 82.7
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 22.4,
+    "p50": 16.7,
+    "p95": 33.4,
+    "p99": 33.4,
+    "max": 33.5,
+    "over120": 0,
+    "cpu": 30.3
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 31.1,
+    "p50": 16.7,
+    "p95": 66.7,
+    "p99": 83.3,
+    "max": 83.4,
+    "over120": 0,
+    "cpu": 37.3
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 128,
+    "p50": 93.1,
+    "p95": 183.5,
+    "p99": 183.5,
+    "max": 183.5,
+    "over120": 9,
+    "cpu": 123.3
+   },
+   "layer": {
+    "n": 18,
+    "mean": 129.1,
+    "p50": 119.6,
+    "p95": 164.5,
+    "p99": 164.5,
+    "max": 164.5,
+    "over120": 9,
+    "cpu": 203.3
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 59.4,
+    "p50": 50,
+    "p95": 83.3,
+    "p99": 233.4,
+    "max": 233.4,
+    "over120": 3,
+    "cpu": 73.2
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 28,
+    "swapped": 35.4
+   },
+   "nodes": {
+    "empty": 15167,
+    "loaded": 15283,
+    "swapped": 15283
+   },
+   "gpu": {
+    "engine": "webgl",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 205,
+    "provinces": 5000,
+    "tiles": 0,
+    "tileMs": 0,
+    "gl": {
+     "buffers": 11,
+     "textures": 3,
+     "bytes": 4627940,
+     "triangles": 33010,
+     "segments": 43638,
+     "calls": 3
+    }
+   }
+  },
+  {
+   "n": 10000,
+   "name": "base",
+   "engine": "svg",
+   "rounds": 3,
+   "load": 778.5,
+   "import": 257,
+   "panWide": {
+    "n": 120,
+    "mean": 27.8,
+    "p50": 33.3,
+    "p95": 33.4,
+    "p99": 33.4,
+    "max": 50,
+    "over120": 0,
+    "cpu": 72.5
+   },
+   "panNear": {
+    "n": 120,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 19.7
+   },
+   "zoom": {
+    "n": 120,
+    "mean": 18.9,
+    "p50": 16.7,
+    "p95": 33.4,
+    "p99": 33.4,
+    "max": 33.4,
+    "over120": 0,
+    "cpu": 36.2
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 50.4,
+    "p50": 49.9,
+    "p95": 66.9,
+    "p99": 66.9,
+    "max": 66.9,
+    "over120": 0,
+    "cpu": 76.7
+   },
+   "layer": {
+    "n": 18,
+    "mean": 486.6,
+    "p50": 486.1,
+    "p95": 531.2,
+    "p99": 531.2,
+    "max": 531.2,
+    "over120": 18,
+    "cpu": 618.3
+   },
+   "simulate": {
+    "n": 120,
+    "mean": 29.7,
+    "p50": 16.7,
+    "p95": 50,
+    "p99": 233.4,
+    "max": 250,
+    "over120": 3,
+    "cpu": 68.8
+   },
+   "heap": {
+    "empty": 12.7,
+    "loaded": 43.6,
+    "swapped": 71.6
+   },
+   "nodes": {
+    "empty": 15139,
+    "loaded": 45281,
+    "swapped": 45281
+   },
+   "gpu": null
+  },
+  {
+   "n": 10000,
+   "name": "after/auto",
+   "engine": "canvas",
+   "rounds": 3,
+   "load": 787.5,
+   "import": 166.4,
+   "panWide": {
+    "n": 120,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 7.8
+   },
+   "panNear": {
+    "n": 120,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 11.2
+   },
+   "zoom": {
+    "n": 120,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 12.8
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 127.4,
+    "p50": 116.6,
+    "p95": 181.2,
+    "p99": 181.2,
+    "max": 181.2,
+    "over120": 3,
+    "cpu": 50
+   },
+   "layer": {
+    "n": 18,
+    "mean": 170.9,
+    "p50": 150.3,
+    "p95": 214.4,
+    "p99": 214.4,
+    "max": 214.4,
+    "over120": 18,
+    "cpu": 250
+   },
+   "simulate": {
+    "n": 120,
+    "mean": 25.8,
+    "p50": 16.7,
+    "p95": 33.4,
+    "p99": 266.6,
+    "max": 300,
+    "over120": 3,
+    "cpu": 39
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 58.3,
+    "swapped": 45.5
+   },
+   "nodes": {
+    "empty": 15184,
+    "loaded": 15326,
+    "swapped": 15320
+   },
+   "gpu": {
+    "engine": "canvas",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 355,
+    "provinces": 10000,
+    "tiles": 6,
+    "tileMs": 12.6
+   }
+  },
+  {
+   "n": 10000,
+   "name": "after/svg",
+   "engine": "svg",
+   "rounds": 3,
+   "load": 802.2,
+   "import": 274,
+   "panWide": {
+    "n": 120,
+    "mean": 28.3,
+    "p50": 33.3,
+    "p95": 33.4,
+    "p99": 50,
+    "max": 50,
+    "over120": 0,
+    "cpu": 71.8
+   },
+   "panNear": {
+    "n": 120,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 20.5
+   },
+   "zoom": {
+    "n": 120,
+    "mean": 18.9,
+    "p50": 16.7,
+    "p95": 33.3,
+    "p99": 33.4,
+    "max": 33.4,
+    "over120": 0,
+    "cpu": 37
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 50.3,
+    "p50": 49.9,
+    "p95": 66.5,
+    "p99": 66.5,
+    "max": 66.5,
+    "over120": 0,
+    "cpu": 76.7
+   },
+   "layer": {
+    "n": 18,
+    "mean": 501.9,
+    "p50": 494.6,
+    "p95": 552.8,
+    "p99": 552.8,
+    "max": 552.8,
+    "over120": 18,
+    "cpu": 650
+   },
+   "simulate": {
+    "n": 120,
+    "mean": 31,
+    "p50": 16.8,
+    "p95": 33.5,
+    "p99": 250,
+    "max": 250,
+    "over120": 3,
+    "cpu": 71.3
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 30.7,
+    "swapped": 65.6
+   },
+   "nodes": {
+    "empty": 15181,
+    "loaded": 45280,
+    "swapped": 45280
+   },
+   "gpu": {
+    "engine": "svg"
+   }
+  },
+  {
+   "n": 10000,
+   "name": "after/webgl",
+   "engine": "webgl",
+   "rounds": 3,
+   "load": 855.3,
+   "import": 164.5,
+   "panWide": {
+    "n": 120,
+    "mean": 50.4,
+    "p50": 50,
+    "p95": 66.7,
+    "p99": 66.7,
+    "max": 66.7,
+    "over120": 0,
+    "cpu": 58.5
+   },
+   "panNear": {
+    "n": 120,
+    "mean": 25.6,
+    "p50": 33.3,
+    "p95": 33.4,
+    "p99": 33.4,
+    "max": 33.4,
+    "over120": 0,
+    "cpu": 31.8
+   },
+   "zoom": {
+    "n": 120,
+    "mean": 35.3,
+    "p50": 16.7,
+    "p95": 100,
+    "p99": 100,
+    "max": 100.1,
+    "over120": 0,
+    "cpu": 42.8
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 119.9,
+    "p50": 113.5,
+    "p95": 178.6,
+    "p99": 178.6,
+    "max": 178.6,
+    "over120": 9,
+    "cpu": 108.3
+   },
+   "layer": {
+    "n": 18,
+    "mean": 129.3,
+    "p50": 133.3,
+    "p95": 148.2,
+    "p99": 148.2,
+    "max": 148.2,
+    "over120": 12,
+    "cpu": 186.7
+   },
+   "simulate": {
+    "n": 120,
+    "mean": 70,
+    "p50": 66.6,
+    "p95": 100.1,
+    "p99": 333.3,
+    "max": 333.4,
+    "over120": 3,
+    "cpu": 86.3
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 44.8,
+    "swapped": 52.1
+   },
+   "nodes": {
+    "empty": 15184,
+    "loaded": 15328,
+    "swapped": 15328
+   },
+   "gpu": {
+    "engine": "webgl",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 361,
+    "provinces": 10000,
+    "tiles": 0,
+    "tileMs": 0,
+    "gl": {
+     "buffers": 11,
+     "textures": 3,
+     "bytes": 8326968,
+     "triangles": 44336,
+     "segments": 32502,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "n": 50000,
+   "name": "base",
+   "engine": "svg",
+   "rounds": 1,
+   "load": 3832.5,
+   "import": 1405.6,
+   "panWide": {
+    "n": 40,
+    "mean": 113.3,
+    "p50": 116.6,
+    "p95": 133.4,
+    "p99": 150,
+    "max": 150,
+    "over120": 8,
+    "cpu": 307.8
+   },
+   "panNear": {
+    "n": 40,
+    "mean": 32.9,
+    "p50": 33.3,
+    "p95": 33.5,
+    "p99": 133.3,
+    "max": 133.3,
+    "over120": 1,
+    "cpu": 62.7
+   },
+   "zoom": {
+    "n": 40,
+    "mean": 87.1,
+    "p50": 66.7,
+    "p95": 133.4,
+    "p99": 433.2,
+    "max": 433.2,
+    "over120": 4,
+    "cpu": 146.8
+   },
+   "zoomStep": {
+    "n": 6,
+    "mean": 166.2,
+    "p50": 159.6,
+    "p95": 197.6,
+    "p99": 197.6,
+    "max": 197.6,
+    "over120": 6,
+    "cpu": 330
+   },
+   "layer": {
+    "n": 6,
+    "mean": 2636.6,
+    "p50": 2623.1,
+    "p95": 2858.5,
+    "p99": 2858.5,
+    "max": 2858.5,
+    "over120": 6,
+    "cpu": 3226.7
+   },
+   "simulate": {
+    "n": 40,
+    "mean": 106.2,
+    "p50": 66.7,
+    "p95": 300,
+    "p99": 1083.3,
+    "max": 1083.3,
+    "over120": 3,
+    "cpu": 241.8
+   },
+   "heap": {
+    "empty": 12.7,
+    "loaded": 219.4,
+    "swapped": 354.3
+   },
+   "nodes": {
+    "empty": 15138,
+    "loaded": 165281,
+    "swapped": 165281
+   },
+   "gpu": null
+  },
+  {
+   "n": 50000,
+   "name": "after/auto",
+   "engine": "canvas",
+   "rounds": 1,
+   "load": 3804.5,
+   "import": 1048.6,
+   "panWide": {
+    "n": 40,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 9.7
+   },
+   "panNear": {
+    "n": 40,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 29.5
+   },
+   "zoom": {
+    "n": 40,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 15.3
+   },
+   "zoomStep": {
+    "n": 6,
+    "mean": 143.5,
+    "p50": 116.6,
+    "p95": 261.4,
+    "p99": 261.4,
+    "max": 261.4,
+    "over120": 2,
+    "cpu": 78.3
+   },
+   "layer": {
+    "n": 6,
+    "mean": 504.9,
+    "p50": 466.6,
+    "p95": 616.7,
+    "p99": 616.7,
+    "max": 616.7,
+    "over120": 6,
+    "cpu": 660
+   },
+   "simulate": {
+    "n": 40,
+    "mean": 50,
+    "p50": 16.7,
+    "p95": 33.4,
+    "p99": 1199.9,
+    "max": 1199.9,
+    "over120": 1,
+    "cpu": 74.7
+   },
+   "heap": {
+    "empty": 13.2,
+    "loaded": 156.3,
+    "swapped": 89
+   },
+   "nodes": {
+    "empty": 15166,
+    "loaded": 15285,
+    "swapped": 15285
+   },
+   "gpu": {
+    "engine": "canvas",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 1987,
+    "provinces": 50000,
+    "tiles": 9,
+    "tileMs": 26
+   }
+  },
+  {
+   "n": 50000,
+   "name": "after/webgl",
+   "engine": "webgl",
+   "rounds": 1,
+   "load": 3256.7,
+   "import": 911.2,
+   "panWide": {
+    "n": 40,
+    "mean": 124.6,
+    "p50": 133.3,
+    "p95": 149.9,
+    "p99": 150,
+    "max": 150,
+    "over120": 23,
+    "cpu": 135.8
+   },
+   "panNear": {
+    "n": 40,
+    "mean": 47.9,
+    "p50": 50,
+    "p95": 50.1,
+    "p99": 66.6,
+    "max": 66.6,
+    "over120": 0,
+    "cpu": 57
+   },
+   "zoom": {
+    "n": 40,
+    "mean": 56.2,
+    "p50": 33.4,
+    "p95": 133.3,
+    "p99": 183.3,
+    "max": 183.3,
+    "over120": 3,
+    "cpu": 65.7
+   },
+   "zoomStep": {
+    "n": 6,
+    "mean": 249.8,
+    "p50": 201.9,
+    "p95": 300.1,
+    "p99": 300.1,
+    "max": 300.1,
+    "over120": 6,
+    "cpu": 251.7
+   },
+   "layer": {
+    "n": 6,
+    "mean": 343.6,
+    "p50": 316.9,
+    "p95": 381.6,
+    "p99": 381.6,
+    "max": 381.6,
+    "over120": 6,
+    "cpu": 405
+   },
+   "simulate": {
+    "n": 40,
+    "mean": 97.9,
+    "p50": 66.6,
+    "p95": 83.3,
+    "p99": 1249.8,
+    "max": 1249.8,
+    "over120": 2,
+    "cpu": 124.3
+   },
+   "heap": {
+    "empty": 13.2,
+    "loaded": 190.9,
+    "swapped": 123.3
+   },
+   "nodes": {
+    "empty": 15166,
+    "loaded": 15331,
+    "swapped": 15325
+   },
+   "gpu": {
+    "engine": "webgl",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 1903,
+    "provinces": 50000,
+    "tiles": 0,
+    "tileMs": 0,
+    "gl": {
+     "buffers": 16,
+     "textures": 3,
+     "bytes": 57299368,
+     "triangles": 100000,
+     "segments": 100450,
+     "calls": 2
+    }
+   }
+  }
+ ],
+ "busy": [
+  {
+   "n": 1000,
+   "name": "base",
+   "engine": "svg",
+   "rounds": 3,
+   "load": 151.9,
+   "import": 58.8,
+   "panWide": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 15.8
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 8.5
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 11.3
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 49.6,
+    "p50": 49.9,
+    "p95": 53.1,
+    "p99": 53.1,
+    "max": 53.1,
+    "over120": 0,
+    "cpu": 16.7
+   },
+   "layer": {
+    "n": 18,
+    "mean": 124.2,
+    "p50": 114.5,
+    "p95": 199.6,
+    "p99": 199.6,
+    "max": 199.6,
+    "over120": 7,
+    "cpu": 138.3
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 24.7,
+    "p50": 16.7,
+    "p95": 33.4,
+    "p99": 166.7,
+    "max": 183.4,
+    "over120": 3,
+    "cpu": 33.5
+   },
+   "heap": {
+    "empty": 13.6,
+    "loaded": 21.5,
+    "swapped": 21.6
+   },
+   "nodes": {
+    "empty": 15132,
+    "loaded": 18234,
+    "swapped": 18234
+   },
+   "gpu": null
+  },
+  {
+   "n": 1000,
+   "name": "after/auto",
+   "engine": "canvas",
+   "rounds": 3,
+   "load": 424.7,
+   "import": 58.7,
+   "panWide": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 8.7
+   },
+   "panNear": {
+    "n": 180,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 9.3
+   },
+   "zoom": {
+    "n": 180,
+    "mean": 16.8,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 33.4,
+    "over120": 0,
+    "cpu": 13.2
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 127.7,
+    "p50": 116.7,
+    "p95": 193.1,
+    "p99": 193.1,
+    "max": 193.1,
+    "over120": 5,
+    "cpu": 51.7
+   },
+   "layer": {
+    "n": 18,
+    "mean": 131.6,
+    "p50": 131.1,
+    "p95": 150.1,
+    "p99": 150.1,
+    "max": 150.1,
+    "over120": 12,
+    "cpu": 130
+   },
+   "simulate": {
+    "n": 180,
+    "mean": 22.7,
+    "p50": 16.7,
+    "p95": 33.4,
+    "p99": 166.6,
+    "max": 166.6,
+    "over120": 3,
+    "cpu": 26.5
+   },
+   "heap": {
+    "empty": 13.2,
+    "loaded": 20.3,
+    "swapped": 21.1
+   },
+   "nodes": {
+    "empty": 15166,
+    "loaded": 15320,
+    "swapped": 15326
+   },
+   "gpu": {
+    "engine": "canvas",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 44,
+    "provinces": 1000,
+    "tiles": 6,
+    "tileMs": 7.3
+   }
+  },
+  {
+   "n": 10000,
+   "name": "base",
+   "engine": "svg",
+   "rounds": 3,
+   "load": 1015.6,
+   "import": 424.8,
+   "panWide": {
+    "n": 120,
+    "mean": 51.5,
+    "p50": 50,
+    "p95": 66.8,
+    "p99": 83.3,
+    "max": 99.9,
+    "over120": 0,
+    "cpu": 77.3
+   },
+   "panNear": {
+    "n": 120,
+    "mean": 18.5,
+    "p50": 16.7,
+    "p95": 33.3,
+    "p99": 33.4,
+    "max": 50,
+    "over120": 0,
+    "cpu": 24.5
+   },
+   "zoom": {
+    "n": 120,
+    "mean": 28.1,
+    "p50": 16.8,
+    "p95": 50,
+    "p99": 66.7,
+    "max": 66.8,
+    "over120": 0,
+    "cpu": 36.8
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 73.4,
+    "p50": 73.1,
+    "p95": 91.1,
+    "p99": 91.1,
+    "max": 91.1,
+    "over120": 0,
+    "cpu": 76.7
+   },
+   "layer": {
+    "n": 18,
+    "mean": 675.2,
+    "p50": 650.4,
+    "p95": 882.5,
+    "p99": 882.5,
+    "max": 882.5,
+    "over120": 18,
+    "cpu": 678.3
+   },
+   "simulate": {
+    "n": 120,
+    "mean": 56.9,
+    "p50": 50,
+    "p95": 100.1,
+    "p99": 350,
+    "max": 383.3,
+    "over120": 4,
+    "cpu": 79.5
+   },
+   "heap": {
+    "empty": 12.9,
+    "loaded": 43.5,
+    "swapped": 70.9
+   },
+   "nodes": {
+    "empty": 15120,
+    "loaded": 45284,
+    "swapped": 45284
+   },
+   "gpu": null
+  },
+  {
+   "n": 10000,
+   "name": "after/auto",
+   "engine": "canvas",
+   "rounds": 3,
+   "load": 1406.4,
+   "import": 270.5,
+   "panWide": {
+    "n": 120,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 9.5
+   },
+   "panNear": {
+    "n": 120,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 15.5
+   },
+   "zoom": {
+    "n": 120,
+    "mean": 16.7,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8,
+    "over120": 0,
+    "cpu": 15.3
+   },
+   "zoomStep": {
+    "n": 18,
+    "mean": 152.1,
+    "p50": 133.2,
+    "p95": 296.5,
+    "p99": 296.5,
+    "max": 296.5,
+    "over120": 12,
+    "cpu": 83.3
+   },
+   "layer": {
+    "n": 18,
+    "mean": 286.9,
+    "p50": 281.4,
+    "p95": 363.8,
+    "p99": 363.8,
+    "max": 363.8,
+    "over120": 18,
+    "cpu": 266.7
+   },
+   "simulate": {
+    "n": 120,
+    "mean": 36.9,
+    "p50": 16.7,
+    "p95": 66.7,
+    "p99": 333.4,
+    "max": 533.3,
+    "over120": 3,
+    "cpu": 50.5
+   },
+   "heap": {
+    "empty": 13.2,
+    "loaded": 31.3,
+    "swapped": 31.8
+   },
+   "nodes": {
+    "empty": 15165,
+    "loaded": 15283,
+    "swapped": 15283
+   },
+   "gpu": {
+    "engine": "canvas",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "mesh": 581,
+    "provinces": 10000,
+    "tiles": 6,
+    "tileMs": 22.4
+   }
+  }
+ ],
+ "war1000": [
+  {
+   "load": false,
+   "name": "base",
+   "frame": 25.1,
+   "day": 0.7
+  },
+  {
+   "load": false,
+   "name": "after",
+   "frame": 18.4,
+   "day": 0.7
+  },
+  {
+   "load": false,
+   "name": "base",
+   "frame": 23.6,
+   "day": 0.8
+  },
+  {
+   "load": false,
+   "name": "after",
+   "frame": 16.8,
+   "day": 0.9
+  },
+  {
+   "load": false,
+   "name": "base",
+   "frame": 28.5,
+   "day": 0.7
+  },
+  {
+   "load": false,
+   "name": "after",
+   "frame": 18,
+   "day": 0.8
+  },
+  {
+   "load": false,
+   "name": "base",
+   "frame": 26.1,
+   "day": 0.7
+  },
+  {
+   "load": false,
+   "name": "after",
+   "frame": 17.1,
+   "day": 0.7
+  },
+  {
+   "load": false,
+   "name": "base",
+   "frame": 23.9,
+   "day": 0.6
+  },
+  {
+   "load": false,
+   "name": "after",
+   "frame": 19.4,
+   "day": 0.7
+  },
+  {
+   "load": true,
+   "name": "base",
+   "frame": 25,
+   "day": 0.6
+  },
+  {
+   "load": true,
+   "name": "after",
+   "frame": 19.9,
+   "day": 0.6
+  },
+  {
+   "load": true,
+   "name": "base",
+   "frame": 25.1,
+   "day": 1.1
+  },
+  {
+   "load": true,
+   "name": "after",
+   "frame": 23.6,
+   "day": 0.8
+  },
+  {
+   "load": true,
+   "name": "base",
+   "frame": 47.5,
+   "day": 1.1
+  },
+  {
+   "load": true,
+   "name": "after",
+   "frame": 25.5,
+   "day": 0.9
+  },
+  {
+   "load": true,
+   "name": "base",
+   "frame": 30.4,
+   "day": 0.6
+  },
+  {
+   "load": true,
+   "name": "after",
+   "frame": 18.7,
+   "day": 0.8
+  },
+  {
+   "load": true,
+   "name": "base",
+   "frame": 28.1,
+   "day": 0.7
+  },
+  {
+   "load": true,
+   "name": "after",
+   "frame": 26.5,
+   "day": 0.7
+  }
+ ]
+}

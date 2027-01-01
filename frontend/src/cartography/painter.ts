@@ -6,6 +6,8 @@ import { FACETS, lineClass, LINES, linesAt, PAINT, type Style } from './style'
 
 type Ctx = OffscreenCanvasRenderingContext2D
 export interface Scene { mesh: Mesh | null; style: Style | null; facets: Uint16Array; height: Height | null; image: { bitmap: ImageBitmap; box: [number, number, number, number] } | null }
+/** 한 길에 담는 프로빈스 수. 길이 길수록 채우는 시간이 훨씬 빨리 늘어난다 */
+const RUN = 200
 const canvas = (w: number, h: number) => new OffscreenCanvas(w, h)
 export function createPainter(scene: Scene) {
   let stamps: Uint8Array[] | null = null
@@ -74,7 +76,7 @@ export function createPainter(scene: Scene) {
           const c = key(inside[k]), p = inside[k] * PAINT
           if (!P[p + 3]) { k++; continue }
           ctx.beginPath()
-          while (k < inside.length && key(inside[k]) === c) trace(inside[k++])
+          for (const end = k + RUN; k < end && k < inside.length && key(inside[k]) === c;) trace(inside[k++])
           ctx.fillStyle = `rgba(${P[p]},${P[p + 1]},${P[p + 2]},${P[p + 3] / 255})`
           ctx.fill('evenodd')
           // 경계선을 그리지 않는 확대에서는 도형 사이의 실금을 같은 색으로 메운다
@@ -84,7 +86,7 @@ export function createPainter(scene: Scene) {
         for (let k = 0; k < marked.length;) {
           const c = mark(marked[k]), p = marked[k] * PAINT + 4
           ctx.beginPath()
-          while (k < marked.length && mark(marked[k]) === c) trace(marked[k++])
+          for (const end = k + RUN; k < end && k < marked.length && mark(marked[k]) === c;) trace(marked[k++])
           const pattern = ctx.createPattern(ink(P[p + 3], P[p], P[p + 1], P[p + 2]), 'repeat')!
           pattern.setTransform(new DOMMatrix([ratio / 2, 0, 0, ratio / 2, -((x * scale) % (TILE * ratio)), -((y * scale) % (TILE * ratio))]))
           ctx.fillStyle = pattern
@@ -146,17 +148,20 @@ export function createPainter(scene: Scene) {
     for (const c of [5, 4, 3, 2, 0, 1]) {
       const l = styles[c]
       if (!groups[c].length) continue
-      ctx.beginPath()
-      let ex = NaN, ey = NaN
-      for (const i of groups[c]) {
-        const p = i * 5, x1 = L.seg[p], y1 = L.seg[p + 1], x2 = L.seg[p + 2], y2 = L.seg[p + 3]
-        if (x1 !== ex || y1 !== ey) ctx.moveTo((x1 - x) * scale, (y1 - y) * scale)
-        ctx.lineTo((x2 - x) * scale, (y2 - y) * scale); ex = x2; ey = y2
-      }
       ctx.lineWidth = l.width * ratio
       ctx.lineCap = l.dash[0] ? 'butt' : 'round'
       ctx.setLineDash(l.dash[0] ? l.dash.map((v) => v * ratio) : [])
       ctx.strokeStyle = `rgba(${l.color[0]},${l.color[1]},${l.color[2]},${l.color[3] / 255})`
+      ctx.beginPath()
+      let ex = NaN, ey = NaN, n = 0
+      for (const i of groups[c]) {
+        const p = i * 5, x1 = L.seg[p], y1 = L.seg[p + 1], x2 = L.seg[p + 2], y2 = L.seg[p + 3]
+        if (x1 !== ex || y1 !== ey) {
+          if (n > RUN * 4) { ctx.stroke(); ctx.beginPath(); n = 0 }
+          ctx.moveTo((x1 - x) * scale, (y1 - y) * scale)
+        }
+        ctx.lineTo((x2 - x) * scale, (y2 - y) * scale); ex = x2; ey = y2; n++
+      }
       ctx.stroke()
     }
     ctx.setLineDash([])
