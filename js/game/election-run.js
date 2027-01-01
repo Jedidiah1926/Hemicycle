@@ -58,6 +58,9 @@ async function elecRun(isRerun) {
         return;
     }
 
+    // 확정된 새 획정안은 이 선거부터 쓴다 (무효가 되어 다시 치르는 선거와 재개표는 그때의 선거구 그대로)
+    if(!repeat && !isRerun) window.HemiElectoral?.prepare(chamber);
+
     // 모드별 의석 분리
     const activeDistrictCount = districtActiveSeatCount(chamber);
     let districtSeats, propSeats;
@@ -252,7 +255,7 @@ async function elecRun(isRerun) {
                     if(p) { counts[p.id]=(counts[p.id]||0)+1; revealedSeats++; }
                 });
                 elecDrawDistrictResultManualSvg(chamber, districtResults, revealedKeys, revealOne);
-                const distName = simState.districtNames[chamber][key];
+                const distName = districtPlaceName(chamber, key);
                 document.getElementById('elecResultTitle'+suf).innerText = i18n('sim.district.145', { elecTitle, elecYear, chamberName, key: distName || key });
                 const pct = (revealedSeats/totalSeats*100).toFixed(1)+'%';
                 document.getElementById('elecProgressBar').style.width = pct;
@@ -288,7 +291,7 @@ async function elecRun(isRerun) {
 
                 elecDrawDistrictResult(districtResults, i+1, chamber);
 
-                const distName = simState.districtNames[chamber][key];
+                const distName = districtPlaceName(chamber, key);
                 document.getElementById('elecResultTitle'+suf).innerText = i18n('sim.district.145', { elecTitle, elecYear, chamberName, key: distName || key });
 
                 const pct = ((i+1)/totalSeats*100).toFixed(1)+'%';

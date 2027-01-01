@@ -227,6 +227,23 @@
                     desc: i18n('sim.help.74'),
                 },
                 {
+                    btn: 'subTabDistricting', open: go('vote', 'districting'),
+                    desc: i18n('sim.help.electoral.d'),
+                    inner: [
+                        [i18n('sim.districting.v_plan'), i18n('sim.help.electoral.plan')],
+                        [i18n('sim.districting.v_fair'), i18n('sim.help.electoral.fair')],
+                        [i18n('sim.districting.v_process'), i18n('sim.help.electoral.process')],
+                    ],
+                },
+                {
+                    btn: 'subTabElectionlaw', open: go('vote', 'electionlaw'),
+                    desc: i18n('sim.help.electoral.law'),
+                    inner: [
+                        [i18n('sim.elaw.v_body'), i18n('sim.help.electoral.body')],
+                        [i18n('sim.elaw.v_cases'), i18n('sim.help.electoral.cases')],
+                    ],
+                },
+                {
                     btn: 'subTabElecCandidates', open: go('vote', 'elecCandidates'),
                     desc: i18n('sim.help.75'),
                     inner: [

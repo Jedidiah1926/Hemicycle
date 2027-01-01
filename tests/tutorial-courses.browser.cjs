@@ -45,6 +45,7 @@ const ACT = {
     citizens: { 1: type('#districtListPanel input.people-cit', '1000'), 2: click('#peopleMigrantCard .people-mig-kind') },
     world: { 2: click('#contentRanking .hist-re-list [data-step="1"]') },
     electoral: { 0: click('#presElecModeElectoralBtn'), 3: click('#presElecRunBtn') },
+    districts: { 0: click('#contentDistricting [data-a="generate"][data-v="rebalance"]') },
     union: { 1: click('#contentElecCandidates button[onclick^="addCandidateUnion"]'), 2: async p => { for (const i of [0, 1]) await $(p, '#candidateUnionList .cand-union').locator('label').nth(i).click(); } },
     fraud: { 1: click('#fraudPartyList label') },
     coup: { 1: click('#contentMilitary [data-act="seed"]'), 3: click('#contentCoup [data-act="go"]') },

@@ -2198,6 +2198,49 @@
                 },
             ],
         },
+        {
+            id: 'districts',
+            title: i18n('tut.districts.1'),
+            summary: i18n('tut.districts.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('districting', 'plan')],
+                    enter: () => {
+                        T.pvBase = pvLen('districting', 'drafts');
+                    },
+                    target: '#contentDistricting',
+                    allow: ['#contentDistricting'],
+                    title: i18n('tut.districts.3'),
+                    text: i18n('tut.districts.4'),
+                    task: () => pvLen('districting', 'drafts') > (T.pvBase || 0),
+                    done: i18n('tut.districts.5'),
+                },
+                {
+                    before: [closePanels, pvView('districting', 'plan')],
+                    target: '#contentDistricting',
+                    title: i18n('tut.districts.6'),
+                    text: i18n('tut.districts.7'),
+                },
+                {
+                    before: [closePanels, pvView('districting', 'fair')],
+                    target: '#contentDistricting',
+                    title: i18n('tut.districts.8'),
+                    text: i18n('tut.districts.9'),
+                },
+                {
+                    before: [closePanels, pvView('districting', 'process')],
+                    target: '#contentDistricting',
+                    title: i18n('tut.districts.10'),
+                    text: i18n('tut.districts.11'),
+                },
+                {
+                    before: [closePanels, pvView('electionlaw', 'cases')],
+                    target: '#contentElectionlaw',
+                    title: i18n('tut.districts.12'),
+                    text: i18n('tut.districts.13'),
+                },
+            ],
+        },
         // ===================== 다음 업데이트 (잠긴 과정) =====================
         {
             id: 'annals',
@@ -2332,7 +2375,7 @@
         {
             id: 'election',
             title: i18n('tut.folder.election'),
-            lessons: ['opinion', 'civil', 'campaigning', 'election-adv', 'electoral', 'union', 'fraud'],
+            lessons: ['opinion', 'civil', 'campaigning', 'election-adv', 'electoral', 'districts', 'union', 'fraud'],
         },
         {
             id: 'government',

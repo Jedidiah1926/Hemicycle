@@ -444,7 +444,7 @@ function tendencySvgBuildOverallFill() {
     (districtSvgMapFor(viewState.tendencySvgChamber)?.shapes || []).forEach((s) => {
         const key = s.key;
         const nm = simState.districtNames.house[key] || key;
-        const seats = simState.districtSeatCounts[key]?.[viewState.tendencySvgChamber] || 0;
+        const seats = districtSeatsAt(viewState.tendencySvgChamber, key);
         if (seats <= 0) {
             fillMap[key] = '#141414';
             titleMap[key] = i18n('sim.district.36', { nm });
@@ -497,13 +497,13 @@ function tendencySvgBuildPartyFill(p) {
     const titleMap = {};
     // 정당별 지도는 그 정당이 가장 강한 지역구를 가장 진하게 — 지지율이 낮은 정당도 강세 · 약세 지역이 보이게
     const shapes = districtSvgMapFor(viewState.tendencySvgChamber)?.shapes || [];
-    const maxVal = Math.max(0, ...shapes.map((s) => (simState.districtSeatCounts[s.key]?.[viewState.tendencySvgChamber] || 0) > 0
+    const maxVal = Math.max(0, ...shapes.map((s) => districtSeatsAt(viewState.tendencySvgChamber, s.key) > 0
         ? Number(districtTendencyFor(s.key, viewState.tendencySvgChamber).values[p.id]) || 0
         : 0));
     shapes.forEach((s) => {
         const key = s.key;
         const nm = simState.districtNames.house[key] || key;
-        const seats = simState.districtSeatCounts[key]?.[viewState.tendencySvgChamber] || 0;
+        const seats = districtSeatsAt(viewState.tendencySvgChamber, key);
         if (seats <= 0) {
             fillMap[key] = '#141414';
             titleMap[key] = i18n('sim.district.36', { nm });
@@ -935,7 +935,7 @@ function tendencySvgRenderMaps(quick) {
         return;
     }
     const nm = simState.districtNames.house[key] || key;
-    const seats = simState.districtSeatCounts[key]?.[viewState.tendencySvgChamber] || 0;
+    const seats = districtSeatsAt(viewState.tendencySvgChamber, key);
     const chLabel = {
         house: document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5'),
         senate: document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6'),

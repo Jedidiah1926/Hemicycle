@@ -75,7 +75,7 @@
     }
     // 체제별 논문은 계산 모듈(core/regimes/)에 적혀 있다. 시작 화면은 그 모듈을 읽지 않으므로 크레딧을 열 때만 불러온다
     const regimeWorks = () => new Promise((resolve) => {
-        const works = () => resolve((window.HemiElection?.regimeProfiles?.references || []).map((r) => [r.entry, r.journal, r.pages, r.doi, r.url]));
+        const works = () => resolve([...(window.HemiElection?.regimeProfiles?.references || []).map((r) => [r.entry, r.journal, r.pages, r.doi, r.url]), ...(window.HemiElection?.electoral?.references || [])]);
         if (window.HemiElection)
             return works();
         const s = document.createElement('script');

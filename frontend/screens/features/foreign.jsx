@@ -203,6 +203,13 @@
             revision++;
             return r1(change);
         },
+        // 불공정 획정 · 확인된 선거 부정처럼 민주주의 평가를 깎는 일 (js/features/districting.js). fall은 정변의 민주성 하락과 같은 눈금
+        censure(fall) {
+            if (!W() || !D().on || !(fall > 0)) return 0;
+            const change = X.coupReaction(W(), W().home, Math.min(50, fall));
+            revision++;
+            return r1(change);
+        },
     };
 
     // ---- 비준 — 기존 의회의 법안과 표결을 쓴다 ----

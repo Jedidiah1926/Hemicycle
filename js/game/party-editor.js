@@ -90,7 +90,7 @@ function drawChamberDistrict(chamber) {
             const result = elecSvgBuildResultFill(breakdown, chamber);
             // 이 원에 자기 의석이 없는 지역구는, 속한 권역에 직접 지정한 의석이 있으면 그 권역의 1위 정당 색으로
             const regionOf = (key) => {
-                if ((simState.districtSeatCounts[key]?.[chamber] || 0) > 0)
+                if (districtSeatsAt(chamber, key) > 0)
                     return null;
                 const r = (simState.regions[chamber] || []).find((x) => x.id === simState.districtRegionMap[chamber]?.[key]);
                 return r && Object.keys(r.seatResults || {}).length ? r : null;

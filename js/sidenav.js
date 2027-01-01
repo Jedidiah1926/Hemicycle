@@ -167,6 +167,7 @@
             { id: 'records', items: ['subTabTimeline', 'subTabWikibox'] },
         ],
         law: [{ id: 'codex', items: ['subTabLawbook', 'subTabConstitution', 'subTabArchive'] }],
+        vote: [{ id: 'electoral', items: ['subTabDistricting', 'subTabElectionlaw'], after: 'subTabElecSettings' }],
         election: [
             {
                 id: 'citizen',
@@ -966,6 +967,8 @@
             '총리 직선',
             '기준 원',
         ],
+        subTabDistricting: ['선거구', '획정', '게리맨더링', '재획정', '인구 편차', '사표', '효율성 격차', '중대선거구', '소선거구'],
+        subTabElectionlaw: ['선거법', '피선거권', '당선 무효', '재보궐', '사면', '복권', '선관위', '선거관리위원회', '공직 제한'],
         subTabElecCandidates: ['후보', '후보 단일화', '단일화', '후보 설정', '대선 후보', '총리 후보'],
         subTabElecRecord: ['선거 기록', '지난 선거'],
         subTabFraud: ['부정선거', '선거 조작', '조작'],
