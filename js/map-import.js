@@ -207,7 +207,113 @@
         }
         return json(name, root.HemiFile.parseJson(await root.HemiFile.readText(file)));
     }
-    const api = { json, shp, load };
+    let engine = null;
+    function forge() {
+        return engine ??= new Promise((resolve, reject) => {
+            const w = root, done = () => resolve(w.HemiGameUI.forgeEngine(w.hemiForgeSource, w.HemiForge));
+            if (w.HemiForge)
+                return done();
+            const el = document.createElement('script');
+            el.src = 'js/world-forge.js';
+            el.onload = done;
+            el.onerror = () => { engine = null; el.remove(); reject(Error(i18n('maker.worldforge.err_engine'))); };
+            document.head.append(el);
+        });
+    }
+    /** 고른 파일들을 엔진이 읽는 모양으로. SVG는 여기서 도형만 꺼내고, 게임 파일은 압축을 푼다 */
+    async function parse(files) {
+        const e = await forge();
+        return Promise.all(files.map(async (f) => {
+            if (/\.svg$/i.test(f.name))
+                return { name: f.name, drawing: root.HemiGameUI.readDrawing(await f.text(), e.lib) };
+            if (/\.(hemimap|hemiworld)$/i.test(f.name))
+                return { name: f.name, json: root.HemiFile.parseJson(await root.HemiFile.readText(f)) };
+            if (/\.json$/i.test(f.name) && f.size < 32 * 1024 * 1024) {
+                const v = root.HemiFile.parseJson(await root.HemiFile.readText(f));
+                if (typeof v?.format === 'string')
+                    return { name: f.name, json: v };
+            }
+            return f;
+        }));
+    }
+    const problem = (e) => {
+        const x = e, key = 'maker.worldforge.err_' + x?.code;
+        if (!x?.code)
+            return String(x?.message ?? e);
+        const t = i18n(key, x.values);
+        return (t === key ? i18n('maker.worldforge.err_broken') : t) + (x.text ? '\n' + x.text : '');
+    };
+    /** 예전 방식으로 읽는 파일 하나면 그대로 load로. 나머지는 엔진으로. current는 지금 지도(.hemimap 내용)로, 높이와 표는 그 위에 얹는다 */
+    async function gather(list, current, progress) {
+        const files = [...Array.from(list)], one = files.length === 1 ? files[0] : null;
+        if (!files.length)
+            return null;
+        let height = false;
+        if (one && /\.png$/i.test(one.name)) {
+            const h = new DataView(await one.slice(0, 29).arrayBuffer());
+            height = h.byteLength > 25 && h.getUint8(24) === 16 && (h.getUint8(25) === 0 || h.getUint8(25) === 4);
+        }
+        if (one && !height && /\.(geojson|topojson|shp|png|bmp)$/i.test(one.name))
+            return { preset: await load(one), notes: [] };
+        if (one && /\.(json|hemimap)$/i.test(one.name)) {
+            const data = root.HemiFile.parseJson(await root.HemiFile.readText(one));
+            if (data?.format === 'hemicycle-districts')
+                return { preset: data, notes: [] };
+            if (typeof data?.format !== 'string')
+                return { preset: json(one.name, data), notes: [] };
+        }
+        try {
+            const e = await forge(), inputs = await parse(files), notes = [];
+            const run = async (op, world, args, from, to) => { const t = e.run(op, world, args, (d) => progress(from + (to - from) * d, t.cancel)); progress(from, t.cancel); return await t.result; };
+            const seen = (await run('inspect', null, { files: inputs }, 0, 0.3)).seen;
+            const tall = height || seen.kind === 'heights', onto = tall || seen.kind === 'table';
+            if (onto && !current)
+                throw Object.assign(Error(), { code: 'needMap' });
+            const base = onto ? (await run('fromMap', null, { map: current, seed: 1 }, 0.3, 0.5)).world : null;
+            const fix = !!seen.audit && (seen.audit.lossy || seen.audit.blended > 0);
+            const got = await run('take', base, { files: inputs, options: { as: tall ? 'heights' : 'provinces', repair: fix, colors: { lines: seen.lines ?? [] }, ...(height ? { heights: { low: 0, high: 6000 } } : {}) } }, 0.5, 0.85);
+            if (got.changed)
+                notes.push(i18n('maker.worldforge.fixedPixels', { n: got.changed }));
+            if (seen.audit?.lossy)
+                notes.push(i18n('maker.worldforge.auditLossy'));
+            if (height)
+                notes.push(i18n('maker.worldforge.height6000'));
+            if (got.covered !== undefined)
+                notes.push(i18n('maker.worldforge.' + (got.placed === 'coordinates' ? 'placedBy' : 'stretched'), { n: Math.round(Number(got.covered) * 100) }));
+            const j = got.joined;
+            if (j)
+                notes.push(i18n('maker.worldforge.joined', { n: j.matched, u: j.unknown, d: j.duplicates.length }));
+            return { preset: (await run('map', got.world, {}, 0.85, 1)).map, notes };
+        }
+        catch (err) {
+            if (err?.message === 'stopped')
+                return null;
+            throw Error(problem(err));
+        }
+    }
+    /** 세계 메이커의 작업 파일 내용(.hemiworld)을 지도(.hemimap)로 */
+    async function worldMap(file) {
+        try {
+            const e = await forge(), w = (await e.run('open', null, { file }).result).world;
+            return (await e.run('map', w, {}).result).map;
+        }
+        catch (err) {
+            throw Error(problem(err));
+        }
+    }
+    /** 세계 지도(.hemimap 내용)를 시나리오의 시작 상태로. state가 없으면 튜토리얼의 의회에서 시작한다 */
+    async function start(map, state) {
+        const e = await forge(), w = root;
+        const base = state ?? await w.HemiPresets.loadState(await w.HemiPresets.find('builtin:tutorial'));
+        try {
+            const next = e.lib.startWith(base, w.HemiWorldMapData.read(map), i18n('maker.worldforge.ranking'));
+            return { kind: 'save', state: next, saveName: String(next.config.nationName) };
+        }
+        catch (err) {
+            throw Error(problem(err));
+        }
+    }
+    const api = { json, shp, load, forge, parse, problem, gather, worldMap, start };
     if (typeof module !== 'undefined' && module.exports)
         module.exports = api;
     else

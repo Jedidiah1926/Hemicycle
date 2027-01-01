@@ -7240,6 +7240,8 @@ var HemiElection = (function(exports) {
     "hemicycle-districts": { kind: "map", latest: 1 },
     // 번호를 version 칸에 적는다
     "hemicycle-map-project": { kind: "mapProject", latest: 1 },
+    "hemicycle-world": { kind: "world", latest: 1 },
+    // 세계 메이커의 작업 파일 (src/core/worldforge/project.ts)
     "hemicycle-script": { kind: "script", latest: 1 },
     "hemicycle-theme": { kind: "theme", latest: 1 },
     "hemicycle-lang": { kind: "language", latest: 2 },
@@ -14458,7 +14460,7 @@ var HemiElection = (function(exports) {
     flush();
     return [...out, ...list2.slice(old2.length)];
   }
-  const TERRAINS = ["plains", "forest", "hills", "mountain", "desert", "wetland", "farmland", "urban", "ice", "water", "ocean"];
+  const TERRAINS = ["plains", "forest", "hills", "mountain", "plateau", "desert", "wetland", "farmland", "urban", "ice", "water", "ocean"];
   const CLIMATES = ["tropical", "arid", "temperate", "continental", "polar"];
   const SOILS = ["loam", "clay", "sand", "silt", "peat", "chalk", "rock", "permafrost"];
   const COVERS = ["cropland", "forest", "grassland", "shrub", "wetland", "built", "bare", "snow", "water"];
@@ -16080,7 +16082,7 @@ var HemiElection = (function(exports) {
   const OVERLAND = { bridge: 1, tunnel: 1, strait: 1.5, road: 0.8, rail: 0.5 };
   const WATER = ["sea", "canal", "ferry"];
   const move = new Map(defaultCatalog.terrains.map((t) => [t.id, t.move]));
-  for (const [a, b] of [["wetland", "marsh"], ["farmland", "plains"], ["ice", "hills"]]) move.set(a, move.get(b));
+  for (const [a, b] of [["wetland", "marsh"], ["farmland", "plains"], ["ice", "hills"], ["plateau", "hills"]]) move.set(a, move.get(b));
   function createNetwork(a) {
     let built = -1, keys = [], at2 = /* @__PURE__ */ new Map(), land = [], wet = [], water = [];
     const site = (k) => a.topology.site(k);

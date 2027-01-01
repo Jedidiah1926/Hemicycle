@@ -74,7 +74,7 @@
         return { ...extra(v, ['version', 'zones', 'regions']), version: 1, zones, regions: Object.assign(Object.create(null), Object.fromEntries(Object.entries((object(v.regions) ? v.regions : {})).filter(([key, id]) => (!keys || keys.has(key)) && typeof id === 'string' && ids.has(id)))) };
     }
     const terrainColors = {
-        plains: '#a8c878', forest: '#477a43', hills: '#929f62', mountain: '#94785c',
+        plains: '#a8c878', forest: '#477a43', hills: '#929f62', mountain: '#94785c', plateau: '#b59a6a',
         desert: '#e5cd91', wetland: '#628f7d', farmland: '#d2c477', urban: '#85888b',
         ice: '#d8f0f5', water: '#459db5', ocean: '#286a9b'
     };
@@ -135,7 +135,37 @@
             out.economicRegions = economic(eco, keys);
         return out;
     }
-    const api = { terrainColors, province, elevationColor, geometry, extension, economic, countryExtras, zoneId, read, normalize, write, color, nationColor, clone };
+    // 고도 격자 (.hemimap의 worldMap.relief · 세이브의 worldMap.extra.relief). 적는 쪽은 src/core/worldforge/export.ts
+    // 칸마다 왼쪽과의 차이를 zigzag varint로 적고, 0 뒤에는 이어진 0의 수가 온다. 모르는 곳은 -32768
+    function relief(value) {
+        const r = object(value) && object(value.relief) ? value.relief : null, w = r?.width, h = r?.height, step = r?.step, box = r?.box;
+        if (!r || r.version !== 1 || typeof w !== 'number' || typeof h !== 'number' || !Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w * h > 4e6 || typeof step !== 'number' || !(step > 0) || typeof r.data !== 'string' ||
+            !Array.isArray(box) || box.length !== 4 || !box.every(Number.isFinite) || !(box[2] > 0 && box[3] > 0))
+            return null;
+        let bytes = '';
+        try {
+            bytes = atob(r.data);
+        }
+        catch {
+            return null;
+        }
+        const data = new Int16Array(w * h);
+        let at = 0, last = 0, i = 0;
+        const next = () => { let v = 0, shift = 0, c = 128; while (c & 128 && at < bytes.length) {
+            c = bytes.charCodeAt(at++);
+            v |= (c & 127) << shift;
+            shift += 7;
+        } return v >>> 0; };
+        while (i < data.length && at < bytes.length) {
+            const z = next(), d = (z >>> 1) ^ -(z & 1);
+            last += d;
+            const n = d ? 1 : 1 + Math.min(next(), data.length - i - 1), v = last === -32768 ? last : last * step;
+            data.fill(v, i, i + n);
+            i += n;
+        }
+        return i === data.length && at === bytes.length ? { width: w, height: h, data, box: [...box], source: r.source === 'real' ? 'real' : 'generated' } : null;
+    }
+    const api = { relief, terrainColors, province, elevationColor, geometry, extension, economic, countryExtras, zoneId, read, normalize, write, color, nationColor, clone };
     if (typeof module !== 'undefined' && module.exports)
         module.exports = api;
     else

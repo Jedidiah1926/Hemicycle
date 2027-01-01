@@ -3150,7 +3150,7 @@ var HemiForgeLib = (function(exports) {
         source: { kind: made2 && W.source.kind === "official" ? "estimate" : W.source.kind, ...W.source.ref ? { ref: W.source.ref } : {}, ...W.source.year !== void 0 ? { year: W.source.year } : {} }
       };
       if (p.names) rec.names = p.names;
-      if (c.area > 0 && (W.view.projection !== "plane" || W.view.km)) rec.surface = Math.round(c.area * 100) / 100;
+      if (c.area > 0 && (raster || atlas.record(p.key).surface === void 0) && (W.view.projection !== "plane" || W.view.km)) rec.surface = Math.round(c.area * 100) / 100;
       const was = atlas.record(p.key).transport;
       if (p.port) rec.transport = { ...was, port: p.port };
       cmds.push({ do: "record", keys: [p.key], patch: rec });
@@ -3166,8 +3166,9 @@ var HemiForgeLib = (function(exports) {
       if (Object.keys(of2).length) cmds.push({ do: "layer.add", layer: { id: id2, kind, name, names: { ko: name, en }, basis: "area", zones: Object.fromEntries(zones.map((z) => [z.id, z])), of: of2 } });
     };
     layer("forge-basin", "basin", "하천 유역", "River basins", W.basins, (p) => p.basin);
-    for (const l of atlas.doc.links) if (l.id.startsWith("seam")) cmds.push({ do: "link.remove", id: l.id });
-    if (W.view.wrap) {
+    const seams = atlas.doc.links.filter((l) => l.id.startsWith("seam")), again = raster || !seams.length;
+    if (again) for (const l of seams) cmds.push({ do: "link.remove", id: l.id });
+    if (W.view.wrap && again) {
       const pairs = /* @__PURE__ */ new Map(), near = new Int32Array(4);
       for (let y = 0; y < W.h; y++) {
         const i = y * W.w;
@@ -3315,7 +3316,11 @@ var HemiForgeLib = (function(exports) {
       }
       W.origin.elevation = rel.source === "real" ? "imported" : "generated";
     }
-    return { world: rel ? withHeights(W) : W, lost: out.lost };
+    const full = rel ? withHeights(W).provinces.map((q, i) => {
+      const p = W.provinces[i];
+      return p.elevation !== void 0 || p.depth !== void 0 ? p : q;
+    }) : W.provinces;
+    return { world: { ...W, provinces: full }, lost: out.lost };
   }
   function openRelief(v) {
     const r = row$1(v), w = r.width, h = r.height, step = r.step, box2 = list(r.box);
@@ -4816,11 +4821,7 @@ var HemiForgeLib = (function(exports) {
       return out;
     }
   }
-  function makeRivers(W, o = {}, report = () => {
-  }) {
-    if (W.origin.land === "none") fail("needLand");
-    if (W.origin.elevation === "none") fail("needHeights");
-    if (locked(W.origin.rivers)) return W;
+  function flood(W, report) {
     const k = Math.max(1, Math.ceil(Math.max(W.w, W.h * 2) / 1400)), w = Math.ceil(W.w / k), h = Math.ceil(W.h / k), n = w * h, wrap = W.view.wrap && W.w % k === 0;
     const z = new Float32Array(n), dry = new Uint8Array(n), wet = new Float32Array(n), areas = cellAreas(W), jitter = noise3(W.seed, "rivers");
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -4882,14 +4883,72 @@ var HemiForgeLib = (function(exports) {
         heap.push(fill[j], j);
       }
     }
-    const flow = Float64Array.from(wet), outlet = new Int32Array(n).fill(-1);
-    for (let t = m - 1; t >= 0; t--) {
-      const i = order[t], j = to[i];
-      if (j >= 0 && dry[j]) flow[j] += flow[i];
-    }
+    const outlet = new Int32Array(n).fill(-1);
     for (let t = 0; t < m; t++) {
       const i = order[t], j = to[i];
       outlet[i] = j >= 0 && dry[j] ? outlet[j] : i;
+    }
+    return { k, w, h, n, m, z, dry, wet, to, order, fill, outlet };
+  }
+  function attach(W, f, basinOf) {
+    const basins = W.basins.map((b) => ({ ...b, size: 0 })), provinces = W.provinces.map((p) => {
+      const { basin: _, ...q } = p;
+      if (q.made?.rivers) {
+        delete q.rivers;
+        q.made = { ...q.made };
+        delete q.made.rivers;
+      }
+      return q;
+    });
+    const N = provinces.length + 1, votes = Array.from({ length: N }, () => /* @__PURE__ */ new Map()), through = Array.from({ length: N }, () => /* @__PURE__ */ new Set());
+    for (let y = 0; y < W.h; y++) for (let x = 0; x < W.w; x++) {
+      const l = W.label[y * W.w + x];
+      if (!l) continue;
+      const id2 = basinOf.get(f.outlet[(y / f.k | 0) * f.w + (x / f.k | 0)]);
+      if (id2) votes[l].set(id2, (votes[l].get(id2) ?? 0) + 1);
+    }
+    for (const r of W.rivers) for (let a = 0; a < r.points.length; a += 2) {
+      const l = W.label[Math.min(W.h - 1, r.points[a + 1] | 0) * W.w + Math.min(W.w - 1, r.points[a] | 0)];
+      if (l) through[l].add(r.name);
+    }
+    provinces.forEach((p, i) => {
+      if (p.kind === "sea") return;
+      const v = [...votes[i + 1]].sort((a, b) => b[1] - a[1])[0];
+      if (v) {
+        p.basin = v[0];
+        const b = basins.find((x) => x.id === v[0]);
+        if (b) b.size++;
+      }
+      if (through[i + 1].size && !p.rivers) {
+        p.rivers = [...through[i + 1]].slice(0, 6);
+        p.made = { ...p.made, rivers: 1 };
+      }
+    });
+    return { ...W, provinces, basins };
+  }
+  function reattach(W) {
+    if (!W.rivers.length || W.origin.elevation === "none") return W;
+    const f = flood(W, () => {
+    }), of = /* @__PURE__ */ new Map();
+    for (const r of W.rivers) if (r.basin && W.basins.some((b) => b.id === r.basin)) {
+      const n = r.points.length, at = (a) => Math.min(f.h - 1, r.points[a + 1] / f.k | 0) * f.w + Math.min(f.w - 1, r.points[a] / f.k | 0);
+      for (const i of [at(n - 2), at(n - 4)]) if (f.outlet[i] === i && !of.has(i)) {
+        of.set(i, r.basin);
+        break;
+      }
+    }
+    return attach(W, f, of);
+  }
+  function makeRivers(W, o = {}, report = () => {
+  }) {
+    if (W.origin.land === "none") fail("needLand");
+    if (W.origin.elevation === "none") fail("needHeights");
+    if (locked(W.origin.rivers)) return W;
+    const f = flood(W, report), { k, w, n, m, z, dry, wet, to, order, fill, outlet } = f;
+    const flow = Float64Array.from(wet);
+    for (let t = m - 1; t >= 0; t--) {
+      const i = order[t], j = to[i];
+      if (j >= 0 && dry[j]) flow[j] += flow[i];
     }
     let total = 0, top = 0;
     for (let t = 0; t < m; t++) {
@@ -4938,40 +4997,7 @@ var HemiForgeLib = (function(exports) {
       for (let i = 0; i < land.length; i++) if (c.id[i] >= 0 && c.sizes[c.id[i]] < least) land[i] = LAND.land;
     }
     const next = { ...W, land, rivers, basins, origin: { ...W.origin, rivers: "generated" } };
-    next.provinces = W.provinces.map((p) => {
-      const { basin: _, ...q } = p;
-      if (q.made?.rivers) {
-        delete q.rivers;
-        q.made = { ...q.made };
-        delete q.made.rivers;
-      }
-      return q;
-    });
-    const N = W.provinces.length + 1, votes = Array.from({ length: N }, () => /* @__PURE__ */ new Map()), through = Array.from({ length: N }, () => /* @__PURE__ */ new Set());
-    for (let y = 0; y < W.h; y++) for (let x = 0; x < W.w; x++) {
-      const l = W.label[y * W.w + x];
-      if (!l) continue;
-      const id2 = basinId.get(outlet[(y / k | 0) * w + (x / k | 0)]);
-      if (id2) votes[l].set(id2, (votes[l].get(id2) ?? 0) + 1);
-    }
-    for (const r of rivers) for (let a = 0; a < r.points.length; a += 2) {
-      const l = W.label[Math.min(W.h - 1, r.points[a + 1] | 0) * W.w + Math.min(W.w - 1, r.points[a] | 0)];
-      if (l) through[l].add(r.name);
-    }
-    next.provinces.forEach((p, i) => {
-      if (p.kind === "sea") return;
-      const v = [...votes[i + 1]].sort((a, b) => b[1] - a[1])[0];
-      if (v) {
-        p.basin = v[0];
-        const b = basins.find((x) => x.id === v[0]);
-        if (b) b.size++;
-      }
-      if (through[i + 1].size && !p.rivers) {
-        p.rivers = [...through[i + 1]].slice(0, 6);
-        p.made = { ...p.made, rivers: 1 };
-      }
-    });
-    return next;
+    return attach(next, f, basinId);
   }
   function makeGround(W, o = {}, report = () => {
   }) {
@@ -5010,7 +5036,7 @@ var HemiForgeLib = (function(exports) {
         }
         const slope = (high - low) / Math.max(1, 2 * km) * 20 * Math.max(1, Math.sqrt(km / 8));
         ground[i] = id2(
-          t < -9 || W.climate[i] === 5 && t < -6 ? "ice" : z > 2100 && slope > 200 || slope > 480 || z > 4200 ? "mountain" : z > 900 && slope < 230 ? "plateau" : slope > 190 || z > 1e3 ? "hills" : p < 260 && t > 2 && (!wet || p < 60) ? "desert" : wet && z < 120 && p > 1100 && v > 0 || p > 1500 && z < 40 && slope < 25 && v > 0.25 ? "wetland" : t > 4 && p > 380 && p < 1700 && slope < 170 && (wet ? 0.35 : 0) + farms * 0.9 - 0.4 + v * 0.7 > 0 ? "farmland" : p > 620 + Math.max(0, t) * 12 + v * 260 ? "forest" : "plains"
+          t < -9 || W.climate[i] === 5 && t < -6 ? "ice" : z > 2100 && slope > 200 || slope > 480 || z > 4200 ? "mountain" : z > 900 && slope < 230 ? "plateau" : slope > 190 || z > 1e3 ? "hills" : p < 260 && t > 2 && (!wet || p < 60) ? "desert" : wet && z < 120 && p > 1100 && v > 0 || p > 1500 && z < 40 && slope < 25 && v > 0.25 ? "wetland" : t > 4 && p > 380 && p < 1700 && slope < 170 && (wet ? 0.35 : 0) + farms * 0.9 - 0.4 + v * 0.7 > 0 ? "farmland" : p > 460 + Math.max(0, t) * 14 + v * 220 ? "forest" : "plains"
         );
       }
     }
@@ -5203,7 +5229,7 @@ var HemiForgeLib = (function(exports) {
       }
     }
     compactLabels(out);
-    return withHeights(out);
+    return reattach(withHeights(out));
   }
   function splitTotals(before, after, created, old) {
     const fresh = new Set(created), m = measure(after), from = /* @__PURE__ */ new Map(), whole = measure(before);

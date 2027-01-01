@@ -112,11 +112,11 @@
                 <button type={'button'} className={'wm-btn'} id={'wmExport'}>
                     {i18n('sim.main.16')}
                 </button>
-                <input type="file" id="wmFile" accept=".hemimap,.json,.geojson,.topojson,.shp,.png,.bmp,application/json" hidden />
+                <input type="file" id="wmFile" accept=".png,.bmp,.geojson,.json,.topojson,.shp,.dbf,.prj,.cpg,.shx,.zip,.tif,.tiff,.webp,.jpg,.jpeg,.svg,.csv,.tsv,.hemimap,.hemiworld" multiple hidden />
             </div>
             {'\n    '}
             <p id={'wmStatus'} className={'wm-dim'} role={'status'}>
-                {i18n('map.import.hint')}
+                {i18n('maker.worldforge.importHint')}
             </p>
             <p id="wmLock" className="wm-lock" role="status" hidden></p>
             {'\n    '}
@@ -1650,9 +1650,11 @@
         notify('import');
         return true;
     }
-    $('wmOpen').onclick = () => $('wmFile').click();
+    let wmCancel = null; // 가져오는 중이면 단추가 취소가 된다
+    $('wmOpen').onclick = () => (wmCancel ? wmCancel() : $('wmFile').click());
     $('wmFile').onchange = async (e) => {
-        const file = e.target.files[0],
+        const files = [...e.target.files],
+            file = files.find((f) => !/\.(dbf|prj|cpg|shx)$/i.test(f.name)) || files[0],
             token = revision,
             request = ++loadRequest;
         e.target.value = '';
@@ -1662,11 +1664,21 @@
             return;
         }
         try {
-            const rgb = /\.(png|bmp)$/i.test(file.name);
-            const data = /\.(geojson|topojson|shp|png|bmp)$/i.test(file.name)
-                ? await HemiMapImport.load(file)
-                : HemiFile.parseJson(await HemiFile.readText(file));
-            const preset = data?.format === 'hemicycle-districts' ? data : HemiMapImport.json(file.name, data);
+            const rgb = /\.(png|bmp|webp|jpe?g|tiff?)$/i.test(file.name);
+            let now = null;
+            if (S) {
+                window.HemiGeography?.store();
+                now = D.write({ ...S, colors: allColors() }, snapshot(), E);
+            }
+            const got = await HemiMapImport.gather(files, now, (share, cancel) => {
+                wmCancel = cancel;
+                $('wmOpen').textContent = i18n('maker.worldforge.importBusy', { n: Math.round(share * 100) });
+            }).finally(() => {
+                wmCancel = null;
+                $('wmOpen').textContent = i18n('sim.worldMap.8');
+            });
+            if (!got) return;
+            const preset = got.preset;
             D.read(preset);
             if (token !== revision || request !== loadRequest) return;
             if (S && !(await HemiUI.confirm(i18n('sim.worldMap.68')))) return;
@@ -1677,6 +1689,7 @@
             $('wmView').value = geoMode;
             repaint();
             show();
+            if (got.notes.length) HemiUI.alert(got.notes.join('\n'));
         } catch (err) {
             if (token === revision && request === loadRequest)
                 HemiUI.alert(i18n('sim.worldMap.69') + ' ' + err.message);
