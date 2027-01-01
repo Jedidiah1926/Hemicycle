@@ -1,5 +1,6 @@
 export * from './election'
 export * as legislation from './core/legislation'
+export * as procedures from './core/procedures'
 export { restoreBills } from './core/legacy'
 export { createGame } from './core/game'
 export * as roster from './core/roster'

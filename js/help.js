@@ -498,6 +498,10 @@
                     desc: i18n('sim.help.159'),
                 },
                 {
+                    path: i18n('sim.help.69'), title: i18n('pguide.title'),
+                    desc: i18n('pguide.help'), open: () => window.HemiProcedures.open(),
+                },
+                {
                     path: i18n('sim.help.160'), title: i18n('sim.help.161'),
                     desc: i18n('sim.help.162'),
                 },

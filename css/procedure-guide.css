@@ -1,0 +1,39 @@
+/* 기다리는 절차 안내 (js/procedure-guide.js) · 법안 단계 줄 (frontend/src/bills.tsx BillSteps) */
+.pguide-btn { grid-column: 4; grid-row: 1 / span 2; border-color: var(--tno-border); color: #999; line-height: 1.3; }
+.pguide-btn.now { color: var(--tno-gold); border-color: color-mix(in srgb, var(--tno-gold) 50%, transparent); }
+.pguide-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pguide-item { border: 1px solid var(--tno-border); border-left-width: 3px; padding: 8px 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pguide-item.now { border-left-color: var(--tno-gold); }
+.pguide-name { color: #ddd; font-size: .9rem; overflow-wrap: anywhere; }
+.pguide-text, .pguide-empty { color: #999; font-size: .8rem; line-height: 1.55; overflow-wrap: anywhere; }
+.pguide-go { background: transparent; border: 1px solid var(--tno-neon); color: var(--tno-neon); font: inherit; font-size: .8rem; padding: 4px 10px; cursor: pointer; flex: none; }
+.pguide-go:hover { background: color-mix(in srgb, var(--tno-neon) 14%, transparent); }
+.pguide-go:focus-visible, .pguide-btn:focus-visible { outline: 1px solid var(--tno-neon); outline-offset: 2px; }
+.pguide-menu { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--tno-border); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pguide-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--tno-gold); color: var(--tno-gold); font-size: .8rem; line-height: 1.5; }
+.pguide-note:empty { display: none; }
+.pguide-note > span { min-width: 0; overflow-wrap: anywhere; }
+.pguide-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0; padding: 0; list-style: none; font-size: .75rem; color: #8f8f8f; }
+.pguide-steps li { display: inline-flex; gap: 6px; }
+.pguide-steps li + li::before { content: '›'; color: #555; }
+.pguide-steps .done { color: var(--vote-yea); }
+.pguide-steps .now { color: var(--tno-gold); }
+.pguide-steps .now b { border-bottom: 1px solid currentColor; font-weight: normal; }
+.pguide-steps b { font-weight: normal; }
+.bill-stage { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; }
+
+html[data-theme-family="modern"] .pguide-btn { background: var(--m-surface-2); color: var(--m-text-2); }
+html[data-theme-family="modern"] .pguide-btn.now { background: color-mix(in srgb, var(--m-gold-fill) 14%, var(--m-surface-2)); color: var(--m-gold); }
+html[data-theme-family="modern"] .pguide-item { border-color: var(--m-border); border-radius: var(--m-radius-sm); }
+html[data-theme-family="modern"] .pguide-item.now { border-left-color: var(--m-gold); }
+html[data-theme-family="modern"] .pguide-name { color: var(--m-text); font-weight: 600; }
+html[data-theme-family="modern"] :is(.pguide-text, .pguide-empty) { color: var(--m-text-2); }
+html[data-theme-family="modern"] .pguide-go { background: var(--m-surface); border-color: var(--m-border-strong); color: var(--m-text); border-radius: var(--m-radius-sm); }
+html[data-theme-family="modern"] .pguide-go:hover { background: var(--m-surface-3); }
+html[data-theme-family="modern"] :is(.pguide-go, .pguide-btn):focus-visible { outline-color: var(--m-accent); }
+html[data-theme-family="modern"] .pguide-menu { border-top-color: var(--m-border); }
+html[data-theme-family="modern"] .pguide-note { background: color-mix(in srgb, var(--m-gold-fill) 10%, var(--m-surface)); border-color: color-mix(in srgb, var(--m-gold) 45%, transparent); color: var(--m-text); border-radius: var(--m-radius-sm); }
+html[data-theme-family="modern"] .pguide-steps { color: var(--m-text-2); }
+html[data-theme-family="modern"] .pguide-steps li + li::before { color: var(--m-text-3); }
+html[data-theme-family="modern"] .pguide-steps .now { color: var(--m-gold); }
+html[data-theme-family="modern"] .pguide-steps .now b { font-weight: 700; }

@@ -101,6 +101,7 @@ function billCardModel(bill, mode, event) {
     return {
         bill: { id, title: bill.title, tags: bill.tags, kind: bill.kind, version: bill.version,
             articles: event ? [] : billArticles(bill), committeeId: bill.committeeId },
+        stage: mode === 'pending' ? billStage(bill) : null,
         badges: buildBillBadges(bill), history, amendments, active, route, overall,
         threshold: billThresholdLabel(bill), event: event && voteData(event),
         block: mode === 'pending' ? legisPlenaryBlock(bill) : '',

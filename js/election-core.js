@@ -362,6 +362,53 @@ var HemiElection = (function(exports) {
     thresholdFor,
     vacant
   }, Symbol.toStringTag, { value: "Module" }));
+  function billProgress(bill, rules2) {
+    const { active: active2, veto, hasCommittee, suspended: suspended2 } = rules2;
+    const overall = status$2(bill, active2, veto);
+    if (overall !== "pending" && overall !== "awaiting_veto") return null;
+    const signing = overall === "awaiting_veto";
+    const council2 = bill.tabledTo === "council";
+    const review2 = !council2 && hasCommittee;
+    const waiting = review2 && reviewBlock(bill, true) === "waiting";
+    const chamber = council2 || signing ? void 0 : active2.find((c) => bill[`${c}Status`] !== "pass");
+    const steps2 = [];
+    if (council2) steps2.push({ key: "council", state: signing ? "done" : "now" });
+    else {
+      if (review2) steps2.push({ key: "committee", state: waiting ? "now" : "done" });
+      for (const c of active2) steps2.push({
+        key: c,
+        state: bill[`${c}Status`] === "pass" ? "done" : c === chamber && !waiting ? "now" : "todo"
+      });
+    }
+    if (veto !== "none" && !(bill.isNoConfidence && veto === "pm")) steps2.push({ key: "sign", state: signing ? "now" : "todo" });
+    if (signing) return { at: "sign", steps: steps2 };
+    if (council2) return { at: suspended2 ? "council" : "councilIdle", steps: steps2 };
+    if (suspended2) return { at: "suspended", chamber, steps: steps2 };
+    return waiting ? { at: "committee", steps: steps2 } : { at: "floor", chamber, steps: steps2 };
+  }
+  function unappliedChambers(s) {
+    const waiting = Object.keys(s.elecLastResults ?? {});
+    if (waiting.length) return waiting;
+    const last = s.elecLastResult;
+    return last && !last.applied ? [last.chamber || (last.isSenate ? "senate" : "house")] : [];
+  }
+  function officeUnapplied(result, records, office2, holder, candidate) {
+    if (!result || result.winnerPartyId == null) return false;
+    const same2 = (a, b) => String(a ?? "") === String(b ?? "");
+    const last = records.filter((r) => (r.office ?? "president") === office2).at(-1);
+    if (last && same2(last.winnerPartyId, result.winnerPartyId) && same2(last.title, result.title) && same2(last.year, result.year) && same2(last.gameDate, result.gameDate) && same2(last.mode, result.mode)) return false;
+    return !(same2(holder?.partyId, result.winnerPartyId) && same2(holder?.name, candidate));
+  }
+  function undated(year) {
+    return !Number.isFinite(parseInt(String(year ?? ""), 10));
+  }
+  const procedures = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    billProgress,
+    officeUnapplied,
+    unappliedChambers,
+    undated
+  }, Symbol.toStringTag, { value: "Module" }));
   function restoreBills(current, legacy) {
     const source = Array.isArray(current) ? current : Array.isArray(legacy) ? legacy : [];
     return source.map((b) => ({
@@ -19425,6 +19472,7 @@ var HemiElection = (function(exports) {
   exports.partyPolitics = partyPolitics;
   exports.partyRules = parties;
   exports.powerNetwork = index$7;
+  exports.procedures = procedures;
   exports.recountMandates = recountMandates;
   exports.regime = regime;
   exports.regimeField = regimeField;

@@ -619,6 +619,16 @@ function renderSignList() {
         recent: done.map(b => ({ title:b.title, vetoed:b.vetoStatus === 'vetoed' })) });
 }
 
+// ── 법안이 지금 어느 단계에서 기다리는지 — 법안 카드 · 기다리는 절차 창(js/procedure-guide.js) · 경제 화면의 예산안. 결론이 났으면 null ──
+function billStage(bill) {
+    const committee = bill.committeeId ? committeeById(bill.committeeId) : null;
+    const p = HemiElection.procedures.billProgress(bill, { active: thrActiveChambers(), veto: simState.vetoHolder, hasCommittee: !!committee, suspended: isCouncilVotingMode() });
+    if (!p) return null;
+    const name = key => key === 'committee' ? committee.name : key === 'council' ? i18n('sim.mainContentCabinet.6') : key === 'sign' ? i18n('sim.mainContentCabinet.5') : voteChamberLabel(key);
+    return { at: p.at, steps: p.steps.map(s => ({ ...s, label: name(s.key), note: i18n('pguide.step.' + s.state) })),
+        text: i18n('pguide.stage.' + p.at, { committee: committee?.name || '', chamber: p.chamber ? voteChamberLabel(p.chamber) : '', holder: vetoHolderLabel() }) };
+}
+
 // ── 입법 단계 막대 (입법 메뉴 맨 위) — 제출 → 위원회 → 본회의 → 서명 → 법령, 단계마다 법안 수 · 누르면 그 탭으로 ──
 function renderLawPipeline() {
     const box = document.getElementById('lawPipeline');

@@ -231,7 +231,7 @@
         world: [],
         court: [],
     };
-    let simple = false;
+    let simple = false, tucked = { count: 0, names: [] }, showAll = () => { };
     const inTutorial = () => {
         const l = document.querySelector('.tut-layer');
         return !!l && !l.hidden && l.style.display !== 'none';
@@ -482,6 +482,9 @@
     let seen = '';
     window.HemiSideNav = {
         mode: () => viewState.menuMode,
+        // 간단 메뉴가 숨긴 화면 수와, 통째로 숨긴 묶음 이름 (js/procedure-guide.js)
+        tucked: () => tucked,
+        showAll: () => showAll(),
         sync() {
             refresh();
         },
@@ -693,6 +696,7 @@
             sync();
         };
         const mode = () => viewState.menuMode;
+        showAll = () => setMode('full');
         more.addEventListener('click', () => {
             setMode('full');
             (nav.querySelector('.mn-item.active') || nav.querySelector('#mnSearchInput')).focus();
@@ -719,6 +723,7 @@
                     el.textContent = t;
             };
             let activeGroup = null, activeDir = '', activeItem = null, activeView = '', tuckedN = 0;
+            const tuckedGroups = [];
             simple = mode() === 'simple' && !inTutorial();
             nav.classList.toggle('mn-simple', simple);
             groups.forEach((grp) => {
@@ -740,11 +745,14 @@
                         tuckedN++;
                 });
                 // 간단 메뉴에서 보일 항목이 없는 묶음은 통째로 숨긴다 (항목이 원래 없는 묶음 · 지금 보는 묶음은 그대로)
-                grp.g.style.display =
-                    gone ||
-                        (simple && !isActive && grp.items.length && grp.items.every((m) => m.off || isHidden(m.src)))
-                        ? 'none'
-                        : '';
+                const whole = !gone &&
+                    simple &&
+                    !isActive &&
+                    grp.items.length > 0 &&
+                    grp.items.every((m) => m.off || isHidden(m.src));
+                if (whole && grp.items.some((m) => m.off && !isHidden(m.src)))
+                    tuckedGroups.push(label);
+                grp.g.style.display = gone || whole ? 'none' : '';
                 if (isActive)
                     activeGroup = label;
                 grp.dirs.forEach((d) => {
@@ -797,7 +805,10 @@
                 grp.dirs.forEach((d) => d.sync());
             });
             more.hidden = !simple || !tuckedN;
-            const moreText = i18n('sim.sidenav.more', { n: tuckedN });
+            tucked = { count: tuckedN, names: tuckedGroups };
+            const moreText = tuckedGroups.length
+                ? i18n('pguide.menu.more', { n: tuckedN, names: tuckedGroups.join(' · ') })
+                : i18n('sim.sidenav.more', { n: tuckedN });
             if (more.textContent !== moreText)
                 more.textContent = moreText;
             HemiGameUI.clearView(title);
