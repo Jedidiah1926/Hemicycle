@@ -1,0 +1,159 @@
+{
+ "format": "hemicycle-script@1",
+ "id": "era-test.constitutional-kingdom",
+ "name": "[TEST] Constitutional kingdom",
+ "author": "Hemicycle",
+ "version": "1.0",
+ "description": "검증용 자료입니다. 공식 프리셋이 아니며 실제 나라를 재현하지 않습니다. / Test material. Not an official preset and not a reconstruction of a real country.",
+ "era": {
+  "format": "hemicycle-era@1",
+  "calendars": [
+   {
+    "id": "royal",
+    "name": {
+     "kr": "왕실력",
+     "en": "Royal calendar"
+    },
+    "reigns": [
+     {
+      "name": {
+       "kr": "개화",
+       "en": "Kaihwa"
+      },
+      "from": 1864
+     }
+    ]
+   }
+  ],
+  "eras": [
+   {
+    "id": "modern",
+    "calendar": "royal",
+    "step": "month",
+    "fit": [
+     {
+      "on": [],
+      "w": 0.2
+     },
+     {
+      "on": [
+       "tech.steam-engine"
+      ],
+      "w": 0.75
+     },
+     {
+      "on": [
+       "tech.railways"
+      ],
+      "w": 0.75
+     },
+     {
+      "on": [
+       "tech.telegraph"
+      ],
+      "w": 0.75
+     },
+     {
+      "on": [
+       "tech.steelmaking"
+      ],
+      "w": 0.75
+     },
+     {
+      "on": [
+       "tech.mass-schooling"
+      ],
+      "w": 0.75
+     },
+     {
+      "on": [
+       "tech.textile-machines"
+      ],
+      "w": 0.75
+     }
+    ],
+    "terms": {},
+    "replace": true
+   }
+  ],
+  "starts": [
+   {
+    "id": "constitutional-kingdom",
+    "era": "modern",
+    "government": "constitutional-monarchy",
+    "techs": [
+     "alphabet",
+     "railways",
+     "telegraph",
+     "steelmaking",
+     "vaccination",
+     "sanitation",
+     "mass-schooling",
+     "rotary-press",
+     "chemistry",
+     "rifling",
+     "textile-machines",
+     "joint-stock",
+     "postal-service",
+     "irrigation",
+     "heavy-plough",
+     "windmill",
+     "stirrup",
+     "siegecraft"
+    ],
+    "institutions": [
+     "legal-equality",
+     "private-capital",
+     "wage-labor",
+     "excise",
+     "metal-standard",
+     "chartered-universities",
+     "public-health",
+     "poor-relief",
+     "toleration",
+     "merit-service",
+     "conscription",
+     "free-press",
+     "central-bank",
+     "patent-office"
+    ],
+    "metrics": {
+     "admin": 50,
+     "central": 55,
+     "transport": 50,
+     "comms": 45,
+     "literacy": 60,
+     "schooling": 40,
+     "urban": 40,
+     "mobility": 32,
+     "industry": 55,
+     "commerce": 60,
+     "capital": 48,
+     "media": 40,
+     "automation": 18,
+     "surveillance": 25,
+     "information": 35,
+     "labor": 40,
+     "inequality": 66,
+     "legitimacy": 52,
+     "unrest": 35
+    },
+    "power": {
+     "muscle": 0.3,
+     "water": 0.1,
+     "steam": 0.6
+    },
+    "date": {
+     "year": 1871,
+     "month": 1,
+     "day": 1
+    },
+    "name": {
+     "kr": "근대 입헌군주국",
+     "en": "Constitutional kingdom"
+    },
+    "auto": true
+   }
+  ]
+ }
+}

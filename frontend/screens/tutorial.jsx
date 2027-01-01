@@ -2339,6 +2339,58 @@
                 },
             ],
         },
+        {
+            id: 'eras',
+            title: i18n('tut.eras.1'),
+            summary: i18n('tut.eras.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('era', 'overview')],
+                    target: '#contentEra',
+                    allow: ['#contentEra'],
+                    task: () => !!window.HemiEra?.on(),
+                    done: i18n('tut.eras.5'),
+                    title: i18n('tut.eras.3'),
+                    text: i18n('tut.eras.4'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'overview')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.6'),
+                    text: i18n('tut.eras.7'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'order')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.8'),
+                    text: i18n('tut.eras.9'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'economy')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.10'),
+                    text: i18n('tut.eras.11'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'tech')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.12'),
+                    text: i18n('tut.eras.13'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'paths')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.14'),
+                    text: i18n('tut.eras.15'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'content')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.16'),
+                    text: i18n('tut.eras.17'),
+                },
+            ],
+        },
     ];
     // 목록 순서와 번호는 여기서 정한다. 기본은 순서대로, 심화는 폴더별로 (새 과정을 만들면 여기에 id를 넣는다)
     const BASIC = ['tour', 'parties', 'law', 'election', 'cabinet', 'country', 'date', 'save'];
@@ -2366,7 +2418,7 @@
         },
         { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc'] },
         { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
-        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links', 'issues'] },
+        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links', 'issues', 'eras'] },
     ];
     const ORDER = [...BASIC, ...FOLDERS.flatMap((f) => f.lessons)];
     LESSONS.forEach((l) => {

@@ -1184,11 +1184,17 @@
         const state = mod('civil')?.D;
         if (next.result === 'strike') {
             const union = arr(state?.orgs).find(o => o.kind === 'union');
-            civil()?.start({
-                kind: 'strike', orgId: a.id === 'labor' && union ? union.id : '',
-                name: groupLabel(a.id) + ' · ' + groupLabel('strike'),
-                demand: groupLabel(a.id + 'Demand'), goal: 'policy', mood: 70,
-            });
+            const name = groupLabel(a.id) + ' · ' + groupLabel('strike');
+            // 이미 이어지고 있는 같은 집단의 파업이 있으면 하나 더 쌓지 않고 그 파업이 거세진다
+            const going = arr(state?.protests).find(p => p.status === 'active' && p.kind === 'strike' && p.name === name);
+            if (going)
+                going.mood = clamp(Math.max(num(going.mood), 70));
+            else
+                civil()?.start({
+                    kind: 'strike', orgId: a.id === 'labor' && union ? union.id : '',
+                    name,
+                    demand: groupLabel(a.id + 'Demand'), goal: 'policy', mood: 70,
+                });
             act.mood(-2);
         }
         else if (next.result === 'revolt') {

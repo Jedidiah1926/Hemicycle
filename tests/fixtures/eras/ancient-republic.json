@@ -1,0 +1,121 @@
+{
+ "format": "hemicycle-script@1",
+ "id": "era-test.ancient-republic",
+ "name": "[TEST] Ancient republic",
+ "author": "Hemicycle",
+ "version": "1.0",
+ "description": "검증용 자료입니다. 공식 프리셋이 아니며 실제 나라를 재현하지 않습니다. / Test material. Not an official preset and not a reconstruction of a real country.",
+ "era": {
+  "format": "hemicycle-era@1",
+  "calendars": [
+   {
+    "id": "founding",
+    "name": {
+     "kr": "건국력",
+     "en": "Founding calendar"
+    },
+    "before": {
+     "kr": "기원전",
+     "en": "BCE"
+    },
+    "reigns": [
+     {
+      "name": {
+       "kr": "건국",
+       "en": "Year of the City"
+      },
+      "from": -752
+     }
+    ]
+   }
+  ],
+  "eras": [
+   {
+    "id": "ancient",
+    "calendar": "founding",
+    "step": "season",
+    "fit": [
+     {
+      "on": [],
+      "w": 1
+     }
+    ],
+    "terms": {
+     "leader": {
+      "kr": "파벌 우두머리",
+      "en": "faction leader"
+     }
+    },
+    "replace": true
+   }
+  ],
+  "starts": [
+   {
+    "id": "ancient-republic",
+    "era": "ancient",
+    "government": "senatorial-republic",
+    "techs": [
+     "writing",
+     "irrigation",
+     "ironworking",
+     "roads",
+     "sailing",
+     "masonry",
+     "minting",
+     "alphabet",
+     "philosophy",
+     "siegecraft"
+    ],
+    "institutions": [
+     "citizen-slave",
+     "freehold",
+     "slavery",
+     "tribute-tax",
+     "coinage",
+     "private-tutors",
+     "folk-medicine",
+     "kin-care",
+     "civic-cult",
+     "citizen-militia",
+     "heralds",
+     "written-law",
+     "moneylenders"
+    ],
+    "metrics": {
+     "admin": 18,
+     "central": 20,
+     "transport": 15,
+     "comms": 8,
+     "literacy": 8,
+     "schooling": 5,
+     "urban": 15,
+     "mobility": 15,
+     "industry": 5,
+     "commerce": 22,
+     "capital": 10,
+     "media": 3,
+     "automation": 2,
+     "surveillance": 5,
+     "information": 30,
+     "labor": 5,
+     "inequality": 70,
+     "legitimacy": 55,
+     "unrest": 30
+    },
+    "power": {
+     "muscle": 1
+    },
+    "date": {
+     "year": -43,
+     "month": 3,
+     "day": 15
+    },
+    "name": {
+     "kr": "고대 공화정",
+     "en": "Ancient republic"
+    },
+    "auto": true
+   }
+  ]
+ }
+}

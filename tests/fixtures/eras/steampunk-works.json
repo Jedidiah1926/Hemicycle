@@ -1,0 +1,124 @@
+{
+ "format": "hemicycle-script@1",
+ "id": "era-test.steampunk-works",
+ "name": "[TEST] Steampunk industrial state",
+ "author": "Hemicycle",
+ "version": "1.0",
+ "description": "검증용 자료입니다. 공식 프리셋이 아니며 실제 나라를 재현하지 않습니다. / Test material. Not an official preset and not a reconstruction of a real country.",
+ "era": {
+  "format": "hemicycle-era@1",
+  "goods": [
+   {
+    "id": "pressure-cells",
+    "name": {
+     "kr": "증기 압축통",
+     "en": "Pressure cells"
+    },
+    "source": "manuf",
+    "final": 2,
+    "requires": {
+     "tech": "pneumatic-network"
+    }
+   }
+  ],
+  "methods": [
+   {
+    "id": "cell-filling",
+    "name": {
+     "kr": "압축통 충전",
+     "en": "Cell filling"
+    },
+    "good": "pressure-cells",
+    "inputs": {
+     "coal": 0.3,
+     "steel": 0.1
+    },
+    "labor": 1,
+    "output": 1,
+    "power": "steam",
+    "requires": {
+     "tech": "pneumatic-network"
+    }
+   }
+  ],
+  "starts": [
+   {
+    "id": "steampunk-works",
+    "era": "modern",
+    "government": "constitutional-monarchy",
+    "techs": [
+     "alphabet",
+     "railways",
+     "telegraph",
+     "steelmaking",
+     "vaccination",
+     "sanitation",
+     "mass-schooling",
+     "rotary-press",
+     "chemistry",
+     "rifling",
+     "textile-machines",
+     "joint-stock",
+     "postal-service",
+     "irrigation",
+     "heavy-plough",
+     "windmill",
+     "stirrup",
+     "siegecraft",
+     "precision-steam",
+     "pneumatic-network",
+     "mechanical-computing",
+     "steam-carriage",
+     "airship-fleet"
+    ],
+    "institutions": [
+     "legal-equality",
+     "private-capital",
+     "wage-labor",
+     "excise",
+     "metal-standard",
+     "chartered-universities",
+     "public-health",
+     "poor-relief",
+     "toleration",
+     "merit-service",
+     "conscription",
+     "free-press",
+     "central-bank",
+     "patent-office"
+    ],
+    "metrics": {
+     "admin": 50,
+     "central": 55,
+     "transport": 50,
+     "comms": 45,
+     "literacy": 60,
+     "schooling": 58,
+     "urban": 40,
+     "mobility": 32,
+     "industry": 74,
+     "commerce": 60,
+     "capital": 48,
+     "media": 40,
+     "automation": 18,
+     "surveillance": 25,
+     "information": 35,
+     "labor": 55,
+     "inequality": 68,
+     "legitimacy": 52,
+     "unrest": 35
+    },
+    "power": {
+     "steam": 0.92,
+     "muscle": 0.08
+    },
+    "alternate": true,
+    "name": {
+     "kr": "스팀펑크 산업국가",
+     "en": "Steampunk industrial state"
+    },
+    "auto": true
+   }
+  ]
+ }
+}
