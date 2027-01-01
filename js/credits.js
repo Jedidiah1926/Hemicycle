@@ -77,7 +77,7 @@
     const regimeWorks = () => new Promise((resolve) => {
         const works = () => {
             const api = window.HemiElection;
-            const refs = [api?.regimeProfiles, api?.powerNetwork, api?.warfare, api?.eras?.base]
+            const refs = [api?.regimeProfiles, api?.powerNetwork, api?.warfare, api?.eras?.base, api?.empirical]
                 .flatMap(source => source?.references || []);
             resolve([...refs.map(r => [r.entry, r.journal, r.pages, r.doi, r.url]), ...(api?.electoral?.references || [])]);
         };
@@ -88,6 +88,32 @@
         s.onload = s.onerror = works;
         document.head.appendChild(s);
     });
+    // 자료로 확인한 계산식과 그 출처 (core/empirical.ts의 findings)
+    const evidence = () => {
+        const api = window.HemiElection?.empirical;
+        if (!api)
+            return '';
+        const names = {
+            jobsReturn: T('empv.jobsReturn'),
+            okun: T('empv.okun'),
+            moneyPrices: T('empv.moneyPrices'),
+            economicVote: T('empv.economicVote'),
+            responsibility: T('empv.responsibility'),
+            ageGrowth: T('empv.ageGrowth'),
+            cycle: T('empv.cycle'),
+            coupSuccess: T('empv.coupSuccess'),
+        };
+        const grades = { A: T('empv.gradeA'), B: T('empv.gradeB'), C: T('empv.gradeC') };
+        return (HemiGameUI.jsx("section", { id: 'empvCredits' },
+            HemiGameUI.jsx("h4", null, T('empv.title')),
+            HemiGameUI.jsx("p", null, T('empv.intro')),
+            HemiGameUI.jsx("ul", { className: 'credits-list' }, api.findings.map((f) => (HemiGameUI.jsx("li", { key: f.id },
+                HemiGameUI.jsx("b", null, names[f.id]),
+                HemiGameUI.jsx("span", { style: { flexBasis: '100%' } },
+                    grades[f.grade],
+                    " \u00B7 ",
+                    f.refs.map((id) => api.citations[id]).join('; '))))))));
+    };
     async function open(part) {
         const [makers, regimes] = await Promise.all([presetPeople(), regimeWorks()]);
         close();
@@ -118,6 +144,7 @@
                 HemiGameUI.jsx("section", { className: "credits-join", id: "researchCredits" },
                     HemiGameUI.jsx("h3", null, i18n('credits.research')),
                     HemiGameUI.jsx("p", null, i18n('credits.method')),
+                    evidence(),
                     HemiGameUI.jsx("div", { lang: "en", style: { overflowWrap: 'anywhere', lineHeight: 1.6 } }, merge(regimes, [
                         ['Anderson, J. E., & van Wincoop, E. (2003). Gravity with gravitas: A solution to the border puzzle.', 'American Economic Review, 93', '(1), 170–192.', '10.1257/000282803321455214'],
                         ['Bailey, M. A., Strezhnev, A., & Voeten, E. (2017). Estimating dynamic state preferences from United Nations voting data.', 'Journal of Conflict Resolution, 61', '(2), 430–456.', '10.1177/0022002715595700'],

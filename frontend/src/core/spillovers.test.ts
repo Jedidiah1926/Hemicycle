@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { revolutionTarget } from './fiscal'
+import { values } from './empirical'
 import {
   economicVote, economicState, unemploymentResponse,
   eventWeight,
@@ -16,9 +17,11 @@ it('혁명 유형별 혼합경제 목표를 구분하고 찬반선거는 제외�
 })
 it('성장 둔화와 고물가·실업의 손실을 반영하고 극단값을 제한한다', () => {
   expect(economicVote(2, 4, 6)).toBe(0)
-  expect(-economicVote(0, 4, 6)).toBeGreaterThan(economicVote(4, 4, 6))
+  // Growth counts the same in both directions; a downturn costs more through the jobs it takes.
+  expect(-economicVote(0, 4, 6)).toBeCloseTo(economicVote(4, 4, 6))
+  expect(-economicVote(0, 4, 6.5)).toBeGreaterThan(economicVote(4, 4, 5.5))
   expect(economicVote(0, 8, 10)).toBeLessThan(economicVote(0, 4, 6))
-  expect(monthly('purse', -1000, 1)).toBe(-0.45)
+  expect(monthly('purse', -1000, 1)).toBe(-values.economicVote.cap)
 })
 it('두 간접 국정 지지율 경로의 정상 강도 분기 기여를 제한한다', () => {
   const maximum = monthly('heads', 100, 1) + monthly('head', 100, 1)
@@ -60,7 +63,7 @@ it('연동 강도 3단계와 월별 15개 경로의 포화, 방향, 중립값을
   const limits = {
     pain: 3,
     jobs: 0.9,
-    purse: 0.45,
+    purse: values.economicVote.cap,
     heads: 0.15,
     coat: 0.4,
     slump: 1.5,
@@ -76,11 +79,11 @@ it('연동 강도 3단계와 월별 15개 경로의 포화, 방향, 중립값을
   }
   for (const [id, limit] of Object.entries(limits))
     for (const k of [0.5, 1, 1.7]) {
-      const values = [-100, -3, -1, 0, 1, 3, 100].map((x) => monthly(id, x, k))
-      expect(values).toEqual([...values].sort((a, b) => a - b))
-      expect(values[3]).toBe(0)
-      expect(values[0]).toBeCloseTo(-limit * k)
-      expect(values.at(-1)).toBeCloseTo(limit * k)
+      const flow = [-100, -3, -1, 0, 1, 3, 100].map((x) => monthly(id, x, k))
+      expect(flow).toEqual([...flow].sort((a, b) => a - b))
+      expect(flow[3]).toBe(0)
+      expect(flow[0]).toBeCloseTo(-limit * k)
+      expect(flow.at(-1)).toBeCloseTo(limit * k)
     }
 })
 it('지지율이 매우 낮거나 100%에 가까워도 반올림이 이탈·유입 한도를 넘지 않는다', () => {
@@ -99,7 +102,7 @@ it('경기 충격의 방향과 회복을 성장률, 물가, 실업률 조합별�
         expect(effect(g, i, u + 1)).toBeLessThanOrEqual(base)
         expect(
           Math.abs(standingEffect(standingEffect(0, base, 12), 0, 12)),
-        ).toBeLessThan(0.06)
+        ).toBeLessThanOrEqual(0.04 * Math.abs(standingEffect(0, base, 12)))
       }
 })
 
@@ -107,12 +110,15 @@ it('blends nearby states continuously and bounds out-of-range observations',()=>
   expect(economicState({})).toEqual([2,2,6])
   expect(economicState({growth:1,infl:5,unemp:8})).toEqual([1,5,8])
   expect(economicState({growth:1,infl:5,unemp:8,trendGrowth:2})).toEqual([2,5,8])
-  expect(economicVote(3,4,6,[3,2,6])).toBe(0)
-  expect(economicVote(3,4,6,[4,2,6])).toBeLessThan(0)
+  // Habituation applies to prices and jobs. Growth has no such reference in the election data.
+  expect(economicVote(3,4,6,[3,2,6])).toBe(economicVote(3,4,6,[9,2,6]))
+  expect(economicVote(2,4,8,[2,2,8])).toBe(0)
+  expect(economicVote(2,4,8,[2,2,6])).toBeLessThan(0)
+  expect(economicVote(2,9,6,[2,7,6])).toBe(0)
   const base=unemploymentResponse([2,2,6])
   expect(unemploymentResponse([2.0001,2,6])).toBeCloseTo(base,4)
   expect(unemploymentResponse([1,0,3])).not.toBeCloseTo(base,2)
   expect(unemploymentResponse([2,2,6,30,3,12])).not.toBeCloseTo(unemploymentResponse([2,2,6,8,20,3]),3)
   expect(unemploymentResponse([1,5000,3])).toBeLessThan(0)
-  expect(monthly('purse', economicVote(-30, 40, 30), 1)).toBeGreaterThanOrEqual(-.45)
+  expect(monthly('purse', economicVote(-30, 40, 30), 1)).toBeGreaterThanOrEqual(-values.economicVote.cap)
 })

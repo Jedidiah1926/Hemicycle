@@ -430,7 +430,7 @@ export function economyInput(content: Content, s: State, dt: number) {
   const gap = 25 * (production(content, r).output - s.passed)
   const passing = clamp(gap, -3 * dt, 3 * dt)
   const level = passing + ((content.economies.get(c.economy)?.growth ?? STANDARD_GROWTH) - STANDARD_GROWTH) * dt
-  return { passing, level, inflation: 0, confidence: clamp(-12 * Math.max(0, z(c.metrics.unrest)), -12, 0), unemployment: clamp(20 * c.displaced, 0, 8) }
+  return { passing, level, potential: STANDARD_GROWTH, inflation: 0, confidence: clamp(-12 * Math.max(0, z(c.metrics.unrest)), -12, 0), unemployment: clamp(20 * c.displaced, 0, 8) }
 }
 export function afterEconomy(content: Content, s: State, dt: number) { s.passed += economyInput(content, s, dt).passing / 25 }
 /** Why an entry scores as it does, strongest first. */
