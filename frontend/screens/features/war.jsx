@@ -990,6 +990,12 @@
             </div>
         );
     }
+    // 강화 조약으로 땅이 오간 뒤 — 선거구는 저절로 바뀌지 않으므로 획정 화면으로 잇는다
+    const landNote = () => (window.HemiElectoral?.land && P.mods.districting?.api.chambers().length ? H.card(<>{H.dim(L('districtsH', { n: window.HemiElectoral.land }))}{H.row(H.btn('districts', L('districtsBtn'), 'nw-primary'))}</>) : null);
+    on.districts = () => {
+        P.mods.districting.go('now');
+        return false;
+    };
     on.goPeace = (v) => {
         M.ui.war = v;
         M.ui.view = 'peace';
@@ -1060,6 +1066,7 @@
                 <>
                     {modes()}
                     {calls.map((c) => <div key={c.war + c.by} className={'pp-card pvk-card'}><b>{L('callT', { who: nameOf(c.by) })}</b>{H.dim(L('callHint', { n: c.until - T().day }))}{H.row(<>{H.btn('answer', L('joinBtn'), 'nw-primary', c.war + '|1')}{H.btn('answer', L('denyBtn'), '', c.war + '|0')}</>)}</div>)}
+                    {landNote()}
                     {l.length ? l.map(warCard) : H.dim(L('atPeace'))}
                     {H.stat([[L('soldiers'), many(W.active(T(), f)), L('poolN', { n: many(f.pool) })], [L('level'), L('l_' + f.level)], [L('costT'), f.cost.toFixed(1) + '%', L('ofGdp')],
                         [L('deadT'), many(Math.max(0, f.dead))], [L('supplyT'), pct(avg('supply'))], [L('gearT'), pct(avg('gear'))]])}

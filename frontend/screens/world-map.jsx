@@ -1186,9 +1186,10 @@
     // 지도 소유권이 실제로 바뀐 뒤 한 번 알린다 — 스크립트(js/scriptmods.js)와 시나리오(js/campaign.js)가 "지도 변경 시" 조건을 다시 본다.
     // source: 'manual'(붓질 · 실행 취소 · 모두 지우기) · 'import'(지도 파일) · 'script'(시나리오 효과). 세이브를 여는 것은 알리지 않는다
     // layer: 'owners'(국가 영토) · 'zones'(경제권) — 경제권 배정이 바뀌어도 같은 알림으로 조건을 다시 본다
-    const notify = (source, keys, changed = 'owners') =>
+    // from: 게임이 바꾼 영토의 옛 주인 { 구역: 나라 } — 선거구 획정이 잃은 땅과 얻은 땅을 가린다
+    const notify = (source, keys, changed = 'owners', from = null) =>
         window.dispatchEvent(
-            new CustomEvent('hemi-world-map-changed', { detail: { source, keys: keys || null, layer: changed } })
+            new CustomEvent('hemi-world-map-changed', { detail: { source, keys: keys || null, layer: changed, from } })
         );
     const current = () => (layer === 'zones' ? E.regions : S.owners);
     const diffKeys = (a, b) =>
@@ -1233,7 +1234,8 @@
     function applyOwners(changes, source = 'script') {
         if (!S || !Array.isArray(changes)) return 0;
         const known = new Set(S.preset.district.svgMap.shapes.map((sh) => sh.key));
-        const keys = HemiElection.territory.transfer(S.owners, known, changes);
+        const was = Object.fromEntries(changes.map((c) => [c?.key, ownerOf(c?.key)])),
+            keys = HemiElection.territory.transfer(S.owners, known, changes);
         if (!keys.length) return 0;
         if (stroke && layer === 'owners') {
             const id = stroke.id;
@@ -1245,7 +1247,7 @@
         keys.forEach(styleRegion);
         updateControls();
         save();
-        notify(source, keys);
+        notify(source, keys, 'owners', was);
         return keys.length;
     }
     // 공간 엔진(js/geography-bridge.js)이 지도 자료를 고치는 경계. 권역 · 주 · 지형은 이 지도의 provinceGeography가 원본이다
