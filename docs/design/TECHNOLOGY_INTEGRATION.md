@@ -31,7 +31,7 @@
 
 ## 프로젝트 F: 지형 인터페이스
 
-`window.HemiTech.terrain`이 `TerrainProvider`입니다. F-1(공간 데이터 엔진, PR #29)의 `docs/geography/INTEGRATION_GUIDE.md`에 맞췄습니다. 지리 엔진의 도시화와 기반시설은 지역별 기술 보급에 반영됩니다. 반대 방향인 이동·물류 계산은 체크리스트 47번에서 다룹니다. `window.HemiGeography`가 없거나 `atlas`가 `null`이면 지도 없이 예전처럼 움직입니다.
+`window.HemiTech.terrain`이 `TerrainProvider`입니다. F-1(공간 데이터 엔진, PR #29)의 `docs/geography/INTEGRATION_GUIDE.md`에 맞췄습니다. 지리 엔진의 도시화와 기반시설은 지역별 기술 보급에 반영됩니다. 반대 방향인 이동·물류 계산은 체크리스트 E.1에서 다룹니다. `window.HemiGeography`가 없거나 `atlas`가 `null`이면 지도 없이 예전처럼 움직입니다.
 
 ```ts
 interface TerrainProvider {
