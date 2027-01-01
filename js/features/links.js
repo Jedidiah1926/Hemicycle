@@ -1129,7 +1129,7 @@
         const officers = army(), party = lead(), press = window.HemiMedia?.state?.press;
         const regime = currentRegime();
         const economy = window.HemiEconomy?.state?.nat;
-        return {
+        const x = {
             monarchy: !!window.HemiRoyal?.monarchy,
             growth: economy?.growth,
             foodIndex: window.HemiEconomy?.ready && Object.values(window.HemiEconomy.state.dist)
@@ -1159,12 +1159,18 @@
             independence: indep() ?? undefined,
             uncertain: D().uncertain === true,
         };
+        // 집단끼리의 관계 (js/features/network.js). 관계망이 없거나 아직 흐르지 않았으면 기존 고정 연계를 쓴다
+        x.network = P.mods.network?.api?.effects(x);
+        return x;
     }
     const groupLabel = key => i18n('sim.groups.' + key);
+    let ordered = false;
     function recordPolitics(id, kind) {
         const history = D().groupHistory;
         history.unshift({ id, kind, key: P.nowKey() });
         history.length = Math.min(history.length, 40);
+        // 협상이 깨진 집단의 내부 정리는 지도자가 명령한 숙청과 다르게 기억된다
+        P.mods.network?.api?.note(kind === 'purge' && !ordered ? 'shakeup' : kind, id);
     }
     function applyPolitics(a, next) {
         const prev = a.politics;
@@ -1205,6 +1211,21 @@
             if (lead())
                 act.cohesion(-4, lead().id);
         }
+    }
+    // 권력 관계망의 숙청 명령. 내부 숙청과 같은 대가를 치른다
+    const canPurge = (id) => { const a = governance()?.groups.find(x => x.id === id && x.active); return !!a && !a.politics.result; };
+    function purge(id) {
+        if (M.blocked('d/politics') || !canPurge(id))
+            return false;
+        const a = governance().groups.find(x => x.id === id);
+        ordered = true;
+        try {
+            applyPolitics(a, { ...a.politics, hard: clamp(a.politics.hard - 40, 5, 95), waiting: 0, counter: false, result: 'purge', remaining: 90 });
+        }
+        finally {
+            ordered = false;
+        }
+        return true;
     }
     const tr = k => i18n('sim.transition.' + k);
     const leaderTitle = (a, l) => l.name || groupLabel(a.id) + ' ' + tr('generation') + ' ' + l.generation;
@@ -1532,6 +1553,7 @@
         if (!awake())
             return;
         confidenceEvent(kind);
+        P.mods.network?.api?.note(kind);
         if (kind === 'patronage')
             corruption('cabinet', 12);
         if (kind === 'purge')
@@ -1672,6 +1694,15 @@
     function corruption(id, change) {
         const a = D().integrity[id];
         a.level = clamp(a.level + change);
+    }
+    // 관계망의 유착이 기관에 남기는 부패. 이미 썩은 기관일수록 덜 오른다
+    const erode = (id, v) => { if (weights.agencies.includes(id))
+        corruption(id, v * (1 - num(D().integrity[id].level) / 100)); };
+    function investigate(id) {
+        weights.auditOffice(D().integrity, id);
+        const a = D().integrity[id];
+        if (a.pending)
+            a.evidence = clamp(Math.max(a.evidence, a.level) + 15);
     }
     const ballotLabel = k => i18n('sim.ballot.' + k);
     function funding() {
@@ -2847,5 +2878,5 @@
         .lk-svg .lk-n.on rect { stroke: var(--out); }
         .lk-n { cursor: pointer; } .lk-n rect { fill: var(--lk-bg, #14181d); stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .lk-n rect { fill: var(--m-surface); rx: 6px; } .lk-n text { fill: var(--pv-text); font-size: 13px; font-family: inherit; } .lk-n.on rect { stroke-width: 2.5; } .lk-n.off { opacity: .35; } .lk-n:hover rect, .lk-n:focus-visible rect { stroke: var(--pv-text); } .lk-n:focus { outline: none; }
 `);
-    M.api = { registerBallot, ballotBlocked, lastBallot, coupOutcome, personalRule, electionIncident, intervention, governance, regimeEffects, fieldState, rememberOrigin, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
+    M.api = { awake, purge, canPurge, erode, investigate, registerBallot, ballotBlocked, lastBallot, coupOutcome, personalRule, electionIncident, intervention, governance, regimeEffects, fieldState, rememberOrigin, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
 })();

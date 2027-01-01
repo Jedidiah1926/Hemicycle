@@ -2297,6 +2297,34 @@
             ],
         },
         {
+            id: 'network',
+            title: i18n('tut.network.1'),
+            summary: i18n('tut.network.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('network', 'now')],
+                    target: '#contentNetwork',
+                    title: i18n('tut.network.3'),
+                    text: i18n('tut.network.4'),
+                },
+                {
+                    before: [closePanels, pvView('network', 'map')],
+                    target: '#contentNetwork',
+                    allow: ['#contentNetwork'],
+                    title: i18n('tut.network.5'),
+                    text: i18n('tut.network.6'),
+                    task: () => !!document.querySelector('#dispPanelPvNetwork.active'),
+                    done: i18n('tut.network.7'),
+                },
+                {
+                    before: [closePanels, pvView('network', 'graft')],
+                    target: '#contentNetwork',
+                    title: i18n('tut.network.8'),
+                    text: i18n('tut.network.9'),
+                },
+            ],
+        },
+        {
             id: 'issues',
             title: i18n('tut.issues.1'),
             summary: i18n('tut.issues.2'),
@@ -2366,7 +2394,7 @@
         },
         { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc'] },
         { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
-        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links', 'issues'] },
+        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links', 'network', 'issues'] },
     ];
     const ORDER = [...BASIC, ...FOLDERS.flatMap((f) => f.lessons)];
     LESSONS.forEach((l) => {

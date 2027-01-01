@@ -208,6 +208,7 @@
         nation: [
             { id: 'land', items: ['subTabRegions', 'subTabLocalgov', 'subTabUnrecovered', 'subTabVassals'] },
             { id: 'figures', items: ['subTabPeople', 'subTabPoliticians'], after: 'subTabVassals' },
+            { id: 'power', items: ['subTabLinks', 'subTabNetwork'] },
         ],
         economy: [{ id: 'indicators', items: ['subTabEcoScenario', 'subTabEcoEvents', 'subTabEcoItems'] }],
     };
@@ -1011,6 +1012,7 @@
         subTabNationSettings: ['날짜', '연호', '회기', '다음 회기', '지역구 이름 표시'],
         subTabPeople: ['사람', '인물', '후보', '지역구 후보'],
         subTabForeign: ['외교', '조약', '국제기구', '종속국', '제재', '무역', '공급망', 'diplomacy', 'treaty', 'sanctions', 'trade'],
+        subTabNetwork: ['권력집단', '동맹', '배신', '유착', '파벌', '핵심 지지 집단', '숙청', 'power network', 'alliance', 'betrayal', 'collusion', 'purge'],
         subTabUnrecovered: ['미수복', '영토 통일'],
         subTabVassals: ['종속국', '합병', '해방'],
         subTabRanking: ['국가 순위', '냉전'],

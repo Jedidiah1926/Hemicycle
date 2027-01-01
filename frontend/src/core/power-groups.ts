@@ -3,9 +3,10 @@ import { externalSources, type Country } from './international-relations'
 import { readPolitics, politicalEffects, type Politics } from './group-politics'
 import { clamp } from './simulation-math'
 import type { Inputs } from './governance'
+import type { NetworkEffect } from './power-network/effects'
 
 // ID, scope, priority and secondary indicators, political link, baseline influence.
-const profiles = [
+export const profiles = [
   ['ruling', 'base', 'cohesion', 'approval', 'bureau', 85],
   ['opposition', 'base', 'speech', 'independence', 'press', 65],
   ['army', 'base', 'military', 'order', 'police', 90],
@@ -34,7 +35,7 @@ const profiles = [
   ['capital', 'external', 'growth', 'independence', 'business', 65],
 ] as const
 
-type Id = (typeof profiles)[number][0]
+export type Id = (typeof profiles)[number][0]
 type Traits = Partial<
   Record<
     | 'influence'
@@ -53,6 +54,8 @@ export type GroupContext = {
   countries?: Country[]
   /** Satisfaction added by the regime's vector field, in points. */
   regimeShift?: Partial<Record<Id, number>>
+  /** Relations between the groups. Without it the fixed pairs below apply. */
+  network?: NetworkEffect
   monarchy?: boolean
   growth?: number
   inflation?: number
@@ -119,7 +122,8 @@ export function powerGroups(x: Inputs) {
           ),
       )
       const loyalty = clamp(
-        index(t.loyalty, index(loyalties[id])) + effect.loyalty + (x.leaders?.[id]?.bias ?? 0),
+        index(t.loyalty, index(loyalties[id])) + effect.loyalty + (x.leaders?.[id]?.bias ?? 0) +
+          (x.network?.loyalty[id] ?? 0),
       )
       const organization = index(
         t.organization,
@@ -145,7 +149,7 @@ export function powerGroups(x: Inputs) {
         satisfaction,
         loyalty,
         politics,
-        organization: clamp(organization + effect.organization),
+        organization: clamp(organization + effect.organization - (x.network?.damage[id] ?? 0)),
         autonomy: clamp(autonomy + effect.autonomy),
         legitimacy,
         influence,
@@ -162,12 +166,16 @@ export function powerGroups(x: Inputs) {
   const pairs = new Set(groups.map(g => [g.id,g.link].sort().join('/')))
   pairs.add('opposition/ruling')
   pairs.add('business/labor')
+  // Once relations have formed they take the place of the fixed pairs instead of adding to them.
+  const net = x.network, blend = net?.weight ?? 0
   let pressure = 0
   const actors = groups.map((g) => {
-    const stance = g.stance + 0.15 * (positions.get(g.link) ?? 0)
+    const pull = (1 - blend) * (positions.get(g.link) ?? 0) +
+      blend * (net?.ties[g.id] ?? []).reduce((n, [id, w]) => n + w * (positions.get(id) ?? 0), 0)
+    const stance = g.stance + 0.15 * pull
     const position =
       stance >= 10 ? 'support' : stance <= -10 ? 'resist' : 'neutral'
-    const allies: Id[] = [], rivals: Id[] = []
+    let allies: Id[] = [], rivals: Id[] = []
     let backing = 0
     for (const peer of groups) {
       if (!g.active || !peer.active || peer === g ||
@@ -178,7 +186,12 @@ export function powerGroups(x: Inputs) {
       if (align > 0) { allies.push(peer.id); backing += force }
       else { rivals.push(peer.id); backing -= force }
     }
-    const organization = clamp(g.organization + Math.round(clamp(backing,-25,25)))
+    if (g.active && net && blend >= 0.5) {
+      allies = net.allies[g.id] ?? []
+      rivals = net.rivals[g.id] ?? []
+    }
+    const support = (1 - blend) * clamp(backing, -25, 25) + blend * (net?.backing[g.id] ?? 0)
+    const organization = clamp(g.organization + Math.round(support))
     const leverage =
       ((g.influence / 100) * (organization + g.legitimacy + g.autonomy)) / 300
     const impact = g.active
@@ -189,6 +202,7 @@ export function powerGroups(x: Inputs) {
   })
   return {
     groups: actors,
+    signals,
     groupImpact: Math.round(clamp(pressure, -10, 10) * 10) / 10,
   }
 }

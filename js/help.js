@@ -188,6 +188,10 @@
                     desc: i18n('sim.help.links'),
                 },
                 {
+                    btn: 'subTabNetwork', open: go('nation', 'network'),
+                    desc: i18n('sim.help.network'),
+                },
+                {
                     btn: 'subTabDecisions', open: go('nation', 'decisions'),
                     desc: i18n('sim.help.62'),
                     inner: [
