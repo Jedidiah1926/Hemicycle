@@ -5,7 +5,7 @@ import { blankWorld, toHex } from './grid'
 import { readPicture, type Picture } from './images'
 import { applyHeights, connect, fromShapes, fromVector, guessColumns, type HeightOptions, type VectorOptions } from './intake'
 import { audit, classify, fromColors, joinTable, repair, type Audit, type ColorOptions, type Joined, type SeaRule } from './provinces'
-import { openWorld } from './project'
+import { checkWorldFile, openWorld } from './project'
 import { readHeights, withPrj, type Heights } from './tiff'
 import { LAND, fail, type Report, type View, type World } from './types'
 import { readCsv, readJson, readShp, type VectorFile } from './vector'
@@ -71,11 +71,13 @@ export async function inspect(files: Input[], report: Report = () => {}): Promis
     const colors = [...count].sort((x, y) => y[1] - x[1] || x[0] - y[0]), solid = a.colors - a.blended, line = lineColors(p, colors.slice(0, 6).map((c) => c[0])), blue = colors.slice(0, 12).filter(([c, n]) => (c & 255) > (c >> 16) * 1.15 && (c & 255) >= ((c >> 8) & 255) && n > p.rgb.length * 0.04)[0]
     report(0.95, 'check')
     // 색 수가 화소 수에 견줘 적고 손실 압축이 아니면 프로빈스 색 지도로 본다
-    const suits = !p.lossy && !grey && solid >= 8 && solid <= 10_000 && solid < p.rgb.length / 30 ? 'provinces' : grey && solid > 24 ? 'heights' : 'land'
-    return { ...base, w: p.w, h: p.h, suits, audit: a, colors: colors.slice(0, 24).map(([c, n]) => [toHex(c), n]), lines: line.map(toHex), ...(blue ? { sea: toHex(blue[0]) } : colors[0] ? { sea: toHex(colors[0][0]) } : {}), thumb: thumbOf(p.w, p.h, (i) => p.rgb[i]), ...(grey ? { heights: heightFacts(await readHeights(o.source!)).heights } : {}) }
+    const heights = grey ? heightFacts(await readHeights(o.source!)).heights : null
+    const suits = !p.lossy && !grey && solid >= 8 && solid <= 10_000 && solid < p.rgb.length / 30 ? 'provinces' : grey && (solid > 24 || heights!.bits === 16) ? 'heights' : 'land'
+    return { ...base, w: p.w, h: p.h, suits, audit: a, colors: colors.slice(0, 24).map(([c, n]) => [toHex(c), n]), lines: line.map(toHex), ...(blue ? { sea: toHex(blue[0]) } : colors[0] ? { sea: toHex(colors[0][0]) } : {}), thumb: thumbOf(p.w, p.h, (i) => p.rgb[i]), ...(heights ? { heights } : {}) }
   }
   if (o.kind === 'table') { const t = readCsv(o.text!); return { ...base, columns: t.columns, rows: t.rows.length } }
   if (o.kind === 'drawing') return { ...base, features: o.drawing!.shapes.length }
+  if (o.kind === 'world') checkWorldFile(o.json)
   const j = o.json as { district?: { svgMap?: { shapes?: unknown[] } }; worldMap?: { countries?: unknown[] }; provinces?: unknown[]; countries?: unknown[]; meta?: { name?: string } }
   return { ...base, name: j.meta?.name || o.name, features: (o.kind === 'world' ? j.provinces : j.district?.svgMap?.shapes)?.length ?? 0, countries: (o.kind === 'world' ? j.countries : j.worldMap?.countries)?.length ?? 0 }
 }

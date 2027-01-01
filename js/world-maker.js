@@ -97,6 +97,7 @@
     }
     // ----- 위쪽 단추 -----
     $('wfName').onchange = (e) => { name = e.target.value.trim() || i18n('maker.worldforge.untitled'); e.target.value = name; if (world) {
+        world = { ...world, name };
         draw();
         touch();
     } };

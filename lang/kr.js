@@ -11647,6 +11647,7 @@ window.HemiLangPacks.kr = {
   "maker.worldforge.inserted": "{name}의 시작을 만들었습니다.",
   "maker.worldforge.importButton": "GIS · RGB",
   "maker.worldforge.importHint": "GeoJSON · TopoJSON · SHP · ZIP · GeoTIFF · PNG · BMP · WebP · JPEG · SVG · CSV. 높이 자료와 표는 지금 지도에 얹습니다.",
+  "maker.worldforge.err_memory": "메모리가 모자랍니다. 더 작은 해상도로 여세요.",
   "pv.links.n_world": "국제관계",
   "pv.links.t_worldAppr": "외교 성과와 실패가 국정 지지율에 반영됩니다.",
   "pv.links.t_worldArmy": "안보 조약과 영토 상실에 군부가 반응합니다.",

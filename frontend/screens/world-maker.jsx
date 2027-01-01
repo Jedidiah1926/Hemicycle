@@ -66,7 +66,7 @@
     }
 
     // ----- 위쪽 단추 -----
-    $('wfName').onchange = (e) => { name = e.target.value.trim() || i18n('maker.worldforge.untitled'); e.target.value = name; if (world) { draw(); touch(); } };
+    $('wfName').onchange = (e) => { name = e.target.value.trim() || i18n('maker.worldforge.untitled'); e.target.value = name; if (world) { world = { ...world, name }; draw(); touch(); } };
     $('wfLibrary').onchange = async (e) => { const id = e.target.value; await settle(); try { if (id) await load(id); } catch (x) { say(HemiMapImport.problem(x)); } library(); };
     $('wfNew').onclick = async () => { await settle(); show(null); history.replaceState(null, '', 'world.html?new=1'); };
     $('wfDelete').onclick = async () => {

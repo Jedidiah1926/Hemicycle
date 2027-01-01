@@ -3743,9 +3743,14 @@ var HemiForgeLib = (function(exports) {
   }
   function blends(p, count, minimum) {
     const { w, h, rgb } = p, hit = /* @__PURE__ */ new Map(), near = new Int32Array(4), rare = (c) => count.get(c) < minimum;
+    const solid = /* @__PURE__ */ new Set();
+    for (let y = 1; y < h; y++) for (let x = 1, i = y * w + 1; x < w; x++, i++) {
+      const c = rgb[i];
+      if (c === rgb[i - 1] && c === rgb[i - w] && c === rgb[i - w - 1]) solid.add(c);
+    }
     for (let i = 0; i < rgb.length; i++) {
       const c = rgb[i];
-      if (c < 0 || !rare(c)) continue;
+      if (c < 0 || !rare(c) && solid.has(c)) continue;
       const x = i % w, y = i / w | 0, seen = [];
       for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
         const u = x + dx, v = y + dy;
@@ -4181,11 +4186,15 @@ var HemiForgeLib = (function(exports) {
     for (const g of GRIDS) grids[g] = await packGrid(W[g]);
     return { format: FORMAT, meta: { name: W.name }, w: W.w, h: W.h, grids, ...Object.fromEntries(PLAIN.map((k) => [k, W[k]])) };
   }
-  async function openWorld(v) {
-    const r = v && typeof v === "object" ? v : {}, g = r.grids && typeof r.grids === "object" ? r.grids : {};
+  function checkWorldFile(v) {
+    const r = v && typeof v === "object" ? v : {};
     if (typeof r.format !== "string" || !/^hemicycle-world@\d+$/.test(r.format)) return fail("notWorld");
     if (Number(r.format.split("@")[1]) > 1) return fail("newerWorld");
     if (typeof r.w !== "number" || typeof r.h !== "number" || !Number.isInteger(r.w) || !Number.isInteger(r.h)) return fail("badWorld");
+    return r;
+  }
+  async function openWorld(v) {
+    const r = checkWorldFile(v), g = r.grids && typeof r.grids === "object" ? r.grids : {};
     const view = r.view, W = blankWorld(r.w, r.h, { name: String(r.name ?? ""), seed: Number(r.seed) || 1, ...view && ["equirect", "mercator", "equal-earth", "plane"].includes(view.projection) && [view.west, view.east, view.south, view.north].every(Number.isFinite) ? { view } : {} });
     for (const k of GRIDS) await openGrid(g[k], W[k]);
     for (const k of ["provinces", "states", "regions", "countries", "cities", "rivers", "basins"]) {
@@ -4487,14 +4496,16 @@ var HemiForgeLib = (function(exports) {
       for (const c of p.rgb) if (c >= 0) count.set(c, (count.get(c) ?? 0) + 1);
       const colors = [...count].sort((x, y) => y[1] - x[1] || x[0] - y[0]), solid = a.colors - a.blended, line = lineColors(p, colors.slice(0, 6).map((c) => c[0])), blue = colors.slice(0, 12).filter(([c, n]) => (c & 255) > (c >> 16) * 1.15 && (c & 255) >= (c >> 8 & 255) && n > p.rgb.length * 0.04)[0];
       report(0.95, "check");
-      const suits = !p.lossy && !grey && solid >= 8 && solid <= 1e4 && solid < p.rgb.length / 30 ? "provinces" : grey && solid > 24 ? "heights" : "land";
-      return { ...base, w: p.w, h: p.h, suits, audit: a, colors: colors.slice(0, 24).map(([c, n]) => [toHex(c), n]), lines: line.map(toHex), ...blue ? { sea: toHex(blue[0]) } : colors[0] ? { sea: toHex(colors[0][0]) } : {}, thumb: thumbOf(p.w, p.h, (i) => p.rgb[i]), ...grey ? { heights: heightFacts(await readHeights(o.source)).heights } : {} };
+      const heights = grey ? heightFacts(await readHeights(o.source)).heights : null;
+      const suits = !p.lossy && !grey && solid >= 8 && solid <= 1e4 && solid < p.rgb.length / 30 ? "provinces" : grey && (solid > 24 || heights.bits === 16) ? "heights" : "land";
+      return { ...base, w: p.w, h: p.h, suits, audit: a, colors: colors.slice(0, 24).map(([c, n]) => [toHex(c), n]), lines: line.map(toHex), ...blue ? { sea: toHex(blue[0]) } : colors[0] ? { sea: toHex(colors[0][0]) } : {}, thumb: thumbOf(p.w, p.h, (i) => p.rgb[i]), ...heights ? { heights } : {} };
     }
     if (o.kind === "table") {
       const t = readCsv(o.text);
       return { ...base, columns: t.columns, rows: t.rows.length };
     }
     if (o.kind === "drawing") return { ...base, features: o.drawing.shapes.length };
+    if (o.kind === "world") checkWorldFile(o.json);
     const j = o.json;
     return { ...base, name: j.meta?.name || o.name, features: (o.kind === "world" ? j.provinces : j.district?.svgMap?.shapes)?.length ?? 0, countries: (o.kind === "world" ? j.countries : j.worldMap?.countries)?.length ?? 0 };
   }

@@ -20,13 +20,16 @@ const gap = (a: number, b: number) => Math.max(Math.abs((a >> 16) - (b >> 16)), 
 function tally(p: Picture) { const n = new Map<number, number>(); for (const c of p.rgb) if (c >= 0) n.set(c, (n.get(c) ?? 0) + 1); return n }
 /**
  * 안티앨리어싱으로 생긴 중간색을 찾는다. 섬처럼 작아도 혼자 서 있는 색은 지우지 않는다:
- * 드문 색이면서, 그 화소의 이웃 두 색 사이를 잇는 선 위에 있을 때만 섞인 색으로 본다.
+ * 드물거나 한 줄뿐인 색이면서, 그 화소의 이웃 두 색 사이를 잇는 선 위에 있을 때만 섞인 색으로 본다.
  */
 function blends(p: Picture, count: Map<number, number>, minimum: number): Set<number> {
   const { w, h, rgb } = p, hit = new Map<number, number>(), near = new Int32Array(4), rare = (c: number) => count.get(c)! < minimum
+  // 곧은 경계를 따라 한 줄로 길게 번진 색은 드물지 않다. 어디서도 2×2를 채우지 못하는 색을 함께 본다
+  const solid = new Set<number>()
+  for (let y = 1; y < h; y++) for (let x = 1, i = y * w + 1; x < w; x++, i++) { const c = rgb[i]; if (c === rgb[i - 1] && c === rgb[i - w] && c === rgb[i - w - 1]) solid.add(c) }
   for (let i = 0; i < rgb.length; i++) {
     const c = rgb[i]
-    if (c < 0 || !rare(c)) continue
+    if (c < 0 || (!rare(c) && solid.has(c))) continue
     const x = i % w, y = (i / w) | 0, seen: number[] = []
     // 두 칸까지 본다. 경계가 여러 화소에 걸쳐 번지기도 한다
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const u = x + dx, v = y + dy; if (u < 0 || v < 0 || u >= w || v >= h) continue; const q = rgb[v * w + u]; if (q >= 0 && q !== c && !rare(q) && !seen.includes(q)) seen.push(q) }

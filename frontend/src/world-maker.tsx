@@ -142,17 +142,17 @@ function Maker(p: WorldMakerProps) {
   }, [W, issues])
 
   const view = W ? <WorldCanvas world={W} layer={layer} picked={picked} dark={p.dark} terrain={p.terrain} elevation={p.elevation} resource={resource} picture={picture} {...show} label={t(K + 'canvas')} tool={canvasTool} size={size} focus={focus}
-    onPick={(k, add) => setPicked((s) => { if (!k) return new Set(); if (!add) return new Set(s.size === 1 && s.has(k) ? [] : [k]); const q = new Set(s); if (q.has(k)) q.delete(k); else q.add(k); return q })} onStroke={onStroke} onPoint={onPoint} onLine={onLine} onHover={(h) => hover.current(h)} fitText={t(K + 'fit')} inText={t(K + 'zoomIn')} outText={t(K + 'zoomOut')} />
+    onPick={(k, add) => setPicked((s) => { if (!k) return new Set(); if (!add) return new Set(s.size === 1 && s.has(k) ? [] : [k]); const q = new Set(s); if (q.has(k)) q.delete(k); else q.add(k); return q })} onStroke={onStroke} onPoint={onPoint} onLine={onLine} onHover={(h) => hover.current(h)} lang={lang} fitText={t(K + 'fit')} inText={t(K + 'zoomIn')} outText={t(K + 'zoomOut')} />
     : <div className="wf-canvas wf-blank">{picture ? <Still picture={picture} label={t(K + 'preview')} /> : <div><p className="scn-h">{t(K + 'blankTitle')}</p><p className="scn-dim">{t(K + 'blankText')}</p></div>}</div>
   const brush = (items: [string, string][], note?: string) => <>
     <div className="wf-tools" role="group">{items.map(([id, text]) => <button key={id} type="button" className={'scn-btn' + (tool === id ? ' on' : '')} aria-pressed={tool === id} onClick={() => setTool(tool === id ? 'pick' : id)}>{text}</button>)}</div>
     <label className="wf-field"><span className="scn-lab">{t(K + 'brushSize', { n: size })}</span><input type="range" min={1} max={120} value={size} onChange={(e) => setSize(Number(e.target.value))} /></label>
     {note ? <p className="scn-dim">{note}</p> : null}
   </>
-  const take = async (chosen: FileList | File[] | null) => {
+  const take = async (chosen: FileList | File[] | null, want?: Seen['suits']) => {
     const l = [...(chosen ?? [])]
     if (!l.length || job) return
-    try { const parsed = await p.parse(l); await run(t(K + 'reading'), 'inspect', { files: parsed }, (v) => { const s = v.seen as Seen; setFiles(parsed); setSeen(s); if (s.thumb) { setPicture(s.thumb as Picture); setLayer('picture') } setStep('file') }, null) } catch (e) { err(e) }
+    try { const parsed = await p.parse(l); await run(t(K + 'reading'), 'inspect', { files: parsed }, (v) => { const s = v.seen as Seen; if (want && s.kind === 'picture') s.suits = want; setFiles(parsed); setSeen(s); if (s.thumb) { setPicture(s.thumb as Picture); setLayer('picture') } setStep('file') }, null) } catch (e) { err(e) }
   }
   const ctx: Ctx = { p, t, lang, F, W: W!, world: W, run, make, local, commit, job: !!job, n, patch, picked, setPicked, list, one, same, tool, setTool, target, setTarget, setLayer, setFocus: (keys) => setFocus((f) => ({ keys, n: f.n + 1 })), brush, files, seen, setSeen, setFiles, take, issues, setIssues, say, err, level, setLevel, resource, setResource, open }
   const Panel = PANELS[step]
@@ -200,7 +200,7 @@ interface Ctx {
   local(f: () => World, note?: string): void; commit(w: World, note?: string): void; n(v: number): string
   patch(keys: Iterable<string>, change: Partial<Province>): void; picked: Set<string>; setPicked(s: Set<string>): void; list: Province[]; one: Province | null; same<V>(f: (x: Province) => V): V | undefined
   tool: string; setTool(s: string): void; target: string; setTarget(s: string): void; setLayer(l: LayerId): void; setFocus(keys: string[]): void; brush(items: [string, string][], note?: string): ReactNode
-  files: unknown[] | null; seen: Seen | null; setSeen(s: Seen | null): void; setFiles(f: unknown[] | null): void; take(f: FileList | null): Promise<void>
+  files: unknown[] | null; seen: Seen | null; setSeen(s: Seen | null): void; setFiles(f: unknown[] | null): void; take(f: FileList | null, want?: Seen['suits']): Promise<void>
   issues: Issue[] | null; setIssues(i: Issue[] | null): void; say(s: string): void; err(e: unknown): void; level: number; setLevel(n: number): void; resource: string; setResource(s: string): void; open(s: Step): void
 }
 function FileButton({ text, accept, multiple, on, primary }: { text: string; accept: string; multiple?: boolean; on(f: FileList | null): void; primary?: boolean }) {
@@ -364,7 +364,7 @@ function HeightPanel(c: Ctx) {
   const { t, W, n } = c, [o, set] = useState({ mountains: 100, rough: 50 }), [id, which] = useGenerator(c, 'relief'), stats = useMemo(() => { let real = 0, made = 0; for (let i = 0; i < W.elevation.length; i++) if (W.elevation[i] !== -32768) { if (W.real[i]) real++; else made++ } const all = W.elevation.length; return [real / all, made / all, 1 - (real + made) / all].map((v) => Math.round(v * 1000) / 10) }, [W.elevation, W.real])
   return <>
     <Card title={t(K + 'heightState')} id="state"><p>{t(K + 'heightShare', { r: stats[0], m: stats[1], u: stats[2] })}</p><p className="scn-dim">{t(K + 'heightKeep')}</p></Card>
-    <Card title={t(K + 'openHeight')} id="open"><p className="scn-dim">{t(K + 'openHeightText')}</p><div className="scn-row"><FileButton text={t(K + 'pickHeight')} accept={HEIGHT} multiple on={(f) => void c.take(f)} /></div></Card>
+    <Card title={t(K + 'openHeight')} id="open"><p className="scn-dim">{t(K + 'openHeightText')}</p><div className="scn-row"><FileButton text={t(K + 'pickHeight')} accept={HEIGHT} multiple on={(f) => void c.take(f, 'heights')} /></div></Card>
     <Card title={t(K + 'makeHeight')} id="make"><p className="scn-dim">{t(K + 'makeHeightText')}</p>{which}<Seed c={c} /><div className="wf-two"><Num label={t(K + 'mountains')} unit="%" min={0} max={200} value={o.mountains} set={(v) => set({ ...o, mountains: v ?? 100 })} /><Num label={t(K + 'rough')} unit="%" min={0} max={100} value={o.rough} set={(v) => set({ ...o, rough: v ?? 50 })} /></div><button type="button" className="scn-btn scn-primary" data-make onClick={() => void c.make(t(K + 'makeHeight'), id, { mountains: o.mountains / 100, rough: o.rough / 100 })}>{t(K + 'make')}</button></Card>
     <Card title={t(K + 'heightBrush')} id="brush">{c.brush([['raise', t(K + 'raise')], ['lower', t(K + 'lower')], ['level', t(K + 'levelTo', { n: n(c.level) })]])}<Num label={t(K + 'levelValue')} unit="m" min={-12000} max={9000} value={c.level} set={(v) => c.setLevel(v ?? 0)} /></Card>
     <Picked c={c} fields={['elevation', 'depth']} />

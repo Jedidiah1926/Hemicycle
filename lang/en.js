@@ -11657,6 +11657,7 @@ window.HemiLangPacks.en = {
   "maker.worldforge.inserted": "Created a start for {name}.",
   "maker.worldforge.importButton": "GIS · RGB",
   "maker.worldforge.importHint": "GeoJSON, TopoJSON, SHP, ZIP, GeoTIFF, PNG, BMP, WebP, JPEG, SVG, CSV. Height data and tables are added to the current map.",
+  "maker.worldforge.err_memory": "Out of memory. Use a smaller working size.",
   "pv.links.n_world": "World",
   "pv.links.t_worldAppr": "Foreign policy successes and failures affect approval.",
   "pv.links.t_worldArmy": "The military reacts to security treaties and lost territory.",

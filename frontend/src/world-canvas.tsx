@@ -54,7 +54,7 @@ export interface CanvasProps extends PaintSet {
   onPoint(at: Hit): void
   onLine(points: number[]): void
   onHover(at: Hit | null): void
-  fitText: string; inText: string; outText: string
+  lang: string; fitText: string; inText: string; outText: string
 }
 export function WorldCanvas(o: CanvasProps) {
   const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), [size, setSize] = useState({ w: 800, h: 500 }), [cam, setCam] = useState<Camera | null>(null), [, tick] = useState(0)
@@ -103,7 +103,7 @@ export function WorldCanvas(o: CanvasProps) {
         for (const q of W.rivers) { ctx.lineWidth = Math.max(0.7, 0.6 + q.flow * 2.6) * k / z; ctx.beginPath(); for (let i = 0; i < q.points.length; i += 2) if (i && Math.abs(q.points[i] - q.points[i - 2]) < W.w / 2) ctx.lineTo(q.points[i], q.points[i + 1]); else ctx.moveTo(q.points[i], q.points[i + 1]); ctx.stroke() }
       }
       if (line.current.length) { ctx.lineWidth = (2 * k) / z; ctx.strokeStyle = '#ffd700'; ctx.beginPath(); const p = line.current; for (let i = 0; i < p.length; i += 2) if (i) ctx.lineTo(p[i], p[i + 1]); else ctx.moveTo(p[i], p[i + 1]); if (mouse.current) ctx.lineTo(...mouse.current); ctx.stroke() }
-      if (o.cities) drawCities(ctx, W.cities, k / z, view.zoom / fit, o.dark, getComputedStyle(box.current!).fontFamily)
+      if (o.cities) drawCities(ctx, W.cities, o.lang, k / z, view.zoom / fit, o.dark, getComputedStyle(box.current!).fontFamily)
       if (stroke.current) { ctx.fillStyle = 'rgba(255, 215, 0, .55)'; for (const i of stroke.current) ctx.fillRect(i % W.w, (i / W.w) | 0, 1, 1) }
       if (o.tool === 'brush' && mouse.current) { ctx.lineWidth = (1.5 * k) / z; ctx.strokeStyle = '#ffd700'; ctx.beginPath(); ctx.arc(mouse.current[0], mouse.current[1], Math.max(0.5, o.size / 2), 0, Math.PI * 2); ctx.stroke() }
       ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -159,7 +159,7 @@ export function WorldCanvas(o: CanvasProps) {
     </div>
   </div>
 }
-function drawCities(ctx: CanvasRenderingContext2D, cities: City[], u: number, zoom: number, dark: boolean, font: string) {
+function drawCities(ctx: CanvasRenderingContext2D, cities: City[], lang: string, u: number, zoom: number, dark: boolean, font: string) {
   const list = [...cities].sort((a, b) => Number(!!b.capital) - Number(!!a.capital) || b.population - a.population), room: [number, number, number, number][] = []
   ctx.font = `${12 * u}px ${font}`; ctx.textBaseline = 'middle'
   list.forEach((c, i) => {
@@ -168,8 +168,8 @@ function drawCities(ctx: CanvasRenderingContext2D, cities: City[], u: number, zo
     ctx.beginPath(); if (c.capital) ctx.rect(c.x - r, c.y - r, r * 2, r * 2); else ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.fill()
     if (i > 24 * zoom) return
     // 겹치는 이름은 적지 않는다. 확대하면 나온다
-    const w = ctx.measureText(c.name).width, b: [number, number, number, number] = [c.x + 7 * u, c.y - 8 * u, c.x + 7 * u + w, c.y + 8 * u]
+    const name = c.names?.[lang === 'kr' ? 'ko' : lang] || c.name, w = ctx.measureText(name).width, b: [number, number, number, number] = [c.x + 7 * u, c.y - 8 * u, c.x + 7 * u + w, c.y + 8 * u]
     if (room.some((q) => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1])) return
-    room.push(b); ctx.lineWidth = 3 * u; ctx.strokeText(c.name, b[0], c.y); ctx.fillText(c.name, b[0], c.y)
+    room.push(b); ctx.lineWidth = 3 * u; ctx.strokeText(name, b[0], c.y); ctx.fillText(name, b[0], c.y)
   })
 }
