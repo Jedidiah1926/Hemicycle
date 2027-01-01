@@ -262,6 +262,9 @@
 
     function applySuccess(type) {
         const fx = [];
+        // 신정은 군부나 정당이 권력을 잡으면 끝난다
+        if ((type === 'military' || type === 'party') && window.HemiRevolution?.partyState?.mode === 'theocracy')
+            window.HemiRevolution.dissolve();
         if (type === 'military' || type === 'counter') {
             const m = T.military.find((x) => x.id === ui.leaderId);
             if (!T.junta) {

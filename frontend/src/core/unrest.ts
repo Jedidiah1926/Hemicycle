@@ -190,6 +190,8 @@ export function revChance(
     pname: (party: Party) => string
     namesOf: (parties: Party[]) => string
     popShareLed: (ids: Id[] | null) => number | null
+    /** Religious groups, for a clerical revolution. */
+    clergy?: { organization: number; stance: number } | null
   },
 ) {
   const {
@@ -206,12 +208,16 @@ export function revChance(
     partyById,
     isGovParty,
     support,
+    clergy,
   } = ctx
 
   const f: Factor[] = []
   const add = (label: string, v: number) => f.push({ label, v: Math.round(v) })
 
   add(i18n('sim.revolution.3'), 10)
+  // Organized clergy who oppose the government carry the revolution; content ones hold it back.
+  if (kind === 'clerical')
+    add(i18n('sim.theocracy.clergy'), clergy ? -(clergy.stance * clergy.organization) / 125 : 0)
   if (junta) add(i18n('sim.revolution.4'), 20)
   else if (partyState && kind === 'democratic')
     add(isCouncil() ? i18n('sim.revolution.5') : i18n('sim.revolution.6'), 15)

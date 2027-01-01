@@ -498,11 +498,20 @@
             sideText: i18n('sim.politics.32'),
             sideLabel: i18n('sim.politics.33'),
         },
+        theocracy: {
+            name: i18n('sim.model.theocracy'),
+            side: 0.4,
+            opp: 1.5,
+            sideCut: 0.8,
+            sideText: i18n('sim.politics.27'),
+            sideLabel: i18n('sim.politics.28'),
+        },
     };
     const OPP_TEXT = {
         martial: i18n('sim.politics.34'),
         absolute: i18n('sim.politics.35'),
         junta: i18n('sim.politics.36'),
+        theocracy: i18n('sim.theocracy.penalty'),
     };
     function cutSupport(pid, factor) {
         (typeof chamberList === 'function' ? chamberList() : ['house']).forEach((ch) => {
