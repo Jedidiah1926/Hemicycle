@@ -125,12 +125,14 @@ const PROBLEMS = [
         assert.ok(await p.evaluate(() => getAppState().parliament.coalitions.some(c => c.id === 'odd' && c.members.includes(987654))), '값을 고치지 않는다'); assert.ok(last >= 0); await p.context().close();
     }
     async function looks() {
+        const SIZES = [[1280, 720], [1366, 768], [1500, 1000], [1920, 1080], [2560, 1440]].map(([width, height]) => ({ width, height }));
+        const fits = async (p, sel, what) => { for (const size of SIZES) { await p.setViewportSize(size); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); assert.ok(await overflow(p, sel), `${what} ${size.width} 넘침`); } };
         await Promise.all(LOOKS.map(async ([lang, theme]) => {
             const themes = [{ source: 'local', folder: 'bad theme', theme: { format: 'hemicycle-theme@1', id: 'sea', name: 'Sea', base: 'blue' } }, { source: 'local', folder: 'css', theme: { format: 'hemicycle-theme@1', id: 'ok', name: 'Ok', base: 'dark', colors: { '--m-bg': '\\75rl(x)' }, css: 'body{background:\\75\\72\\6c("http://x/")} a{background-image:image-set("http://x/a.png" 1x)} @font-face{src:url(http://x/f' } }];
             const s = await page('/settings.html#mods', { lang, theme, size: lang === 'en' ? { width: 1280, height: 720 } : { width: 1920, height: 1080 }, desktop: { modProblems: PROBLEMS, modThemes: themes, modLanguagePacks: [{ source: 'local', folder: 'lang', pack: { format: 'hemicycle-lang@2', code: '??', name: 'x', keys: { a: 'b' } } }] } });
             const box = s.locator('#modProblems'); await box.locator('.compat-problem').nth(6).waitFor(); const text = await box.innerText();
             for (const re of lang === 'kr' ? [/나의 모드 › 스크립트\.json: 3번째 줄 14번째/, /창작마당 123456 › w › font\.ttf/, /안쪽 폴더 "inner"/, /bad theme: 바탕 테마/, /css: 바깥 파일/, /lang: 언어 코드/] : [/스크립트\.json: .*line 3/i, /123456 › w › font\.ttf: Not a font/, /inner folder "inner"/, /bad theme: Cannot read the base/, /css: CSS that loads/, /lang: Cannot read the language code/]) assert.match(text, re);
-            assert.doesNotMatch(text, /compat\.|maker\.|undefined|\{[a-z]+\}/); assert.ok(await overflow(s, '#setPanel'));
+            assert.doesNotMatch(text, /compat\.|maker\.|undefined|\{[a-z]+\}/); await fits(s, '#setPanel', lang + theme);
             const seen = await box.locator('.compat-problem').first().evaluate(e => { // 글자와 바탕의 대비
                 const rgb = c => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; }, lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
                 let bg = e; while (bg && rgb(getComputedStyle(bg).backgroundColor)[3] < 250) bg = bg.parentElement; const a = lum(rgb(getComputedStyle(e).color)), b = lum(bg ? rgb(getComputedStyle(bg).backgroundColor) : theme === 'light' ? [255, 255, 255] : [0, 0, 0]); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); });
@@ -142,7 +144,7 @@ const PROBLEMS = [
             const g = await game({ lang, theme, store: { hemicycleScriptMods: JSON.stringify([{ data: script('odd.mod', { name: 'Odd', requiresContent: ['dlc.none'], events: [{ id: 'a', chance: 999, check: 'soon' }] }) }]) }, desktop: { modScripts: [], modProblems: PROBLEMS } });
             await g.tab(); const all = await g.locator('#contentDecisions').innerText(); assert.doesNotMatch(all, /compat\.|dlc\.reason|undefined|\{[a-z]+\}/);
             for (const re of lang === 'kr' ? [/dlc\.none: 이 게임 버전에 없는 콘텐츠/, /events\.0\.chance: 숫자/, /저절로 일어나지/] : [/dlc\.none/, /events\.0\.chance: Not a number/, /never fires/]) assert.match(all, re);
-            assert.ok(await overflow(g, '#contentDecisions .sm-wrap'), lang + theme); if (shots) await g.screenshot({ path: `${shots}/game-${lang}-${theme}.png` });
+            await fits(g, '#contentDecisions .sm-wrap', lang + theme); if (shots) await g.screenshot({ path: `${shots}/game-${lang}-${theme}.png` });
             await g.context().close();
         }));
     }
