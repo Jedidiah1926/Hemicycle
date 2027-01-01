@@ -25,7 +25,10 @@ PERF_URLS="base=http://127.0.0.1:8204,after=http://127.0.0.1:8203" node tests/pe
 | Vitest | 639개 통과. 이 가운데 21개가 그리기 엔진 |
 | `npm test` | 139개 통과 |
 | `i18n-check --strict` | 통과 |
-@@FULL@@
+| 템플릿 · 고지 · 글꼴 · 그림 목록 검사 | 통과 |
+| 모든 브라우저 테스트(`full`, 3개씩) | 114개 가운데 113개 통과, `i18n-theme` 1개가 300초 제한을 넘김 |
+| `i18n-theme`만 다시 | 통과, 252초. 개선 전 코드도 같은 때 248초. CI의 제한은 480초 |
+| 장시간(`long`) | 3개 통과 |
 | Electron(`electron`), 실제 Windows | 실행하지 않았습니다. 컨테이너에 Electron 실행 파일과 그래픽 장치가 없습니다 |
 
 ## 요구한 검증
@@ -116,4 +119,5 @@ PERF_URLS="base=http://127.0.0.1:8204,after=http://127.0.0.1:8203" node tests/pe
 ## 통합 담당자가 확인할 것
 
 1. 그래픽 카드가 있는 Windows Electron에서 자동이 WebGL을 고르는지, 3D 지형과 그림자가 부드러운지 확인해 주세요.
-2. 같은 컴퓨터에서 `map-render.cjs --gpu`로 WebGL 속도를 재 주세요.
+2. `claude/geography-import`(F-2)와 함께 합치면 `frontend/package.json`의 `build` 한 줄이 겹칩니다. `vite.forge.mjs`와 `vite.map.mjs`를 둘 다 남기고 `npm run build`를 다시 실행하세요. 나머지는 저절로 합쳐집니다.
+3. 같은 컴퓨터에서 `map-render.cjs --gpu`로 WebGL 속도를 재 주세요.
