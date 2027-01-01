@@ -110,6 +110,20 @@
         };
     });
 
+    add(i18n('pv.geography.tab'), 'sim.rules.', ({ f, o }) => {
+        const pick = (...k) => o(...k.map(x => 'geo_' + x)).map(([id, name]) => [id.slice(4), name]), place = f('place', 'text', null, ''), who = rename(f('country', 'text', null, ''));
+        return {
+            cond: {
+                geo_hold: { cmp: 50, fields: [place, who, f('of', 'sel', pick('actual', 'legal'), 'actual')] },
+                geo_parts: { cmp: 2, fields: [who] },
+            },
+            eff: {
+                geo_give: { fields: [place, who, f('of', 'sel', pick('cede', 'occupy'), 'cede')] },
+                geo_free: { fields: [place] },
+            },
+        };
+    });
+
     const OPS = ['gte', 'lte', 'gt', 'lt', 'eq', 'ne'], table = kind => (kind === 'cond' ? COND : EFF);
     const isNum = v => v !== '' && v != null && typeof v !== 'boolean' && Number.isFinite(Number(v));
     const label = (key, kind) => { const d = table(kind)[key]; return d.ver ? `${d.name} (${d.ver})` : d.name; };

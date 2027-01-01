@@ -84,7 +84,7 @@
 
 시나리오의 방향성·이벤트·결정이 영토와 경제권 배정을 바꾸고 조건으로 읽을 수 있습니다 — 사용법은 [시나리오 › 세계지도 연동](CAMPAIGN.md#세계지도-연동-v171--032), 설계는 [시나리오·세계지도 연동 설계](design/SCENARIO_WORLD_INTEGRATION.md).
 
-영토나 경제권 배정이 실제로 바뀌면 지도 화면이 `hemi-world-map-changed` 알림(`detail: { source, keys, layer }`)을 한 번 보냅니다. `source`는 `manual`(붓질·실행 취소·지우기)·`import`(지도 파일)·`script`(시나리오 효과), `layer`는 `owners`(국가 영토)·`zones`(경제권)입니다. 세이브를 여는 것은 알리지 않습니다.
+영토나 경제권 배정이 실제로 바뀌면 지도 화면이 `hemi-world-map-changed` 알림(`detail: { source, keys, layer }`)을 한 번 보냅니다. `source`는 `manual`(붓질·실행 취소·지우기)·`import`(지도 파일)·`script`(시나리오 효과), `layer`는 `owners`(국가 영토)·`zones`(경제권)·`shapes`(세계 › 지리에서 나누거나 합친 구역)입니다. 세이브를 여는 것은 알리지 않습니다.
 
 ## 권역·주·프로빈스와 지형
 
@@ -128,3 +128,7 @@
 
 RGB로 만든 세계지도는 지형 보기로 열립니다. 국가 영토 보기에서 국가를 배정하고 .hemimap으로 내보내면 재사용할 수 있습니다.
 맵 메이커에서 기존 일반 그림 추적 방식을 사용하려면 GIS · RGB 대신 원래 파일 열기 버튼을 사용하세요.
+
+## 공간 데이터 엔진
+
+행정구역, 점령, 겹치는 구획, 연결, 역사는 `worldMap.geography`(세이브에서는 `worldMap.extra.geography`)에 들어갑니다. [형식](geography/DATA_SCHEMA.md), [API](geography/GEOGRAPHY_API.md), [연결 안내](geography/INTEGRATION_GUIDE.md)를 보세요.

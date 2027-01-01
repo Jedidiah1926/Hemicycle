@@ -70,7 +70,8 @@
     let mapKey = '';
     function readMap() {
         const S = window.HemiWorldMap?.state, w = W();
-        const key = S ? S.preset.district.svgMap.shapes.length + '|' + Object.entries(S.owners).map((x) => x.join(':')).join(',') : '';
+        const over = window.HemiGeography?.crossings() || [];
+        const key = S ? S.preset.district.svgMap.shapes.length + '|' + over.join(';') + '|' + Object.entries(S.owners).map((x) => x.join(':')).join(',') : '';
         if (key === mapKey)
             return;
         mapKey = key;
@@ -103,6 +104,13 @@
                 (near[a[0]] ||= new Set()).add(b[0]);
                 (near[b[0]] ||= new Set()).add(a[0]);
             }
+        // 다리 · 해협 · 터널로 이어진 나라도 이웃이다
+        over.forEach(([a, b]) => {
+            if (!w.countries[a] || !w.countries[b])
+                return;
+            (near[a] ||= new Set()).add(b);
+            (near[b] ||= new Set()).add(a);
+        });
         const big = Math.max(box[2], box[3]);
         Object.entries(area).forEach(([id, a]) => {
             const c = w.countries[id];

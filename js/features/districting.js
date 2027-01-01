@@ -134,10 +134,16 @@
     }
     // 이웃 · 넓이는 도형이 바뀔 때만 다시 잰다
     function graphOf(ch, list) {
-        const map = districtSvgMapFor(ch), key = list.map((u) => u.id).join('|'), old = cache.get('g' + ch);
+        const map = districtSvgMapFor(ch), over = window.HemiGeography?.bridges() || [], key = list.map((u) => u.id).join('|') + '/' + over.join(';'), old = cache.get('g' + ch);
         if (old && old.shapes === map.shapes && old.key === key)
             return old.graph;
         const at = new Map(map.shapes.map((s) => [s.key, s])), graph = G.buildGraph(list.map((u) => at.get(u.id)));
+        // 세계지도에 놓은 다리 · 해협 · 배편으로 이어진 지역구는 이어진 땅으로 본다
+        const spot = new Map(list.map((u, i) => [u.id, i]));
+        over.forEach(([a, b]) => { const i = spot.get(a), j = spot.get(b); if (i != null && j != null && !graph.border[i].has(j)) {
+            graph.bridge[i].set(j, 0);
+            graph.bridge[j].set(i, 0);
+        } });
         cache.set('g' + ch, { shapes: map.shapes, key, graph });
         return graph;
     }
