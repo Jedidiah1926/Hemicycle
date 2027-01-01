@@ -54,7 +54,7 @@
 | `goods` | 재화 | `final`(소비 비중), `elasticity`, `bulk`, `tradable`, `storable`, `strategic`, `essential`, `source` |
 | `methods` | 생산 방식. 쓸 수 있는 것 가운데 가장 나은 방법이 쓰임 | `good`(필수), `inputs`, `labor`, `output`, `power` |
 | `powers` | 동력원 | `fit`, `fictional` |
-| `techs` | 기술. 정해진 순서는 없고 선행 조건만 있음 | `kind`(historical, fictional), `cost`(연구 연수), `speed`, `effects`, `power` |
+| `techs` | 기술. 정해진 순서는 없고 선행 조건만 있음 | `kind`(historical, projected, fictional), `field`, `cost`(연구량), `speed`, `effects`, `power`. 보급과 표준은 아래 "기술" |
 | `paths` | 발전 경로 (기계 공업, 스팀펑크 등) | `kind`(필수), `score`(필수), `effects`, `rivalries` |
 | `features` | 게임 메뉴와 이슈가 열리는 조건. `issue-<이슈 id>`로 이슈를 막음 | `requires` |
 | `units` | 병종. 전쟁 시스템에 넘김 | `branch`(필수), `men`, `gear`, `attack`, `defense`, `speed`, `supply`, `fuel`, `arms` |
@@ -62,6 +62,37 @@
 | `references` | 문헌 | `entry`, `journal`, `pages`, `doi` 또는 `url` |
 
 칸의 전체 목록과 범위는 `frontend/src/core/eras/schema.ts` 한 곳에 있습니다. 메이커의 칸과 점검이 모두 이 표를 읽습니다.
+
+## 기술 (`techs`)
+
+적지 않은 칸은 보통 값으로 움직입니다. 예전에 만든 자료도 고치지 않고 그대로 쓸 수 있습니다.
+
+| 칸 | 뜻 |
+|---|---|
+| `kind` | `historical` 역사, `projected` 미래 예상, `fictional` 가상. 가상은 대체역사를 허용한 세계에서만 연구됨. 미래 예상과 가상에는 실증 근거를 적을 수 없음 |
+| `field` | 16개 분야 가운데 하나. 테크트리의 줄이 됨 |
+| `nature` | `basic`이면 대학과 기초 연구 비중의 영향을 받음 |
+| `cost`, `risk` | 연구량(기본 10)과 차질 위험(0–1, 기본 0.3) |
+| `requires` | `all`은 모두, `any`는 하나면 됨. 지표나 제도도 적을 수 있음 |
+| `sector` | 먼저 쓰는 곳. `agri`, `manuf`, `services`, `state` |
+| `diffusion`, `adopt`, `carriers` | 퍼지는 빠르기, 보급을 돕거나 막는 것, 그 보급률을 넘지 못하게 하는 기술 |
+| `replaces` | 이 기술이 퍼질수록 쓰이지 않게 되는 기술 |
+| `standards` | 경쟁 표준의 목록. `id`와 `name` |
+| `impacts` | 나라의 상태에 따라 달라지는 영향. `metric`과 `terms` |
+| `society` | `life`, `births`, `jobs`, `voice`, `pollution` |
+| `terrain` | `road`, `rail`, `tunnel`, `cold`, `air`, `information`, `water`, `energy` |
+| `rivalries` | 퍼지는 동안 생기는 다툼. 경로의 `rivalries`와 같은 꼴 |
+| `assumed` | 예전 세이브와 시작 상태를 채울 때, 이 가운데 하나를 알면 함께 아는 것으로 봄 |
+| `sources` | 영향의 방향을 뒷받침하는 `references`의 id |
+
+```json
+{
+  "id": "river-steamers", "name": { "kr": "하천 기선", "en": "River steamers" },
+  "era": "modern", "field": "transport", "cost": 9,
+  "requires": { "all": [{ "tech": "steam-engine" }, { "any": [{ "tech": "canals" }, { "tech": "compass" }] }] },
+  "effects": { "commerce": 0.2 }, "terrain": { "road": 0.2 }, "carriers": ["coal-mining"]
+}
+```
 
 ## 지표
 
@@ -101,7 +132,8 @@
 |---|---|
 | `metric.<id>` | 50이 0, 100이 1, 0이 −1 |
 | `power.<id>`, `path.<id>`, `policy.<id>` | 0–1 |
-| `tech.<id>`, `institution.<id>`, `government.<id>` | 있으면 1, 없으면 0 |
+| `tech.<id>` | 보급률 0–1. 시제품 단계면 0, 널리 쓰이면 1 |
+| `institution.<id>`, `government.<id>` | 있으면 1, 없으면 0 |
 | `group.<id>` | 태도 −1–1 |
 
 끝에 `+`를 붙이면 중간을 넘는 만큼만, `-`를 붙이면 모자란 만큼만 셉니다.

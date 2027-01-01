@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { panel } from './panel'
 import * as E from './core/eras'
+import { TechGraph, type TechProps } from './tech-board'
 
 type Id = string
 interface Props {
@@ -12,20 +13,13 @@ interface Props {
   country: Id
   /** What the government was told at the time. */
   shown: (metric: E.Metric, value: number, month: number) => number
-  pickTech: (id: Id) => void
-  tech: Id
+  /** The technology graph, drawn by its own module. */
+  tree: TechProps | null
   t: (key: string, values?: Record<string, unknown>) => string
   name: (section: string, id: Id) => string
   date: (month: number) => string
 }
 const INK = ['var(--era-1)', 'var(--era-2)', 'var(--era-3)']
-const techNeeds = (c?: E.Condition): Id[] => {
-  if (!c) return []
-  if ('all' in c) return c.all.flatMap(techNeeds)
-  if ('any' in c) return c.any.flatMap(techNeeds)
-  return 'tech' in c ? [c.tech] : []
-}
-
 function Bars({ rows, unit = '%' }: { rows: { key: string; label: string; value: number; mark?: string }[]; unit?: string }) {
   return (
     <div className="era-bars">{rows.map((r) => (
@@ -72,46 +66,6 @@ function Overview({ p }: { p: Props }) {
     </>
   )
 }
-function Tree({ p }: { p: Props }) {
-  const c = p.state.countries[p.country], r = E.read(c), known = new Set(c.techs)
-  const list = [...p.content.techs.values()].filter((t) => p.state.alternate || t.kind !== 'fictional' || known.has(t.id))
-  const level = new Map<Id, number>()
-  const depth = (id: Id, seen: Set<Id>): number => {
-    if (level.has(id)) return level.get(id)!
-    if (seen.has(id)) return 0
-    const needs = techNeeds(p.content.techs.get(id)?.requires).filter((x) => p.content.techs.has(x))
-    const d = needs.length ? 1 + Math.max(...needs.map((n) => depth(n, new Set(seen).add(id)))) : 0
-    level.set(id, d)
-    return d
-  }
-  const columns: E.TechEntry[][] = []
-  for (const t of list) (columns[depth(t.id, new Set())] ??= []).push(t)
-  const w = 136, h = 42, place = new Map<Id, [number, number]>()
-  columns.forEach((col, i) => col.forEach((t, j) => place.set(t.id, [i * (w + 34), j * (h + 10)])))
-  const width = columns.length * (w + 34), height = Math.max(...columns.map((x) => x.length)) * (h + 10)
-  const chosen = p.tech, near = new Set([chosen, ...techNeeds(p.content.techs.get(chosen)?.requires)])
-  return (
-    <>
-      <h3>{p.t('treeT')}</h3><div className="nw-dim">{p.t('treeHint')}</div>
-      <div className="era-tree" tabIndex={0} role="group" aria-label={p.t('treeT')}>
-        <div style={{ width, height }}>
-          <svg width={width} height={height} aria-hidden="true">{list.flatMap((t) => techNeeds(t.requires).filter((n) => place.has(n)).map((n) => {
-            const [a, b] = place.get(n)!, [u, v] = place.get(t.id)!
-            return <path key={n + t.id} d={`M${a + w},${b + h / 2} C${a + w + 18},${b + h / 2} ${u - 18},${v + h / 2} ${u},${v + h / 2}`} className={t.id === chosen || n === chosen ? 'on' : ''} />
-          }))}</svg>
-          {list.map((t) => {
-            const [x, y] = place.get(t.id)!, state = known.has(t.id) ? 'known' : E.holds(r, t.requires) ? 'open' : 'shut', done = Math.round(100 * (c.progress[t.id] ?? 0))
-            return (
-              <button key={t.id} type="button" data-tech={t.id} className={`era-tech ${state} ${near.has(t.id) ? 'near' : ''}`} aria-pressed={t.id === chosen} style={{ left: x, top: y, width: w, height: h }} onClick={() => p.pickTech(t.id)}>
-                <span>{p.name('techs', t.id)}</span><small>{p.t('ts_' + state)}{state === 'open' ? ` ${done}%` : ''}{t.kind === 'fictional' ? ` · ${p.t('fictional')}` : ''}</small>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-    </>
-  )
-}
 function Order({ p }: { p: Props }) {
   const c = p.state.countries[p.country], rows = Object.entries(c.groups).sort((a, b) => b[1].influence - a[1].influence)
   return <><h3>{p.t('groupT')}</h3><div className="nw-dim">{p.t('groupHint')}</div>
@@ -125,7 +79,7 @@ function Paths({ p }: { p: Props }) {
       <div className="era-why">{E.reasons(E.read(c), x.score).slice(0, 6).map((y, i) => <span key={i}>{y.value > 0 ? '▲' : '▼'} {y.on.map((s) => { const [k, ...rest] = s.replace(/[+-]$/, '').split('.'), id = rest.join('.'); return k === 'metric' ? p.t('m_' + id) : k === 'policy' ? p.t('p_' + id) : k ? p.name(E.sourceSections[k], id) : '' }).join(' × ') || p.t('basisLine')} {(y.value > 0 ? '+' : '') + y.value.toFixed(1)}</span>)}</div></div>
   })}</>
 }
-const boards: Record<string, (x: { p: Props }) => ReactNode> = { overview: Overview, order: Order, tech: Tree, paths: Paths }
+const boards: Record<string, (x: { p: Props }) => ReactNode> = { overview: Overview, order: Order, tech: ({ p }) => (p.tree ? <TechGraph p={p.tree} /> : null), paths: Paths }
 export const eraBoard = panel((p: Props) => {
   const Board = boards[p.view] ?? Overview
   return <div className="era-board" data-era={p.view}><Board p={p} /></div>

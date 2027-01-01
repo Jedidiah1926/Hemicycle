@@ -28,7 +28,7 @@
         if (merged && owned === now && list.length === packs.length && list.every((m, i) => m.pack === packs[i].pack)) return merged;
         packs = list;
         owned = now;
-        merged = E.mergePacks(E.sourcesOf(list), HemiDlc.available);
+        merged = E.mergePacks(HemiElection.technology.withAlternate(E.sourcesOf(list), (id) => HemiDlc.catalog.content.has(id)), HemiDlc.available);
         revision++;
         if (on()) settleIn();
         return merged;
@@ -262,6 +262,8 @@
     // ---- 진행 ----
     function tell(events) {
         events.filter((e) => e.country === S().home).forEach((e) => {
+            // 보급 · 시행착오처럼 잦은 일은 기술과 연구의 기록에만 남긴다
+            if (e.kind.startsWith('tech-')) return window.HemiTech?.tell(e, eventText(e));
             const big = ['era', 'reform-done', 'reform-failed', 'path-up', 'economy'].includes(e.kind) || (e.kind === 'tech' && depth() === 'full'),
                 title = eventText(e);
             M.log(e.kind, title, '', { major: big });
@@ -271,11 +273,11 @@
         });
     }
     const eventText = (e) => {
-        const sec = { tech: 'techs', era: 'eras', economy: 'economies', 'path-up': 'paths', 'path-down': 'paths', incident: 'rivalries', 'incident-auto': 'rivalries' }[e.kind] || (content().governments.has(e.ref) ? 'governments' : 'institutions');
+        const sec = e.kind.startsWith('tech') ? 'techs' : { era: 'eras', economy: 'economies', 'path-up': 'paths', 'path-down': 'paths', incident: 'rivalries', 'incident-auto': 'rivalries' }[e.kind] || (content().governments.has(e.ref) ? 'governments' : 'institutions');
         return L('e_' + e.kind.replace('-', '_'), { a: sec === 'rivalries' ? rivalName(e.ref) : nameOf(sec, e.ref) });
     };
     const rivalName = (id) => {
-        for (const p of content().paths.values()) { const r = (p.rivalries || []).find((x) => x.id === id); if (r) return text(r.name) || builtIn('rivalries', id) || id; }
+        for (const p of [...content().paths.values(), ...content().techs.values()]) { const r = (p.rivalries || []).find((x) => x.id === id); if (r) return text(r.name) || builtIn('rivalries', id) || id; }
         return id;
     };
     const shock = (x) => {
@@ -286,7 +288,7 @@
     function month() {
         const s = S();
         others().forEach((x) => { if (!s.countries[x.id]) E.addCountry(content(), s, x); });
-        tell(E.advance(content(), s, { auto: (id) => id !== s.home || depth() === 'auto', external: external() }));
+        tell(E.advance(content(), s, { auto: (id) => id !== s.home || depth() === 'auto', external: external(), ...(window.HemiForeign?.world && window.HemiTech ? { channel: window.HemiTech.channel } : {}) }));
         if (D().sectors) shapeEconomy(1 - Math.exp(-1 / 240));
     }
 
@@ -364,8 +366,17 @@
             me().reform = null;
             me().metrics.legitimacy = clamp(me().metrics.legitimacy - 2, 1, 99);
         },
+        // 집중 연구 — 연구 대기열의 맨 앞에 둔다. 다시 누르면 대기열에서 뺀다
         focus(id) {
-            me().focus = me().focus === id ? '' : id;
+            const r = E.read(me()),
+                q = me().research.queue.filter((x) => x !== id);
+            if (me().focus === id) me().focus = '';
+            else q.unshift(id);
+            HemiElection.technology.setQueue(content(), me(), q, r);
+        },
+        tree(id) {
+            window.HemiTech?.go('tree', id);
+            return false;
         },
         answer(v) {
             const [id, side] = v.split('|'),
@@ -574,11 +585,12 @@
                     {heading()}
                     {H.stat([[L('known'), c.techs.filter((x) => content().techs.has(x)).length + ' / ' + content().techs.size], [L('research'), E.research(r).toFixed(2), L('researchHint')], [L('focusT'), c.focus ? nameOf('techs', c.focus) : L('none')]])}
                     {t ? H.card(<>
-                        <div className={'nw-row'}><b>{nameOf('techs', id)}</b>{H.badge(L(t.kind === 'fictional' ? 'fictional' : 'historical'))}{t.power ? H.badge(nameOf('powers', t.power)) : null}</div>
+                        <div className={'nw-row'}><b>{nameOf('techs', id)}</b>{H.badge(L(t.kind || 'historical'))}{t.power ? H.badge(nameOf('powers', t.power)) : null}</div>
                         <div>{effects(t) || '—'}</div>
                         {t.requires ? H.dim(L('needs', { a: need([t.requires]) })) : null}
                         {H.dim(L('spread', { n: pc(known.get(id) || 0) }))}
                         {!has && depth() !== 'auto' && E.holds(r, t.requires) ? H.btn('focus', L(c.focus === id ? 'unfocus' : 'focus'), 'nw-primary', id) : null}
+                        {H.btn('tree', L('openTree'), '', id)}
                     </>) : null}
                     {H.sec(L('agendaT'), list.length ? H.table([L('tech'), L('progress'), L('years'), L('share')], list.map((x) => [
                         <button type={'button'} className={'fx-link'} data-a={'tech'} data-v={x.t.id}>{nameOf('techs', x.t.id)}{c.focus === x.t.id ? ' ★' : ''}</button>, pc(x.done), years(x) > 300 ? '300+' : years(x), pc(x.share)])) : H.dim(L('noTech')), L('agendaHint'))}
@@ -728,8 +740,8 @@
             draw(box) {
                 if (!on()) return HemiGameUI.surface(box, H.empty(L('offT')));
                 HemiGameUI.eraBoard(box, {
-                    content: content(), state: S(), stamp: ++stamp, view: M.ui.view, country: S().home, tech: M.ui.tech || me().focus || '', t: L, name: nameOf, shown,
-                    pickTech: (id) => { M.ui.tech = id; M.render(); M.drawDisp(); },
+                    content: content(), state: S(), stamp: ++stamp, view: M.ui.view, country: S().home, t: L, name: nameOf, shown,
+                    tree: M.ui.view === 'tech' && window.HemiTech ? window.HemiTech.board('tree', act.tech, M.ui.tech || me().focus || '') : null,
                     date: (m) => { const k = P.nowKey(); return k ? P.dateText(HemiCalendar.addMonths(k, m - S().month)) : L('monthN', { n: m }); },
                 });
             },
@@ -763,6 +775,18 @@
         load,
         issueText,
         nameOf,
+        textOf,
+        text,
+        builtIn,
+        countryName,
+        need,
+        rivalName,
+        // 기술과 연구 화면이 이 상태를 고친 뒤에 부른다
+        touch() {
+            revision++;
+            M.touched = true;
+            window.noteStateTouched?.();
+        },
         on,
         begin,
         stop,
@@ -826,8 +850,6 @@
         '.era-svg { width: 100%; height: auto; display: block; touch-action: pan-y; } .era-svg text { fill: var(--pv-dim); font-size: 11px; font-family: inherit; } .era-svg .grid { stroke: var(--pv-line); } .era-svg .cross { stroke: var(--pv-dim); } .era-svg .ring { stroke: var(--pv-line); stroke-width: 2; }' +
         '.era-pick { display: inline-flex; align-items: center; gap: 6px; } .era-pick > i { width: 14px; height: 3px; } .era-pick b { font-variant-numeric: tabular-nums; min-width: 24px; }' +
         '.era-bars { display: flex; flex-direction: column; gap: 6px; font-size: .8rem; } .era-bars > div { display: grid; grid-template-columns: minmax(96px, 200px) 1fr 48px; gap: 10px; align-items: center; } .era-bars i { height: 10px; background: var(--pv-soft); border: 1px solid var(--pv-line); } .era-bars b { display: block; height: 100%; background: var(--era-1); } .era-bars em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }' +
-        '.era-tree { overflow: auto; scrollbar-gutter: stable; max-height: 68vh; border: 1px solid var(--pv-line); padding: 10px; } .era-tree > div { position: relative; } .era-tree svg { position: absolute; inset: 0; } .era-tree path { fill: none; stroke: var(--pv-line); stroke-width: 1.5; } .era-tree path.on { stroke: var(--era-1); stroke-width: 2; }' +
-        '.era-tech { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 3px 8px; text-align: left; background: var(--pv-soft); border: 1px solid var(--pv-line); color: var(--pv-text); font: inherit; font-size: .76rem; cursor: pointer; overflow: hidden; } .era-tech span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .era-tech small { color: var(--pv-dim); font-size: .66rem; white-space: nowrap; } .era-tech.known { border-left: 4px solid var(--era-3); } .era-tech.open { border-left: 4px solid var(--era-1); } .era-tech.shut { border-style: dashed; } .era-tech.near { outline: 1px solid var(--pv-text); }' +
         '.era-why { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .76rem; color: var(--pv-dim); margin-top: 6px; } .era-chips { display: flex; flex-wrap: wrap; gap: 5px; } #contentEra .pp-badge:not(.good):not(.bad) { color: var(--pv-text); } .era-metric > summary { list-style: none; } .era-head .nw-btn { margin-left: auto; }'
     );
     load();

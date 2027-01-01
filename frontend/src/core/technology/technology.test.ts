@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createCatalog, createDlc, testOwnership, type CatalogData } from '../../content/dlc'
 import * as E from '../eras'
 import type { Pack, StartEntry, State } from '../eras/types'
+import * as I from '../international'
+import { touch } from '../international/diplomacy'
 import * as T from './index'
 
 const base = E.mergePacks(E.sourcesOf([])), C = base.content
@@ -145,10 +147,17 @@ describe('from invention to use', () => {
 
 describe('politics and society', () => {
   it('has effects that depend on the country, not only good ones', () => {
-    const at = (media: number) => { const s = make('contemporary'); s.countries.a.metrics.information = media; const { internet: _, ...a } = s.countries.a.adoption; s.countries.a.adoption = a; return T.expected(C, reading(s), 'internet').find((x) => x.metric === 'legitimacy')?.change ?? 0 }
-    void at
     const signs = new Set([...C.techs.values()].flatMap((t) => T.expected(C, reading(make('contemporary')), t.id).filter((x) => ['unrest', 'inequality', 'legitimacy'].includes(x.metric)).map((x) => Math.sign(['legitimacy'].includes(x.metric) ? -x.change : x.change))))
     expect(signs.has(1)).toBe(true); expect(signs.has(-1)).toBe(true)
+    // The same network costs more trust where information was held tight.
+    const trust = (information: number) => { const s = make('contemporary'); s.countries.a.metrics.information = information; s.countries.a.adoption.internet = 0.01; return T.expected(C, reading(s), 'internet').find((x) => x.metric === 'legitimacy')?.change ?? 0 }
+    expect(trust(10)).not.toBeCloseTo(trust(90), 1)
+  })
+  it('opens and shuts the way to foreign methods with relations', () => {
+    const w = I.createWorld({ seed: 3, home: 'a', countries: ['a', 'b'].map((id) => ({ id, name: id })) } as never), rel = touch(w, 'a', 'b'), plain = T.channelBetween(w, 'a', 'b')
+    rel.trust = 95; expect(T.channelBetween(w, 'a', 'b')).toBeGreaterThan(plain)
+    w.sanctions.push({ id: 's', target: 'a', senders: ['b'], measures: [{ type: 'tech', level: 100 }], since: 0, until: null, reason: '', org: '' }); expect(T.channelBetween(w, 'a', 'b')).toBe(0)
+    w.sanctions.length = 0; rel.severed = true; expect(T.channelBetween(w, 'a', 'b')).toBe(0); expect(T.channelBetween(w, 'a', 'zz')).toBe(1)
   })
   it('puts people out of work with automation, longer lives with medicine', () => {
     const r = reading(make('contemporary')), old = reading(make('medieval'))
@@ -254,7 +263,6 @@ describe('the map interface', () => {
 })
 
 describe('the graph', () => {
-  const inside = (x: number, y: number, p: T.Place) => x > p.x && x < p.x + T.CARD.w && y > p.y && y < p.y + T.CARD.h
   it('never lays one card on another, and never runs a line through a card', () => {
     const l = T.layout(C), list = [...l.places.values()]
     expect(list.length).toBe(C.techs.size)
@@ -271,7 +279,6 @@ describe('the graph', () => {
         }
       }
     }
-    void inside
   })
   it('depends on the list alone', () => { expect(T.layout(C)).toEqual(T.layout(E.mergePacks(E.sourcesOf([])).content)) })
 })

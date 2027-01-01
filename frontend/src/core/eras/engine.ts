@@ -131,9 +131,10 @@ export function addCountry(content: Content, s: State, other: World, start: Star
   const m: Partial<Metrics> = {}
   for (const k of metricIds) m[k] = clamp((other.start?.metrics?.[k] ?? base.metrics?.[k] ?? 50) + (own ? 0 : 10 * (random(s) - 0.5)), 1, 99)
   const c = createCountry(content, { ...base, metrics: m })
-  if (!own && m.schooling! < 45) {
-    // A less developed neighbour has not taken up everything yet. Drop the latest steps nothing else rests on.
-    const drop = Math.floor((c.techs.length * (45 - m.schooling!)) / 150)
+  // A less developed neighbour has not taken up everything yet, whether measured by itself or against the start. Drop the latest steps nothing else rests on.
+  const behind = own ? 0 : Math.max((45 - m.schooling!) / 150, ((base.metrics?.schooling ?? 50) - m.schooling!) / 90)
+  if (behind > 0) {
+    const drop = Math.floor(c.techs.length * behind)
     for (let i = 0; i < drop; i++) {
       const leaf = [...c.techs].reverse().find((id) => !c.techs.some((t) => t !== id && mentions(content.techs.get(t)?.requires, id)) && !c.institutions.some((t) => mentions(content.institutions.get(t)?.requires, id)))
       if (!leaf) break
