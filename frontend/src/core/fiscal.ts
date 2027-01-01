@@ -99,6 +99,7 @@ export function budgetOf(
   zoneCost?: number,
   worldCost = 0,
   warCost = 0,
+  eraCost = 0,
 ) {
   const taxes = effTaxes(S2),
     spend = effSpend(S2, items)
@@ -127,6 +128,7 @@ export function budgetOf(
   if (zoneCost) mand.zones = zoneCost // 경제권 정책 · 투자 · 물류
   if (worldCost > 0) mand.world = worldCost // 분담금 · 원조 · 조공
   if (warCost > 0) mand.war = warCost // 전비 · 복구 · 배상
+  if (eraCost) mand.era = eraCost // 시대 제도와 국가 사업 (줄이면 음수)
   return {
     rev,
     spend,

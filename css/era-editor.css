@@ -1,0 +1,31 @@
+/* 시대 메이커 (era.html). 단추 · 칸 · 카드는 editor.css의 scn-*를 그대로 쓴다 */
+.era-frame { max-width: 1700px; --era-line: #2c333b; --era-on: var(--tno-neon); --era-bad: #ef6461; }
+html[data-theme-family="modern"] .era-frame { --era-line: var(--m-border); --era-on: var(--m-accent); --era-bad: var(--m-danger); }
+.era-meta { margin: 14px 14px 0; display: grid; grid-template-columns: 2fr 1fr 90px 1.4fr 3fr; gap: 10px; }
+.era-meta label { display: flex; flex-direction: column; min-width: 0; }
+.era-editor { display: grid; grid-template-columns: 190px 280px minmax(0, 1fr); gap: 14px; padding: 14px; align-items: start; }
+.era-side, .era-list { position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; scrollbar-gutter: stable; box-sizing: border-box; }
+.era-part, .era-item { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 8px; text-align: left; font: inherit; font-size: .86rem; color: inherit; background: none; border: 0; border-left: 3px solid transparent; cursor: pointer; }
+.era-item { flex-direction: column; gap: 1px; border-bottom: 1px solid var(--era-line); }
+.era-item small { color: #8a94a3; overflow-wrap: anywhere; }
+.era-part:hover, .era-item:hover { border-left-color: var(--era-line); }
+.era-part.on, .era-item.on { border-left-color: var(--era-on); font-weight: 700; }
+.era-list .scn-row > select { flex: 1; }
+.era-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.era-field { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 9px 0; border-top: 1px solid var(--era-line); }
+.era-field.bad { border-left: 3px solid var(--era-bad); padding-left: 8px; }
+.era-field > select, .era-field > .scn-in:not(textarea) { align-self: flex-start; min-width: 240px; }
+.era-names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.era-names label { display: flex; gap: 6px; align-items: center; } .era-names .scn-in { flex: 1; }
+.era-rows { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; } .era-rows > div { width: 100%; }
+.era-key { min-width: 150px; font-size: .86rem; }
+.era-term, .era-cond { border: 1px solid var(--era-line); padding: 8px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; }
+.era-cond.in { margin-left: 14px; } .era-cond > .scn-btn { align-self: flex-start; }
+.era-factor { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.era-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; } .era-months .scn-in:not(.scn-num) { flex: 1; }
+.era-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 8px; border: 1px solid var(--era-line); font-size: .82rem; }
+.era-chip button { border: 0; background: none; color: inherit; cursor: pointer; font: inherit; }
+.era-scroll { overflow: auto; scrollbar-gutter: stable; } .era-table { border-collapse: collapse; width: 100%; font-size: .84rem; }
+.era-table :is(th, td) { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--era-line); }
+.era-issue { text-align: left; font: inherit; font-size: .84rem; color: inherit; background: none; border: 0; border-left: 3px solid var(--era-line); padding: 5px 8px; cursor: pointer; overflow-wrap: anywhere; }
+.era-issue.error { border-left-color: var(--era-bad); }

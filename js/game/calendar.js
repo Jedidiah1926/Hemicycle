@@ -34,7 +34,7 @@ globalThis.advanceNationDate = function advanceNationDate(amount, unit) {
     const dEl = document.getElementById('nationDateDay');
     // 아직 날짜를 안 정했으면 넘길 기준이 없으므로 설정(국가 › 날짜)을 열어 연도 칸으로
     if(!yEl.value && !mEl.value && !dEl.value) { openDatePanel(); setTimeout(() => yEl.focus(), 50); return; }
-    const before = HemiCalendar.keyOf(HemiCalendar.clamp({ y: parseInt(yEl.value) || 1, m: parseInt(mEl.value) || 1, d: parseInt(dEl.value) || 1 }));
+    const before = HemiCalendar.keyOf(HemiCalendar.clamp({ y: Number.isFinite(parseInt(yEl.value)) ? parseInt(yEl.value) : 1, m: parseInt(mEl.value) || 1, d: parseInt(dEl.value) || 1 }));
     const after = unit === 'month' ? HemiCalendar.addMonths(before, amount) : HemiCalendar.addDays(before, amount);
     const now = HemiCalendar.split(after);
     yEl.value = now.y;

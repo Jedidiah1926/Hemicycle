@@ -25,6 +25,10 @@
                 if(d.time.defaultSpeed!=null&&(!Number.isInteger(d.time.defaultSpeed)||!Object.hasOwn(Clock.SPEED_MS,d.time.defaultSpeed)))add('time.defaultSpeed',i18n('maker.campaignTools.8'));
             }
         }
+        if (d.era != null && root.HemiElection?.eras) {
+            const E = root.HemiElection.eras, names = E.namer({ lang: () => root.HemiLang?.lang || 'kr', has: k => !!root.HemiLang?.has(k), t: root.i18n || i18n });
+            E.checkPack(d.era, E.sourcesOf([]), id => !!root.HemiDlc?.available(id)).issues.forEach(x => add('era' + (x.path && '.' + x.path), names.issue(x), x.level));
+        }
         const list = k => d[k] || [];
         const idsOf = (items, p) => {
             const ids = new Set();

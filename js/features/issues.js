@@ -301,7 +301,9 @@
             gameSession.random() > 1 - Math.exp((-RATE[f] * days) / 30.4))
             return null;
         const c = scene(), rest = (id) => D().live.some((x) => x.kind === id) ||
-            D().past.some((x) => x.kind === id && P.between(x.endKey, k) < 900), pool = LIST.map((d) => [d, rest(d.id) ? 0 : num(d.w(c))]).filter(([, w]) => w > 0), all = sum(pool.map((x) => x[1]));
+            D().past.some((x) => x.kind === id && P.between(x.endKey, k) < 900), 
+        // 시대 체계를 쓰면 그 일이 있을 수 있는지는 연도가 아니라 기술과 제도가 정한다
+        dated = (id) => { const g = window.HemiEra?.gate?.('issue-' + id); return g == null ? c : { ...c, y: g ? 9999 : 0 }; }, pool = LIST.map((d) => [d, rest(d.id) || window.HemiEra?.gate?.('issue-' + d.id) === false ? 0 : num(d.w(dated(d.id)))]).filter(([, w]) => w > 0), all = sum(pool.map((x) => x[1]));
         if (!all)
             return null;
         let r = gameSession.random() * all;

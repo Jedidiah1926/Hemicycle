@@ -249,6 +249,14 @@
         return pluralRules[loc].select(n);
     }
     const missingKeys = new Set();
+    // 시대에 따른 이름 바꾸기 (js/features/era.js) — 변수를 넣기 전의 글자만 바꾸므로 사용자가 지은 이름은 그대로다
+    let terms = null, termCache = {};
+    const termed = (r, key) => {
+        if (!terms || r.v == null) return r;
+        if (!hasOwn(termCache, key)) termCache[key] = typeof r.v === 'object' ? Object.fromEntries(Object.entries(r.v).map(([c, t]) => [c, terms(t, key, r.code)])) : terms(r.v, key, r.code);
+        return { ...r, v: termCache[key] };
+    };
+    function setTerms(fn) { if (!fn && !terms) return; terms = fn || null; termCache = {}; if (document.body) applyKeys(document.body); }
     // { v: 글자 또는 복수형, code: 그 글자의 언어, hit: 고른 언어 팩에서 찾았는지 }
     function lookup(key) {
         const cur = currentKeys();
@@ -270,7 +278,7 @@
     function k(key, vars) {
         const r = lookup(String(key));
         if (r.v == null) return String(key);
-        return formatText(r, vars);
+        return formatText(termed(r, String(key)), vars);
     }
     // ref(key, vars): 세이브에 남길 글자 — 글자 대신 { key, vars }를 저장해 두고, 보여 줄 때 그때 언어로 i18n(ref.key, ref.vars)
     k.ref = (key, vars) => (vars ? { key: String(key), vars } : { key: String(key) });
@@ -316,7 +324,7 @@
             } else if (!untouched(el.textContent, keyedText.get(el), key, vars)) {
                 keyedText.delete(el); // 스크립트가 바꾼 글자 — 그대로 둔다
             } else {
-                const r = lookup(key);
+                const r = termed(lookup(key), key);
                 if (r.v != null) { const t = formatText(r, vars); if (el.textContent !== t) el.textContent = t; keyedText.set(el, t); }
             }
         }
@@ -325,7 +333,7 @@
             if (!ak) continue;
             const mine = (keyedAttr.get(el) || {})[attr];
             if (!untouched(el.getAttribute(attr) || '', mine, ak, vars)) { const m = keyedAttr.get(el); if (m) delete m[attr]; continue; }
-            const r = lookup(ak);
+            const r = termed(lookup(ak), ak);
             if (r.v != null) { const t = formatText(r, vars); if (el.getAttribute(attr) !== t) el.setAttribute(attr, t); const m = keyedAttr.get(el) || {}; m[attr] = t; keyedAttr.set(el, m); }
         }
     }
@@ -342,7 +350,7 @@
     // month(n): 달 이름 · source(key, vars): 한국어 글자 · i18n.ref(key, vars): 세이브에 남길 { key, vars }
     // missing(): 이 페이지에서 쓰였는데 한국어 팩에도 없는 키 · lang: 지금 언어 코드 · ready: 고른 언어 팩이 준비됐는지
     window.HemiLang = { list: listLanguages, install: installPack, remove: removePack, template: buildTemplate, validate: normalizePack, format: PACK_FORMAT,
-        lang: current, k, month, source, apply: applyKeys, has: key => hasOwn(sourceKeys(), key), missing: () => [...missingKeys],
+        lang: current, k, month, source, apply: applyKeys, setTerms, has: key => hasOwn(sourceKeys(), key), missing: () => [...missingKeys],
         translateSubtree: el => applyKeys(el), ready: current === SOURCE_LANG.code };
     window.i18n = k;
 

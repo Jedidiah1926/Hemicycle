@@ -78,7 +78,12 @@
     }
     // 시작 화면에서는 크레딧을 열 때 연구 자료를 불러온다.
     const regimeWorks = () => new Promise((resolve) => {
-        const works = () => resolve([...[(window.HemiElection?.regimeProfiles?.references || []), ...(window.HemiElection?.powerNetwork?.references || []), ...(window.HemiElection?.warfare?.references || [])].map((r) => [r.entry, r.journal, r.pages, r.doi, r.url]), ...(window.HemiElection?.electoral?.references || [])]);
+        const works = () => {
+            const api = window.HemiElection;
+            const refs = [api?.regimeProfiles, api?.powerNetwork, api?.warfare, api?.eras?.base]
+                .flatMap(source => source?.references || []);
+            resolve([...refs.map(r => [r.entry, r.journal, r.pages, r.doi, r.url]), ...(api?.electoral?.references || [])]);
+        };
         if (window.HemiElection) return works();
         const s = document.createElement('script');
         s.src = 'js/election-core.js';

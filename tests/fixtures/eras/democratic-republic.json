@@ -1,0 +1,99 @@
+{
+ "format": "hemicycle-script@1",
+ "id": "era-test.democratic-republic",
+ "name": "[TEST] Modern democratic republic",
+ "author": "Hemicycle",
+ "version": "1.0",
+ "description": "검증용 자료입니다. 공식 프리셋이 아니며 실제 나라를 재현하지 않습니다. / Test material. Not an official preset and not a reconstruction of a real country.",
+ "era": {
+  "format": "hemicycle-era@1",
+  "starts": [
+   {
+    "id": "democratic-republic",
+    "era": "contemporary",
+    "government": "presidential-democracy",
+    "techs": [
+     "alphabet",
+     "internet",
+     "robotics",
+     "satellites",
+     "container-shipping",
+     "antibiotics",
+     "synthetic-fertilizer",
+     "armour",
+     "survey-sampling",
+     "television",
+     "nuclear-fission",
+     "oil-refining",
+     "railways",
+     "rotary-press",
+     "sanitation",
+     "textile-machines",
+     "joint-stock",
+     "postal-service",
+     "solar-grid",
+     "machine-learning",
+     "irrigation",
+     "heavy-plough",
+     "windmill",
+     "stirrup",
+     "siegecraft"
+    ],
+    "institutions": [
+     "legal-equality",
+     "private-capital",
+     "labor-code",
+     "income-tax",
+     "fiat-money",
+     "compulsory-school",
+     "universal-care",
+     "social-insurance",
+     "secular-state",
+     "merit-service",
+     "professional-force",
+     "open-network",
+     "central-bank",
+     "trade-unions",
+     "patent-office",
+     "antitrust"
+    ],
+    "metrics": {
+     "admin": 78,
+     "central": 65,
+     "transport": 80,
+     "comms": 85,
+     "literacy": 95,
+     "schooling": 78,
+     "urban": 80,
+     "mobility": 58,
+     "industry": 55,
+     "commerce": 82,
+     "capital": 60,
+     "media": 82,
+     "automation": 48,
+     "surveillance": 45,
+     "information": 50,
+     "labor": 45,
+     "inequality": 45,
+     "legitimacy": 52,
+     "unrest": 30
+    },
+    "power": {
+     "combustion": 0.35,
+     "electricity": 0.4,
+     "compute": 0.25
+    },
+    "date": {
+     "year": 2024,
+     "month": 1,
+     "day": 1
+    },
+    "name": {
+     "kr": "현대 민주공화국",
+     "en": "Modern democratic republic"
+    },
+    "auto": true
+   }
+  ]
+ }
+}

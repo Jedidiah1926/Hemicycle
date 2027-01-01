@@ -1,6 +1,6 @@
 /* Layout only. The shared editor stylesheet supplies the neon/modern skin. */
 .maker-body { padding: 14px; display: grid; gap: 14px; }
-.maker-create { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.maker-create { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .maker-new { position: relative; padding-left: 66px !important; text-decoration: none; color: inherit; }
 .maker-new-icon { position: absolute; left: 18px; top: 16px; font-size: 32px; line-height: 1; color: var(--tno-neon); }
 .maker-new:hover { border-color: var(--tno-neon); }
@@ -28,5 +28,5 @@ html[data-theme-family="modern"] .maker-new-icon { color: var(--m-text-2); }
 html[data-theme-family="modern"] .maker-thumb { background: var(--m-surface-2); border-bottom-color: var(--m-border); color: var(--m-text-3); }
 html[data-theme-family="modern"] .maker-project-meta { color: var(--m-text-3); }
 html[data-theme-family="modern"] .maker-kind, html[data-theme-family="modern"] .maker-empty h2 { color: var(--m-gold); }
-@media(max-width: 900px) { .maker-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(max-width: 900px) { .maker-create, .maker-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media(max-width: 600px) { .maker-create, .maker-projects { grid-template-columns: 1fr; } .maker-search { width: 100%; } .maker-search input { flex: 1; min-width: 0; } }

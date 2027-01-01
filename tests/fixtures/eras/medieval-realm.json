@@ -1,0 +1,240 @@
+{
+ "format": "hemicycle-script@1",
+ "id": "era-test.medieval-realm",
+ "name": "[TEST] Medieval feudal realm",
+ "author": "Hemicycle",
+ "version": "1.0",
+ "description": "검증용 자료입니다. 공식 프리셋이 아니며 실제 나라를 재현하지 않습니다. / Test material. Not an official preset and not a reconstruction of a real country.",
+ "era": {
+  "format": "hemicycle-era@1",
+  "starts": [
+   {
+    "id": "medieval-realm",
+    "era": "medieval",
+    "government": "feudal-monarchy",
+    "techs": [
+     "writing",
+     "alphabet",
+     "philosophy",
+     "ironworking",
+     "masonry",
+     "heavy-plough",
+     "windmill",
+     "stirrup",
+     "guildcraft",
+     "sailing",
+     "roads",
+     "siegecraft",
+     "minting",
+     "irrigation"
+    ],
+    "institutions": [
+     "estates",
+     "fiefs",
+     "serfdom",
+     "feudal-dues",
+     "coinage",
+     "temple-schools",
+     "charity-hospitals",
+     "alms",
+     "church-authority",
+     "knight-service",
+     "heralds",
+     "custom",
+     "moneylenders"
+    ],
+    "metrics": {
+     "admin": 15,
+     "central": 12,
+     "transport": 12,
+     "comms": 8,
+     "literacy": 7,
+     "schooling": 6,
+     "urban": 8,
+     "mobility": 10,
+     "industry": 6,
+     "commerce": 18,
+     "capital": 8,
+     "media": 3,
+     "automation": 3,
+     "surveillance": 4,
+     "information": 45,
+     "labor": 10,
+     "inequality": 68,
+     "legitimacy": 55,
+     "unrest": 30
+    },
+    "power": {
+     "muscle": 0.8,
+     "water": 0.2
+    },
+    "date": {
+     "year": 1180,
+     "month": 4,
+     "day": 1
+    },
+    "countries": {
+     "*": {
+      "era": "medieval",
+      "government": "feudal-monarchy",
+      "institutions": [
+       "estates",
+       "fiefs",
+       "serfdom",
+       "feudal-dues",
+       "coinage",
+       "temple-schools",
+       "charity-hospitals",
+       "alms",
+       "church-authority",
+       "knight-service",
+       "heralds",
+       "custom",
+       "moneylenders"
+      ],
+      "techs": [
+       "writing",
+       "alphabet",
+       "philosophy",
+       "ironworking",
+       "masonry",
+       "heavy-plough",
+       "windmill",
+       "stirrup",
+       "guildcraft",
+       "sailing",
+       "roads",
+       "siegecraft",
+       "minting",
+       "irrigation"
+      ],
+      "metrics": {
+       "admin": 8,
+       "central": 12,
+       "transport": 12,
+       "comms": 8,
+       "literacy": 7,
+       "schooling": 6,
+       "urban": 8,
+       "mobility": 10,
+       "industry": 6,
+       "commerce": 18,
+       "capital": 8,
+       "media": 3,
+       "automation": 3,
+       "surveillance": 4,
+       "information": 45,
+       "labor": 10,
+       "inequality": 68,
+       "legitimacy": 55,
+       "unrest": 30
+      },
+      "power": {
+       "muscle": 0.8,
+       "water": 0.2
+      }
+     },
+     "Empire": {
+      "era": "early",
+      "government": "bureaucratic-empire",
+      "institutions": [
+       "estates",
+       "freehold",
+       "wage-labor",
+       "tax-farming",
+       "coinage",
+       "chartered-universities",
+       "charity-hospitals",
+       "alms",
+       "church-authority",
+       "sold-offices",
+       "standing-army",
+       "licensed-print",
+       "merchant-banks"
+      ],
+      "techs": [
+       "alphabet",
+       "printing",
+       "joint-stock",
+       "gunpowder",
+       "postal-service",
+       "siegecraft",
+       "heavy-plough",
+       "windmill",
+       "stirrup",
+       "clockwork",
+       "guildcraft",
+       "irrigation",
+       "paper"
+      ],
+      "metrics": {
+       "admin": 30,
+       "central": 38,
+       "transport": 25,
+       "comms": 18,
+       "literacy": 22,
+       "schooling": 15,
+       "urban": 14,
+       "mobility": 20,
+       "industry": 14,
+       "commerce": 40,
+       "capital": 22,
+       "media": 12,
+       "automation": 5,
+       "surveillance": 12,
+       "information": 40,
+       "labor": 15,
+       "inequality": 68,
+       "legitimacy": 50,
+       "unrest": 32
+      },
+      "power": {
+       "muscle": 0.7,
+       "water": 0.3
+      }
+     },
+     "Steppe": {
+      "era": "ancient",
+      "government": "tribal-council",
+      "techs": [
+       "ironworking"
+      ],
+      "institutions": [
+       "kinship",
+       "communal-land"
+      ],
+      "metrics": {
+       "admin": 5,
+       "central": 8,
+       "transport": 15,
+       "comms": 8,
+       "literacy": 3,
+       "schooling": 5,
+       "urban": 3,
+       "mobility": 15,
+       "industry": 5,
+       "commerce": 22,
+       "capital": 10,
+       "media": 3,
+       "automation": 2,
+       "surveillance": 5,
+       "information": 30,
+       "labor": 5,
+       "inequality": 70,
+       "legitimacy": 55,
+       "unrest": 30
+      },
+      "power": {
+       "muscle": 1
+      }
+     }
+    },
+    "name": {
+     "kr": "중세 봉건국가",
+     "en": "Medieval feudal realm"
+    },
+    "auto": true
+   }
+  ]
+ }
+}

@@ -52,3 +52,11 @@ export function collectMods(sources: readonly ModSource[]) {
   }
   return { packages, failed }
 }
+
+/** 파일로 불러온 모드를 두는 자리. 게임의 모드 화면과 시대 메이커가 함께 쓴다 */
+export const IMPORTED_KEY = 'hemicycleScriptMods'
+/** 같은 id의 모드가 있으면 바꾸고 없으면 더한다 */
+export const withImported = <T extends { data?: unknown }>(list: unknown, data: { id?: unknown }, now: number) => [
+  ...(Array.isArray(list) ? (list as T[]) : []).filter((m) => m && (m.data as { id?: unknown } | undefined)?.id !== data.id),
+  { data, importedAt: now },
+]

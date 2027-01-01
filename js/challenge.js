@@ -75,8 +75,8 @@
     };
     const labelOf = (k) => k == null
         ? ''
-        : HemiCalendar.named(Math.floor(k / 10000), Math.floor(k / 100) % 100, k % 100) ||
-            i18n('sim.challenge.2', { v: Math.floor(k / 10000), v2: Math.floor(k / 100) % 100, v3: k % 100 });
+        : HemiCalendar.named(HemiCalendar.split(k).y, HemiCalendar.split(k).m, HemiCalendar.split(k).d) ||
+            i18n('sim.challenge.2', { v: HemiCalendar.split(k).y, v2: HemiCalendar.split(k).m, v3: HemiCalendar.split(k).d });
     const test = (cond) => {
         try {
             return !!(window.HemiScriptMods && window.HemiScriptMods.test(cond, modId(SC.data)));

@@ -1,0 +1,80 @@
+{
+  "format": "hemicycle-script@1",
+  "id": "example.river",
+  "name": "예시: 강의 나라",
+  "author": "Hemicycle",
+  "version": "1.0.0",
+  "description": "시대 자료 모드의 예시입니다. 지어낸 나라이며 실제 역사의 수치가 아닙니다.",
+  "era": {
+    "format": "hemicycle-era@1",
+    "calendars": [
+      {
+        "id": "flood-calendar",
+        "name": { "kr": "범람력", "en": "Flood calendar" },
+        "config": {
+          "months": [
+            { "name": "범람", "days": 90 },
+            { "name": "파종", "days": 90 },
+            { "name": "수확", "days": 90 },
+            { "name": "가뭄", "days": 90 }
+          ],
+          "leap": null
+        },
+        "before": { "kr": "대홍수 전 ", "en": "Before Flood " },
+        "after": { "kr": "대홍수 뒤 ", "en": "After Flood " }
+      }
+    ],
+    "actors": [
+      { "id": "canal-houses", "name": { "kr": "수로 가문", "en": "Canal houses" }, "cohesion": 70 }
+    ],
+    "bodies": [
+      { "id": "canal-council", "name": { "kr": "수로 회의", "en": "Canal council" }, "actor": "canal-houses", "selection": "property", "seats": 60, "lawmaking": "consent" }
+    ],
+    "governments": [
+      {
+        "id": "river-kingship",
+        "name": { "kr": "강의 왕정", "en": "River kingship" },
+        "system": "monarchy",
+        "body": "canal-council",
+        "head": "hereditary",
+        "institutions": ["water-tax"],
+        "effects": { "admin": 0.2 }
+      }
+    ],
+    "institutions": [
+      {
+        "id": "water-tax",
+        "name": { "kr": "물세", "en": "Water tax" },
+        "text": { "kr": "수로를 쓴 만큼 곡식으로 낸다.", "en": "Paid in grain for the water used." },
+        "slot": "tax",
+        "requires": { "tech": "irrigation" },
+        "effects": { "admin": 0.3, "inequality": 0.1 },
+        "cost": 0.3
+      }
+    ],
+    "techs": [
+      {
+        "id": "river-locks",
+        "name": { "kr": "갑문", "en": "River locks" },
+        "requires": { "all": [{ "tech": "irrigation" }, { "tech": "masonry" }] },
+        "kind": "historical",
+        "cost": 12,
+        "speed": [{ "on": ["metric.commerce"], "w": 0.6 }],
+        "effects": { "transport": 0.3, "commerce": 0.2 }
+      }
+    ],
+    "starts": [
+      {
+        "id": "river-kingdom",
+        "name": { "kr": "강의 나라", "en": "River kingdom" },
+        "date": { "year": -900 },
+        "era": "ancient",
+        "government": "river-kingship",
+        "techs": ["writing", "irrigation", "masonry", "sailing", "ironworking"],
+        "institutions": ["estates", "freehold", "barter", "private-tutors", "folk-medicine", "kin-care", "civic-cult", "citizen-militia", "heralds", "custom"],
+        "metrics": { "admin": 35, "central": 45, "transport": 22, "comms": 12, "literacy": 8, "schooling": 6, "urban": 14, "mobility": 15, "industry": 6, "commerce": 25, "capital": 20, "media": 4, "automation": 2, "surveillance": 10, "information": 10, "labor": 8, "inequality": 65, "legitimacy": 60, "unrest": 25 },
+        "power": { "muscle": 0.8, "water": 0.2 }
+      }
+    ]
+  }
+}

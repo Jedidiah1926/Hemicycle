@@ -24,7 +24,7 @@
         filter = 'all';
     const stamp = (date) => Number.isFinite(date) ? new Date(date).toLocaleDateString(document.documentElement.lang || 'ko') : '';
     // 맵은 지도 그림을, 나머지는 종류 아이콘을 카드 위에 — 저장된 SVG는 <img>로만 보여서 안에 스크립트가 있어도 돌지 않는다
-    const ICON = { map: '🗺', campaign: '📜', challenge: '🎯' };
+    const ICON = { map: '🗺', campaign: '📜', challenge: '🎯', era: '⏳' };
     let urls = [];
     const thumb = (p) => {
         if (p.kind !== 'map' || !p.data?.svg)

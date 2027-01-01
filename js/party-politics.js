@@ -160,7 +160,7 @@
     // ---------------------------------------------------------------
     const nowKey = () => today()?.key ?? null;
     const addMonths = (key, n) => HemiCalendar.addMonths(key, n);
-    const monthIdx = (k) => HemiCalendar.monthIndex(Math.floor(k / 10000), Math.floor(k / 100) % 100);
+    const monthIdx = (k) => HemiCalendar.monthIndex(HemiCalendar.split(k).y, HemiCalendar.split(k).m);
     const dateLabel = (k) => (k ? labelOf(k) : L('noDate'));
     const origAdvance = window.advanceNationDate;
     if (typeof origAdvance === 'function')

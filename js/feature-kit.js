@@ -58,7 +58,7 @@
     }); // eslint-disable-line no-undef
     const dateText = (k) => (k ? labelOf(k) : C('noDate'));
     const keyAdd = (key, days) => HemiCalendar.addDays(key, days);
-    const monthIdx = (k) => HemiCalendar.monthIndex(Math.floor(k / 10000), Math.floor(k / 100) % 100) + 1;
+    const monthIdx = (k) => HemiCalendar.monthIndex(HemiCalendar.split(k).y, HemiCalendar.split(k).m) + 1;
     const between = (a, b) => (a && b ? dayNum(b) - dayNum(a) : 0);
     // ---- 나라 상태 ----
     const seatsOf = (p, ch) => (ch ? Number(p[seatKeyFor(ch)]) || 0 : sum(chambers().map((c) => p[seatKeyFor(c)])));

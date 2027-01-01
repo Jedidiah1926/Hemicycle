@@ -530,6 +530,7 @@
             crises: 'crises',
             endings: 'endings',
             variables: 'adv',
+            era: 'adv',
             time: 'info',
             focusStyle: 'focus',
             playRules: 'info',
@@ -643,7 +644,7 @@
             ops: () => { },
             crises: bindCrises,
             endings: bindEndings,
-            adv: () => { },
+            adv: bindEra,
         })[tab](body);
         if (window.HemiCampaignOpsEditor)
             window.HemiCampaignOpsEditor.bind(body, opsApi()); // 자원 양 칸은 결정 탭에도 있다
@@ -1686,6 +1687,7 @@
                 ' ',
                 HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-go": 'ops' }, i18n('maker.campaignEditor.338'))),
             '\n            ',
+            eraHtml(),
             detailMode === 'json' ? (HemiGameUI.jsx("div", { className: 'scn-card' },
                 HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('maker.campaignEditor.339')),
                 '\n                ',
@@ -1697,6 +1699,59 @@
                 HemiGameUI.jsx("div", { className: 'scn-row' },
                     HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-primary', "data-whole-apply": '' }, i18n('maker.campaignEditor.341')),
                     HemiGameUI.jsx("span", { className: 'scn-dim' }, i18n('maker.campaignEditor.342'))))) : ('')));
+    }
+    // ---- 시대 자료 — 시대 메이커(era.html)에서 만든 것을 복사해 넣는다. 시작 상태를 고르면 게임을 시작할 때 묻지 않고 켠다 ----
+    const Eras = HemiElection.eras, eraNames = Eras.namer({ lang: () => HemiLang.lang, has: HemiLang.has, t: i18n });
+    let eraItems = null;
+    function eraHtml() {
+        const c = S.era && Eras.checkPack(S.era, Eras.sourcesOf([]), (id) => !!window.HemiDlc?.available(id)).content, count = S.era ? Eras.sections.reduce((n, k) => n + (S.era[k]?.length || 0), 0) : 0, auto = S.era?.starts?.find((x) => x.auto)?.id || '';
+        return (HemiGameUI.jsx("div", { className: 'scn-card', "data-era": '' },
+            HemiGameUI.jsx("div", { className: 'scn-h' }, i18n('maker.era.scenario')),
+            HemiGameUI.jsx("div", { className: 'scn-dim scn-small' }, i18n('maker.era.scenarioHint')),
+            HemiGameUI.jsx("div", { className: 'scn-row' },
+                HemiGameUI.jsx("select", { className: 'scn-in', "data-era-item": '', "aria-label": i18n('maker.era.library') },
+                    HemiGameUI.jsx("option", { value: '' }, i18n(eraItems && !eraItems.length ? 'maker.era.noItems' : 'maker.era.pickItem')),
+                    (eraItems || []).map((x) => HemiGameUI.jsx("option", { key: x.id, value: x.id }, x.title))),
+                HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn', "data-era-base": '' }, i18n('maker.era.baseOnly')),
+                HemiGameUI.jsx("a", { className: 'scn-btn', href: 'era.html?new=1' }, i18n('era.openMaker'))),
+            S.era ? (HemiGameUI.jsx("div", { className: 'scn-row' },
+                HemiGameUI.jsx("span", null, i18n('maker.era.embedded', { n: count })),
+                HemiGameUI.jsx("label", { className: 'scn-row' },
+                    i18n('maker.era.autoStart'),
+                    HemiGameUI.jsx("select", { className: 'scn-in', "data-era-auto": '' },
+                        HemiGameUI.jsx("option", { value: '' }, i18n('maker.era.askStart')),
+                        [...c.starts.keys()].map((id) => HemiGameUI.jsx("option", { key: id, value: id, ref: id === auto ? HemiGameUI.preselect : undefined }, eraNames.name(c, 'starts', id))))),
+                HemiGameUI.jsx("button", { type: 'button', className: 'scn-btn scn-danger', "data-era-off": '' }, i18n('maker.era.takeOut')))) : ''));
+    }
+    function bindEra(body) {
+        const box = body.querySelector('[data-era]'), done = () => { touch(); render(); };
+        if (!box)
+            return;
+        if (!eraItems)
+            Store.titles('era').then((x) => { eraItems = x; if (tab === 'adv')
+                render(); }, () => { });
+        box.querySelector('[data-era-item]').onchange = async (e) => {
+            const it = e.target.value && (await Store.get('era', e.target.value));
+            if (!it)
+                return;
+            S.era = JSON.parse(JSON.stringify(it.data.era || {}));
+            done();
+        };
+        box.querySelector('[data-era-base]').onclick = () => { S.era = { format: Eras.FORMAT }; done(); };
+        box.querySelector('[data-era-off]')?.addEventListener('click', () => { delete S.era; done(); });
+        box.querySelector('[data-era-auto]')?.addEventListener('change', (e) => {
+            const id = e.target.value, c = Eras.checkPack(S.era, Eras.sourcesOf([]), (x) => !!window.HemiDlc?.available(x)).content, own = (S.era.starts || []).map(({ auto: _, ...x }) => x);
+            if (id && !own.some((x) => x.id === id))
+                own.push({ ...JSON.parse(JSON.stringify(c.starts.get(id))), replace: true });
+            S.era = { ...S.era, starts: own.map((x) => (x.id === id ? { ...x, auto: true } : x)) };
+            if (!S.era.starts.length)
+                delete S.era.starts;
+            // 시작 상태에 날짜가 있으면 시나리오의 시작 날짜로 쓴다 (기원전은 -0043-03-15처럼 적힌다)
+            const d = id && c.starts.get(id).date;
+            if (d)
+                S.time = { ...(S.time || {}), startDate: (d.year < 0 ? '-' : '') + String(Math.abs(d.year)).padStart(4, '0') + [d.month || 1, d.day || 1].map((n) => '-' + String(n).padStart(2, '0')).join('') };
+            done();
+        });
     }
     // 전체 JSON 보기 — 시작 세이브(state)는 빼고 표시만
     function wholeView() {

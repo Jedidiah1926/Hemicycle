@@ -1,0 +1,142 @@
+{
+ "format": "hemicycle-script@1",
+ "id": "era-test.cyberpunk-city",
+ "name": "[TEST] Cyberpunk city state",
+ "author": "Hemicycle",
+ "version": "1.0",
+ "description": "검증용 자료입니다. 공식 프리셋이 아니며 실제 나라를 재현하지 않습니다. / Test material. Not an official preset and not a reconstruction of a real country.",
+ "era": {
+  "format": "hemicycle-era@1",
+  "groups": [
+   {
+    "id": "district-gangs",
+    "name": {
+     "kr": "구역 조직",
+     "en": "District gangs"
+    },
+    "influence": [
+     {
+      "on": [],
+      "w": -0.8
+     },
+     {
+      "on": [
+       "metric.inequality",
+       "metric.urban"
+      ],
+      "w": 1.5
+     },
+     {
+      "on": [
+       "metric.central"
+      ],
+      "w": -0.8
+     }
+    ],
+    "stance": [
+     {
+      "on": [
+       "metric.surveillance"
+      ],
+      "w": -0.8
+     }
+    ],
+    "requires": {
+     "metric": "urban",
+     "gte": 60
+    }
+   }
+  ],
+  "starts": [
+   {
+    "id": "cyberpunk-city",
+    "era": "contemporary",
+    "government": "presidential-democracy",
+    "techs": [
+     "alphabet",
+     "internet",
+     "robotics",
+     "satellites",
+     "container-shipping",
+     "antibiotics",
+     "synthetic-fertilizer",
+     "armour",
+     "survey-sampling",
+     "television",
+     "nuclear-fission",
+     "oil-refining",
+     "railways",
+     "rotary-press",
+     "sanitation",
+     "textile-machines",
+     "joint-stock",
+     "postal-service",
+     "solar-grid",
+     "machine-learning",
+     "irrigation",
+     "heavy-plough",
+     "windmill",
+     "stirrup",
+     "siegecraft",
+     "private-networks",
+     "synthetic-staff"
+    ],
+    "institutions": [
+     "legal-equality",
+     "private-capital",
+     "labor-code",
+     "income-tax",
+     "fiat-money",
+     "compulsory-school",
+     "universal-care",
+     "social-insurance",
+     "secular-state",
+     "merit-service",
+     "professional-force",
+     "open-network",
+     "central-bank",
+     "trade-unions",
+     "patent-office",
+     "antitrust",
+     "contract-law",
+     "data-property",
+     "platform-work",
+     "platform-feeds",
+     "private-security",
+     "surveillance-act"
+    ],
+    "metrics": {
+     "admin": 78,
+     "central": 30,
+     "transport": 80,
+     "comms": 85,
+     "literacy": 95,
+     "schooling": 78,
+     "urban": 95,
+     "mobility": 28,
+     "industry": 55,
+     "commerce": 82,
+     "capital": 88,
+     "media": 82,
+     "automation": 78,
+     "surveillance": 80,
+     "information": 84,
+     "labor": 45,
+     "inequality": 78,
+     "legitimacy": 52,
+     "unrest": 30
+    },
+    "power": {
+     "compute": 0.7,
+     "electricity": 0.3
+    },
+    "alternate": true,
+    "name": {
+     "kr": "사이버펑크 도시국가",
+     "en": "Cyberpunk city state"
+    },
+    "auto": true
+   }
+  ]
+ }
+}
