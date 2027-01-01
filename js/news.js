@@ -136,13 +136,13 @@
     const strOf = (k) => {
         if (k == null)
             return '';
-        const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100;
+        const { y, m, d } = HemiCalendar.split(k);
         return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     };
     const labelOf = (k) => {
         if (k == null)
             return '';
-        const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100;
+        const { y, m, d } = HemiCalendar.split(k);
         return HemiCalendar.named(y, m, d) || i18n('sim.news.6', { y, m, v: d });
     };
     const dayNum = (k) => HemiCalendar.dayOfKey(k);
@@ -1897,7 +1897,7 @@
         if (!h)
             return '';
         if (h.key > 100000) {
-            const y = Math.floor(h.key / 10000), m = Math.floor(h.key / 100) % 100;
+            const y = Math.floor(h.key / 10000), m = HemiCalendar.split(h.key).m;
             return `${y}.${String(m).padStart(2, '0')}`;
         }
         return h.label;

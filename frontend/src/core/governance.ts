@@ -61,13 +61,15 @@ export function governance(x: Inputs) {
       losses.legitimacy - clamp(x.electionPenalty??0,0,20),
   )
   const information = clamp(
-    0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0) - losses.information,
+    0.7 * freedom + 0.3 * courts - (x.censorship ? 20 : 0) - losses.information -
+      (x.network?.information ?? 0),
   )
   const administration = clamp(
     0.45 * local +
       0.35 * information +
       0.2 * (100 - tension) -
-      costs.administration -
+      // A purge drives out the able: the delayed cost and the lost talent are one damage seen twice.
+      Math.max(costs.administration, x.network?.talent ?? 0) -
       losses.administration,
   )
   const coercion = clamp(

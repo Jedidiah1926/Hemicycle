@@ -1,0 +1,119 @@
+{
+ "format": "hemicycle-script@1",
+ "id": "era-test.corporate-state",
+ "name": "[TEST] Future corporate state",
+ "author": "Hemicycle",
+ "version": "1.0",
+ "description": "검증용 자료입니다. 공식 프리셋이 아니며 실제 나라를 재현하지 않습니다. / Test material. Not an official preset and not a reconstruction of a real country.",
+ "era": {
+  "format": "hemicycle-era@1",
+  "actors": [
+   {
+    "id": "subsidiary",
+    "name": {
+     "kr": "계열사",
+     "en": "subsidiary"
+    },
+    "cohesion": 90
+   }
+  ],
+  "bodies": [
+   {
+    "id": "shareholder-board",
+    "actor": "subsidiary",
+    "selection": "shares",
+    "term": 1,
+    "lawmaking": "binding",
+    "replace": true
+   }
+  ],
+  "starts": [
+   {
+    "id": "corporate-state",
+    "era": "future",
+    "government": "company-state",
+    "alternate": true,
+    "techs": [
+     "alphabet",
+     "general-automation",
+     "fusion",
+     "gene-medicine",
+     "orbital-industry",
+     "digital-ledger",
+     "autonomous-weapons",
+     "container-shipping",
+     "synthetic-fertilizer",
+     "survey-sampling",
+     "television",
+     "railways",
+     "rotary-press",
+     "sanitation",
+     "textile-machines",
+     "joint-stock",
+     "postal-service",
+     "solar-grid",
+     "irrigation",
+     "heavy-plough",
+     "windmill",
+     "stirrup",
+     "siegecraft",
+     "private-networks"
+    ],
+    "institutions": [
+     "legal-equality",
+     "private-capital",
+     "managed-automation",
+     "data-levy",
+     "digital-money",
+     "compulsory-school",
+     "universal-care",
+     "basic-income",
+     "secular-state",
+     "algorithmic-offices",
+     "professional-force",
+     "open-network",
+     "central-bank",
+     "rights-charter",
+     "stake-franchise",
+     "contract-law",
+     "data-property",
+     "corporate-academies",
+     "contract-clinics",
+     "private-security",
+     "platform-feeds",
+     "house-banks"
+    ],
+    "metrics": {
+     "admin": 80,
+     "central": 40,
+     "transport": 90,
+     "comms": 95,
+     "literacy": 96,
+     "schooling": 88,
+     "urban": 84,
+     "mobility": 35,
+     "industry": 62,
+     "commerce": 88,
+     "capital": 88,
+     "media": 88,
+     "automation": 85,
+     "surveillance": 70,
+     "information": 70,
+     "labor": 30,
+     "inequality": 72,
+     "legitimacy": 56,
+     "unrest": 25
+    },
+    "power": {
+     "electricity": 0.45,
+     "compute": 0.55
+    },
+    "name": {
+     "kr": "미래 기업국가",
+     "en": "Future corporate state"
+    },
+    "auto": true
+   }
+  ]
+ }
+}

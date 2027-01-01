@@ -34,7 +34,7 @@ globalThis.advanceNationDate = function advanceNationDate(amount, unit) {
     const dEl = document.getElementById('nationDateDay');
     // 아직 날짜를 안 정했으면 넘길 기준이 없으므로 설정(국가 › 날짜)을 열어 연도 칸으로
     if(!yEl.value && !mEl.value && !dEl.value) { openDatePanel(); setTimeout(() => yEl.focus(), 50); return; }
-    const before = HemiCalendar.keyOf(HemiCalendar.clamp({ y: parseInt(yEl.value) || 1, m: parseInt(mEl.value) || 1, d: parseInt(dEl.value) || 1 }));
+    const before = HemiCalendar.keyOf(HemiCalendar.clamp({ y: Number.isFinite(parseInt(yEl.value)) ? parseInt(yEl.value) : 1, m: parseInt(mEl.value) || 1, d: parseInt(dEl.value) || 1 }));
     const after = unit === 'month' ? HemiCalendar.addMonths(before, amount) : HemiCalendar.addDays(before, amount);
     const now = HemiCalendar.split(after);
     yEl.value = now.y;
@@ -117,11 +117,13 @@ function toggleNationNextSessionType() {
 }
 
 function formatNationDate() {
-    const era = document.getElementById('nationDateEra')?.value?.trim() || '';
+    let era = document.getElementById('nationDateEra')?.value?.trim() || '';
     const y = document.getElementById('nationDateYear')?.value;
     const m = document.getElementById('nationDateMonth')?.value;
     const d = document.getElementById('nationDateDay')?.value;
     if(!y && !m && !d) return era; // 날짜 없이 연호만 적어 둔 경우엔 연호만
+    // 일부 이전 프리셋은 연호 칸에 날짜 전체를 저장했다. 숫자 날짜 입력 시 중복을 막는다.
+    if(y) era = era.replace(/\d+\s*년\s*\d+\s*월\s*\d+\s*일$/, '').trim();
     return HemiCalendar.named(y||'?', m, d||'?', era) || i18n('sim.auto.3', { era: era ? era + ' ' : '', y: y||'?', m: m||'?', v: d||'?' });
 }
 

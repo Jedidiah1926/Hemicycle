@@ -1863,6 +1863,49 @@
             ],
         },
         {
+            id: 'war',
+            title: i18n('tut.war.1'),
+            summary: i18n('tut.war.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('war', 'overview')],
+                    target: '#contentWar',
+                    allow: ['#contentWar'],
+                    title: i18n('tut.war.3'),
+                    text: i18n('tut.war.4'),
+                    task: () => !!(window.HemiWar?.on && window.HemiWar.state),
+                    done: i18n('tut.war.5'),
+                },
+                {
+                    before: [closePanels, pvView('war', 'forces')],
+                    target: '#contentWar',
+                    allow: ['#contentWar'],
+                    title: i18n('tut.war.6'),
+                    text: i18n('tut.war.7'),
+                    task: () => window.HemiPlay?.depth('military') === 'auto' || (pvMod('war')?.ui.units || []).length > 0,
+                    done: i18n('tut.war.8'),
+                },
+                {
+                    before: [closePanels, pvView('war', 'fronts')],
+                    target: '#contentWar',
+                    title: i18n('tut.war.9'),
+                    text: i18n('tut.war.10'),
+                },
+                {
+                    before: [closePanels, pvView('war', 'politics')],
+                    target: '#contentWar',
+                    title: i18n('tut.war.11'),
+                    text: i18n('tut.war.12'),
+                },
+                {
+                    before: [closePanels, pvView('war', 'peace')],
+                    target: '#contentWar',
+                    title: i18n('tut.war.13'),
+                    text: i18n('tut.war.14'),
+                },
+            ],
+        },
+        {
             id: 'partypol',
             since: '1.7.3',
             title: i18n('tut.partypol.1'),
@@ -2198,6 +2241,49 @@
                 },
             ],
         },
+        {
+            id: 'districts',
+            title: i18n('tut.districts.1'),
+            summary: i18n('tut.districts.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('districting', 'plan')],
+                    enter: () => {
+                        T.pvBase = pvLen('districting', 'drafts');
+                    },
+                    target: '#contentDistricting',
+                    allow: ['#contentDistricting'],
+                    title: i18n('tut.districts.3'),
+                    text: i18n('tut.districts.4'),
+                    task: () => pvLen('districting', 'drafts') > (T.pvBase || 0),
+                    done: i18n('tut.districts.5'),
+                },
+                {
+                    before: [closePanels, pvView('districting', 'plan')],
+                    target: '#contentDistricting',
+                    title: i18n('tut.districts.6'),
+                    text: i18n('tut.districts.7'),
+                },
+                {
+                    before: [closePanels, pvView('districting', 'fair')],
+                    target: '#contentDistricting',
+                    title: i18n('tut.districts.8'),
+                    text: i18n('tut.districts.9'),
+                },
+                {
+                    before: [closePanels, pvView('districting', 'process')],
+                    target: '#contentDistricting',
+                    title: i18n('tut.districts.10'),
+                    text: i18n('tut.districts.11'),
+                },
+                {
+                    before: [closePanels, pvView('electionlaw', 'cases')],
+                    target: '#contentElectionlaw',
+                    title: i18n('tut.districts.12'),
+                    text: i18n('tut.districts.13'),
+                },
+            ],
+        },
         // ===================== 다음 업데이트 (잠긴 과정) =====================
         {
             id: 'annals',
@@ -2277,6 +2363,34 @@
             ],
         },
         {
+            id: 'network',
+            title: i18n('tut.network.1'),
+            summary: i18n('tut.network.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('network', 'now')],
+                    target: '#contentNetwork',
+                    title: i18n('tut.network.3'),
+                    text: i18n('tut.network.4'),
+                },
+                {
+                    before: [closePanels, pvView('network', 'map')],
+                    target: '#contentNetwork',
+                    allow: ['#contentNetwork'],
+                    title: i18n('tut.network.5'),
+                    text: i18n('tut.network.6'),
+                    task: () => !!document.querySelector('#dispPanelPvNetwork.active'),
+                    done: i18n('tut.network.7'),
+                },
+                {
+                    before: [closePanels, pvView('network', 'graft')],
+                    target: '#contentNetwork',
+                    title: i18n('tut.network.8'),
+                    text: i18n('tut.network.9'),
+                },
+            ],
+        },
+        {
             id: 'issues',
             title: i18n('tut.issues.1'),
             summary: i18n('tut.issues.2'),
@@ -2319,6 +2433,58 @@
                 },
             ],
         },
+        {
+            id: 'eras',
+            title: i18n('tut.eras.1'),
+            summary: i18n('tut.eras.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('era', 'overview')],
+                    target: '#contentEra',
+                    allow: ['#contentEra'],
+                    task: () => !!window.HemiEra?.on(),
+                    done: i18n('tut.eras.5'),
+                    title: i18n('tut.eras.3'),
+                    text: i18n('tut.eras.4'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'overview')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.6'),
+                    text: i18n('tut.eras.7'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'order')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.8'),
+                    text: i18n('tut.eras.9'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'economy')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.10'),
+                    text: i18n('tut.eras.11'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'tech')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.12'),
+                    text: i18n('tut.eras.13'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'paths')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.14'),
+                    text: i18n('tut.eras.15'),
+                },
+                {
+                    before: [closePanels, pvView('era', 'content')],
+                    target: '#contentEra',
+                    title: i18n('tut.eras.16'),
+                    text: i18n('tut.eras.17'),
+                },
+            ],
+        },
     ];
     // 목록 순서와 번호는 여기서 정한다. 기본은 순서대로, 심화는 폴더별로 (새 과정을 만들면 여기에 id를 넣는다)
     const BASIC = ['tour', 'parties', 'law', 'election', 'cabinet', 'country', 'date', 'save'];
@@ -2332,7 +2498,7 @@
         {
             id: 'election',
             title: i18n('tut.folder.election'),
-            lessons: ['opinion', 'civil', 'campaigning', 'election-adv', 'electoral', 'union', 'fraud'],
+            lessons: ['opinion', 'civil', 'campaigning', 'election-adv', 'electoral', 'districts', 'union', 'fraud'],
         },
         {
             id: 'government',
@@ -2344,9 +2510,9 @@
             title: i18n('tut.folder.country'),
             lessons: ['map', 'localgov', 'unrecovered', 'vassals', 'people', 'politicians', 'citizens'],
         },
-        { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc'] },
+        { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc', 'war'] },
         { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
-        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links', 'issues'] },
+        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links', 'network', 'issues', 'eras'] },
     ];
     const ORDER = [...BASIC, ...FOLDERS.flatMap((f) => f.lessons)];
     LESSONS.forEach((l) => {

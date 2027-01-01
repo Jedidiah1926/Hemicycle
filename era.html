@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hemicycle — Eras</title>
+  <script src="js/game-ui.js"></script>
+    <script src="js/storage-migrate.js"></script><!-- 저장소 키 이름 옮기기 (dno… → hemi…) — 맨 먼저 -->
+  <script src="js/calendar.js"></script>
+  <script src="js/pickers.js"></script>
+  <script src="js/thememode.js"></script>
+  <script src="js/modal-layers.js"></script>
+  <script src="js/dialogs.js"></script>
+  <!-- 번역 엔진은 앞에서 — 뒤에 읽히는 스크립트가 처음부터 i18n()을 쓸 수 있게 -->
+  <script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
+  <script src="js/lang.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/cursor.js"></script>
+  <script src="js/ui-guard.js"></script>
+  <script src="js/savefile.js"></script>
+  <script src="js/election-core.js"></script>
+  <script src="js/release.js"></script>
+  <script src="js/content-core.js"></script>
+  <script src="js/dlc-setup.js"></script>
+  <script src="js/maker-store.js"></script>
+  <link rel="stylesheet" href="fonts/neodgm/style.css">
+  <link rel="stylesheet" href="css/editor.css">
+  <link rel="stylesheet" href="css/scrollbars.css">
+  <link rel="stylesheet" href="css/controls.css">
+  <link rel="stylesheet" href="css/modern.css">
+  <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
+  <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
+  <link rel="stylesheet" href="css/icons.css">
+  <link rel="stylesheet" href="css/era-editor.css">
+  <script src="js/modern-style-index.js"></script>
+</head>
+
+<body>
+  <!-- 시대 메이커 — 결과물은 스크립트 모드의 era 칸이다 (docs/ERA_GUIDE.md) -->
+  <div class="scn-frame era-frame">
+    <header class="scn-head">
+      <a class="scn-back" href="maker.html" data-i18n="map.main.2">← 제작물 목록</a>
+      <div class="scn-head-title" data-i18n="maker.era.maker">시대 메이커</div>
+      <span class="scn-grow"></span>
+      <select id="eraLibrary" class="scn-in" aria-label="내 시대 자료" data-i18n-aria-label="maker.era.library"></select>
+      <button type="button" class="scn-btn" id="eraNew" data-i18n="maker.era.newFile">새로 만들기</button>
+      <button type="button" class="scn-btn" id="eraOpen" data-i18n="maker.challenge.main.3">불러오기</button>
+      <button type="button" class="scn-btn scn-danger" id="eraDelete" data-i18n="common.delete">삭제</button>
+      <button type="button" class="scn-btn" id="eraExport" data-i18n="maker.era.export">내보내기 (.json)</button>
+      <button type="button" class="scn-btn scn-primary" id="eraInstall" data-i18n="maker.era.install">게임에 넣기</button>
+      <input type="file" id="eraFile" accept=".json,application/json" hidden>
+    </header>
+    <div id="eraMeta"></div>
+    <main id="eraBody"></main>
+  </div>
+  <script src="js/era-editor.js"></script>
+</body>
+</html>

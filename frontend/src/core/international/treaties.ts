@@ -120,7 +120,7 @@ export function appraise(w: World, t: Pick<Treaty, 'clauses' | 'parties' | 'supp
     transit: -0.7 + 0.8 * trust - 0.4 * threat,
     tech: 0.2 + 0.4 * trust + 0.4 * strength,
     border: 0.3 + 0.3 * trust + 0.4 * threat,
-    peace: 0.4 + 0.5 * threat + 0.3 * tension,
+    peace: mean((p) => w.engaged?.[id + '>' + p] ?? 0.4 + 0.5 * threat + 0.3 * tension),
   }
   const parts: { key: string; value: number }[] = t.clauses.map((c) => ({ key: c, value: values[c] }))
   if (!t.parties.includes(lordOf(w, id)) && lordOf(w, id)) parts.push({ key: 'overlord', value: -0.6 })

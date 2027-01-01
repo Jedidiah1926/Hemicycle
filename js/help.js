@@ -188,6 +188,10 @@
                     desc: i18n('sim.help.links'),
                 },
                 {
+                    btn: 'subTabNetwork', open: go('nation', 'network'),
+                    desc: i18n('sim.help.network'),
+                },
+                {
                     btn: 'subTabDecisions', open: go('nation', 'decisions'),
                     desc: i18n('sim.help.62'),
                     inner: [
@@ -225,6 +229,23 @@
                 {
                     btn: 'subTabElecSettings', open: go('vote', 'elecSettings'),
                     desc: i18n('sim.help.74'),
+                },
+                {
+                    btn: 'subTabDistricting', open: go('vote', 'districting'),
+                    desc: i18n('sim.help.electoral.d'),
+                    inner: [
+                        [i18n('sim.districting.v_plan'), i18n('sim.help.electoral.plan')],
+                        [i18n('sim.districting.v_fair'), i18n('sim.help.electoral.fair')],
+                        [i18n('sim.districting.v_process'), i18n('sim.help.electoral.process')],
+                    ],
+                },
+                {
+                    btn: 'subTabElectionlaw', open: go('vote', 'electionlaw'),
+                    desc: i18n('sim.help.electoral.law'),
+                    inner: [
+                        [i18n('sim.elaw.v_body'), i18n('sim.help.electoral.body')],
+                        [i18n('sim.elaw.v_cases'), i18n('sim.help.electoral.cases')],
+                    ],
                 },
                 {
                     btn: 'subTabElecCandidates', open: go('vote', 'elecCandidates'),
@@ -439,6 +460,11 @@
                 {
                     btn: 'subTabEconblocs', open: go('world', 'econblocs'),
                     desc: i18n('sim.help.141'),
+                },
+                {
+                    btn: 'subTabWar', open: go('world', 'war'),
+                    desc: i18n('sim.help.war'),
+                    inner: [[i18n('sim.help.warMap'), i18n('sim.help.warMapText')], [i18n('sim.help.warDepth'), i18n('sim.help.warDepthText')]],
                 },
             ],
         },

@@ -115,6 +115,9 @@ it('임시 감세와 조공 상한 및 경제권 비용은 기본 세율을 바�
   )
   expect(b.totalRev).toBe(6)
   expect(b.totalSpend).toBe(7)
+  const combined = fiscal.budgetOf(state, { unemp: 0 }, [], [], [{ id: 'edu', s0: 3 }], 100, 2, 1, 3, 4)
+  expect(combined.mand).toMatchObject({ zones: 2, world: 1, war: 3, era: 4 })
+  expect(combined.totalSpend).toBe(b.totalSpend + 8)
   expect(state.taxes.income).toBe(2)
 })
 it('모든 정당이 봉쇄조항에 걸리면 전체 득표로 배분한다', () => {

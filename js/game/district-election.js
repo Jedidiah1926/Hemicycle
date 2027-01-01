@@ -22,10 +22,10 @@ function simulateDistrictMap(chamber, svg, returns) {
         const seats = svg ? Number(simState.districtSeatCounts[key]?.[chamber] || 0) : 1;
         if(seats <= 0) continue;
         const base = Object.fromEntries(simState.parties.map(p=>[p.id,
-            svg ? districtTendencyValue(key,chamber,p.id) : simState.tendencyData[p.id]?.[key] || 0]));
+            svg ? districtVoteValue(key,chamber,p.id) : simState.tendencyData[p.id]?.[key] || 0]));
         const {scores,withdrawn} = applyCandidateUnions(base, 'district', {chamber,key});
         const ids = simState.parties.filter(p=>!withdrawn.has(String(p.id)) && partyRunsInChamber(p,chamber)).map(p=>p.id);
-        const support = svg ? districtSpreadUndecided(scores,ids,districtUndecidedFor(key,chamber)) : scores;
+        const support = svg ? districtSpreadUndecided(scores,ids,districtVoteUndecided(key,chamber)) : scores;
         const running = ids.map(id=>({id,w:Number(support[id]) || 0}));
         let votes;
         const winners=HemiElection.districtWinners(running,seats,districtNoiseRoll,gameSession.random,v=>votes=v);
@@ -51,20 +51,21 @@ function elecSvgBuildResultFill(breakdown, chamber) {
     const badgeMap = {};
     (districtSvgMapFor(chamber)?.shapes || []).forEach(s => {
         const key = s.key;
-        const nm = simState.districtNames[chamber]?.[key] || simState.districtNames.house[key] || key;
-        const seats = simState.districtSeatCounts[key]?.[chamber] || 0;
+        const nm = districtPlaceName(chamber, key);
+        const seats = districtSeatsAt(chamber, key);
         // 이 원에 의석이 배정되지 않은 지역구는 개표 결과가 없는 게 정상이므로, 완전히 투명하게(안 보이게)
         // 두지 않고 성향 지도와 같은 어두운 회색 + 안내 문구로 명확히 표시한다 (원마다 지역구 의석이
         // 다를 수 있어 하원/상원 중 한쪽에서만 이렇게 보이는 것은 버그가 아니라 의도된 동작)
         if(seats <= 0) { fillMap[key] = '#141414'; titleMap[key] = i18n('sim.district.36', { nm }); return; }
-        const dist = breakdown[key];
+        const anchor = districtSeatKey(chamber, key);
+        const dist = breakdown[anchor];
         if(!dist) { fillMap[key] = 'transparent'; titleMap[key] = nm; return; }
         const entries = Object.keys(dist).map(pid => ({ pid, n: dist[pid] }));
         const total = entries.reduce((s,e) => s + e.n, 0);
         if(total <= 0) { fillMap[key] = 'transparent'; titleMap[key] = nm; return; }
         const withParty = entries.map(e => ({ ...e, party: simState.parties.find(p => String(p.id)===String(e.pid)) })).filter(e => e.party);
         // 한 정당이 그 지역구 의석을 전부 가져갔다면(1석 지역구 포함) 색만으로 충분하므로 의석 수 배지는 숨김
-        if(withParty.length > 1) badgeMap[key] = withParty.slice().sort((a,b) => b.n - a.n);
+        if(withParty.length > 1 && anchor === key) badgeMap[key] = withParty.slice().sort((a,b) => b.n - a.n);
         if(withParty.length === 0) { fillMap[key] = 'transparent'; titleMap[key] = nm; return; }
         const maxN = Math.max(...withParty.map(e => e.n));
         const top = withParty.filter(e => e.n === maxN);
@@ -99,25 +100,26 @@ function elecDrawDistrictResultManualSvg(chamber, districtResults, revealedKeys,
     if(!svgWrap) return;
     svgWrap.style.display = '';
     const allKeys = new Set(districtResults.map(d => d.key));
+    const at = key => districtSeatKey(chamber, key);
     const revealedResults = districtResults.filter(d => revealedKeys.has(d.key));
     const result = elecSvgBuildResultFill(elecBuildDistrictSeatBreakdown(revealedResults), chamber);
     renderDistrictSvgInto(svgWrap, {
         chamber,
         clickable: true,
         getFill: key => {
-            if(revealedKeys.has(key)) return result.getFill(key);
-            if(allKeys.has(key)) return 'rgba(255,255,255,0.1)';
-            return (simState.districtSeatCounts[key]?.[chamber] || 0) <= 0 ? '#141414' : 'transparent';
+            if(revealedKeys.has(at(key))) return result.getFill(key);
+            if(allKeys.has(at(key))) return 'rgba(255,255,255,0.1)';
+            return districtSeatsAt(chamber, key) <= 0 ? '#141414' : 'transparent';
         },
         title: key => {
-            if(revealedKeys.has(key)) return result.getTitle(key);
-            const nm = simState.districtNames[chamber]?.[key] || key;
-            if(allKeys.has(key)) return i18n('sim.district.132', { nm });
-            return (simState.districtSeatCounts[key]?.[chamber] || 0) <= 0 ? i18n('sim.district.36', { nm }) : nm;
+            if(revealedKeys.has(at(key))) return result.getTitle(key);
+            const nm = districtPlaceName(chamber, key);
+            if(allKeys.has(at(key))) return i18n('sim.district.132', { nm });
+            return districtSeatsAt(chamber, key) <= 0 ? i18n('sim.district.36', { nm }) : nm;
         },
         seatBadges: key => revealedKeys.has(key) ? result.getBadges(key) : null,
         defs: result.defs,
-        onClickKey: key => { if(allKeys.has(key) && !revealedKeys.has(key)) onReveal(key); }
+        onClickKey: key => { if(allKeys.has(at(key)) && !revealedKeys.has(at(key))) onReveal(at(key)); }
     });
 }
 
@@ -178,12 +180,12 @@ function elecDrawDistrictResult(districtResults, progress, chamber) {
             renderDistrictSvgInto(svgWrap, {
                 chamber,
                 getFill: key => {
-                    if(!isComplete && (simState.districtSeatCounts[key]?.[chamber] || 0) > 0 && !countedSoFar[key]) return 'rgba(255,255,255,0.1)';
+                    if(!isComplete && districtSeatsAt(chamber, key) > 0 && !countedSoFar[districtSeatKey(chamber, key)]) return 'rgba(255,255,255,0.1)';
                     return result.getFill(key);
                 },
                 title: key => {
-                    if(!isComplete && (simState.districtSeatCounts[key]?.[chamber] || 0) > 0 && !countedSoFar[key]) {
-                        return i18n('sim.district.133', { key: simState.districtNames[chamber]?.[key] || key });
+                    if(!isComplete && districtSeatsAt(chamber, key) > 0 && !countedSoFar[districtSeatKey(chamber, key)]) {
+                        return i18n('sim.district.133', { key: districtPlaceName(chamber, key) });
                     }
                     return result.getTitle(key);
                 },

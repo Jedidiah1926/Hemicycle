@@ -1,0 +1,95 @@
+{
+ "format": "hemicycle-script@1",
+ "id": "era-test.dieselpunk-state",
+ "name": "[TEST] Dieselpunk industrial state",
+ "author": "Hemicycle",
+ "version": "1.0",
+ "description": "검증용 자료입니다. 공식 프리셋이 아니며 실제 나라를 재현하지 않습니다. / Test material. Not an official preset and not a reconstruction of a real country.",
+ "era": {
+  "format": "hemicycle-era@1",
+  "starts": [
+   {
+    "id": "dieselpunk-state",
+    "era": "modern",
+    "government": "one-party-state",
+    "techs": [
+     "alphabet",
+     "railways",
+     "telegraph",
+     "steelmaking",
+     "vaccination",
+     "sanitation",
+     "mass-schooling",
+     "rotary-press",
+     "chemistry",
+     "rifling",
+     "textile-machines",
+     "joint-stock",
+     "postal-service",
+     "irrigation",
+     "heavy-plough",
+     "windmill",
+     "stirrup",
+     "siegecraft",
+     "combustion-engine",
+     "assembly-line",
+     "oil-refining",
+     "aviation",
+     "radio",
+     "armour",
+     "heavy-diesel",
+     "synthetic-fuel",
+     "mass-loudspeakers"
+    ],
+    "institutions": [
+     "legal-equality",
+     "private-capital",
+     "wage-labor",
+     "excise",
+     "metal-standard",
+     "chartered-universities",
+     "public-health",
+     "poor-relief",
+     "toleration",
+     "merit-service",
+     "conscription",
+     "free-press",
+     "central-bank",
+     "patent-office",
+     "state-broadcast"
+    ],
+    "metrics": {
+     "admin": 50,
+     "central": 78,
+     "transport": 50,
+     "comms": 45,
+     "literacy": 60,
+     "schooling": 40,
+     "urban": 40,
+     "mobility": 32,
+     "industry": 82,
+     "commerce": 60,
+     "capital": 76,
+     "media": 72,
+     "automation": 18,
+     "surveillance": 25,
+     "information": 66,
+     "labor": 40,
+     "inequality": 66,
+     "legitimacy": 52,
+     "unrest": 35
+    },
+    "power": {
+     "combustion": 0.9,
+     "steam": 0.1
+    },
+    "alternate": true,
+    "name": {
+     "kr": "디젤펑크 산업국가",
+     "en": "Dieselpunk industrial state"
+    },
+    "auto": true
+   }
+  ]
+ }
+}

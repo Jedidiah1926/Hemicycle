@@ -8,18 +8,18 @@ interface CampaignTimeSource { time?: { mode?: unknown; startDate?: string; star
     const SPEED_MS = {1:2000,2:1000,3:500,4:250,5:100};
     const Cal = (typeof module!=='undefined'&&module.exports?require('./calendar.js'):root.HemiCalendar) as {
         hours: number; parts(day: number): { y: number; m: number; d: number }; toDay(y: number, m: number, d: number): number
-        valid(y: number, m: number, d: number): boolean; named(y: number, m: number, d: number): string
+        split(key: number): { y: number; m: number; d: number }; valid(y: number, m: number, d: number): boolean; named(y: number, m: number, d: number): string
     };
     const whole = (v: unknown): v is number => Number.isInteger(v);
     function dayFromDate(text: unknown): number | null {
-        const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text||''));if(!m)return null;
-        const y=+m[1],month=+m[2],day=+m[3];if(y<1||y>9999)return null;
+        const m=/^(-?\d{4})-(\d{2})-(\d{2})$/.exec(String(text||''));if(!m)return null;
+        const y=+m[1],month=+m[2],day=+m[3];if(!y||y>9999)return null; // 음수 연도는 기원전(-43 = 기원전 44년)
         return Cal.valid(y,month,day)?Cal.toDay(y,month,day):null;
     }
     const parts=(day: number): { y: number; m: number; d: number }=>Cal.parts(day);
-    const inRange=(day: number)=>{const y=parts(day).y;return y>=1&&y<=9999;};
+    const inRange=(day: number)=>{const y=parts(day).y;return y>=-9999&&y<=9999;};
     function dateKey(day: number) {const p=parts(day);return p.y*10000+p.m*100+p.d;}
-    function dayFromKey(value: unknown): number | null {if(!Number.isFinite(value))return null;const key=value as number;return dayFromDate(`${String(Math.floor(key/10000)).padStart(4,'0')}-${String(Math.floor(key/100)%100).padStart(2,'0')}-${String(key%100).padStart(2,'0')}`);}
+    function dayFromKey(value: unknown): number | null {if(!Number.isFinite(value))return null;const {y,m,d}=Cal.split(value as number);return y>=-9999&&y<=9999&&Cal.valid(y,m,d)?Cal.toDay(y,m,d):null;}
     function config(data: CampaignTimeSource | null | undefined) {
         const t=data?.time||{};
         return {mode:(t.mode==='realtime'?'realtime':'turn') as ClockMode,startDate:t.startDate||'',startHour:whole(t.startHour)&&t.startHour>=0&&t.startHour<=23?t.startHour:0,defaultSpeed:Object.hasOwn(SPEED_MS,t.defaultSpeed as PropertyKey)?Number(t.defaultSpeed):1};

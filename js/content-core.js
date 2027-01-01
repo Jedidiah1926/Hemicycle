@@ -309,8 +309,14 @@
     }
     return { packages, failed };
   }
+  const IMPORTED_KEY = "hemicycleScriptMods";
+  const withImported = (list, data, now) => [
+    ...(Array.isArray(list) ? list : []).filter((m) => m && m.data?.id !== data.id),
+    { data, importedAt: now }
+  ];
   const index$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
+    IMPORTED_KEY,
     collectMods,
     compareUse,
     issueVars,
@@ -323,6 +329,7 @@
     satisfies,
     sortByOrder,
     validModId,
+    withImported,
     workshopSource,
     writeUse
   }, Symbol.toStringTag, { value: "Module" }));

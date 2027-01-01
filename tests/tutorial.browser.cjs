@@ -93,7 +93,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         await p.evaluate(() => { const k = 'hemiTutorialDoneIds'; localStorage.setItem(k, JSON.stringify([...JSON.parse(localStorage.getItem(k) || '[]'), 'localgov', 'compact', 'campaigning', 'politicians', 'judiciary'])); }); // 이 다섯은 tests/politics-pack.browser.cjs에서 끝까지 해 본다
         await p.locator('.tut-toc').click(); assert.match(await p.locator('.tut-tab.active').innerText(), /기본/); await shot('menu-basic'); await p.locator('.tut-tab[data-tab="detail"]').click();
         assert.equal(await p.locator('.tut-menu .tut-folder').count(), folders.length); assert.equal(await p.locator('.tut-menu .tut-new').count(), 0); // 새 과정을 모두 마쳤다
-        await p.locator('.tut-menu [data-folder="world"]').click(); assert.equal(await p.locator('.tut-menu .tut-lesson-btn').count(), 3); assert.equal(await p.locator('.tut-menu .tut-lesson-btn.done').count(), 1); await shot('menu');
+        await p.locator('.tut-menu [data-folder="world"]').click(); assert.equal(await p.locator('.tut-menu .tut-lesson-btn').count(), 4); assert.equal(await p.locator('.tut-menu .tut-lesson-btn.done').count(), 1); await shot('menu');
         await p.waitForFunction(() => { const y = document.querySelector('.tut-bubble').getBoundingClientRect().top, k = window.__bubbleY === y; window.__bubbleY = y; return k; }, null, { polling: 300 }); await p.locator('.tut-menu .tut-lesson-btn', { hasText: '경제권' }).click(); // 폴더가 펼쳐지는 동안 말풍선이 움직인다 — 멈춘 뒤에 누른다
         assert.equal((await st()).id, 'econbloc');
         // 마지막 기본 과정을 마치면 추천 과정으로

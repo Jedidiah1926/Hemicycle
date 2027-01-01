@@ -1,7 +1,7 @@
-// 메이커 제작물 저장소 — 맵 · 시나리오 · 챌린지.
+// 메이커 제작물 저장소 — 맵 · 시나리오 · 챌린지 · 시대.
 // 웹에서는 IndexedDB에, 데스크톱 앱에서는 시나리오와 챌린지를 저장 폴더에 제작물마다 폴더 하나로 둔다 (electron/projects.js).
 // 앱 안(IndexedDB)에 있던 제작물은 처음 한 번 폴더로 옮기고, 원래 것은 moved 표시만 해 남겨 둔다.
-type MakerKind = 'map' | 'campaign' | 'challenge'
+type MakerKind = 'map' | 'campaign' | 'challenge' | 'era'
 interface MakerItem { id: string; title: string; updatedAt: number; moved?: number; data?: unknown }
 type MakerTitle = Pick<MakerItem, 'id' | 'title' | 'updatedAt'>
 
@@ -11,6 +11,7 @@ type MakerTitle = Pick<MakerItem, 'id' | 'title' | 'updatedAt'>
         map: { db: 'hemicycleMaps', last: 'hemicycleMapLast', editor: 'map.html', name: i18n('maker.makerStore.1'), list: 'mapSelectList' },
         campaign: { db: 'hemicycleCampaigns', last: 'hemicycleCampaignLast', editor: 'scenario.html', name: i18n('sim.campaign.2'), list: 'campaignSelectList' },
         challenge: { db: 'hemicycleScenarios', last: 'hemicycleScenarioLast', editor: 'challenge.html', name: i18n('sim.challenge.1'), list: 'challengeSelectList' },
+        era: { db: 'hemicycleEras', last: 'hemicycleEraLast', editor: 'era.html', name: i18n('maker.era.name'), list: 'eraSelectList' },
     };
     async function transaction<T>(kind: MakerKind, mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
         if (!Object.hasOwn(types, kind)) throw Error(i18n('maker.makerStore.2'));

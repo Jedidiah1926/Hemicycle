@@ -137,9 +137,23 @@ function districtMemberKeys(ch) {
     return out;
 }
 // 의원 카드 · 목록에 보여 줄 지역구 이름 — 중대선거구면 "지역구 (2)"처럼 의석 번호를 붙인다
+// 선거구 획정(js/features/districting.js) — 여러 단위를 묶은 선거구의 의석 · 결과 · 당선자는 대표 단위의 키에 있다.
+// 획정한 적이 없으면 단위가 곧 선거구라 아래 값은 예전과 같다
+const districtSeatKey = (ch, key) => window.HemiElectoral?.anchor(ch, key) ?? key;
+const districtSeatsAt = (ch, key) => simState.districtSeatCounts[districtSeatKey(ch, key)]?.[ch] || 0;
+const districtPlaceName = (ch, key) => window.HemiElectoral?.name(ch, districtSeatKey(ch, key)) || simState.districtNames[ch]?.[key] || simState.districtNames.house?.[key] || key;
+// 선거구의 정당별 성향 — 묶인 단위들의 성향을 유권자 수로 가중 평균
+function districtVoteValue(key, ch, partyId) {
+    const group = window.HemiElectoral?.group(ch, key);
+    return group ? group.reduce((sum, [unit, w]) => sum + districtTendencyValue(unit, ch, partyId) * w, 0) : districtTendencyValue(key, ch, partyId);
+}
+function districtVoteUndecided(key, ch) {
+    const group = window.HemiElectoral?.group(ch, key);
+    return group ? group.reduce((sum, [unit, w]) => sum + districtUndecidedFor(unit, ch) * w, 0) : districtUndecidedFor(key, ch);
+}
 function districtMemberLabel(ch, key) {
     const base = districtBaseKey(ch, key);
-    const nm = simState.districtNames[ch]?.[base] || base;
+    const nm = districtPlaceName(ch, base);
     return districtMemberKeysOf(ch, base).length > 1 ? `${nm} (${districtSeatNoOf(ch, key)})` : nm;
 }
 // 지도 툴팁에 붙일 당선자 목록 — " — 홍길동 (A당), 궐석, …"

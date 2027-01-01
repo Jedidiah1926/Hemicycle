@@ -73,9 +73,14 @@
             f[e.shiftKey ? f.length - 1 : 0].focus();
         }
     }
-    // 체제별 논문은 계산 모듈(core/regimes/)에 적혀 있다. 시작 화면은 그 모듈을 읽지 않으므로 크레딧을 열 때만 불러온다
+    // 시작 화면에서는 크레딧을 열 때 연구 자료를 불러온다.
     const regimeWorks = () => new Promise((resolve) => {
-        const works = () => resolve((window.HemiElection?.regimeProfiles?.references || []).map((r) => [r.entry, r.journal, r.pages, r.doi, r.url]));
+        const works = () => {
+            const api = window.HemiElection;
+            const refs = [api?.regimeProfiles, api?.powerNetwork, api?.warfare, api?.eras?.base]
+                .flatMap(source => source?.references || []);
+            resolve([...refs.map(r => [r.entry, r.journal, r.pages, r.doi, r.url]), ...(api?.electoral?.references || [])]);
+        };
         if (window.HemiElection)
             return works();
         const s = document.createElement('script');

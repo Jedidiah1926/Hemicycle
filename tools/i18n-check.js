@@ -34,7 +34,7 @@ function listSources() {
     for (const f of fs.readdirSync(path.join(ROOT, 'js', 'game'))) if (f.endsWith('.js')) files.push('js/game/' + f);
     for (const f of fs.readdirSync(path.join(ROOT, 'js', 'features'))) if (/\.js$/.test(f)) files.push('js/features/' + f); // 미리보기 (teaserNN)
     for (const f of fs.readdirSync(path.join(ROOT, 'electron'))) if (f.endsWith('.js')) files.push('electron/' + f); // 앱이 직접 띄우는 창 (desktop.*)
-    files.push('frontend/src/preferences.tsx', 'frontend/src/menu.tsx', 'frontend/src/editors.tsx', 'frontend/src/chamber-ui.tsx', 'frontend/src/save-ui.tsx');
+    files.push('frontend/src/preferences.tsx', 'frontend/src/menu.tsx', 'frontend/src/editors.tsx', 'frontend/src/chamber-ui.tsx', 'frontend/src/save-ui.tsx', 'frontend/src/era-editor.tsx');
     return files.sort();
 }
 
