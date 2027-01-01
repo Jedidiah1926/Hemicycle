@@ -18,6 +18,8 @@ export interface Input {
   country?: (id: Id) => boolean
   /** 다른 기능이 원본이라 엔진이 쓸 수 없는 값 */
   managed?: (facet: Facet, key: Key) => boolean
+  /** 다른 기능이 원본이라 적어도 소용없는 속성 */
+  fixed?: (field: Field, key: Key) => boolean
   /** 다른 기능이 그때그때 계산하는 값. 모르면 null */
   external?: { [K in Field]?: (key: Key) => ProvinceRecord[K] | null | undefined }
   /** 다른 세이브 칸에 저장되어 이 문서에는 적지 않는 속성 */
@@ -187,7 +189,7 @@ export function createAtlas(input: Input) {
   }
 
   // ----- 쓰기 -----
-  interface Draft { changes: Change[]; records: Set<Key>; definitions: Set<GeoEvent['definitions'][number]>; undo: (() => void)[]; created: Id[]; structure: (Structure & { reshaped: Set<Key>; parent: Record<Key, Key>; successor: Record<Key, Key> }) | null; }
+  interface Draft { changes: Change[]; records: Set<Key>; definitions: Set<GeoEvent['definitions'][number]>; undo: (() => void)[]; created: Id[]; structure: (Structure & { reshaped: Set<Key>; parent: Record<Key, Key>; successor: Record<Key, Key>; share: Record<Key, number> }) | null; }
   const next = (d: Draft, p: string, taken: (id: string) => boolean) => {
     const was = doc.serial
     let id = ''
@@ -426,6 +428,7 @@ export function createAtlas(input: Input) {
           if (v !== null && x === undefined) fail('bad-value', f)
           return [f as Field, x] as const
         })
+        for (const [f] of rows) for (const k of keys) if (input.fixed?.(f, k)) fail('managed', k)
         for (const k of keys) {
           const r: Record<string, unknown> = { ...record(k) }
           for (const [f, x] of rows) {
@@ -438,6 +441,18 @@ export function createAtlas(input: Input) {
           swap(d, doc.records, k, Object.keys(r).length ? r as ProvinceRecord : undefined)
           d.records.add(k)
         }
+        break
+      }
+      case 'migrate': {
+        const [from] = provinces([c.from]), [to] = provinces([c.to]), a = value(from, 'population'), b = value(to, 'population')
+        if (from === to) fail('same', from)
+        // 모르는 인구에서 빼거나 더하면 없던 사람이 생긴다
+        if (!a || !b || !(finite(c.people) && c.people > 0 && Math.round(c.people) <= a.value)) return void fail('bad-value', 'people')
+        for (const k of [from, to]) if (input.fixed?.('population', k)) fail('managed', k)
+        const n = Math.round(c.people)
+        swap(d, doc.records, from, { ...record(from), population: a.value - n })
+        swap(d, doc.records, to, { ...record(to), population: b.value + n })
+        d.records.add(from); d.records.add(to)
         break
       }
       case 'scale': {
@@ -479,9 +494,13 @@ export function createAtlas(input: Input) {
 
   // ----- 프로빈스 분할 · 병합 -----
   const perProvince = (): Facet[] => ['owner', 'control', 'occupier', 'claims', 'shared', 'admin', ...Object.keys(doc.layers).map(zoneFacet)]
+  // 밖에서 온 구획은 원본을 가진 기능이 알림을 받아 함께 고친다
+  const inner = () => perProvince().filter((f) => !layerOf(f)?.external)
+  /** 다른 화면이 인구나 생산을 맡은 곳은 나누거나 합치면 두 쪽의 합이 어긋난다 */
+  const settled = (keys: Key[]) => { for (const k of keys) for (const f of ['population', 'output'] as const) if (input.fixed?.(f, k)) fail('managed', k) }
   function reshape(d: Draft): NonNullable<Draft['structure']> {
     if (d.structure) fail('bad-value', 'structure') // 한 번에 하나씩. 역사 기록 하나가 도형 변화 하나를 적는다
-    return (d.structure = { removed: [], added: [], shapes: table(), records: table(), facets: table(), reshaped: new Set<Key>(), parent: table<Key>(), successor: table<Key>() })
+    return (d.structure = { removed: [], added: [], shapes: table(), records: table(), facets: table(), reshaped: new Set<Key>(), parent: table<Key>(), successor: table<Key>(), share: table<number>() })
   }
   function place2(d: Draft, key: Key, s: Shape | null, after?: Key) {
     const was = [...shapes]
@@ -497,7 +516,8 @@ export function createAtlas(input: Input) {
   function split(d: Draft, c: Extract<Command, { do: 'split' }>) {
     const [key] = provinces([c.key]), base = shapes.get(key)!, line = c.line
     if (!Array.isArray(line) || line.length !== 2 || !line.every((p) => Array.isArray(p) && p.length === 2 && p.every(finite))) fail('bad-value', 'line')
-    for (const f of perProvince()) if (read(f, key)) free(f, [key])
+    for (const f of inner()) if (read(f, key)) free(f, [key])
+    settled([key])
     const halves = cut(rings(base), line) ?? fail('no-cut', key)
     if (c.weights && (c.weights.length !== 2 || !c.weights.every((w) => finite(w) && w >= 0) || !(c.weights[0] + c.weights[1] > 0))) fail('bad-value', 'weights')
     // 넓은 쪽이 원래 ID를 지킨다
@@ -506,6 +526,8 @@ export function createAtlas(input: Input) {
     const stem = key.replace(/\.p[\da-z]+$/, ''), fresh = next(d, stem + '.p', taken)
     const made = splitRecord(record(key), order.map((i) => (c.weights ?? areas)[i]), order.map((i) => areas[i]))
     s.shapes[key] = base; s.records[key] = structuredClone(record(key)); s.added = [fresh]; s.reshaped.add(key); s.reshaped.add(fresh); s.parent[fresh] = key
+    const ratio = c.weights ?? areas, whole = ratio[0] + ratio[1]
+    s.share[key] = ratio[order[0]] / whole; s.share[fresh] = ratio[order[1]] / whole
     // 새로 생긴 곳이 원래 있던 곳의 식별색을 밀어내지 않는다
     const used = palette()
     let hue = code(fresh)
@@ -541,7 +563,8 @@ export function createAtlas(input: Input) {
     const into = provinces([c.into])[0], keys = [into, ...provinces(c.keys).filter((k) => k !== into)], gone = keys.slice(1)
     if (!gone.length) fail('same', into)
     for (const f of ['owner', 'control', 'occupier', 'shared'] as const) for (const k of gone) if (read(f, k) !== read(f, into)) fail('mixed-owner', k)
-    for (const f of perProvince()) for (const k of keys) if (read(f, k)) free(f, [k])
+    for (const f of inner()) for (const k of keys) if (read(f, k)) free(f, [k])
+    settled(keys)
     // 떨어진 땅도 합칠 수 있지만 사이에 다른 프로빈스가 낀 채로는 안 된다
     const t = topo(), seen = new Set([into]), stack = [into]
     while (stack.length) for (const j of t.borders(stack.pop()!).keys()) if (keys.includes(j) && !seen.has(j)) { seen.add(j); stack.push(j) }
@@ -614,7 +637,7 @@ export function createAtlas(input: Input) {
     }
     const event: GeoEvent = {
       revision, source, day, changes, records: [...d.records], definitions: [...d.definitions],
-      structure: s ? { removed: s.removed, added: s.added, reshaped: [...s.reshaped], successor: s.successor, parent: s.parent } : null,
+      structure: s ? { removed: s.removed, added: s.added, reshaped: [...s.reshaped], successor: s.successor, parent: s.parent, share: s.share } : null,
     }
     if (!silent) for (const f of [...listeners]) { try { f(event) } catch (x) { console.error('[geography]', x) } }
     return event
@@ -686,12 +709,13 @@ export function createAtlas(input: Input) {
       return id
     }
     const levels = new Set(doc.levels.map((l) => l.id))
-    for (const [k, { region, state }] of rows) {
+    for (const [k, row] of rows) {
       if (!has(k)) continue
-      const now = projection(k)
+      // 사용자가 없앤 단계의 이름은 읽지 않는다
+      const now = projection(k), region = levels.has('region') ? row.region : '', state = levels.has('state') ? row.state : ''
       if (now.region === region && now.state === state) continue
-      const top = region && levels.has('region') ? ensure('region', region, '') : ''
-      change(d, 'admin', k, state && levels.has('state') ? ensure('state', state, top) : top)
+      const top = region ? ensure('region', region, '') : ''
+      change(d, 'admin', k, state ? ensure('state', state, top) : top)
     }
     return d.changes.length || d.definitions.size ? commit(d, { source: 'map', record: false, ...meta }) : null
   }
@@ -768,6 +792,8 @@ export function createAtlas(input: Input) {
       return out
     },
     inside: (k: Key, x: number, y: number) => shapes.has(k) && inside(rings(shapes.get(k)!), x, y),
+    /** 밖에서 온 값이 바뀌어 다시 읽어야 할 때 */
+    touch(k: string) { revision++; stamp(k) },
     edit, sync, syncRecords, syncLayer, dropLayer, adopt, projection, renameCountries,
     /** 알림 없이 여러 번 고칠 때 */
     quietly<T>(f: () => T): T { silent++; try { return f() } finally { silent-- } },

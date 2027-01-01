@@ -375,3 +375,47 @@ describe('기존 엔진과의 일치', () => {
   it('지형 목록은 지도 편집기와 같다', () => { expect([...TERRAINS].sort()).toEqual(['desert', 'farmland', 'forest', 'hills', 'ice', 'mountain', 'ocean', 'plains', 'urban', 'water', 'wetland']) })
   it('원본 도형의 넓이는 나눠도 같다', () => { const w = small(); expect(areaOf(rings(w.shapes[0]))).toBeGreaterThan(0) })
 })
+
+describe('인구 이동 · 다른 화면이 맡은 값', () => {
+  it('인구를 옮겨도 합은 그대로다', () => {
+    const a = open(small()), before = total(a, 'population'), from = a.value('p0_0', 'population')!.value, to = a.value('p7_5', 'population')!.value
+    ok(a.edit({ do: 'migrate', from: 'p0_0', to: 'p7_5', people: 500 }))
+    expect([a.value('p0_0', 'population')!.value, a.value('p7_5', 'population')!.value]).toEqual([from - 500, to + 500])
+    expect(total(a, 'population')).toBe(before)
+    const s = state(a)
+    expect(no(a.edit({ do: 'migrate', from: 'p0_0', to: 'p7_5', people: 1e9 }))).not.toBe('ok') // 있는 사람보다 많이 옮기지 못한다
+    expect(no(a.edit({ do: 'migrate', from: 'p0_0', to: 'p0_0', people: 1 }))).not.toBe('ok')
+    expect(no(a.edit({ do: 'migrate', from: 'p0_0', to: 'p1_0', people: -5 }))).not.toBe('ok')
+    ok(a.edit({ do: 'record', keys: ['p1_0'], patch: { population: null } }))
+    expect(no(a.edit({ do: 'migrate', from: 'p0_0', to: 'p1_0', people: 5 }))).not.toBe('ok') // 자료 없음은 0이 아니다
+    ok(a.edit({ do: 'record', keys: ['p1_0'], patch: { population: 0 } }))
+    ok(a.edit({ do: 'migrate', from: 'p0_0', to: 'p1_0', people: 5 }))
+    expect(s).not.toBe(state(a))
+  })
+  it('다른 화면이 맡은 값은 고치지 못하고 아무것도 바뀌지 않는다', () => {
+    const w = small(), a = createAtlas({ ...input(w), fixed: (f, k) => f === 'population' && k === 'p0_0' }), s = state(a)
+    expect(no(a.edit({ do: 'record', keys: ['p1_0', 'p0_0'], patch: { population: 1 } }))).toBe('managed')
+    expect(no(a.edit({ do: 'migrate', from: 'p1_0', to: 'p0_0', people: 1 }))).toBe('managed')
+    expect(no(a.edit({ do: 'split', key: 'p0_0', line: [[10, -50], [10, 50]] }))).toBe('managed')
+    expect(no(a.edit({ do: 'merge', keys: ['p0_0'], into: 'p1_0' }))).toBe('managed')
+    expect(state(a)).toBe(s)
+    ok(a.edit({ do: 'record', keys: ['p0_0'], patch: { infra: 5 } }))
+  })
+  it('나누고 합칠 때 이벤트가 몫을 알린다', () => {
+    const a = open(small())
+    let share: Record<string, number> = {}
+    a.subscribe((e) => { if (e.structure) share = e.structure.share })
+    const r = ok(a.edit({ do: 'split', key: 'p0_0', line: [[6, -50], [6, 50]] }))
+    expect(Object.keys(share).sort()).toEqual(['p0_0', r.created[0]].sort())
+    expect(share.p0_0 + share[r.created[0]]).toBeCloseTo(1, 9)
+  })
+  it('뱃길 경로는 같은 곳을 두 번 적지 않는다', () => {
+    const a = open(grid(9, 4, { sea: (x) => x > 2 && x < 6, owner: (x) => (x < 3 ? 'aa' : 'bb') })), r = createNetwork(a).route('p0_0', 'p8_0')!
+    const keys = r.steps.map((s) => s.key)
+    expect(new Set(keys).size).toBe(keys.length)
+    expect([keys[0], keys.at(-1)]).toEqual(['p0_0', 'p8_0'])
+    expect(r.steps[0].sea).toBe(false)
+    expect(r.steps.find((s) => s.key.startsWith('p6'))!.sea).toBe(true) // 배로 닿은 곳
+    expect(r.steps.at(-1)!.days).toBe(r.days)
+  })
+})

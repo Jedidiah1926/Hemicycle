@@ -166,6 +166,8 @@ export type Command =
   | { do: 'zone.assign'; layer: Id; keys: Key[]; zone: Id }
   | { do: 'zone.shares'; layer: Id; key: Key; parts: Share[] }
   | { do: 'record'; keys: Key[]; patch: { [K in Field]?: ProvinceRecord[K] | null } }
+  /** 사람이 옮겨 간다. 두 곳의 인구 합은 그대로다 */
+  | { do: 'migrate'; from: Key; to: Key; people: number }
   | { do: 'scale'; km: number | null }
   | { do: 'link.add'; link: Omit<Link, 'id' | 'open'> & { id?: Id; open?: boolean } }
   | { do: 'link.update'; id: Id; patch: Partial<Omit<Link, 'id'>> }
@@ -184,7 +186,7 @@ export interface GeoEvent {
   /** 속성 · 도형 · 구획 정의가 바뀐 곳 */
   records: Key[]
   /** 분할 · 병합. 새 도형은 shape(key)로 읽는다 */
-  structure: { removed: Key[]; added: Key[]; reshaped: Key[]; successor: Record<Key, Key>; parent: Record<Key, Key> } | null
+  structure: { removed: Key[]; added: Key[]; reshaped: Key[]; successor: Record<Key, Key>; parent: Record<Key, Key>; /** 나뉜 뒤 각 조각이 가진 인구 · 생산의 몫 */ share: Record<Key, number> } | null
   definitions: ('units' | 'layers' | 'links' | 'levels' | 'scale' | 'capitals')[]
 }
 export type Result = { ok: true; event: GeoEvent; created: Id[] } | { ok: false; code: ErrorCode; at: string }

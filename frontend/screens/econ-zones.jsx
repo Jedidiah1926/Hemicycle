@@ -859,6 +859,19 @@
         get state() {
             return Z;
         },
+        // 공간 엔진이 읽는 구역 자료 — dist: 이어진 우리나라 지역구. 그 값은 지역구 경제가 원본이다
+        rows: () => (W.state ? effects().B.by : new Map()),
+        get revision() {
+            return rev + '|' + (ready() ? Eco().state.turn : '');
+        },
+        // 공간 엔진이 나누거나 합치거나 고친 구역. rows: [구역, 자료 | null(없앰)]
+        write(rows) {
+            rows.forEach(([key, v]) => {
+                if (v) Object.assign(rowOf(key), { est: false }, v);
+                else delete Z.data[key];
+            });
+            touched();
+        },
         active,
         effects,
         afterTurn,

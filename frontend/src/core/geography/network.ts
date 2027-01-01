@@ -91,6 +91,19 @@ export function createNetwork(a: Atlas) {
         }
         for (const q of a.borders(k).keys()) if (shore.has(q) && q > k) lane(i, at.get(q)!)
       }
+      // 그래도 떨어진 섬은 가장 가까운 해안과 잇는다. 작은 무리부터 하나씩 합친다
+      const root = keys.map((_, i) => i), find = (i: number): number => { while (root[i] !== i) i = root[i] = root[root[i]]; return i }
+      for (const l of [land, wet]) l.forEach((e, i) => { for (const { to } of e) root[find(i)] = find(to) })
+      const groups = new Map<number, number[]>()
+      for (const k of shore) { const i = at.get(k)!, r = find(i); groups.set(r, [...(groups.get(r) ?? []), i]) }
+      for (const own of [...groups.values()].sort((p, q) => p.length - q.length || p[0] - q[0]).slice(0, -1)) {
+        let best: [number, number, number] | null = null
+        for (const i of own) {
+          const s = site(keys[i]), q = a.topology.nearest(s.x, s.y, 1, (x) => shore.has(x) && find(at.get(x)!) !== find(i))[0], d = q == null ? Infinity : distance(keys[i], q)
+          if (q != null && (!best || d < best[0])) best = [d, i, at.get(q)!]
+        }
+        if (best) { lane(best[1], best[2]); root[find(best[1])] = find(best[2]) }
+      }
     }
     for (const i of afloat) if (!water[i]) { land[i].push({ to: n + i, cost: BOARD }); wet[i].push({ to: -1 - i, cost: ports[i] ? LAND.port : LAND.beach }) }
   }
@@ -110,11 +123,15 @@ export function createNetwork(a: Atlas) {
     const { d, prev } = run([i], o, j), end = water[j] ? n + j : j
     if (!Number.isFinite(d[end])) return null
     const steps: Step[] = []
+    const via = (v: number) => { const p = prev[v], e = p < 0 ? undefined : (p < n ? land[p] : wet[p - n]).find((x) => (p < n ? x.to === v : x.to === (v < n ? -1 - v : v - n))); return e?.via ? { via: e.via } : {} }
     for (let v = end; v >= 0; v = prev[v]) {
-      const p = prev[v], e = p < 0 ? undefined : (p < n ? land[p] : wet[p - n]).find((x) => (p < n ? x.to === v : x.to === (v < n ? -1 - v : v - n)))
-      steps.unshift({ key: keys[v % n], sea: v >= n, days: d[v], ...(e?.via ? { via: e.via } : {}) })
+      const p = prev[v], port = p >= 0 && p % n === v % n
+      if (port && p < n) continue // 항구에서 배에 타는 것은 따로 적지 않는다
+      // 배에서 내린 곳은 배로 닿은 한 단계로 적는다
+      steps.unshift({ key: keys[v % n], sea: v >= n || port, days: d[v], ...via(port ? p : v) })
+      if (port) v = p
     }
-    const length = steps.reduce((m, s, k) => m + (k && steps[k - 1].key !== s.key ? distance(steps[k - 1].key, s.key) : 0), 0)
+    const length = steps.reduce((m, s, k) => m + (k ? distance(steps[k - 1].key, s.key) : 0), 0)
     return { steps, days: d[end], length, km: a.doc.scale == null ? null : length * a.doc.scale }
   }
   /** 가장 가까운 출발지에서 걸리는 날. 닿지 못하는 곳은 들어 있지 않다 */

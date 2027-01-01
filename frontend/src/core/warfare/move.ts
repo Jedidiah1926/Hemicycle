@@ -208,6 +208,24 @@ export function rehome(t: Theatre, e: Env) {
   }
   return true
 }
+/** Follow provinces that were merged (old key to new key) or split (new key to its parent). */
+export function remap(t: Theatre, merged: Record<string, string>, split: Record<string, string> = {}) {
+  const to = (k: string) => merged[k] ?? k, step = (s: string) => (/^[~^]/.test(s) ? s[0] + to(s.slice(1)) : to(s))
+  for (const r of [t.control, t.damage, t.unrest, t.claims] as Record<string, unknown>[]) {
+    for (const [k, from] of Object.entries(split)) if (r[from] !== undefined) r[k] = structuredClone(r[from])
+    for (const k of Object.keys(r)) if (merged[k]) {
+      // Damage and unrest of the worse part remain. Nothing is healed by redrawing a border.
+      const v = r[k], old = r[merged[k]]
+      r[merged[k]] = typeof v === 'number' && typeof old === 'number' ? Math.max(v, old) : Array.isArray(v) && Array.isArray(old) ? [...new Set([...old, ...v])] : old ?? v
+      delete r[k]
+    }
+  }
+  t.depots = [...new Set(t.depots.map(to))]
+  for (const u of t.units) { u.at = to(u.at); u.path = u.path.map(step).filter((s, i, l) => s.replace(/^[~^]/, '') !== (l[i - 1] ?? u.at).replace(/^[~^]/, '')) }
+  for (const b of t.battles) { b.at = to(b.at); b.from = [...new Set(b.from.map(to))].filter((k) => k !== b.at) }
+  for (const f of t.fronts) f.cells = f.cells.map((c) => [...new Set(c.map(to))]) as typeof f.cells
+  forget(t)
+}
 /** Bring formations that stand where they may no longer stay back home. */
 export function repatriate(t: Theatre, e: Env, x: Index) {
   for (const u of t.units) {

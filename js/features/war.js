@@ -38,9 +38,23 @@
     // 지도 편집기의 지형 · 고도(extra.provinceGeography)가 있으면, 전쟁 화면에서 따로 적지 않은 구역의 지형으로 쓴다
     const SAME = { wetland: 'marsh', farmland: 'plains', ice: 'hills' };
     function withTerrain(S, list) {
-        const notes = S.extra?.provinceGeography;
-        if (!notes || typeof notes !== 'object')
-            return list;
+        const notes = obj(S.extra?.provinceGeography), G = window.HemiGeography;
+        // 공간 엔진의 연결 · 항만 · 기반시설. 전쟁 화면에서 직접 적은 값이 먼저다
+        list = list.map((s) => {
+            const more = G?.terrain(s.key);
+            if (!more || !Object.keys(more).length)
+                return s;
+            const own = W.provinceData(s), out = { ...more, ...own };
+            ['land', 'sea', 'cut'].forEach((k) => more[k] && own[k] && (out[k] = [...new Set([...own[k], ...more[k]])]));
+            return { ...s, province: out };
+        });
+        // 인구는 모든 구역을 알 때만 쓴다. 일부만 알면 나머지가 0명이 된다
+        const told = list.filter((s) => W.provinceData(s).people != null).length;
+        if (told < list.length && !S.preset.district.svgMap.shapes.some((s) => W.provinceData(s).people != null))
+            list = list.map((s) => {
+                const { people, ...rest } = W.provinceData(s);
+                return people == null ? s : { ...s, province: rest };
+            });
         return list.map((s) => {
             const v = notes[s.key], own = W.provinceData(s);
             if (!v || own.terrain)
@@ -99,8 +113,12 @@
         if (!w || !P.mods.foreign.D.on || !geography())
             return null;
         if (!T()) {
+            const before = { ...window.HemiGeography?.atlas?.doc.occupier };
             const people = Math.max(1, P.nationPop() / Math.max(1, num(w.countries[w.home].profile.population, 50)));
             D().t = W.createTheatre(Math.floor(gameSession.random() * 2 ** 31), w.home, people);
+            // 지리 화면에서 이미 점령지로 적어 둔 땅은 그대로 점령지로 시작한다
+            Object.entries(obj(before)).forEach(([k, id]) => { if (w.countries[id] && mapOf().owners[k] && mapOf().owners[k] !== id)
+                T().control[k] = id; });
         }
         if (T().home !== w.home)
             T().home = w.home;
@@ -250,6 +268,31 @@
         paint();
     }
     window.HemiWar = {
+        /** 프로빈스를 합치거나(옛 구역 → 이어받은 구역) 나눈(새 구역 → 원래 구역) 뒤 부대 · 점령 · 전투의 자리를 옮긴다 */
+        remap(merged, split) {
+            if (T())
+                W.remap(T(), merged, split);
+            dirty = true;
+        },
+        /** 지리 화면에서 바꾼 점령. rows: [구역, 나라 | ''] */
+        hold(rows) {
+            if (!T())
+                return;
+            rows.forEach(([k, id]) => {
+                if (id)
+                    T().control[k] = id;
+                else {
+                    delete T().control[k];
+                    delete T().unrest[k];
+                }
+            });
+            W.forget(T());
+            const e = D().on ? env() : null;
+            if (e)
+                W.refront(T(), W.index(T(), e));
+            dirty = true;
+            paint();
+        },
         get state() {
             return T();
         },
@@ -398,6 +441,7 @@
             s.province = v;
         else
             delete s.province;
+        window.HemiGeography?.touch('notes');
         dirty = true;
         W.forget(T());
         if (env())
@@ -1536,6 +1580,13 @@
         dirty = true;
         if (e.detail?.source !== 'war')
             paint();
+    });
+    window.addEventListener('hemi-geography-changed', (e) => {
+        const d = e.detail;
+        if (d && !d.structure && !d.records.length && !d.definitions.some((k) => k === 'links'))
+            return;
+        dirty = true;
+        paint();
     });
     const attach = () => window.HemiWorldMap?.attach?.(board);
     if (window.HemiWorldMap)
