@@ -36,6 +36,8 @@ const SIZES = [[1280, 720], [1366, 768], [1500, 1000], [1920, 1080], [2560, 1440
     await p.locator(`${box} [data-a="era"]`).click()
     assert.ok(await p.evaluate(() => document.getElementById('contentEra').classList.contains('active')))
     await p.evaluate(() => HemiEra.begin('modern', { date: false, sectors: true }))
+    // 시작 씨앗은 게임마다 다르다. 같은 결과를 다시 볼 수 있게 여기서는 정해 둔다
+    await p.evaluate(() => { HemiEra.state.seed = 5 })
 
     // 그래프: 고르고, 확대하고, 끌어도 자리는 그대로다
     await go(p, 'tree', 'electricity')
@@ -110,6 +112,17 @@ const SIZES = [[1280, 720], [1366, 768], [1500, 1000], [1920, 1080], [2560, 1440
     await slide('u/research/fund/univ', 90); await slide('u/research/basic', 70)
     await p.locator(`${box} [data-set="u/research/talentPolicy"]`).selectOption('invite')
     assert.deepEqual(await me(p, '(c) => [c.research.fund.univ, c.research.basic, c.research.talentPolicy]'), [90, 70, 'invite'])
+
+    // 공간 데이터 엔진(프로젝트 F-1)의 규격: 있으면 도시화 · 기반시설을 읽고, 없거나 모르는 값이면 뺀다
+    const space = await p.evaluate(() => {
+      const plain = HemiTech.regions(), [a, b] = HemiKit.areas(), where = { p1: a.keys[0], p2: b.keys[0], p3: '' }, rec = { p1: { population: 100, urban: 90, infra: 80 }, p2: { population: 100, urban: 30 }, p3: {} }
+      const had = window.HemiGeography
+      window.HemiGeography = { atlas: { keys: () => Object.keys(where), version: () => 1, value: (k, f) => (f in rec[k] ? { value: rec[k][f], origin: 'record' } : null), owner: () => HemiEra.state.home }, district: (k) => String(where[k]) }
+      const list = HemiTech.regions(), at = (x) => list.find((r) => r.id === String(x.id)), out = { plain: plain.some((r) => 'urban' in r || 'roads' in r), a: [at(a).urban, at(a).roads], b: [at(b).urban, at(b).roads ?? null], own: HemiTech.terrain.province('p1').region === String(a.id), rest: HemiTech.terrain.province('p3').region }
+      if (had) window.HemiGeography = had; else delete window.HemiGeography
+      return { ...out, none: had ? null : HemiTech.terrain.province('p1') }
+    })
+    assert.deepEqual(space, { plain: false, a: [1.5, 1], b: [0.5, null], own: true, rest: null, none: null })
 
     // 시간이 흐르면 연구가 끝나고, 시제품과 시장을 거쳐 퍼진다
     await p.evaluate(() => { HemiKit.mods.tech.ui.tech = ''; HemiEra.advance(60) })
@@ -200,6 +213,7 @@ const SIZES = [[1280, 720], [1366, 768], [1500, 1000], [1920, 1080], [2560, 1440
     await p.evaluate(() => { HemiPlay.setOwn('depth_politics', 'full'); HemiEra.begin('contemporary', { date: false, alternate: true, sectors: true }); HemiEra.advance(36); const c = HemiEra.state.countries[HemiEra.state.home], T = HemiElection.technology; T.setQueue(HemiEra.content(), c, T.route(HemiEra.content(), HemiElection.eras.read(c), 'molecular-assembly', true).steps, HemiElection.eras.read(c)); HemiEra.touch() })
     for (const v of VIEWS) {
       await go(p, v, v === 'spread' ? 'internet' : 'machine-administration')
+      await p.waitForSelector('.tech-board')
       const bad = await p.evaluate((l) => {
         document.querySelectorAll('#contentTechnology details').forEach((d) => { d.open = true })
         const boxes = [document.getElementById('contentTechnology'), document.querySelector('.tech-board')], out = []

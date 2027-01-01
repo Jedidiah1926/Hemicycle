@@ -32,6 +32,25 @@
         return w && w.countries[String(id)] ? T.channelBetween(w, w.home, String(id)) : 1;
     };
     // 지역 — 권역(없으면 지역구)의 인구 · 소득 · 산업. 전국 평균을 1로 놓는다
+    // 공간 데이터 엔진(HemiGeography)이 있고 지도가 열려 있으면 프로빈스의 도시화 · 기반시설도 함께 본다. 모르는 값은 0으로 치지 않고 뺀다
+    let land = { key: null, atlas: null, by: new Map() };
+    function ground() {
+        const G = window.HemiGeography, a = G?.atlas;
+        if (!a) return new Map();
+        const key = [a.version('records', 'shapes'), S()?.month].join('|');
+        if (land.atlas === a && land.key === key) return land.by;
+        const by = new Map();
+        for (const k of a.keys()) {
+            const d = G.district(k);
+            if (!d) continue;
+            const w = a.value(k, 'population')?.value, row = by.get(d) || { urban: [0, 0], infra: [0, 0] };
+            if (!(w > 0)) continue;
+            for (const f of ['urban', 'infra']) { const v = a.value(k, f)?.value; if (Number.isFinite(v)) { row[f][0] += w * v; row[f][1] += w; } }
+            by.set(d, row);
+        }
+        land = { key, atlas: a, by };
+        return by;
+    }
     function regions() {
         const dist = window.HemiEconomy?.ready ? window.HemiEconomy.state.dist || {} : {},
             rows = P.areas().map((a) => {
@@ -42,12 +61,22 @@
             people = sum(rows.map((x) => x.pop)) || 1,
             all = sum(rows.map((x) => x.gdp)),
             mean = [0, 1, 2].map((i) => (all ? sum(rows.map((x) => x.gdp * x.of[i])) / all : 0));
+        const by = ground(),
+            level = (keys, f) => { const d = keys.map((k) => by.get(String(k))?.[f]).filter(Boolean), w = sum(d.map((v) => v[1])); return w ? sum(d.map((v) => v[0])) / w : 0; },
+            land = (keys) => Object.fromEntries([['urban', 'urban'], ['roads', 'infra']].flatMap(([to, f]) => { const own = level(keys, f), mean = level([...by.keys()], f); return own > 0 && mean > 0 ? [[to, own / mean]] : []; }));
         return rows.map((x) => ({
-            id: String(x.a.id), name: x.a.name, pop: x.pop,
+            id: String(x.a.id), name: x.a.name, pop: x.pop, ...land(x.a.keys),
             ...(x.gdp && all ? { income: x.gdp / all / (x.pop / people), ...Object.fromEntries(['agri', 'manuf', 'services'].map((k, i) => [k, mean[i] ? x.of[i] / mean[i] : 1])) } : {}),
         }));
     }
-    const terrain = T.terrainProvider(C, S, regions);
+    // 프로빈스 — 우리나라 지역구와 이어진 땅은 그 권역의 값, 나머지는 영유국의 값
+    const terrain = {
+        ...T.terrainProvider(C, S, regions),
+        province(key) {
+            const G = window.HemiGeography, d = G?.atlas && G.district(key), a = d && P.areas().find((x) => x.keys.map(String).includes(String(d)));
+            return a ? terrain.region(String(a.id)) : G?.atlas ? terrain.country(G.atlas.owner(key)) : null;
+        },
+    };
     const known = () => {
         const list = Object.entries(S().countries).map(([id, c]) => [c, id === S().home ? 1 : channel(id)]),
             all = Math.max(1, list.length, sum(list.map((x) => x[1]))),

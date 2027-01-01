@@ -31,7 +31,7 @@
 
 ## 프로젝트 F: 지형 인터페이스
 
-`window.HemiTech.terrain`이 `TerrainProvider`입니다. F가 아직 통합되지 않았으므로 지도 코드에는 손대지 않았고, 규격과 계산, 테스트만 있습니다.
+`window.HemiTech.terrain`이 `TerrainProvider`입니다. F-1(공간 데이터 엔진, PR #29)의 `docs/geography/INTEGRATION_GUIDE.md`에 맞췄습니다. F-1은 아직 `main`에 없으므로 지도 코드에는 손대지 않았습니다. `window.HemiGeography`가 없거나 `atlas`가 `null`이면 지도 없이 예전처럼 움직입니다.
 
 ```ts
 interface TerrainProvider {
@@ -40,6 +40,8 @@ interface TerrainProvider {
   country(id: string): TerrainTechnology | null   // 모르는 나라이거나 시대 체계가 꺼져 있으면 null
   region(id: string): TerrainTechnology | null    // 플레이어 나라의 권역(없으면 지역구) id
 }
+// 게임 안에서만: F-1의 프로빈스 ID. 우리 지역구와 이어진 땅은 권역의 값, 나머지는 영유국의 값
+HemiTech.terrain.province(key: string): TerrainTechnology | null
 ```
 
 | 칸 | 뜻 | 범위 |
@@ -55,7 +57,9 @@ interface TerrainProvider {
 
 `null`이면 지도 엔진의 보통 값을 쓰면 됩니다. 계산 도움 함수는 `HemiElection.technology`의 `crossing`, `foodRange`, `remoteness`, `waterShortage`, `newsDelay`, `fuelImports`입니다. 도로 · 철도 · 터널은 그 칸에 실제로 놓였을 때만 값을 낮춥니다.
 
-F가 지역의 도시화와 도로망을 갖게 되면 `HemiTech.regions()`의 `urban`, `roads`(전국 평균 1)를 채우면 됩니다. 지금은 게임에 그 값이 없어 소득과 산업 비중만 씁니다.
+F-1에서 읽는 것은 `atlas.keys()`, `atlas.value(key, 'population' | 'urban' | 'infra')`, `atlas.owner(key)`, `atlas.version('records', 'shapes')`, `district(key)`입니다. 우리 지역구와 이어진 프로빈스의 도시화와 기반시설을 인구로 가중 평균해 지역별 보급에 씁니다. `null`은 0으로 치지 않고 뺍니다.
+
+기술은 공간 데이터를 고치지 않습니다. 프로빈스의 도로, 철도, 터널은 실제로 지은 것이고, 기술은 그것이 얼마나 도움이 되는지만 정합니다. 그러니 `link.kind`가 `tunnel`이거나 `transport.rail`이 0보다 클 때 `crossing`의 `tunnel`, `rail`을 켜면 됩니다.
 
 ## 다른 시스템과의 연결
 
