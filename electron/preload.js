@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('hemicycleDesktop', {
     modFonts: modList.fonts || [],             // 폰트 모드 — { id, source, title, author, adjust, faces:[{ url, weight, style }] } (js/fonts.js)
     modItems: modList.items || [],             // 언어 팩 · 테마 · 폰트 · 프리셋 모드의 정보와 상태 (electron/mod-items.js)
     readOwnership: () => ipcRenderer.invoke('dlc:owned'), // DLC 소유권 (읽기만) — js/dlc-setup.js
+    modProblems: modList.problems || [],       // 읽지 못한 모드 파일과 까닭 — { source, folder, file, level, code, values } (설정 › 모드)
+    listModProblems: () => ipcRenderer.invoke('mods:problems'),
     listModItems: () => ipcRenderer.invoke('mods:items'),
     setModOn: (id, on) => ipcRenderer.invoke('mods:set-on', String(id || ''), !!on),
     listFonts: () => ipcRenderer.invoke('fonts:list'),

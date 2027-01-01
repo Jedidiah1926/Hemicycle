@@ -1376,7 +1376,7 @@
             const rgb = /\.(png|bmp)$/i.test(file.name);
             const data = /\.(geojson|topojson|shp|png|bmp)$/i.test(file.name)
                 ? await HemiMapImport.load(file)
-                : JSON.parse(await HemiFile.readText(file));
+                : HemiFile.parseJson(await HemiFile.readText(file));
             const preset = data?.format === 'hemicycle-districts' ? data : HemiMapImport.json(file.name, data);
             D.read(preset);
             if (token !== revision || request !== loadRequest)

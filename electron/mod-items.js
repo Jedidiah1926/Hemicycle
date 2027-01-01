@@ -11,7 +11,10 @@ function readOff(file) {
     try {
         const list = JSON.parse(fs.readFileSync(file, 'utf8'));
         return new Set(Array.isArray(list) ? list.filter(id => typeof id === 'string') : []);
-    } catch (e) { return new Set(); } // 없거나 깨졌으면 모두 켠다
+    } catch (e) { // 없거나 깨졌으면 모두 켠다. 깨진 기록은 다음에 덮어쓰기 전에 옆에 남겨 둔다
+        if (e instanceof SyntaxError) { try { fs.copyFileSync(file, file + '.broken'); } catch (x) { /* 남기지 못해도 계속 */ } }
+        return new Set();
+    }
 }
 function writeOff(file, off) {
     fs.writeFileSync(file + '.tmp', JSON.stringify([...off]));

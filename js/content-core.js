@@ -98,6 +98,18 @@
     }
     return refs;
   }
+  function readRequirements(pick, issues) {
+    const value = pick("gameVersion");
+    const range = value == null ? "" : value;
+    const ok = typeof range === "string" && !!parseRange(range);
+    if (!ok)
+      issues.push({ code: "bad-field", field: "gameVersion", value: shown(value) });
+    return {
+      gameVersion: ok ? range.trim() : "",
+      dependencies: readRefs(pick("dependencies"), "dependencies", issues),
+      requiresContent: readRefs(pick("requiresContent"), "requiresContent", issues)
+    };
+  }
   function readModMeta(data, item, { trusted = false } = {}) {
     const issues = [];
     const d = isObject(data) ? data : {};
@@ -107,16 +119,8 @@
     if (!validModId(id)) return { meta: null, issues: [{ code: "bad-id" }] };
     if (!trusted && reservedModId(id))
       return { meta: null, issues: [{ code: "reserved-id", id }] };
-    const gameVersion = pick("gameVersion");
-    const range = gameVersion == null ? "" : gameVersion;
-    const rangeOk = typeof range === "string" && !!parseRange(range);
-    if (!rangeOk)
-      issues.push({
-        code: "bad-field",
-        field: "gameVersion",
-        value: shown(gameVersion)
-      });
-    const refs = (field) => readRefs(pick(field), field, issues).filter((r) => r.id !== id);
+    const needs = readRequirements(pick, issues);
+    const refs = (list) => list.filter((r) => r.id !== id);
     return {
       meta: {
         id,
@@ -124,11 +128,11 @@
         description: text(pick("description") ?? d.desc, 4e3),
         author: text(pick("author"), 120),
         version: text(pick("version"), 40).trim(),
-        gameVersion: rangeOk ? range.trim() : "",
-        dependencies: refs("dependencies"),
-        conflicts: refs("conflicts"),
-        loadAfter: refs("loadAfter").map((r) => r.id),
-        requiresContent: refs("requiresContent").map((r) => r.id)
+        gameVersion: needs.gameVersion,
+        dependencies: refs(needs.dependencies),
+        conflicts: refs(readRefs(pick("conflicts"), "conflicts", issues)),
+        loadAfter: refs(readRefs(pick("loadAfter"), "loadAfter", issues)).map((r) => r.id),
+        requiresContent: refs(needs.requiresContent).map((r) => r.id)
       },
       issues
     };
@@ -277,12 +281,19 @@
     if (!mods.length && !content.length) return null;
     return { v: 1, mods, ...content.length ? { content: [...content] } : {} };
   }
+  function versionChange(saved, current) {
+    const a = parseVersion(saved);
+    const b = parseVersion(current);
+    if (!a || !b) return "other";
+    if (compareVersions(b, a) < 0) return "older";
+    return b.nums[0] > a.nums[0] ? "major" : "newer";
+  }
   function compareUse(use, installed) {
     return use.mods.flatMap((m) => {
       const now = installed.get(m.id);
       if (!now) return [{ ...m, kind: "missing" }];
       if (!now.active) return [{ ...m, kind: "inactive" }];
-      return now.version === m.version ? [] : [{ ...m, kind: "version", current: now.version }];
+      return now.version === m.version ? [] : [{ ...m, kind: "version", current: now.version, change: versionChange(m.version, now.version) }];
     });
   }
   const noWorkshop = {
@@ -314,21 +325,69 @@
     ...(Array.isArray(list) ? list : []).filter((m) => m && m.data?.id !== data.id),
     { data, importedAt: now }
   ];
-  const index$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  const isRow$4 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const OFF_KEY = "hemicycleScriptModsOff";
+  const IMPORTED_MAX = 1e3;
+  function readImported(store) {
+    let raw = null;
+    try {
+      raw = store.getItem(IMPORTED_KEY);
+      if (raw == null) return { list: [], broken: false, kept: true };
+      const list = JSON.parse(raw);
+      if (list === null) return { list: [], broken: false, kept: true };
+      if (Array.isArray(list)) return { list: list.filter(isRow$4).slice(0, IMPORTED_MAX), broken: false, kept: true };
+    } catch {
+      if (raw == null) return { list: [], broken: false, kept: false };
+    }
+    try {
+      store.setItem("hemiQuarantine:" + IMPORTED_KEY, raw);
+      return { list: [], broken: true, kept: true };
+    } catch {
+      return { list: [], broken: true, kept: false };
+    }
+  }
+  function installedMods(desktop, store) {
+    const out = /* @__PURE__ */ new Map();
+    const d = isRow$4(desktop) ? desktop : {};
+    const list = (v) => Array.isArray(v) ? v.filter(isRow$4) : [];
+    let off;
+    try {
+      off = JSON.parse(store.getItem(OFF_KEY) ?? "[]");
+    } catch {
+      off = [];
+    }
+    const isOff = new Set(Array.isArray(off) ? off.map(String) : []);
+    for (const m of [...list(d.modScripts), ...readImported(store).list]) {
+      const { meta } = readModMeta(m.data, m.item);
+      if (meta && !out.has(meta.id)) out.set(meta.id, { name: meta.name, version: meta.version, on: !isOff.has(meta.id) });
+    }
+    for (const m of list(d.modItems)) {
+      const meta = isRow$4(m.meta) ? m.meta : {};
+      const id = String(meta.id ?? "");
+      if (id && !out.has(id)) out.set(id, { name: String(meta.name ?? id), version: String(meta.version ?? ""), on: m.status === "active" });
+    }
+    return out;
+  }
+  const index$2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     IMPORTED_KEY,
+    OFF_KEY,
     collectMods,
     compareUse,
+    installedMods,
     issueVars,
     moveMod,
     noWorkshop,
+    readImported,
     readModMeta,
+    readRequirements,
     readUse,
     reservedModId,
     resolveMods,
     satisfies,
     sortByOrder,
     validModId,
+    versionChange,
     withImported,
     workshopSource,
     writeUse
@@ -584,7 +643,7 @@
       missing: () => used.map((u) => ({ ...u, access: access(u.id) })).filter((u) => !u.access.available)
     };
   }
-  const index = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  const index$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     CURRENT,
     EXPANSIONS_PER_PACK,
@@ -600,9 +659,440 @@
     requiredDlcs,
     testOwnership
   }, Symbol.toStringTag, { value: "Module" }));
+  const MB = 1024 * 1024;
+  const LIMITS = {
+    /** 고른 파일의 크기. 압축하지 않은 예전 .json 세이브도 열리게 넉넉히 둔다 */
+    file: 256 * MB,
+    /** 압축을 푼 뒤의 크기. 작은 파일이 메모리를 다 쓰지 못하게 한다 */
+    text: 256 * MB
+  };
+  const megabytes = (bytes) => Math.max(1, Math.round(bytes / MB));
+  function decodeText(bytes) {
+    const label2 = bytes[0] === 255 && bytes[1] === 254 ? "utf-16le" : bytes[0] === 254 && bytes[1] === 255 ? "utf-16be" : "utf-8";
+    try {
+      return { text: new TextDecoder(label2, { fatal: true }).decode(bytes), damaged: false };
+    } catch {
+      return { text: new TextDecoder(label2).decode(bytes), damaged: true };
+    }
+  }
+  const isRow$3 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  function fatalIssues(state) {
+    if (!isRow$3(state)) return [{ code: "notObject", path: "" }];
+    const p = state.parliament || state.data;
+    if (!isRow$3(p)) return [{ code: "noParliament", path: "parliament" }];
+    return ["parties", "ideologies", "coalitions"].filter((k) => !Array.isArray(p[k])).map((k) => ({ code: "noList", path: "parliament." + k }));
+  }
+  const isRow$2 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const FORMATS = {
+    "hemicycle-campaign": { kind: "campaign", latest: 1 },
+    "hemicycle-challenge": { kind: "challenge", latest: 1 },
+    "hemicycle-scenario": { kind: "challenge", latest: 1 },
+    // 챌린지의 첫 이름
+    "hemicycle-districts": { kind: "map", latest: 1 },
+    // 번호를 version 칸에 적는다
+    "hemicycle-map-project": { kind: "mapProject", latest: 1 },
+    "hemicycle-script": { kind: "script", latest: 1 },
+    "hemicycle-theme": { kind: "theme", latest: 1 },
+    "hemicycle-lang": { kind: "language", latest: 2 },
+    "dno-lang-pack": { kind: "language", latest: 2 }
+  };
+  function identify(value) {
+    if (!isRow$2(value)) return null;
+    if (typeof value.format === "string") {
+      const [, name, tail] = /^([a-z-]+)(?:@(\d+))?$/.exec(value.format) ?? [];
+      const known = name && Object.hasOwn(FORMATS, name) ? FORMATS[name] : void 0;
+      if (known) {
+        const version = Number(tail ?? value.version ?? 1) || 1;
+        return { kind: known.kind, version, newer: version > known.latest };
+      }
+    }
+    if (isRow$2(value.parliament) || isRow$2(value.data) && Array.isArray(value.data.parties))
+      return { kind: "save", version: isRow$2(value.meta) ? Number(value.meta.schema) || 0 : 0, newer: false };
+    return null;
+  }
+  function jsonErrorAt(text2) {
+    const token = /[ \t\n\r]*(?:([{}[\]:,])|("(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*")|(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null))/y;
+    const stack = [];
+    let want = "value";
+    const space = /[ \t\n\r]*/y;
+    let at = 0;
+    for (; ; ) {
+      token.lastIndex = at;
+      const m = token.exec(text2);
+      space.lastIndex = at;
+      space.exec(text2);
+      const start = space.lastIndex;
+      if (!m) {
+        if (want === "end" && start === text2.length) return null;
+        at = start;
+        break;
+      }
+      const [mark, string] = [m[1], m[2]];
+      const top = stack[stack.length - 1];
+      const isValue = want === "value" || want === "first";
+      if ((mark === "{" || mark === "[") && isValue) {
+        stack.push(mark);
+        want = mark === "{" ? "open" : "first";
+      } else if (mark === "}" && top === "{" && (want === "open" || want === "next") || mark === "]" && top === "[" && (want === "first" || want === "next")) {
+        stack.pop();
+        want = stack.length ? "next" : "end";
+      } else if (mark === "," && want === "next") want = top === "{" ? "key" : "value";
+      else if (mark === ":" && want === "colon") want = "value";
+      else if (string && (want === "key" || want === "open")) want = "colon";
+      else if (!mark && isValue) want = stack.length ? "next" : "end";
+      else {
+        at = start;
+        break;
+      }
+      at = token.lastIndex;
+    }
+    const before = text2.slice(0, at).split("\n");
+    return { line: before.length, column: before[before.length - 1].length + 1 };
+  }
+  const LATER = /* @__PURE__ */ new Set([
+    "tooBig",
+    "tooBigText",
+    "encoding",
+    "encodingLoaded",
+    "tooDeep",
+    "tooMany",
+    "flatShape",
+    "oddShape",
+    "badPopulation",
+    "reservedName",
+    "badNumber",
+    "badCheck",
+    "noEvent",
+    "noDecision",
+    "hiddenLoop",
+    "langSlots",
+    "langUnread",
+    "langUnknown",
+    "langMissing",
+    "langTwice",
+    "langCode",
+    "langBuiltin",
+    "langName",
+    "langEmpty",
+    "langGone",
+    "themeId",
+    "themeName",
+    "themeBase",
+    "themeColors",
+    "themeCss",
+    "themeTwice",
+    "noFile",
+    "outside",
+    "notPreset",
+    "noFont",
+    "badFont",
+    "unknownType",
+    "typeMismatch",
+    "noContent",
+    "nested",
+    "looseFile",
+    "tooManyFiles",
+    "scanFailed",
+    "noPermission"
+  ]);
+  const messageKey = (code) => (LATER.has(code) ? "compat." : "maker.content.") + code;
+  const MAX_DEPTH = 200;
+  function tooDeep(value, max = MAX_DEPTH) {
+    let level = [value];
+    for (let depth = 0; level.length; depth++) {
+      if (depth > max) return true;
+      const next = [];
+      for (const v of level) if (v && typeof v === "object") for (const k in v) {
+        const x = v[k];
+        if (x && typeof x === "object") next.push(x);
+      }
+      level = next;
+    }
+    return false;
+  }
+  function readContent(text2, expected) {
+    const no = (code, values = {}) => ({ ok: false, code, values });
+    const source = text2.replace(/^\uFEFF/, "");
+    if (!source.trim()) return no("empty");
+    let value;
+    try {
+      value = JSON.parse(source);
+    } catch {
+      return no("json", jsonErrorAt(source) ?? { line: 1, column: 1 });
+    }
+    if (!isRow$2(value)) return no("unknown");
+    if (value.__hemiFiles) return no("folder");
+    const found = identify(value);
+    if (!found) return no("unknown");
+    if (tooDeep(value)) return no("tooDeep", { max: MAX_DEPTH });
+    if (!expected.includes(found.kind)) return no("wrongKind", { kind: found.kind });
+    if (found.newer && found.kind !== "map") return no("newer", { version: found.version });
+    if (found.kind === "save" && fatalIssues(value).length) return no("saveBroken", { path: fatalIssues(value)[0].path });
+    return { ok: true, kind: found.kind, value, version: found.version };
+  }
+  const LISTS = {
+    campaign: ["starts", "focus", "crises", "endings", "events", "decisions", "articles", "resources", "facilities", "tech", "units", "trades"],
+    challenge: ["goals", "failures", "events", "decisions", "scripts"]
+  };
+  const INNER = {
+    focus: ["prereq*", "any*", "exclusive*", "effects"],
+    tech: ["prereq*", "any*", "exclusive*", "effects"],
+    events: ["options", "immediate", "effects"],
+    decisions: ["effects"],
+    options: ["effects"],
+    crises: ["meters", "missions", "outcomes", "events", "decisions", "onStart"],
+    missions: ["success", "fail"],
+    outcomes: ["effects"]
+  };
+  function structureIssues(kind, value) {
+    const out = [];
+    if (!isRow$2(value)) return [{ path: "", code: "unknown", level: "error" }];
+    const list = (owner, spec, base) => {
+      const strings2 = spec.endsWith("*");
+      const key = strings2 ? spec.slice(0, -1) : spec;
+      const v = owner[key];
+      const path = base ? `${base}.${key}` : key;
+      if (v == null) return;
+      if (!Array.isArray(v)) {
+        out.push({ path, code: "notList", level: "error" });
+        return;
+      }
+      v.forEach((item, i) => {
+        if (strings2 ? typeof item !== "string" : !isRow$2(item)) out.push({ path: `${path}.${i}`, code: "badItem", level: "error" });
+        else if (isRow$2(item)) for (const inner of INNER[key] ?? []) list(item, inner, `${path}.${i}`);
+      });
+    };
+    for (const key of LISTS[kind] ?? []) list(value, key, "");
+    if (value.variables != null && !isRow$2(value.variables)) out.push({ path: "variables", code: "notObject", level: "error" });
+    if (kind === "challenge" && value.start != null && !isRow$2(value.start)) out.push({ path: "start", code: "notObject", level: "error" });
+    return out;
+  }
+  function dateShape(text2) {
+    const m = /^-?\d{1,5}(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/.exec(text2.trim());
+    if (!m) return "bad";
+    const month = Number(m[1] ?? 1);
+    const day = Number(m[2] ?? 1);
+    return day >= 1 && day <= ([31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 0) ? "ok" : "odd";
+  }
+  function inspectChallenge(value) {
+    const out = structureIssues("challenge", value);
+    if (out.length || !isRow$2(value)) return out;
+    const d = value;
+    const text2 = (v) => typeof v === "string" && v.trim() !== "";
+    if (!text2(d.title)) out.push({ path: "title", code: "noTitle", level: "warning" });
+    const start = isRow$2(d.start) ? d.start : {};
+    if (start.kind === "save") {
+      if (!isRow$2(start.state)) out.push({ path: "start", code: "noStartSave", level: "error" });
+      else if (fatalIssues(start.state).length) out.push({ path: "start", code: "saveBroken", level: "error", values: { path: fatalIssues(start.state)[0].path } });
+    } else if (!text2(start.preset)) out.push({ path: "start", code: "noStart", level: "error" });
+    const deadline = d.deadline == null ? "" : String(d.deadline);
+    const date = deadline.trim() ? dateShape(deadline) : "ok";
+    if (date !== "ok") out.push({ path: "deadline", code: date === "bad" ? "badDate" : "oddDate", level: date === "bad" ? "error" : "warning", values: { value: deadline } });
+    if (d.surviveToDeadline && !deadline.trim()) out.push({ path: "deadline", code: "noDeadline", level: "error" });
+    const goals = rows$1(d.goals);
+    if (!goals.length) out.push({ path: "goals", code: "noGoals", level: "warning" });
+    for (const key of ["goals", "failures"]) {
+      const first = /* @__PURE__ */ new Map();
+      rows$1(d[key]).forEach((g, i) => {
+        const id = String(g.id ?? "");
+        if (id && first.has(id)) out.push({ path: `${key}.${i}`, code: "duplicateId", level: "error", values: { id, n: (first.get(id) ?? 0) + 1 } });
+        else if (id) first.set(id, i);
+        if (g.condition == null) out.push({ path: `${key}.${i}`, code: "badCondition", level: "error" });
+        else if (isRow$2(g.condition) && !Object.keys(g.condition).length) out.push({ path: `${key}.${i}`, code: "emptyCondition", level: "warning" });
+      });
+    }
+    return out;
+  }
+  const rows$1 = (v) => Array.isArray(v) ? v.filter(isRow$2) : [];
+  const isRow$1 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const rows = (v) => Array.isArray(v) ? v.filter(isRow$1) : [];
+  const MAX_ENTRIES = 5e3;
+  const MAX_ISSUES = 200;
+  const reserved = (name) => name in Object.prototype;
+  const number = (v) => v !== "" && v != null && typeof v !== "boolean" && Number.isFinite(Number(v));
+  function inspectScript(data) {
+    if (!isRow$1(data)) return [{ path: "", code: "unknown", level: "error" }];
+    const out = [];
+    const add = (path, code, values, level = "warning") => {
+      if (out.length < MAX_ISSUES) out.push({ path, code, level, ...values ? { values } : {} });
+    };
+    const ids = { events: /* @__PURE__ */ new Set(), decisions: /* @__PURE__ */ new Set() };
+    for (const key of ["events", "decisions"]) {
+      const list = data[key];
+      if (list == null) continue;
+      if (!Array.isArray(list)) {
+        add(key, "notList");
+        continue;
+      }
+      if (list.length > MAX_ENTRIES) return [{ path: key, code: "tooMany", level: "error", values: { n: list.length, max: MAX_ENTRIES } }];
+      const first = /* @__PURE__ */ new Map();
+      list.forEach((item, i) => {
+        if (!isRow$1(item) || item.id == null || item.id === "") return;
+        const id = String(item.id);
+        const path = `${key}.${i}`;
+        const before = first.get(id);
+        if (reserved(id)) add(path, "reservedName", { id });
+        else if (before !== void 0) add(path, "duplicateId", { id, n: before + 1 });
+        else first.set(id, i);
+        ids[key].add(id);
+        for (const k of ["chance", "cooldown_days"])
+          if (item[k] != null && !(number(item[k]) && Number(item[k]) >= 0 && (k !== "chance" || Number(item[k]) <= 100)))
+            add(`${path}.${k}`, "badNumber", { value: String(item[k]).slice(0, 40) });
+        if (key === "events" && item.check != null && !["date", "election", "world", "any"].includes(String(item.check)))
+          add(`${path}.check`, "badCheck", { value: String(item.check).slice(0, 40) });
+      });
+    }
+    if (data.variables != null && !isRow$1(data.variables)) add("variables", "notObject");
+    else
+      for (const [name, v] of Object.entries(data.variables ?? {})) {
+        if (reserved(name)) add(`variables.${name}`, "reservedName", { id: name });
+        else if (!number(v)) add(`variables.${name}`, "badNumber", { value: String(v).slice(0, 40) });
+      }
+    const calls = /* @__PURE__ */ new Map();
+    const hidden = new Set(rows(data.events).filter((e) => e.hidden).map((e) => String(e.id)));
+    for (const key of ["events", "decisions"])
+      (Array.isArray(data[key]) ? data[key] : []).forEach((item, i) => {
+        if (!isRow$1(item)) return;
+        const todo = [[item, `${key}.${i}`]];
+        while (todo.length) {
+          const [v, path] = todo.pop();
+          if (!v || typeof v !== "object") continue;
+          for (const [k, x] of Object.entries(v)) {
+            const at = `${path}.${k}`;
+            if (k === "fire_event") {
+              const id = isRow$1(x) ? x.id : x;
+              if (typeof id === "string" && !ids.events.has(id)) add(at, "noEvent", { id });
+              else if (key === "events" && item.hidden && hidden.has(String(id))) {
+                const from = String(item.id);
+                calls.set(from, (calls.get(from) ?? /* @__PURE__ */ new Set()).add(String(id)));
+              }
+            } else if (k === "event_fired" && typeof x === "string" && !ids.events.has(x)) add(at, "noEvent", { id: x });
+            else if (k === "decision_taken" && typeof x === "string" && !ids.decisions.has(x)) add(at, "noDecision", { id: x });
+            else if ((k === "date_after" || k === "date_before") && dateShape(String(x)) === "bad") add(at, "badDate", { value: String(x).slice(0, 40) });
+            else if ((k === "set_flag" || k === "flag" || k === "has_flag" || k === "not_flag") && typeof x === "string" && reserved(x)) add(at, "reservedName", { id: x });
+            todo.push([x, at]);
+          }
+        }
+      });
+    const loop = findLoop(calls);
+    if (loop) add("events", "hiddenLoop", { ids: loop.join(" → ") });
+    return out;
+  }
+  function findLoop(edges) {
+    const done = /* @__PURE__ */ new Set();
+    for (const start of edges.keys()) {
+      const trail = [];
+      const stack = [];
+      const enter = (id) => {
+        trail.push(id);
+        stack.push({ id, next: [...edges.get(id) ?? []] });
+      };
+      if (!done.has(start)) enter(start);
+      while (stack.length) {
+        const top = stack[stack.length - 1];
+        const to = top.next.pop();
+        if (to === void 0) {
+          done.add(top.id);
+          trail.pop();
+          stack.pop();
+        } else if (trail.includes(to)) return [...trail.slice(trail.indexOf(to)), to];
+        else if (!done.has(to)) enter(to);
+      }
+    }
+    return null;
+  }
+  const slots = (v) => {
+    const all = typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v) : [];
+    return new Set(all.flatMap((s) => [...String(s).matchAll(/\{([A-Za-z0-9_]+)\}/g)].map((m) => m[1])));
+  };
+  const LIST = 3;
+  function inspectLanguage(raw, source) {
+    const keys = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    const unknown = [], broken = [], unread = [];
+    let known = 0;
+    for (const [key, value] of Object.entries(keys)) {
+      if (!Object.hasOwn(source, key)) {
+        unknown.push(key);
+        continue;
+      }
+      const text2 = typeof value === "string" || !!value && typeof value === "object" && typeof value.other === "string";
+      if (!text2) {
+        unread.push(key);
+        continue;
+      }
+      known++;
+      const has = slots(source[key]);
+      if ([...slots(value)].some((name) => !has.has(name))) broken.push(key);
+    }
+    const total = Object.keys(source).length;
+    const out = [];
+    const add = (code, list) => {
+      if (list.length) out.push({ path: "keys", code, level: "warning", values: { n: list.length, keys: list.slice(0, LIST).join(", ") + (list.length > LIST ? " …" : "") } });
+    };
+    add("langSlots", broken);
+    add("langUnread", unread);
+    add("langUnknown", unknown);
+    if (known < total) out.push({ path: "keys", code: "langMissing", level: "warning", values: { n: total - known, total } });
+    return out;
+  }
+  const sections = ["eras", "calendars", "governments", "bodies", "actors", "institutions", "classes", "groups", "economies", "goods", "methods", "powers", "techs", "paths", "features", "units", "starts"];
+  const isRow = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  function contentNeeds(file, start) {
+    const issues = [];
+    const f = isRow(file) ? file : {};
+    const own = readRequirements((key) => f[key], issues);
+    const mods = new Map(own.dependencies.map((d) => [d.id, { ...d, name: d.id }]));
+    const content = new Set(own.requiresContent.map((r) => r.id));
+    const starts = start !== void 0 ? [start] : [f.start, ...Array.isArray(f.starts) ? f.starts : []];
+    for (const s of starts) {
+      const use = isRow(s) && isRow(s.state) ? s.state.contentUse : null;
+      for (const m of readUse(use).mods) if (!mods.has(m.id)) mods.set(m.id, { id: m.id, range: "", name: m.name });
+      for (const c of readUsedContent(use)) content.add(c.id);
+    }
+    const era = isRow(f.era) ? f.era : {};
+    for (const section of sections)
+      for (const e of Array.isArray(era[section]) ? era[section] : [])
+        if (isRow(e) && typeof e.content === "string" && e.content) content.add(e.content);
+    return { needs: { gameVersion: own.gameVersion, mods: [...mods.values()], content: [...content] }, issues };
+  }
+  function unmetNeeds(needs, env) {
+    const out = [];
+    if (env.gameVersion && !satisfies(env.gameVersion, needs.gameVersion))
+      out.push({ code: "game-version", range: needs.gameVersion, current: env.gameVersion });
+    for (const m of needs.mods) {
+      const have = env.mods.get(m.id);
+      if (!have) out.push({ code: "dependency-missing", id: m.name === m.id ? m.id : `${m.name} (${m.id})`, range: m.range });
+      else if (!have.on) out.push({ code: "dependency-off", id: m.id, name: have.name });
+      else if (!satisfies(have.version, m.range))
+        out.push({ code: "dependency-version", id: m.id, name: have.name, range: m.range, current: have.version });
+    }
+    for (const id of needs.content) if (!env.hasContent(id)) out.push({ code: "content", id });
+    return out;
+  }
+  const index = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    LIMITS,
+    MAX_DEPTH,
+    MAX_ENTRIES,
+    contentNeeds,
+    decodeText,
+    findLoop,
+    identify,
+    inspectChallenge,
+    inspectLanguage,
+    inspectScript,
+    jsonErrorAt,
+    megabytes,
+    messageKey,
+    readContent,
+    structureIssues,
+    tooDeep,
+    unmetNeeds
+  }, Symbol.toStringTag, { value: "Module" }));
   exports2.compareVersions = compareVersions;
-  exports2.dlc = index;
-  exports2.mods = index$1;
+  exports2.dlc = index$1;
+  exports2.files = index;
+  exports2.mods = index$2;
   exports2.parseRange = parseRange;
   exports2.parseVersion = parseVersion;
   Object.defineProperty(exports2, Symbol.toStringTag, { value: "Module" });

@@ -425,7 +425,7 @@ handle('saves:reset-dir', () => switchSaveDir(saves.defaultDir()));
 // 모드(창작마당) — 언어 팩 · 테마는 페이지가 뜰 때 바로 적용해야 해서 목록을 동기로 돌려준다 (프리셋은 목록만)
 onSync('mods:list', event => {
     try { event.returnValue = mods.listMods(); }
-    catch (e) { console.error('mods scan failed:', e); event.returnValue = { languages: [], themes: [], presets: [], scripts: [], fonts: [], items: [] }; }
+    catch (e) { console.error('mods scan failed:', e); event.returnValue = { languages: [], themes: [], presets: [], scripts: [], fonts: [], items: [], problems: [{ source: 'local', itemId: null, folder: '', file: '', level: 'error', code: 'scanFailed', values: {} }] }; }
 });
 // 설정 › 폰트 — 폰트 파일을 모드 폴더에 넣고 · 지운다 (electron/fonts.js)
 handle('fonts:list', () => mods.listFonts());
@@ -443,6 +443,7 @@ handle('fonts:remove', async (event, id) => {
 });
 handle('mods:preset', (event, key) => mods.loadPreset(key));
 handle('mods:items', () => mods.listMods().items);
+handle('mods:problems', () => mods.listMods().problems);
 handle('mods:set-on', (event, id, on) => mods.setItemOn(String(id), !!on));
 handle('dlc:owned', () => mods.ownership.read()); // 읽기만 한다 — 소유권을 바꾸는 통로는 두지 않는다 (electron/ownership.js)
 handle('mods:open-folder', () => shell.openPath(mods.modsDir()));

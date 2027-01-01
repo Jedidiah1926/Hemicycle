@@ -15,14 +15,60 @@
         return new Blob([await new Response(stream).arrayBuffer()], { type: 'application/octet-stream' });
     }
 
-    async function readText(file: Blob) {
-        const bytes = new Uint8Array(await file.arrayBuffer());
+    // ── 읽기 ── 파일은 누가 만들었는지 모르는 자료다. 크기를 먼저 보고, 압축은 한도 안에서만 푼다 (frontend/src/content/files)
+    // 안 되면 까닭을 화면 글(message)로 담은 오류를 던진다. contentCode · values는 부르는 쪽이 다른 글을 쓸 때
+    const checks = () => window.HemiContent.files;
+    function reject(code: string, values: Record<string, string | number> = {}): never {
+        const text = values.kind ? { ...values, kind: i18n('maker.content.kind.' + values.kind) } : values;
+        const key = code === 'folder' ? 'maker.makerStore.folderFile' : checks().messageKey(code);
+        throw Object.assign(new Error(i18n(key, text)), { contentCode: code, values });
+    }
+    async function gunzip(bytes: Uint8Array<ArrayBuffer>, max: number) {
+        const parts: Uint8Array<ArrayBuffer>[] = [];
+        let size = 0;
+        const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+        for (;;) {
+            const { done, value } = await reader.read().catch(() => reject('unreadable'));
+            if (done) break;
+            if ((size += value.length) > max) { reader.cancel().catch(() => {}); reject('tooBigText', { max: checks().megabytes(max) }); }
+            parts.push(value);
+        }
+        const out = new Uint8Array(size);
+        let at = 0;
+        for (const p of parts) { out.set(p, at); at += p.length; }
+        return out;
+    }
+    /** 파일 → { text, damaged }. damaged: UTF-8이 아닌 글자가 있어 일부가 �로 바뀜 */
+    async function read(file: Blob, limits?: { file?: number; text?: number }) {
+        const { LIMITS, decodeText, megabytes } = checks(), max = { ...LIMITS, ...limits };
+        if (file.size > max.file) reject('tooBig', { size: megabytes(file.size), max: megabytes(max.file) });
+        let bytes = new Uint8Array(await file.arrayBuffer().catch(() => reject('unreadable')));
         if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
             if (!canGzip) throw new Error(i18n('sim.savefile.1'));
-            const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-            return await new Response(stream).text();
+            bytes = await gunzip(bytes, max.text);
         }
-        return new TextDecoder('utf-8').decode(bytes);
+        return decodeText(bytes);
+    }
+    // 글자가 깨진 파일은 묻고 연다 — 원본은 그대로지만, 연 것을 저장하면 깨진 글자가 그대로 남는다
+    async function readText(file: Blob, limits?: { file?: number; text?: number }) {
+        const { text, damaged } = await read(file, limits);
+        if (damaged && !(await (window.HemiUI?.confirm ? window.HemiUI.confirm(i18n('compat.encodingAsk')) : confirm(i18n('compat.encodingAsk'))))) reject('encoding');
+        return text;
+    }
+    // 글 → 값. 깨졌으면 몇째 줄 · 칸인지를 던진다
+    function parseJson(text: string): unknown {
+        try { return JSON.parse(text.replace(/^\ufeff/, '')); }
+        catch (e) { return text.trim() ? reject('json', checks().jsonErrorAt(text) || { line: 1, column: 1 }) : reject('empty'); }
+    }
+    // 종류(kinds)가 맞는 제작물 · 모드 · 세이브 파일만 → 내용. 깨진 자리 · 더 새 형식 · 다른 종류는 까닭을 던진다
+    async function readContent(file: Blob, kinds: string | string[]) {
+        const r = checks().readContent(await readText(file), ([] as string[]).concat(kinds));
+        return r.ok ? r.value : reject(r.code, r.values);
+    }
+    // 앱이 모드 폴더에서 읽지 못한 것(electron/mods.js problems) 하나 → 화면 글. where: 어느 파일, why: 까닭과 할 일
+    function problemText(p: ModProblem) {
+        const where = [p.source === 'workshop' ? i18n('common.source.workshop') + (p.itemId ? ' ' + p.itemId : '') : i18n('common.source.mods'), p.folder, p.file].filter(Boolean).join(' › ');
+        return where + ': ' + i18n(checks().messageKey(p.code), p.values);
     }
 
     // ── 모바일: 파일 고르기 창이 .hemi · .jsx를 못 고르는 문제 ──
@@ -77,5 +123,5 @@
         return value;
     }
 
-    window.HemiFile = { encode, readText, compressed: canGzip, relaxFileInputs, isMobile, stash, take };
+    window.HemiFile = { encode, read, readText, readContent, parseJson, problemText, compressed: canGzip, relaxFileInputs, isMobile, stash, take };
 })();

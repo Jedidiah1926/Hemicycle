@@ -209,6 +209,38 @@ export const switchList = panel(
     </>
   ),
 )
+/** 읽지 못했거나 일부만 쓴 모드 파일. where: 어느 파일, text: 까닭과 할 일 */
+export const problemList = panel(
+  ({
+    title,
+    hint,
+    items,
+  }: {
+    title: string
+    hint: string
+    items: { text: string; error: boolean }[]
+  }) =>
+    items.length ? (
+      <>
+        <h3 className="set-card-title">{title}</h3>
+        <div className="set-card">
+          <div className="set-row">
+            <div className="set-text">
+              <div className="set-desc">{hint}</div>
+              {items.map((x, i) => (
+                <div
+                  className={'set-desc compat-problem' + (x.error ? ' is-error' : '')}
+                  key={i}
+                >
+                  {x.text}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </>
+    ) : null,
+)
 export const settingsShell = panel(({ actions, submit }: SettingsShell) => {
   // Range previews use input, persistence follows the native change event.
   const commit = (key: string) => (field: HTMLElement | null) => {
@@ -1328,6 +1360,7 @@ export const settingsShell = panel(({ actions, submit }: SettingsShell) => {
 
           <section className="set-section" data-section="mods">
             <div className="set-block" id="modItems"></div>
+            <div className="set-block" id="modProblems"></div>
             <div className="set-block">
               <div className="set-card">
                 <div className="set-row">

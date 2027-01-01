@@ -25,42 +25,65 @@
     const BASE_MODE = { light: 'light', dark: 'dark', neon: 'tno', tno: 'tno' };
     const MAX_THEME_CSS = 100000;
     function cleanCss(css) {
-        return String(css || '').slice(0, MAX_THEME_CSS)
+        return unescapeLetters(String(css || '').slice(0, MAX_THEME_CSS))
             .replace(/<\/?style/gi, '')
             .replace(/@import[^;]*;?/gi, '')
             .replace(/url\s*\([^)]*\)/gi, 'none')
+            // 닫지 않은 url( · 글자로 주소를 적는 함수 — 모르는 함수로 바꾸면 그 줄만 무시된다
+            .replace(/(?:-webkit-)?(?:url|src|image-set)\s*\(/gi, 'hemi-blocked(')
             .replace(/expression\s*\(/gi, '(');
     }
-    function normalizeTheme(value, source) {
+    // \75rl( 처럼 글자를 번호로 적으면 아래 거르기를 지나친다 — 영문자와 @ ( 만 원래 글자로 (따옴표 안의 \201C 같은 기호는 그대로)
+    const unescapeLetters = (css) => css
+        .replace(/\\([0-9a-f]{1,6})[ \t\r\n\f]?/gi, (all, hex) => { const c = parseInt(hex, 16); return c < 128 && /[a-z@(-]/i.test(String.fromCharCode(c)) ? String.fromCharCode(c) : all; })
+        .replace(/\\([g-z])/gi, '$1');
+    const problems = [];
+    function normalizeTheme(value, source, note) {
         const raw = value;
-        if (!raw || typeof raw !== 'object' || raw.format !== THEME_FORMAT)
-            return null;
+        if (!raw || typeof raw !== 'object' || raw.format !== THEME_FORMAT) {
+            const version = Number(/^hemicycle-theme@(\d+)$/.exec(String(raw?.format))?.[1]);
+            return version > 1 ? note('newer', { version }) : note('unknown'), null;
+        }
         const id = String(raw.id || '').trim().toLowerCase();
         if (!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(id) || VALID_MODES.includes(id))
-            return null;
+            return note('themeId', { id: id.slice(0, 40) || '?' }), null;
         const name = String(raw.name || '').trim().slice(0, 40);
         const base = BASE_MODE[String(raw.base || '').toLowerCase()];
-        if (!name || !base)
-            return null;
-        const colors = {};
-        Object.entries(raw.colors && typeof raw.colors === 'object' ? raw.colors : {}).forEach(([k, v]) => {
+        if (!name)
+            return note('themeName'), null;
+        if (!base)
+            return note('themeBase', { value: String(raw.base ?? '').slice(0, 40) || '?' }), null;
+        const colors = {}, given = Object.entries(raw.colors && typeof raw.colors === 'object' ? raw.colors : {});
+        given.forEach(([k, v]) => {
             if (!/^--(m|tno)-[a-z0-9-]{1,40}$/.test(k) || typeof v !== 'string')
                 return;
-            if (/[;{}<>]|url\s*\(|expression/i.test(v) || v.length > 200)
+            if (/[;{}<>\\]|(?:url|src|image-set)\s*\(|expression/i.test(v) || v.length > 200)
                 return;
             colors[k] = v.trim();
         });
-        return { id, name, author: String(raw.author || '').slice(0, 60), base, colors, css: cleanCss(raw.css), source };
+        const lost = given.filter(([k]) => !(k in colors)).map(([k]) => k.slice(0, 40));
+        if (lost.length)
+            note('themeColors', { n: lost.length, keys: lost.slice(0, 3).join(', ') + (lost.length > 3 ? ' …' : '') }, 'warning');
+        const css = cleanCss(raw.css);
+        if (css !== String(raw.css || ''))
+            note('themeCss', {}, 'warning');
+        return { id, name, author: String(raw.author || '').slice(0, 60), base, colors, css, source };
     }
     const MOD_THEMES = (function () {
         const out = {};
         const d = window.hemicycleDesktop;
         (d && Array.isArray(d.modThemes) ? d.modThemes : []).forEach(entry => {
-            const t = normalizeTheme(entry && entry.theme, entry && entry.source === 'workshop' ? 'workshop' : 'local');
+            const source = entry && entry.source === 'workshop' ? 'workshop' : 'local';
+            const note = (code, values = {}, level = 'error') => {
+                problems.push({ source, folder: (entry && entry.folder) || '', file: '', level, code, values });
+                if (level === 'error')
+                    console.warn('테마를 건너뜀:', entry && entry.folder, code);
+            };
+            const t = normalizeTheme(entry && entry.theme, source, note);
             if (!t)
-                console.warn('테마를 건너뜀:', entry && entry.folder, '형식 · id · name · base를 확인하세요');
-            else if (out[t.id])
-                console.warn('테마를 건너뜀(같은 id):', entry && entry.folder, t.id);
+                return;
+            if (out[t.id])
+                note('themeTwice', { id: t.id });
             else
                 out[t.id] = t;
         });
@@ -137,6 +160,7 @@
     window.setThemeMode = setThemeMode;
     window.getThemeMod = getThemeMod;
     window.setThemeMod = setThemeMod;
+    window.themeModProblems = () => problems.slice();
     window.listModThemes = function () {
         return Object.values(MOD_THEMES).map(t => ({ id: t.id, name: t.name, author: t.author, base: t.base, source: t.source }));
     };

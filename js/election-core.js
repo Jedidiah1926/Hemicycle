@@ -7298,6 +7298,67 @@ var HemiElection = (function(exports) {
     const before = text2.slice(0, at2).split("\n");
     return { line: before.length, column: before[before.length - 1].length + 1 };
   }
+  const LATER = /* @__PURE__ */ new Set([
+    "tooBig",
+    "tooBigText",
+    "encoding",
+    "encodingLoaded",
+    "tooDeep",
+    "tooMany",
+    "flatShape",
+    "oddShape",
+    "badPopulation",
+    "reservedName",
+    "badNumber",
+    "badCheck",
+    "noEvent",
+    "noDecision",
+    "hiddenLoop",
+    "langSlots",
+    "langUnread",
+    "langUnknown",
+    "langMissing",
+    "langTwice",
+    "langCode",
+    "langBuiltin",
+    "langName",
+    "langEmpty",
+    "langGone",
+    "themeId",
+    "themeName",
+    "themeBase",
+    "themeColors",
+    "themeCss",
+    "themeTwice",
+    "noFile",
+    "outside",
+    "notPreset",
+    "noFont",
+    "badFont",
+    "unknownType",
+    "typeMismatch",
+    "noContent",
+    "nested",
+    "looseFile",
+    "tooManyFiles",
+    "scanFailed",
+    "noPermission"
+  ]);
+  const messageKey = (code) => (LATER.has(code) ? "compat." : "maker.content.") + code;
+  const MAX_DEPTH = 200;
+  function tooDeep(value, max = MAX_DEPTH) {
+    let level2 = [value];
+    for (let depth2 = 0; level2.length; depth2++) {
+      if (depth2 > max) return true;
+      const next = [];
+      for (const v of level2) if (v && typeof v === "object") for (const k in v) {
+        const x = v[k];
+        if (x && typeof x === "object") next.push(x);
+      }
+      level2 = next;
+    }
+    return false;
+  }
   function readContent(text2, expected) {
     const no = (code, values = {}) => ({ ok: false, code, values });
     const source = text2.replace(/^\uFEFF/, "");
@@ -7312,6 +7373,7 @@ var HemiElection = (function(exports) {
     if (value.__hemiFiles) return no("folder");
     const found2 = identify(value);
     if (!found2) return no("unknown");
+    if (tooDeep(value)) return no("tooDeep", { max: MAX_DEPTH });
     if (!expected.includes(found2.kind)) return no("wrongKind", { kind: found2.kind });
     if (found2.newer && found2.kind !== "map") return no("newer", { version: found2.version });
     if (found2.kind === "save" && fatalIssues(value).length) return no("saveBroken", { path: fatalIssues(value)[0].path });
@@ -7405,6 +7467,10 @@ var HemiElection = (function(exports) {
         if (!isRow$2(s) || !key2.trim()) out.push({ path: path2, code: "noKey", level: "error", values: { n: i + 1 } });
         else if (first.has(key2)) out.push({ path: path2, code: "duplicateKey", level: "error", values: { id: key2, n: (first.get(key2) ?? 0) + 1, m: i + 1 } });
         else if (s.attrs != null && !isRow$2(s.attrs)) out.push({ path: `${path2}.attrs`, code: "badShape", level: "error", values: { id: key2 } });
+        else {
+          const why = shapeProblem(s);
+          if (why) out.push({ path: `${path2}.attrs`, code: why, level: "warning", values: { id: key2 } });
+        }
         first.set(key2, first.get(key2) ?? i);
         keys.add(key2);
       });
@@ -7422,6 +7488,10 @@ var HemiElection = (function(exports) {
         const n2 = isRow$2(seats2) ? seats2[c] : void 0;
         if (n2 != null && !(typeof n2 === "number" && Number.isInteger(n2) && n2 >= 0)) out.push({ path: `district.seatCounts.${key2}.${c}`, code: "badSeats", level: "error", values: { id: key2 } });
       }
+    const people = isRow$2(d.population) ? d.population : {};
+    for (const c of CHAMBERS)
+      for (const [key2, n2] of Object.entries(isRow$2(people[c]) ? people[c] : {}))
+        if (n2 != null && n2 !== "" && !(Number.isFinite(Number(n2)) && Number(n2) >= 0)) out.push({ path: `district.population.${c}.${key2}`, code: "badPopulation", level: "warning", values: { id: key2 } });
     const regions = isRow$2(value.regions) ? value.regions : {};
     for (const c of CHAMBERS) {
       const known2 = new Set(rows$1(isRow$2(regions.regions) ? regions.regions[c] : []).map((r) => String(r.id)));
@@ -7474,8 +7544,48 @@ var HemiElection = (function(exports) {
       if (SHAPE_ATTRS.has(k) && (typeof v === "string" || typeof v === "number")) attrs[k] = String(v);
     return { tag, attrs };
   }
+  const ARITY = { M: 2, L: 2, T: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, A: 7, Z: 0 };
+  const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g;
+  function shapeProblem(shape) {
+    const a = isRow$2(shape.attrs) ? shape.attrs : {};
+    const n2 = (k) => a[k] == null || a[k] === "" ? 0 : Number(a[k]);
+    const size2 = (...keys) => keys.some((k) => !Number.isFinite(n2(k)) || n2(k) < 0) ? "oddShape" : keys.some((k) => n2(k) === 0) ? "flatShape" : null;
+    switch (shapeTag(shape.tag)) {
+      case "rect":
+        return Number.isFinite(n2("x")) && Number.isFinite(n2("y")) ? size2("width", "height") : "oddShape";
+      case "circle":
+        return Number.isFinite(n2("cx")) && Number.isFinite(n2("cy")) ? size2("r") : "oddShape";
+      case "ellipse":
+        return Number.isFinite(n2("cx")) && Number.isFinite(n2("cy")) ? size2("rx", "ry") : "oddShape";
+      case "polygon":
+      case "polyline": {
+        const text2 = String(a.points ?? "");
+        const p = (text2.match(NUMBER) ?? []).map(Number);
+        if (p.length % 2 || text2.replace(NUMBER, "").trim().replace(/[\s,]/g, "") || !p.every(Number.isFinite)) return "oddShape";
+        return new Set(Array.from({ length: p.length / 2 }, (_, i) => `${p[i * 2]},${p[i * 2 + 1]}`)).size < 3 ? "flatShape" : null;
+      }
+      case "path": {
+        const d = String(a.d ?? "").trim();
+        if (!d) return "flatShape";
+        if (!/^[Mm]/.test(d) || /[^MmLlHhVvCcSsQqTtAaZz\d\s,.eE+-]/.test(d)) return "oddShape";
+        let points2 = 0;
+        for (const [, letter, rest] of d.matchAll(/([MmLlHhVvCcSsQqTtAaZz])([^MmLlHhVvCcSsQqTtAaZz]*)/g)) {
+          const key2 = letter.toUpperCase();
+          const need2 = ARITY[key2];
+          const nums = rest.match(NUMBER) ?? [];
+          if (nums.some((x) => !Number.isFinite(Number(x)))) return "oddShape";
+          if (key2 === "A" ? !nums.length : need2 ? !nums.length || nums.length % need2 : nums.length) return "oddShape";
+          points2 += key2 === "A" ? 2 : need2 ? nums.length / need2 : 0;
+        }
+        return points2 < 3 ? "flatShape" : null;
+      }
+      default:
+        return null;
+    }
+  }
   const contentFormat = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
+    MAX_DEPTH,
     SHAPE_TAGS,
     dateShape,
     drawable,
@@ -7485,10 +7595,13 @@ var HemiElection = (function(exports) {
     inspectMap,
     jsonErrorAt,
     keepMapExtras,
+    messageKey,
     readContent,
+    shapeProblem,
     shapeTag,
     structureIssues,
-    toJsxAttr
+    toJsxAttr,
+    tooDeep
   }, Symbol.toStringTag, { value: "Module" }));
   const clauseIds = [
     "nonaggression",

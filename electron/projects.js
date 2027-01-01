@@ -10,17 +10,20 @@ const path = require('path');
 const savedir = require('./savedir');
 const { moveTree } = require('./tree');
 const saves = require('./saves');
+const readFile = require('./read-file');
 
 const { FLAG, REF, MIME, SCRIPT, sha1, clean } = savedir;
 const KINDS = {
     campaign: { dir: '시나리오', main: 'scenario.json', id: 'cmp', formats: ['hemicycle-campaign@1'] },
     challenge: { dir: '챌린지', main: 'challenge.json', id: 'scn', formats: ['hemicycle-challenge@1', 'hemicycle-scenario@1'] },
 };
+const { identify } = require('../js/content-core.js').files;
+// 그림 · 스크립트 · 시작 세이브는 따로 두므로 json만은 크지 않다. 예전 한 파일짜리(그림 포함)도 열리게 넉넉히 둔다
+const MAX_MAIN = readFile.LIMITS.text;
 const FILE = /^(assets|scripts|start)\/[^/\\:*?"<>|\x00-\x1f]{1,120}$/;
 const kindOf = kind => { if (!Object.hasOwn(KINDS, kind)) throw new Error('unknown project kind'); return KINDS[kind]; };
 const stampOf = file => { try { const st = fs.lstatSync(file); return st.isFile() ? `${st.size}:${st.mtimeMs}` : ''; } catch (e) { return ''; } };
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
-const text = file => fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '');
 
 // "메이커"라는 이름의 세이브가 이미 있으면 그 폴더에 섞지 않는다
 function rootOf(base) {
@@ -34,18 +37,22 @@ const known = t => t.known || (t.known = new Map()); // 파일 → { stamp, hash
 const heads = new Map(); // json 파일 → { stamp, data } 바뀌지 않은 파일은 다시 읽지 않는다
 const indexes = new Map(); // 종류 → Map(id → { folder, title })
 function scan(kind) {
-    const K = kindOf(kind), dir = dirOf(kind), before = indexes.get(kind) || new Map(), index = new Map(), rows = [], broken = [];
+    const K = kindOf(kind), dir = dirOf(kind), before = indexes.get(kind) || new Map(), index = new Map(), rows = [], broken = [], reasons = {};
     const names = fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name) : [];
     const found = [];
     for (const folder of names) {
         const file = path.join(dir, folder, K.main), stamp = stampOf(file); if (!stamp) continue;
         let h = heads.get(file);
         if (!h || h.stamp !== stamp) {
-            h = { stamp, data: null };
-            try { const d = JSON.parse(text(file)); if (isObj(d) && K.formats.includes(d.format)) { delete d[FLAG]; h.data = d; } } catch (e) { /* 아래 broken */ }
+            h = { stamp, data: null, why: null };
+            try {
+                const d = readFile.readJson(file, MAX_MAIN).value;
+                if (!isObj(d) || !K.formats.includes(d.format)) { const k = identify(d); throw readFile.fail(k && k.newer ? 'newer' : 'unknown', k ? { version: k.version } : {}); }
+                delete d[FLAG]; h.data = d;
+            } catch (e) { h.why = readFile.reason(e); } // 아래 broken
             heads.set(file, h);
         }
-        if (!h.data) { broken.push(folder); for (const [id, e] of before) if (e.folder === folder) index.set(id, e); continue; }
+        if (!h.data) { broken.push(folder); reasons[folder] = { file: K.main, ...h.why }; for (const [id, e] of before) if (e.folder === folder) index.set(id, e); continue; }
         const own = typeof h.data.id === 'string' ? h.data.id : '', was = own && before.get(own);
         found.push({ folder, own, data: h.data, at: Number(stamp.split(':')[1]), rank: was && was.folder === folder ? 0 : folder === saves.safeName(h.data.title) ? 1 : 2 });
     }
@@ -60,13 +67,13 @@ function scan(kind) {
         rows.push({ id, title, updatedAt: f.at, data: { ...f.data, id } });
     }
     indexes.set(kind, index);
-    return { rows, broken };
+    return { rows, broken, reasons };
 }
 const entry = (kind, id) => (indexes.get(kind) || (scan(kind), indexes.get(kind))).get(id);
 
 // ---- 읽기 ----
 function read(dir, K) {
-    savedir.forget(dir); const t = savedir.tableOf(dir), k = known(t), file = path.join(dir, K.main), at = stampOf(file), src = fs.readFileSync(file), raw = JSON.parse(src.toString('utf8').replace(/^\ufeff/, ''));
+    savedir.forget(dir); const t = savedir.tableOf(dir), k = known(t), file = path.join(dir, K.main), at = stampOf(file), src = (readFile.checkSize(file, MAX_MAIN), fs.readFileSync(file)), raw = JSON.parse(src.toString('utf8').replace(/^\ufeff/, ''));
     const keep = (rel, stamp, hash) => { k.set(rel, { stamp, hash }); if (rel !== K.main) { t.files.set(rel.toLowerCase(), rel); t.disk.add(rel); } };
     keep(K.main, at, sha1(src));
     if (!isObj(raw) || !raw[FLAG]) return raw; // 손으로 쓴 json — 파일 이름을 따로 풀지 않는다
@@ -78,7 +85,7 @@ function read(dir, K) {
             const f = savedir.find(dir, rel, FILE); if (!f) return m[1] === 'json' ? undefined : ''; // 지운 파일은 빈칸으로
             const stamp = `${f.st.size}:${f.st.mtimeMs}`;
             if (m[1] === 'asset') { const ext = f.rel.split('.').pop().toLowerCase(); if (!MIME[ext]) return ''; const a = savedir.assetOf(f.file, f.st, ext); t.byHash.set('a' + a.hash, f.rel); keep(f.rel, stamp, a.hash); return a.url; }
-            const buf = fs.readFileSync(f.file), s = buf.toString('utf8').replace(/^\ufeff/, ''); keep(f.rel, stamp, sha1(buf));
+            readFile.checkSize(f.file, MAX_MAIN); const buf = fs.readFileSync(f.file), s = buf.toString('utf8').replace(/^\ufeff/, ''); keep(f.rel, stamp, sha1(buf));
             return m[1] === 'json' ? back(JSON.parse(s)) : s;
         }
         if (Array.isArray(v)) return v.map(back);
@@ -155,8 +162,8 @@ function write(dir, K, data) {
 
 // ---- 페이지가 부르는 것 ----
 function list(kind, light) {
-    const K = kindOf(kind), { rows, broken } = scan(kind); if (light) return { rows, broken };
-    return { rows: rows.flatMap(r => { try { return [{ ...r, data: { ...read(path.join(dirOf(kind), entry(kind, r.id).folder), K), id: r.id } }]; } catch (e) { broken.push(entry(kind, r.id).folder); return []; } }), broken };
+    const K = kindOf(kind), { rows, broken, reasons } = scan(kind); if (light) return { rows, broken, reasons };
+    return { rows: rows.flatMap(r => { try { return [{ ...r, data: { ...read(path.join(dirOf(kind), entry(kind, r.id).folder), K), id: r.id } }]; } catch (e) { const f = entry(kind, r.id).folder; broken.push(f); reasons[f] = { file: '', ...readFile.reason(e) }; return []; } }), broken, reasons };
 }
 const titles = kind => scan(kind).rows.map(({ id, title, updatedAt }) => ({ id, title, updatedAt }));
 function get(kind, id) {

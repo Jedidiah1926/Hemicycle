@@ -133,7 +133,7 @@ window.addEventListener("load", () => {
             const file = fileInputTab.files?.[0];
             if(!file) return;
             try { await loadJSONFromFile(file); }
-            catch(e) { HemiGameUI.recordFault('file', e, 'import'); showCustomAlert(i18n('sim.keys.1')); }
+            catch(e) { HemiGameUI.recordFault('file', e, 'import'); showCustomAlert(i18n('sim.keys.1') + '\n\n' + file.name + ': ' + e.message); }
             finally { fileInputTab.value = ""; }
         });
     }

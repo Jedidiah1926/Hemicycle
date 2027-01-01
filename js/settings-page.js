@@ -442,7 +442,7 @@ function renderMods(list, changed) {
         items: list.map((m, i) => ({
             id: m.duplicate ? m.meta.id + ':' + i : m.meta.id, name: m.meta.name, desc: m.meta.description, on: m.status !== 'off', locked: m.duplicate,
             note: [m.kinds.map(k => i18n('settings.mods.kind.' + k)).join(' · '), m.meta.version, m.meta.author, i18n(m.source === 'workshop' ? 'common.source.workshop' : 'common.source.mods')].filter(Boolean).join(' · '),
-            problems: m.issues.map(x => i18n(x.code === 'conflict' ? 'settings.mods.conflict' : 'mods.issue.' + x.code, x.vars))
+            problems: m.issues.map(x => i18n(x.code === 'conflict' ? 'settings.mods.conflict' : 'mods.issue.' + x.code, x.code === 'content' && !HemiDlc.available(x.vars.id) ? { id: HemiDlc.explain(x.vars.id) } : x.vars))
         })),
         change: async (id, on) => {
             try { renderMods(await modApi.setModOn(id, on), true); }
@@ -451,7 +451,20 @@ function renderMods(list, changed) {
         apply: changed ? { note: i18n('settings.mods.reload'), label: i18n('settings.mods.apply'), run: () => changeLanguage(getLang()) } : undefined
     });
 }
-if (modApi) { $id('navMods').hidden = false; modApi.listModItems().then(list => renderMods(list)); }
+// 읽지 못한 모드 파일 — 앱이 폴더를 읽을 때, 화면이 언어 팩과 테마를 검사할 때 생긴 것을 함께 보여 준다
+function renderModProblems(found) {
+    const items = [...(found || []), ...HemiLang.problems(), ...window.themeModProblems()];
+    HemiGameUI.problemList($id('modProblems'), {
+        title: i18n('compat.list.title'), hint: i18n('compat.list.hint'),
+        items: items.map(p => ({ text: HemiFile.problemText(p), error: p.level !== 'warning' }))
+    });
+}
+if (modApi) {
+    $id('navMods').hidden = false;
+    modApi.listModItems().then(list => renderMods(list));
+    renderModProblems(desktopApi.modProblems);
+    if (modApi.listModProblems) modApi.listModProblems().then(renderModProblems);
+}
 // ===== DLC — 등록된 DLC가 있을 때만 보인다 (frontend/src/content/dlc/current.ts) =====
 function renderDlc() {
     const list = HemiDlc.list(), name = d => HemiContent.dlc.localName(d.name, getLang(), d.id);
@@ -474,17 +487,14 @@ async function importSettingsLangPack(input) {
     const file = input.files && input.files[0];
     input.value = '';
     if (!file) return;
-    let raw, text = '';
-    try { text = await file.text(); raw = JSON.parse(text); }
-    catch (e) {
-        const at = HemiGameUI.jsonErrorAt(text);
-        alert(i18n('home.lang.readFailed') + (at ? '\n' + i18n('maker.content.json', at) : ''));
-        return;
-    }
+    let raw;
+    try { raw = await HemiFile.readContent(file, 'language'); }
+    catch (e) { alert(i18n('home.lang.importFailed', { error: file.name + ': ' + e.message })); return; }
+    const notes = HemiLang.review(raw).map(x => i18n(HemiContent.files.messageKey(x.code), x.values));
     const r = HemiLang.install(raw);
     if (!r.ok) { alert(i18n('home.lang.importFailed', { error: r.error })); return; }
     renderLanguages();
-    if (await HemiUI.confirm(i18n('home.lang.imported', { name: r.name }))) changeLanguage(r.code);
+    if (await HemiUI.confirm([i18n('home.lang.imported', { name: r.name }), ...notes].join('\n\n'))) changeLanguage(r.code);
 }
 renderLanguages();
 

@@ -233,7 +233,7 @@ async function districtSvgUpload(input) {
         text = window.HemiFile ? await window.HemiFile.readText(file) : await file.text();
     } catch (e) {
         input.value = '';
-        showCustomAlert(i18n('sim.district.5'));
+        showCustomAlert(i18n('sim.district.5') + '\n' + file.name + ': ' + e.message);
         return;
     }
     let obj = null;

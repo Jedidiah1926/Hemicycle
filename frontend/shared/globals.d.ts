@@ -16,6 +16,7 @@ interface SaveCard {
   challenge?: { def: true }
 }
 interface ThemeEntry { folder?: string; source?: string; theme?: unknown }
+interface ModProblem { source?: string; itemId?: string | null; folder?: string; file?: string; level?: string; code: string; values?: Record<string, string | number> }
 interface DialogFrameOptions { title: string; wide: boolean; closeLabel: string; close: () => void }
 interface ContentCheck { code: string; values: Record<string, string | number> }
 
@@ -32,11 +33,20 @@ declare const HemiElection: {
 interface Window {
   i18n?: typeof i18n
   HemiLang?: { ready?: boolean; has?(key: string): boolean }
-  HemiUI?: { alert(message: string, options?: { tone?: string; title?: string }): Promise<unknown> }
+  HemiUI?: { alert(message: string, options?: { tone?: string; title?: string }): Promise<unknown>; confirm?(message: string): Promise<boolean> }
   HemiBackground?: { start(): void; stop(): void }
   HemiSaveCard(state: unknown, text?: (value: string) => string): SaveCard
   HemiSlotStore: unknown
-  HemiFile: { readText(file: Blob): Promise<string>; [name: string]: unknown }
+  /** js/content-core.js (frontend/src/content) */
+  HemiContent: { files: {
+    LIMITS: { file: number; text: number }
+    megabytes(bytes: number): number
+    decodeText(bytes: Uint8Array): { text: string; damaged: boolean }
+    messageKey(code: string): string
+    jsonErrorAt(text: string): { line: number; column: number } | null
+    readContent(text: string, kinds: string[]): { ok: true; value: unknown } | ({ ok: false } & ContentCheck)
+  } }
+  HemiFile: { readText(file: Blob): Promise<string>; parseJson(text: string): unknown; readContent(file: Blob, kinds: string | string[]): Promise<unknown>; [name: string]: unknown }
   HemiPlay: { touched: (() => void) | null; [name: string]: unknown }
   HemiMakerStore: unknown
   HemiEmoji: unknown
@@ -65,6 +75,8 @@ interface Window {
   setThemeMode(mode: string): void
   getThemeMod(): string
   setThemeMod(id: string): void
+  /** 쓰지 못했거나 일부만 쓴 테마 모드 — 설정 › 모드 */
+  themeModProblems(): ModProblem[]
   listModThemes(): { id: string; name: string; author: string; base: string; source: string }[]
   themeModBase(id: string): string
   syncTheme(): void

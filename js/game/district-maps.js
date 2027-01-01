@@ -247,7 +247,7 @@ async function districtSvgUpload(input) {
     }
     catch (e) {
         input.value = '';
-        showCustomAlert(i18n('sim.district.5'));
+        showCustomAlert(i18n('sim.district.5') + '\n' + file.name + ': ' + e.message);
         return;
     }
     let obj = null;

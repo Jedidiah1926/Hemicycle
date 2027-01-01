@@ -20,6 +20,7 @@
 <script src="js/maptrace.js"></script>
 <script src="js/map-import.js"></script>
 <script src="js/world-map-data.js"></script>
+<script src="js/content-core.js"></script>
 <script src="js/savefile.js"></script>
 <script src="js/election-core.js"></script>
 <script src="js/maker-store.js"></script>
@@ -905,9 +906,9 @@ async function openPresetFile(f,request,geographic=false) {
   let obj, why = '';
   try { obj = geographic ? await HemiMapImport.load(f) : await HemiMakerStore.readFile(f, ['map']); } catch (e) { why = e.message; }
   if(request!=null&&request!==fileRevision)return;
-  if (why) return alert(i18n('map.page.30') + '\n' + why);
+  if (why) return alert(i18n('compat.map.openFailed') + '\n' + why);
   const bad = obj.district && obj.district.mapMode === 'grid' ? [] : HemiElection.contentFormat.inspectMap(obj).filter(x => x.level === 'error' && x.code !== 'badSeats'); // 의석 칸은 열면서 0으로 고친다
-  if (bad.length) return alert(i18n('map.page.30') + '\n' + bad.slice(0, 5).map(HemiMakerStore.issueText).join('\n'));
+  if (bad.length) return alert(i18n('compat.map.openFailed') + '\n' + bad.slice(0, 5).map(HemiMakerStore.issueText).join('\n'));
   const map = obj && obj.format === PRESET_FORMAT && obj.district && obj.district.svgMap;
   if (!HemiGameUI.validMapPreset(obj, PRESET_FORMAT)) return alert(i18n('map.page.22'));
   const d = obj.district;
@@ -931,6 +932,9 @@ async function openPresetFile(f,request,geographic=false) {
   });
   renderList();
   attachHoverHandlers();
+  // 열기는 하지만 그려지지 않거나 참조가 끊어진 곳 — 무엇을 고칠지 알린다
+  const odd = geographic ? [] : HemiElection.contentFormat.inspectMap(obj).filter(x => x.level === 'warning');
+  if (odd.length) alert([i18n('compat.map.opened', { n: odd.length }), ...odd.slice(0, 8).map(HemiMakerStore.issueText), odd.length > 8 ? i18n('compat.more', { n: odd.length - 8 }) : ''].filter(Boolean).join('\n'));
 }
 // 도형 하나 → 게임의 지도 도형 { key, tag, attrs } (바깥 그룹의 transform까지 — .jsx 내보내기와 같은 규칙)
 function presetShape(s, key) {
