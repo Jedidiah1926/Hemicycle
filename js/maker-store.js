@@ -5,6 +5,7 @@
         map: { db: 'hemicycleMaps', last: 'hemicycleMapLast', editor: 'map.html', name: i18n('maker.makerStore.1'), list: 'mapSelectList' },
         campaign: { db: 'hemicycleCampaigns', last: 'hemicycleCampaignLast', editor: 'scenario.html', name: i18n('sim.campaign.2'), list: 'campaignSelectList' },
         challenge: { db: 'hemicycleScenarios', last: 'hemicycleScenarioLast', editor: 'challenge.html', name: i18n('sim.challenge.1'), list: 'challengeSelectList' },
+        era: { db: 'hemicycleEras', last: 'hemicycleEraLast', editor: 'era.html', name: i18n('maker.era.name'), list: 'eraSelectList' },
     };
     async function transaction(kind, mode, run) {
         if (!Object.hasOwn(types, kind))

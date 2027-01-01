@@ -815,7 +815,7 @@
     };
     // 세계 › 외교 · 무역의 충격 — 아직 경제에 넘기지 않은 몫만, 지금 턴에서 한 번 (js/features/foreign.js)
     const worldFx = (state, dt) =>
-        state.turn === E.turn ? window.HemiForeign?.economy(dt) || null : null;
+        state.turn === E.turn ? HemiElection.macroeconomy.mergeFx(window.HemiForeign?.economy(dt), window.HemiEra?.economy(dt)) : null;
     // 특수 체제의 벡터장 — 예측용 사본이면 그 사본의 경제 상태로 다시 계산한다 (js/features/links.js)
     const regimeFx = (state) => window.HemiKit?.mods.links?.api.regimeEffects(state) || null;
     // 이번 턴의 세입 · 세출(연간, GDP 대비 %) — 화면 표시와 계산이 같은 식을 쓴다
@@ -824,7 +824,7 @@
         const vp =
             v && (v.vassals || []).length ? sum(Object.keys(v.vassalOf || {}).map((k) => popOf(k) || 0)) : null;
         return HemiElection.fiscal.budgetOf(S2, nat, keys, taxDefs(), itemDefs(), vp, zoneFx()?.cost,
-            window.HemiForeign?.cost(DT[S2.unit] || 0.25));
+            window.HemiForeign?.cost(DT[S2.unit] || 0.25), window.HemiEra?.cost());
     }
     function recomputeBudget(S2) {
         const keys = distList();
@@ -1287,6 +1287,7 @@
             const seed = hash(`${E.turn}:${E.nat.gdp.toFixed(3)}:${Date.now()}`);
             const rec = step(E, rng(seed));
             window.HemiForeign?.afterTurn(DT[E.unit] || 0.25);
+            window.HemiEra?.afterTurn(DT[E.unit] || 0.25);
             E.turn++;
             window.HemiEconZones?.afterTurn(DT[E.unit] || 0.25);
             (E.sched || []).forEach((e) => {
@@ -1544,6 +1545,7 @@
             JSON.stringify(E._cyc || null),
             !!(window.HemiRoyal && window.HemiRoyal.monarchy),
             window.HemiForeign?.revision || 0,
+            window.HemiEra?.revision || 0,
         ].join('\u0001');
         const memo = forecastMemo.get(memoKey);
         if (memo) {
@@ -3973,6 +3975,12 @@
                             <div className={'econ-kv'}>
                                 <span>{i18n('pv.foreign.budget')}</span>
                                 <b>{pct(b.mand.world, 2)} · {money(b.mand.world)}</b>
+                            </div>
+                        ) : null}
+                        {b.mand.era ? (
+                            <div className={'econ-kv'}>
+                                <span>{i18n('era.budget')}</span>
+                                <b>{pct(b.mand.era, 2)} · {money(b.mand.era)}</b>
                             </div>
                         ) : null}
                     </>
@@ -7037,6 +7045,7 @@
         );
         if (b.mand.zones) spend.push({ label: i18n('sim.ez.budget'), value: b.mand.zones * G });
         if (b.mand.world) spend.push({ label: i18n('pv.foreign.budget'), value: b.mand.world * G });
+        if (b.mand.era > 0) spend.push({ label: i18n('era.budget'), value: b.mand.era * G });
         spend.forEach((s, i) => {
             s.color = SLOT(i);
         });

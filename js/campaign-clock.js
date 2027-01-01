@@ -5,19 +5,19 @@
     const Cal = (typeof module !== 'undefined' && module.exports ? require('./calendar.js') : root.HemiCalendar);
     const whole = (v) => Number.isInteger(v);
     function dayFromDate(text) {
-        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text || ''));
+        const m = /^(-?\d{4})-(\d{2})-(\d{2})$/.exec(String(text || ''));
         if (!m)
             return null;
         const y = +m[1], month = +m[2], day = +m[3];
-        if (y < 1 || y > 9999)
-            return null;
+        if (!y || y > 9999)
+            return null; // 음수 연도는 기원전(-43 = 기원전 44년)
         return Cal.valid(y, month, day) ? Cal.toDay(y, month, day) : null;
     }
     const parts = (day) => Cal.parts(day);
-    const inRange = (day) => { const y = parts(day).y; return y >= 1 && y <= 9999; };
+    const inRange = (day) => { const y = parts(day).y; return y >= -9999 && y <= 9999; };
     function dateKey(day) { const p = parts(day); return p.y * 10000 + p.m * 100 + p.d; }
     function dayFromKey(value) { if (!Number.isFinite(value))
-        return null; const key = value; return dayFromDate(`${String(Math.floor(key / 10000)).padStart(4, '0')}-${String(Math.floor(key / 100) % 100).padStart(2, '0')}-${String(key % 100).padStart(2, '0')}`); }
+        return null; const { y, m, d } = Cal.split(value); return y >= -9999 && y <= 9999 && Cal.valid(y, m, d) ? Cal.toDay(y, m, d) : null; }
     function config(data) {
         const t = data?.time || {};
         return { mode: (t.mode === 'realtime' ? 'realtime' : 'turn'), startDate: t.startDate || '', startHour: whole(t.startHour) && t.startHour >= 0 && t.startHour <= 23 ? t.startHour : 0, defaultSpeed: Object.hasOwn(SPEED_MS, t.defaultSpeed) ? Number(t.defaultSpeed) : 1 };

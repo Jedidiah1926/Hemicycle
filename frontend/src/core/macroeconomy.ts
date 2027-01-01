@@ -2,6 +2,13 @@ import { economicState, laborResponse } from './spillovers'
 import { policyStep, type PolicyMemory } from './policy-lags'
 import { clamp, sum } from './simulation-math'
 import { nationalFromDist, effTaxes } from './fiscal'
+/** Pushes from outside the domestic economy. `unemployment` shifts the natural rate. */
+export type OutsideEffect = { level: number; inflation: number; confidence: number; unemployment?: number }
+export const mergeFx = (...list: (OutsideEffect | null | undefined)[]): OutsideEffect | null => {
+  const on = list.filter((x): x is OutsideEffect => !!x)
+  if (on.length < 2) return on[0] ?? null
+  return on.reduce((a, b) => ({ level: a.level + b.level, inflation: a.inflation + b.inflation, confidence: a.confidence + b.confidence, unemployment: (a.unemployment ?? 0) + (b.unemployment ?? 0) }))
+}
 type Values = Record<string, number>
 type Random = () => number
 type Base = Parameters<typeof nationalFromDist>[0]['dist'][string]
@@ -51,7 +58,7 @@ interface Inputs {
     moodAll: number
   } | null
   /** Trade and sanction effects not yet passed on. Absent without a world. */
-  worldFx?: (state: Economy, dt: number) => { level: number; inflation: number; confidence: number } | null
+  worldFx?: (state: Economy, dt: number) => OutsideEffect | null
   /** Regime vector field at this state. Absent for ordinary regimes. */
   regimeFx?: (state: Economy) => {
     level: { growth: number; inflation: number; unemployment: number; confidence: number; mood: number }
@@ -211,7 +218,7 @@ export function step(
   })
   const jobs = sum(Object.values(jobsBy))
   const agriJobs = jobsBy.agri || 0
-  const un = 3 + 4 * sys + assetEffect(S2, 'unemp') + (regime?.level.unemployment ?? 0)
+  const un = 3 + 4 * sys + assetEffect(S2, 'unemp') + (regime?.level.unemployment ?? 0) + (world?.unemployment ?? 0)
   const previousState = economicState(N)
   const response = laborResponse(N, NN)
   // Chain real agricultural output on the same districts across each step.

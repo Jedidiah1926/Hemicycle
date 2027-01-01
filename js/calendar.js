@@ -61,7 +61,8 @@
         return { y, m, d: rest + 1 };
     }
     const keyOf = (p) => p.y * 10000 + p.m * 100 + p.d;
-    const split = (key) => ({ y: Math.floor(key / 10000), m: Math.floor(key / 100) % 100, d: key % 100 });
+    const wrap = (n) => ((n % 100) + 100) % 100; // 기원전(0 이하의 해)의 key는 음수다
+    const split = (key) => ({ y: Math.floor(key / 10000), m: wrap(Math.floor(key / 100)), d: wrap(key) });
     const valid = (y, m, d) => [y, m, d].every(Number.isInteger) && m >= 1 && m <= months() && d >= 1 && d <= dim(y, m);
     const validKey = (key) => { const p = split(key); return valid(p.y, p.m, p.d); };
     const clamp = (p) => { const m = Math.min(months(), Math.max(1, p.m || 1)); return { y: p.y, m, d: Math.min(dim(p.y, m), Math.max(1, p.d || 1)) }; };
@@ -77,7 +78,11 @@
     const quarterOf = (m) => Math.floor((m - 1) * 4 / months()); // 0 ~ 3
     // 달 이름을 지었으면 그 이름을 넣은 날짜 글자, 아니면 '' (부르는 쪽이 원래 글자를 쓴다)
     const monthName = (m) => (cfg && cfg.months[m - 1] && cfg.months[m - 1].name) || '';
-    function named(y, m, d, era) { const month = monthName(Number(m)); return month ? root.i18n('sim.calendar.named', { era: era ? era + ' ' : '', y, month, d }) : ''; }
+    // 시대 표기(기원전 · 연호)를 쓰는 나라는 styled가 날짜 글자를 만든다 (js/features/era.js). 없으면 그대로
+    let styled = null;
+    const style = (fn) => { styled = fn; };
+    function named(y, m, d, era) { const own = styled?.(Number(y), Number(m), Number(d), era || ''); if (own)
+        return own; const month = monthName(Number(m)); return month ? root.i18n('sim.calendar.named', { era: era ? era + ' ' : '', y, month, d }) : ''; }
     // 날짜 글자에 든 달 이름을 숫자로 (js/features/annals.js처럼 글자에서 날짜를 읽는 곳)
     function numeric(text) {
         let s = String(text || '');
@@ -87,7 +92,7 @@
         return s;
     }
     const api = { MAX, normalize, set, get, get custom() { return !!cfg; }, get hours() { return cfg ? cfg.hours : 24; }, get minutes() { return cfg ? cfg.minutes : 60; }, get week() { return cfg ? cfg.week : 7; },
-        months, dim, longest, isLeap, toDay, parts, keyOf, split, valid, validKey, clamp, dayOfKey, keyOfDay, addDays, addMonths, monthIndex, ofMonthIndex, yearLength, monthLength, quarterOf, monthName, named, numeric };
+        months, dim, longest, isLeap, toDay, parts, keyOf, split, valid, validKey, clamp, dayOfKey, keyOfDay, addDays, addMonths, monthIndex, ofMonthIndex, yearLength, monthLength, quarterOf, monthName, named, style, numeric };
     if (typeof module !== 'undefined' && module.exports)
         module.exports = api;
     else

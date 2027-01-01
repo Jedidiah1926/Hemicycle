@@ -67,6 +67,7 @@
             variables: vars,
             events,
             decisions,
+            ...(d.era ? { era: d.era } : {}),
         };
     }
     function bindMod() {

@@ -1,7 +1,7 @@
 var HemiElection = (function(exports) {
   "use strict";
   function empty(weights) {
-    return Object.fromEntries(weights.map(({ id }) => [id, 0]));
+    return Object.fromEntries(weights.map(({ id: id2 }) => [id2, 0]));
   }
   function largestRemainderAlloc(weights, total2) {
     const result = empty(weights);
@@ -9,15 +9,15 @@ var HemiElection = (function(exports) {
     const sum2 = eligible.reduce((n, p) => n + p.w, 0);
     if (!sum2 || total2 <= 0) return result;
     let left = total2;
-    const order = eligible.map(({ id, w }) => {
+    const order = eligible.map(({ id: id2, w }) => {
       const quota = w / sum2 * total2;
-      result[id] = Math.floor(quota);
-      left -= result[id];
-      return { id, remainder: quota - result[id] };
+      result[id2] = Math.floor(quota);
+      left -= result[id2];
+      return { id: id2, remainder: quota - result[id2] };
     }).sort((a, b) => b.remainder - a.remainder);
-    for (const { id } of order) {
+    for (const { id: id2 } of order) {
       if (left <= 0) break;
-      result[id]++;
+      result[id2]++;
       left--;
     }
     return result;
@@ -30,38 +30,38 @@ var HemiElection = (function(exports) {
     const target2 = largestRemainderAlloc(eligible, total2);
     const rate2 = Math.max(0, Math.min(100, compensationPct ?? 100)) / 100;
     let left = pool;
-    const order = eligible.map(({ id }) => {
-      const shortfall = Math.max(0, target2[id] - (districtWins[id] ?? 0));
-      const quota = parallel[id] + (shortfall - parallel[id]) * rate2;
-      result[id] = Math.floor(quota);
-      left -= result[id];
-      return { id, remainder: quota - result[id] };
+    const order = eligible.map(({ id: id2 }) => {
+      const shortfall = Math.max(0, target2[id2] - (districtWins[id2] ?? 0));
+      const quota = parallel[id2] + (shortfall - parallel[id2]) * rate2;
+      result[id2] = Math.floor(quota);
+      left -= result[id2];
+      return { id: id2, remainder: quota - result[id2] };
     });
     const step2 = left < 0 ? -1 : 1;
     order.sort((a, b) => step2 * (b.remainder - a.remainder));
     while (left !== 0) {
-      for (const { id } of order) {
+      for (const { id: id2 } of order) {
         if (!left) break;
-        if (step2 < 0 && result[id] === 0) continue;
-        result[id] += step2;
+        if (step2 < 0 && result[id2] === 0) continue;
+        result[id2] += step2;
         left -= step2;
       }
     }
     return result;
   }
-  function districtWinners(running, seats2, noise, random = Math.random, retain) {
+  function districtWinners(running, seats2, noise, random2 = Math.random, retain) {
     if (!Number.isSafeInteger(seats2) || seats2 <= 0 || !running.length) return [];
     const supported = running.filter((p) => p.w > 0);
     const pool = supported.length ? supported : running;
-    const scored = pool.map(({ id, w }) => ({ id, w: Math.max(0, w + noise()) }));
+    const scored = pool.map(({ id: id2, w }) => ({ id: id2, w: Math.max(0, w + noise()) }));
     if (!scored.some((p) => p.w > 0)) {
-      const winner = pool[Math.floor(random() * pool.length)].id;
+      const winner = pool[Math.floor(random2() * pool.length)].id;
       retain?.([]);
       return Array(seats2).fill(winner);
     }
     retain?.(scored);
     const counts = largestRemainderAlloc(scored, seats2);
-    return scored.flatMap(({ id }) => Array(counts[id]).fill(id));
+    return scored.flatMap(({ id: id2 }) => Array(counts[id2]).fill(id2));
   }
   function countWins(results) {
     const wins = /* @__PURE__ */ Object.create(null);
@@ -94,47 +94,47 @@ var HemiElection = (function(exports) {
       const wins = countWins(results.filter((d) => keys.has(d.key)));
       const size = pools[region.id];
       const local = computeListSeats(allowed(region.weights), wins, size, region.keys.length + size, sys.compensationPct);
-      for (const [id, n] of Object.entries(local)) seats2[id] = (seats2[id] ?? 0) + n;
+      for (const [id2, n] of Object.entries(local)) seats2[id2] = (seats2[id2] ?? 0) + n;
     }
     return seats2;
   }
   function percentages(weights, even) {
     const sum2 = weights.reduce((n, p) => n + p.w, 0);
-    return weights.map(({ id, w }) => ({ partyId: id, pct: sum2 ? w / sum2 * 100 : even ? 100 / weights.length : 0 })).sort((a, b) => b.pct - a.pct);
+    return weights.map(({ id: id2, w }) => ({ partyId: id2, pct: sum2 ? w / sum2 * 100 : even ? 100 / weights.length : 0 })).sort((a, b) => b.pct - a.pct);
   }
-  function electionRounds(mode, candidates, electors, random = Math.random) {
+  function electionRounds(mode, candidates, electors, random2 = Math.random) {
     let round1, round2 = null;
     if (mode === "electoral") {
       const counts = new Map(candidates.map((p) => [p.id, 0]));
       let total2 = 0;
-      for (const id of electors) if (counts.has(id)) {
-        counts.set(id, counts.get(id) + 1);
+      for (const id2 of electors) if (counts.has(id2)) {
+        counts.set(id2, counts.get(id2) + 1);
         total2++;
       }
       round1 = Array.from(counts, ([partyId, n]) => ({ partyId, electors: n, pct: total2 ? n / total2 * 100 : 0 })).sort((a, b) => b.electors - a.electors);
     } else {
-      round1 = percentages(candidates.map(({ id, w, err }) => ({ id, w: Math.max(0, w + (random() * 2 - 1) * err) })), true);
+      round1 = percentages(candidates.map(({ id: id2, w, err }) => ({ id: id2, w: Math.max(0, w + (random2() * 2 - 1) * err) })), true);
       if (mode === "runoff" && round1.length > 1 && round1[0].pct < 50) {
         const finalists = new Map(round1.slice(0, 2).map((v) => [v.partyId, v.pct]));
-        round2 = percentages(candidates.filter((c) => finalists.has(c.id)).map(({ id }) => ({ id, w: Math.max(0, finalists.get(id) + (random() * 20 - 10)) })), false);
+        round2 = percentages(candidates.filter((c) => finalists.has(c.id)).map(({ id: id2 }) => ({ id: id2, w: Math.max(0, finalists.get(id2) + (random2() * 20 - 10)) })), false);
       }
     }
     return { round1, round2, winnerPartyId: (round2 ?? round1)[0]?.partyId ?? null };
   }
-  function listWeights(parties2, polls, effective, separate, random = Math.random) {
-    const sample2 = (prob, err = 0) => Math.max(0, prob + (random() * 2 - 1) * err);
-    const weights = parties2.map(({ id, runs }) => {
-      const poll2 = effective[id] ?? { prob: 0 };
-      const origProb = separate ? (Number(separate[id]) || 0) + (poll2.prob - (polls[id]?.prob || 0)) : poll2.prob;
-      return { id, w: runs ? sample2(origProb, poll2.err) : 0, origProb };
+  function listWeights(parties2, polls, effective, separate, random2 = Math.random) {
+    const sample2 = (prob, err = 0) => Math.max(0, prob + (random2() * 2 - 1) * err);
+    const weights = parties2.map(({ id: id2, runs }) => {
+      const poll2 = effective[id2] ?? { prob: 0 };
+      const origProb = separate ? (Number(separate[id2]) || 0) + (poll2.prob - (polls[id2]?.prob || 0)) : poll2.prob;
+      return { id: id2, w: runs ? sample2(origProb, poll2.err) : 0, origProb };
     });
     const swing = polls.__swing__ ?? { prob: 0 };
     const votes = sample2(swing.prob, swing.err);
-    const ratio = random();
+    const ratio = random2();
     const accepts = parties2.map((p) => p.runs && (!p.independent || swing.includeInd));
-    const uniform = accepts.map((ok) => ok ? random() : 0);
+    const uniform = accepts.map((ok) => ok ? random2() : 0);
     const affinity = weights.map((p, i) => {
-      const factor2 = 0.5 + random();
+      const factor2 = 0.5 + random2();
       return accepts[i] ? p.w * factor2 : 0;
     });
     const sumA = uniform.reduce((a, b) => a + b, 0);
@@ -145,10 +145,10 @@ var HemiElection = (function(exports) {
       return { ...p, w: p.w + (a + b) };
     });
   }
-  function finalizeSeats(weights, districts, lists, budget, random = Math.random) {
+  function finalizeSeats(weights, districts, lists, budget, random2 = Math.random) {
     const wins = countWins(districts);
     const listSeatMap = { ...lists };
-    const seatMap = weights.map(({ id, origProb }) => ({ id, origProb, n: (wins[id] || 0) + (lists[id] || 0) }));
+    const seatMap = weights.map(({ id: id2, origProb }) => ({ id: id2, origProb, n: (wins[id2] || 0) + (lists[id2] || 0) }));
     const dropped = /* @__PURE__ */ new Set();
     if (budget != null && seatMap.reduce((n, p) => n + p.n, 0) > budget) {
       const capped = largestRemainderAlloc(seatMap.map((p) => ({ id: p.id, w: p.n })), Math.max(0, budget));
@@ -159,7 +159,7 @@ var HemiElection = (function(exports) {
         if (count2 <= p.n) continue;
         const mine = districts.flatMap((d, i) => d.partyId === p.id ? [i] : []);
         for (let i = mine.length - 1; i > 0; i--) {
-          const j = Math.floor(random() * (i + 1));
+          const j = Math.floor(random2() * (i + 1));
           [mine[i], mine[j]] = [mine[j], mine[i]];
         }
         for (const i of mine.slice(0, count2 - p.n)) dropped.add(i);
@@ -182,11 +182,11 @@ var HemiElection = (function(exports) {
       p[key2] = (totals2.get(p.id) || 0) + (reserved[p.id] || 0);
       if (!factions.length) continue;
       if (p.factionElection === "split") {
-        const seats2 = split2(p, ch, p[key2], previous, factions.map((f) => f[key2] || 0));
-        for (const f of factions) f[key2] = seats2[f.id] || 0;
+        const seats2 = split2(p, ch, p[key2], previous, factions.map((f2) => f2[key2] || 0));
+        for (const f2 of factions) f2[key2] = seats2[f2.id] || 0;
         hadSplit = true;
       } else {
-        for (const f of factions) f[key2] = 0;
+        for (const f2 of factions) f2[key2] = 0;
         hadFactions = true;
       }
     }
@@ -202,21 +202,21 @@ var HemiElection = (function(exports) {
       for (const { key: key2, votes, declared, tie } of data.districts) {
         const counts = votes.length ? largestRemainderAlloc(votes, declared.length) : { [tie]: declared.length };
         const remaining = { ...counts };
-        for (const id of declared) {
-          if (remaining[id] > 0) remaining[id]--;
+        for (const id2 of declared) {
+          if (remaining[id2] > 0) remaining[id2]--;
           else altered++;
         }
-        const ids = votes.length ? votes.map((p) => p.id) : [tie];
-        for (const id of ids) for (let i = 0; i < counts[id]; i++) districts.push({ key: key2, partyId: id });
+        const ids2 = votes.length ? votes.map((p) => p.id) : [tie];
+        for (const id2 of ids2) for (let i = 0; i < counts[id2]; i++) districts.push({ key: key2, partyId: id2 });
       }
       const lists = allocateLists(data.sys, data.weights, districts, data.pool, data.total, data.groups);
       const wins = countWins(districts);
-      const seats2 = data.weights.map(({ id }) => ({ id, w: (wins[id] || 0) + (lists[id] || 0) }));
+      const seats2 = data.weights.map(({ id: id2 }) => ({ id: id2, w: (wins[id2] || 0) + (lists[id2] || 0) }));
       const budget = data.budget;
       const capped = budget !== null && seats2.reduce((n, p) => n + p.w, 0) > budget ? largestRemainderAlloc(seats2, Math.max(0, budget)) : null;
-      for (const { id, w } of seats2) {
-        totals2[id] = capped?.[id] ?? w;
-        listChanges += Math.abs(Math.max(0, totals2[id] - (wins[id] || 0)) - (record2.review.lists[id] || 0));
+      for (const { id: id2, w } of seats2) {
+        totals2[id2] = capped?.[id2] ?? w;
+        listChanges += Math.abs(Math.max(0, totals2[id2] - (wins[id2] || 0)) - (record2.review.lists[id2] || 0));
       }
     } else {
       Object.assign(totals2, record2.review.lists);
@@ -282,7 +282,7 @@ var HemiElection = (function(exports) {
     const required2 = requiredSeats(counts.total, threshold);
     return { ...counts, required: required2, result: counts.yea >= required2 ? "pass" : "fail" };
   }
-  function resolve$1(b, ch, active2, counts, at) {
+  function resolve$2(b, ch, active2, counts, at) {
     const error = blocked(b, ch, active2);
     if (error) throw Error(error);
     const rule = thresholdFor(b, ch);
@@ -309,8 +309,8 @@ var HemiElection = (function(exports) {
     const { yea, nay, abs } = committeeTally(seats2);
     const stances = Object.fromEntries(composition.map((p) => {
       const t = committeeTally(seats2.filter((s) => String(s.pid) === String(p.id)));
-      const options = ["yea", "nay", "abs"];
-      return [p.id, options.reduce((a, k) => t[k] > t[a] ? k : a)];
+      const options2 = ["yea", "nay", "abs"];
+      return [p.id, options2.reduce((a, k) => t[k] > t[a] ? k : a)];
     }));
     const total2 = composition.reduce((sum2, p) => sum2 + p.n, 0);
     const required2 = requiredSeats(total2, 0.5);
@@ -354,7 +354,7 @@ var HemiElection = (function(exports) {
     council: council$1,
     propose: propose$1,
     requiredSeats,
-    resolve: resolve$1,
+    resolve: resolve$2,
     reviewBlock,
     status: status$2,
     suggest,
@@ -399,14 +399,14 @@ var HemiElection = (function(exports) {
     let sequence2 = 0;
     let events = [];
     const frames = [];
-    let read;
+    let read2;
     let write;
     function seed(value) {
       if (!Number.isInteger(value) || value < 0 || value > 4294967295)
         throw Error("Invalid seed");
       cursor = value;
     }
-    function random() {
+    function random2() {
       if (cursor === null) return Math.random();
       cursor = cursor + 1831565813 >>> 0;
       let t = Math.imul(cursor ^ cursor >>> 15, 1 | cursor);
@@ -414,7 +414,7 @@ var HemiElection = (function(exports) {
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     }
     function snapshot() {
-      const s = read();
+      const s = read2();
       if (cursor !== null) s.simulationClock = { version: 1, cursor };
       else delete s.simulationClock;
       return s;
@@ -464,7 +464,7 @@ var HemiElection = (function(exports) {
       });
     }
     return {
-      random,
+      random: random2,
       seed,
       /** 지금 난수 위치 (시드가 없으면 null). 실행 취소 기준점이 낡았는지 확인할 때 씁니다. */
       get cursor() {
@@ -496,11 +496,11 @@ var HemiElection = (function(exports) {
       capture,
       touch: touch2,
       bind(get2, set) {
-        read = get2;
+        read2 = get2;
         write = set;
       },
       start(value = cursor ?? Math.floor(Math.random() * 4294967296)) {
-        if (!read || restoring) throw Error("Session not ready");
+        if (!read2 || restoring) throw Error("Session not ready");
         seed(value);
         stop();
         frames.length = 0;
@@ -516,7 +516,7 @@ var HemiElection = (function(exports) {
         }));
       },
       replay(index2) {
-        const frame = frames.find((f) => f.index === index2);
+        const frame = frames.find((f2) => f2.index === index2);
         if (!frame) throw Error("Unknown checkpoint");
         const before = JSON.stringify(snapshot());
         try {
@@ -542,8 +542,8 @@ var HemiElection = (function(exports) {
   }
   const same$4 = (a, b) => a != null && b != null && String(a) === String(b);
   const independent = (p) => same$4(p.ideologyId, 9999);
-  function party$2(s, id) {
-    const p = s.parties.find((p2) => same$4(p2.id, id));
+  function party$2(s, id2) {
+    const p = s.parties.find((p2) => same$4(p2.id, id2));
     if (!p) throw Error("unknown-party");
     return p;
   }
@@ -564,11 +564,11 @@ var HemiElection = (function(exports) {
   function decideRoster(s, c) {
     const m = lookup(s, c.ref);
     if (c.type === "member.change") {
-      const { ref: ref22, field, value } = c;
-      const id = value === null || typeof value === "string" || Number.isSafeInteger(value);
-      const valid2 = (field === "name" || field === "photo") && typeof value === "string" || (ref22.type === "independent" ? field === "status" && (value === "active" || value === "banned") || field === "ideologyId" && id : field === "factionId" && id);
+      const { ref: ref22, field: field2, value } = c;
+      const id2 = value === null || typeof value === "string" || Number.isSafeInteger(value);
+      const valid2 = (field2 === "name" || field2 === "photo") && typeof value === "string" || (ref22.type === "independent" ? field2 === "status" && (value === "active" || value === "banned") || field2 === "ideologyId" && id2 : field2 === "factionId" && id2);
       if (!valid2) throw Error("invalid-member-field");
-      return { type: "member.changed", ref: ref22, field, value };
+      return { type: "member.changed", ref: ref22, field: field2, value };
     }
     const ref2 = c.ref;
     const source = ref2.type === "list" ? ref2.partyId : m.partyId;
@@ -625,16 +625,16 @@ var HemiElection = (function(exports) {
       const district = m;
       district.partyId = to.id;
       district.factionId = null;
-      const old = s.independents.find((x) => x.chamber === ch && x.districtKey === ref2.key);
-      if (old) {
-        district.name = old.name;
-        district.photo = old.photo;
-        s.independents.splice(s.independents.indexOf(old), 1);
+      const old2 = s.independents.find((x) => x.chamber === ch && x.districtKey === ref2.key);
+      if (old2) {
+        district.name = old2.name;
+        district.photo = old2.photo;
+        s.independents.splice(s.independents.indexOf(old2), 1);
       }
       if (independent(to)) {
-        const id = "ind_district_" + ch + "_" + Array.from(ref2.key, (c) => c.codePointAt(0).toString(16)).join("_");
+        const id2 = "ind_district_" + ch + "_" + Array.from(ref2.key, (c) => c.codePointAt(0).toString(16)).join("_");
         s.independents.push({
-          id,
+          id: id2,
           name: m.name,
           photo: m.photo,
           personId: m.personId,
@@ -648,8 +648,8 @@ var HemiElection = (function(exports) {
     from[key2] = Number(from[key2]) - 1;
     to[key2] = Number(to[key2] ?? 0) + 1;
   }
-  function districtCount(s, ch, id) {
-    return Object.values(s.districtMembers[ch] ?? {}).filter((m) => !m.vacant && same$4(m.partyId, id)).length;
+  function districtCount(s, ch, id2) {
+    return Object.values(s.districtMembers[ch] ?? {}).filter((m) => !m.vacant && same$4(m.partyId, id2)).length;
   }
   function syncLists(s, active2, stamp) {
     for (const ch of chambers) {
@@ -661,8 +661,8 @@ var HemiElection = (function(exports) {
       const counts = /* @__PURE__ */ new Map();
       for (const m of Object.values(s.districtMembers[ch] ?? {})) {
         if (m.vacant || m.partyId == null) continue;
-        const id = String(m.partyId);
-        counts.set(id, (counts.get(id) ?? 0) + 1);
+        const id2 = String(m.partyId);
+        counts.set(id2, (counts.get(id2) ?? 0) + 1);
       }
       for (const p of s.parties) {
         if (independent(p)) continue;
@@ -673,7 +673,7 @@ var HemiElection = (function(exports) {
         while (list2.length < n) list2.push({ id: "lm_" + ch + "_" + p.id + "_" + stamp + "_" + list2.length, name: "", factionId: null, vacant: false, photo: "" });
         if (!Object.hasOwn(lists, p.id)) Object.defineProperty(lists, p.id, { value: list2, writable: true, enumerable: true, configurable: true });
       }
-      for (const id of Object.keys(lists)) if (!s.parties.some((p) => same$4(p.id, id))) delete lists[id];
+      for (const id2 of Object.keys(lists)) if (!s.parties.some((p) => same$4(p.id, id2))) delete lists[id2];
     }
   }
   function newIndependent(chamber, seatIndex, stamp, districtKey) {
@@ -693,10 +693,10 @@ var HemiElection = (function(exports) {
     s.independents.push(member);
     return member;
   }
-  function linkIndependents(s, active2, id, order, stamp) {
+  function linkIndependents(s, active2, id2, order, stamp) {
     for (const ch of active2) {
       const districts = s.districtMembers[ch] ?? {};
-      const keys = new Set(Object.keys(districts).filter((k) => !districts[k].vacant && same$4(districts[k].partyId, id)));
+      const keys = new Set(Object.keys(districts).filter((k) => !districts[k].vacant && same$4(districts[k].partyId, id2)));
       for (const m of s.independents) {
         if (m.chamber !== ch || !m.districtKey || keys.has(m.districtKey)) continue;
         const seat = districts[m.districtKey];
@@ -712,13 +712,13 @@ var HemiElection = (function(exports) {
     }
   }
   function syncIndependents(s, active2, stamp) {
-    const group = s.parties.find(independent);
-    if (!group) {
+    const group2 = s.parties.find(independent);
+    if (!group2) {
       s.independents = [];
       return;
     }
     for (const ch of active2) {
-      const total2 = Number(group[seatKeys[ch]] ?? 0);
+      const total2 = Number(group2[seatKeys[ch]] ?? 0);
       if (!Number.isSafeInteger(total2) || total2 < 0) throw Error("invalid-seats");
       const seats2 = s.independents.filter((x) => x.chamber === ch).sort((a, b) => a.seatIndex - b.seatIndex);
       for (let i = seats2.length + 1; i <= total2; i++) s.independents.push(newIndependent(ch, i, stamp, null));
@@ -733,12 +733,12 @@ var HemiElection = (function(exports) {
     }
     s.independents = s.independents.filter((x) => active2.includes(x.chamber));
   }
-  function removeParty(s, id) {
-    const target2 = party$2(s, id);
+  function removeParty(s, id2) {
+    const target2 = party$2(s, id2);
     s.parties.splice(s.parties.indexOf(target2), 1);
-    const keep = (x) => !same$4(x, id) && !String(x).startsWith(id + "__");
+    const keep = (x) => !same$4(x, id2) && !String(x).startsWith(id2 + "__");
     const drop = (obj2) => {
-      if (obj2) delete obj2[id];
+      if (obj2) delete obj2[id2];
     };
     for (const c of s.coalitions ?? []) {
       c.members = (c.members ?? []).filter(keep);
@@ -748,7 +748,7 @@ var HemiElection = (function(exports) {
     for (const ch of chambers) {
       drop(s.listMembers[ch]);
       for (const m of Object.values(s.districtMembers[ch] ?? {})) {
-        if (same$4(m.partyId, id)) {
+        if (same$4(m.partyId, id2)) {
           m.partyId = null;
           m.factionId = null;
           m.vacant = true;
@@ -756,14 +756,14 @@ var HemiElection = (function(exports) {
       }
       drop(s.elecStore?.[ch]);
       drop(s.elecListVote?.[ch]);
-      for (const table of [s.districtSeatResults, s.regionVoteStore, s.regionTendency])
-        Object.values(table?.[ch] ?? {}).forEach(drop);
+      for (const table2 of [s.districtSeatResults, s.regionVoteStore, s.regionTendency])
+        Object.values(table2?.[ch] ?? {}).forEach(drop);
     }
     drop(s.tendencyData);
     for (const byCh of Object.values(s.districtSvgTendency ?? {})) Object.values(byCh ?? {}).forEach(drop);
     for (const post of offices(s)) {
-      if (same$4(post.partyId, id)) post.partyId = null;
-      if (post.linkedSeat?.type === "list" && same$4(post.linkedSeat.partyId, id)) post.linkedSeat = null;
+      if (same$4(post.partyId, id2)) post.partyId = null;
+      if (post.linkedSeat?.type === "list" && same$4(post.linkedSeat.partyId, id2)) post.linkedSeat = null;
     }
     drop(s.presElectionCandidateOverrides);
     if (s.candidateUnions) {
@@ -796,12 +796,12 @@ var HemiElection = (function(exports) {
   const same$3 = (a, b) => String(a) === String(b);
   const valid$1 = (v) => Number.isFinite(v) && v >= 0 && v <= 100;
   const r1$3 = (n) => Math.round(n * 10) / 10;
-  function get(s, id) {
-    const party2 = s.parties.find((p) => same$3(p.id, id)), record2 = s.partyPolitics?.parties[id];
+  function get(s, id2) {
+    const party2 = s.parties.find((p) => same$3(p.id, id2)), record2 = s.partyPolitics?.parties[id2];
     if (!party2 || !record2) throw Error("unknown-party-record");
     return { party: party2, record: record2 };
   }
-  function ref(p, m) {
+  function ref$1(p, m) {
     return m.kind === "list" ? { type: "list", chamber: m.ch, partyId: p.id, memberId: m.id } : { type: "district", chamber: m.ch, key: String(m.id) };
   }
   function decideAction(s, c) {
@@ -827,7 +827,7 @@ var HemiElection = (function(exports) {
         if (target2 === p || target2.status === "dissolved" || !valid$1(a.mshare) || !valid$1(a.fshare)) throw Error("invalid-split");
         const seen = /* @__PURE__ */ new Set(), counts = { house: 0, senate: 0, third: 0 };
         for (const m of a.picks) {
-          const member = lookup(s, ref(p, m));
+          const member = lookup(s, ref$1(p, m));
           if (seen.has(member) || ++counts[m.ch] > Number(p[seats[m.ch]] || 0)) throw Error("invalid-split-seats");
           if (m.kind === "district" && !same$3(s.districtMembers[m.ch][m.id].partyId ?? "", p.id)) throw Error("wrong-party");
           seen.add(member);
@@ -869,14 +869,14 @@ var HemiElection = (function(exports) {
     y.funds += funds;
     const moved = /* @__PURE__ */ new Map();
     for (const m of a.picks) {
-      const key2 = seats[m.ch], link2 = ref(p, m), member = lookup(s, link2);
-      const old = p.factions?.find((f) => same$3(f.id, m.eff));
+      const key2 = seats[m.ch], link2 = ref$1(p, m), member = lookup(s, link2);
+      const old2 = p.factions?.find((f2) => same$3(f2.id, m.eff));
       let next = moved.get(m.eff);
-      if (a.keep && old && m.eff && !next) {
+      if (a.keep && old2 && m.eff && !next) {
         next = {
-          ...old,
-          id: a.factionIds[m.eff] ?? old.id,
-          ideologyId: old.ideologyId || p.ideologyId,
+          ...old2,
+          id: a.factionIds[m.eff] ?? old2.id,
+          ideologyId: old2.ideologyId || p.ideologyId,
           seatsHouse: 0,
           seatsSenate: 0,
           seatsThird: 0
@@ -884,7 +884,7 @@ var HemiElection = (function(exports) {
         moved.set(m.eff, next);
         (to.factions ??= []).push(next);
       }
-      if (old) old[key2] = Math.max(0, (old[key2] || 0) - 1);
+      if (old2) old2[key2] = Math.max(0, (old2[key2] || 0) - 1);
       if (next) next[key2] = (next[key2] || 0) + 1;
       to[active$1[m.ch]] = true;
       for (const post of offices(s)) {
@@ -897,7 +897,7 @@ var HemiElection = (function(exports) {
     }
     if (a.found && a.joinCoalition) {
       for (const c of s.coalitions)
-        if (c.members.some((id) => same$3(id, p.id)) && !c.members.some((id) => same$3(id, to.id))) c.members.push(to.id);
+        if (c.members.some((id2) => same$3(id2, p.id)) && !c.members.some((id2) => same$3(id2, to.id))) c.members.push(to.id);
     }
   }
   function applyAction(s, e) {
@@ -908,10 +908,10 @@ var HemiElection = (function(exports) {
         discipline(x, a);
         break;
       case "term": {
-        const leader = a.post === "leader", terms = leader ? x.leader.terms : x.floor.terms;
+        const leader = a.post === "leader", terms2 = leader ? x.leader.terms : x.floor.terms;
         const key2 = leader ? "leader" : a.post.slice(6);
-        if (a.term) terms[key2] = a.term;
-        else delete terms[key2];
+        if (a.term) terms2[key2] = a.term;
+        else delete terms2[key2];
         break;
       }
       case "appoint":
@@ -929,19 +929,19 @@ var HemiElection = (function(exports) {
         split(s, p, x, a);
         break;
       case "cleanup": {
-        const gone = new Set((p.factions ?? []).filter((f) => a.fids.includes(String(f.id)) && chambers.every((ch) => !Number(f[seats[ch]]))).map((f) => String(f.id)));
-        p.factions = (p.factions ?? []).filter((f) => !gone.has(String(f.id)));
-        const keys = new Set([...gone].map((id) => p.id + "__" + id));
+        const gone = new Set((p.factions ?? []).filter((f2) => a.fids.includes(String(f2.id)) && chambers.every((ch) => !Number(f2[seats[ch]]))).map((f2) => String(f2.id)));
+        p.factions = (p.factions ?? []).filter((f2) => !gone.has(String(f2.id)));
+        const keys = new Set([...gone].map((id2) => p.id + "__" + id2));
         for (const c of s.coalitions) {
-          c.members = c.members.filter((id) => !keys.has(String(id)));
-          if (c.externalSupporters) c.externalSupporters = c.externalSupporters.filter((id) => !keys.has(String(id)));
+          c.members = c.members.filter((id2) => !keys.has(String(id2)));
+          if (c.externalSupporters) c.externalSupporters = c.externalSupporters.filter((id2) => !keys.has(String(id2)));
         }
         x.posts = x.posts.filter((q) => !gone.has(q.fid));
-        for (const id of gone) {
-          delete x.shares.m[id];
-          delete x.shares.d[id];
+        for (const id2 of gone) {
+          delete x.shares.m[id2];
+          delete x.shares.d[id2];
         }
-        for (const k of Object.keys(x.tension)) if (k.split("|").some((id) => gone.has(id))) delete x.tension[k];
+        for (const k of Object.keys(x.tension)) if (k.split("|").some((id2) => gone.has(id2))) delete x.tension[k];
         x.cohesion = r1$3(Math.min(100, x.cohesion + 3));
         break;
       }
@@ -952,12 +952,12 @@ var HemiElection = (function(exports) {
       if (!row || !Object.hasOwn(row, from)) return;
       const source = row[from], dest = row[to];
       const v = Number(typeof source === "object" ? source.prob : source) || 0;
-      const base = Number(typeof dest === "object" ? dest.prob : dest) || 0;
+      const base2 = Number(typeof dest === "object" ? dest.prob : dest) || 0;
       if (typeof source === "object") {
-        row[to] = { ...typeof dest === "object" ? dest : source, prob: r1$3(base + v * ratio) };
+        row[to] = { ...typeof dest === "object" ? dest : source, prob: r1$3(base2 + v * ratio) };
         row[from] = { ...source, prob: r1$3(v - v * ratio) };
       } else {
-        row[to] = r1$3(Math.min(100, base + v * ratio));
+        row[to] = r1$3(Math.min(100, base2 + v * ratio));
         row[from] = r1$3(Math.min(100, v - v * ratio));
       }
     }
@@ -994,7 +994,7 @@ var HemiElection = (function(exports) {
   function restoreMember(s, p, d) {
     const target2 = readmission(s, p, d);
     const ch = d.ch, key2 = seats[ch], ind = target2.ind;
-    const faction = p.factions?.find((f) => String(f.id) === d.fid);
+    const faction = p.factions?.find((f2) => String(f2.id) === d.fid);
     p[active$1[ch]] = true;
     if (target2.kind === "district") {
       applyRoster(s, { type: "member.transferred", from: ind.id, to: p.id, ref: { type: "district", key: target2.key, chamber: ch } });
@@ -1077,11 +1077,11 @@ var HemiElection = (function(exports) {
     return { type: "emergency.changed", action: a };
   }
   function clearChamber(s, ch) {
-    const field = { house: "seatsHouse", senate: "seatsSenate", third: "seatsThird" }[ch];
+    const field2 = { house: "seatsHouse", senate: "seatsSenate", third: "seatsThird" }[ch];
     for (const member of Object.values(s.districtMembers[ch] || {})) if (member) member.vacant = true;
     s.listMembers[ch] = {};
     s.independents = s.independents.filter((m) => m.chamber !== ch || !!m.districtKey);
-    for (const party2 of s.parties) party2[field] = 0;
+    for (const party2 of s.parties) party2[field2] = 0;
   }
   function applyEmergency(s, a) {
     const p = s.emergencyPowers;
@@ -1141,20 +1141,20 @@ var HemiElection = (function(exports) {
     suspended
   }, Symbol.toStringTag, { value: "Module" }));
   const same$2 = (a, b) => a != null && b != null && String(a) === String(b);
-  function coalition(s, id) {
-    const c = s.coalitions.find((c2) => same$2(c2.id, id));
+  function coalition(s, id2) {
+    const c = s.coalitions.find((c2) => same$2(c2.id, id2));
     if (!c) throw Error("unknown-coalition");
     return c;
   }
-  const party$1 = (s, id) => s.parties.find((p) => same$2(p.id, id));
+  const party$1 = (s, id2) => s.parties.find((p) => same$2(p.id, id2));
   function decideCoalition(s, a) {
     switch (a.kind) {
       case "vacateMinisters":
         if (!party$1(s, a.party)) throw Error("unknown-party");
         break;
       case "settle":
-        if (a.posts?.some((post) => !a.ids.some((id) => same$2(id, post.pid)))) throw Error("unknown-partner");
-        if (!a.ids.some((id) => same$2(id, a.lead)) || a.ids.some((id) => !party$1(s, id)) || new Set(a.ids.map(String)).size !== a.ids.length || a.ids.length < 2) throw Error("invalid-agreement");
+        if (a.posts?.some((post) => !a.ids.some((id2) => same$2(id2, post.pid)))) throw Error("unknown-partner");
+        if (!a.ids.some((id2) => same$2(id2, a.lead)) || a.ids.some((id2) => !party$1(s, id2)) || new Set(a.ids.map(String)).size !== a.ids.length || a.ids.length < 2) throw Error("invalid-agreement");
         break;
       case "add":
         if (s.coalitions.some((c) => same$2(c.id, a.id))) throw Error("duplicate-coalition");
@@ -1166,7 +1166,7 @@ var HemiElection = (function(exports) {
       }
       case "lead": {
         const c = coalition(s, a.id);
-        if (a.party != null && (!party$1(s, a.party) || !c.members.some((id) => same$2(id, a.party)))) throw Error("not-member");
+        if (a.party != null && (!party$1(s, a.party) || !c.members.some((id2) => same$2(id2, a.party)))) throw Error("not-member");
         break;
       }
       case "edit":
@@ -1192,12 +1192,12 @@ var HemiElection = (function(exports) {
     }
     return { type: "coalition.changed", action: a };
   }
-  function detach(c, id, role) {
+  function detach(c, id2, role) {
     if (role !== "external") {
-      c.members = c.members.filter((x) => !same$2(x, id));
-      if (same$2(c.leadPartyId, id)) c.leadPartyId = null;
+      c.members = c.members.filter((x) => !same$2(x, id2));
+      if (same$2(c.leadPartyId, id2)) c.leadPartyId = null;
     }
-    if (role !== "member" && c.externalSupporters) c.externalSupporters = c.externalSupporters.filter((x) => !same$2(x, id));
+    if (role !== "member" && c.externalSupporters) c.externalSupporters = c.externalSupporters.filter((x) => !same$2(x, id2));
   }
   function applyCoalition(s, a) {
     switch (a.kind) {
@@ -1208,7 +1208,7 @@ var HemiElection = (function(exports) {
         }
         break;
       case "settle":
-        settle$1(s, a);
+        settle$2(s, a);
         break;
       case "add":
         s.coalitions.push({
@@ -1224,8 +1224,8 @@ var HemiElection = (function(exports) {
         break;
       case "remove": {
         const c = coalition(s, a.id);
-        if (c.isRuling) for (const id of c.members) {
-          const p = party$1(s, id);
+        if (c.isRuling) for (const id2 of c.members) {
+          const p = party$1(s, id2);
           if (p) p.isRuling = false;
         }
         s.coalitions.splice(s.coalitions.indexOf(c), 1);
@@ -1250,16 +1250,16 @@ var HemiElection = (function(exports) {
         break;
       }
       case "assign": {
-        const p = party$1(s, a.member), id = p?.id ?? a.member;
+        const p = party$1(s, a.member), id2 = p?.id ?? a.member;
         const c = a.id == null ? null : coalition(s, a.id);
-        const lead = same$2(c?.leadPartyId, id);
+        const lead = same$2(c?.leadPartyId, id2);
         if (p) p.isRuling = false;
-        for (const group of s.coalitions) detach(group, id);
+        for (const group2 of s.coalitions) detach(group2, id2);
         if (c) {
-          if (a.role === "external") (c.externalSupporters ??= []).push(id);
+          if (a.role === "external") (c.externalSupporters ??= []).push(id2);
           else {
-            c.members.push(id);
-            if (lead) c.leadPartyId = id;
+            c.members.push(id2);
+            if (lead) c.leadPartyId = id2;
           }
         }
         break;
@@ -1274,9 +1274,9 @@ var HemiElection = (function(exports) {
   }
   const owns = (key2, pid) => same$2(key2, pid) || String(key2).startsWith(String(pid) + "__");
   function settlementTarget(s, a) {
-    return s.coalitions.find((c) => c.members.some((x) => owns(x, a.lead)) && c.members.every((x) => a.ids.some((id) => owns(x, id))))?.id ?? a.id;
+    return s.coalitions.find((c) => c.members.some((x) => owns(x, a.lead)) && c.members.every((x) => a.ids.some((id2) => owns(x, id2))))?.id ?? a.id;
   }
-  function settle$1(s, a) {
+  function settle$2(s, a) {
     let c = s.coalitions.find((x) => same$2(x.id, a.id));
     const lead = party$1(s, a.lead);
     if (!c) {
@@ -1291,15 +1291,15 @@ var HemiElection = (function(exports) {
       };
       s.coalitions.push(c);
     }
-    for (const id of a.ids) {
-      const p = party$1(s, id);
-      if (a.confidence && !same$2(id, a.lead)) {
+    for (const id2 of a.ids) {
+      const p = party$1(s, id2);
+      if (a.confidence && !same$2(id2, a.lead)) {
         applyCoalition(s, { kind: "assign", id: c.id, member: p.id, role: "external" });
         continue;
       }
-      const keys = new Set(s.coalitions.flatMap((group) => group.members.filter((x) => owns(x, id))));
+      const keys = new Set(s.coalitions.flatMap((group2) => group2.members.filter((x) => owns(x, id2))));
       if (!keys.size) keys.add(p.id);
-      for (const group of s.coalitions) detach(group, p.id);
+      for (const group2 of s.coalitions) detach(group2, p.id);
       p.isRuling = false;
       for (const member of keys) applyCoalition(s, { kind: "assign", id: c.id, member, role: "member" });
     }
@@ -1399,8 +1399,8 @@ var HemiElection = (function(exports) {
     if (!link2) throw Error("missing-link");
     const member = lookup(s, link2);
     if (link2.type === "district") {
-      const id = s.districtMembers[link2.chamber][link2.key].partyId;
-      if (s.parties.find((p) => p.id === id)?.ideologyId === 9999) {
+      const id2 = s.districtMembers[link2.chamber][link2.key].partyId;
+      if (s.parties.find((p) => p.id === id2)?.ideologyId === 9999) {
         return s.independents.find((x) => x.chamber === link2.chamber && x.districtKey === link2.key);
       }
     }
@@ -1416,9 +1416,9 @@ var HemiElection = (function(exports) {
         break;
       }
       case "order": {
-        const ids = new Set(a.ids);
+        const ids2 = new Set(a.ids);
         const posts = list(s, a.group);
-        if (ids.size !== a.ids.length || ids.size !== posts.length || posts.some((p) => !ids.has(String(p.id)))) throw Error("invalid-order");
+        if (ids2.size !== a.ids.length || ids2.size !== posts.length || posts.some((p) => !ids2.has(String(p.id)))) throw Error("invalid-order");
         break;
       }
       case "link":
@@ -1552,27 +1552,27 @@ var HemiElection = (function(exports) {
   }, Symbol.toStringTag, { value: "Module" }));
   const seatKeyFor = (ch) => ch === "house" ? "seatsHouse" : ch === "senate" ? "seatsSenate" : "seatsThird";
   const inKeyFor = (ch) => ch === "house" ? "inHouse" : ch === "senate" ? "inSenate" : "inThird";
-  function freeId(factions, base, target2) {
-    let id = base, i = 0;
-    while (factions.some((x) => String(x.id) === String(id))) id = base + "_" + target2 + "_" + ++i;
-    return id;
+  function freeId(factions, base2, target2) {
+    let id2 = base2, i = 0;
+    while (factions.some((x) => String(x.id) === String(id2))) id2 = base2 + "_" + target2 + "_" + ++i;
+    return id2;
   }
   function mergePartiesInto(simState, target2, sources2, keepAsFaction, isNewParty, stamp) {
     const srcIds = new Set(sources2.map((p) => p.id));
     const sourceKeys = new Set(sources2.map((p) => String(p.id)));
-    const mapId = (id) => srcIds.has(id) ? target2.id : id;
+    const mapId = (id2) => srcIds.has(id2) ? target2.id : id2;
     const dedupe = (arr2) => arr2.filter((v, i) => arr2.indexOf(v) === i);
     if (!target2.factions) target2.factions = [];
     const homeCoalition = simState.coalitions.find((c) => !isNewParty && (c.members || []).includes(target2.id)) || simState.coalitions.find((c) => (c.members || []).some((m) => srcIds.has(m)));
     sources2.forEach((src) => {
       const factionRemap = /* @__PURE__ */ Object.create(null);
-      (src.factions || []).forEach((f) => {
-        let fid = f.id;
+      (src.factions || []).forEach((f2) => {
+        let fid = f2.id;
         if (target2.factions.some((x) => x.id === fid)) {
-          fid = freeId(target2.factions, f.id, target2.id);
-          factionRemap[f.id] = fid;
+          fid = freeId(target2.factions, f2.id, target2.id);
+          factionRemap[f2.id] = fid;
         }
-        target2.factions.push({ ...f, id: fid });
+        target2.factions.push({ ...f2, id: fid });
       });
       let asFactionId = null;
       if (keepAsFaction) {
@@ -1592,7 +1592,7 @@ var HemiElection = (function(exports) {
         };
         chambers.forEach((ch) => {
           const k = seatKeyFor(ch);
-          const inFactions = (src.factions || []).reduce((a, f) => a + (f[k] || 0), 0);
+          const inFactions = (src.factions || []).reduce((a, f2) => a + (f2[k] || 0), 0);
           fac[k] = Math.max(0, (src[k] || 0) - inFactions);
         });
         target2.factions.push(fac);
@@ -1682,8 +1682,8 @@ var HemiElection = (function(exports) {
       delete simState.presElectionCandidateOverrides[p.id];
     });
     simState.candidateUnions.forEach((u) => {
-      if (!u.partyIds.some((id) => srcIds.has(id))) return;
-      u.partyIds = u.partyIds.filter((id) => !srcIds.has(id) && id !== target2.id);
+      if (!u.partyIds.some((id2) => srcIds.has(id2))) return;
+      u.partyIds = u.partyIds.filter((id2) => !srcIds.has(id2) && id2 !== target2.id);
       u.partyIds.push(target2.id);
     });
     const firstIdx = simState.parties.findIndex((p) => srcIds.has(p.id));
@@ -1692,29 +1692,29 @@ var HemiElection = (function(exports) {
   }
   function moveFactionsToParty(simState, src, factions, target2) {
     if (!target2.factions) target2.factions = [];
-    const ids = new Set(factions.map((f) => f.id));
+    const ids2 = new Set(factions.map((f2) => f2.id));
     const remap = /* @__PURE__ */ Object.create(null);
-    factions.forEach((f) => {
-      let fid = f.id;
+    factions.forEach((f2) => {
+      let fid = f2.id;
       if (target2.factions.some((x) => x.id === fid)) {
-        fid = freeId(target2.factions, f.id, target2.id);
+        fid = freeId(target2.factions, f2.id, target2.id);
       }
-      remap[f.id] = fid;
-      target2.factions.push({ ...f, id: fid, ideologyId: f.ideologyId || src.ideologyId });
+      remap[f2.id] = fid;
+      target2.factions.push({ ...f2, id: fid, ideologyId: f2.ideologyId || src.ideologyId });
     });
     chambers.forEach((ch) => {
       const k = seatKeyFor(ch), ik = inKeyFor(ch);
-      const moved = factions.reduce((a, f) => a + (f[k] || 0), 0);
+      const moved = factions.reduce((a, f2) => a + (f2[k] || 0), 0);
       src[k] = Math.max(0, (src[k] || 0) - moved);
       target2[k] = (target2[k] || 0) + moved;
       if (moved > 0) target2[ik] = true;
       const lm = simState.listMembers[ch] || (simState.listMembers[ch] = {});
       const stay = [], go = [];
-      (lm[src.id] || []).forEach((m) => (m.factionId != null && ids.has(m.factionId) ? go : stay).push(m));
+      (lm[src.id] || []).forEach((m) => (m.factionId != null && ids2.has(m.factionId) ? go : stay).push(m));
       if (lm[src.id]) lm[src.id] = stay;
       if (go.length) lm[target2.id] = [...lm[target2.id] || [], ...go.map((m) => ({ ...m, factionId: remap[m.factionId] }))];
       Object.values(simState.districtMembers[ch] || {}).forEach((m) => {
-        if (m && String(m.partyId) === String(src.id) && m.factionId != null && ids.has(m.factionId)) {
+        if (m && String(m.partyId) === String(src.id) && m.factionId != null && ids2.has(m.factionId)) {
           m.partyId = target2.id;
           m.factionId = remap[m.factionId];
         }
@@ -1726,17 +1726,17 @@ var HemiElection = (function(exports) {
       const moved = simState.listMembers[link2.chamber]?.[target2.id]?.some((m) => String(m.id) === String(link2.memberId));
       if (moved) post.linkedSeat = { ...link2, partyId: target2.id };
     }
-    src.factions = (src.factions || []).filter((f) => !ids.has(f.id));
+    src.factions = (src.factions || []).filter((f2) => !ids2.has(f2.id));
   }
-  function duplicateParty(src, id, suffix) {
+  function duplicateParty(src, id2, suffix) {
     const clone = structuredClone(src);
-    clone.id = id;
+    clone.id = id2;
     clone.name = src.name + " " + suffix;
     clone.seatsHouse = clone.seatsSenate = clone.seatsThird = 0;
     clone.isRuling = false;
-    clone.factions?.forEach((f, i) => {
-      f.id = "f" + id + "_" + i;
-      f.seatsHouse = f.seatsSenate = f.seatsThird = 0;
+    clone.factions?.forEach((f2, i) => {
+      f2.id = "f" + id2 + "_" + i;
+      f2.seatsHouse = f2.seatsSenate = f2.seatsThird = 0;
     });
     return clone;
   }
@@ -1761,8 +1761,8 @@ var HemiElection = (function(exports) {
       p._nameBeforeDissolution = p.name;
       p._abbrBeforeDissolution = p.abbr;
       p.name = p.abbr = label;
-      for (const group of [p, ...p.factions ?? []])
-        group.seatsHouse = group.seatsSenate = group.seatsThird = 0;
+      for (const group2 of [p, ...p.factions ?? []])
+        group2.seatsHouse = group2.seatsSenate = group2.seatsThird = 0;
       delete p._collapsed;
       dropPartyFromGovernment(p, coalitions2);
     }
@@ -1798,10 +1798,10 @@ var HemiElection = (function(exports) {
       }
       return record2;
     }
-    function check(id, expected) {
+    function check(id2, expected) {
       if (busy) throw Error("reentrant");
-      if (typeof id !== "string" || !id.trim()) throw Error("invalid-id");
-      if (seen.has(id)) throw Error("duplicate");
+      if (typeof id2 !== "string" || !id2.trim()) throw Error("invalid-id");
+      if (seen.has(id2)) throw Error("duplicate");
       if (expected !== revision) throw Error("stale");
     }
     return {
@@ -1812,11 +1812,11 @@ var HemiElection = (function(exports) {
         listeners.add(fn);
         return () => listeners.delete(fn);
       },
-      dispatch({ id, expectedRevision, command }) {
-        check(id, expectedRevision);
+      dispatch({ id: id2, expectedRevision, command }) {
+        check(id2, expectedRevision);
         busy = true;
         try {
-          return commit({ id, revision: revision + 1, event: decide2(state, command) }, true);
+          return commit({ id: id2, revision: revision + 1, event: decide2(state, command) }, true);
         } finally {
           busy = false;
         }
@@ -1851,12 +1851,12 @@ var HemiElection = (function(exports) {
     "seatsThird"
   ];
   const emptyVotes = () => ({ house: {}, senate: {}, third: {} });
-  function unique(list2, id) {
-    if (!(typeof id === "string" && id.trim()) && !Number.isSafeInteger(id)) throw Error("invalid-entity");
-    if (list2.some((x) => String(x.id) === String(id))) throw Error("duplicate-entity");
+  function unique(list2, id2) {
+    if (!(typeof id2 === "string" && id2.trim()) && !Number.isSafeInteger(id2)) throw Error("invalid-entity");
+    if (list2.some((x) => String(x.id) === String(id2))) throw Error("duplicate-entity");
   }
-  function find(s, id) {
-    const bill = s.bills.find((b) => b.id === id);
+  function find(s, id2) {
+    const bill = s.bills.find((b) => b.id === id2);
     if (!bill) throw Error("unknown-bill");
     return bill;
   }
@@ -1968,7 +1968,7 @@ var HemiElection = (function(exports) {
             }]
           };
         }
-        const { patch, history } = resolve$1({ ...bill, ...date }, c.chamber, c.active, c.counts, c.at);
+        const { patch, history } = resolve$2({ ...bill, ...date }, c.chamber, c.active, c.counts, c.at);
         return { type: "vote.finished", id: c.id, chamber: c.chamber, patch: { ...patch, ...date }, history };
       }
       default:
@@ -2069,21 +2069,21 @@ var HemiElection = (function(exports) {
     commands.subscribe((entry) => timeline.touch(entry));
     return { simState, viewState, localState, commands, send, timeline, random: timeline.random };
   }
-  function splitAssign(members, units, weights, tendOf) {
+  function splitAssign(members, units2, weights, tendOf) {
     if (!members.length) return {};
     let w = weights.map((x) => Math.max(0, Number(x) || 0));
-    if (!w.some((x) => x > 0)) w = members.map((p) => units.reduce((a, k) => a + (tendOf(k, p.id) || 0), 0));
+    if (!w.some((x) => x > 0)) w = members.map((p) => units2.reduce((a, k) => a + (tendOf(k, p.id) || 0), 0));
     if (!w.some((x) => x > 0)) w = members.map(() => 1);
-    const quota = largestRemainderAlloc(w.map((value, id) => ({ id, w: value })), units.length);
-    const pairs = [];
-    units.forEach((k) => {
+    const quota = largestRemainderAlloc(w.map((value, id2) => ({ id: id2, w: value })), units2.length);
+    const pairs2 = [];
+    units2.forEach((k) => {
       const vals = members.map((p) => tendOf(k, p.id) || 0);
       const sum2 = vals.reduce((a, b) => a + b, 0);
-      members.forEach((p, i) => pairs.push([sum2 > 0 ? vals[i] / sum2 : 1 / members.length, k, i]));
+      members.forEach((p, i) => pairs2.push([sum2 > 0 ? vals[i] / sum2 : 1 / members.length, k, i]));
     });
-    pairs.sort((a, b) => b[0] - a[0]);
+    pairs2.sort((a, b) => b[0] - a[0]);
     const map = /* @__PURE__ */ Object.create(null);
-    pairs.forEach(([, k, i]) => {
+    pairs2.forEach(([, k, i]) => {
       if (map[k] != null || quota[i] <= 0) return;
       map[k] = members[i].id;
       quota[i]--;
@@ -2093,17 +2093,17 @@ var HemiElection = (function(exports) {
   function transfer$1(u, method) {
     return Math.min(100, (u.transfer ?? 100) + (method.kind === "primary" ? 5 : 0)) / 100;
   }
-  function primaryScores(members, localShare, chamber, mix, unionNationalSupport, random = Math.random) {
+  function primaryScores(members, localShare, chamber, mix, unionNationalSupport, random2 = Math.random) {
     const m = Math.max(0, Math.min(100, Number(mix ?? 50))) / 100;
-    const appeal = members.map((p) => Math.max(0.1, unionNationalSupport(p.id, chamber)) * (0.5 + random()));
+    const appeal = members.map((p) => Math.max(0.1, unionNationalSupport(p.id, chamber)) * (0.5 + random2()));
     const as = appeal.reduce((a, b) => a + b, 0) || 1;
-    const raw = members.map((p, i) => Math.max(0, ((1 - m) * localShare(p) + m * appeal[i] / as) * 100 + (random() * 6 - 3)));
+    const raw = members.map((p, i) => Math.max(0, ((1 - m) * localShare(p) + m * appeal[i] / as) * 100 + (random2() * 6 - 3)));
     const rs = raw.reduce((a, b) => a + b, 0) || 1;
     return Object.fromEntries(members.map((p, i) => [p.id, Math.round(raw[i] / rs * 1e3) / 10]));
   }
-  function leadFor(u, members, out, scope2, ctx, M, assignment, support2, random = Math.random) {
+  function leadFor(u, members, out, scope2, ctx, M, assignment, support2, random2 = Math.random) {
     const top = () => members.reduce((best, p) => (out[p.id] || 0) > (out[best.id] || 0) ? p : best, members[0]);
-    const byId = (id) => members.find((p) => String(p.id) === String(id)) || null;
+    const byId = (id2) => members.find((p) => String(p.id) === String(id2)) || null;
     if (M.kind === "top") return top();
     if (scope2 === "pres") return byId(u.nominee) || top();
     const ch = ctx?.chamber || "house";
@@ -2111,10 +2111,10 @@ var HemiElection = (function(exports) {
     if (M.kind === "pick") return M.pick && M.pick(members, (p) => out[p.id] || 0, { ...ctx, chamber: ch }) || top();
     const total2 = members.reduce((a, p) => a + (out[p.id] || 0), 0);
     if (total2 <= 0) return top();
-    const sc = primaryScores(members, (p) => (out[p.id] || 0) / total2, ch, u.mix, support2, random);
+    const sc = primaryScores(members, (p) => (out[p.id] || 0) / total2, ch, u.mix, support2, random2);
     return members.reduce((best, p) => sc[p.id] > sc[best.id] ? p : best, members[0]);
   }
-  function nominate(u, members, ch, M, unionNationalSupport, date, random = Math.random) {
+  function nominate(u, members, ch, M, unionNationalSupport, date, random2 = Math.random) {
     if (members.length < 2) return null;
     const sup = members.map((p) => unionNationalSupport(p.id, ch));
     const total2 = sup.reduce((a, b) => a + b, 0);
@@ -2124,23 +2124,23 @@ var HemiElection = (function(exports) {
       if (!w.some((x) => x > 0)) w = members.map(() => 1);
       const ws = w.reduce((a, b) => a + b, 0);
       scores = Object.fromEntries(members.map((p, i) => [p.id, Math.round(w[i] / ws * 1e3) / 10]));
-      let r = random() * ws;
+      let r = random2() * ws;
       winner = members.find((p, i) => (r -= w[i]) < 0) || members[members.length - 1];
     } else if (M.kind === "pick") {
-      winner = M.pickPres && M.pickPres(members, ch) || members[Math.floor(random() * members.length)];
+      winner = M.pickPres && M.pickPres(members, ch) || members[Math.floor(random2() * members.length)];
     } else {
-      scores = primaryScores(members, (p) => total2 > 0 ? unionNationalSupport(p.id, ch) / total2 : 1 / members.length, ch, u.mix, unionNationalSupport, random);
+      scores = primaryScores(members, (p) => total2 > 0 ? unionNationalSupport(p.id, ch) / total2 : 1 / members.length, ch, u.mix, unionNationalSupport, random2);
       winner = members.reduce((best, p) => scores[p.id] > scores[best.id] ? p : best, members[0]);
     }
     return { nominee: winner.id, primaryResult: { method: u.method, scores, date } };
   }
-  function combine(scores, scope2, ctx, groups, support2, random = Math.random) {
+  function combine(scores, scope2, ctx, groups2, support2, random2 = Math.random) {
     const out = { ...scores };
     const withdrawn = /* @__PURE__ */ new Set();
-    groups.forEach(({ union: u, members: all, method, assignment }) => {
+    groups2.forEach(({ union: u, members: all, method, assignment }) => {
       const members = all.filter((p) => Object.hasOwn(out, p.id));
       if (members.length < 2) return;
-      const lead = leadFor(u, members, out, scope2, ctx, method, assignment, support2, random);
+      const lead = leadFor(u, members, out, scope2, ctx, method, assignment, support2, random2);
       const others = members.reduce((sum2, p) => sum2 + (p !== lead ? out[p.id] || 0 : 0), 0);
       const t = transfer$1(u, method);
       members.forEach((p) => {
@@ -2152,18 +2152,18 @@ var HemiElection = (function(exports) {
       out[lead.id] = (out[lead.id] || 0) + others * t;
       if (t < 1 && scope2 === "district") {
         const memberIds = new Set(members.map((p) => String(p.id)));
-        const rest = Object.keys(out).filter((id) => !memberIds.has(String(id)));
-        const rs = rest.reduce((a, id) => a + (out[id] || 0), 0);
-        if (rs > 0) rest.forEach((id) => {
-          out[id] += others * (1 - t) * (out[id] || 0) / rs;
+        const rest = Object.keys(out).filter((id2) => !memberIds.has(String(id2)));
+        const rs = rest.reduce((a, id2) => a + (out[id2] || 0), 0);
+        if (rs > 0) rest.forEach((id2) => {
+          out[id2] += others * (1 - t) * (out[id2] || 0) / rs;
         });
       }
     });
     return { scores: out, withdrawn };
   }
-  function nomineeSupport(id, store2, members, rate2) {
-    const others = members.filter((p) => String(p.id) !== String(id)).reduce((sum2, p) => sum2 + (store2[p.id]?.prob || 0), 0);
-    return (store2[id]?.prob || 0) + others * rate2;
+  function nomineeSupport(id2, store2, members, rate2) {
+    const others = members.filter((p) => String(p.id) !== String(id2)).reduce((sum2, p) => sum2 + (store2[p.id]?.prob || 0), 0);
+    return (store2[id2]?.prob || 0) + others * rate2;
   }
   const unions = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
@@ -2174,18 +2174,18 @@ var HemiElection = (function(exports) {
     splitAssign,
     transfer: transfer$1
   }, Symbol.toStringTag, { value: "Module" }));
-  function shares$1(fs, votes, prevTotal, prevF, grid) {
+  function shares$2(fs, votes, prevTotal, prevF, grid) {
     const newTotal = 1;
     const all = Object.keys(votes);
     const allVotes = all.reduce((sum2, k) => sum2 + votes[k], 0);
     const items = [];
     let homeSum = 0;
-    fs.forEach((f) => {
-      const keys = (f.homeDistricts || []).filter((k) => Object.hasOwn(votes, k) && (!grid || grid[k]));
+    fs.forEach((f2) => {
+      const keys = (f2.homeDistricts || []).filter((k) => Object.hasOwn(votes, k) && (!grid || grid[k]));
       if (!keys.length || allVotes <= 0) return;
-      const share = keys.reduce((sum2, k) => sum2 + votes[k], 0) / allVotes;
-      items.push({ id: f.id, exact: share * newTotal });
-      homeSum += share * newTotal;
+      const share2 = keys.reduce((sum2, k) => sum2 + votes[k], 0) / allVotes;
+      items.push({ id: f2.id, exact: share2 * newTotal });
+      homeSum += share2 * newTotal;
     });
     if (homeSum > newTotal) {
       items.forEach((it) => {
@@ -2194,7 +2194,7 @@ var HemiElection = (function(exports) {
       homeSum = newTotal;
     }
     const rest = newTotal - homeSum;
-    const others = fs.map((f, i) => ({ id: f.id, w: prevF[i] || 0 })).filter((o) => !items.some((it) => it.id === o.id));
+    const others = fs.map((f2, i) => ({ id: f2.id, w: prevF[i] || 0 })).filter((o) => !items.some((it) => it.id === o.id));
     const coreW = Math.max(0, prevTotal - prevF.reduce((a, b) => a + (b || 0), 0));
     const sumW = others.reduce((a, o) => a + o.w, 0) + coreW;
     others.forEach((o) => items.push({ id: o.id, exact: sumW > 0 ? rest * o.w / sumW : 0 }));
@@ -2203,8 +2203,8 @@ var HemiElection = (function(exports) {
   }
   function splitSeats(fs, newTotal, parts) {
     const out = {};
-    fs.forEach((f) => {
-      out[f.id] = 0;
+    fs.forEach((f2) => {
+      out[f2.id] = 0;
     });
     if (!fs.length || newTotal <= 0) return out;
     const items = parts.map((it) => ({ id: it.id, exact: it.exact * newTotal, n: 0 }));
@@ -2229,25 +2229,25 @@ var HemiElection = (function(exports) {
     const seats2 = { house: "seatsHouse", senate: "seatsSenate", third: "seatsThird" }[ch];
     const districts = state.districtMembers[ch];
     const grouped = /* @__PURE__ */ new Map();
-    for (const { key: key2, base } of vacancies) {
+    for (const { key: key2, base: base2 } of vacancies) {
       if (!districts[key2]?.vacant) continue;
-      if (!grouped.has(base)) grouped.set(base, /* @__PURE__ */ new Set());
-      grouped.get(base).add(key2);
+      if (!grouped.has(base2)) grouped.set(base2, /* @__PURE__ */ new Set());
+      grouped.get(base2).add(key2);
     }
     const filled = [];
-    for (const [base, keys] of grouped) {
-      const wins = counts[base];
+    for (const [base2, keys] of grouped) {
+      const wins = counts[base2];
       if (!wins) continue;
-      const ranked = Object.keys(wins).sort((a, b) => wins[b] - wins[a]).flatMap((id) => Array(wins[id]).fill(id));
+      const ranked = Object.keys(wins).sort((a, b) => wins[b] - wins[a]).flatMap((id2) => Array(wins[id2]).fill(id2));
       let index2 = 0;
       for (const key2 of keys) {
         if (!districts[key2]?.vacant) continue;
-        const id = ranked[index2++ % ranked.length];
-        const party2 = state.parties.find((p) => String(p.id) === id);
+        const id2 = ranked[index2++ % ranked.length];
+        const party2 = state.parties.find((p) => String(p.id) === id2);
         if (!party2) continue;
         party2[seats2] = (party2[seats2] || 0) + 1;
         districts[key2] = { name: "", partyId: party2.id, factionId: null, vacant: false };
-        filled.push({ base, key: key2, party: party2 });
+        filled.push({ base: base2, key: key2, party: party2 });
       }
     }
     return filled;
@@ -2255,10 +2255,10 @@ var HemiElection = (function(exports) {
   const constituencies = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     fillVacancies,
-    shares: shares$1,
+    shares: shares$2,
     splitSeats
   }, Symbol.toStringTag, { value: "Module" }));
-  const bodies = ["m", "d", "c"];
+  const bodies$1 = ["m", "d", "c"];
   const clamp$3 = (x, min = 0, max = 100) => Math.max(min, Math.min(max, x));
   const r1$2 = (x) => Math.round(x * 10) / 10;
   function normalize$1(values) {
@@ -2271,31 +2271,31 @@ var HemiElection = (function(exports) {
     if (i >= 0) out[i] = r1$2(out[i] + 100 - out.reduce((a, b) => a + b, 0));
     return out;
   }
-  function gaussian(random) {
+  function gaussian(random2) {
     let u = 0;
-    while (!u) u = random();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
+    while (!u) u = random2();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random2());
   }
   function percent(value, fallback) {
     return value == null || value === "" || !Number.isFinite(Number(value)) ? fallback : clamp$3(Number(value));
   }
-  function shares(blocs, configured) {
+  function shares$1(blocs, configured) {
     const total2 = blocs.reduce((s, b) => s + b.seats, 0);
-    const base = (b) => total2 ? b.seats / total2 * 100 : 100 / blocs.length;
-    if (!configured) return Object.fromEntries(blocs.map((b) => [b.id, base(b)]));
+    const base2 = (b) => total2 ? b.seats / total2 * 100 : 100 / blocs.length;
+    if (!configured) return Object.fromEntries(blocs.map((b) => [b.id, base2(b)]));
     const out = {};
     let sum2 = 0;
     for (const b of blocs) if (b.id) {
-      out[b.id] = configured[b.id] == null ? base(b) : percent(configured[b.id], 0);
+      out[b.id] = configured[b.id] == null ? base2(b) : percent(configured[b.id], 0);
       sum2 += out[b.id];
     }
-    if (sum2 > 100) for (const id of Object.keys(out)) out[id] = out[id] / sum2 * 100;
+    if (sum2 > 100) for (const id2 of Object.keys(out)) out[id2] = out[id2] / sum2 * 100;
     out[""] = Math.max(0, 100 - sum2);
     return out;
   }
   function autoSupport(blocs, candidates, sharesOf, tension) {
-    for (const body of bodies) {
-      const sh = sharesOf(body), values = candidates.map(() => 0);
+    for (const body2 of bodies$1) {
+      const sh = sharesOf(body2), values = candidates.map(() => 0);
       for (const b of blocs) {
         const mine = candidates.map((c) => Number(!!b.id && String(c.fid) === b.id));
         const count2 = mine.reduce((a, x) => a + x, 0);
@@ -2305,20 +2305,20 @@ var HemiElection = (function(exports) {
         });
       }
       round100(values).forEach((x, i) => {
-        candidates[i][body] = x;
+        candidates[i][body2] = x;
       });
     }
   }
-  function contest(ct, weights, turnout, tension, random = Math.random) {
-    const sum2 = bodies.reduce((s, b) => s + weights[b], 0) || 1;
+  function contest(ct, weights, turnout, tension, random2 = Math.random) {
+    const sum2 = bodies$1.reduce((s, b) => s + weights[b], 0) || 1;
     function round2(candidates) {
-      const rows2 = candidates.map(({ id }) => ({ id, total: 0, m: 0, d: 0, c: 0 }));
-      for (const body of bodies) {
-        const sd = !ct.noise ? 0 : body === "m" ? 1.5 + (100 - turnout) / 25 : body === "d" ? 2.5 : 1.5;
-        const values = round100(candidates.map((c) => Math.max(0, c[body] + (c[body] > 0 ? gaussian(random) * sd : 0))));
+      const rows2 = candidates.map(({ id: id2 }) => ({ id: id2, total: 0, m: 0, d: 0, c: 0 }));
+      for (const body2 of bodies$1) {
+        const sd = !ct.noise ? 0 : body2 === "m" ? 1.5 + (100 - turnout) / 25 : body2 === "d" ? 2.5 : 1.5;
+        const values = round100(candidates.map((c) => Math.max(0, c[body2] + (c[body2] > 0 ? gaussian(random2) * sd : 0))));
         rows2.forEach((row, i) => {
-          row[body] = values[i];
-          row.total += values[i] * weights[body] / sum2;
+          row[body2] = values[i];
+          row.total += values[i] * weights[body2] / sum2;
         });
       }
       round100(rows2.map((r) => r.total)).forEach((x, i) => {
@@ -2328,46 +2328,46 @@ var HemiElection = (function(exports) {
       return { turnout, rows: rows2 };
     }
     if (!ct.cands.length) return null;
-    const base = Object.fromEntries(ct.cands.map((c) => [c.id, c]));
+    const base2 = Object.fromEntries(ct.cands.map((c) => [c.id, c]));
     const first = round2(ct.cands), rounds = [first];
     if (ct.runoff && first.rows.length > 2 && first.rows[0].total <= 50) {
-      const [a, b] = first.rows.slice(0, 2).map((row) => ({ ...base[row.id], ...row }));
-      for (const body of bodies) for (const other of first.rows.slice(2)) {
-        const fid = base[other.id].fid;
+      const [a, b] = first.rows.slice(0, 2).map((row) => ({ ...base2[row.id], ...row }));
+      for (const body2 of bodies$1) for (const other of first.rows.slice(2)) {
+        const fid = base2[other.id].fid;
         const [ta, tb] = normalize$1([105 - tension(fid, a.fid), 105 - tension(fid, b.fid)]);
-        a[body] += other[body] * ta / 100;
-        b[body] += other[body] * tb / 100;
+        a[body2] += other[body2] * ta / 100;
+        b[body2] += other[body2] * tb / 100;
       }
       rounds.push(round2([a, b]));
     }
     const [winner, second] = rounds[rounds.length - 1].rows;
     const gap = second ? r1$2(winner.total - second.total) : 100;
-    const rival = second ? base[second.id].fid : "";
+    const rival = second ? base2[second.id].fid : "";
     return {
       rounds,
       winner: winner.id,
       gap,
       rival,
       cohesion: second ? -r1$2(clamp$3((25 - gap) / 3, -3, 8)) : 2,
-      tension: second && String(base[winner.id].fid) !== String(rival) ? Math.round(clamp$3((40 - gap) / 4, 0, 10)) : 0
+      tension: second && String(base2[winner.id].fid) !== String(rival) ? Math.round(clamp$3((40 - gap) / 4, 0, 10)) : 0
     };
   }
   function motionYes(blocs, weights, sharesOf, positions) {
-    const sum2 = bodies.reduce((s, b) => s + weights[b], 0) || 1;
-    return bodies.reduce((s, body) => {
-      const sh = sharesOf(body);
-      return s + weights[body] / sum2 * blocs.reduce((n, b) => n + sh[b.id] / 100 * percent(positions[b.id], 50), 0);
+    const sum2 = bodies$1.reduce((s, b) => s + weights[b], 0) || 1;
+    return bodies$1.reduce((s, body2) => {
+      const sh = sharesOf(body2);
+      return s + weights[body2] / sum2 * blocs.reduce((n, b) => n + sh[b.id] / 100 * percent(positions[b.id], 50), 0);
     }, 0);
   }
-  function decideMotion(appointed, support2, random = Math.random) {
-    const yes = appointed ? 100 : r1$2(clamp$3(support2 + gaussian(random) * 2));
+  function decideMotion(appointed, support2, random2 = Math.random) {
+    const yes = appointed ? 100 : r1$2(clamp$3(support2 + gaussian(random2) * 2));
     return { yes, passed: yes > 50, cohesion: appointed || Math.abs(yes - 50) < 5 ? -2 : yes > 70 ? 1.5 : 0 };
   }
   function dissentChance(position2, cohesion, binding) {
     return (1 - percent(position2, 80) / 100) * (1 - cohesion / 100 * (binding ? 0.85 : 0.45));
   }
   function splitPlan(picks, s, shares2, total2) {
-    const auto = r1$2(s.fids.length ? s.fids.reduce((n, id) => n + (shares2[id] || 0), 0) * s.follow / 100 : picks.length / (total2 || 1) * 50);
+    const auto = r1$2(s.fids.length ? s.fids.reduce((n, id2) => n + (shares2[id2] || 0), 0) * s.follow / 100 : picks.length / (total2 || 1) * 50);
     return { picks, share: s.share ?? auto, mshare: s.mshare ?? auto, fshare: s.fshare ?? 0, auto };
   }
   const partyPolitics = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
@@ -2377,7 +2377,7 @@ var HemiElection = (function(exports) {
     decideMotion,
     dissentChance,
     motionYes,
-    shares,
+    shares: shares$1,
     splitPlan
   }, Symbol.toStringTag, { value: "Module" }));
   const clamp$2 = (n, min = 0, max = 100) => Math.max(min, Math.min(max, n));
@@ -2390,13 +2390,13 @@ var HemiElection = (function(exports) {
     let score2 = 50 + clamp$2((mine - fair) * 120, -35, 35) - (m.ask - 50) * 0.4;
     for (const i of t.items) {
       const sign2 = i.status === "agreed" ? 1 : i.status === "dropped" ? -1 : 0;
-      const own = same$1(i.by, m.pid);
-      if (own || i.pos[m.pid] === "yes") score2 += sign2 * (own ? 12 : 5);
+      const own2 = same$1(i.by, m.pid);
+      if (own2 || i.pos[m.pid] === "yes") score2 += sign2 * (own2 ? 12 : 5);
       if (i.pos[m.pid] === "no") score2 -= sign2 * 12;
     }
     return clamp$2(score2);
   }
-  function negotiate$1(t, seats2, random = Math.random) {
+  function negotiate$1(t, seats2, random2 = Math.random) {
     const events = [];
     t.round++;
     for (const i of t.items) {
@@ -2408,7 +2408,7 @@ var HemiElection = (function(exports) {
         if (pos2 === "yes") yes += w;
         if (pos2 === "no") no += w;
       }
-      const roll = random();
+      const roll = random2();
       if (roll < (yes + 0.5) / (yes + no + 1) * 0.7) {
         i.status = "agreed";
         events.push({ kind: "hAgree", text: i.text });
@@ -2418,11 +2418,11 @@ var HemiElection = (function(exports) {
       }
     }
     for (const m of t.members) {
-      m.ask = clamp$2(m.ask + (satisfaction(t, m, seats2) < 40 ? -4 : -2) + (random() - 0.5) * 4, 10, 90);
+      m.ask = clamp$2(m.ask + (satisfaction(t, m, seats2) < 40 ? -4 : -2) + (random2() - 0.5) * 4, 10, 90);
       m.sat = Math.round(satisfaction(t, m, seats2) * 10) / 10;
     }
     const unhappy = t.members.find((m) => m.sat < 22 && !same$1(m.pid, t.lead));
-    if (unhappy && t.round > 2 && random() < 0.35) {
+    if (unhappy && t.round > 2 && random2() < 0.35) {
       t.members = t.members.filter((m) => m !== unhappy);
       for (const post of t.posts) if (same$1(post.pid, unhappy.pid)) post.pid = "";
       events.push({ kind: "hLeave", pid: unhappy.pid });
@@ -2432,7 +2432,7 @@ var HemiElection = (function(exports) {
   function distribute(t, seats2) {
     const weights = Object.fromEntries(t.members.map((m) => [m.pid, seats2(m.pid) || 0.1]));
     const rest = t.posts.filter((p) => p.id !== "pm");
-    const counts = largestRemainderAlloc(Object.entries(weights).map(([id, w]) => ({ id, w })), rest.length);
+    const counts = largestRemainderAlloc(Object.entries(weights).map(([id2, w]) => ({ id: id2, w })), rest.length);
     const order = Object.entries(counts).flatMap(([pid, n]) => Array.from({ length: n }, (_, i) => ({ pid, at: (i + 0.5) / n })));
     order.sort((a, b) => a.at - b.at);
     rest.forEach((p, i) => {
@@ -2442,11 +2442,11 @@ var HemiElection = (function(exports) {
   }
   function promise(trust, author, status2) {
     const delta = status2 === "kept" ? 8 : status2 === "broken" ? -15 : 0;
-    for (const id of Object.keys(trust)) trust[id] = clamp$2(trust[id] + delta * (same$1(author, id) ? 1.5 : 0.8));
+    for (const id2 of Object.keys(trust)) trust[id2] = clamp$2(trust[id2] + delta * (same$1(author, id2) ? 1.5 : 0.8));
   }
-  function monthlyTrust(value, approval, months, random = Math.random) {
+  function monthlyTrust(value, approval, months, random2 = Math.random) {
     const trend = approval < 30 ? -1.2 : approval > 55 ? 0.4 : -0.2;
-    return clamp$2(value + (trend + (random() - 0.5) * 2) * months);
+    return clamp$2(value + (trend + (random2() - 0.5) * 2) * months);
   }
   const negotiations = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
@@ -2474,13 +2474,13 @@ var HemiElection = (function(exports) {
     }
     return result;
   }
-  function ballots(court, merit, against, old = {}, regime2 = false, random = Math.random) {
-    const votes = { ...old }, k = court.indep / 100;
+  function ballots(court, merit, against, old2 = {}, regime2 = false, random2 = Math.random) {
+    const votes = { ...old2 }, k = court.indep / 100;
     for (const j of bench(court)) {
       if (votes[j.id]?.set) continue;
       const bias = against ? 100 - j.lean : j.lean;
       const score2 = k * merit + (1 - k) * bias + (regime2 ? against ? -25 : 25 : 0);
-      votes[j.id] = { v: random() < Math.max(2, Math.min(98, score2)) / 100 ? "yes" : "no", set: false, note: votes[j.id]?.note || "" };
+      votes[j.id] = { v: random2() < Math.max(2, Math.min(98, score2)) / 100 ? "yes" : "no", set: false, note: votes[j.id]?.note || "" };
     }
     return votes;
   }
@@ -2488,8 +2488,8 @@ var HemiElection = (function(exports) {
     const k = count(bench(court).map((j) => ({ n: 1, v: votes[j.id]?.v })));
     return { ...k, pass: passes$2(k, court.need) };
   }
-  function retire(court, now) {
-    const expired = court.judges.filter((j) => j.end && j.end <= now);
+  function retire(court, now2) {
+    const expired = court.judges.filter((j) => j.end && j.end <= now2);
     if (expired.length) {
       court.judges = court.judges.filter((j) => !expired.includes(j));
       if (court.judges.length && !court.judges.some((j) => j.chief)) court.judges[0].chief = true;
@@ -2501,24 +2501,24 @@ var HemiElection = (function(exports) {
     court.indep = Math.max(0, Math.min(100, court.indep - Math.max(0, Math.abs(lean - 50) - 25) * 0.15));
     return true;
   }
-  function review(court, c, struck, now) {
+  function review(court, c, struck, now2) {
     const t = tally$2(court, c.votes);
     c.status = "done";
-    c.done = now;
+    c.done = now2;
     c.y = t.y;
     c.n = t.n;
-    c.who = bench(court).map(({ id, name }) => ({ id, name }));
+    c.who = bench(court).map(({ id: id2, name }) => ({ id: id2, name }));
     if (c.kind === "law") {
       c.result = t.pass ? "struck" : "upheld";
-      if (t.pass) struck[c.ref] = now || 1;
+      if (t.pass) struck[c.ref] = now2 || 1;
     } else c.result = t.pass ? "dissolved" : "keep";
     return t;
   }
-  function motion$1(c, k, rule, court, now) {
+  function motion$1(c, k, rule, court, now2) {
     const ok = passes$2(k, rule.quorum);
     c.y = k.y;
     c.n = k.n;
-    c.at = now;
+    c.at = now2;
     c.status = ok ? "court" : "failed";
     if (ok && rule.suspend && c.kind === "judge") {
       const judge = court.judges.find((j) => same(j.id, c.ref));
@@ -2526,9 +2526,9 @@ var HemiElection = (function(exports) {
     }
     return ok;
   }
-  function verdict(c, ok, now, court, offices2) {
+  function verdict(c, ok, now2, court, offices2) {
     c.status = ok ? "removed" : "dismissed";
-    c.done = now;
+    c.done = now2;
     if (c.kind === "judge") {
       if (ok) court.judges = court.judges.filter((j) => !same(j.id, c.ref));
       else {
@@ -2562,13 +2562,13 @@ var HemiElection = (function(exports) {
   }, Symbol.toStringTag, { value: "Module" }));
   const clamp$1 = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
   const r1$1 = (v) => Math.round(v * 10) / 10;
-  const support = { yes: 0.85, neutral: 0.5, no: 0.15 };
-  function referendumArea(r, area, shares2, random = Math.random) {
+  const support$1 = { yes: 0.85, neutral: 0.5, no: 0.15 };
+  function referendumArea(r, area, shares2, random2 = Math.random) {
     const entries = Object.entries(shares2);
-    const base = entries.length ? entries.reduce((n, [id, w]) => n + w * (support[r.stances[id]] ?? 0.5), 0) : 0.5;
+    const base2 = entries.length ? entries.reduce((n, [id2, w]) => n + w * (support$1[r.stances[id2]] ?? 0.5), 0) : 0.5;
     const local = area.key !== null;
-    const yesShare = clamp$1(base + (random() * 2 - 1) * (local ? 0.06 : 0.04), 0.01, 0.99);
-    const voters2 = Math.round(area.electorate * (clamp$1(r.turnout + (random() * 2 - 1) * (local ? 6 : 4), 5, 100) / 100));
+    const yesShare = clamp$1(base2 + (random2() * 2 - 1) * (local ? 0.06 : 0.04), 0.01, 0.99);
+    const voters2 = Math.round(area.electorate * (clamp$1(r.turnout + (random2() * 2 - 1) * (local ? 6 : 4), 5, 100) / 100));
     const yes = Math.round(voters2 * yesShare);
     return { ...area, voters: voters2, yes, no: voters2 - yes };
   }
@@ -2579,7 +2579,7 @@ var HemiElection = (function(exports) {
     const quorumFail = r.quorumOn && (electorate ? voters2 / electorate * 100 : 0) < r.quorum;
     return { electorate, voters: voters2, yes, no, quorumFail, passed: !quorumFail && yes > no };
   }
-  const methods = {
+  const methods$1 = {
     phone: { dk: 1, err: 1 },
     ars: { dk: 0.5, err: 1.15 },
     online: { dk: 0.7, err: 1.25 },
@@ -2587,7 +2587,7 @@ var HemiElection = (function(exports) {
     mixed: { dk: 0.85, err: 1.05 }
   };
   const margin = (n) => r1$1(98 / Math.sqrt(Math.max(1, n)));
-  function fit(rows2, values) {
+  function fit$1(rows2, values) {
     const sum2 = values.reduce((a, b) => a + b, 0) || 1;
     const out = values.map((x) => r1$1(x / sum2 * 100));
     const big = out.indexOf(Math.max(...out));
@@ -2596,26 +2596,26 @@ var HemiElection = (function(exports) {
       row.value = out[i] || 0;
     });
   }
-  function sample(p, bias = {}, random = Math.random) {
-    const fx = methods[p.method];
+  function sample(p, bias = {}, random2 = Math.random) {
+    const fx2 = methods$1[p.method];
     const values = p.rows.map((row) => {
-      const t = (row.actual ?? row.value) * (row.key === "dk" ? fx.dk : 1);
-      const sd = Math.sqrt(clamp$1(t) * (100 - clamp$1(t)) / p.n) * fx.err;
+      const t = (row.actual ?? row.value) * (row.key === "dk" ? fx2.dk : 1);
+      const sd = Math.sqrt(clamp$1(t) * (100 - clamp$1(t)) / p.n) * fx2.err;
       const b = Number(bias[p.kind === "approval" ? "gov" : row.key]);
       const shift2 = row.key === "dk" || !Number.isFinite(b) ? 0 : clamp$1(b, -20, 20) * (row.key === "no" ? -1 : 1);
       let u = 0;
-      while (!u) u = random();
-      const z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
-      return Math.max(0, t + z * sd + shift2);
+      while (!u) u = random2();
+      const z2 = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random2());
+      return Math.max(0, t + z2 * sd + shift2);
     });
-    fit(p.rows, values);
+    fit$1(p.rows, values);
   }
   function power(o) {
     const reach = clamp$1(o.reach) / 100;
     const exposure = reach / (0.18 + 0.4 * reach);
     return clamp$1(o.influence / 50 * (0.5 + o.trust / 100) * exposure, 0, 4);
   }
-  function factor$1(o, preference, delta, government2, freedom, regime2 = 1) {
+  function factor$2(o, preference, delta, government2, freedom, regime2 = 1) {
     const s = preference / 100;
     const k = regime2 * power(o) * (delta > 0 ? 1 + 0.5 * s : 1 - 0.5 * s);
     return delta > 0 && government2 ? k * Math.min(1, 0.5 + freedom / 140) : k;
@@ -2624,10 +2624,10 @@ var HemiElection = (function(exports) {
     if (!c.on) return null;
     if (c.types.includes(a.type)) return { kind: "type" };
     if (c.gov && a.effects?.some((e) => Number(e.delta) < 0 && government2(e))) return { kind: "government" };
-    const ids = new Set((a.links?.parties || []).map(String));
-    for (const ef of a.effects || []) if (ef.target === "party") ids.add(String(ef.partyId));
-    const id = c.parties.find((id2) => exists(id2) && ids.has(String(id2)));
-    return id == null ? null : { kind: "party", id };
+    const ids2 = new Set((a.links?.parties || []).map(String));
+    for (const ef of a.effects || []) if (ef.target === "party") ids2.add(String(ef.partyId));
+    const id2 = c.parties.find((id22) => exists(id22) && ids2.has(String(id22)));
+    return id2 == null ? null : { kind: "party", id: id2 };
   }
   function shift$1(state, key2, dc, dm, two) {
     const c = Number(state.approval[key2]) || 0, m = two ? Number(state.approvalMig[key2]) || 0 : c;
@@ -2676,8 +2676,8 @@ var HemiElection = (function(exports) {
     __proto__: null,
     censorship,
     economicEffect,
-    factor: factor$1,
-    fit,
+    factor: factor$2,
+    fit: fit$1,
     margin,
     partyEffect,
     power,
@@ -2692,7 +2692,7 @@ var HemiElection = (function(exports) {
   const sum = (values) => values.reduce((a, b) => a + b, 0);
   const labor = (d) => d.pop * (d.age?.[1] ?? 0.66);
   function nationalFromDist(S2, keys) {
-    let L = 0, P = 0, gdp = 0, un = 0, mood = 0, old = 0, manuf = 0, agri = 0, income = 0;
+    let L = 0, P = 0, gdp = 0, un = 0, mood2 = 0, old2 = 0, manuf = 0, agri = 0, income = 0;
     for (const k of keys) {
       const d = S2.dist[k];
       if (!d) continue;
@@ -2701,8 +2701,8 @@ var HemiElection = (function(exports) {
       P += d.pop;
       gdp += d.gdp;
       un += d.unemp * lab;
-      mood += d.mood * d.pop;
-      old += (d.age?.[2] ?? 0.17) * d.pop;
+      mood2 += d.mood * d.pop;
+      old2 += (d.age?.[2] ?? 0.17) * d.pop;
       manuf += d.ind[1] * d.gdp;
       agri += d.ind[0] * d.gdp;
       income += d.income * d.pop;
@@ -2712,8 +2712,8 @@ var HemiElection = (function(exports) {
     return {
       gdp,
       unemp: un / L,
-      mood: mood / P,
-      old: old / P,
+      mood: mood2 / P,
+      old: old2 / P,
       manuf: manuf / (gdp || 1),
       agri: agri / (gdp || 1),
       income: income / P
@@ -2744,7 +2744,7 @@ var HemiElection = (function(exports) {
     });
     return out;
   }
-  function budgetOf(S2, nat, keys, defs, items, vp, zoneCost, worldCost = 0) {
+  function budgetOf(S2, nat, keys, defs, items, vp, zoneCost, worldCost = 0, eraCost = 0) {
     const taxes = effTaxes(S2), spend = effSpend(S2, items);
     const rev = {}, tide = 1 + 0.012 * clamp(S2.nat.gap || 0, -10, 10);
     defs.forEach((t) => {
@@ -2765,6 +2765,7 @@ var HemiElection = (function(exports) {
     };
     if (zoneCost) mand.zones = zoneCost;
     if (worldCost > 0) mand.world = worldCost;
+    if (eraCost) mand.era = eraCost;
     return {
       rev,
       spend,
@@ -2792,13 +2793,13 @@ var HemiElection = (function(exports) {
     const n = clamp(Math.round(Math.cbrt(pop) / 2.2), 15, 201);
     return n % 2 ? n : n + 1;
   }
-  function elect(base, head, seats2, noise, threshold, direct, allot, random) {
+  function elect(base2, head, seats2, noise, threshold, direct, allot, random2) {
     const votes = {};
-    Object.entries(base).forEach(([pid, v]) => {
+    Object.entries(base2).forEach(([pid, v]) => {
       const home = String(head.pid) === pid ? (head.fav - 50) * 0.12 : 0;
       votes[pid] = v > 0 ? Math.max(
         0,
-        v + home + (random() - 0.5) * 2 * noise * Math.min(1, v / 10)
+        v + home + (random2() - 0.5) * 2 * noise * Math.min(1, v / 10)
       ) : 0;
     });
     const all = sum(Object.values(votes)) || 1;
@@ -2843,7 +2844,7 @@ var HemiElection = (function(exports) {
     }
     return growth;
   }
-  function month$1(u, balance, months, m, random) {
+  function month$1(u, balance, months, m, random2) {
     const b = u.budget;
     b.debt = Math.max(
       0,
@@ -2854,19 +2855,19 @@ var HemiElection = (function(exports) {
     const want = 50 + (b.spend.welfare - 1.8) * 5 + (b.spend.edu - 2.2) * 3 - (b.tax - 4) * 4 - Math.max(0, b.debt - 40) * 0.3;
     u.head.fav = r1(
       clamp(
-        u.head.fav + (want - u.head.fav) * Math.min(1, 0.06 * m) + (random() - 0.5) * 2
+        u.head.fav + (want - u.head.fav) * Math.min(1, 0.06 * m) + (random2() - 0.5) * 2
       )
     );
   }
-  function central(unit, action, federal) {
-    unit.status = {
+  function central(unit2, action, federal) {
+    unit2.status = {
       suspend: "suspended",
       dissolve: "dissolved",
       restore: "normal"
     }[action];
     if (action === "restore") return 0;
-    if (action === "dissolve") unit.comp = {};
-    unit.head.fav = clamp(unit.head.fav + 6);
+    if (action === "dissolve") unit2.comp = {};
+    unit2.head.fav = clamp(unit2.head.fav + 6);
     return federal ? -3 : -1.5;
   }
   const localGovernment = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
@@ -2878,21 +2879,21 @@ var HemiElection = (function(exports) {
     month: month$1,
     tally: tally$1
   }, Symbol.toStringTag, { value: "Module" }));
-  function conflicts(posts, key2, chamber, id, chamberOf, holder) {
+  function conflicts(posts, key2, chamber, id2, chamberOf, holder) {
     return posts.filter(
-      (o) => o.key !== key2 && ["district", "list", "independent"].includes(o.kind) && chamberOf(o) === chamber && holder(o) === id
+      (o) => o.key !== key2 && ["district", "list", "independent"].includes(o.kind) && chamberOf(o) === chamber && holder(o) === id2
     );
   }
-  function lineage(events, id, all = false) {
+  function lineage(events, id2, all = false) {
     if (all) return events.slice().reverse();
-    const linked = /* @__PURE__ */ new Set([String(id)]);
+    const linked = /* @__PURE__ */ new Set([String(id2)]);
     let grew = true;
     while (grew) {
       grew = false;
       for (const g2 of events) {
-        const ids = [...g2.from, ...g2.to].map((r) => r.id).filter((i) => i != null).map(String);
-        if (ids.some((i) => linked.has(i))) {
-          for (const i of ids)
+        const ids2 = [...g2.from, ...g2.to].map((r) => r.id).filter((i) => i != null).map(String);
+        if (ids2.some((i) => linked.has(i))) {
+          for (const i of ids2)
             if (!linked.has(i)) {
               linked.add(i);
               grew = true;
@@ -2908,28 +2909,28 @@ var HemiElection = (function(exports) {
     e.fame = clamp(e.fame + sev);
     return -r1(sev * 0.15 * k * (0.5 + e.fame / 100));
   }
-  function advanceCase(status2, sev, random) {
-    if (status2 === "rumour" && random() < 0.3)
-      return random() < 0.55 ? "probe" : "cleared";
-    if (status2 === "probe" && random() < 0.25)
-      return random() < 0.4 + sev * 0.08 ? "trial" : "cleared";
+  function advanceCase(status2, sev, random2) {
+    if (status2 === "rumour" && random2() < 0.3)
+      return random2() < 0.55 ? "probe" : "cleared";
+    if (status2 === "probe" && random2() < 0.25)
+      return random2() < 0.4 + sev * 0.08 ? "trial" : "cleared";
     return status2;
   }
-  function rate(e, key2, k, base, random) {
+  function rate(e, key2, k, base2, random2) {
     e.fame = Math.round(
       clamp(
-        (key2.includes("c:president") ? 92 : key2.includes("c:pm") ? 86 : [70, 62, 68, 58, 45, 28, 22, 24, 40, 15][k] ?? 15) + (random() - 0.5) * 14
+        (key2.includes("c:president") ? 92 : key2.includes("c:pm") ? 86 : [70, 62, 68, 58, 45, 28, 22, 24, 40, 15][k] ?? 15) + (random2() - 0.5) * 14
       )
     );
-    e.favor = Math.round(clamp(30 + base * 0.35 + (random() - 0.5) * 26));
-    e.trust = Math.round(clamp(28 + base * 0.35 + (random() - 0.5) * 26));
+    e.favor = Math.round(clamp(30 + base2 * 0.35 + (random2() - 0.5) * 26));
+    e.trust = Math.round(clamp(28 + base2 * 0.35 + (random2() - 0.5) * 26));
   }
-  function updateTerms(profile2, previous, posts, partyId, now, first, nextId2, onCabinet) {
+  function updateTerms(profile2, previous, posts, partyId, now2, first, nextId2, onCabinet) {
     const current = Object.fromEntries(posts.map((s) => [s.key, s.label]));
     for (const k of Object.keys(previous)) {
       if (k in current) continue;
       const term = profile2.career.find((x) => x.k === k && !x.to);
-      if (term) term.to = now || 1;
+      if (term) term.to = now2 || 1;
     }
     for (const k of Object.keys(current)) {
       if (k in previous) continue;
@@ -2938,7 +2939,7 @@ var HemiElection = (function(exports) {
         id: nextId2(),
         k,
         title: current[k],
-        from: first ? null : now,
+        from: first ? null : now2,
         to: null,
         kind: post.kind,
         pid: String(post.partyId ?? partyId ?? "")
@@ -2961,22 +2962,22 @@ var HemiElection = (function(exports) {
     updateTerms
   }, Symbol.toStringTag, { value: "Module" }));
   function risk(total2, pop, approval, tension, regime2) {
-    const participation = pop > 0 ? clamp(total2 / pop, 0, 1) : 0;
+    const participation2 = pop > 0 ? clamp(total2 / pop, 0, 1) : 0;
     const sensitivity = 50 * (0.5 + clamp(tension) / 100);
-    const pressure2 = 100 * (Math.expm1(-sensitivity * participation) / Math.expm1(-sensitivity));
+    const pressure2 = 100 * (Math.expm1(-sensitivity * participation2) / Math.expm1(-sensitivity));
     return clamp(
       pressure2 + (50 - approval) * 0.5 + tension * 0.5 + (regime2 ? 10 : 0)
     );
   }
-  function step$1(p, key2, a, size, random) {
+  function step$2(p, key2, a, size, random2) {
     const rough = { watch: 0, talk: -0.02, restrict: 0.01, disperse: 0.05 }[p.stance];
     p.force = clamp(
-      p.force * (1 + (a - 1) * 0.035 + rough * 0.6 - 0.012 + (random() - 0.5) * 0.08),
+      p.force * (1 + (a - 1) * 0.035 + rough * 0.6 - 0.012 + (random2() - 0.5) * 0.08),
       0,
       3
     );
     p.mood = clamp(
-      p.mood + { watch: -0.25, talk: -0.9, restrict: 0.35, disperse: 0.8 }[p.stance] + (random() - 0.5) * 2,
+      p.mood + { watch: -0.25, talk: -0.9, restrict: 0.35, disperse: 0.8 }[p.stance] + (random2() - 0.5) * 2,
       0,
       100
     );
@@ -2987,20 +2988,20 @@ var HemiElection = (function(exports) {
     if (p.hist.length > 240)
       p.hist = p.hist.filter((_, i) => i % 2 === 0 || i > p.hist.length - 60);
     const chance = { watch: 0.02, talk: 8e-3, restrict: 0.09, disperse: 0.4 }[p.stance] * (0.5 + a / 2) * (p.kind === "march" || p.kind === "sitin" ? 1.4 : 1);
-    if (n > 50 && random() < chance)
+    if (n > 50 && random2() < chance)
       return p.stance === "disperse" ? 1 : p.stance === "restrict" ? 0.4 : 0.15;
     return 0;
   }
   const disloyal = (m) => (100 - clamp(Number(m.loyalty) || 0, 0, 100)) / 100;
-  function disloyalty(military, exceptId) {
-    const list2 = military.filter((m) => m.id !== exceptId);
+  function disloyalty(military2, exceptId) {
+    const list2 = military2.filter((m) => m.id !== exceptId);
     if (!list2.length) return 0.4;
     return list2.reduce((a, m) => a + disloyal(m), 0) / list2.length;
   }
   const isTopRole = (m) => /장관|의장|총장|사령관/.test(m.role || "");
   function coupChance(type, opts, ctx) {
     const {
-      military,
+      military: military2,
       president,
       seatShare,
       martial,
@@ -3009,13 +3010,13 @@ var HemiElection = (function(exports) {
       isGovParty,
       support: support2
     } = ctx;
-    const militaryDisloyalty = (id) => disloyalty(military, id);
-    const f = [];
+    const militaryDisloyalty = (id2) => disloyalty(military2, id2);
+    const f2 = [];
     const add = (label, v) => {
-      f.push({ label, v: Math.round(v) });
+      f2.push({ label, v: Math.round(v) });
     };
     if (type === "military" || type === "counter") {
-      const leader = military.find((m) => m.id === opts.leaderId);
+      const leader = military2.find((m) => m.id === opts.leaderId);
       add(i18n("sim.coup.10"), type === "counter" ? 20 : 15);
       if (leader) {
         add(
@@ -3041,7 +3042,7 @@ var HemiElection = (function(exports) {
           0.5 * support2(p.id)
         );
         add(i18n("sim.coup.17", { name: p.name }), 20 * seatShare((x) => x === p));
-        const aligned = military.filter((m) => String(m.partyId) === String(p.id));
+        const aligned = military2.filter((m) => String(m.partyId) === String(p.id));
         if (aligned.length)
           add(
             i18n("sim.coup.18", { aligned: aligned.length }),
@@ -3070,15 +3071,15 @@ var HemiElection = (function(exports) {
       const direction = type === "self" ? -1 : 1;
       add(i18n("sim.power.control"), direction * ctx.governanceModifier);
     }
-    const total2 = clamp(Math.round(f.reduce((a, x) => a + x.v, 0)), 5, 95);
-    return { factors: f, chance: total2 };
+    const total2 = clamp(Math.round(f2.reduce((a, x) => a + x.v, 0)), 5, 95);
+    return { factors: f2, chance: total2 };
   }
   function revChance(kind, partyId, partners2, ctx) {
     const {
       parties: parties2,
       partyState,
       junta: junta2,
-      military,
+      military: military2,
       isCouncil,
       pname,
       namesOf,
@@ -3090,8 +3091,8 @@ var HemiElection = (function(exports) {
       support: support2,
       clergy
     } = ctx;
-    const f = [];
-    const add = (label, v) => f.push({ label, v: Math.round(v) });
+    const f2 = [];
+    const add = (label, v) => f2.push({ label, v: Math.round(v) });
     add(i18n("sim.revolution.3"), 10);
     if (kind === "clerical")
       add(i18n("sim.theocracy.clergy"), clergy ? -(clergy.stance * clergy.organization) / 125 : 0);
@@ -3099,11 +3100,11 @@ var HemiElection = (function(exports) {
     else if (partyState && kind === "democratic")
       add(isCouncil() ? i18n("sim.revolution.5") : i18n("sim.revolution.6"), 15);
     else {
-      const gov = Math.min(
+      const gov2 = Math.min(
         100,
         parties2.filter(isGovParty).reduce((a, p2) => a + support2(p2.id), 0)
       );
-      add(i18n("sim.revolution.7", { gov: Math.round(gov) }), (100 - gov) * 0.3);
+      add(i18n("sim.revolution.7", { gov: Math.round(gov2) }), (100 - gov2) * 0.3);
     }
     if (martial && !junta2) add(i18n("sim.core.46"), 10);
     const bannedN = parties2.filter((p2) => p2.status === "banned").length;
@@ -3127,23 +3128,23 @@ var HemiElection = (function(exports) {
       );
     }
     const bloc = p ? [p, ...partners2] : partners2;
-    const share = popShareLed(bloc.length ? bloc.map((x) => x.id) : null);
+    const share2 = popShareLed(bloc.length ? bloc.map((x) => x.id) : null);
     const who = bloc.length > 1 ? i18n("sim.revolution.12") : p ? pname(p) + i18n("sim.revolution.13") : bloc.length ? pname(bloc[0]) + i18n("sim.revolution.13") : i18n("sim.revolution.14");
-    if (share != null)
+    if (share2 != null)
       add(
-        i18n("sim.revolution.15", { who, share: Math.round(share * 100) }),
-        share * 20
+        i18n("sim.revolution.15", { who, share: Math.round(share2 * 100) }),
+        share2 * 20
       );
-    if (military && military.length) {
-      const loyal = military.reduce((a, m) => a + (Number(m.loyalty) || 0), 0) / military.length;
+    if (military2 && military2.length) {
+      const loyal = military2.reduce((a, m) => a + (Number(m.loyalty) || 0), 0) / military2.length;
       add(
         i18n("sim.revolution.16", { loyal: Math.round(loyal) }),
         -(loyal - 50) * 0.4
       );
     }
     return {
-      factors: f,
-      chance: clamp(Math.round(f.reduce((a, x) => a + x.v, 0)), 5, 90)
+      factors: f2,
+      chance: clamp(Math.round(f2.reduce((a, x) => a + x.v, 0)), 5, 90)
     };
   }
   const unrest = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
@@ -3152,7 +3153,7 @@ var HemiElection = (function(exports) {
     disloyalty,
     revChance,
     risk,
-    step: step$1
+    step: step$2
   }, Symbol.toStringTag, { value: "Module" }));
   const samples = {
     "center": [
@@ -3431,13 +3432,13 @@ var HemiElection = (function(exports) {
     return "parliamentary";
   }
   const phases = ["stable", "contest", "plot", "war", "vacant"];
-  const integer = (n, max, base = 0) => typeof n === "number" && Number.isFinite(n) ? Math.floor(clamp(n, 0, max)) : base;
+  const integer = (n, max, base2 = 0) => typeof n === "number" && Number.isFinite(n) ? Math.floor(clamp(n, 0, max)) : base2;
   const text = (s) => typeof s === "string" ? s.slice(0, 100) : "";
   function restoreTransition(raw) {
     const leaders = {};
-    for (const [id, l] of Object.entries(raw?.leaders || {})) {
-      if (!/^[a-z]+$/.test(id) || !l || id === "constructor") continue;
-      leaders[id] = {
+    for (const [id2, l] of Object.entries(raw?.leaders || {})) {
+      if (!/^[a-z]+$/.test(id2) || !l || id2 === "constructor") continue;
+      leaders[id2] = {
         name: text(l.name),
         ageDays: integer(l.ageDays, 36500, 50 * 365),
         generation: integer(l.generation, 9999, 1) || 1,
@@ -3489,16 +3490,16 @@ var HemiElection = (function(exports) {
   function maintenance(model, pillars) {
     const rule = successionRules[model];
     if (!rule) return { anchor: "", deficit: 0 };
-    const backing = (id) => pillars.find((p) => p.id === id)?.backing ?? 50;
+    const backing = (id2) => pillars.find((p) => p.id === id2)?.backing ?? 50;
     const anchor = rule[0];
-    const base = backing(anchor);
-    const strength = model === "personal" ? Math.min(base, backing("intel")) : model === "junta" ? 0.75 * base + 0.25 * backing("police") : model === "party" ? 0.6 * base + 0.4 * backing("bureau") : model === "theocracy" ? 0.7 * base + 0.3 * backing("court") : 0.65 * base + 0.35 * backing("army");
+    const base2 = backing(anchor);
+    const strength = model === "personal" ? Math.min(base2, backing("intel")) : model === "junta" ? 0.75 * base2 + 0.25 * backing("police") : model === "party" ? 0.6 * base2 + 0.4 * backing("bureau") : model === "theocracy" ? 0.7 * base2 + 0.3 * backing("court") : 0.65 * base2 + 0.35 * backing("army");
     return { anchor, deficit: Math.max(0, 50 - strength) };
   }
   function contenders(s, g2) {
     const rule = successionRules[g2.model];
     if (!rule) return [];
-    return g2.groups.filter((a) => a.active && rule.some((id) => id === a.id)).map((a) => {
+    return g2.groups.filter((a) => a.active && rule.some((id2) => id2 === a.id)).map((a) => {
       const l = leaderFor(s, a);
       const nomination = s.nominee === a.id ? g2.model === "personal" ? 24 : 12 : 0;
       const strength = a.influence * 0.25 + a.organization * 0.3 + a.legitimacy * 0.2 + a.loyalty * 0.15 + Math.min(10, l.term / 365) + (a.id === rule[0] ? 12 : 0) + nomination;
@@ -3611,32 +3612,32 @@ var HemiElection = (function(exports) {
     army: "press",
     press: "army"
   };
-  const score$1 = (v, fallback = 0) => typeof v === "number" && Number.isFinite(v) ? clamp(v) : fallback;
+  const score$2 = (v, fallback = 0) => typeof v === "number" && Number.isFinite(v) ? clamp(v) : fallback;
   function restoreIntegrity(data) {
     return Object.fromEntries(
-      agencies.map((id) => {
-        const a = data?.[id];
+      agencies.map((id2) => {
+        const a = data?.[id2];
         return [
-          id,
+          id2,
           {
-            ties: Math.floor(score$1(a?.ties)),
-            tip: Math.floor(score$1(a?.tip)),
-            budget: score$1(a?.budget, 100),
-            staff: score$1(a?.staff, 100),
-            expertise: score$1(a?.expertise, 100),
+            ties: Math.floor(score$2(a?.ties)),
+            tip: Math.floor(score$2(a?.tip)),
+            budget: score$2(a?.budget, 100),
+            staff: score$2(a?.staff, 100),
+            expertise: score$2(a?.expertise, 100),
             cases: Array.isArray(a?.cases) ? a.cases.filter((c) => c && Object.hasOwn(durations, c.stage)).map((c) => ({
               stage: c.stage,
-              proof: score$1(c.proof),
-              days: Math.max(1, Math.min(durations[c.stage], Math.ceil(score$1(c.days))))
-            })) : a?.finding === "breach" ? [{ stage: "investigation", days: 21, proof: score$1(a.evidence) }] : [],
-            level: score$1(a?.level, 15),
+              proof: score$2(c.proof),
+              days: Math.max(1, Math.min(durations[c.stage], Math.ceil(score$2(c.days))))
+            })) : a?.finding === "breach" ? [{ stage: "investigation", days: 21, proof: score$2(a.evidence) }] : [],
+            level: score$2(a?.level, 15),
             roll: a?.roll === true,
-            burden: score$1(a?.burden),
-            disruption: Math.ceil(score$1(a?.disruption)),
-            pending: Math.min(14, Math.ceil(score$1(a?.pending))),
-            evidence: score$1(a?.evidence),
+            burden: score$2(a?.burden),
+            disruption: Math.ceil(score$2(a?.disruption)),
+            pending: Math.min(14, Math.ceil(score$2(a?.pending))),
+            evidence: score$2(a?.evidence),
             finding: a && ["clean", "blocked", "breach", "fixed"].includes(a.finding) ? a.finding : "none",
-            checked: Math.ceil(score$1(a?.checked)),
+            checked: Math.ceil(score$2(a?.checked)),
             crisis: a?.crisis === true,
             published: a?.published === true
           }
@@ -3644,14 +3645,14 @@ var HemiElection = (function(exports) {
       })
     );
   }
-  function auditOffice(s, id) {
-    const a = s[id];
+  function auditOffice(s, id2) {
+    const a = s[id2];
     if (a.pending || a.finding === "breach") return;
     a.pending = 14;
     a.evidence = a.roll ? 100 : a.level;
   }
-  function remedyOffice(s, id) {
-    const a = s[id];
+  function remedyOffice(s, id2) {
+    const a = s[id2];
     if (a.pending || a.finding !== "breach") return false;
     a.level = clamp(a.level - 35);
     a.roll = false;
@@ -3702,8 +3703,8 @@ var HemiElection = (function(exports) {
   }
   function reviewIntegrity(s, ctx, days2) {
     const events = [];
-    const freedom = ctx.censored ? 0 : score$1(ctx.freedom, 50);
-    const courts = score$1(ctx.independence, 50);
+    const freedom = ctx.censored ? 0 : score$2(ctx.freedom, 50);
+    const courts = score$2(ctx.independence, 50);
     const total2 = Number.isFinite(days2) ? clamp(Math.floor(days2), 0, 36500) : 0;
     let offset = 0;
     do {
@@ -3712,22 +3713,22 @@ var HemiElection = (function(exports) {
       const police = efficiency(s.police);
       const justice = (courts + efficiency(s.court)) / 2;
       const investigation = ctx.independent && freedom >= 50 && s.press.level < 60;
-      if (step2) for (const id of agencies) {
-        const other = partners$1[id];
-        if (id > other) continue;
-        const a = s[id], b = s[other];
+      if (step2) for (const id2 of agencies) {
+        const other = partners$1[id2];
+        if (id2 > other) continue;
+        const a = s[id2], b = s[other];
         const prev = a.ties;
         a.ties = b.ties = Math.min(60, clamp(prev + (Math.min(a.level, b.level) >= 55 ? 1 : -2)));
         if (a.ties < 30) {
           a.tip = b.tip = 0;
           continue;
         }
-        if (prev < 30) events.push({ id, kind: "collusion", offset: offset + 1 });
+        if (prev < 30) events.push({ id: id2, kind: "collusion", offset: offset + 1 });
         a.level = clamp(a.level + 0.05);
         b.level = clamp(b.level + 0.05);
         a.tip = b.tip = clamp(a.tip + (investigation ? 3 : courts >= 60 ? 1 : 0));
         if (a.tip >= 100) {
-          for (const target2 of [id, other]) {
+          for (const target2 of [id2, other]) {
             const office2 = s[target2];
             office2.ties = office2.tip = 0;
             auditOffice(s, target2);
@@ -3736,28 +3737,28 @@ var HemiElection = (function(exports) {
           }
         }
       }
-      for (const id of agencies) {
-        const a = s[id];
-        const emit2 = (kind) => events.push({ id, kind, offset });
+      for (const id2 of agencies) {
+        const a = s[id2];
+        const emit2 = (kind) => events.push({ id: id2, kind, offset });
         if (a.level >= 70 && !a.crisis) {
           a.crisis = true;
           a.published = false;
-          if (!a.pending && a.finding !== "breach") auditOffice(s, id);
+          if (!a.pending && a.finding !== "breach") auditOffice(s, id2);
           a.evidence = Math.max(a.evidence, a.level);
           emit2("opened");
         }
-        if (a.crisis && !a.published && investigation && id !== "press") {
+        if (a.crisis && !a.published && investigation && id2 !== "press") {
           a.published = true;
           emit2("report");
         }
         if (!step2) continue;
         a.disruption = Math.max(0, a.disruption - step2);
-        if (id !== "election") {
+        if (id2 !== "election") {
           a.burden = clamp(a.burden + step2 * (a.level + shortage(a) * 0.5 - 50) / 30);
           if (a.burden >= 100) {
             a.burden = 0;
             a.disruption = 60;
-            if (id === "audit") {
+            if (id2 === "audit") {
               for (const other of agencies) {
                 if (s[other].pending)
                   s[other].pending = Math.min(14, s[other].pending + 5);
@@ -3767,23 +3768,23 @@ var HemiElection = (function(exports) {
           }
         }
         a.checked = Math.max(0, a.checked - step2);
-        advanceCases(a, police, justice, (kind) => events.push({ id, kind, offset: offset + 1 }));
+        advanceCases(a, police, justice, (kind) => events.push({ id: id2, kind, offset: offset + 1 }));
         if (a.pending) {
           a.pending = Math.max(0, a.pending - step2);
           if (!a.pending) {
-            const independentReview = id === "audit" ? courts : Math.max(quality, courts * 0.8);
+            const independentReview = id2 === "audit" ? courts : Math.max(quality, courts * 0.8);
             a.finding = independentReview - (a.ties >= 30 ? 25 : 0) < 35 ? "blocked" : a.evidence >= 50 ? "breach" : "clean";
             a.checked = a.finding === "blocked" ? 0 : 90;
-            events.push({ id, kind: a.finding, offset: offset + step2 });
+            events.push({ id: id2, kind: a.finding, offset: offset + step2 });
             if (a.finding === "breach") {
               a.cases.push({ stage: "investigation", days: durations.investigation, proof: a.evidence });
-              events.push({ id, kind: "investigation", offset: offset + step2 });
+              events.push({ id: id2, kind: "investigation", offset: offset + step2 });
             }
             if (a.roll && a.finding === "breach")
-              events.push({ id, kind: "confirmed", offset: offset + step2 });
+              events.push({ id: id2, kind: "confirmed", offset: offset + step2 });
           }
         }
-        const oversight = (id === "audit" ? courts : quality) * 0.65 + freedom * 0.35;
+        const oversight = (id2 === "audit" ? courts : quality) * 0.65 + freedom * 0.35;
         const drift2 = (50 - oversight) / 60 + (ctx.censored ? 0.25 : 0);
         a.level = clamp(a.level + step2 * drift2 / 30);
       }
@@ -3793,8 +3794,8 @@ var HemiElection = (function(exports) {
     return events;
   }
   function institutionalEffects(s) {
-    const risk2 = (id) => s ? (100 - efficiency(s[id])) / 100 : 0;
-    const hidden = (id) => s?.[id].checked || s?.[id].published ? 0 : risk2(id);
+    const risk2 = (id2) => s ? (100 - efficiency(s[id2])) / 100 : 0;
+    const hidden = (id2) => s?.[id2].checked || s?.[id2].published ? 0 : risk2(id2);
     return {
       administration: 6 * risk2("cabinet") + 5 * risk2("treasury") + 4 * risk2("local"),
       legitimacy: 4 * risk2("assembly") + 3 * risk2("election") + 4 * risk2("court") + (s?.election.crisis ? 6 : 0),
@@ -3803,7 +3804,7 @@ var HemiElection = (function(exports) {
       bias: hidden("cabinet") * 10,
       military: hidden("army") * 18,
       growth: hidden("statistics") * 3,
-      verified: (id) => !!(s?.[id].checked || s?.[id].published)
+      verified: (id2) => !!(s?.[id2].checked || s?.[id2].published)
     };
   }
   function shortage(a) {
@@ -3812,11 +3813,11 @@ var HemiElection = (function(exports) {
   function efficiency(a) {
     return clamp(100 - shortage(a) - Math.max(0, a.level - 15) - (a.disruption ? 15 : 0));
   }
-  function electionIncident(a, random, independence = 75) {
+  function electionIncident(a, random2, independence = 75) {
     if (a.level < 40 && shortage(a) < 25) return;
     const risk2 = (100 - efficiency(a)) / 100;
-    if (random() >= risk2) return;
-    const kind = a.level >= 70 && random() < risk2 * (0.5 + (75 - independence) / 200) ? "roll" : "shortage";
+    if (random2() >= risk2) return;
+    const kind = a.level >= 70 && random2() < risk2 * (0.5 + (75 - independence) / 200) ? "roll" : "shortage";
     const loss = Math.max(1, Math.round(risk2 * (kind === "roll" ? 4 : 8)));
     return { kind, loss };
   }
@@ -3827,14 +3828,14 @@ var HemiElection = (function(exports) {
     exposed: [0, 0, 3, 12, 6],
     patronage: [4, 0, 6, 2, 5]
   };
-  function ageCosts(entries, elapsed, now, between) {
+  function ageCosts(entries, elapsed, now2, between) {
     if (!Array.isArray(entries)) return [];
     const days2 = Number.isFinite(elapsed) ? Math.max(0, Math.floor(elapsed)) : 0;
     return entries.filter(
       (e) => e && typeof e.kind === "string" && Object.hasOwn(profiles$2, e.kind) && (e.key == null || Number.isSafeInteger(e.key)) && Number.isFinite(e.age) && e.age >= 0
     ).map((e) => ({
       ...e,
-      age: e.age + (now && e.key && between ? clamp(between(e.key, now) - e.age, 0, days2) : days2)
+      age: e.age + (now2 && e.key && between ? clamp(between(e.key, now2) - e.age, 0, days2) : days2)
     })).filter((e) => e.age < 1080).slice(0, 128);
   }
   function politicalCosts(entries = []) {
@@ -3919,13 +3920,13 @@ var HemiElection = (function(exports) {
       control: win ? win === 1 ? -0.8 : -0.2 : exit ? -2 : revolt ? -5 : purge ? -2 : s.result === "strike" ? -1 : 0
     };
   }
-  function consequence(id) {
-    if (["labor", "bureau", "academia"].includes(id)) return "strike";
-    if (["army", "militia", "underground"].includes(id)) return "revolt";
-    if (["intel", "ruling", "insiders", "royal"].includes(id)) return "purge";
+  function consequence(id2) {
+    if (["labor", "bureau", "academia"].includes(id2)) return "strike";
+    if (["army", "militia", "underground"].includes(id2)) return "revolt";
+    if (["intel", "ruling", "insiders", "royal"].includes(id2)) return "purge";
     return "walkout";
   }
-  function finish(a, s, accepted) {
+  function finish$1(a, s, accepted) {
     const result = accepted ?? (s.hard >= 50 ? consequence(a.id) : "walkout");
     const shift2 = result === "purge" ? -40 : accepted ? -15 : 15;
     return {
@@ -3940,10 +3941,10 @@ var HemiElection = (function(exports) {
   function negotiate(a, saved2, choice) {
     const s = readPolitics(saved2);
     if (!a.active || !s.waiting) return;
-    if (choice === "accept") return finish(a, s, "deal");
-    if (choice === "reject") return finish(a, s);
+    if (choice === "accept") return finish$1(a, s, "deal");
+    if (choice === "reject") return finish$1(a, s);
     if (choice !== "offer" || s.counter) return;
-    if (s.hard < 50) return finish(a, s, "partial");
+    if (s.hard < 50) return finish$1(a, s, "partial");
     return { ...s, counter: true, waiting: Math.min(s.waiting, 7) };
   }
   function advanceGroup(a, saved2, elapsed) {
@@ -3963,7 +3964,7 @@ var HemiElection = (function(exports) {
     }
     if (s.waiting) {
       if (a.satisfaction >= 60) return { ...s, waiting: 0, counter: false };
-      if (n >= s.waiting) return finish(a, s);
+      if (n >= s.waiting) return finish$1(a, s);
       s.waiting -= n;
     } else if (a.satisfaction < 40 && s.hard >= 45) {
       s.waiting = 14;
@@ -4008,26 +4009,26 @@ var HemiElection = (function(exports) {
     ["org", "external", "independence", "speech", "court", 50],
     ["capital", "external", "growth", "independence", "business", 65]
   ];
-  const index$2 = (value, fallback = 50) => typeof value === "number" && Number.isFinite(value) ? clamp(value) : fallback;
-  const scale = (n, base, slope) => typeof n === "number" ? index$2(50 + (n - base) * slope) : 50;
+  const index$3 = (value, fallback = 50) => typeof value === "number" && Number.isFinite(value) ? clamp(value) : fallback;
+  const scale = (n, base2, slope) => typeof n === "number" ? index$3(50 + (n - base2) * slope) : 50;
   function powerGroups(x) {
     const model = resolveModel(x);
     const monarchy = !!x.monarchy || x.regime === "absolute" || model === "absolute" || model === "constitutional";
     const signals = {
-      approval: index$2(x.approval),
-      cohesion: index$2(x.cohesion),
-      local: index$2(x.local),
-      military: index$2(x.military),
-      order: 100 - index$2(x.tension),
-      independence: index$2(x.independence),
-      speech: clamp(index$2(x.freedom) - (x.censorship ? 30 : 0)),
+      approval: index$3(x.approval),
+      cohesion: index$3(x.cohesion),
+      local: index$3(x.local),
+      military: index$3(x.military),
+      order: 100 - index$3(x.tension),
+      independence: index$3(x.independence),
+      speech: clamp(index$3(x.freedom) - (x.censorship ? 30 : 0)),
       emergency: x.martial ? 100 : 0,
       crown: monarchy ? 100 : 0,
       growth: scale(x.growth, 2, 8),
       jobs: scale(x.unemployment, 5, -6),
       prices: scale(x.inflation, 2, -6)
     };
-    const read = (k) => k.startsWith("-") ? 100 - index$2(signals[k.slice(1)]) : index$2(signals[k]);
+    const read2 = (k) => k.startsWith("-") ? 100 - index$3(signals[k.slice(1)]) : index$3(signals[k]);
     const loyalties = {
       army: x.military,
       ruling: x.cohesion,
@@ -4040,35 +4041,35 @@ var HemiElection = (function(exports) {
       ally: 65
     };
     const external = externalSources(x.countries);
-    const groups = profiles$1.map(
-      ([id, category, primary, secondary, link2, weight2]) => {
-        const fixed = category === "base" || id === "royal" && monarchy || id === "insiders" && model === "personal";
-        const sources2 = external[id] ?? [];
-        const active2 = fixed || sources2.length > 0 || x.active?.[id] === true;
-        const t = x.traits?.[id] ?? {};
-        const politics = readPolitics(x.politics?.[id]);
+    const groups2 = profiles$1.map(
+      ([id2, category, primary, secondary, link2, weight2]) => {
+        const fixed = category === "base" || id2 === "royal" && monarchy || id2 === "insiders" && model === "personal";
+        const sources2 = external[id2] ?? [];
+        const active2 = fixed || sources2.length > 0 || x.active?.[id2] === true;
+        const t = x.traits?.[id2] ?? {};
+        const politics = readPolitics(x.politics?.[id2]);
         const effect2 = politicalEffects(politics);
         const satisfaction2 = clamp(
-          effect2.relief + (x.regimeShift?.[id] ?? 0) + Math.round(
-            0.65 * index$2(t.priority, read(primary)) + 0.35 * index$2(t.secondary, read(secondary))
+          effect2.relief + (x.regimeShift?.[id2] ?? 0) + Math.round(
+            0.65 * index$3(t.priority, read2(primary)) + 0.35 * index$3(t.secondary, read2(secondary))
           )
         );
         const loyalty = clamp(
-          index$2(t.loyalty, index$2(loyalties[id])) + effect2.loyalty + (x.leaders?.[id]?.bias ?? 0)
+          index$3(t.loyalty, index$3(loyalties[id2])) + effect2.loyalty + (x.leaders?.[id2]?.bias ?? 0)
         );
-        const organization = index$2(
+        const organization = index$3(
           t.organization,
-          id === "citizens" ? 30 : Math.round(weight2 * 0.85)
+          id2 === "citizens" ? 30 : Math.round(weight2 * 0.85)
         );
-        const autonomy2 = index$2(
+        const autonomy2 = index$3(
           t.autonomy,
-          category === "external" ? 95 : id === "court" ? index$2(x.independence) : 50
+          category === "external" ? 95 : id2 === "court" ? index$3(x.independence) : 50
         );
-        const legitimacy = index$2(t.legitimacy, id === "crime" ? 10 : 50);
-        const influence = index$2(t.influence, weight2);
+        const legitimacy = index$3(t.legitimacy, id2 === "crime" ? 10 : 50);
+        const influence = index$3(t.influence, weight2);
         const stance = 0.7 * satisfaction2 + 0.3 * loyalty - 50;
         return {
-          id,
+          id: id2,
           category,
           fixed,
           sources: sources2,
@@ -4086,19 +4087,19 @@ var HemiElection = (function(exports) {
       }
     );
     const positions = new Map(
-      groups.filter((g2) => g2.active).map((g2) => [g2.id, g2.stance])
+      groups2.filter((g2) => g2.active).map((g2) => [g2.id, g2.stance])
     );
-    const pairs = new Set(groups.map((g2) => [g2.id, g2.link].sort().join("/")));
-    pairs.add("opposition/ruling");
-    pairs.add("business/labor");
+    const pairs2 = new Set(groups2.map((g2) => [g2.id, g2.link].sort().join("/")));
+    pairs2.add("opposition/ruling");
+    pairs2.add("business/labor");
     let pressure2 = 0;
-    const actors = groups.map((g2) => {
+    const actors2 = groups2.map((g2) => {
       const stance = g2.stance + 0.15 * (positions.get(g2.link) ?? 0);
       const position2 = stance >= 10 ? "support" : stance <= -10 ? "resist" : "neutral";
       const allies = [], rivals = [];
       let backing = 0;
-      for (const peer of groups) {
-        if (!g2.active || !peer.active || peer === g2 || !pairs.has([g2.id, peer.id].sort().join("/"))) continue;
+      for (const peer of groups2) {
+        if (!g2.active || !peer.active || peer === g2 || !pairs2.has([g2.id, peer.id].sort().join("/"))) continue;
         const align = g2.stance * peer.stance;
         if (Math.min(Math.abs(g2.stance), Math.abs(peer.stance)) < 10) continue;
         const force = peer.influence * peer.organization / 500;
@@ -4117,23 +4118,23 @@ var HemiElection = (function(exports) {
       return { ...g2, organization, allies, rivals, stance, position: position2, impact };
     });
     return {
-      groups: actors,
+      groups: actors2,
       groupImpact: Math.round(clamp(pressure2, -10, 10) * 10) / 10
     };
   }
-  const score = (v = 50) => Number.isFinite(v) ? clamp(v) : 50;
+  const score$1 = (v = 50) => Number.isFinite(v) ? clamp(v) : 50;
   function governance(x) {
-    const military = score(x.military);
-    const local = score(x.local), tension = score(x.tension);
-    const freedom = score(x.freedom), courts = score(x.independence);
-    const approval = score(x.approval);
+    const military2 = score$1(x.military);
+    const local = score$1(x.local), tension = score$1(x.tension);
+    const freedom = score$1(x.freedom), courts = score$1(x.independence);
+    const approval = score$1(x.approval);
     const authority = x.martial ? 95 : { civil: 55, council: 60, personal: 90, theocracy: 85, party: 85, junta: 90, absolute: 95 }[x.regime];
     const model = resolveModel(x);
-    const groups = powerGroups(x);
-    const pillars = Object.entries(dependencies[model]).map(([id, weight2]) => {
-      const actor = groups.groups.find((g2) => g2.id === id);
-      const backing = id === "legislature" ? score(x.legislature) : actor?.active ? 0.7 * actor.loyalty + 0.3 * actor.satisfaction : 50;
-      return { id, weight: weight2, backing };
+    const groups2 = powerGroups(x);
+    const pillars = Object.entries(dependencies[model]).map(([id2, weight2]) => {
+      const actor = groups2.groups.find((g2) => g2.id === id2);
+      const backing = id2 === "legislature" ? score$1(x.legislature) : actor?.active ? 0.7 * actor.loyalty + 0.3 * actor.satisfaction : 50;
+      return { id: id2, weight: weight2, backing };
     });
     const losses = institutionalEffects(x.integrity);
     const costs = politicalCosts(x.costs);
@@ -4150,15 +4151,15 @@ var HemiElection = (function(exports) {
       0.45 * local + 0.35 * information + 0.2 * (100 - tension) - costs.administration - losses.administration
     );
     const coercion = clamp(
-      0.7 * military + 0.3 * administration + costs.coercion - losses.coercion
+      0.7 * military2 + 0.3 * administration + costs.coercion - losses.coercion
     );
-    const upkeep = maintenance(model, pillars);
+    const upkeep2 = maintenance(model, pillars);
     const control = clamp(
-      0.45 * loyalty + 0.3 * administration + 0.25 * legitimacy + groups.groupImpact - upkeep.deficit * 0.25
+      0.45 * loyalty + 0.3 * administration + 0.25 * legitimacy + groups2.groupImpact - upkeep2.deficit * 0.25
     );
-    const elitePressure = pillars.reduce((acc, { id, weight: weight2, backing }) => {
-      const actor = groups.groups.find((g2) => g2.id === id);
-      if (!actor?.active || !["army", "intel", "insiders", "ruling", "royal"].includes(id)) return acc;
+    const elitePressure = pillars.reduce((acc, { id: id2, weight: weight2, backing }) => {
+      const actor = groups2.groups.find((g2) => g2.id === id2);
+      if (!actor?.active || !["army", "intel", "insiders", "ruling", "royal"].includes(id2)) return acc;
       return acc + weight2 / 100 * Math.max(0, 50 - backing) * actor.organization / 100 * actor.autonomy / 100;
     }, 0);
     const delivery = 0.45 * control + 0.35 * coercion + 0.2 * administration;
@@ -4173,16 +4174,16 @@ var HemiElection = (function(exports) {
       const actual = row.actual;
       const verified = losses.verified(row.id === "food" ? "statistics" : row.id);
       const margin2 = x.uncertain && !verified ? error + row.bias : 0;
-      const reported = row.id === "food" ? actual * (1 + margin2 / 100) : row.id === "statistics" ? actual + margin2 / 10 : clamp(actual + margin2 * (100 - actual) / 100);
-      return { ...row, verified, actual, reported };
+      const reported2 = row.id === "food" ? actual * (1 + margin2 / 100) : row.id === "statistics" ? actual + margin2 / 10 : clamp(actual + margin2 * (100 - actual) / 100);
+      return { ...row, verified, actual, reported: reported2 };
     });
     return {
       reports,
-      ...groups,
+      ...groups2,
       costs,
       model,
       pillars,
-      maintenance: upkeep,
+      maintenance: upkeep2,
       models: Object.keys(dependencies),
       authority,
       control,
@@ -4216,15 +4217,15 @@ var HemiElection = (function(exports) {
   };
   function agencyFunding(s, spend) {
     const baseline = { admin: 3, police: 1.2, army: 1.4 };
-    return agencies.map((id) => {
-      const [line, share] = lines[id];
-      const ratio = s[id].budget / 100;
-      const amount = spend ? Math.max(0, spend[line] ?? 0) * share * ratio : null;
-      s[id].coverage = amount === null ? void 0 : clamp(100 * amount / (baseline[line] * share));
-      return { id, line, amount };
+    return agencies.map((id2) => {
+      const [line, share2] = lines[id2];
+      const ratio = s[id2].budget / 100;
+      const amount = spend ? Math.max(0, spend[line] ?? 0) * share2 * ratio : null;
+      s[id2].coverage = amount === null ? void 0 : clamp(100 * amount / (baseline[line] * share2));
+      return { id: id2, line, amount };
     });
   }
-  const valid = (x, base) => typeof x === "number" && Number.isFinite(x) ? clamp(x) : base;
+  const valid = (x, base2) => typeof x === "number" && Number.isFinite(x) ? clamp(x) : base2;
   function commission(x) {
     return {
       independence: valid(x?.independence, 75),
@@ -4291,31 +4292,31 @@ var HemiElection = (function(exports) {
     camp: 0.1,
     shaky: 0.7
   };
-  function monthly(id, raw, power2) {
-    const cap = ceilings[id];
+  function monthly(id2, raw, power2) {
+    const cap = ceilings[id2];
     return power2 * (cap ? cap * Math.tanh(raw / cap) : raw);
   }
-  const neutral$1 = [2, 2, 6];
+  const neutral$2 = [2, 2, 6];
   function economicState(n) {
     const current = [n.growth, n.infl, n.unemp];
-    return ["trendGrowth", "trendPrices", "trendJobs"].map((key2, i) => Number.isFinite(n[key2]) ? n[key2] : Number.isFinite(current[i]) ? current[i] : neutral$1[i]);
+    return ["trendGrowth", "trendPrices", "trendJobs"].map((key2, i) => Number.isFinite(n[key2]) ? n[key2] : Number.isFinite(current[i]) ? current[i] : neutral$2[i]);
   }
   function unemploymentResponse(x) {
-    const z = samples.center.map((center, j) => Number.isFinite(x[j]) ? clamp((x[j] - center) / samples.scale[j], -3, 3) : 0);
+    const z2 = samples.center.map((center, j) => Number.isFinite(x[j]) ? clamp((x[j] - center) / samples.scale[j], -3, 3) : 0);
     let mass = 0, effect2 = 0;
     for (const row of samples.rows) {
       let distance2 = 0;
-      for (let j = 0; j < z.length; j++) distance2 += (z[j] - row[j]) ** 2;
+      for (let j = 0; j < z2.length; j++) distance2 += (z2[j] - row[j]) ** 2;
       const w = Math.exp(-distance2 / 2);
       mass += w;
-      effect2 += w * row[z.length];
+      effect2 += w * row[z2.length];
     }
     return effect2 / mass;
   }
   function laborResponse(n, mix) {
     return unemploymentResponse([...economicState(n), 100 * mix.manuf, 100 * mix.agri, 100 * mix.old]);
   }
-  function economicVote(growth, inflation, unemployment, reference = neutral$1) {
+  function economicVote(growth, inflation, unemployment, reference = neutral$2) {
     const [trend, prices, jobs] = reference;
     const gap = growth - trend;
     return 2 * (gap * (gap < 0 ? 0.1 : 0.06) - Math.max(0, inflation - prices - 2) * 0.045 - Math.max(0, unemployment - jobs) * 0.075);
@@ -4328,32 +4329,32 @@ var HemiElection = (function(exports) {
   }
   function transfers(raw, support2) {
     const result = {};
-    const groups = [1, -1].map((sign2) => {
-      const rows2 = Object.entries(raw).filter(([, v]) => sign2 * v > 0).map(([id, v]) => {
-        const base = support2[id] ?? 0;
-        const room = sign2 > 0 ? 100 - base : base;
+    const groups2 = [1, -1].map((sign2) => {
+      const rows2 = Object.entries(raw).filter(([, v]) => sign2 * v > 0).map(([id2, v]) => {
+        const base2 = support2[id2] ?? 0;
+        const room = sign2 > 0 ? 100 - base2 : base2;
         const limit = Math.max(
           0,
-          Math.min(3, room, sign2 < 0 ? base * 0.4 : 100)
+          Math.min(3, room, sign2 < 0 ? base2 * 0.4 : 100)
         );
         return {
-          id,
+          id: id2,
           amount: Math.min(Math.abs(v), Math.floor(limit * 100 + 1e-9) / 100)
         };
       });
       return { sign: sign2, rows: rows2, total: rows2.reduce((a, x) => a + x.amount, 0) };
     });
-    const cents = Math.round(Math.min(...groups.map((g2) => g2.total)) * 100);
+    const cents = Math.round(Math.min(...groups2.map((g2) => g2.total)) * 100);
     if (!cents) return result;
-    for (const { rows: rows2, total: total2, sign: sign2 } of groups) {
-      const shares2 = rows2.map(({ id, amount }) => {
+    for (const { rows: rows2, total: total2, sign: sign2 } of groups2) {
+      const shares2 = rows2.map(({ id: id2, amount }) => {
         const exact = cents * amount / total2;
-        return { id, n: Math.floor(exact), fraction: exact - Math.floor(exact) };
+        return { id: id2, n: Math.floor(exact), fraction: exact - Math.floor(exact) };
       });
       const left = cents - shares2.reduce((a, x) => a + x.n, 0);
-      shares2.sort((a, b) => b.fraction - a.fraction).forEach(({ id, n }, i) => {
+      shares2.sort((a, b) => b.fraction - a.fraction).forEach(({ id: id2, n }, i) => {
         const value = n + Number(i < left);
-        if (value) result[id] = sign2 * value / 100;
+        if (value) result[id2] = sign2 * value / 100;
       });
     }
     return result;
@@ -4471,7 +4472,7 @@ var HemiElection = (function(exports) {
     courts: 1.5,
     local: 1.5
   };
-  const levels = {
+  const levels$1 = {
     growth: 2.5,
     // % per year
     inflation: 6,
@@ -4501,56 +4502,56 @@ var HemiElection = (function(exports) {
     for (const [k, v] of Object.entries(profile2.derive(x))) out[`in.${k}`] = Number.isFinite(v) ? clamp(v, -1.5, 1.5) : 0;
     return out;
   }
-  function factor(x, f) {
-    const sign2 = f.at(-1);
+  function factor$1(x, f2) {
+    const sign2 = f2.at(-1);
     if (sign2 === "+" || sign2 === "-") {
-      const v = x[f.slice(0, -1)] ?? 0;
+      const v = x[f2.slice(0, -1)] ?? 0;
       return Math.max(0, sign2 === "+" ? v : -v);
     }
-    return x[f] ?? 0;
+    return x[f2] ?? 0;
   }
-  const contribution = (t, x) => t.on.reduce((n, f) => n * factor(x, f), t.w);
-  function drive(profile2, x, to) {
+  const contribution$1 = (t, x) => t.on.reduce((n, f2) => n * factor$1(x, f2), t.w);
+  function drive$1(profile2, x, to) {
     let n = 0;
-    for (const t of profile2?.terms ?? []) if (t.to === to) n += contribution(t, x);
+    for (const t of profile2?.terms ?? []) if (t.to === to) n += contribution$1(t, x);
     return Math.tanh(n);
   }
   const settled = (years) => 1 - Math.exp(-Math.max(0, years) / 0.5);
   function evaluate(profile2, state, strength = 1) {
     const x = derived(profile2, state);
     const level = Object.fromEntries(
-      Object.entries(levels).map(([k, cap]) => [k, cap * strength * drive(profile2, x, k)])
+      Object.entries(levels$1).map(([k, cap]) => [k, cap * strength * drive$1(profile2, x, k)])
     );
     level.tension = Math.max(0, level.tension);
-    const gain = Object.fromEntries(
-      gains.map((k) => [k, 2 ** clamp(strength * drive(profile2, x, `gain.${k}`), -1, 1)])
+    const gain2 = Object.fromEntries(
+      gains.map((k) => [k, 2 ** clamp(strength * drive$1(profile2, x, `gain.${k}`), -1, 1)])
     );
-    const group = {};
+    const group2 = {};
     for (const t of profile2?.terms ?? []) {
       if (!t.to.startsWith("group.")) continue;
-      const id = t.to.slice(6);
-      group[id] ??= GROUP * strength * drive(profile2, x, t.to);
+      const id2 = t.to.slice(6);
+      group2[id2] ??= GROUP * strength * drive$1(profile2, x, t.to);
     }
     const rate2 = Object.fromEntries(
-      standingTargets.map((k) => [k, standing[k] * strength * drive(profile2, x, k)])
+      standingTargets.map((k) => [k, standing[k] * strength * drive$1(profile2, x, k)])
     );
-    return { rate: rate2, level, gain, group };
+    return { rate: rate2, level, gain: gain2, group: group2 };
   }
   const DECAY = -Math.log(0.75);
   const DAY = 1 / 30.4;
-  function advanceField(profile2, start, memory, months, strength = 1) {
+  function advanceField(profile2, start2, memory, months, strength = 1) {
     const u = { ...memory.stock };
-    const own = Object.entries(profile2?.states ?? {});
-    const states = Object.fromEntries(own.map(([k, s]) => [k, clamp(memory.states[k] ?? s.start ?? 0, -1, 1)]));
-    const x = { ...start };
+    const own2 = Object.entries(profile2?.states ?? {});
+    const states = Object.fromEntries(own2.map(([k, s]) => [k, clamp(memory.states[k] ?? s.start ?? 0, -1, 1)]));
+    const x = { ...start2 };
     const days2 = Math.round(clamp(months, 0, 12) / DAY);
     const keep = Math.exp(-DECAY * DAY);
     for (let day = 0; day < days2; day++) {
-      for (const [k] of own) x[`state.${k}`] = states[k];
-      const now = derived(profile2, x);
-      const rates = standingTargets.map((k) => standing[k] * strength * drive(profile2, now, k));
-      for (const [k, { tau }] of own)
-        states[k] += (drive(profile2, now, `state.${k}`) - states[k]) * (1 - Math.exp(-DAY / Math.max(tau, DAY)));
+      for (const [k] of own2) x[`state.${k}`] = states[k];
+      const now2 = derived(profile2, x);
+      const rates = standingTargets.map((k) => standing[k] * strength * drive$1(profile2, now2, k));
+      for (const [k, { tau }] of own2)
+        states[k] += (drive$1(profile2, now2, `state.${k}`) - states[k]) * (1 - Math.exp(-DAY / Math.max(tau, DAY)));
       standingTargets.forEach((k, i) => {
         const before = u[k] ?? 0;
         const after = before * keep + rates[i] * (1 - keep) / DECAY;
@@ -4565,7 +4566,7 @@ var HemiElection = (function(exports) {
     const x = derived(profile2, state);
     const rows2 = /* @__PURE__ */ new Map();
     for (const t of profile2?.terms ?? []) {
-      const value = contribution(t, x);
+      const value = contribution$1(t, x);
       if (Math.abs(value) < 0.02) continue;
       if (!rows2.has(t.to)) rows2.set(t.to, []);
       rows2.get(t.to).push({ on: t.on, value, basis: t.basis });
@@ -4578,7 +4579,7 @@ var HemiElection = (function(exports) {
   const regimeField = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     advanceField,
-    contribution,
+    contribution: contribution$1,
     evaluate,
     explain,
     normalize,
@@ -5159,15 +5160,15 @@ var HemiElection = (function(exports) {
   }
   const ordinary = { budgetVote: true, civilLaw: true, localAutonomy: true, fairCourts: true, democracy: 72 };
   function institutionsOf(s) {
-    const rules = profileOf(identify$1(s))?.institutions ?? ordinary;
-    return typeof rules === "function" ? rules(s) : rules;
+    const rules2 = profileOf(identify$1(s))?.institutions ?? ordinary;
+    return typeof rules2 === "function" ? rules2(s) : rules2;
   }
   const workKey = (r) => r.doi ?? r.url ?? r.entry + r.journal;
   const byAuthor = (r) => (r.entry + r.journal).replace("& ", "");
   const references = [
     ...new Map(Object.values(profiles).flatMap((p) => p.references).map((r) => [workKey(r), r])).values()
   ].sort((a, b) => byAuthor(a).localeCompare(byAuthor(b), "en"));
-  const index$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  const index$2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     identify: identify$1,
     institutionsOf,
@@ -5176,15 +5177,15 @@ var HemiElection = (function(exports) {
     references
   }, Symbol.toStringTag, { value: "Module" }));
   function release$1(stock, impulse, years, meanMonths) {
-    const [start, pending2] = stock ?? [0, 0];
-    const first = start + impulse;
+    const [start2, pending2] = stock ?? [0, 0];
+    const first = start2 + impulse;
     const t = years * 24 / meanMonths;
     const survival = Math.exp(-t);
     const next = [first * survival, (pending2 + first * t) * survival];
     return { next, realized: first + pending2 - next[0] - next[1] };
   }
-  function policyStep(previous, years, spendingChange, taxBase, confidence, rateTarget, gain = 1) {
-    const multiplier = gain * (0.7 + 2e-3 * Math.max(0, Math.min(100, confidence)));
+  function policyStep(previous, years, spendingChange, taxBase, confidence, rateTarget, gain2 = 1) {
+    const multiplier = gain2 * (0.7 + 2e-3 * Math.max(0, Math.min(100, confidence)));
     const spend = release$1(
       previous?.spending,
       spendingChange * multiplier,
@@ -5208,10 +5209,15 @@ var HemiElection = (function(exports) {
     };
     return { state, fiscal: spend.realized + tax.realized, monetary };
   }
-  function step(S2, r, opts, inputs) {
+  const mergeFx = (...list2) => {
+    const on = list2.filter((x) => !!x);
+    if (on.length < 2) return on[0] ?? null;
+    return on.reduce((a, b) => ({ level: a.level + b.level, inflation: a.inflation + b.inflation, confidence: a.confidence + b.confidence, unemployment: (a.unemployment ?? 0) + (b.unemployment ?? 0) }));
+  };
+  function step$1(S2, r, opts, inputs) {
     const o = opts || {};
     const {
-      DT,
+      DT: DT2,
       distList,
       schedEffects,
       ruleValue,
@@ -5232,7 +5238,7 @@ var HemiElection = (function(exports) {
       growthTrend,
       inflSafeExtra
     } = inputs;
-    const dt = DT[S2.unit] || 0.25, N = S2.nat;
+    const dt = DT2[S2.unit] || 0.25, N = S2.nat;
     const keys = o.keys || distList();
     if (S2.ageFrom == null) S2.ageFrom = S2.clock || 0;
     const ev = schedEffects(S2);
@@ -5280,7 +5286,7 @@ var HemiElection = (function(exports) {
     const hyperDrag = -Math.min(15, 0.04 * Math.max(0, N.infl - 30)) * dt;
     const m = print * 4;
     const money = clamp(0.08 * (m - (pot + 2)), -3, 6) * dt;
-    const fx = -0.06 * (N.cur - (S2.prevCur ?? N.cur)) * NN.manuf * 2;
+    const fx2 = -0.06 * (N.cur - (S2.prevCur ?? N.cur)) * NN.manuf * 2;
     const taxes = effTaxes(S2);
     const taxSide = sum(
       taxDefs().map(
@@ -5308,7 +5314,7 @@ var HemiElection = (function(exports) {
     });
     const jobs = sum(Object.values(jobsBy));
     const agriJobs = jobsBy.agri || 0;
-    const un = 3 + 4 * sys + assetEffect(S2, "unemp") + (regime2?.level.unemployment ?? 0);
+    const un = 3 + 4 * sys + assetEffect(S2, "unemp") + (regime2?.level.unemployment ?? 0) + (world?.unemployment ?? 0);
     const previousState = economicState(N);
     const response2 = laborResponse(N, NN);
     const agriculture = () => sum(keys.map((k2) => S2.dist[k2].gdp * S2.dist[k2].ind[0]));
@@ -5321,7 +5327,7 @@ var HemiElection = (function(exports) {
       const fs = (d.ind[0] * FX_SENS[0] + d.ind[1] * FX_SENS[1] + d.ind[2] * FX_SENS[2]) / 0.7;
       const fis = 1 + 0.1 * (3 - d.income);
       const local = r ? gauss(r) * 0.15 * Math.sqrt(dt) : 0;
-      const dln = pot * dt + fiscal2 * fis + monetary * rs + money + fx * fs + taxSide + noise + wave + local + hyperDrag + evG + zoneG(k2);
+      const dln = pot * dt + fiscal2 * fis + monetary * rs + money + fx2 * fs + taxSide + noise + wave + local + hyperDrag + evG + zoneG(k2);
       dlnBy[k2] = dln;
       d.gdp *= Math.exp(dln / 100);
       const unK = un + jobs - agriJobs + agriJobs * d.ind[0] * 8 + (d.uBase || 0) * 0.8 + ev.u;
@@ -5405,10 +5411,10 @@ var HemiElection = (function(exports) {
     const ad = assetDefs(), cyc = new Set(S2._cyc || []);
     ad.forEach((a) => {
       const items = itemDefs().filter((d) => d.asset === a.id);
-      let gain = 0;
+      let gain2 = 0;
       items.forEach((d) => {
         const c = 50 * a.decay / Math.pow(Math.max(d.s0, 0.1), d.eff || 0.6) / Math.max(1, items.length);
-        gain += c * Math.pow(Math.max(0, spend[d.id] ?? d.s0), d.eff || 0.6);
+        gain2 += c * Math.pow(Math.max(0, spend[d.id] ?? d.s0), d.eff || 0.6);
       });
       const cross = sum(
         ad.filter(
@@ -5417,7 +5423,7 @@ var HemiElection = (function(exports) {
       );
       const A = S2.assets[a.id] ?? 50;
       S2.assets[a.id] = clamp(
-        A * (1 - a.decay * dt) + (items.length ? gain : a.decay * 50) * dt + cross * dt,
+        A * (1 - a.decay * dt) + (items.length ? gain2 : a.decay * 50) * dt + cross * dt,
         0,
         200
       );
@@ -5490,7 +5496,7 @@ var HemiElection = (function(exports) {
           fiscal: fiscal2 / dt,
           monetary: monetary / dt,
           money: money / dt,
-          fx: fx / dt,
+          fx: fx2 / dt,
           tax: taxSide / dt,
           noise: noise / dt,
           cycle: S2.wave,
@@ -5517,11 +5523,12 @@ var HemiElection = (function(exports) {
   }
   const macroeconomy = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
-    step
+    mergeFx,
+    step: step$1
   }, Symbol.toStringTag, { value: "Module" }));
-  function transfer(map, known, changes, accept = () => true) {
+  function transfer(map, known2, changes, accept = () => true) {
     if (!Array.isArray(changes) || changes.some(
-      (c) => !c || !known.has(c.key) || typeof c.to !== "string" || c.to && !accept(c.to)
+      (c) => !c || !known2.has(c.key) || typeof c.to !== "string" || c.to && !accept(c.to)
     ))
       return [];
     const final = new Map(changes.map(({ key: key2, to }) => [key2, to]));
@@ -5540,34 +5547,34 @@ var HemiElection = (function(exports) {
     }
     return keys;
   }
-  function assign(subjects, independent2, key2, id) {
-    if (!id) {
+  function assign(subjects, independent2, key2, id2) {
+    if (!id2) {
       delete subjects[key2];
       return;
     }
-    transfer(subjects, /* @__PURE__ */ new Set([key2]), [{ key: key2, to: id }]);
+    transfer(subjects, /* @__PURE__ */ new Set([key2]), [{ key: key2, to: id2 }]);
     delete independent2[key2];
   }
   function release(country2, keys, subjects, independent2, free) {
-    const { id, name, color, kind } = country2;
-    free.push({ id, name, color, kind });
+    const { id: id2, name, color, kind } = country2;
+    free.push({ id: id2, name, color, kind });
     for (const key2 of keys) {
       delete subjects[key2];
-      independent2[key2] = id;
+      independent2[key2] = id2;
     }
   }
-  function restore$1(country2, keys, subjects, independent2, parliament) {
+  function restore$2(country2, keys, subjects, independent2, parliament) {
     for (const key2 of keys) assign(subjects, independent2, key2, country2.id);
-    const { id, name, color, kind } = country2;
-    return { id, name, color, kind, parliament };
+    const { id: id2, name, color, kind } = country2;
+    return { id: id2, name, color, kind, parliament };
   }
   function excluded(subject, independent2) {
     return independent2 || !!(subject && !subject.homeVote);
   }
-  function recognize(rows2, country2, id) {
+  function recognize(rows2, country2, id2) {
     if (rows2.some((r) => r.name === country2.name)) return;
     rows2.push({
-      id: id(),
+      id: id2(),
       name: country2.name,
       flag: "",
       flagKey: "",
@@ -5585,7 +5592,7 @@ var HemiElection = (function(exports) {
     excluded,
     recognize,
     release,
-    restore: restore$1,
+    restore: restore$2,
     transfer
   }, Symbol.toStringTag, { value: "Module" }));
   function setGovernment(parties2, coalitions2, leader) {
@@ -5607,7 +5614,7 @@ var HemiElection = (function(exports) {
     const allies = council2 ? [] : [
       .../* @__PURE__ */ new Set([
         ...Object.keys(ui.allies).filter(
-          (id) => ui.allies[id] && String(id) !== String(p.id) && active2(id)
+          (id2) => ui.allies[id2] && String(id2) !== String(p.id) && active2(id2)
         ),
         ...partners2.map((x) => String(x.id))
       ])
@@ -5652,8 +5659,8 @@ var HemiElection = (function(exports) {
       );
       list2.forEach((x, i) => {
         x[key2] = n[i];
-        (x.factions || []).forEach((f) => {
-          f[key2] = 0;
+        (x.factions || []).forEach((f2) => {
+          f2[key2] = 0;
         });
       });
     });
@@ -5677,25 +5684,25 @@ var HemiElection = (function(exports) {
         a[key2] = n;
         given += n;
       });
-      (p.factions || []).forEach((f) => {
-        f[key2] = 0;
+      (p.factions || []).forEach((f2) => {
+        f2[key2] = 0;
       });
     });
   }
-  function frontShares(base, { partyId, allies = [] }) {
-    const total2 = Object.values(base).reduce((a, b) => a + b, 0) || 1;
-    const weights = allies.map((id) => Math.max(total2 / 100, base[id] || 0));
+  function frontShares(base2, { partyId, allies = [] }) {
+    const total2 = Object.values(base2).reduce((a, b) => a + b, 0) || 1;
+    const weights = allies.map((id2) => Math.max(total2 / 100, base2[id2] || 0));
     const all = weights.reduce((a, b) => a + b, 0);
     const out = { [partyId]: all ? total2 * 0.85 : total2 };
-    allies.forEach((id, i) => {
-      out[id] = total2 * 0.15 * weights[i] / all;
+    allies.forEach((id2, i) => {
+      out[id2] = total2 * 0.15 * weights[i] / all;
     });
     return out;
   }
-  function acclamation(x, random) {
-    const turnout = 99 + random() * 0.9;
-    const yes = 97 + random() * 2.9;
-    const actual = Math.min(turnout, 45 + 0.35 * x.approval + 0.2 * x.cohesion + (random() - 0.5) * 4);
+  function acclamation(x, random2) {
+    const turnout = 99 + random2() * 0.9;
+    const yes = 97 + random2() * 2.9;
+    const actual = Math.min(turnout, 45 + 0.35 * x.approval + 0.2 * x.cohesion + (random2() - 0.5) * 4);
     const estimate2 = actual + (turnout - actual) * 0.7 * (1 - x.information / 100);
     const cost = Math.round(Math.max(0, turnout - actual - 25) * 0.3) / 10;
     return { turnout, yes, actual, estimate: estimate2, cost };
@@ -5737,24 +5744,24 @@ var HemiElection = (function(exports) {
   const APP_ID = "HEMICYCLE";
   const SEATS = ["seatsHouse", "seatsSenate", "seatsThird"];
   const CHAMBERS$1 = ["house", "senate", "third"];
-  const isRow$1 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-  const rows$1 = (v) => Array.isArray(v) ? v.filter(isRow$1) : [];
+  const isRow$3 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const rows$1 = (v) => Array.isArray(v) ? v.filter(isRow$3) : [];
   const okSeats = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 || typeof v === "string" && /^\d+$/.test(v);
   function schemaOf(state) {
-    const n = isRow$1(state) && isRow$1(state.meta) ? state.meta.schema : void 0;
+    const n = isRow$3(state) && isRow$3(state.meta) ? state.meta.schema : void 0;
     return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0;
   }
   const STEPS = [
     // 0 → 1: 봉투 정리 — 예전 앱 식별자(DATANET)와 예전 의회 칸 이름(data)
     (s) => {
-      s.meta = { ...isRow$1(s.meta) ? s.meta : {}, app: APP_ID };
-      if (!s.parliament && isRow$1(s.data)) s.parliament = s.data;
+      s.meta = { ...isRow$3(s.meta) ? s.meta : {}, app: APP_ID };
+      if (!s.parliament && isRow$3(s.data)) s.parliament = s.data;
     }
   ];
   function fatalIssues(state) {
-    if (!isRow$1(state)) return [{ code: "notObject", path: "" }];
+    if (!isRow$3(state)) return [{ code: "notObject", path: "" }];
     const p = state.parliament || state.data;
-    if (!isRow$1(p)) return [{ code: "noParliament", path: "parliament" }];
+    if (!isRow$3(p)) return [{ code: "noParliament", path: "parliament" }];
     return ["parties", "ideologies", "coalitions"].filter((k) => !Array.isArray(p[k])).map((k) => ({ code: "noList", path: "parliament." + k }));
   }
   function liveIssues(p) {
@@ -5762,7 +5769,7 @@ var HemiElection = (function(exports) {
     for (const k of ["parties", "ideologies", "coalitions"]) {
       const v = p[k];
       if (!Array.isArray(v)) out.push({ code: "noList", path: k });
-      else if (!v.every(isRow$1)) out.push({ code: "badEntry", path: k });
+      else if (!v.every(isRow$3)) out.push({ code: "badEntry", path: k });
     }
     return out;
   }
@@ -5771,46 +5778,46 @@ var HemiElection = (function(exports) {
     if (out.length) return out;
     const s = state;
     const p = s.parliament || s.data;
-    const leg = isRow$1(s.legislation) ? s.legislation : {};
-    const cfg = isRow$1(s.config) ? s.config : {};
-    const ids = (list2, kind) => {
+    const leg = isRow$3(s.legislation) ? s.legislation : {};
+    const cfg = isRow$3(s.config) ? s.config : {};
+    const ids2 = (list2, kind) => {
       const seen = /* @__PURE__ */ new Set();
       for (const r of rows$1(list2)) {
         if (r.id == null) continue;
-        const id = String(r.id);
-        if (seen.has(id)) out.push({ code: "duplicateId", path: `${kind}:${id}` });
-        seen.add(id);
+        const id2 = String(r.id);
+        if (seen.has(id2)) out.push({ code: "duplicateId", path: `${kind}:${id2}` });
+        seen.add(id2);
       }
       return seen;
     };
-    const parties2 = ids(p.parties, "party");
-    const ideologies = ids(p.ideologies, "ideology");
+    const parties2 = ids2(p.parties, "party");
+    const ideologies = ids2(p.ideologies, "ideology");
     for (const i of rows$1(p.ideologies)) for (const sub of rows$1(i.subs)) ideologies.add(String(sub.id));
-    ids(p.coalitions, "coalition");
-    const independents = ids(p.independents, "member");
-    const bills = ids(leg.bills, "bill");
+    ids2(p.coalitions, "coalition");
+    const independents = ids2(p.independents, "member");
+    const bills = ids2(leg.bills, "bill");
     for (const a of rows$1(p.parties)) {
       if (a.ideologyId != null && a.ideologyId !== "" && String(a.ideologyId) !== "9999" && !ideologies.has(String(a.ideologyId)))
         out.push({ code: "danglingRef", path: `party:${a.id}.ideologyId` });
       for (const k of SEATS)
         if (a[k] !== void 0 && !okSeats(a[k])) out.push({ code: "badNumber", path: `party:${a.id}.${k}` });
     }
-    const known = (m) => parties2.has(String(m).split("__")[0]) || independents.has(String(m));
+    const known2 = (m) => parties2.has(String(m).split("__")[0]) || independents.has(String(m));
     for (const c of rows$1(p.coalitions))
       for (const k of ["members", "externalSupporters"])
         if (Array.isArray(c[k])) {
           for (const m of c[k])
-            if (!known(m)) out.push({ code: "danglingRef", path: `coalition:${c.id}.${k}:${String(m)}` });
+            if (!known2(m)) out.push({ code: "danglingRef", path: `coalition:${c.id}.${k}:${String(m)}` });
         }
-    const lists = isRow$1(p.listMembers) ? p.listMembers : {};
+    const lists = isRow$3(p.listMembers) ? p.listMembers : {};
     for (const c of CHAMBERS$1)
-      for (const key2 of Object.keys(isRow$1(lists[c]) ? lists[c] : {}))
+      for (const key2 of Object.keys(isRow$3(lists[c]) ? lists[c] : {}))
         if (!parties2.has(key2)) out.push({ code: "danglingRef", path: `listMembers.${c}.${key2}` });
     for (const b of rows$1(leg.bills))
       if (b.parentBillId != null && !bills.has(String(b.parentBillId)))
         out.push({ code: "danglingRef", path: `bill:${b.id}.parentBillId` });
     for (const post of [cfg.president, cfg.pm, ...rows$1(cfg.deputyPms), ...rows$1(cfg.cabinetMembers)])
-      if (isRow$1(post) && post.partyId != null && post.partyId !== "" && !known(post.partyId) && String(post.partyId) !== "9999")
+      if (isRow$3(post) && post.partyId != null && post.partyId !== "" && !known2(post.partyId) && String(post.partyId) !== "9999")
         out.push({ code: "danglingRef", path: `cabinet.partyId:${String(post.partyId)}` });
     walkNumbers(s, "", (path) => out.push({ code: "notFinite", path }));
     return out;
@@ -5825,8 +5832,8 @@ var HemiElection = (function(exports) {
   }
   function needsRepair(s) {
     const p = s.parliament || s.data;
-    const lists = [p.parties, p.ideologies, p.coalitions, p.independents, isRow$1(s.legislation) ? s.legislation.bills : void 0];
-    if (lists.some((l) => Array.isArray(l) && !l.every(isRow$1))) return true;
+    const lists = [p.parties, p.ideologies, p.coalitions, p.independents, isRow$3(s.legislation) ? s.legislation.bills : void 0];
+    if (lists.some((l) => Array.isArray(l) && !l.every(isRow$3))) return true;
     const seated = (r) => SEATS.some((k) => r[k] !== void 0 && !okSeats(r[k]));
     if (rows$1(p.parties).some((a) => seated(a) || rows$1(a.factions).some(seated))) return true;
     let bad = false;
@@ -5838,12 +5845,12 @@ var HemiElection = (function(exports) {
     const p = s.parliament || s.data;
     const clean = (owner, key2, path) => {
       const list2 = owner[key2];
-      if (!Array.isArray(list2) || list2.every(isRow$1)) return;
+      if (!Array.isArray(list2) || list2.every(isRow$3)) return;
       notes.push({ code: "removedEmpty", path });
-      owner[key2] = list2.filter(isRow$1);
+      owner[key2] = list2.filter(isRow$3);
     };
     for (const k of ["parties", "ideologies", "coalitions", "independents"]) clean(p, k, "parliament." + k);
-    if (isRow$1(s.legislation)) clean(s.legislation, "bills", "legislation.bills");
+    if (isRow$3(s.legislation)) clean(s.legislation, "bills", "legislation.bills");
     for (const a of rows$1(p.parties))
       for (const r of [a, ...rows$1(a.factions)])
         for (const k of SEATS)
@@ -5851,7 +5858,7 @@ var HemiElection = (function(exports) {
             notes.push({ code: "fixedSeats", path: `party:${a.id}.${k}` });
             r[k] = 0;
           }
-    const finite = (v, path) => {
+    const finite2 = (v, path) => {
       if (!v || typeof v !== "object") return;
       for (const k in v) {
         const x = v[k];
@@ -5859,10 +5866,10 @@ var HemiElection = (function(exports) {
         if (typeof x === "number" && !Number.isFinite(x)) {
           v[k] = null;
           notes.push({ code: "notFinite", path: at });
-        } else finite(x, at);
+        } else finite2(x, at);
       }
     };
-    finite(s, "");
+    finite2(s, "");
     return s;
   }
   function prepareSave(input) {
@@ -5890,9 +5897,9 @@ var HemiElection = (function(exports) {
   const BACKUP_GAP_MS = 10 * 60 * 1e3;
   const BACKUP_KEEP_OPTIONS = [0, 1, 3, 5, 10];
   const BACKUP_KEEP_DEFAULT = 3;
-  const backupDue = (last, now, force = false) => force || last === void 0 || now - last >= BACKUP_GAP_MS;
+  const backupDue = (last, now2, force = false) => force || last === void 0 || now2 - last >= BACKUP_GAP_MS;
   const otherSchema = (json) => !new RegExp(`"schema":${SAVE_SCHEMA}[,}]`).test(json.slice(0, 400));
-  const sequenceOf = (id) => Number(id.match(/-(\d+)$/)?.[1] ?? 0);
+  const sequenceOf = (id2) => Number(id2.match(/-(\d+)$/)?.[1] ?? 0);
   const newestFirst = (a, b) => b.at - a.at || sequenceOf(b.id) - sequenceOf(a.id);
   const pruneList = (list2, keep) => list2.filter((b) => b.kind === "auto").sort(newestFirst).slice(Math.max(0, keep)).map((b) => b.id);
   const zip = () => globalThis.HemiSlotStore;
@@ -5926,10 +5933,10 @@ var HemiElection = (function(exports) {
     capture(owner, previous, keep, force = false) {
       if (!previous || typeof indexedDB === "undefined") return Promise.resolve(false);
       const upgrade = otherSchema(previous);
-      const now = Date.now();
-      if (!upgrade && (keep <= 0 || !backupDue(taken.get(owner), now, force))) return Promise.resolve(false);
+      const now2 = Date.now();
+      if (!upgrade && (keep <= 0 || !backupDue(taken.get(owner), now2, force))) return Promise.resolve(false);
       const before = taken.get(owner);
-      taken.set(owner, now);
+      taken.set(owner, now2);
       const job = queue.then(async () => {
         try {
           const have = await rowsOf(owner);
@@ -5937,14 +5944,14 @@ var HemiElection = (function(exports) {
           if (kind === "auto" && keep <= 0) return false;
           let text2 = previous;
           let packed = false;
-          const z = zip();
-          if (z && typeof CompressionStream === "function") {
-            text2 = await z.zipText(previous);
+          const z2 = zip();
+          if (z2 && typeof CompressionStream === "function") {
+            text2 = await z2.zipText(previous);
             packed = true;
           }
-          const id = `${owner}|${now}-${sequence++}`;
-          await run("readwrite", (s) => s.put({ id, owner, at: now, kind, packed, text: text2 }));
-          for (const old of pruneList([...have, { id, at: now, kind }], keep)) await run("readwrite", (s) => s.delete(old));
+          const id2 = `${owner}|${now2}-${sequence++}`;
+          await run("readwrite", (s) => s.put({ id: id2, owner, at: now2, kind, packed, text: text2 }));
+          for (const old2 of pruneList([...have, { id: id2, at: now2, kind }], keep)) await run("readwrite", (s) => s.delete(old2));
           return true;
         } catch (error) {
           console.warn("[세이브 백업] 실패:", error);
@@ -5959,11 +5966,11 @@ var HemiElection = (function(exports) {
     /** 새것부터 */
     async list(owner) {
       await queue;
-      return (await rowsOf(owner)).map(({ id, at, kind }) => ({ id, at, kind })).sort(newestFirst);
+      return (await rowsOf(owner)).map(({ id: id2, at, kind }) => ({ id: id2, at, kind })).sort(newestFirst);
     },
-    async read(id) {
+    async read(id2) {
       await queue;
-      const row = await run("readonly", (s) => s.get(id));
+      const row = await run("readonly", (s) => s.get(id2));
       if (!row) return null;
       return row.packed ? zip()?.unzipText(row.text) ?? null : row.text;
     }
@@ -5978,7 +5985,7 @@ var HemiElection = (function(exports) {
     pruneList,
     webBackups
   }, Symbol.toStringTag, { value: "Module" }));
-  const isRow = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const isRow$2 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
   const CHAMBERS = ["house", "senate", "third"];
   const FORMATS = {
     "hemicycle-campaign": { kind: "campaign", latest: 1 },
@@ -5994,17 +6001,17 @@ var HemiElection = (function(exports) {
     "dno-lang-pack": { kind: "language", latest: 2 }
   };
   function identify(value) {
-    if (!isRow(value)) return null;
+    if (!isRow$2(value)) return null;
     if (typeof value.format === "string") {
-      const [, name, tail] = /^([a-z-]+)(?:@(\d+))?$/.exec(value.format) ?? [];
-      const known = name && Object.hasOwn(FORMATS, name) ? FORMATS[name] : void 0;
-      if (known) {
-        const version = Number(tail ?? value.version ?? 1) || 1;
-        return { kind: known.kind, version, newer: version > known.latest };
+      const [, name, tail2] = /^([a-z-]+)(?:@(\d+))?$/.exec(value.format) ?? [];
+      const known2 = name && Object.hasOwn(FORMATS, name) ? FORMATS[name] : void 0;
+      if (known2) {
+        const version = Number(tail2 ?? value.version ?? 1) || 1;
+        return { kind: known2.kind, version, newer: version > known2.latest };
       }
     }
-    if (isRow(value.parliament) || isRow(value.data) && Array.isArray(value.data.parties))
-      return { kind: "save", version: isRow(value.meta) ? Number(value.meta.schema) || 0 : 0, newer: false };
+    if (isRow$2(value.parliament) || isRow$2(value.data) && Array.isArray(value.data.parties))
+      return { kind: "save", version: isRow$2(value.meta) ? Number(value.meta.schema) || 0 : 0, newer: false };
     return null;
   }
   function jsonErrorAt(text2) {
@@ -6018,10 +6025,10 @@ var HemiElection = (function(exports) {
       const m = token.exec(text2);
       space.lastIndex = at;
       space.exec(text2);
-      const start = space.lastIndex;
+      const start2 = space.lastIndex;
       if (!m) {
-        if (want === "end" && start === text2.length) return null;
-        at = start;
+        if (want === "end" && start2 === text2.length) return null;
+        at = start2;
         break;
       }
       const [mark, string] = [m[1], m[2]];
@@ -6038,7 +6045,7 @@ var HemiElection = (function(exports) {
       else if (string && (want === "key" || want === "open")) want = "colon";
       else if (!mark && isValue) want = stack.length ? "next" : "end";
       else {
-        at = start;
+        at = start2;
         break;
       }
       at = token.lastIndex;
@@ -6056,7 +6063,7 @@ var HemiElection = (function(exports) {
     } catch {
       return no("json", jsonErrorAt(source) ?? { line: 1, column: 1 });
     }
-    if (!isRow(value)) return no("unknown");
+    if (!isRow$2(value)) return no("unknown");
     if (value.__hemiFiles) return no("folder");
     const found2 = identify(value);
     if (!found2) return no("unknown");
@@ -6081,25 +6088,25 @@ var HemiElection = (function(exports) {
   };
   function structureIssues(kind, value) {
     const out = [];
-    if (!isRow(value)) return [{ path: "", code: "unknown", level: "error" }];
-    const list2 = (owner, spec, base) => {
+    if (!isRow$2(value)) return [{ path: "", code: "unknown", level: "error" }];
+    const list2 = (owner, spec, base2) => {
       const strings = spec.endsWith("*");
       const key2 = strings ? spec.slice(0, -1) : spec;
       const v = owner[key2];
-      const path = base ? `${base}.${key2}` : key2;
+      const path = base2 ? `${base2}.${key2}` : key2;
       if (v == null) return;
       if (!Array.isArray(v)) {
         out.push({ path, code: "notList", level: "error" });
         return;
       }
       v.forEach((item, i) => {
-        if (strings ? typeof item !== "string" : !isRow(item)) out.push({ path: `${path}.${i}`, code: "badItem", level: "error" });
-        else if (isRow(item)) for (const inner of INNER[key2] ?? []) list2(item, inner, `${path}.${i}`);
+        if (strings ? typeof item !== "string" : !isRow$2(item)) out.push({ path: `${path}.${i}`, code: "badItem", level: "error" });
+        else if (isRow$2(item)) for (const inner of INNER[key2] ?? []) list2(item, inner, `${path}.${i}`);
       });
     };
     for (const key2 of LISTS[kind] ?? []) list2(value, key2, "");
-    if (value.variables != null && !isRow(value.variables)) out.push({ path: "variables", code: "notObject", level: "error" });
-    if (kind === "challenge" && value.start != null && !isRow(value.start)) out.push({ path: "start", code: "notObject", level: "error" });
+    if (value.variables != null && !isRow$2(value.variables)) out.push({ path: "variables", code: "notObject", level: "error" });
+    if (kind === "challenge" && value.start != null && !isRow$2(value.start)) out.push({ path: "start", code: "notObject", level: "error" });
     return out;
   }
   function dateShape(text2) {
@@ -6111,15 +6118,15 @@ var HemiElection = (function(exports) {
   }
   function inspectChallenge(value) {
     const out = structureIssues("challenge", value);
-    if (out.length || !isRow(value)) return out;
+    if (out.length || !isRow$2(value)) return out;
     const d = value;
     const text2 = (v) => typeof v === "string" && v.trim() !== "";
     if (!text2(d.title)) out.push({ path: "title", code: "noTitle", level: "warning" });
-    const start = isRow(d.start) ? d.start : {};
-    if (start.kind === "save") {
-      if (!isRow(start.state)) out.push({ path: "start", code: "noStartSave", level: "error" });
-      else if (fatalIssues(start.state).length) out.push({ path: "start", code: "saveBroken", level: "error", values: { path: fatalIssues(start.state)[0].path } });
-    } else if (!text2(start.preset)) out.push({ path: "start", code: "noStart", level: "error" });
+    const start2 = isRow$2(d.start) ? d.start : {};
+    if (start2.kind === "save") {
+      if (!isRow$2(start2.state)) out.push({ path: "start", code: "noStartSave", level: "error" });
+      else if (fatalIssues(start2.state).length) out.push({ path: "start", code: "saveBroken", level: "error", values: { path: fatalIssues(start2.state)[0].path } });
+    } else if (!text2(start2.preset)) out.push({ path: "start", code: "noStart", level: "error" });
     const deadline = d.deadline == null ? "" : String(d.deadline);
     const date = deadline.trim() ? dateShape(deadline) : "ok";
     if (date !== "ok") out.push({ path: "deadline", code: date === "bad" ? "badDate" : "oddDate", level: date === "bad" ? "error" : "warning", values: { value: deadline } });
@@ -6129,30 +6136,30 @@ var HemiElection = (function(exports) {
     for (const key2 of ["goals", "failures"]) {
       const first = /* @__PURE__ */ new Map();
       rows(d[key2]).forEach((g2, i) => {
-        const id = String(g2.id ?? "");
-        if (id && first.has(id)) out.push({ path: `${key2}.${i}`, code: "duplicateId", level: "error", values: { id, n: (first.get(id) ?? 0) + 1 } });
-        else if (id) first.set(id, i);
+        const id2 = String(g2.id ?? "");
+        if (id2 && first.has(id2)) out.push({ path: `${key2}.${i}`, code: "duplicateId", level: "error", values: { id: id2, n: (first.get(id2) ?? 0) + 1 } });
+        else if (id2) first.set(id2, i);
         if (g2.condition == null) out.push({ path: `${key2}.${i}`, code: "badCondition", level: "error" });
-        else if (isRow(g2.condition) && !Object.keys(g2.condition).length) out.push({ path: `${key2}.${i}`, code: "emptyCondition", level: "warning" });
+        else if (isRow$2(g2.condition) && !Object.keys(g2.condition).length) out.push({ path: `${key2}.${i}`, code: "emptyCondition", level: "warning" });
       });
     }
     return out;
   }
   function inspectMap(value) {
-    if (!isRow(value) || !isRow(value.district)) return [{ path: "district", code: "noDistrict", level: "error" }];
+    if (!isRow$2(value) || !isRow$2(value.district)) return [{ path: "district", code: "noDistrict", level: "error" }];
     const out = [];
     const d = value.district;
     const keys = /* @__PURE__ */ new Set();
-    if (d.mapMode === "svg" || isRow(d.svgMap)) {
-      const map = isRow(d.svgMap) ? d.svgMap : {};
+    if (d.mapMode === "svg" || isRow$2(d.svgMap)) {
+      const map = isRow$2(d.svgMap) ? d.svgMap : {};
       if (!Array.isArray(map.shapes) || !map.shapes.length) return [{ path: "district.svgMap.shapes", code: "noShapes", level: "error" }];
       const first = /* @__PURE__ */ new Map();
       map.shapes.forEach((s, i) => {
         const path = `district.svgMap.shapes.${i}`;
-        const key2 = isRow(s) && (typeof s.key === "string" || typeof s.key === "number") ? String(s.key) : "";
-        if (!isRow(s) || !key2.trim()) out.push({ path, code: "noKey", level: "error", values: { n: i + 1 } });
+        const key2 = isRow$2(s) && (typeof s.key === "string" || typeof s.key === "number") ? String(s.key) : "";
+        if (!isRow$2(s) || !key2.trim()) out.push({ path, code: "noKey", level: "error", values: { n: i + 1 } });
         else if (first.has(key2)) out.push({ path, code: "duplicateKey", level: "error", values: { id: key2, n: (first.get(key2) ?? 0) + 1, m: i + 1 } });
-        else if (s.attrs != null && !isRow(s.attrs)) out.push({ path: `${path}.attrs`, code: "badShape", level: "error", values: { id: key2 } });
+        else if (s.attrs != null && !isRow$2(s.attrs)) out.push({ path: `${path}.attrs`, code: "badShape", level: "error", values: { id: key2 } });
         first.set(key2, first.get(key2) ?? i);
         keys.add(key2);
       });
@@ -6161,52 +6168,52 @@ var HemiElection = (function(exports) {
         if (box.length !== 4 || !box.every(Number.isFinite) || box[2] <= 0 || box[3] <= 0) out.push({ path: "district.svgMap.viewBox", code: "badViewBox", level: "error" });
       }
     } else {
-      const grid = isRow(d.grid) ? d.grid : {};
-      for (const c of CHAMBERS) for (const k of Object.keys(isRow(grid[c]) ? grid[c] : {})) keys.add(k);
+      const grid = isRow$2(d.grid) ? d.grid : {};
+      for (const c of CHAMBERS) for (const k of Object.keys(isRow$2(grid[c]) ? grid[c] : {})) keys.add(k);
       if (!keys.size) return [{ path: "district.grid", code: "noShapes", level: "error" }];
     }
-    for (const [key2, seats2] of Object.entries(isRow(d.seatCounts) ? d.seatCounts : {}))
+    for (const [key2, seats2] of Object.entries(isRow$2(d.seatCounts) ? d.seatCounts : {}))
       for (const c of CHAMBERS) {
-        const n = isRow(seats2) ? seats2[c] : void 0;
+        const n = isRow$2(seats2) ? seats2[c] : void 0;
         if (n != null && !(typeof n === "number" && Number.isInteger(n) && n >= 0)) out.push({ path: `district.seatCounts.${key2}.${c}`, code: "badSeats", level: "error", values: { id: key2 } });
       }
-    const regions = isRow(value.regions) ? value.regions : {};
+    const regions = isRow$2(value.regions) ? value.regions : {};
     for (const c of CHAMBERS) {
-      const known = new Set(rows(isRow(regions.regions) ? regions.regions[c] : []).map((r) => String(r.id)));
-      const map = isRow(regions.districtRegionMap) ? regions.districtRegionMap[c] : {};
-      for (const [key2, id] of Object.entries(isRow(map) ? map : {}))
-        if (id != null && id !== "" && !known.has(String(id))) out.push({ path: `regions.districtRegionMap.${c}.${key2}`, code: "missingRegion", level: "warning", values: { id: key2, region: String(id) } });
+      const known2 = new Set(rows(isRow$2(regions.regions) ? regions.regions[c] : []).map((r) => String(r.id)));
+      const map = isRow$2(regions.districtRegionMap) ? regions.districtRegionMap[c] : {};
+      for (const [key2, id2] of Object.entries(isRow$2(map) ? map : {}))
+        if (id2 != null && id2 !== "" && !known2.has(String(id2))) out.push({ path: `regions.districtRegionMap.${c}.${key2}`, code: "missingRegion", level: "warning", values: { id: key2, region: String(id2) } });
     }
     return out;
   }
-  const rows = (v) => Array.isArray(v) ? v.filter(isRow) : [];
-  function unknownFields(from, known) {
-    if (!isRow(from)) return {};
-    return Object.fromEntries(Object.entries(from).filter(([k]) => !known.includes(k) && k !== "__proto__"));
+  const rows = (v) => Array.isArray(v) ? v.filter(isRow$2) : [];
+  function unknownFields(from, known2) {
+    if (!isRow$2(from)) return {};
+    return Object.fromEntries(Object.entries(from).filter(([k]) => !known2.includes(k) && k !== "__proto__"));
   }
   const DISTRICT = ["mapMode", "view", "grid", "names", "abbr", "population", "order", "seatCounts", "svgMap", "svgSplit", "svgMaps"];
   const SVG = ["viewBox", "strokeColor", "abbrStrokeColor", "strokeMode", "strokeRel", "abbrStrokeMode", "abbrStrokeRel", "shapes"];
   function keepMapExtras(opened, next) {
-    if (!isRow(opened)) return next;
-    const was = isRow(opened.district) ? opened.district : {};
-    const now = isRow(next.district) ? next.district : {};
-    const oldSvg = isRow(was.svgMap) ? was.svgMap : {};
-    const svg = isRow(now.svgMap) ? now.svgMap : {};
+    if (!isRow$2(opened)) return next;
+    const was = isRow$2(opened.district) ? opened.district : {};
+    const now2 = isRow$2(next.district) ? next.district : {};
+    const oldSvg = isRow$2(was.svgMap) ? was.svgMap : {};
+    const svg = isRow$2(now2.svgMap) ? now2.svgMap : {};
     const extras = new Map(rows(oldSvg.shapes).map((s) => [String(s.key), unknownFields(s, ["key", "tag", "attrs"])]));
     return {
       ...unknownFields(opened, ["format", "version", "meta", "district", "regions", "worldMap", "economicRegions"]),
       ...next,
-      meta: { ...unknownFields(opened.meta, []), ...isRow(next.meta) ? next.meta : {} },
+      meta: { ...unknownFields(opened.meta, []), ...isRow$2(next.meta) ? next.meta : {} },
       district: {
         ...unknownFields(was, DISTRICT),
-        ...now,
+        ...now2,
         svgMap: {
           ...unknownFields(oldSvg, SVG),
           ...svg,
           shapes: rows(svg.shapes).map((s) => ({ ...extras.get(String(s.key)), ...s }))
         }
       },
-      regions: { ...unknownFields(opened.regions, ["regions", "districtRegionMap"]), ...isRow(next.regions) ? next.regions : {} }
+      regions: { ...unknownFields(opened.regions, ["regions", "districtRegionMap"]), ...isRow$2(next.regions) ? next.regions : {} }
     };
   }
   const toJsxAttr = (text2) => String(text2 ?? "").replace(/&(?=(?:amp|lt|gt|quot);)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/`/g, "\\`");
@@ -6218,7 +6225,7 @@ var HemiElection = (function(exports) {
     const tag = shapeTag(shape.tag);
     if (!SHAPE_TAGS.includes(tag)) return { tag: "path", attrs: {} };
     const attrs = {};
-    for (const [k, v] of Object.entries(isRow(shape.attrs) ? shape.attrs : {}))
+    for (const [k, v] of Object.entries(isRow$2(shape.attrs) ? shape.attrs : {}))
       if (SHAPE_ATTRS.has(k) && (typeof v === "string" || typeof v === "number")) attrs[k] = String(v);
     return { tag, attrs };
   }
@@ -6280,7 +6287,7 @@ var HemiElection = (function(exports) {
     "tariff",
     "diplomatic"
   ];
-  const neutral = {
+  const neutral$1 = {
     democracy: 50,
     stability: 55,
     approval: 50,
@@ -6319,8 +6326,8 @@ var HemiElection = (function(exports) {
     x: [0, 1],
     y: [0, 1]
   };
-  const traits = Object.keys(neutral);
-  const trait = (c, key2) => c.profile[key2] ?? neutral[key2];
+  const traits = Object.keys(neutral$1);
+  const trait = (c, key2) => c.profile[key2] ?? neutral$1[key2];
   function profile(input = {}) {
     const out = { gdp: 25 };
     const size = Number(input?.gdp);
@@ -6343,7 +6350,7 @@ var HemiElection = (function(exports) {
     ["openness", 25, (c) => trait(c, "openness")],
     ["military", 25, (c) => trait(c, "military")]
   ];
-  const stateVector = (c) => scales.map(([key2, scale2, read]) => ({ key: key2, value: read(c) / scale2 }));
+  const stateVector = (c) => scales.map(([key2, scale2, read2]) => ({ key: key2, value: read2(c) / scale2 }));
   function similarity(a, b) {
     const x = stateVector(a), y = stateVector(b);
     const gap = x.reduce((n, v, i) => n + (v.value - y[i].value) ** 2, 0) / x.length;
@@ -6362,27 +6369,27 @@ var HemiElection = (function(exports) {
     return near ? clamp(d, 0.04, 0.2) : clamp(d, 0.06, 1.4);
   }
   const adjacent = (a, b) => a.neighbors.includes(b.id) || b.neighbors.includes(a.id);
-  function country(id, input = {}) {
+  function country$1(id2, input = {}) {
     const row = (v, max) => Object.fromEntries(
       Object.entries(v && typeof v === "object" ? v : {}).filter(([, n]) => Number.isFinite(n)).map(([k, n]) => [k, clamp(Number(n), 0, max)])
     );
     const p = profile(input.profile);
-    const steps = ["executive", "legislature", "super", "referendum", "head"];
+    const steps2 = ["executive", "legislature", "super", "referendum", "head"];
     return {
-      id: String(id),
+      id: String(id2),
       bloc: typeof input.bloc === "string" ? input.bloc : "",
       profile: p,
-      neighbors: Array.isArray(input.neighbors) ? [...new Set(input.neighbors.map(String))].filter((n) => n !== String(id)) : [],
-      ratify: Array.isArray(input.ratify) && input.ratify.length ? input.ratify.filter((s) => steps.includes(s)) : null,
+      neighbors: Array.isArray(input.neighbors) ? [...new Set(input.neighbors.map(String))].filter((n) => n !== String(id2)) : [],
+      ratify: Array.isArray(input.ratify) && input.ratify.length ? input.ratify.filter((s) => steps2.includes(s)) : null,
       capacity: row(input.capacity, 20),
       reserve: row(input.reserve, 24),
       tariff: Number.isFinite(input.tariff) ? clamp(input.tariff, 0, 200) : 5,
       auto: input.auto !== false,
       rest: {
-        approval: clamp(Number(input.rest?.approval ?? p.approval ?? neutral.approval) || 0),
-        stability: clamp(Number(input.rest?.stability ?? p.stability ?? neutral.stability) || 0)
+        approval: clamp(Number(input.rest?.approval ?? p.approval ?? neutral$1.approval) || 0),
+        stability: clamp(Number(input.rest?.stability ?? p.stability ?? neutral$1.stability) || 0)
       },
-      estimated: Array.isArray(input.estimated) ? input.estimated.filter((k) => k in neutral) : []
+      estimated: Array.isArray(input.estimated) ? input.estimated.filter((k) => k in neutral$1) : []
     };
   }
   function draw(w) {
@@ -6392,28 +6399,28 @@ var HemiElection = (function(exports) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   }
   const nextId = (w, prefix) => prefix + (++w.serial).toString(36);
-  const logistic = (z) => 1 / (1 + Math.exp(-z));
+  const logistic$1 = (z2) => 1 / (1 + Math.exp(-z2));
   function emit(w, event, out) {
     const e = { month: w.month, ...event };
     w.log.unshift(e);
     if (w.log.length > 460) {
-      let own = 0, other = 0;
-      w.log = w.log.filter((x) => x.actor === w.home || x.target === w.home ? ++own <= 280 : ++other <= 120);
+      let own2 = 0, other = 0;
+      w.log = w.log.filter((x) => x.actor === w.home || x.target === w.home ? ++own2 <= 280 : ++other <= 120);
     }
     out?.push(e);
     if (e.impact) applyImpact(w, event.bearer ?? event.actor, e.impact);
     return e;
   }
-  function applyImpact(w, id, impact) {
-    const p = w.countries[id]?.profile;
-    if (!p || id === w.home) return;
-    p.approval = clamp((p.approval ?? neutral.approval) + (impact.approval ?? 0));
-    p.stability = clamp((p.stability ?? neutral.stability) + 0.3 * ((impact.army ?? 0) + (impact.civic ?? 0) + (impact.business ?? 0)));
+  function applyImpact(w, id2, impact) {
+    const p = w.countries[id2]?.profile;
+    if (!p || id2 === w.home) return;
+    p.approval = clamp((p.approval ?? neutral$1.approval) + (impact.approval ?? 0));
+    p.stability = clamp((p.stability ?? neutral$1.stability) + 0.3 * ((impact.army ?? 0) + (impact.civic ?? 0) + (impact.business ?? 0)));
   }
   const key = (a, b) => a + ">" + b;
-  const relationKeys = (w, id) => Object.keys(w.relations).filter((k) => {
+  const relationKeys = (w, id2) => Object.keys(w.relations).filter((k) => {
     const [a, b] = k.split(">");
-    return a === id || b === id;
+    return a === id2 || b === id2;
   });
   const kinds = {
     autonomous: [[90, 25, 15, 75, 40, 20, 100, 50, 90, 70], {}],
@@ -6429,10 +6436,10 @@ var HemiElection = (function(exports) {
     custom: [[70, 50, 50, 70, 70, 50, 80, 70, 70, 70], {}]
   };
   const kindIds = Object.keys(kinds);
-  const lordOf = (w, id) => w.dependencies.find((d) => d.subject === id)?.lord ?? "";
-  const linkOf = (w, id) => w.dependencies.find((d) => d.subject === id);
+  const lordOf = (w, id2) => w.dependencies.find((d) => d.subject === id2)?.lord ?? "";
+  const linkOf = (w, id2) => w.dependencies.find((d) => d.subject === id2);
   const autonomy = (d) => rightIds.reduce((n, k) => n + d.rights[k], 0) / rightIds.length;
-  const right = (w, id, k) => linkOf(w, id)?.rights[k] ?? 100;
+  const right = (w, id2, k) => linkOf(w, id2)?.rights[k] ?? 100;
   function linkError(w, lord, subject) {
     if (!w.countries[lord] || !w.countries[subject]) return "country";
     if (lord === subject) return "self";
@@ -6515,7 +6522,7 @@ var HemiElection = (function(exports) {
   }
   function concede(w, d) {
     const lord = w.countries[d.lord], r = relation(w, d.lord, d.subject);
-    return logistic(-1.2 + (trait(lord, "democracy") - 50) / 30 + r.affinity / 60 + (d.independence - 60) / 25 - (trait(lord, "military") - 50) / 60 - (d.demand === "independence" ? 0.9 : 0));
+    return logistic$1(-1.2 + (trait(lord, "democracy") - 50) / 30 + r.affinity / 60 + (d.independence - 60) / 25 - (trait(lord, "military") - 50) / 60 - (d.demand === "independence" ? 0.9 : 0));
   }
   function answer(w, d, how, out) {
     if (!d.demand) return false;
@@ -6555,7 +6562,7 @@ var HemiElection = (function(exports) {
   }
   function unionChance(w, a, b) {
     const x = w.countries[a], y = w.countries[b];
-    const one = (p, q) => logistic(-4 + closeness(w.countries[p], w.countries[q]) / 28 + (relation(w, p, q).trust - 50) / 18 + relation(w, p, q).affinity / 45 - (linkOf(w, p)?.independence ?? 40) / 30);
+    const one = (p, q) => logistic$1(-4 + closeness(w.countries[p], w.countries[q]) / 28 + (relation(w, p, q).trust - 50) / 18 + relation(w, p, q).affinity / 45 - (linkOf(w, p)?.independence ?? 40) / 30);
     return { p: Math.min(one(a, b), one(b, a)), similar: closeness(x, y) };
   }
   function advanceDependencies(w, out) {
@@ -6587,16 +6594,16 @@ var HemiElection = (function(exports) {
   };
   const broad = ["import", "export", "embargo", "shipping"];
   function impose(w, senders, target2, measures2, input = {}, out) {
-    const list2 = [...new Set(senders)].filter((id) => id !== target2 && w.countries[id] && linkOf(w, id)?.lord !== target2);
+    const list2 = [...new Set(senders)].filter((id2) => id2 !== target2 && w.countries[id2] && linkOf(w, id2)?.lord !== target2);
     const rows2 = measures2.filter((m) => m.type !== "embargo" || w.goods.some((g2) => g2.id === m.good)).map((m) => ({ ...m, level: clamp(m.level, 1, 100) }));
     if (!list2.length || !w.countries[target2] || !rows2.length) return null;
     const s = { id: nextId(w, "s"), target: target2, senders: list2, measures: rows2, since: w.month, until: null, reason: "", org: "", ...input };
     w.sanctions.push(s);
     const weight2 = Math.max(...rows2.map((m) => m.level)) / 100;
-    for (const id of list2) {
-      shift(w, target2, id, { trust: -10 * weight2 - 3, affinity: -14 * weight2 - 3, tension: 12 * weight2 + 2 });
-      if (rows2.some((m) => m.type === "diplomatic")) touch(w, id, target2).embassy = false;
-      note(w, id, target2, "sanction");
+    for (const id2 of list2) {
+      shift(w, target2, id2, { trust: -10 * weight2 - 3, affinity: -14 * weight2 - 3, tension: 12 * weight2 + 2 });
+      if (rows2.some((m) => m.type === "diplomatic")) touch(w, id2, target2).embassy = false;
+      note(w, id2, target2, "sanction");
     }
     emit(w, {
       kind: "sanction",
@@ -6612,16 +6619,16 @@ var HemiElection = (function(exports) {
   function lift(w, s, by = "", out) {
     if (!w.sanctions.includes(s)) return false;
     const gone = by ? [by] : s.senders;
-    s.senders = s.senders.filter((id) => !gone.includes(id));
+    s.senders = s.senders.filter((id2) => !gone.includes(id2));
     if (!s.senders.length) w.sanctions = w.sanctions.filter((x) => x !== s);
-    for (const id of gone) {
-      shift(w, s.target, id, { trust: 4, affinity: 5, tension: -7 });
-      note(w, id, s.target, "sanction:lifted");
+    for (const id2 of gone) {
+      shift(w, s.target, id2, { trust: 4, affinity: 5, tension: -7 });
+      note(w, id2, s.target, "sanction:lifted");
     }
     emit(w, { kind: "sanction", how: "lifted", actor: gone[0], target: s.target, ref: s.id, impact: { business: 1 } }, out);
     return true;
   }
-  function barrier(w, seller, buyer, good, index2) {
+  function barrier(w, seller, buyer, good2, index2) {
     const out = { log: 0, tariff: 0, ban: 0 };
     for (const [sender, target2] of [[seller, buyer], [buyer, seller]]) {
       let level = 0, partial = 0;
@@ -6633,10 +6640,10 @@ var HemiElection = (function(exports) {
           const selling = sender === seller;
           if (broad.includes(m.type) && !(m.type === "import" && selling) && !(m.type === "export" && !selling)) {
             if (m.type !== "embargo") level = Math.max(level, m.level / 100);
-            else if (m.good === good.id) out.ban = Math.max(out.ban, m.level / 100);
+            else if (m.good === good2.id) out.ban = Math.max(out.ban, m.level / 100);
           }
-          if (m.type === "arms" && good.id === "arms") out.ban = Math.max(out.ban, m.level / 100);
-          if (m.type === "tech" && selling && good.source === "tech") out.ban = Math.max(out.ban, m.level / 100);
+          if (m.type === "arms" && good2.id === "arms") out.ban = Math.max(out.ban, m.level / 100);
+          if (m.type === "tech" && selling && good2.source === "tech") out.ban = Math.max(out.ban, m.level / 100);
           if (m.type === "tariff" && !selling) out.tariff += m.level;
           if (m.type === "finance" || m.type === "freeze") partial = Math.max(partial, m.level / 100);
         }
@@ -6649,27 +6656,27 @@ var HemiElection = (function(exports) {
   }
   function sanctionIndex(w) {
     const index2 = {};
-    for (const s of w.sanctions) for (const id of s.senders) (index2[id + ">" + s.target] ??= []).push(s);
+    for (const s of w.sanctions) for (const id2 of s.senders) (index2[id2 + ">" + s.target] ??= []).push(s);
     return index2;
   }
-  const sanctionsOn = (w, id) => w.sanctions.filter((s) => s.target === id);
-  function financePressure(w, id) {
+  const sanctionsOn = (w, id2) => w.sanctions.filter((s) => s.target === id2);
+  function financePressure(w, id2) {
     let v = 0;
-    for (const s of sanctionsOn(w, id)) {
-      const tie = s.senders.reduce((n, x) => n + dependence(w, id, x), 0);
+    for (const s of sanctionsOn(w, id2)) {
+      const tie = s.senders.reduce((n, x) => n + dependence(w, id2, x), 0);
       for (const m of s.measures) if (["finance", "freeze", "invest"].includes(m.type))
         v += tie / 100 * m.level / 100 * (m.type === "finance" ? 6 : m.type === "freeze" ? 4 : 3);
     }
     return clamp(v, 0, 12);
   }
-  function politicalEffect(w, id, hardship) {
-    const rows2 = sanctionsOn(w, id);
+  function politicalEffect(w, id2, hardship) {
+    const rows2 = sanctionsOn(w, id2);
     if (!rows2.length) return { rally: 0, hardship: 0, net: 0 };
-    const c = w.countries[id];
+    const c = w.countries[id2];
     const age = w.month - Math.min(...rows2.map((s) => s.since));
     const senders = new Set(rows2.flatMap((s) => s.senders));
-    const tie = clamp([...senders].reduce((n, x) => n + dependence(w, id, x), 0)) / 100;
-    const threat = Math.max(...[...senders].map((x) => relation(w, id, x).threat)) / 100;
+    const tie = clamp([...senders].reduce((n, x) => n + dependence(w, id2, x), 0)) / 100;
+    const threat = Math.max(...[...senders].map((x) => relation(w, id2, x).threat)) / 100;
     const claim = (trait(c, "approval") + trait(c, "stability")) / 200;
     const rally = 2.2 * claim * (1 - tie) * (0.4 + threat) * Math.exp(-age / 9);
     const cost = 0.22 * Math.max(0, hardship);
@@ -6678,17 +6685,17 @@ var HemiElection = (function(exports) {
   function estimate(w, senders, target2, measures2, months = 12) {
     const plain = simulate(w, [], months);
     const change = simulate(w, [{ id: "trial", target: target2, senders, measures: measures2, since: w.month, until: null, reason: "", org: "" }], months);
-    return [target2, ...senders].map((id) => {
-      const a = plain[id], b = change[id];
-      const lost = [...id === target2 ? senders : [target2]].reduce((n, x) => n + Math.max(0, (a.partners[x] ?? 0) - (b.partners[x] ?? 0)), 0);
+    return [target2, ...senders].map((id2) => {
+      const a = plain[id2], b = change[id2];
+      const lost = [...id2 === target2 ? senders : [target2]].reduce((n, x) => n + Math.max(0, (a.partners[x] ?? 0) - (b.partners[x] ?? 0)), 0);
       const found2 = Math.max(0, b.trade - (a.trade - lost));
       return {
-        id,
+        id: id2,
         output: 100 * (b.output / a.output - 1),
         prices: 100 * (b.prices / a.prices - 1),
         trade: 100 * (b.trade / Math.max(1e-9, a.trade) - 1),
         exports: 100 * (b.exports / Math.max(1e-9, a.exports) - 1),
-        shortage: Object.keys(b.shortage).map((good) => ({ good, value: 100 * (b.shortage[good] - a.shortage[good]) })).filter((x) => x.value > 1).sort((x, y) => y.value - x.value).slice(0, 5),
+        shortage: Object.keys(b.shortage).map((good2) => ({ good: good2, value: 100 * (b.shortage[good2] - a.shortage[good2]) })).filter((x) => x.value > 1).sort((x, y) => y.value - x.value).slice(0, 5),
         replaced: lost > 1e-9 ? clamp(100 * found2 / lost) : 0
       };
     });
@@ -6699,10 +6706,10 @@ var HemiElection = (function(exports) {
         lift(w, s, "", out);
         continue;
       }
-      for (const id of [...s.senders]) if (automatic(id) && w.month - s.since > 6) {
-        const r = relation(w, id, s.target);
-        const wish = (r.affinity + 10) / 40 - (r.tension - 25) / 30 + dependence(w, id, s.target) / 35 + hardship(id) / 12 - (s.org ? 0.6 : 0);
-        if (wish > 1.4) lift(w, s, id, out);
+      for (const id2 of [...s.senders]) if (automatic(id2) && w.month - s.since > 6) {
+        const r = relation(w, id2, s.target);
+        const wish = (r.affinity + 10) / 40 - (r.tension - 25) / 30 + dependence(w, id2, s.target) / 35 + hardship(id2) / 12 - (s.org ? 0.6 : 0);
+        if (wish > 1.4) lift(w, s, id2, out);
       }
     }
   }
@@ -6717,23 +6724,23 @@ var HemiElection = (function(exports) {
   };
   const passes$1 = 4;
   const total = (row) => Object.values(row).reduce((n, v) => n + v, 0);
-  function cleanInputs(goods, inputs) {
-    const ids = new Set(goods.map((g2) => g2.id));
+  function cleanInputs(goods2, inputs) {
+    const ids2 = new Set(goods2.map((g2) => g2.id));
     const out = {};
-    for (const g2 of goods) {
-      const row = Object.fromEntries(Object.entries(inputs[g2.id] ?? {}).filter(([k, v]) => ids.has(k) && Number.isFinite(v) && v > 0).map(([k, v]) => [k, Math.min(0.9, v)]));
+    for (const g2 of goods2) {
+      const row = Object.fromEntries(Object.entries(inputs[g2.id] ?? {}).filter(([k, v]) => ids2.has(k) && Number.isFinite(v) && v > 0).map(([k, v]) => [k, Math.min(0.9, v)]));
       const all = total(row);
       if (all > 0.9) for (const k of Object.keys(row)) row[k] *= 0.9 / all;
       if (Object.keys(row).length) out[g2.id] = row;
     }
     return out;
   }
-  function requirements(goods, inputs, demand, rounds = 60) {
+  function requirements(goods2, inputs, demand, rounds = 60) {
     const all = {};
-    let layer = Object.fromEntries(goods.map((g2) => [g2.id, demand[g2.id] ?? 0]));
+    let layer = Object.fromEntries(goods2.map((g2) => [g2.id, demand[g2.id] ?? 0]));
     for (let i = 0; i < rounds; i++) {
       const next = {};
-      for (const g2 of goods) {
+      for (const g2 of goods2) {
         const q = layer[g2.id] ?? 0;
         all[g2.id] = (all[g2.id] ?? 0) + q;
         if (q) for (const [k, a] of Object.entries(inputs[g2.id] ?? {})) next[k] = (next[k] ?? 0) + a * q;
@@ -6744,26 +6751,26 @@ var HemiElection = (function(exports) {
     return all;
   }
   const lands = /* @__PURE__ */ new WeakMap();
-  function geography(w, ids, goods) {
-    const sign2 = ids.map((id) => {
-      const c = w.countries[id];
-      return `${id},${c.profile.x},${c.profile.y},${c.neighbors.join("+")}`;
-    }).join(";") + "|" + goods.map((g2) => g2.bulk + "," + g2.tradable).join(";");
+  function geography(w, ids2, goods2) {
+    const sign2 = ids2.map((id2) => {
+      const c = w.countries[id2];
+      return `${id2},${c.profile.x},${c.profile.y},${c.neighbors.join("+")}`;
+    }).join(";") + "|" + goods2.map((g2) => g2.bulk + "," + g2.tradable).join(";");
     const cached = lands.get(w);
     if (cached?.sign === sign2) return cached.land;
-    const n = ids.length, land = new Float32Array(n * n * goods.length);
+    const n = ids2.length, land = new Float32Array(n * n * goods2.length);
     for (let b = 0; b < n; b++) for (let s = 0; s < n; s++) {
       if (b === s) continue;
-      const x = w.countries[ids[b]], y = w.countries[ids[s]];
+      const x = w.countries[ids2[b]], y = w.countries[ids2[s]];
       const far = Math.log(distance(x, y) / 0.1), near = adjacent(x, y) ? gravity.contiguity : 0;
-      for (let g2 = 0; g2 < goods.length; g2++)
-        land[(g2 * n + b) * n + s] = Math.exp(gravity.distance * goods[g2].bulk * far + near) * goods[g2].tradable;
+      for (let g2 = 0; g2 < goods2.length; g2++)
+        land[(g2 * n + b) * n + s] = Math.exp(gravity.distance * goods2[g2].bulk * far + near) * goods2[g2].tradable;
     }
     lands.set(w, { sign: sign2, land });
     return land;
   }
-  function links(w, ids) {
-    const n = ids.length, at = new Map(ids.map((id, i) => [id, i])), tie = new Float64Array(n * n);
+  function links(w, ids2) {
+    const n = ids2.length, at = new Map(ids2.map((id2, i) => [id2, i])), tie = new Float64Array(n * n);
     const deal = new Float64Array(n * n), money = new Uint8Array(n * n);
     const pair = (parties2, v, currency) => {
       for (const a of parties2) for (const b of parties2) {
@@ -6776,9 +6783,9 @@ var HemiElection = (function(exports) {
     const depth = (cs) => cs.includes("free") || cs.includes("customs") || cs.includes("union") ? gravity.agreement : cs.includes("tariff") || cs.includes("invest") ? gravity.agreement / 2 : 0;
     for (const t of w.treaties) if (t.stage === "force") pair(t.parties, depth(t.clauses), t.clauses.includes("currency"));
     for (const o of w.organizations) if (o.policies.length)
-      pair(Object.keys(o.members).filter((id) => o.members[id].status === "full"), depth(o.policies), o.policies.includes("currency"));
+      pair(Object.keys(o.members).filter((id2) => o.members[id2].status === "full"), depth(o.policies), o.policies.includes("currency"));
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j)
-      tie[i * n + j] = deal[i * n + j] + (money[i * n + j] ? gravity.currency : 0) + 0.15 * (trait(w.countries[ids[i]], "infra") + trait(w.countries[ids[j]], "infra") - 100) / 100;
+      tie[i * n + j] = deal[i * n + j] + (money[i * n + j] ? gravity.currency : 0) + 0.15 * (trait(w.countries[ids2[i]], "infra") + trait(w.countries[ids2[j]], "infra") - 100) / 100;
     for (const d of w.dependencies) {
       const i = at.get(d.lord), j = at.get(d.subject);
       if (i != null && j != null) {
@@ -6796,16 +6803,16 @@ var HemiElection = (function(exports) {
     return tie;
   }
   function board(w, extra = []) {
-    const ids = Object.keys(w.countries), goods = w.goods, n = ids.length, m = goods.length;
-    const at = new Map(ids.map((id, i) => [id, i])), gi = new Map(goods.map((g2, i) => [g2.id, i]));
-    const shares2 = goods.reduce((v, g2) => v + Math.max(0, g2.final), 0) || 1;
+    const ids2 = Object.keys(w.countries), goods2 = w.goods, n = ids2.length, m = goods2.length;
+    const at = new Map(ids2.map((id2, i) => [id2, i])), gi = new Map(goods2.map((g2, i) => [g2.id, i]));
+    const shares2 = goods2.reduce((v, g2) => v + Math.max(0, g2.final), 0) || 1;
     const make = () => new Float64Array(n * m);
     const b = {
-      ids,
-      goods,
+      ids: ids2,
+      goods: goods2,
       n,
       m,
-      gdp: Float64Array.from(ids, (id) => w.countries[id].profile.gdp / 12),
+      gdp: Float64Array.from(ids2, (id2) => w.countries[id2].profile.gdp / 12),
       growth: new Float64Array(n),
       cap: make(),
       stock: make(),
@@ -6814,64 +6821,64 @@ var HemiElection = (function(exports) {
       buy: make(),
       reserve: make(),
       made: make(),
-      tariff: Float64Array.from(ids, (id) => w.countries[id].tariff / 100),
-      currency: Float64Array.from(ids, (id) => Math.sqrt(trait(w.countries[id], "currency") / 100)),
-      level: Float64Array.from(ids, (id) => w.market.level[id] ?? 1),
+      tariff: Float64Array.from(ids2, (id2) => w.countries[id2].tariff / 100),
+      currency: Float64Array.from(ids2, (id2) => Math.sqrt(trait(w.countries[id2], "currency") / 100)),
+      level: Float64Array.from(ids2, (id2) => w.market.level[id2] ?? 1),
       exchange: new Float64Array(n),
-      final: Float64Array.from(goods, (g2) => Math.max(0, g2.final) / shares2),
-      io: goods.map((g2) => Object.entries(w.inputs[g2.id] ?? {}).flatMap(([k, a]) => gi.has(k) ? [[gi.get(k), a]] : [])),
-      land: geography(w, ids, goods),
-      tie: links(w, ids),
+      final: Float64Array.from(goods2, (g2) => Math.max(0, g2.final) / shares2),
+      io: goods2.map((g2) => Object.entries(w.inputs[g2.id] ?? {}).flatMap(([k, a]) => gi.has(k) ? [[gi.get(k), a]] : [])),
+      land: geography(w, ids2, goods2),
+      tie: links(w, ids2),
       limits: /* @__PURE__ */ new Map(),
       contracts: [],
       pair: new Float64Array(n * n),
       flows: new Float64Array(n * n * m),
       reports: []
     };
-    ids.forEach((id, i) => goods.forEach((g2, k) => {
-      const c = w.market.cells[id]?.[g2.id], x = i * m + k;
+    ids2.forEach((id2, i) => goods2.forEach((g2, k) => {
+      const c = w.market.cells[id2]?.[g2.id], x = i * m + k;
       b.cap[x] = c?.cap ?? 0;
       b.stock[x] = c?.stock ?? 0;
       b.price[x] = c?.price ?? 1;
       b.orders[x] = c?.orders ?? 0;
-      b.buy[x] = w.market.reports[id]?.[g2.id]?.buy ?? 1;
-      b.reserve[x] = w.countries[id].reserve[g2.id] ?? 0;
+      b.buy[x] = w.market.reports[id2]?.[g2.id]?.buy ?? 1;
+      b.reserve[x] = w.countries[id2].reserve[g2.id] ?? 0;
     }));
     const index2 = sanctionIndex(extra.length ? { ...w, sanctions: [...w.sanctions, ...extra] } : w);
     for (const k of Object.keys(index2)) {
       const [p, q] = k.split(">"), i = at.get(p), j = at.get(q);
       if (i == null || j == null) continue;
       for (const [s, t] of [[i, j], [j, i]]) if (!b.limits.has(t * n + s))
-        b.limits.set(t * n + s, goods.map((g2) => barrier(w, ids[s], ids[t], g2, index2)));
+        b.limits.set(t * n + s, goods2.map((g2) => barrier(w, ids2[s], ids2[t], g2, index2)));
     }
-    const contract = (from, to, good, share) => {
-      const f = at.get(from), t = at.get(to), g2 = gi.get(good);
-      if (f != null && t != null && g2 != null) b.contracts.push({ from: f, to: t, good: g2, share: share / 100 });
+    const contract = (from, to, good2, share2) => {
+      const f2 = at.get(from), t = at.get(to), g2 = gi.get(good2);
+      if (f2 != null && t != null && g2 != null) b.contracts.push({ from: f2, to: t, good: g2, share: share2 / 100 });
     };
     for (const t of w.treaties) if (t.stage === "force" && t.supply) contract(t.supply.from, t.supply.to, t.supply.good, t.supply.share);
     for (const d of w.dependencies) if (d.supply) contract(d.subject, d.lord, d.supply.good, d.supply.share);
     return b;
   }
   function month(b, invest = 1) {
-    const { n, m, goods, io } = b;
+    const { n, m, goods: goods2, io } = b;
     for (let i = 0; i < n; i++) b.exchange[i] = b.currency[i] * b.level[i];
-    const size = n * m, planned = new Float64Array(size), need = new Float64Array(size);
+    const size = n * m, planned = new Float64Array(size), need2 = new Float64Array(size);
     const hold = new Float64Array(size), want = new Float64Array(size), left = new Float64Array(size), offer = new Float64Array(size);
-    const imports = new Float64Array(size), exports2 = new Float64Array(size), own = new Float64Array(size), paid = new Float64Array(size);
+    const imports = new Float64Array(size), exports2 = new Float64Array(size), own2 = new Float64Array(size), paid = new Float64Array(size);
     const asked = new Float64Array(size);
     for (let x = 0; x < size; x++) {
-      const storable = goods[x % m].storable;
+      const storable = goods2[x % m].storable;
       const gap = storable ? (b.orders[x] * 2.2 - b.stock[x]) / 4 : 0;
       planned[x] = clamp(b.orders[x] * 1.03 + gap, 0, b.cap[x]);
     }
     for (let i = 0; i < n; i++) for (let g2 = 0; g2 < m; g2++) {
       const x = i * m + g2;
-      need[x] += b.final[g2] * b.gdp[i] * Math.pow(clamp(b.buy[x], 0.2, 8), -goods[g2].elasticity);
-      for (const [k, a] of io[g2]) need[i * m + k] += planned[x] * a;
+      need2[x] += b.final[g2] * b.gdp[i] * Math.pow(clamp(b.buy[x], 0.2, 8), -goods2[g2].elasticity);
+      for (const [k, a] of io[g2]) need2[i * m + k] += planned[x] * a;
     }
     for (let x = 0; x < size; x++) {
-      hold[x] = goods[x % m].storable ? b.reserve[x] * need[x] : 0;
-      want[x] = need[x] + 0.2 * Math.max(0, hold[x] - b.stock[x]);
+      hold[x] = goods2[x % m].storable ? b.reserve[x] * need2[x] : 0;
+      want[x] = need2[x] + 0.2 * Math.max(0, hold[x] - b.stock[x]);
       offer[x] = left[x] = Math.max(0, b.stock[x] - hold[x]);
     }
     b.flows.fill(0);
@@ -6883,7 +6890,7 @@ var HemiElection = (function(exports) {
       const limit = b.limits.get(t * n + s)?.[g2];
       const p = b.price[from] * b.exchange[s];
       if (s === t) {
-        own[to] += q;
+        own2[to] += q;
         paid[to] += q * b.price[from];
       } else {
         imports[to] += q;
@@ -6895,19 +6902,19 @@ var HemiElection = (function(exports) {
     };
     for (const c of b.contracts) {
       const limit = b.limits.get(c.to * n + c.from)?.[c.good];
-      const q = Math.min(left[c.from * m + c.good], c.share * need[c.to * m + c.good]) * (1 - (limit?.ban ?? 0));
+      const q = Math.min(left[c.from * m + c.good], c.share * need2[c.to * m + c.good]) * (1 - (limit?.ban ?? 0));
       if (q > 0) {
         send(c.from, c.to, c.good, q);
         asked[c.from * m + c.good] += q;
       }
     }
-    const pull = new Float64Array(n * n), base = new Float64Array(n), ask = new Float64Array(n);
+    const pull = new Float64Array(n * n), base2 = new Float64Array(n), ask = new Float64Array(n);
     const reach = b.tie.map(Math.exp);
     const power2 = b.exchange.map((v) => Math.pow(v, -gravity.price / 2));
     const cut = n > 40 ? 4e-3 : 0;
     for (let g2 = 0; g2 < m; g2++) {
       const plain = b.tariff.map((v) => Math.pow(1 + v, gravity.price));
-      for (let s = 0; s < n; s++) base[s] = b.cap[s * m + g2] * Math.pow(Math.max(0.05, b.price[s * m + g2] * b.exchange[s]), gravity.price / 2);
+      for (let s = 0; s < n; s++) base2[s] = b.cap[s * m + g2] * Math.pow(Math.max(0.05, b.price[s * m + g2] * b.exchange[s]), gravity.price / 2);
       for (let t = 0; t < n; t++) {
         let best = 0;
         for (let s = 0; s < n; s++) {
@@ -6916,7 +6923,7 @@ var HemiElection = (function(exports) {
             if (s === t) v = b.cap[s * m + g2] * Math.pow(Math.max(0.05, b.price[s * m + g2]), gravity.price / 2) * Math.exp(gravity.home);
             else {
               const limit = b.limits.get(t * n + s)?.[g2];
-              v = base[s] * b.land[(g2 * n + t) * n + s] * reach[t * n + s];
+              v = base2[s] * b.land[(g2 * n + t) * n + s] * reach[t * n + s];
               v *= power2[t];
               if (!limit) v *= plain[t];
               else v *= Math.pow(1 + b.tariff[t] + limit.tariff / 100, gravity.price) * Math.exp(limit.log) * (1 - limit.ban);
@@ -6943,11 +6950,11 @@ var HemiElection = (function(exports) {
         }
         if (!round2) for (let s = 0; s < n; s++) asked[s * m + g2] += ask[s];
         const ration = Float64Array.from(ask, (q, s) => q > 0 ? Math.min(1, left[s * m + g2] / q) : 0);
-        const open = Uint8Array.from(ask, (_, s) => Number(left[s * m + g2] > 1e-12));
+        const open2 = Uint8Array.from(ask, (_, s) => Number(left[s * m + g2] > 1e-12));
         for (let t = 0; t < n; t++) {
           const wish = want[t * m + g2];
           if (!sums[t] || wish <= 1e-12) continue;
-          for (let s = 0; s < n; s++) if (open[s] && pull[t * n + s]) {
+          for (let s = 0; s < n; s++) if (open2[s] && pull[t * n + s]) {
             const q = Math.min(left[s * m + g2], wish * pull[t * n + s] / sums[t] * ration[s]);
             if (q > 1e-12) send(s, t, g2, q);
           }
@@ -6957,9 +6964,9 @@ var HemiElection = (function(exports) {
     b.reports = [];
     const fill = new Float64Array(size), used = new Float64Array(size), rest = new Float64Array(size);
     for (let x = 0; x < size; x++) {
-      const got = own[x] + imports[x];
-      used[x] = Math.min(need[x], got + Math.max(0, b.stock[x] - own[x] - exports2[x]));
-      fill[x] = need[x] > 1e-12 ? used[x] / need[x] : 1;
+      const got = own2[x] + imports[x];
+      used[x] = Math.min(need2[x], got + Math.max(0, b.stock[x] - own2[x] - exports2[x]));
+      fill[x] = need2[x] > 1e-12 ? used[x] / need2[x] : 1;
       rest[x] = Math.max(0, b.stock[x] + imports[x] - exports2[x] - used[x]);
       if (got > 1e-12) b.buy[x] = paid[x] / got;
     }
@@ -6967,20 +6974,20 @@ var HemiElection = (function(exports) {
       const x = i * m + g2;
       let run2 = 1, cost = 1;
       for (const [k, a] of io[g2]) {
-        run2 = Math.min(run2, 1 - goods[k].specific * (1 - fill[i * m + k]));
+        run2 = Math.min(run2, 1 - goods2[k].specific * (1 - fill[i * m + k]));
         cost += a * (b.buy[i * m + k] - 1);
       }
-      const made = planned[x] * run2, loss = rest[x] * goods[g2].loss;
+      const made = planned[x] * run2, loss = rest[x] * goods2[g2].loss;
       const end = rest[x] - loss + made;
       const short = offer[x] > 1e-12 ? clamp(asked[x] / offer[x] - 1, 0, 1.5) : asked[x] > 1e-12 ? 1.5 : 0;
-      const unmet = 1 - fill[x];
-      b.price[x] = clamp(b.price[x] + (cost * (1 + 0.8 * short + unmet) - b.price[x]) * 0.3, 0.3, 8);
-      if (!(own[x] + imports[x] > 1e-12)) b.buy[x] = clamp(b.buy[x] + (1 + 2 * unmet - b.buy[x]) * 0.3, 0.3, 8);
+      const unmet2 = 1 - fill[x];
+      b.price[x] = clamp(b.price[x] + (cost * (1 + 0.8 * short + unmet2) - b.price[x]) * 0.3, 0.3, 8);
+      if (!(own2[x] + imports[x] > 1e-12)) b.buy[x] = clamp(b.buy[x] + (1 + 2 * unmet2 - b.buy[x]) * 0.3, 0.3, 8);
       b.orders[x] += (Math.max(asked[x], 0) - b.orders[x]) * 0.5;
-      const slow = goods[g2].source === "resources" ? 0.35 : 1;
+      const slow = goods2[g2].source === "resources" ? 0.35 : 1;
       if (b.cap[x] > 0) b.cap[x] *= 1 + clamp((b.orders[x] / b.cap[x] - 0.9) * 0.05, -6e-3, 0.012) * slow * invest + b.growth[i];
       b.made[x] = made;
-      b.reports.push({ start: b.stock[x], made, imports: imports[x], used: used[x], exports: exports2[x], loss, end, need: need[x], unmet: need[x] - used[x], planned: planned[x], buy: b.buy[x] });
+      b.reports.push({ start: b.stock[x], made, imports: imports[x], used: used[x], exports: exports2[x], loss, end, need: need2[x], unmet: need2[x] - used[x], planned: planned[x], buy: b.buy[x] });
       b.stock[x] = end;
     }
     rebalance(b);
@@ -7015,22 +7022,22 @@ var HemiElection = (function(exports) {
     const cells = {}, reports = {}, flows = {};
     const top = b.n > 60 ? 4 : b.n > 24 ? 8 : b.n;
     const tidy = (v) => v < 1e-9 ? 0 : v;
-    b.ids.forEach((id, i) => {
-      cells[id] = {};
-      reports[id] = {};
-      flows[id] = {};
+    b.ids.forEach((id2, i) => {
+      cells[id2] = {};
+      reports[id2] = {};
+      flows[id2] = {};
       b.goods.forEach((g2, k) => {
         const x = i * b.m + k;
-        cells[id][g2.id] = { cap: b.cap[x], stock: tidy(b.stock[x]), price: b.price[x], orders: tidy(b.orders[x]) };
-        reports[id][g2.id] = b.reports[x];
+        cells[id2][g2.id] = { cap: b.cap[x], stock: tidy(b.stock[x]), price: b.price[x], orders: tidy(b.orders[x]) };
+        reports[id2][g2.id] = b.reports[x];
         const row = [], at = (k * b.n + i) * b.n;
         for (let s = 0; s < b.n; s++) if (b.flows[at + s] > 1e-9) row.push([s, b.flows[at + s]]);
         row.sort((p, q) => q[1] - p[1]);
         if (row.length > top) row.length = top;
-        if (row.length) flows[id][g2.id] = row.map(([s, q]) => [b.ids[s], q]);
+        if (row.length) flows[id2][g2.id] = row.map(([s, q]) => [b.ids[s], q]);
       });
     });
-    w.market = { ...w.market, cells, reports, flows, level: Object.fromEntries(b.ids.map((id, i) => [id, b.level[i]])) };
+    w.market = { ...w.market, cells, reports, flows, level: Object.fromEntries(b.ids.map((id2, i) => [id2, b.level[i]])) };
   }
   function openMarket(w, months = Object.keys(w.countries).length > 60 ? 30 : 60) {
     w.inputs = cleanInputs(w.goods, w.inputs);
@@ -7049,77 +7056,77 @@ var HemiElection = (function(exports) {
     }
     w.market = { cells, reports: {}, flows: {}, base: {}, level: {} };
     const b = board(w);
-    const base = b.ids.map(() => ({ output: 0, prices: 0, gdp: 0, exports: 0, imports: 0 }));
-    const tail = Math.min(6, months);
+    const base2 = b.ids.map(() => ({ output: 0, prices: 0, gdp: 0, exports: 0, imports: 0 }));
+    const tail2 = Math.min(6, months);
     for (let t = 0; t < months; t++) {
       month(b, t < months - 12 ? 8 : 1);
-      if (t >= months - tail) b.ids.forEach((_, i) => {
+      if (t >= months - tail2) b.ids.forEach((_, i) => {
         const s = summary(b, i);
-        for (const k of ["output", "prices", "exports", "imports"]) base[i][k] += s[k] / tail;
+        for (const k of ["output", "prices", "exports", "imports"]) base2[i][k] += s[k] / tail2;
       });
     }
     store(w, b);
-    b.ids.forEach((id, i) => {
-      w.market.base[id] = { ...base[i], gdp: w.countries[id].profile.gdp };
+    b.ids.forEach((id2, i) => {
+      w.market.base[id2] = { ...base2[i], gdp: w.countries[id2].profile.gdp };
     });
   }
-  function setSize(w, id, gdp) {
-    const c = w.countries[id], ratio = gdp / c.profile.gdp;
+  function setSize(w, id2, gdp) {
+    const c = w.countries[id2], ratio = gdp / c.profile.gdp;
     if (!(ratio > 0) || !Number.isFinite(ratio)) return;
-    for (const cell of Object.values(w.market.cells[id] ?? {})) cell.cap *= ratio;
+    for (const cell of Object.values(w.market.cells[id2] ?? {})) cell.cap *= ratio;
     c.profile.gdp = gdp;
   }
   function advanceTrade(w, growth = 0.02 / 12) {
-    for (const id of Object.keys(w.countries)) if (!w.market.cells[id]) {
-      addCells(w, id);
+    for (const id2 of Object.keys(w.countries)) if (!w.market.cells[id2]) {
+      addCells(w, id2);
     }
     for (const c of Object.values(w.countries)) if (c.id !== w.home) c.profile.gdp *= 1 + growth;
     const b = board(w);
-    b.ids.forEach((id, i) => {
-      if (id !== w.home) b.growth[i] = growth;
+    b.ids.forEach((id2, i) => {
+      if (id2 !== w.home) b.growth[i] = growth;
     });
     month(b);
     store(w, b);
-    b.ids.forEach((id, i) => {
-      const s = summary(b, i), p = w.market.base[id], scale2 = w.countries[id].profile.gdp / p.gdp;
+    b.ids.forEach((id2, i) => {
+      const s = summary(b, i), p = w.market.base[id2], scale2 = w.countries[id2].profile.gdp / p.gdp;
       p.output += (s.output / scale2 - p.output) * 0.01;
       p.prices += (s.prices - p.prices) * 0.01;
       p.exports += (s.exports / scale2 - p.exports) * 0.01;
       p.imports += (s.imports / scale2 - p.imports) * 0.01;
     });
   }
-  function addCells(w, id) {
-    const c = w.countries[id], old = Object.keys(w.market.cells).filter((k) => w.countries[k]);
-    const size = old.reduce((n, k) => n + w.countries[k].profile.gdp, 0) || 1;
+  function addCells(w, id2) {
+    const c = w.countries[id2], old2 = Object.keys(w.market.cells).filter((k) => w.countries[k]);
+    const size = old2.reduce((n, k) => n + w.countries[k].profile.gdp, 0) || 1;
     const scale2 = c.profile.gdp / size;
-    w.market.cells[id] = Object.fromEntries(w.goods.map((g2) => {
-      const sum22 = (k) => old.reduce((n, o) => n + w.market.cells[o][g2.id][k], 0);
+    w.market.cells[id2] = Object.fromEntries(w.goods.map((g2) => {
+      const sum22 = (k) => old2.reduce((n, o) => n + w.market.cells[o][g2.id][k], 0);
       return [g2.id, { cap: sum22("cap") * scale2 * (c.capacity[g2.id] ?? 1), stock: sum22("stock") * scale2, price: 1, orders: sum22("orders") * scale2 }];
     }));
-    const base = old.map((k) => w.market.base[k]).filter(Boolean);
-    const sum2 = (k) => base.reduce((n, v) => n + v[k], 0) * scale2;
-    w.market.base[id] = { output: sum2("output") || c.profile.gdp / 12, prices: base.reduce((n, v) => n + v.prices, 0) / (base.length || 1) || 1, gdp: c.profile.gdp, exports: sum2("exports"), imports: sum2("imports") };
+    const base2 = old2.map((k) => w.market.base[k]).filter(Boolean);
+    const sum2 = (k) => base2.reduce((n, v) => n + v[k], 0) * scale2;
+    w.market.base[id2] = { output: sum2("output") || c.profile.gdp / 12, prices: base2.reduce((n, v) => n + v.prices, 0) / (base2.length || 1) || 1, gdp: c.profile.gdp, exports: sum2("exports"), imports: sum2("imports") };
   }
   function simulate(w, extra, months) {
     const b = board(w, extra), out = {};
-    const tail = Math.min(3, months);
-    for (const id of b.ids) out[id] = { output: 0, exports: 0, prices: 0, trade: 0, partners: {}, shortage: {} };
+    const tail2 = Math.min(3, months);
+    for (const id2 of b.ids) out[id2] = { output: 0, exports: 0, prices: 0, trade: 0, partners: {}, shortage: {} };
     for (let t = 0; t < months; t++) {
       month(b);
-      if (t < months - tail) continue;
-      b.ids.forEach((id, i) => {
-        const s = summary(b, i), o = out[id];
-        o.output += s.output / tail;
-        o.exports += s.exports / tail;
-        o.prices += s.prices / tail;
-        o.trade += (s.imports + s.exports) / tail;
+      if (t < months - tail2) continue;
+      b.ids.forEach((id2, i) => {
+        const s = summary(b, i), o = out[id2];
+        o.output += s.output / tail2;
+        o.exports += s.exports / tail2;
+        o.prices += s.prices / tail2;
+        o.trade += (s.imports + s.exports) / tail2;
         for (let j = 0; j < b.n; j++) {
-          const q = (b.pair[i * b.n + j] + b.pair[j * b.n + i]) / tail;
+          const q = (b.pair[i * b.n + j] + b.pair[j * b.n + i]) / tail2;
           if (q) o.partners[b.ids[j]] = (o.partners[b.ids[j]] ?? 0) + q;
         }
         b.goods.forEach((g2, k) => {
           const r = b.reports[i * b.m + k];
-          o.shortage[g2.id] = (o.shortage[g2.id] ?? 0) + (r.need > 1e-12 ? r.unmet / r.need / tail : 0);
+          o.shortage[g2.id] = (o.shortage[g2.id] ?? 0) + (r.need > 1e-12 ? r.unmet / r.need / tail2 : 0);
         });
       });
     }
@@ -7135,7 +7142,7 @@ var HemiElection = (function(exports) {
       t.pair.set(a + ">" + b, (t.pair.get(a + ">" + b) ?? 0) + q);
       t.sum.set(a, (t.sum.get(a) ?? 0) + q);
     };
-    for (const [to, goods] of Object.entries(flows)) for (const rows2 of Object.values(goods))
+    for (const [to, goods2] of Object.entries(flows)) for (const rows2 of Object.values(goods2))
       for (const [from, q] of rows2) {
         add(to, from, q);
         add(from, to, q);
@@ -7148,12 +7155,12 @@ var HemiElection = (function(exports) {
     if (!all || !w.countries[a]) return 0;
     return 100 * (t.pair.get(a + ">" + b) ?? 0) / all * Math.min(1, all / (0.25 * w.countries[a].profile.gdp / 12));
   }
-  function partners(w, id) {
+  function partners(w, id2) {
     const rows2 = {};
     const at = (k) => rows2[k] ??= { imports: 0, exports: 0 };
-    for (const list2 of Object.values(w.market.flows[id] ?? {})) for (const [k, q] of list2) at(k).imports += q;
-    for (const [to, goods] of Object.entries(w.market.flows)) if (to !== id) {
-      for (const list2 of Object.values(goods)) for (const [k, q] of list2) if (k === id) at(to).exports += q;
+    for (const list2 of Object.values(w.market.flows[id2] ?? {})) for (const [k, q] of list2) at(k).imports += q;
+    for (const [to, goods2] of Object.entries(w.market.flows)) if (to !== id2) {
+      for (const list2 of Object.values(goods2)) for (const [k, q] of list2) if (k === id2) at(to).exports += q;
     }
     return Object.entries(rows2).map(([k, v]) => ({ id: k, ...v, total: v.imports + v.exports })).sort((a, b) => b.total - a.total);
   }
@@ -7167,9 +7174,9 @@ var HemiElection = (function(exports) {
     const p = one(x), q = one(y);
     return clamp(p.reduce((n, v, i) => n + Math.abs(v - q[i]), 0) / 2, 0, 1);
   }
-  function conditions(w, id) {
-    const base = w.market.base[id], rows2 = w.market.reports[id];
-    if (!base || !rows2) return { output: 0, prices: 0, hardship: 0, exports: 0, imports: 0 };
+  function conditions(w, id2) {
+    const base2 = w.market.base[id2], rows2 = w.market.reports[id2];
+    if (!base2 || !rows2) return { output: 0, prices: 0, hardship: 0, exports: 0, imports: 0 };
     const shares2 = w.goods.reduce((v, g2) => v + Math.max(0, g2.final), 0) || 1;
     let output = 0, prices = 0, exports2 = 0, imports = 0, lack = 0;
     for (const g2 of w.goods) {
@@ -7181,30 +7188,30 @@ var HemiElection = (function(exports) {
       imports += r.imports;
       if (g2.essential && r.need > 1e-12) lack = Math.max(lack, 100 * r.unmet / r.need);
     }
-    const scale2 = w.countries[id].profile.gdp / base.gdp;
+    const scale2 = w.countries[id2].profile.gdp / base2.gdp;
     const gap = (v, ref2) => ref2 > 1e-12 && v > 0 ? 100 * Math.log(v / ref2) : 0;
-    const o = clamp(gap(output, base.output * scale2), -60, 30), p = clamp(gap(prices, base.prices), -40, 80);
+    const o = clamp(gap(output, base2.output * scale2), -60, 30), p = clamp(gap(prices, base2.prices), -40, 80);
     return {
       output: o,
       prices: p,
-      exports: gap(exports2, base.exports * scale2),
-      imports: gap(imports, base.imports * scale2),
+      exports: gap(exports2, base2.exports * scale2),
+      imports: gap(imports, base2.imports * scale2),
       // Lost exports hurt employers even when total output holds.
-      hardship: Math.max(0, -o) * 0.8 + Math.max(0, -gap(exports2, base.exports * scale2) - 5) * 0.06 + Math.max(0, p) * 0.7 + lack * 0.25
+      hardship: Math.max(0, -o) * 0.8 + Math.max(0, -gap(exports2, base2.exports * scale2) - 5) * 0.06 + Math.max(0, p) * 0.7 + lack * 0.25
     };
   }
-  function supplyRisk(w, id, good) {
-    const r = w.market.reports[id]?.[good], g2 = w.goods.find((x) => x.id === good);
+  function supplyRisk(w, id2, good2) {
+    const r = w.market.reports[id2]?.[good2], g2 = w.goods.find((x) => x.id === good2);
     if (!r || !g2) return null;
-    const rows2 = w.market.flows[id]?.[good] ?? [], all = rows2.reduce((n, [, q]) => n + q, 0);
+    const rows2 = w.market.flows[id2]?.[good2] ?? [], all = rows2.reduce((n, [, q]) => n + q, 0);
     const reliance = r.need > 1e-12 ? clamp(100 * r.imports / (r.imports + Math.max(0, r.made - r.exports) + 1e-12)) : 0;
     const concentration = all ? rows2.reduce((n, [, q]) => n + (q / all) ** 2, 0) : 0;
     const top = rows2[0]?.[0] ?? "";
-    const spare = Object.keys(w.countries).filter((k) => k !== id && k !== top && !rows2.some(([x]) => x === k) && (w.market.reports[k]?.[good]?.exports ?? 0) > 0.02 * r.need).length;
+    const spare = Object.keys(w.countries).filter((k) => k !== id2 && k !== top && !rows2.some(([x]) => x === k) && (w.market.reports[k]?.[good2]?.exports ?? 0) > 0.02 * r.need).length;
     const months = r.need > 1e-12 ? r.end / r.need : 0;
-    const users = w.goods.filter((x) => (w.inputs[x.id]?.[good] ?? 0) > 0).map((x) => x.id);
+    const users = w.goods.filter((x) => (w.inputs[x.id]?.[good2] ?? 0) > 0).map((x) => x.id);
     return {
-      good,
+      good: good2,
       need: r.need,
       self: r.need > 1e-12 ? 100 * r.made / r.need : 100,
       reliance,
@@ -7245,8 +7252,8 @@ var HemiElection = (function(exports) {
   function inForce(w, a, b) {
     return w.treaties.filter((t) => t.stage === "force" && t.parties.includes(a) && t.parties.includes(b));
   }
-  function ruleFor(w, id, clauses) {
-    const c = w.countries[id];
+  function ruleFor(w, id2, clauses) {
+    const c = w.countries[id2];
     if (c.ratify) return c.ratify;
     const d = trait(c, "democracy");
     if (d < 30) return ["head"];
@@ -7255,16 +7262,16 @@ var HemiElection = (function(exports) {
     return deep ? ["super", "head"] : ["legislature"];
   }
   function treatyError(w, parties2, clauses) {
-    const ids = [...new Set(parties2)];
-    if (ids.length < 2 || ids.length !== parties2.length || ids.some((p) => !w.countries[p])) return "parties";
+    const ids2 = [...new Set(parties2)];
+    if (ids2.length < 2 || ids2.length !== parties2.length || ids2.some((p) => !w.countries[p])) return "parties";
     if (!clauses.length) return "clauses";
-    for (const id of ids) {
-      const lord = lordOf(w, id);
-      if (lord && !ids.includes(lord) && right(w, id, "treaty") < 40) return "rights";
+    for (const id2 of ids2) {
+      const lord = lordOf(w, id2);
+      if (lord && !ids2.includes(lord) && right(w, id2, "treaty") < 40) return "rights";
     }
     if (!clauses.includes("peace")) {
-      for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++)
-        if (!tied(w, ids[i], ids[j])) return "closed";
+      for (let i = 0; i < ids2.length; i++) for (let j = i + 1; j < ids2.length; j++)
+        if (!tied(w, ids2[i], ids2[j])) return "closed";
     }
     return "";
   }
@@ -7303,25 +7310,25 @@ var HemiElection = (function(exports) {
     emit(w, { kind: "treaty", how: "proposed", actor: proposer, target: parties2.find((p) => p !== proposer), ref: t.id }, out);
     return { ok: true, treaty: t };
   }
-  const record = (w, t, kind, by, detail) => {
+  const record$1 = (w, t, kind, by, detail) => {
     t.history.push({ month: w.month, kind, by, ...detail ? { detail } : {} });
     if (t.history.length > 60) t.history.splice(1, 1);
   };
-  function appraise(w, t, id) {
-    const me = w.countries[id], others = t.parties.filter((p) => p !== id);
-    const mean = (f) => others.reduce((n, p) => n + f(p), 0) / Math.max(1, others.length);
-    const trust = mean((p) => (relation(w, id, p).trust - 45) / 25);
-    const threat = mean((p) => (relation(w, id, p).threat - 35) / 30);
-    const tension = mean((p) => relation(w, id, p).tension / 45);
-    const credit = mean((p) => (relation(w, id, p).credit - 50) / 25);
+  function appraise(w, t, id2) {
+    const me = w.countries[id2], others = t.parties.filter((p) => p !== id2);
+    const mean = (f2) => others.reduce((n, p) => n + f2(p), 0) / Math.max(1, others.length);
+    const trust = mean((p) => (relation(w, id2, p).trust - 45) / 25);
+    const threat = mean((p) => (relation(w, id2, p).threat - 35) / 30);
+    const tension = mean((p) => relation(w, id2, p).tension / 45);
+    const credit = mean((p) => (relation(w, id2, p).credit - 50) / 25);
     const strength = mean((p) => might(w.countries[p]) / (might(me) + might(w.countries[p])));
-    const trade = mean((p) => dependence(w, id, p) / 30);
-    const fit2 = mean((p) => complement(w, id, p));
+    const trade = mean((p) => dependence(w, id2, p) / 30);
+    const fit2 = mean((p) => complement(w, id2, p));
     const close = mean((p) => (closeness(me, w.countries[p]) - 55) / 30);
     let danger = 0;
     for (const k of Object.keys(w.relations)) {
       const [a, x] = k.split(">");
-      if (a !== id || others.includes(x)) continue;
+      if (a !== id2 || others.includes(x)) continue;
       const both = mean((p) => w.relations[p + ">" + x]?.threat ?? 25);
       danger = Math.max(danger, (Math.min(w.relations[k].threat, both) - 30) / 25);
     }
@@ -7335,7 +7342,7 @@ var HemiElection = (function(exports) {
       union: -0.9 + 0.5 * trade + 0.8 * close + 0.4 * trust,
       currency: -1.2 + 0.6 * trade + 0.8 * close + 0.5 * trust,
       invest: 0.3 + 0.3 * trade + 0.3 * credit,
-      supply: !t.supply ? 0 : t.supply.to === id ? 0.9 : t.supply.from === id ? 0.2 + 0.3 * trade - t.supply.share / 60 : 0,
+      supply: !t.supply ? 0 : t.supply.to === id2 ? 0.9 : t.supply.from === id2 ? 0.2 + 0.3 * trade - t.supply.share / 60 : 0,
       base: -1.4 + 0.7 * danger + 0.8 * trust + 0.6 * strength,
       transit: -0.7 + 0.8 * trust - 0.4 * threat,
       tech: 0.2 + 0.4 * trust + 0.4 * strength,
@@ -7343,20 +7350,20 @@ var HemiElection = (function(exports) {
       peace: 0.4 + 0.5 * threat + 0.3 * tension
     };
     const parts = t.clauses.map((c) => ({ key: c, value: values[c] }));
-    if (!t.parties.includes(lordOf(w, id)) && lordOf(w, id)) parts.push({ key: "overlord", value: -0.6 });
+    if (!t.parties.includes(lordOf(w, id2)) && lordOf(w, id2)) parts.push({ key: "overlord", value: -0.6 });
     parts.push({ key: "trust", value: 0.5 * trust });
     parts.push({ key: "tension", value: t.clauses.includes("peace") ? 0 : -0.7 * Math.max(0, tension - 0.5) });
     parts.push({ key: "length", value: t.term === 0 || t.term > 180 ? -0.15 : 0.05 });
     return { value: parts.reduce((n, p) => n + p.value, 0), parts };
   }
-  function domesticSupport(w, t, id) {
-    const c = w.countries[id], v = appraise(w, t, id).value;
+  function domesticSupport(w, t, id2) {
+    const c = w.countries[id2], v = appraise(w, t, id2).value;
     const government2 = trait(c, "legislature");
-    const other = clamp(100 * logistic(v - 0.7 + (trait(c, "approval") - 50) / 40));
-    const loyal = clamp(100 * logistic(2 + v * 0.5 + (trait(c, "stability") - 50) / 35));
+    const other = clamp(100 * logistic$1(v - 0.7 + (trait(c, "approval") - 50) / 40));
+    const loyal = clamp(100 * logistic$1(2 + v * 0.5 + (trait(c, "stability") - 50) / 35));
     return {
       legislature: (government2 * loyal + (100 - government2) * other) / 100,
-      people: clamp(100 * logistic(v * 0.6 + (trait(c, "approval") - 48) / 30))
+      people: clamp(100 * logistic$1(v * 0.6 + (trait(c, "approval") - 48) / 30))
     };
   }
   const passes = (percent2, step2) => percent2 >= requiredSeats(100, step2 === "super" ? 2 / 3 : 1 / 2);
@@ -7373,7 +7380,7 @@ var HemiElection = (function(exports) {
     if (change.name != null) t.name = change.name.trim().slice(0, 80);
     if (change.renewable != null) t.renewable = change.renewable;
     t.signed = { [by]: true };
-    record(w, t, "amended", by);
+    record$1(w, t, "amended", by);
     emit(w, { kind: "treaty", how: "amended", actor: by, target: t.parties.find((p) => p !== by), ref: t.id }, out);
     return true;
   }
@@ -7386,7 +7393,7 @@ var HemiElection = (function(exports) {
     if (!pending(t)) return false;
     const failed = t.stage === "ratifying";
     t.stage = "rejected";
-    record(w, t, how, by);
+    record$1(w, t, how, by);
     for (const p of t.parties) if (p !== by) shift(w, p, by, { trust: failed ? -6 : -2, credit: failed ? -4 : 0 });
     emit(w, {
       kind: "treaty",
@@ -7401,7 +7408,7 @@ var HemiElection = (function(exports) {
   function sign(w, t, by, out) {
     if (t.stage !== "agreed" || !t.parties.includes(by) || t.signed[by]) return false;
     t.signed[by] = true;
-    record(w, t, "signed", by);
+    record$1(w, t, "signed", by);
     if (t.parties.every((p) => t.signed[p])) {
       t.stage = "ratifying";
       for (const p of t.parties) {
@@ -7412,21 +7419,21 @@ var HemiElection = (function(exports) {
     }
     return true;
   }
-  const nextStep = (t, id) => {
-    const r = t.ratified[id];
+  const nextStep = (t, id2) => {
+    const r = t.ratified[id2];
     return t.stage === "ratifying" && r && !r.result ? r.steps[r.done.length] : void 0;
   };
-  function ratify(w, t, id, step2, pass, out) {
-    if (nextStep(t, id) !== step2) return false;
-    const r = t.ratified[id];
-    record(w, t, pass ? "ratified" : "unratified", id, step2);
+  function ratify(w, t, id2, step2, pass, out) {
+    if (nextStep(t, id2) !== step2) return false;
+    const r = t.ratified[id2];
+    record$1(w, t, pass ? "ratified" : "unratified", id2, step2);
     if (!pass) {
       r.result = "fail";
-      if (t.parties.length > 2 && id !== t.proposer) {
-        t.parties = t.parties.filter((p) => p !== id);
-        shift(w, t.proposer, id, { trust: -4, credit: -3 });
-        emit(w, { kind: "treaty", how: "left", actor: id, target: t.proposer, ref: t.id, impact: { approval: -0.6, opposition: 0.5 } }, out);
-      } else return reject(w, t, id, "unratified", out);
+      if (t.parties.length > 2 && id2 !== t.proposer) {
+        t.parties = t.parties.filter((p) => p !== id2);
+        shift(w, t.proposer, id2, { trust: -4, credit: -3 });
+        emit(w, { kind: "treaty", how: "left", actor: id2, target: t.proposer, ref: t.id, impact: { approval: -0.6, opposition: 0.5 } }, out);
+      } else return reject(w, t, id2, "unratified", out);
     } else {
       r.done.push(step2);
       if (r.done.length === r.steps.length) r.result = "pass";
@@ -7441,8 +7448,8 @@ var HemiElection = (function(exports) {
     t.stage = "force";
     t.since = w.month;
     t.until = t.term ? w.month + t.term : null;
-    record(w, t, "force", t.proposer);
-    const military = t.clauses.some((c) => security.includes(c));
+    record$1(w, t, "force", t.proposer);
+    const military2 = t.clauses.some((c) => security.includes(c));
     for (const a of t.parties) for (const b of t.parties) if (a !== b) {
       shift(w, a, b, { trust: 6, affinity: 5, tension: t.clauses.includes("peace") ? -40 : -5 });
       if (t.clauses.includes("peace")) {
@@ -7460,14 +7467,14 @@ var HemiElection = (function(exports) {
       target: t.parties.find((p) => p !== t.proposer),
       ref: t.id,
       bearer: t.parties.includes(w.home) ? w.home : void 0,
-      impact: { approval: 0.8, army: military ? 2 : 0, civic: military ? -1 : 1, business: military ? 0 : 2 }
+      impact: { approval: 0.8, army: military2 ? 2 : 0, civic: military2 ? -1 : 1, business: military2 ? 0 : 2 }
     }, out);
   }
   function terminate(w, t, by, out) {
     if (!active(t) && t.stage !== "breached") return false;
     const rest = t.parties.filter((p) => p !== by);
     for (const p of rest) shift(w, p, by, { trust: -9, affinity: -7, credit: -6 });
-    record(w, t, "terminated", by);
+    record$1(w, t, "terminated", by);
     if (rest.length > 1) t.parties = rest;
     else t.stage = "terminated";
     emit(w, { kind: "treaty", how: "terminated", actor: by, target: rest[0], ref: t.id, impact: { approval: -0.8, opposition: 0.6 } }, out);
@@ -7477,7 +7484,7 @@ var HemiElection = (function(exports) {
     if (!active(t)) return false;
     t.stage = "breached";
     t.breach = { by, month: w.month };
-    record(w, t, "breached", by);
+    record$1(w, t, "breached", by);
     const injured = t.parties.filter((p) => p !== by);
     for (const p of injured) shift(w, p, by, { trust: -24, affinity: -18, credit: -22, tension: 14 });
     for (const k of Object.keys(w.relations)) {
@@ -7492,59 +7499,59 @@ var HemiElection = (function(exports) {
     t.stage = "force";
     const by = t.breach.by;
     t.breach = null;
-    record(w, t, "restored", by);
+    record$1(w, t, "restored", by);
     for (const p of t.parties) if (p !== by) shift(w, by, p, { trust: 5, affinity: 5 });
     emit(w, { kind: "treaty", how: "restored", actor: by, target: t.parties.find((p) => p !== by), ref: t.id }, out);
     return true;
   }
-  function breachRisk(w, t, id) {
-    const c = w.countries[id], o = t.origin[id];
-    const others = t.parties.filter((p) => p !== id);
-    const trust = others.reduce((n, p) => n + relation(w, id, p).trust, 0) / Math.max(1, others.length);
+  function breachRisk(w, t, id2) {
+    const c = w.countries[id2], o = t.origin[id2];
+    const others = t.parties.filter((p) => p !== id2);
+    const trust = others.reduce((n, p) => n + relation(w, id2, p).trust, 0) / Math.max(1, others.length);
     const change = o ? Math.abs(trait(c, "democracy") - o.democracy) / 30 + Math.abs(Math.log(might(c) / o.might)) : 0;
-    const share = might(c) / t.parties.reduce((n, p) => n + might(w.countries[p]), 0);
-    return clamp(6e-4 * Math.exp(1.1 * change + (50 - trait(c, "democracy")) / 45 + (share - 0.5) * 1.2 + (45 - trust) / 20), 0, 0.2);
+    const share2 = might(c) / t.parties.reduce((n, p) => n + might(w.countries[p]), 0);
+    return clamp(6e-4 * Math.exp(1.1 * change + (50 - trait(c, "democracy")) / 45 + (share2 - 0.5) * 1.2 + (45 - trust) / 20), 0, 0.2);
   }
   function advanceTreaties(w, automatic, out) {
     for (const t of [...w.treaties]) {
       if (t.stage === "negotiating") {
         t.rounds++;
         let ready = true;
-        for (const id of t.parties) {
-          if (!automatic(id)) {
-            if (!t.signed[id]) ready = false;
+        for (const id2 of t.parties) {
+          if (!automatic(id2)) {
+            if (!t.signed[id2]) ready = false;
             continue;
           }
-          const v = appraise(w, t, id);
+          const v = appraise(w, t, id2);
           if (v.value >= 0.25) continue;
           ready = false;
           const worst = v.parts.filter((p) => t.clauses.includes(p.key)).sort((a, b) => a.value - b.value)[0];
           if (v.value < -2.2 || t.rounds >= 6) {
-            reject(w, t, id, "rejected", out);
+            reject(w, t, id2, "rejected", out);
             break;
           }
-          if (t.clauses.length > 1 && worst.value < -0.3) amend(w, t, id, { clauses: t.clauses.filter((c) => c !== worst.key) }, out);
-          else if (t.term === 0 || t.term > 60) amend(w, t, id, { term: 60 }, out);
+          if (t.clauses.length > 1 && worst.value < -0.3) amend(w, t, id2, { clauses: t.clauses.filter((c) => c !== worst.key) }, out);
+          else if (t.term === 0 || t.term > 60) amend(w, t, id2, { term: 60 }, out);
           else {
-            reject(w, t, id, "rejected", out);
+            reject(w, t, id2, "rejected", out);
           }
           break;
         }
         if (t.stage === "negotiating" && ready) {
           t.stage = "agreed";
           t.signed = {};
-          record(w, t, "agreed", t.proposer);
+          record$1(w, t, "agreed", t.proposer);
           emit(w, { kind: "treaty", how: "agreed", actor: t.proposer, target: t.parties.find((p) => p !== t.proposer), ref: t.id }, out);
         } else if (t.stage === "negotiating" && t.rounds >= 12) reject(w, t, t.proposer, "lapsed", out);
       } else if (t.stage === "agreed") {
-        for (const id of t.parties) if (automatic(id)) sign(w, t, id, out);
+        for (const id2 of t.parties) if (automatic(id2)) sign(w, t, id2, out);
       } else if (t.stage === "ratifying") {
-        for (const id of [...t.parties]) {
-          const step2 = nextStep(t, id);
-          if (!step2 || !automatic(id)) continue;
-          const s = domesticSupport(w, t, id), swing = (draw(w) - 0.5) * 12;
-          const ok = step2 === "legislature" || step2 === "super" ? passes(s.legislature + swing, step2) : step2 === "referendum" ? s.people + swing > 50 : appraise(w, t, id).value > -0.4;
-          ratify(w, t, id, step2, ok, out);
+        for (const id2 of [...t.parties]) {
+          const step2 = nextStep(t, id2);
+          if (!step2 || !automatic(id2)) continue;
+          const s = domesticSupport(w, t, id2), swing = (draw(w) - 0.5) * 12;
+          const ok = step2 === "legislature" || step2 === "super" ? passes(s.legislature + swing, step2) : step2 === "referendum" ? s.people + swing > 50 : appraise(w, t, id2).value > -0.4;
+          ratify(w, t, id2, step2, ok, out);
           if (t.stage !== "ratifying") break;
         }
       } else if (active(t)) {
@@ -7552,17 +7559,17 @@ var HemiElection = (function(exports) {
           const keep = t.renewable && t.parties.every((p) => automatic(p) ? appraise(w, t, p).value > 0 : !t.signed["end:" + p]);
           if (keep) {
             t.until = w.month + t.term;
-            record(w, t, "renewed", t.proposer);
+            record$1(w, t, "renewed", t.proposer);
             emit(w, { kind: "treaty", how: "renewed", actor: t.proposer, target: t.parties.find((p) => p !== t.proposer), ref: t.id }, out);
           } else {
             t.stage = "expired";
-            record(w, t, "expired", t.proposer);
+            record$1(w, t, "expired", t.proposer);
             emit(w, { kind: "treaty", how: "expired", actor: t.proposer, target: t.parties.find((p) => p !== t.proposer), ref: t.id }, out);
           }
           continue;
         }
-        for (const id of t.parties) if (id !== w.home && draw(w) < breachRisk(w, t, id)) {
-          breach(w, t, id, out);
+        for (const id2 of t.parties) if (id2 !== w.home && draw(w) < breachRisk(w, t, id2)) {
+          breach(w, t, id2, out);
           break;
         }
       } else if (t.stage === "breached" && t.breach && w.month - t.breach.month >= 3) {
@@ -7586,7 +7593,7 @@ var HemiElection = (function(exports) {
     const rival = Number(!!x.bloc && !!y.bloc && x.bloc !== y.bloc);
     const pacts = inForce(w, a, b);
     const has = (c) => pacts.some((t) => t.clauses.some((k) => k === c));
-    const share = might(y) / (might(x) + might(y));
+    const share2 = might(y) / (might(x) + might(y));
     const near = adjacent(x, y) ? 1 : clamp(1 - distance(x, y) / 0.8, 0, 1) * 0.6;
     const manual = w.relations[key(a, b)]?.manual || "";
     const hostile = Number(manual === "hostile") + 2 * Number(manual === "war");
@@ -7595,9 +7602,9 @@ var HemiElection = (function(exports) {
     return {
       trust: clamp(28 + 0.3 * close + 10 * bloc + 14 * secure + 0.12 * trade + 16 * Number(manual === "ally") - 24 * hostile),
       affinity: clamp(-25 + 0.5 * close + 14 * bloc - 12 * rival + 0.2 * trade + 25 * Number(manual === "ally") - 45 * hostile, -100, 100),
-      threat: clamp(100 * logistic(-3.1 + 3 * share + 1.1 * near + (50 - close) / 28 - 1.3 * secure - 0.8 * bloc + 1.6 * hostile)),
+      threat: clamp(100 * logistic$1(-3.1 + 3 * share2 + 1.1 * near + (50 - close) / 28 - 1.3 * secure - 0.8 * bloc + 1.6 * hostile)),
       tension: clamp(8 + 0.42 * (100 - close) * (0.3 + 0.7 * near) + 10 * rival - 10 * secure - 0.1 * trade + 32 * hostile),
-      influence: clamp(55 * share + 0.4 * dependence(w, a, b) - 14),
+      influence: clamp(55 * share2 + 0.4 * dependence(w, a, b) - 14),
       credit: clamp(50 + 0.2 * (trait(y, "democracy") - 50) + 0.2 * (trait(y, "stability") - 50))
     };
   }
@@ -7631,7 +7638,7 @@ var HemiElection = (function(exports) {
     const x = relation(w, a, b), y = relation(w, b, a);
     return x.recognized && y.recognized && !x.severed && !y.severed;
   }
-  function settle(w) {
+  function settle$1(w) {
     for (const k of Object.keys(w.relations)) {
       const [a, b] = k.split(">"), r = w.relations[k], t = target(w, a, b);
       for (const m of measures) {
@@ -7658,25 +7665,25 @@ var HemiElection = (function(exports) {
     improve: { kind: "consent", cost: 0.01, bias: 0.1, w: [0.8, 0.7, 1, 0.5, 0], done: { trust: 9, affinity: 9, tension: -12 }, actor: { trust: 5, affinity: 5, tension: -8 }, refused: { affinity: -2 } }
   };
   const actionIds = Object.keys(actions);
-  function obstacle(w, id, actor, goal, third) {
+  function obstacle(w, id2, actor, goal, third) {
     if (!w.countries[actor] || !w.countries[goal] || actor === goal) return "country";
-    const r = relation(w, actor, goal), open = tied(w, actor, goal);
-    if (right(w, actor, "diplomacy") < 35 && lordOf(w, actor) !== goal && id !== "protest") return "rights";
-    if (id === "recognize") return r.recognized ? "already" : "";
-    if (id === "unrecognize") return r.recognized ? "" : "already";
-    if (!r.recognized && !["protest", "ultimatum"].includes(id)) return "recognition";
-    if (id === "establish") return open ? "already" : relation(w, goal, actor).recognized ? "" : "recognition";
-    if (id === "sever") return r.severed ? "already" : "";
-    if (id === "embassy") return r.embassy ? "already" : open ? "" : "closed";
-    if (id === "closeEmbassy") return r.embassy ? "" : "already";
-    if (id === "mediate") {
+    const r = relation(w, actor, goal), open2 = tied(w, actor, goal);
+    if (right(w, actor, "diplomacy") < 35 && lordOf(w, actor) !== goal && id2 !== "protest") return "rights";
+    if (id2 === "recognize") return r.recognized ? "already" : "";
+    if (id2 === "unrecognize") return r.recognized ? "" : "already";
+    if (!r.recognized && !["protest", "ultimatum"].includes(id2)) return "recognition";
+    if (id2 === "establish") return open2 ? "already" : relation(w, goal, actor).recognized ? "" : "recognition";
+    if (id2 === "sever") return r.severed ? "already" : "";
+    if (id2 === "embassy") return r.embassy ? "already" : open2 ? "" : "closed";
+    if (id2 === "closeEmbassy") return r.embassy ? "" : "already";
+    if (id2 === "mediate") {
       if (!third || !w.countries[third] || [actor, goal].includes(third)) return "third";
-      return relation(w, goal, third).tension < 15 ? "calm" : open ? "" : "closed";
+      return relation(w, goal, third).tension < 15 ? "calm" : open2 ? "" : "closed";
     }
-    return open || ["protest", "support", "relief", "ultimatum"].includes(id) ? "" : "closed";
+    return open2 || ["protest", "support", "relief", "ultimatum"].includes(id2) ? "" : "closed";
   }
-  function response(w, id, actor, goal) {
-    const a = actions[id], r = relation(w, goal, actor), c = w.countries[goal];
+  function response(w, id2, actor, goal) {
+    const a = actions[id2], r = relation(w, goal, actor), c = w.countries[goal];
     const values = [
       ["trust", (r.trust - 45) / 25],
       ["affinity", r.affinity / 45],
@@ -7689,66 +7696,66 @@ var HemiElection = (function(exports) {
       ...values.map(([k, v], i) => ({ key: k, value: v * a.w[i] })),
       { key: "tension", value: a.kind === "demand" ? 0 : -Math.max(0, r.tension - 35) / 30 }
     ];
-    return { p: a.kind === "free" ? 1 : logistic(parts.reduce((n, x) => n + x.value, 0)), parts };
+    return { p: a.kind === "free" ? 1 : logistic$1(parts.reduce((n, x) => n + x.value, 0)), parts };
   }
-  function perform(w, id, actor, goal, third, out) {
-    const reason = obstacle(w, id, actor, goal, third);
+  function perform(w, id2, actor, goal, third, out) {
+    const reason = obstacle(w, id2, actor, goal, third);
     if (reason) return { ok: false, reason, cost: 0 };
-    const a = actions[id];
-    let { p } = response(w, id, actor, goal);
-    if (id === "mediate") p *= response(w, id, actor, third).p;
+    const a = actions[id2];
+    let { p } = response(w, id2, actor, goal);
+    if (id2 === "mediate") p *= response(w, id2, actor, third).p;
     const accepted = a.kind === "free" || draw(w) < p;
     const r = touch(w, actor, goal), back = touch(w, goal, actor);
     if (accepted) {
       shift(w, goal, actor, a.done);
       if (a.actor) shift(w, actor, goal, a.actor);
-      if (id === "establish") r.severed = back.severed = false;
-      if (id === "recognize") r.recognized = true;
-      if (id === "unrecognize") {
+      if (id2 === "establish") r.severed = back.severed = false;
+      if (id2 === "recognize") r.recognized = true;
+      if (id2 === "unrecognize") {
         r.recognized = r.embassy = false;
       }
-      if (id === "sever") {
+      if (id2 === "sever") {
         r.severed = true;
         r.embassy = back.embassy = false;
       }
-      if (id === "embassy") r.embassy = true;
-      if (id === "closeEmbassy") r.embassy = false;
-      if (id === "arms") {
+      if (id2 === "embassy") r.embassy = true;
+      if (id2 === "closeEmbassy") r.embassy = false;
+      if (id2 === "arms") {
         const x = w.countries[goal].profile;
         x.military = clamp((x.military ?? 50) + 1);
       }
-      if (id === "aid" || id === "relief") applyImpact(w, goal, { approval: 0.6 });
-      if (id === "mediate") {
+      if (id2 === "aid" || id2 === "relief") applyImpact(w, goal, { approval: 0.6 });
+      if (id2 === "mediate") {
         for (const [x, y] of [[goal, third], [third, goal]])
           shift(w, x, y, { tension: -14, affinity: 5, trust: 3 });
         shift(w, third, actor, a.done);
       }
-      if (["sever", "unrecognize"].includes(id)) shift(w, actor, goal, { trust: -8, affinity: -10, tension: 8 });
-      if (id === "ultimatum") applyImpact(w, goal, { approval: -4, army: -3 });
+      if (["sever", "unrecognize"].includes(id2)) shift(w, actor, goal, { trust: -8, affinity: -10, tension: 8 });
+      if (id2 === "ultimatum") applyImpact(w, goal, { approval: -4, army: -3 });
     } else {
       if (a.refused) shift(w, goal, actor, a.refused);
-      if (id === "ultimatum") {
+      if (id2 === "ultimatum") {
         shift(w, actor, goal, { tension: 22, affinity: -14 });
         applyImpact(w, goal, { approval: 2 });
       }
     }
     const failed = !accepted;
-    const impact = failed ? { approval: id === "ultimatum" ? -1.5 : id === "summit" ? -0.5 : 0, opposition: id === "ultimatum" ? 1.2 : 0.3 } : a.impact;
-    note(w, actor, goal, id + (failed ? ":refused" : ""));
-    const event = emit(w, { kind: "action", how: failed ? "refused" : "accepted", actor, target: goal, detail: id, impact }, out);
+    const impact = failed ? { approval: id2 === "ultimatum" ? -1.5 : id2 === "summit" ? -0.5 : 0, opposition: id2 === "ultimatum" ? 1.2 : 0.3 } : a.impact;
+    note(w, actor, goal, id2 + (failed ? ":refused" : ""));
+    const event = emit(w, { kind: "action", how: failed ? "refused" : "accepted", actor, target: goal, detail: id2, impact }, out);
     return { ok: true, accepted, p, cost: a.cost, event };
   }
-  function salient(w, id, limit = 8) {
-    const c = w.countries[id], score2 = {};
+  function salient(w, id2, limit = 8) {
+    const c = w.countries[id2], score2 = {};
     const add = (k, v) => {
-      if (k !== id && w.countries[k]) score2[k] = (score2[k] ?? 0) + v;
+      if (k !== id2 && w.countries[k]) score2[k] = (score2[k] ?? 0) + v;
     };
     for (const n of c.neighbors) add(n, 3);
-    for (const rows2 of Object.values(w.market.flows[id] ?? {}))
+    for (const rows2 of Object.values(w.market.flows[id2] ?? {}))
       for (const [k, q] of rows2) add(k, Math.min(2, 60 * q / c.profile.gdp));
-    for (const t of w.treaties) if (t.parties.includes(id)) for (const p of t.parties) add(p, 1.5);
-    for (const d of w.dependencies) if (d.lord === id || d.subject === id) add(d.lord === id ? d.subject : d.lord, 4);
-    for (const s of w.sanctions) if (s.target === id) s.senders.forEach((k) => add(k, 2));
+    for (const t of w.treaties) if (t.parties.includes(id2)) for (const p of t.parties) add(p, 1.5);
+    for (const d of w.dependencies) if (d.lord === id2 || d.subject === id2) add(d.lord === id2 ? d.subject : d.lord, 4);
+    for (const s of w.sanctions) if (s.target === id2) s.senders.forEach((k) => add(k, 2));
     add(w.home, 0.4);
     return Object.entries(score2).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([k]) => k);
   }
@@ -7799,35 +7806,35 @@ var HemiElection = (function(exports) {
     };
     o.members = { [founder]: { status: "full", since: w.month, weight: 1 } };
     w.organizations.push(o);
-    for (const id of invite) if (w.countries[id] && id !== founder) o.members[id] = { status: "full", since: w.month, weight: 1 };
+    for (const id2 of invite) if (w.countries[id2] && id2 !== founder) o.members[id2] = { status: "full", since: w.month, weight: 1 };
     emit(w, { kind: "org", how: "founded", actor: founder, target: founder, ref: o.id, impact: { approval: 0.4 } }, out);
     return o;
   }
-  const status = (o, id) => o.members[id]?.status;
-  const membersOf = (o, s = "full") => Object.keys(o.members).filter((id) => o.members[id].status === s);
-  const membershipsOf = (w, id) => w.organizations.filter((o) => o.members[id] && o.members[id].status !== "observer");
-  const voters = (o) => membersOf(o).filter((id) => !o.council || o.permanent.includes(id) || o.rotating.includes(id));
-  const vetoers = (o) => o.veto ? membersOf(o).filter((id) => o.permanent.includes(id)) : [];
-  function voteWeight(w, o, id) {
-    const c = w.countries[id];
+  const status = (o, id2) => o.members[id2]?.status;
+  const membersOf = (o, s = "full") => Object.keys(o.members).filter((id2) => o.members[id2].status === s);
+  const membershipsOf = (w, id2) => w.organizations.filter((o) => o.members[id2] && o.members[id2].status !== "observer");
+  const voters = (o) => membersOf(o).filter((id2) => !o.council || o.permanent.includes(id2) || o.rotating.includes(id2));
+  const vetoers = (o) => o.veto ? membersOf(o).filter((id2) => o.permanent.includes(id2)) : [];
+  function voteWeight(w, o, id2) {
+    const c = w.countries[id2];
     const dues2 = c.profile.gdp * o.dues;
-    return Math.max(0, o.weight === "population" ? trait(c, "population") : o.weight === "economy" ? c.profile.gdp : o.weight === "dues" ? dues2 || c.profile.gdp : o.weight === "custom" ? o.members[id]?.weight ?? 1 : 1);
+    return Math.max(0, o.weight === "population" ? trait(c, "population") : o.weight === "economy" ? c.profile.gdp : o.weight === "dues" ? dues2 || c.profile.gdp : o.weight === "custom" ? o.members[id2]?.weight ?? 1 : 1);
   }
   function tally(w, o, votes) {
-    const ids = voters(o);
-    const sum2 = (v) => ids.reduce((n, id) => n + (!v || votes[id] === v ? voteWeight(w, o, id) : 0), 0);
-    const people = (v) => ids.reduce((n, id) => n + (!v || votes[id] === v ? trait(w.countries[id], "population") : 0), 0);
-    const heads = tally$3(ids, () => true, (id) => votes[id]);
+    const ids2 = voters(o);
+    const sum2 = (v) => ids2.reduce((n, id2) => n + (!v || votes[id2] === v ? voteWeight(w, o, id2) : 0), 0);
+    const people = (v) => ids2.reduce((n, id2) => n + (!v || votes[id2] === v ? trait(w.countries[id2], "population") : 0), 0);
+    const heads = tally$3(ids2, () => true, (id2) => votes[id2]);
     const total2 = sum2(), yea = sum2("yea"), nay = sum2("nay"), abs = total2 - yea - nay;
-    const share = clamp(o.threshold, 0, 100) / 100;
-    const vetoed = vetoers(o).filter((id) => votes[id] === "nay");
+    const share2 = clamp(o.threshold, 0, 100) / 100;
+    const vetoed = vetoers(o).filter((id2) => votes[id2] === "nay");
     const equal = o.weight === "equal";
     const over = (value, all, part) => all > 0 && (part >= 1 ? value >= all - 1e-9 : value > all * part + 1e-9);
-    const limit = o.pass === "simple" ? 0.5 : o.pass === "unanimous" ? 1 : share;
+    const limit = o.pass === "simple" ? 0.5 : o.pass === "unanimous" ? 1 : share2;
     const required2 = equal ? requiredSeats(heads.total, limit) : total2 * limit;
     let pass = heads.total > 0;
     if (o.pass === "unanimous") pass &&= heads.nay === 0 && heads.yea > 0;
-    else if (o.pass === "double") pass &&= heads.yea >= requiredSeats(heads.total, share) && people("yea") >= people() * o.people / 100;
+    else if (o.pass === "double") pass &&= heads.yea >= requiredSeats(heads.total, share2) && people("yea") >= people() * o.people / 100;
     else pass &&= equal ? heads.yea >= required2 : over(yea, total2, limit);
     return {
       yea,
@@ -7841,18 +7848,18 @@ var HemiElection = (function(exports) {
       pass: pass && !vetoed.length
     };
   }
-  function position(w, o, r, id) {
-    const c = w.countries[id];
-    if (id === r.proposer) return 2;
-    const p = relation(w, id, r.proposer), proposer = p.affinity / 45 + (p.trust - 45) / 40;
-    const t = r.target && r.target !== id && w.countries[r.target] ? relation(w, id, r.target) : null;
-    const to = t ? t.affinity / 40 + (t.trust - 45) / 35 : r.target === id ? 3 : 0;
-    const need = t ? dependence(w, id, r.target) / 22 : 0;
+  function position(w, o, r, id2) {
+    const c = w.countries[id2];
+    if (id2 === r.proposer) return 2;
+    const p = relation(w, id2, r.proposer), proposer = p.affinity / 45 + (p.trust - 45) / 40;
+    const t = r.target && r.target !== id2 && w.countries[r.target] ? relation(w, id2, r.target) : null;
+    const to = t ? t.affinity / 40 + (t.trust - 45) / 35 : r.target === id2 ? 3 : 0;
+    const need2 = t ? dependence(w, id2, r.target) / 22 : 0;
     const danger = t ? (t.threat - 35) / 30 : 0;
     if (r.kind === "sanction" || r.kind === "suspend" || r.kind === "expel")
-      return 0.45 * proposer - 0.9 * to - need + 0.5 * danger - 0.1;
+      return 0.45 * proposer - 0.9 * to - need2 + 0.5 * danger - 0.1;
     if (r.kind === "admit") return w.countries[r.target] ? 0.4 + 0.5 * to + 0.25 * proposer - 0.4 * danger + Math.min(0, (trait(w.countries[r.target], "democracy") - o.join.democracy) / 10) + Math.min(0, ((t?.trust ?? 50) - o.join.trust) / 12) : -2;
-    if (r.kind === "lift" || r.kind === "restore") return 0.9 * to + need + 0.2 * proposer - 0.4 * danger;
+    if (r.kind === "lift" || r.kind === "restore") return 0.9 * to + need2 + 0.2 * proposer - 0.4 * danger;
     if (r.kind === "chair") return 0.2 + to + 0.3 * proposer;
     if (r.kind === "budget") return 0.25 + 0.4 * proposer - (50 - trait(c, "percapita")) / 60;
     return 0.35 + 0.7 * proposer + 0.4 * to + (r.kind === "policy" ? (closeness(c, w.countries[r.proposer]) - 50) / 40 : 0);
@@ -7878,18 +7885,18 @@ var HemiElection = (function(exports) {
     if (o.resolutions.length > 60) o.resolutions.length = 60;
     return r;
   }
-  function cast(o, r, id, vote) {
-    if (r.result || !voters(o).includes(id)) return false;
-    r.votes[id] = vote;
+  function cast(o, r, id2, vote) {
+    if (r.result || !voters(o).includes(id2)) return false;
+    r.votes[id2] = vote;
     return true;
   }
   function poll(w, o, r, automatic) {
-    for (const id of voters(o)) if (!r.votes[id] && automatic(id)) {
-      const v = position(w, o, r, id) + (draw(w) - 0.5) * 0.6;
-      r.votes[id] = v > 0.12 ? "yea" : v < -0.12 ? "nay" : "abs";
+    for (const id2 of voters(o)) if (!r.votes[id2] && automatic(id2)) {
+      const v = position(w, o, r, id2) + (draw(w) - 0.5) * 0.6;
+      r.votes[id2] = v > 0.12 ? "yea" : v < -0.12 ? "nay" : "abs";
     }
   }
-  function resolve(w, o, r, out) {
+  function resolve$1(w, o, r, out) {
     if (r.result) return r.result;
     r.result = tally(w, o, r.votes);
     if (r.result.pass) {
@@ -7904,10 +7911,10 @@ var HemiElection = (function(exports) {
         const c = r.value;
         o.policies = o.policies.includes(c) ? o.policies.filter((x) => x !== c) : [...o.policies, c];
       }
-      if (r.kind === "sanction") impose(w, voters(o).filter((id) => id !== r.target && r.votes[id] === "yea"), r.target, r.measures, { org: o.id, reason: r.title }, out);
+      if (r.kind === "sanction") impose(w, voters(o).filter((id2) => id2 !== r.target && r.votes[id2] === "yea"), r.target, r.measures, { org: o.id, reason: r.title }, out);
       if (r.kind === "lift") for (const s of w.sanctions.filter((x) => x.org === o.id && x.target === r.target)) lift(w, s, "", out);
       if (["suspend", "expel", "sanction"].includes(r.kind)) {
-        for (const id of voters(o)) if (r.votes[id] === "yea") shift(w, r.target, id, { affinity: -6, trust: -4, tension: 3 });
+        for (const id2 of voters(o)) if (r.votes[id2] === "yea") shift(w, r.target, id2, { affinity: -6, trust: -4, tension: 3 });
       }
     }
     emit(w, {
@@ -7921,53 +7928,53 @@ var HemiElection = (function(exports) {
     }, out);
     return r.result;
   }
-  function admit(w, o, id, s = "full") {
-    if (!w.countries[id]) return false;
-    o.members[id] = { status: ["full", "associate", "observer"].includes(s) ? s : "full", since: w.month, weight: o.members[id]?.weight ?? 1 };
+  function admit(w, o, id2, s = "full") {
+    if (!w.countries[id2]) return false;
+    o.members[id2] = { status: ["full", "associate", "observer"].includes(s) ? s : "full", since: w.month, weight: o.members[id2]?.weight ?? 1 };
     return true;
   }
-  function joinError(w, o, id) {
-    if (!w.countries[id]) return "country";
-    if (o.members[id]) return "member";
-    if (right(w, id, "diplomacy") < 35) return "rights";
-    return trait(w.countries[id], "democracy") < o.join.democracy ? "democracy" : "";
+  function joinError(w, o, id2) {
+    if (!w.countries[id2]) return "country";
+    if (o.members[id2]) return "member";
+    if (right(w, id2, "diplomacy") < 35) return "rights";
+    return trait(w.countries[id2], "democracy") < o.join.democracy ? "democracy" : "";
   }
-  function remove(o, id) {
-    delete o.members[id];
-    o.permanent = o.permanent.filter((x) => x !== id);
-    o.rotating = o.rotating.filter((x) => x !== id);
-    if (o.chair === id) o.chair = membersOf(o)[0] ?? "";
+  function remove(o, id2) {
+    delete o.members[id2];
+    o.permanent = o.permanent.filter((x) => x !== id2);
+    o.rotating = o.rotating.filter((x) => x !== id2);
+    if (o.chair === id2) o.chair = membersOf(o)[0] ?? "";
   }
-  function leave(w, o, id, out) {
-    if (!o.members[id]) return false;
-    const rest = membersOf(o).filter((x) => x !== id);
-    remove(o, id);
-    for (const x of rest) shift(w, x, id, { trust: -5, affinity: -4 });
-    emit(w, { kind: "org", how: "left", actor: id, target: id, ref: o.id, impact: { business: -1, approval: -0.3 } }, out);
+  function leave(w, o, id2, out) {
+    if (!o.members[id2]) return false;
+    const rest = membersOf(o).filter((x) => x !== id2);
+    remove(o, id2);
+    for (const x of rest) shift(w, x, id2, { trust: -5, affinity: -4 });
+    emit(w, { kind: "org", how: "left", actor: id2, target: id2, ref: o.id, impact: { business: -1, approval: -0.3 } }, out);
     if (!Object.keys(o.members).length) w.organizations = w.organizations.filter((x) => x !== o);
     return true;
   }
-  const dues = (w, id) => w.organizations.reduce((n, o) => n + (o.members[id]?.status === "full" ? o.dues : o.members[id]?.status === "associate" ? o.dues / 2 : 0), 0);
+  const dues = (w, id2) => w.organizations.reduce((n, o) => n + (o.members[id2]?.status === "full" ? o.dues : o.members[id2]?.status === "associate" ? o.dues / 2 : 0), 0);
   function advanceOrganizations(w, automatic, out) {
     for (const o of [...w.organizations]) {
-      for (const id of Object.keys(o.members)) if (o.members[id].status === "full")
-        o.budget += w.countries[id].profile.gdp * o.dues / 1200;
+      for (const id2 of Object.keys(o.members)) if (o.members[id2].status === "full")
+        o.budget += w.countries[id2].profile.gdp * o.dues / 1200;
       o.budget *= 0.97;
       if (w.month % 24 === 0) {
-        const pool = membersOf(o).filter((id) => !o.permanent.includes(id));
+        const pool = membersOf(o).filter((id2) => !o.permanent.includes(id2));
         if (o.council && pool.length) {
-          const n = Math.max(1, Math.min(10, Math.round(pool.length / 4))), start = Math.floor(w.month / 24) * n;
-          o.rotating = Array.from({ length: Math.min(n, pool.length) }, (_, i) => pool[(start + i) % pool.length]);
+          const n = Math.max(1, Math.min(10, Math.round(pool.length / 4))), start2 = Math.floor(w.month / 24) * n;
+          o.rotating = Array.from({ length: Math.min(n, pool.length) }, (_, i) => pool[(start2 + i) % pool.length]);
         }
       }
       for (const r of o.resolutions) if (!r.result) {
         poll(w, o, r, automatic);
-        const waiting = voters(o).some((id) => !r.votes[id]);
-        if (!waiting || w.month - r.month >= 2) resolve(w, o, r, out);
+        const waiting = voters(o).some((id2) => !r.votes[id2]);
+        if (!waiting || w.month - r.month >= 2) resolve$1(w, o, r, out);
       }
     }
   }
-  const g = (id, final, source, bulk, tradable, elasticity, extra = {}) => ({ id, name: "", final, elasticity, bulk, tradable, storable: true, loss: 2e-3, strategic: false, essential: false, specific: 0.5, source, ...extra });
+  const g = (id2, final, source, bulk, tradable, elasticity, extra = {}) => ({ id: id2, name: "", final, elasticity, bulk, tradable, storable: true, loss: 2e-3, strategic: false, essential: false, specific: 0.5, source, ...extra });
   const defaultGoods = [
     g("food", 7, "agri", 1, 0.6, 0.25, { essential: true, loss: 0.01 }),
     g("crops", 1.5, "agri", 1.1, 0.6, 0.3, { essential: true, loss: 0.01, specific: 0.8 }),
@@ -8013,32 +8020,32 @@ var HemiElection = (function(exports) {
     services: { power: 0.02, electronics: 0.02, oil: 0.015 }
   };
   function warView(w) {
-    const others = (id) => Object.keys(w.countries).filter((k) => k !== id);
+    const others = (id2) => Object.keys(w.countries).filter((k) => k !== id2);
     const orgs = (a, b, c) => w.organizations.filter((o) => o.members[a]?.status === "full" && o.members[b]?.status === "full" && o.policies.includes(c));
-    const duty = (id, toward, clause) => {
-      if (id === toward || !w.countries[id] || !w.countries[toward]) return null;
-      const t = inForce(w, id, toward).find((x) => x.clauses.includes(clause));
-      if (t) return { id, toward, basis: "treaty", ref: t.id, kind: clause };
-      const o = orgs(id, toward, clause)[0];
-      if (o) return { id, toward, basis: "organization", ref: o.id, kind: clause };
-      const d = linkOf(w, id);
-      if (d?.lord === toward && d.war) return { id, toward, basis: "dependency", ref: d.id, kind: clause };
+    const duty = (id2, toward, clause) => {
+      if (id2 === toward || !w.countries[id2] || !w.countries[toward]) return null;
+      const t = inForce(w, id2, toward).find((x) => x.clauses.includes(clause));
+      if (t) return { id: id2, toward, basis: "treaty", ref: t.id, kind: clause };
+      const o = orgs(id2, toward, clause)[0];
+      if (o) return { id: id2, toward, basis: "organization", ref: o.id, kind: clause };
+      const d = linkOf(w, id2);
+      if (d?.lord === toward && d.war) return { id: id2, toward, basis: "dependency", ref: d.id, kind: clause };
       const s = linkOf(w, toward);
-      return clause === "defense" && s?.lord === id && s.rights.military < 50 ? { id, toward, basis: "dependency", ref: s.id, kind: clause } : null;
+      return clause === "defense" && s?.lord === id2 && s.rights.military < 50 ? { id: id2, toward, basis: "dependency", ref: s.id, kind: clause } : null;
     };
-    const stock = (id, good) => {
-      const r = w.market.reports[id]?.[good];
-      const quantity = w.market.cells[id]?.[good]?.stock ?? 0;
-      return { good, quantity, months: r && r.need > 1e-12 ? quantity / r.need : 0 };
+    const stock = (id2, good2) => {
+      const r = w.market.reports[id2]?.[good2];
+      const quantity = w.market.cells[id2]?.[good2]?.stock ?? 0;
+      return { good: good2, quantity, months: r && r.need > 1e-12 ? quantity / r.need : 0 };
     };
-    const allies = (id) => others(id).filter((k) => status$1(w, id, k) === "ally" || !!duty(k, id, "defense") || !!duty(id, k, "defense"));
-    const hostile = (id) => others(id).filter((k) => ["hostile", "war"].includes(status$1(w, id, k)));
+    const allies = (id2) => others(id2).filter((k) => status$1(w, id2, k) === "ally" || !!duty(k, id2, "defense") || !!duty(id2, k, "defense"));
+    const hostile = (id2) => others(id2).filter((k) => ["hostile", "war"].includes(status$1(w, id2, k)));
     return {
       allies,
       hostile,
-      neutral: (id) => {
-        const used = /* @__PURE__ */ new Set([...allies(id), ...hostile(id)]);
-        return others(id).filter((k) => !used.has(k));
+      neutral: (id2) => {
+        const used = /* @__PURE__ */ new Set([...allies(id2), ...hostile(id2)]);
+        return others(id2).filter((k) => !used.has(k));
       },
       transit: (mover, owner) => {
         if (mover === owner) return true;
@@ -8046,46 +8053,46 @@ var HemiElection = (function(exports) {
         const d = linkOf(w, owner);
         return d?.lord === mover && (d.garrison || d.rights.military < 50) || orgs(mover, owner, "transit").length > 0;
       },
-      defends: (id, attacked) => duty(id, attacked, "defense"),
-      joins: (id, attacker) => duty(id, attacker, "offense"),
+      defends: (id2, attacked) => duty(id2, attacked, "defense"),
+      joins: (id2, attacker) => duty(id2, attacker, "offense"),
       obligations: (attacked, attacker) => others(attacked).filter((k) => k !== attacker).flatMap((k) => {
         const d = duty(k, attacked, "defense");
         return d ? [d] : [];
       }),
-      bases: (id) => w.treaties.filter((t) => t.stage === "force" && t.clauses.includes("base") && t.parties.includes(id)).flatMap((t) => t.parties.filter((p) => p !== id).map((host) => ({ host, treaty: t.id }))),
-      arms: (id) => {
-        const r = w.market.reports[id]?.arms;
-        return { imports: r?.imports ?? 0, exports: r?.exports ?? 0, suppliers: [...w.market.flows[id]?.arms ?? []] };
+      bases: (id2) => w.treaties.filter((t) => t.stage === "force" && t.clauses.includes("base") && t.parties.includes(id2)).flatMap((t) => t.parties.filter((p) => p !== id2).map((host) => ({ host, treaty: t.id }))),
+      arms: (id2) => {
+        const r = w.market.reports[id2]?.arms;
+        return { imports: r?.imports ?? 0, exports: r?.exports ?? 0, suppliers: [...w.market.flows[id2]?.arms ?? []] };
       },
-      reserves: (id, good) => w.goods.filter((g2) => good ? g2.id === good : g2.strategic).map((g2) => stock(id, g2.id)),
-      fuel: (id) => ["oil", "gas", "coal"].filter((k) => w.goods.some((g2) => g2.id === k)).map((k) => stock(id, k)),
-      armsCapacity: (id) => ({
-        capacity: w.market.cells[id]?.arms?.cap ?? 0,
-        output: w.market.reports[id]?.arms?.made ?? 0,
+      reserves: (id2, good2) => w.goods.filter((g2) => good2 ? g2.id === good2 : g2.strategic).map((g2) => stock(id2, g2.id)),
+      fuel: (id2) => ["oil", "gas", "coal"].filter((k) => w.goods.some((g2) => g2.id === k)).map((k) => stock(id2, k)),
+      armsCapacity: (id2) => ({
+        capacity: w.market.cells[id2]?.arms?.cap ?? 0,
+        output: w.market.reports[id2]?.arms?.made ?? 0,
         limitedBy: Object.keys(w.inputs.arms ?? {}).filter((k) => {
-          const r = w.market.reports[id]?.[k];
+          const r = w.market.reports[id2]?.[k];
           return r && r.unmet > 0.02 * r.need;
         })
       }),
-      suppliers: (id, good) => (w.market.flows[id]?.[good] ?? []).map(([k, quantity]) => ({ id: k, quantity })),
-      militaryAutonomy: (id) => right(w, id, "military"),
-      sanctions: (id) => sanctionsOn(w, id).map(({ id: ref2, senders, since, org }) => ({ id: ref2, senders: [...senders], since, org }))
+      suppliers: (id2, good2) => (w.market.flows[id2]?.[good2] ?? []).map(([k, quantity]) => ({ id: k, quantity })),
+      militaryAutonomy: (id2) => right(w, id2, "military"),
+      sanctions: (id2) => sanctionsOn(w, id2).map(({ id: ref2, senders, since, org }) => ({ id: ref2, senders: [...senders], since, org }))
     };
   }
-  function coupReaction(w, id, fall) {
+  function coupReaction(w, id2, fall) {
     const depth = Math.min(1, Math.max(0, fall) / 50);
     let total2 = 0, n = 0;
     for (const [other, c] of Object.entries(w.countries)) {
       const weight2 = Math.max(0, (trait(c, "democracy") - 50) / 50) * depth;
-      if (other === id || !weight2) continue;
-      shift(w, other, id, { trust: -20 * weight2, affinity: -20 * weight2, tension: 8 * weight2 });
+      if (other === id2 || !weight2) continue;
+      shift(w, other, id2, { trust: -20 * weight2, affinity: -20 * weight2, tension: 8 * weight2 });
       total2 -= 20 * weight2;
       n++;
     }
     return n ? total2 / n : 0;
   }
   const beyond = (v, band) => Math.sign(v) * Math.max(0, Math.abs(v) - band);
-  function economyInput(w, passed, dt) {
+  function economyInput$1(w, passed, dt) {
     const c = conditions(w, w.home);
     const output = clamp(beyond(c.output, 2.5), -25, 25), prices = clamp(beyond(c.prices, 2), -20, 60);
     return {
@@ -8096,7 +8103,7 @@ var HemiElection = (function(exports) {
       confidence: -financePressure(w, w.home)
     };
   }
-  function budgetCost(w, spent = 0, dt = 1) {
+  function budgetCost$1(w, spent = 0, dt = 1) {
     const home = w.countries[w.home];
     let cost = dues(w, w.home) + spent / dt;
     for (const d of w.dependencies) {
@@ -8109,12 +8116,12 @@ var HemiElection = (function(exports) {
   const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
   const arr = (v) => Array.isArray(v) ? v : [];
   const str = (v, max = 200) => typeof v === "string" ? v.slice(0, max) : "";
-  const num = (v, d, a = -1e9, b = 1e9) => typeof v === "number" && Number.isFinite(v) ? clamp(v, a, b) : d;
+  const num$2 = (v, d, a = -1e9, b = 1e9) => typeof v === "number" && Number.isFinite(v) ? clamp(v, a, b) : d;
   const noMarket = () => ({ cells: {}, reports: {}, flows: {}, base: {}, level: {} });
   function createWorld(input) {
     const w = {
       version: 1,
-      seed: Math.floor(num(input.seed, 1)) | 0,
+      seed: Math.floor(num$2(input.seed, 1)) | 0,
       draws: 0,
       serial: 0,
       month: 0,
@@ -8131,36 +8138,36 @@ var HemiElection = (function(exports) {
       log: [],
       synced: {}
     };
-    for (const c of input.countries) if (c.id) w.countries[c.id] = country(c.id, c);
+    for (const c of input.countries) if (c.id) w.countries[c.id] = country$1(c.id, c);
     if (input.estimate) fillProfiles(w, Object.keys(w.countries));
     openMarket(w);
     return w;
   }
-  function fillProfiles(w, ids) {
+  function fillProfiles(w, ids2) {
     const centers = {};
-    for (const c of Object.values(w.countries)) if (c.bloc && !ids.includes(c.id))
+    for (const c of Object.values(w.countries)) if (c.bloc && !ids2.includes(c.id))
       centers[c.bloc] ??= { democracy: trait(c, "democracy"), ideology: trait(c, "ideology") };
-    const spread = () => (draw(w) + draw(w) + draw(w) - 1.5) / 0.5;
-    for (const id of ids) {
-      const c = w.countries[id], p = c.profile, z = spread();
-      const center = c.bloc ? centers[c.bloc] ??= { democracy: 50 + spread() * 24, ideology: spread() * 38 } : { democracy: 50, ideology: 0 };
+    const spread2 = () => (draw(w) + draw(w) + draw(w) - 1.5) / 0.5;
+    for (const id2 of ids2) {
+      const c = w.countries[id2], p = c.profile, z2 = spread2();
+      const center = c.bloc ? centers[c.bloc] ??= { democracy: 50 + spread2() * 24, ideology: spread2() * 38 } : { democracy: 50, ideology: 0 };
       const set = (k, v) => {
         if (p[k] != null) return;
         p[k] = Math.round(clamp(v, ...limits[k]) * 10) / 10;
         c.estimated.push(k);
       };
-      set("democracy", center.democracy + spread() * (c.bloc ? 9 : 24));
-      set("ideology", center.ideology + spread() * (c.bloc ? 12 : 34));
-      set("percapita", 46 + 6 * Math.log(p.gdp / 40) + z * 24);
+      set("democracy", center.democracy + spread2() * (c.bloc ? 9 : 24));
+      set("ideology", center.ideology + spread2() * (c.bloc ? 12 : 34));
+      set("percapita", 46 + 6 * Math.log(p.gdp / 40) + z2 * 24);
       const rich = trait(c, "percapita");
       set("population", p.gdp / Math.exp((rich - 50) / 24));
-      set("manuf", samples.center[3] + spread() * samples.scale[3]);
-      set("agri", (samples.center[4] + spread() * samples.scale[4] * 0.6) * Math.exp((50 - rich) / 23));
-      set("resources", 45 + spread() * 24);
-      set("stability", 45 + (rich - 50) * 0.3 + spread() * 11);
-      set("military", 48 + spread() * 14);
-      set("infra", 50 + (rich - 50) * 0.6 + spread() * 7);
-      set("openness", 50 + spread() * 13);
+      set("manuf", samples.center[3] + spread2() * samples.scale[3]);
+      set("agri", (samples.center[4] + spread2() * samples.scale[4] * 0.6) * Math.exp((50 - rich) / 23));
+      set("resources", 45 + spread2() * 24);
+      set("stability", 45 + (rich - 50) * 0.3 + spread2() * 11);
+      set("military", 48 + spread2() * 14);
+      set("infra", 50 + (rich - 50) * 0.6 + spread2() * 7);
+      set("openness", 50 + spread2() * 13);
       c.rest = { approval: trait(c, "approval"), stability: trait(c, "stability") };
     }
   }
@@ -8193,32 +8200,32 @@ var HemiElection = (function(exports) {
   }
   function syncRows(w, rows2) {
     const list2 = rows2.filter((r) => r && r.id != null);
-    const ids = new Set(list2.map((r) => String(r.id)));
+    const ids2 = new Set(list2.map((r) => String(r.id)));
     let changed = false;
     const home = String(list2.find((r) => r.self)?.id ?? "");
     if (home && home !== w.home) {
-      if (!w.countries[home] && w.countries[w.home] && !ids.has(w.home)) renameId(w, w.home, home);
+      if (!w.countries[home] && w.countries[w.home] && !ids2.has(w.home)) renameId(w, w.home, home);
       w.home = home;
       changed = true;
     }
     const fresh = [];
     for (const r of list2) {
-      const id = String(r.id), score2 = num(Number(r.score), 0, 0, 1e5), bloc = str(r.bloc);
-      const old = w.synced[id], c = w.countries[id];
+      const id2 = String(r.id), score2 = num$2(Number(r.score), 0, 0, 1e5), bloc = str(r.bloc);
+      const old2 = w.synced[id2], c = w.countries[id2];
       if (!c) {
-        w.countries[id] = country(id, { bloc, profile: { gdp: sizeOf(score2) } });
-        fresh.push(id);
-      } else if (old && old.score !== score2 && id !== w.home) {
-        setSize(w, id, clamp(c.profile.gdp * sizeOf(score2) / sizeOf(old.score), ...limits.gdp));
+        w.countries[id2] = country$1(id2, { bloc, profile: { gdp: sizeOf(score2) } });
+        fresh.push(id2);
+      } else if (old2 && old2.score !== score2 && id2 !== w.home) {
+        setSize(w, id2, clamp(c.profile.gdp * sizeOf(score2) / sizeOf(old2.score), ...limits.gdp));
         changed = true;
       }
-      if (w.countries[id].bloc !== bloc) {
-        w.countries[id].bloc = bloc;
+      if (w.countries[id2].bloc !== bloc) {
+        w.countries[id2].bloc = bloc;
         changed = true;
       }
     }
-    for (const id of Object.keys(w.countries)) if (!ids.has(id) && id !== w.home) {
-      removeCountry(w, id);
+    for (const id2 of Object.keys(w.countries)) if (!ids2.has(id2) && id2 !== w.home) {
+      removeCountry(w, id2);
       changed = true;
     }
     if (fresh.length) {
@@ -8226,53 +8233,53 @@ var HemiElection = (function(exports) {
       changed = true;
     }
     for (const r of list2) {
-      const id = String(r.id), now = str(r.relation), old = w.synced[id]?.relation ?? "";
-      w.synced[id] = { score: num(Number(r.score), 0, 0, 1e5), relation: now, bloc: str(r.bloc) };
-      if (id === w.home || now === old) continue;
+      const id2 = String(r.id), now2 = str(r.relation), old2 = w.synced[id2]?.relation ?? "";
+      w.synced[id2] = { score: num$2(Number(r.score), 0, 0, 1e5), relation: now2, bloc: str(r.bloc) };
+      if (id2 === w.home || now2 === old2) continue;
       changed = true;
-      for (const d of w.dependencies.filter((d2) => d2.source === "ranking" && [d2.lord, d2.subject].includes(id) && [d2.lord, d2.subject].includes(w.home)))
+      for (const d of w.dependencies.filter((d2) => d2.source === "ranking" && [d2.lord, d2.subject].includes(id2) && [d2.lord, d2.subject].includes(w.home)))
         w.dependencies = w.dependencies.filter((x) => x !== d);
-      if (now === "overlord") link(w, id, w.home, "dependent", { source: "ranking", since: w.month });
-      else if (now === "subject") link(w, w.home, id, "dependent", { source: "ranking", since: w.month });
+      if (now2 === "overlord") link(w, id2, w.home, "dependent", { source: "ranking", since: w.month });
+      else if (now2 === "subject") link(w, w.home, id2, "dependent", { source: "ranking", since: w.month });
       else {
-        const m = manualOf(now);
-        if (m != null) setManual(w, w.home, id, m);
+        const m = manualOf(now2);
+        if (m != null) setManual(w, w.home, id2, m);
       }
     }
-    for (const id of Object.keys(w.synced)) if (!ids.has(id)) delete w.synced[id];
+    for (const id2 of Object.keys(w.synced)) if (!ids2.has(id2)) delete w.synced[id2];
     return changed;
   }
   function labelledRows(w, rows2) {
     return rows2.map((r) => {
-      const id = String(r.id);
-      if (!w.countries[id]) return r;
-      if (id === w.home) {
-        const text2 = str(r.memberships, 4e3), names = membershipsOf(w, id).map((o) => o.name || o.kind);
-        return names.length ? { ...r, memberships: [text2, ...names].filter(Boolean).join("\n") } : r;
+      const id2 = String(r.id);
+      if (!w.countries[id2]) return r;
+      if (id2 === w.home) {
+        const text2 = str(r.memberships, 4e3), names2 = membershipsOf(w, id2).map((o) => o.name || o.kind);
+        return names2.length ? { ...r, memberships: [text2, ...names2].filter(Boolean).join("\n") } : r;
       }
-      const s = status$1(w, w.home, id);
-      const investor = r.investor === true || dependence(w, w.home, id) >= 30;
+      const s = status$1(w, w.home, id2);
+      const investor = r.investor === true || dependence(w, w.home, id2) >= 30;
       return s === (r.relation ?? "") && investor === (r.investor === true) ? r : { ...r, relation: s, investor };
     });
   }
-  function removeCountry(w, id) {
-    delete w.countries[id];
-    delete w.synced[id];
-    for (const k of relationKeys(w, id)) delete w.relations[k];
-    for (const c of Object.values(w.countries)) c.neighbors = c.neighbors.filter((n) => n !== id);
-    w.dependencies = w.dependencies.filter((d) => d.lord !== id && d.subject !== id);
+  function removeCountry(w, id2) {
+    delete w.countries[id2];
+    delete w.synced[id2];
+    for (const k of relationKeys(w, id2)) delete w.relations[k];
+    for (const c of Object.values(w.countries)) c.neighbors = c.neighbors.filter((n) => n !== id2);
+    w.dependencies = w.dependencies.filter((d) => d.lord !== id2 && d.subject !== id2);
     w.treaties = w.treaties.filter((t) => {
-      if (!t.parties.includes(id)) return true;
-      t.parties = t.parties.filter((p) => p !== id);
-      delete t.signed[id];
-      delete t.ratified[id];
-      delete t.origin[id];
-      if (t.proposer === id) t.proposer = t.parties[0] ?? "";
-      if (t.breach?.by === id) {
+      if (!t.parties.includes(id2)) return true;
+      t.parties = t.parties.filter((p) => p !== id2);
+      delete t.signed[id2];
+      delete t.ratified[id2];
+      delete t.origin[id2];
+      if (t.proposer === id2) t.proposer = t.parties[0] ?? "";
+      if (t.breach?.by === id2) {
         t.breach = null;
         if (t.stage === "breached") t.stage = "force";
       }
-      if (t.supply && (t.supply.from === id || t.supply.to === id)) {
+      if (t.supply && (t.supply.from === id2 || t.supply.to === id2)) {
         t.supply = null;
         t.clauses = t.clauses.filter((c) => c !== "supply");
       }
@@ -8280,34 +8287,34 @@ var HemiElection = (function(exports) {
     });
     enforceTreaties(w);
     for (const o of w.organizations) {
-      delete o.members[id];
-      o.permanent = o.permanent.filter((x) => x !== id);
-      o.rotating = o.rotating.filter((x) => x !== id);
-      if (o.chair === id) o.chair = Object.keys(o.members).find((x) => o.members[x].status === "full") ?? "";
-      o.resolutions = o.resolutions.filter((r) => r.proposer !== id && r.target !== id);
-      for (const r of o.resolutions) delete r.votes[id];
+      delete o.members[id2];
+      o.permanent = o.permanent.filter((x) => x !== id2);
+      o.rotating = o.rotating.filter((x) => x !== id2);
+      if (o.chair === id2) o.chair = Object.keys(o.members).find((x) => o.members[x].status === "full") ?? "";
+      o.resolutions = o.resolutions.filter((r) => r.proposer !== id2 && r.target !== id2);
+      for (const r of o.resolutions) delete r.votes[id2];
     }
     w.organizations = w.organizations.filter((o) => Object.keys(o.members).length);
-    for (const s of w.sanctions) s.senders = s.senders.filter((x) => x !== id);
-    w.sanctions = w.sanctions.filter((s) => s.target !== id && s.senders.length);
-    w.log = w.log.filter((e) => e.actor !== id && e.target !== id);
-    const { cells, reports, flows, base, level } = w.market;
-    for (const row of [cells, reports, flows, base, level]) delete row[id];
-    w.market.flows = Object.fromEntries(Object.entries(flows).map(([k, goods]) => [
+    for (const s of w.sanctions) s.senders = s.senders.filter((x) => x !== id2);
+    w.sanctions = w.sanctions.filter((s) => s.target !== id2 && s.senders.length);
+    w.log = w.log.filter((e) => e.actor !== id2 && e.target !== id2);
+    const { cells, reports, flows, base: base2, level } = w.market;
+    for (const row of [cells, reports, flows, base2, level]) delete row[id2];
+    w.market.flows = Object.fromEntries(Object.entries(flows).map(([k, goods2]) => [
       k,
-      Object.fromEntries(Object.entries(goods).map(([g2, list2]) => [g2, list2.filter(([x]) => x !== id)]))
+      Object.fromEntries(Object.entries(goods2).map(([g2, list2]) => [g2, list2.filter(([x]) => x !== id2)]))
     ]));
   }
   function renameId(w, from, to) {
     const swap = (v) => Array.isArray(v) ? v.map(swap) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k === from ? to : k.includes(">") ? k.split(">").map((p) => p === from ? to : p).join(">") : k, swap(x)])) : v === from ? to : v;
-    const { goods, inputs, ...rest } = w;
-    Object.assign(w, swap(rest), { goods, inputs });
+    const { goods: goods2, inputs, ...rest } = w;
+    Object.assign(w, swap(rest), { goods: goods2, inputs });
   }
   function mergeCountries(w, from, into) {
     const a = w.countries[from], b = w.countries[into];
     if (!a || !b || from === into) return false;
     const size = a.profile.gdp + b.profile.gdp;
-    for (const k of Object.keys(neutral)) if (k !== "x" && k !== "y") {
+    for (const k of Object.keys(neutral$1)) if (k !== "x" && k !== "y") {
       if (a.profile[k] == null && b.profile[k] == null) continue;
       b.profile[k] = k === "population" ? clamp(trait(a, k) + trait(b, k), ...limits[k]) : (trait(a, k) * a.profile.gdp + trait(b, k) * b.profile.gdp) / size;
     }
@@ -8346,7 +8353,7 @@ var HemiElection = (function(exports) {
       }
     }
     w.sanctions = w.sanctions.filter((s) => s.senders.length);
-    const { cells, base } = w.market;
+    const { cells, base: base2 } = w.market;
     if (cells[from] && cells[into]) for (const g2 of w.goods) {
       const x = cells[from][g2.id], y = cells[into][g2.id];
       if (!x || !y) continue;
@@ -8355,10 +8362,10 @@ var HemiElection = (function(exports) {
       y.stock += x.stock;
       y.orders += x.orders;
     }
-    if (base[from] && base[into]) {
-      const share = base[from].gdp / (base[from].gdp + base[into].gdp);
-      base[into].prices += (base[from].prices - base[into].prices) * share;
-      for (const k of ["output", "gdp", "exports", "imports"]) base[into][k] += base[from][k];
+    if (base2[from] && base2[into]) {
+      const share2 = base2[from].gdp / (base2[from].gdp + base2[into].gdp);
+      base2[into].prices += (base2[from].prices - base2[into].prices) * share2;
+      for (const k of ["output", "gdp", "exports", "imports"]) base2[into][k] += base2[from][k];
     }
     removeCountry(w, from);
     for (const d of [...w.dependencies]) {
@@ -8368,39 +8375,39 @@ var HemiElection = (function(exports) {
     return true;
   }
   function cleanGood(input) {
-    const base = defaultGoods.find((g2) => g2.id === input.id);
-    const v = { ...base, ...input };
+    const base2 = defaultGoods.find((g2) => g2.id === input.id);
+    const v = { ...base2, ...input };
     return {
       id: str(input.id, 40),
       name: str(v.name, 60),
-      final: num(v.final, 1, 0, 1e3),
-      elasticity: num(v.elasticity, 0.5, 0, 4),
-      bulk: num(v.bulk, 1, 0, 4),
-      tradable: num(v.tradable, 0.9, 0, 1),
+      final: num$2(v.final, 1, 0, 1e3),
+      elasticity: num$2(v.elasticity, 0.5, 0, 4),
+      bulk: num$2(v.bulk, 1, 0, 4),
+      tradable: num$2(v.tradable, 0.9, 0, 1),
       storable: v.storable !== false,
-      loss: v.storable === false ? 1 : num(v.loss, 2e-3, 0, 1),
+      loss: v.storable === false ? 1 : num$2(v.loss, 2e-3, 0, 1),
       strategic: !!v.strategic,
       essential: !!v.essential,
-      specific: num(v.specific, 0.5, 0, 1),
+      specific: num$2(v.specific, 0.5, 0, 1),
       source: ["agri", "resources", "manuf", "tech", "services"].includes(v.source) ? v.source : "manuf"
     };
   }
-  function setGoods(w, goods, inputs) {
-    const list2 = goods.filter((g2, i) => g2.id && goods.findIndex((x) => x.id === g2.id) === i).map(cleanGood);
+  function setGoods(w, goods2, inputs) {
+    const list2 = goods2.filter((g2, i) => g2.id && goods2.findIndex((x) => x.id === g2.id) === i).map(cleanGood);
     if (!list2.length || !list2.some((g2) => g2.final > 0)) return false;
-    const ids = new Set(list2.map((g2) => g2.id));
+    const ids2 = new Set(list2.map((g2) => g2.id));
     w.goods = list2;
     w.inputs = cleanInputs(list2, inputs);
-    for (const t of w.treaties) if (t.supply && !ids.has(t.supply.good)) {
+    for (const t of w.treaties) if (t.supply && !ids2.has(t.supply.good)) {
       t.supply = null;
       t.clauses = t.clauses.filter((c) => c !== "supply");
     }
     w.treaties = w.treaties.filter((t) => t.clauses.length);
-    for (const d of w.dependencies) if (d.supply && !ids.has(d.supply.good)) d.supply = null;
-    for (const s of w.sanctions) s.measures = s.measures.filter((m) => !m.good || ids.has(m.good));
+    for (const d of w.dependencies) if (d.supply && !ids2.has(d.supply.good)) d.supply = null;
+    for (const s of w.sanctions) s.measures = s.measures.filter((m) => !m.good || ids2.has(m.good));
     w.sanctions = w.sanctions.filter((s) => s.measures.length);
     for (const c of Object.values(w.countries)) for (const row of [c.capacity, c.reserve])
-      for (const k of Object.keys(row)) if (!ids.has(k)) delete row[k];
+      for (const k of Object.keys(row)) if (!ids2.has(k)) delete row[k];
     openMarket(w);
     return true;
   }
@@ -8414,37 +8421,37 @@ var HemiElection = (function(exports) {
     }
   }
   function incidents(w, out) {
-    for (const id of Object.keys(w.countries)) {
+    for (const id2 of Object.keys(w.countries)) {
       if (draw(w) > 0.06) continue;
-      const near = salient(w, id, 6);
+      const near = salient(w, id2, 6);
       const b = near[Math.floor(draw(w) * near.length)];
-      if (!b || lordOf(w, id) === b || lordOf(w, b) === id) continue;
-      const t = target(w, id, b), r = relation(w, id, b);
-      const risk2 = 0.1 + t.threat / 130 + (100 - closeness(w.countries[id], w.countries[b])) / 160 + complementarity(w, id, b) - (inForce(w, id, b).length ? 0.25 : 0) - r.trust / 250;
+      if (!b || lordOf(w, id2) === b || lordOf(w, b) === id2) continue;
+      const t = target(w, id2, b), r = relation(w, id2, b);
+      const risk2 = 0.1 + t.threat / 130 + (100 - closeness(w.countries[id2], w.countries[b])) / 160 + complementarity(w, id2, b) - (inForce(w, id2, b).length ? 0.25 : 0) - r.trust / 250;
       if (draw(w) > risk2) continue;
-      const near2 = w.countries[id].neighbors.includes(b);
+      const near2 = w.countries[id2].neighbors.includes(b);
       const kindsOf = near2 ? ["border", "spy", "trade", "remarks"] : ["spy", "trade", "remarks"];
       const detail = kindsOf[Math.floor(draw(w) * kindsOf.length)], size = 14 + draw(w) * 26;
-      for (const [x, y] of [[id, b], [b, id]])
+      for (const [x, y] of [[id2, b], [b, id2]])
         shift(w, x, y, { tension: size, affinity: -size * 0.8, trust: -size * 0.35 });
-      note(w, id, b, "incident:" + detail);
-      emit(w, { kind: "incident", how: detail, actor: id, target: b }, out);
+      note(w, id2, b, "incident:" + detail);
+      emit(w, { kind: "incident", how: detail, actor: id2, target: b }, out);
     }
   }
   const complementarity = (w, a, b) => 0.15 * (1 - complement(w, a, b));
-  function decide(w, id, limited, out) {
-    const me = w.countries[id], list2 = [{ value: 1.6, run: () => void 0 }];
-    for (const b of salient(w, id, 6)) {
-      const r = relation(w, id, b), you = w.countries[b], need = dependence(w, id, b);
+  function decide(w, id2, limited, out) {
+    const me = w.countries[id2], list2 = [{ value: 1.6, run: () => void 0 }];
+    for (const b of salient(w, id2, 6)) {
+      const r = relation(w, id2, b), you = w.countries[b], need2 = dependence(w, id2, b);
       const strength = might(me) / (might(me) + might(you));
       const act = (k, value, third2) => {
-        if (value > 0 && (!limited || routine.includes(k)) && !obstacle(w, k, id, b, third2))
-          list2.push({ value, run: () => perform(w, k, id, b, third2, out) });
+        if (value > 0 && (!limited || routine.includes(k)) && !obstacle(w, k, id2, b, third2))
+          list2.push({ value, run: () => perform(w, k, id2, b, third2, out) });
       };
-      act("improve", (r.tension - 18) / 25 + need / 35 - Math.max(0, -r.affinity - 40) / 30);
-      act("summit", 0.2 + r.trust / 90 + r.affinity / 90 + need / 60);
+      act("improve", (r.tension - 18) / 25 + need2 / 35 - Math.max(0, -r.affinity - 40) / 30);
+      act("summit", 0.2 + r.trust / 90 + r.affinity / 90 + need2 / 60);
       act("embassy", 0.9 + r.affinity / 50);
-      act("establish", 0.5 + r.affinity / 60 + need / 40);
+      act("establish", 0.5 + r.affinity / 60 + need2 / 40);
       act("protest", (r.tension - 25) / 30 - r.affinity / 80);
       act("support", r.affinity / 45 - 0.3);
       act("relief", (45 - trait(you, "stability")) / 14 + r.affinity / 80);
@@ -8454,66 +8461,66 @@ var HemiElection = (function(exports) {
       act("ultimatum", (r.tension - 62) / 18 + (strength - 0.62) * 4 - trait(me, "democracy") / 120);
       act("recognize", r.affinity / 25 + 0.2);
       const third = me.neighbors.find((x) => x !== b && w.countries[x] && (w.relations[key(b, x)]?.tension ?? 0) > 38);
-      if (third) act("mediate", r.trust / 60 + relation(w, id, third).trust / 60 - 0.8, third);
+      if (third) act("mediate", r.trust / 60 + relation(w, id2, third).trust / 60 - 0.8, third);
       if (limited) continue;
-      if (right(w, id, "treaty") >= 40 && !w.treaties.some((t) => pending(t) && t.parties.includes(id) && t.parties.includes(b))) {
-        const have = new Set(inForce(w, id, b).flatMap((t) => t.clauses));
-        const names = r.manual === "war" ? ["peace"] : Object.keys(treatyKinds).filter((k) => k !== "custom" && k !== "peace");
-        const kind = names[Math.floor(draw(w) * names.length)];
+      if (right(w, id2, "treaty") >= 40 && !w.treaties.some((t) => pending(t) && t.parties.includes(id2) && t.parties.includes(b))) {
+        const have = new Set(inForce(w, id2, b).flatMap((t) => t.clauses));
+        const names2 = r.manual === "war" ? ["peace"] : Object.keys(treatyKinds).filter((k) => k !== "custom" && k !== "peace");
+        const kind = names2[Math.floor(draw(w) * names2.length)];
         const clauses = treatyKinds[kind].clauses;
         if (!clauses.every((c) => have.has(c)) && kind !== "resource") {
-          const t = { clauses, parties: [id, b], supply: null, term: treatyKinds[kind].term };
-          const mine = appraise(w, t, id).value, theirs = appraise(w, t, b).value;
-          if (mine > 0.4 && theirs > 0) list2.push({ value: 0.6 + Math.min(1.5, mine * 0.5), run: () => propose(w, id, [id, b], kind, {}, out) });
+          const t = { clauses, parties: [id2, b], supply: null, term: treatyKinds[kind].term };
+          const mine = appraise(w, t, id2).value, theirs = appraise(w, t, b).value;
+          if (mine > 0.4 && theirs > 0) list2.push({ value: 0.6 + Math.min(1.5, mine * 0.5), run: () => propose(w, id2, [id2, b], kind, {}, out) });
         }
       }
-      if (!w.sanctions.some((s) => s.target === b && s.senders.includes(id)) && lordOf(w, id) !== b) {
-        const v = (r.tension - 52) / 16 - (r.affinity + 30) / 28 - need / 14 - 0.6;
+      if (!w.sanctions.some((s) => s.target === b && s.senders.includes(id2)) && lordOf(w, id2) !== b) {
+        const v = (r.tension - 52) / 16 - (r.affinity + 30) / 28 - need2 / 14 - 0.6;
         if (v > 0) list2.push({ value: v, run: () => {
-          const org = membershipsOf(w, id).find((o) => o.members[id].status === "full" && Object.keys(o.members).length > 2);
+          const org = membershipsOf(w, id2).find((o) => o.members[id2].status === "full" && Object.keys(o.members).length > 2);
           const measures2 = [{ type: r.tension > 78 ? "import" : "finance", level: 60 }, { type: "arms", level: 100 }];
-          if (!org || !motion(w, org, id, { kind: "sanction", target: b, measures: measures2 })) impose(w, [id], b, measures2, {}, out);
+          if (!org || !motion(w, org, id2, { kind: "sanction", target: b, measures: measures2 })) impose(w, [id2], b, measures2, {}, out);
         } });
       }
     }
     if (!limited && w.organizations.length) {
       const o = w.organizations[Math.floor(draw(w) * w.organizations.length)];
-      if (!joinError(w, o, id)) {
+      if (!joinError(w, o, id2)) {
         const members = Object.keys(o.members);
-        const warm = members.reduce((n, x) => n + relation(w, id, x).affinity, 0) / Math.max(1, members.length);
-        list2.push({ value: 0.3 + warm / 40, run: () => void motion(w, o, id, { kind: "admit", target: id }) });
+        const warm = members.reduce((n, x) => n + relation(w, id2, x).affinity, 0) / Math.max(1, members.length);
+        list2.push({ value: 0.3 + warm / 40, run: () => void motion(w, o, id2, { kind: "admit", target: id2 }) });
       }
     }
-    const options = list2.filter((x) => x.value > 0);
-    let at = draw(w) * options.reduce((n, x) => n + Math.exp(x.value), 0);
-    for (const x of options) if ((at -= Math.exp(x.value)) <= 0) {
+    const options2 = list2.filter((x) => x.value > 0);
+    let at = draw(w) * options2.reduce((n, x) => n + Math.exp(x.value), 0);
+    for (const x of options2) if ((at -= Math.exp(x.value)) <= 0) {
       x.run();
       return;
     }
   }
-  function advance(w, options) {
+  function advance$1(w, options2) {
     const out = [];
     w.month++;
     drift(w);
-    settle(w);
+    settle$1(w);
     incidents(w, out);
-    advanceTreaties(w, options.auto, out);
+    advanceTreaties(w, options2.auto, out);
     advanceDependencies(w, out);
-    advanceOrganizations(w, options.auto, out);
-    advanceSanctions(w, options.auto, (id) => conditions(w, id).hardship, out);
-    if (options.trade !== false) advanceTrade(w, options.growth);
-    for (const id of Object.keys(w.countries)) if (options.auto(id) && draw(w) < 0.16) decide(w, id, id === w.home, out);
+    advanceOrganizations(w, options2.auto, out);
+    advanceSanctions(w, options2.auto, (id2) => conditions(w, id2).hardship, out);
+    if (options2.trade !== false) advanceTrade(w, options2.growth);
+    for (const id2 of Object.keys(w.countries)) if (options2.auto(id2) && draw(w) < 0.16) decide(w, id2, id2 === w.home, out);
     return out;
   }
-  function restore(value) {
+  function restore$1(value) {
     const s = obj(value);
     if (s.version !== 1 || !Object.keys(obj(s.countries)).length) return null;
     const w = {
       version: 1,
-      seed: Math.floor(num(s.seed, 1)) | 0,
-      draws: Math.floor(num(s.draws, 0, 0)),
-      serial: Math.floor(num(s.serial, 0, 0)),
-      month: Math.floor(num(s.month, 0, 0)),
+      seed: Math.floor(num$2(s.seed, 1)) | 0,
+      draws: Math.floor(num$2(s.draws, 0, 0)),
+      serial: Math.floor(num$2(s.serial, 0, 0)),
+      month: Math.floor(num$2(s.month, 0, 0)),
       home: str(s.home),
       countries: {},
       relations: {},
@@ -8527,35 +8534,35 @@ var HemiElection = (function(exports) {
       log: [],
       synced: {}
     };
-    for (const [id, c] of Object.entries(obj(s.countries))) w.countries[id] = country(id, obj(c));
-    const known = (v) => typeof v === "string" && !!w.countries[v];
-    if (!known(w.home)) w.home = Object.keys(w.countries)[0];
-    for (const c of Object.values(w.countries)) c.neighbors = c.neighbors.filter(known);
-    const goods = arr(s.goods).map((g2) => obj(g2)).filter((g2) => str(g2.id)).map((g2) => cleanGood(g2));
-    w.goods = goods.some((g2) => g2.final > 0) ? goods : structuredClone(defaultGoods);
+    for (const [id2, c] of Object.entries(obj(s.countries))) w.countries[id2] = country$1(id2, obj(c));
+    const known2 = (v) => typeof v === "string" && !!w.countries[v];
+    if (!known2(w.home)) w.home = Object.keys(w.countries)[0];
+    for (const c of Object.values(w.countries)) c.neighbors = c.neighbors.filter(known2);
+    const goods2 = arr(s.goods).map((g2) => obj(g2)).filter((g2) => str(g2.id)).map((g2) => cleanGood(g2));
+    w.goods = goods2.some((g2) => g2.final > 0) ? goods2 : structuredClone(defaultGoods);
     const inputs = Object.fromEntries(Object.entries(obj(s.inputs)).map(([k, v]) => [k, obj(v)]));
     w.inputs = cleanInputs(w.goods, s.inputs ? inputs : defaultInputs);
     const goodIds = new Set(w.goods.map((g2) => g2.id));
     const supply = (v) => {
       const x = obj(v);
-      return goodIds.has(str(x.good)) ? { good: str(x.good), share: num(x.share, 10, 1, 60) } : null;
+      return goodIds.has(str(x.good)) ? { good: str(x.good), share: num$2(x.share, 10, 1, 60) } : null;
     };
     for (const [k, v] of Object.entries(obj(s.relations))) {
       const [a, b] = k.split(">"), r = obj(v);
-      if (!known(a) || !known(b) || a === b) continue;
-      const base = relation(w, a, b);
+      if (!known2(a) || !known2(b) || a === b) continue;
+      const base2 = relation(w, a, b);
       w.relations[k] = {
-        trust: num(r.trust, base.trust, 0, 100),
-        affinity: num(r.affinity, base.affinity, -100, 100),
-        threat: num(r.threat, base.threat, 0, 100),
-        tension: num(r.tension, base.tension, 0, 100),
-        influence: num(r.influence, base.influence, 0, 100),
-        credit: num(r.credit, base.credit, 0, 100),
+        trust: num$2(r.trust, base2.trust, 0, 100),
+        affinity: num$2(r.affinity, base2.affinity, -100, 100),
+        threat: num$2(r.threat, base2.threat, 0, 100),
+        tension: num$2(r.tension, base2.tension, 0, 100),
+        influence: num$2(r.influence, base2.influence, 0, 100),
+        credit: num$2(r.credit, base2.credit, 0, 100),
         recognized: r.recognized !== false,
         embassy: r.embassy !== false,
         severed: r.severed === true,
         manual: manualOf(str(r.manual)) ?? "",
-        events: arr(r.events).map(obj).filter((e) => known(e.by)).slice(0, 24).map((e) => ({ month: num(e.month, 0), kind: str(e.kind, 60), by: str(e.by) }))
+        events: arr(r.events).map(obj).filter((e) => known2(e.by)).slice(0, 24).map((e) => ({ month: num$2(e.month, 0), kind: str(e.kind, 60), by: str(e.by) }))
       };
     }
     for (const v of arr(s.dependencies)) {
@@ -8568,28 +8575,28 @@ var HemiElection = (function(exports) {
         subject,
         kind: kinds[kind] ? kind : "custom",
         label: str(d.label, 60),
-        rights: Object.fromEntries(rightIds.map((k, i) => [k, num(rights[k], preset2[0][i], 0, 100)])),
+        rights: Object.fromEntries(rightIds.map((k, i) => [k, num$2(rights[k], preset2[0][i], 0, 100)])),
         garrison: d.garrison === true,
-        tribute: num(d.tribute, 0, -10, 20),
+        tribute: num$2(d.tribute, 0, -10, 20),
         supply: supply(d.supply),
         war: d.war === true,
-        loyal: num(d.loyal, 40, 0, 100),
-        independence: num(d.independence, 25, 0, 100),
+        loyal: num$2(d.loyal, 40, 0, 100),
+        independence: num$2(d.independence, 25, 0, 100),
         demand: d.demand === "autonomy" || d.demand === "independence" ? d.demand : "",
-        since: num(d.since, 0),
+        since: num$2(d.since, 0),
         source: d.source === "ranking" ? "ranking" : "game"
       });
     }
     const stages = ["negotiating", "agreed", "ratifying", "force", "rejected", "breached", "terminated", "expired"];
-    const steps = ["executive", "legislature", "super", "referendum", "head"];
+    const steps2 = ["executive", "legislature", "super", "referendum", "head"];
     for (const v of arr(s.treaties)) {
-      const t = obj(v), parties2 = [...new Set(arr(t.parties).filter(known))];
-      const own = supply(t.supply), route = obj(t.supply);
-      const cargo = own && parties2.includes(str(route.from)) && parties2.includes(str(route.to)) && route.from !== route.to ? { from: str(route.from), to: str(route.to), ...own } : null;
+      const t = obj(v), parties2 = [...new Set(arr(t.parties).filter(known2))];
+      const own2 = supply(t.supply), route = obj(t.supply);
+      const cargo = own2 && parties2.includes(str(route.from)) && parties2.includes(str(route.to)) && route.from !== route.to ? { from: str(route.from), to: str(route.to), ...own2 } : null;
       const clauses = clauseIds.filter((c) => arr(t.clauses).includes(c) && (c !== "supply" || cargo));
       if (parties2.length < 2 || !clauses.length || !str(t.id) || !stages.includes(str(t.stage))) continue;
-      const mine = (row, read) => Object.fromEntries(Object.entries(obj(row)).flatMap(([k, x]) => {
-        const y = parties2.includes(k) || k.startsWith("end:") ? read(x) : null;
+      const mine = (row, read2) => Object.fromEntries(Object.entries(obj(row)).flatMap(([k, x]) => {
+        const y = parties2.includes(k) || k.startsWith("end:") ? read2(x) : null;
         return y == null ? [] : [[k, y]];
       }));
       const breach2 = obj(t.breach);
@@ -8601,35 +8608,35 @@ var HemiElection = (function(exports) {
         parties: parties2,
         clauses,
         supply: cargo,
-        term: num(t.term, 0, 0, 1200),
+        term: num$2(t.term, 0, 0, 1200),
         renewable: t.renewable !== false,
         stage: str(t.stage),
-        rounds: num(t.rounds, 0, 0),
-        opened: num(t.opened, 0),
+        rounds: num$2(t.rounds, 0, 0),
+        opened: num$2(t.opened, 0),
         signed: mine(t.signed, (x) => x === true ? true : null),
         ratified: mine(t.ratified, (x) => {
-          const r = obj(x), list2 = arr(r.steps).filter((k) => steps.includes(k));
+          const r = obj(x), list2 = arr(r.steps).filter((k) => steps2.includes(k));
           return { steps: list2, done: list2.slice(0, arr(r.done).length), result: r.result === "pass" || r.result === "fail" ? r.result : "" };
         }),
         since: typeof t.since === "number" ? t.since : null,
         until: typeof t.until === "number" ? t.until : null,
-        origin: mine(t.origin, (x) => ({ democracy: num(obj(x).democracy, 50, 0, 100), might: num(obj(x).might, 1, 1e-6) })),
-        breach: known(breach2.by) ? { by: breach2.by, month: num(breach2.month, 0) } : null,
-        history: arr(t.history).map(obj).filter((h) => known(h.by)).map((h) => ({ month: num(h.month, 0), kind: str(h.kind, 40), by: str(h.by), ...h.detail ? { detail: str(h.detail, 80) } : {} }))
+        origin: mine(t.origin, (x) => ({ democracy: num$2(obj(x).democracy, 50, 0, 100), might: num$2(obj(x).might, 1, 1e-6) })),
+        breach: known2(breach2.by) ? { by: breach2.by, month: num$2(breach2.month, 0) } : null,
+        history: arr(t.history).map(obj).filter((h) => known2(h.by)).map((h) => ({ month: num$2(h.month, 0), kind: str(h.kind, 40), by: str(h.by), ...h.detail ? { detail: str(h.detail, 80) } : {} }))
       };
       if (treaty.stage === "breached" && !treaty.breach) treaty.stage = "terminated";
       if (treaty.stage === "ratifying" && parties2.some((p) => !treaty.ratified[p]?.steps.length)) treaty.stage = "agreed";
       w.treaties.push(treaty);
     }
-    const measures2 = (v) => arr(v).map(obj).filter((m) => measureIds.includes(m.type) && (m.type !== "embargo" || goodIds.has(str(m.good)))).map((m) => ({ type: m.type, level: num(m.level, 50, 1, 100), ...goodIds.has(str(m.good)) ? { good: str(m.good) } : {} }));
+    const measures2 = (v) => arr(v).map(obj).filter((m) => measureIds.includes(m.type) && (m.type !== "embargo" || goodIds.has(str(m.good)))).map((m) => ({ type: m.type, level: num$2(m.level, 50, 1, 100), ...goodIds.has(str(m.good)) ? { good: str(m.good) } : {} }));
     for (const v of arr(s.organizations)) {
       const o = obj(v), members = {};
-      for (const [k, x] of Object.entries(obj(o.members))) if (known(k)) {
+      for (const [k, x] of Object.entries(obj(o.members))) if (known2(k)) {
         const m = obj(x);
-        members[k] = { status: ["full", "associate", "observer", "suspended"].includes(str(m.status)) ? str(m.status) : "full", since: num(m.since, 0), weight: num(m.weight, 1, 0, 1e6) };
+        members[k] = { status: ["full", "associate", "observer", "suspended"].includes(str(m.status)) ? str(m.status) : "full", since: num$2(m.since, 0), weight: num$2(m.weight, 1, 0, 1e6) };
       }
       if (!str(o.id) || !Object.keys(members).length) continue;
-      const join = obj(o.join), own = (x) => arr(x).filter((k) => known(k) && !!members[k]);
+      const join = obj(o.join), own2 = (x) => arr(x).filter((k) => known2(k) && !!members[k]);
       w.organizations.push({
         id: str(o.id),
         kind: str(o.kind, 40),
@@ -8638,19 +8645,19 @@ var HemiElection = (function(exports) {
         charter: str(o.charter, 4e3),
         members,
         chair: members[str(o.chair)] ? str(o.chair) : Object.keys(members)[0],
-        permanent: own(o.permanent),
-        rotating: own(o.rotating),
+        permanent: own2(o.permanent),
+        rotating: own2(o.rotating),
         veto: o.veto === true,
         weight: ["equal", "population", "economy", "dues", "custom"].includes(str(o.weight)) ? str(o.weight) : "equal",
         pass: ["simple", "super", "unanimous", "double"].includes(str(o.pass)) ? str(o.pass) : "simple",
-        threshold: num(o.threshold, 50, 0, 100),
-        people: num(o.people, 65, 0, 100),
-        dues: num(o.dues, 0, 0, 5),
-        budget: num(o.budget, 0, 0),
+        threshold: num$2(o.threshold, 50, 0, 100),
+        people: num$2(o.people, 65, 0, 100),
+        dues: num$2(o.dues, 0, 0, 5),
+        budget: num$2(o.budget, 0, 0),
         policies: clauseIds.filter((c) => arr(o.policies).includes(c)),
         council: o.council === true,
-        join: { democracy: num(join.democracy, 0, 0, 100), trust: num(join.trust, 0, 0, 100) },
-        resolutions: arr(o.resolutions).map(obj).filter((r) => str(r.id) && known(r.proposer) && (!r.target || known(r.target))).slice(0, 60).map((r) => ({
+        join: { democracy: num$2(join.democracy, 0, 0, 100), trust: num$2(join.trust, 0, 0, 100) },
+        resolutions: arr(o.resolutions).map(obj).filter((r) => str(r.id) && known2(r.proposer) && (!r.target || known2(r.target))).slice(0, 60).map((r) => ({
           id: str(r.id),
           kind: str(r.kind, 20),
           title: str(r.title, 120),
@@ -8658,8 +8665,8 @@ var HemiElection = (function(exports) {
           target: str(r.target),
           value: str(r.value, 40),
           measures: measures2(r.measures),
-          month: num(r.month, 0),
-          votes: Object.fromEntries(Object.entries(obj(r.votes)).filter(([k, x]) => known(k) && ["yea", "nay", "abs"].includes(x))),
+          month: num$2(r.month, 0),
+          votes: Object.fromEntries(Object.entries(obj(r.votes)).filter(([k, x]) => known2(k) && ["yea", "nay", "abs"].includes(x))),
           result: r.result && typeof r.result === "object" ? {
             yea: 0,
             nay: 0,
@@ -8670,30 +8677,30 @@ var HemiElection = (function(exports) {
             peopleYea: 0,
             pass: false,
             ...r.result,
-            vetoed: arr(obj(r.result).vetoed).filter(known)
+            vetoed: arr(obj(r.result).vetoed).filter(known2)
           } : null
         }))
       });
     }
     for (const v of arr(s.sanctions)) {
-      const x = obj(v), target2 = str(x.target), senders = [...new Set(arr(x.senders).filter(known))].filter((k) => k !== target2), list2 = measures2(x.measures);
-      if (!str(x.id) || !known(target2) || !senders.length || !list2.length) continue;
+      const x = obj(v), target2 = str(x.target), senders = [...new Set(arr(x.senders).filter(known2))].filter((k) => k !== target2), list2 = measures2(x.measures);
+      if (!str(x.id) || !known2(target2) || !senders.length || !list2.length) continue;
       w.sanctions.push({
         id: str(x.id),
         target: target2,
         senders,
         measures: list2,
-        since: num(x.since, 0),
+        since: num$2(x.since, 0),
         until: typeof x.until === "number" ? x.until : null,
         reason: str(x.reason, 200),
         org: w.organizations.some((o) => o.id === x.org) ? str(x.org) : ""
       });
     }
-    for (const [id, v] of Object.entries(obj(s.synced))) if (known(id)) {
+    for (const [id2, v] of Object.entries(obj(s.synced))) if (known2(id2)) {
       const x = obj(v);
-      w.synced[id] = { score: num(x.score, 0, 0, 1e5), relation: str(x.relation), bloc: str(x.bloc) };
+      w.synced[id2] = { score: num$2(x.score, 0, 0, 1e5), relation: str(x.relation), bloc: str(x.bloc) };
     }
-    w.log = arr(s.log).map(obj).filter((e) => known(e.actor) && known(e.target)).slice(0, 460);
+    w.log = arr(s.log).map(obj).filter((e) => known2(e.actor) && known2(e.target)).slice(0, 460);
     w.market = readMarket(w, s.market);
     if (!Object.keys(w.market.cells).length) openMarket(w);
     return w;
@@ -8703,38 +8710,38 @@ var HemiElection = (function(exports) {
   function readMarket(w, value) {
     const m = obj(value), out = noMarket();
     const fine = (v, keys) => keys.every((k) => typeof obj(v)[k] === "number" && Number.isFinite(obj(v)[k]) && obj(v)[k] >= 0);
-    const open = (v, keys) => {
+    const open2 = (v, keys) => {
       const list2 = Array.isArray(v) && v.length === keys.length ? v : [];
       return list2.length && list2.every((x) => typeof x === "number" && Number.isFinite(x) && x >= 0) ? Object.fromEntries(keys.map((k, i) => [k, list2[i]])) : null;
     };
-    for (const id of Object.keys(w.countries)) {
-      const row = obj(obj(m.cells)[id]), base = obj(m.base)[id], rep = obj(obj(m.reports)[id]), flow = obj(obj(m.flows)[id]);
-      if (!w.goods.every((g2) => open(row[g2.id], cellKeys)) || !fine(base, ["output", "prices", "gdp", "exports", "imports"])) return noMarket();
-      out.cells[id] = Object.fromEntries(w.goods.map((g2) => [g2.id, open(row[g2.id], cellKeys)]));
-      out.base[id] = { ...base };
-      out.reports[id] = Object.fromEntries(w.goods.flatMap((g2) => {
-        const r = open(rep[g2.id], reportKeys);
+    for (const id2 of Object.keys(w.countries)) {
+      const row = obj(obj(m.cells)[id2]), base2 = obj(m.base)[id2], rep = obj(obj(m.reports)[id2]), flow = obj(obj(m.flows)[id2]);
+      if (!w.goods.every((g2) => open2(row[g2.id], cellKeys)) || !fine(base2, ["output", "prices", "gdp", "exports", "imports"])) return noMarket();
+      out.cells[id2] = Object.fromEntries(w.goods.map((g2) => [g2.id, open2(row[g2.id], cellKeys)]));
+      out.base[id2] = { ...base2 };
+      out.reports[id2] = Object.fromEntries(w.goods.flatMap((g2) => {
+        const r = open2(rep[g2.id], reportKeys);
         return r ? [[g2.id, r]] : [];
       }));
-      out.level[id] = num(obj(m.level)[id], 1, 0.2, 5);
-      out.flows[id] = Object.fromEntries(w.goods.flatMap((g2) => {
-        const list2 = arr(flow[g2.id]).filter((x) => Array.isArray(x) && !!w.countries[x[0]] && x[0] !== id && num(x[1], -1) > 0);
+      out.level[id2] = num$2(obj(m.level)[id2], 1, 0.2, 5);
+      out.flows[id2] = Object.fromEntries(w.goods.flatMap((g2) => {
+        const list2 = arr(flow[g2.id]).filter((x) => Array.isArray(x) && !!w.countries[x[0]] && x[0] !== id2 && num$2(x[1], -1) > 0);
         return list2.length ? [[g2.id, list2.map(([k, q]) => [k, q])]] : [];
       }));
     }
     return out;
   }
   function saved(w) {
-    const pack = (rows2, keys) => Object.fromEntries(Object.entries(rows2).map(([id, row]) => [id, Object.fromEntries(Object.entries(row).map(([g2, v]) => [g2, keys.map((k) => v[k])]))]));
+    const pack = (rows2, keys) => Object.fromEntries(Object.entries(rows2).map(([id2, row]) => [id2, Object.fromEntries(Object.entries(row).map(([g2, v]) => [g2, keys.map((k) => v[k])]))]));
     const market = { ...w.market, cells: pack(w.market.cells, cellKeys), reports: pack(w.market.reports, reportKeys) };
     return JSON.parse(JSON.stringify({ ...w, market }, (_, v) => typeof v === "number" && !Number.isInteger(v) ? Number(v.toPrecision(7)) : v));
   }
-  const index = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  const index$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     actionIds,
     actions,
     admit,
-    advance,
+    advance: advance$1,
     advanceTrade,
     agree,
     amend,
@@ -8743,7 +8750,7 @@ var HemiElection = (function(exports) {
     autonomy,
     breach,
     breachRisk,
-    budgetCost,
+    budgetCost: budgetCost$1,
     cast,
     clauseIds,
     cleanGood,
@@ -8759,7 +8766,7 @@ var HemiElection = (function(exports) {
     distance,
     domesticSupport,
     dues,
-    economyInput,
+    economyInput: economyInput$1,
     estimate,
     fillProfiles,
     financePressure,
@@ -8780,9 +8787,9 @@ var HemiElection = (function(exports) {
     link,
     linkError,
     linkOf,
-    logistic,
+    logistic: logistic$1,
     lordOf,
-    makeCountry: country,
+    makeCountry: country$1,
     measureIds,
     memberStatus: status,
     membersOf,
@@ -8790,7 +8797,7 @@ var HemiElection = (function(exports) {
     mergeCountries,
     might,
     motion,
-    neutral,
+    neutral: neutral$1,
     nextStep,
     obstacle,
     openMarket,
@@ -8811,9 +8818,9 @@ var HemiElection = (function(exports) {
     removeCountry,
     requirements,
     resolutionKinds,
-    resolve,
+    resolve: resolve$1,
     response,
-    restore,
+    restore: restore$1,
     right,
     rightIds,
     ruleFor,
@@ -8849,6 +8856,1759 @@ var HemiElection = (function(exports) {
     voters,
     warView
   }, Symbol.toStringTag, { value: "Module" }));
+  const metrics = {
+    admin: 8,
+    central: 10,
+    transport: 10,
+    comms: 6,
+    literacy: 20,
+    schooling: 15,
+    urban: 20,
+    mobility: 15,
+    industry: 12,
+    commerce: 8,
+    capital: 10,
+    media: 5,
+    automation: 8,
+    surveillance: 5,
+    information: 6,
+    labor: 5,
+    inequality: 15,
+    legitimacy: 2,
+    unrest: 0.5
+  };
+  const metricIds = Object.keys(metrics);
+  const policyIds = ["research", "education", "transport", "administration", "industry", "welfare", "control"];
+  const steps = ["day", "week", "month", "season", "year"];
+  const concepts = ["party", "member", "assembly", "election", "media", "leader"];
+  const selections = ["hereditary", "acclamation", "appointment", "lot", "property", "estates", "universal", "shares", "algorithm"];
+  const systems = ["presidential", "semi", "parliamentary", "monarchy", "collective"];
+  const slots = ["status", "property", "labor", "tax", "money", "education", "medicine", "welfare", "faith", "bureau", "army", "press", "law", "finance", "franchise", "other"];
+  const origins = ["agri", "resources", "manuf", "tech", "services"];
+  const sections = ["eras", "calendars", "governments", "bodies", "actors", "institutions", "classes", "groups", "economies", "goods", "methods", "powers", "techs", "paths", "features", "units", "starts"];
+  const FORMAT = "hemicycle-era@1";
+  const num$1 = (k, min, max, def) => ({ k, t: "num", min, max, def });
+  const pick = (k, of, must = false) => ({ k, t: "pick", of, must });
+  const ref = (k, to, must = false) => ({ k, t: "ref", to, must });
+  const refs = (k, to) => ({ k, t: "refs", to });
+  const f = (k, t, must = false) => ({ k, t, must });
+  const start = [ref("era", "eras"), ref("government", "governments"), refs("institutions", "institutions"), refs("techs", "techs"), f("metrics", "metrics"), { k: "power", t: "map", to: "powers", max: 1e3 }];
+  const common = [f("name", "names"), f("text", "names"), f("requires", "cond"), f("content", "content"), f("replace", "bool")];
+  const countryFields = start;
+  const fields = {
+    calendars: [f("config", "config"), f("before", "names"), f("after", "names"), f("reigns", "reigns")],
+    eras: [ref("calendar", "calendars"), pick("step", steps), f("fit", "terms"), f("terms", "terminology"), f("labels", "labels"), refs("deny", "features")],
+    actors: [f("base", "terms"), num$1("cohesion", 0, 100, 50)],
+    bodies: [ref("actor", "actors"), f("member", "names"), pick("selection", selections, true), num$1("term", 0, 100, 4), num$1("seats", 0, 5e3, 0), pick("lawmaking", ["binding", "consent", "advisory"])],
+    governments: [pick("system", systems), ref("body", "bodies"), pick("head", selections), refs("institutions", "institutions"), f("effects", "effects"), f("fit", "terms")],
+    institutions: [pick("slot", slots, true), f("effects", "effects"), f("fit", "terms"), num$1("cost", -5, 15, 0), num$1("months", 1, 240, 24)],
+    economies: [f("fit", "terms"), num$1("growth", -5, 8, 0), f("sectors", "metrics")],
+    goods: [pick("source", origins), num$1("final", 0, 1e3, 1), num$1("elasticity", 0, 4, 0.5), num$1("bulk", 0, 4, 1), num$1("tradable", 0, 1, 0.9), num$1("loss", 0, 1, 2e-3), num$1("specific", 0, 1, 0.5), f("storable", "bool"), f("strategic", "bool"), f("essential", "bool")],
+    methods: [ref("good", "goods", true), { k: "inputs", t: "map", to: "goods", max: 0.95 }, num$1("labor", 0, 50, 1), num$1("output", 1e-3, 50, 1), ref("power", "powers")],
+    powers: [f("fit", "terms"), f("fictional", "bool")],
+    classes: [f("share", "terms"), refs("likes", "institutions"), refs("dislikes", "institutions")],
+    groups: [f("influence", "terms"), f("stance", "terms"), refs("likes", "institutions"), refs("dislikes", "institutions")],
+    techs: [ref("era", "eras"), pick("kind", ["historical", "fictional"]), num$1("cost", 0.1, 500, 10), f("speed", "terms"), f("effects", "effects"), ref("power", "powers")],
+    paths: [pick("kind", ["historical", "fictional"], true), f("score", "terms", true), f("effects", "effects"), f("rivalries", "rivalries"), f("terms", "terminology")],
+    features: [],
+    units: [pick("branch", ["land", "sea", "air"], true), num$1("men", 0, 10, 1), num$1("gear", 0, 50, 1), num$1("attack", 0, 100, 1), num$1("defense", 0, 100, 1), num$1("speed", 0, 50, 1), num$1("supply", 0, 50, 1), { k: "fuel", t: "map", to: "goods", max: 100 }, ref("arms", "goods"), num$1("range", 0, 50, 0), f("fictional", "bool")],
+    starts: [f("date", "date"), f("auto", "bool"), f("alternate", "bool"), ...start, ref("actor", "actors"), f("countries", "countries")]
+  };
+  const sourceSections = { power: "powers", tech: "techs", institution: "institutions", government: "governments", path: "paths", group: "groups" };
+  const conditionSections = { tech: "techs", institution: "institutions", government: "governments", era: "eras", economy: "economies", path: "paths", power: "powers", group: "groups" };
+  const conceptIds = concepts;
+  const sectorIds = ["agri", "manuf", "services", "information"];
+  const mapKeys = (k) => k === "sectors" ? sectorIds : metricIds;
+  const ID = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
+  const validId = (id2) => typeof id2 === "string" && ID.test(id2) && !(id2 in Object.prototype);
+  const isRow$1 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const finite = (v) => typeof v === "number" && Number.isFinite(v);
+  const own = (o, k) => Object.hasOwn(o, k);
+  const LIMIT = { entries: 500, terms: 40, depth: 8, names: 400 };
+  function names(v, path, no) {
+    const ok = (s) => typeof s === "string" && s.length <= LIMIT.names;
+    if (ok(v) || isRow$1(v) && Object.keys(v).length <= 30 && Object.values(v).every(ok)) return;
+    no(path, "text");
+  }
+  function condition(v, path, has, no, depth = 0) {
+    if (!isRow$1(v) || depth > LIMIT.depth) return no(path, "condition");
+    const key2 = ["all", "any", "not", "metric", ...Object.keys(conditionSections)].find((k) => own(v, k));
+    if (!key2) return no(path, "condition");
+    const extra = Object.keys(v).find((k) => k !== key2 && !(["metric", "power", "group"].includes(key2) && (k === "gte" || k === "lte")));
+    if (extra) no(`${path}.${extra}`, "unknownField", { field: extra });
+    if (key2 === "all" || key2 === "any") {
+      const list2 = v[key2];
+      if (!Array.isArray(list2) || !list2.length) return no(path, "condition");
+      return list2.forEach((c, i) => condition(c, `${path}.${key2}.${i}`, has, no, depth + 1));
+    }
+    if (key2 === "not") return condition(v.not, `${path}.not`, has, no, depth + 1);
+    if (key2 === "metric") {
+      if (!metricIds.includes(v.metric)) no(path, "metric", { id: String(v.metric) });
+    } else if (!has(conditionSections[key2], v[key2])) no(path, "missing", { section: conditionSections[key2], id: String(v[key2]) });
+    if (["metric", "power", "group"].includes(key2)) {
+      if (!finite(v.gte) && !finite(v.lte)) no(path, "compare");
+      for (const k of ["gte", "lte"]) if (v[k] !== void 0 && !finite(v[k])) no(`${path}.${k}`, "number", { min: 0, max: 100 });
+    }
+  }
+  function terms$1(v, path, has, no, refs2, fictional) {
+    if (!Array.isArray(v) || v.length > LIMIT.terms) return no(path, "terms");
+    v.forEach((t, i) => {
+      const at = `${path}.${i}`;
+      if (!isRow$1(t) || !Array.isArray(t.on) || t.on.length > 4 || !finite(t.w) || Math.abs(t.w) > 20) return no(at, "term");
+      for (const s of t.on) {
+        const [kind, ...rest] = String(s).replace(/[+-]$/, "").split(".");
+        const id2 = rest.join(".");
+        if (kind === "metric" ? !metricIds.includes(id2) : kind === "policy" ? !policyIds.includes(id2) : !own(sourceSections, kind)) no(at, "source", { id: String(s) });
+        else if (own(sourceSections, kind) && !has(sourceSections[kind], id2)) no(at, "missing", { section: sourceSections[kind], id: id2 });
+      }
+      if (t.basis !== void 0 && t.basis !== "evidence" && t.basis !== "design") no(at, "basis");
+      if (t.basis === "evidence" && fictional) no(at, "fictionalEvidence");
+      else if (t.basis === "evidence" && !refs2.has(String(t.ref))) no(at, "reference", { id: String(t.ref ?? "") });
+    });
+  }
+  function range(v, path, min, max, no) {
+    if (!finite(v) || v < min || v > max) no(path, "number", { min, max });
+  }
+  function field(row, f2, path, has, no, refs2) {
+    const v = row[f2.k], at = `${path}.${f2.k}`;
+    if (v === void 0 || v === null) return f2.must ? no(at, "required", { field: f2.k }) : void 0;
+    const ref2 = (section, id2, where = at) => {
+      if (!validId(id2) || !has(section, id2)) no(where, "missing", { section, id: String(id2) });
+    };
+    switch (f2.t) {
+      case "names":
+        return names(v, at, no);
+      case "bool":
+        return typeof v === "boolean" ? void 0 : no(at, "bool");
+      case "num":
+        return range(v, at, f2.min, f2.max, no);
+      case "pick":
+        return f2.of.includes(v) ? void 0 : no(at, "choice", { value: String(v), of: f2.of.join(", ") });
+      case "content":
+        return validId(v) ? void 0 : no(at, "id", { id: String(v) });
+      case "ref":
+        return ref2(f2.to, v);
+      case "refs":
+        if (!Array.isArray(v) || v.length > LIMIT.entries) return no(at, "list");
+        return v.forEach((id2, i) => ref2(f2.to, id2, `${at}.${i}`));
+      case "map":
+        if (!isRow$1(v)) return no(at, "map");
+        return Object.entries(v).forEach(([id2, n]) => {
+          ref2(f2.to, id2, `${at}.${id2}`);
+          range(n, `${at}.${id2}`, 0, f2.max ?? 1, no);
+        });
+      case "cond":
+        return condition(v, at, has, no);
+      case "terms":
+        return terms$1(v, at, has, no, refs2, row.kind === "fictional" || row.fictional === true);
+      case "effects":
+      case "metrics":
+        if (!isRow$1(v)) return no(at, "map");
+        return Object.entries(v).forEach(([k, n]) => {
+          if (!mapKeys(f2.k).includes(k)) no(`${at}.${k}`, "metric", { id: k });
+          else range(n, `${at}.${k}`, f2.t === "effects" ? -3 : 0, f2.t === "effects" ? 3 : 100, no);
+        });
+      case "terminology":
+        if (!isRow$1(v)) return no(at, "map");
+        return Object.entries(v).forEach(([k, n]) => conceptIds.includes(k) ? names(n, `${at}.${k}`, no) : no(`${at}.${k}`, "unknownField", { field: k }));
+      case "labels":
+        if (!isRow$1(v) || Object.keys(v).length > 1e3) return no(at, "map");
+        return Object.entries(v).forEach(([k, n]) => names(n, `${at}.${k}`, no));
+      case "config": {
+        const months = isRow$1(v) ? v.months : null;
+        if (!Array.isArray(months) || !months.length || months.length > 99 || months.some((m) => !isRow$1(m) || !finite(m.days) || m.days < 1 || m.days > 99)) return no(at, "calendar");
+        return;
+      }
+      case "reigns":
+        if (!Array.isArray(v) || v.length > 200) return no(at, "list");
+        return v.forEach((r, i) => {
+          if (!isRow$1(r) || !Number.isInteger(r.from)) no(`${at}.${i}`, "reign");
+          else names(r.name, `${at}.${i}.name`, no);
+        });
+      case "rivalries":
+        if (!Array.isArray(v) || v.length > 20) return no(at, "list");
+        return v.forEach((r, i) => {
+          if (!isRow$1(r) || !validId(r.id) || r.a === r.b) return no(`${at}.${i}`, "rivalry");
+          ref2("groups", r.a, `${at}.${i}.a`);
+          ref2("groups", r.b, `${at}.${i}.b`);
+          if (r.driver !== void 0) terms$1(r.driver, `${at}.${i}.driver`, has, no, refs2, row.kind === "fictional");
+        });
+      case "date":
+        return isRow$1(v) && Number.isInteger(v.year) && Math.abs(v.year) <= 99999 ? void 0 : no(at, "date");
+      case "countries":
+        if (!isRow$1(v) || Object.keys(v).length > LIMIT.entries) return no(at, "map");
+        return Object.entries(v).forEach(([k, c]) => isRow$1(c) ? countryFields.forEach((x) => field(c, x, `${at}.${k}`, has, no, refs2)) : no(`${at}.${k}`, "map"));
+    }
+  }
+  const needed = (c, out = []) => {
+    if ("all" in c) c.all.forEach((x) => needed(x, out));
+    else if ("any" in c) c.any.forEach((x) => needed(x, out));
+    else if ("tech" in c) out.push("techs:" + c.tech);
+    else if ("institution" in c) out.push("institutions:" + c.institution);
+    return out;
+  };
+  function unreachable(content) {
+    const nodes = /* @__PURE__ */ new Map();
+    for (const s of ["techs", "institutions"]) for (const e of content[s].values()) nodes.set(`${s}:${e.id}`, e.requires);
+    const open2 = /* @__PURE__ */ new Set();
+    const met = (c) => {
+      if (!c) return true;
+      if ("all" in c) return c.all.every(met);
+      if ("any" in c) return c.any.some(met);
+      if ("tech" in c) return open2.has("techs:" + c.tech);
+      if ("institution" in c) return open2.has("institutions:" + c.institution);
+      return true;
+    };
+    for (let size = -1; size !== open2.size; ) {
+      size = open2.size;
+      for (const [id2, c] of nodes) if (!open2.has(id2) && met(c)) open2.add(id2);
+    }
+    const stuck = [...nodes.keys()].filter((n) => !open2.has(n));
+    return stuck.map((node) => {
+      const path = [];
+      for (let n = node; n && !path.includes(n); n = needed(nodes.get(n)).find((x) => !open2.has(x) && nodes.has(x))) path.push(n);
+      const next = needed(nodes.get(path.at(-1))).find((x) => path.includes(x));
+      const loop = next ? path.slice(path.indexOf(next)) : [];
+      return { node, loop, member: loop.includes(node) };
+    });
+  }
+  const emptyContent = () => ({ ...Object.fromEntries(sections.map((s) => [s, /* @__PURE__ */ new Map()])), references: /* @__PURE__ */ new Map(), origin: /* @__PURE__ */ new Map() });
+  function mergePacks(sources2, available = () => false) {
+    const content = emptyContent(), issues = [], locked = [];
+    const where = /* @__PURE__ */ new Map();
+    const add = (path, code, values, level = "error") => {
+      issues.push({ path, code, level, ...values ? { values } : {} });
+    };
+    for (const { id: origin, pack } of sources2) {
+      if (!isRow$1(pack)) {
+        add(origin, "pack");
+        continue;
+      }
+      if (pack.format !== void 0 && pack.format !== FORMAT) {
+        add(origin, "format", { format: String(pack.format) });
+        continue;
+      }
+      for (const k of Object.keys(pack)) if (!["format", "id", "base", "references", ...sections].includes(k)) add(`${origin}.${k}`, "unknownField", { field: k }, "warning");
+      for (const r of Array.isArray(pack.references) ? pack.references : []) if (isRow$1(r) && validId(r.id) && typeof r.entry === "string" && (typeof r.doi === "string" || typeof r.url === "string")) content.references.set(r.id, r);
+      else add(`${origin}.references`, "referenceShape");
+      for (const s of sections) {
+        const list2 = pack[s];
+        if (list2 === void 0) continue;
+        if (!Array.isArray(list2) || list2.length > LIMIT.entries) {
+          add(`${origin}.${s}`, "list");
+          continue;
+        }
+        list2.forEach((e, i) => {
+          const at = `${origin}.${s}.${i}`;
+          if (!isRow$1(e) || !validId(e.id)) return add(at, "id", { id: String(isRow$1(e) ? e.id : "") });
+          const key2 = `${s}:${e.id}`;
+          if (content[s].has(e.id) && e.replace !== true) return add(at, "duplicate", { id: e.id, origin: content.origin.get(key2) ?? "" });
+          if (typeof e.content === "string" && !available(e.content)) return void locked.push({ section: s, id: e.id, content: e.content, name: e.name });
+          content[s].set(e.id, e);
+          content.origin.set(key2, origin);
+          where.set(key2, at);
+        });
+      }
+    }
+    const refs2 = new Set(content.references.keys()), reported2 = /* @__PURE__ */ new Set();
+    const gone = new Set(locked.map((l) => `${l.section}:${l.id}`));
+    const has = (s, id2) => content[s].has(id2);
+    for (let again = true; again; ) {
+      again = false;
+      for (const s of sections) for (const e of [...content[s].values()]) {
+        const key2 = `${s}:${e.id}`, path = where.get(key2);
+        const found2 = [];
+        const no = (p, code, values, level = "error") => {
+          found2.push({ path: p, code, level, ...values ? { values } : {} });
+        };
+        for (const f2 of [...common, ...fields[s]]) field(e, f2, path, has, no, refs2);
+        const known2 = /* @__PURE__ */ new Set(["id", ...[...common, ...fields[s]].map((f2) => f2.k)]);
+        for (const k of Object.keys(e)) if (!known2.has(k)) no(`${path}.${k}`, "unknownField", { field: k }, "warning");
+        const held = found2.some((x) => x.code === "missing" && gone.has(`${x.values.section}:${x.values.id}`));
+        for (const x of found2) {
+          const sig = x.path + x.code;
+          if (reported2.has(sig) || held && x.code === "missing") continue;
+          reported2.add(sig);
+          issues.push(x);
+        }
+        if (!found2.some((x) => x.level === "error")) continue;
+        content[s].delete(e.id);
+        if (held) {
+          gone.add(key2);
+          locked.push({ section: s, id: e.id, content: "", name: e.name });
+        }
+        again = true;
+      }
+      if (again) continue;
+      for (const { node, loop, member } of unreachable(content)) {
+        const [s, id2] = [node.slice(0, node.indexOf(":")), node.slice(node.indexOf(":") + 1)];
+        add(where.get(node), member ? "cycle" : "unreachable", { id: id2, loop: loop.map((n) => n.slice(n.indexOf(":") + 1)).join(" → ") });
+        content[s].delete(id2);
+        again = true;
+      }
+    }
+    return { content, issues, locked };
+  }
+  function checkPack(pack, base2 = [], available) {
+    const own2 = isRow$1(pack) && pack.base === false ? [] : base2;
+    const r = mergePacks([...own2, { id: "", pack }], available);
+    const issues = r.issues.filter((i) => i.path === "" || i.path.startsWith(".")).map((i) => ({ ...i, path: i.path.slice(1) }));
+    const before = new Set(own2.flatMap(({ pack: p }) => sections.flatMap((s) => (isRow$1(p) && Array.isArray(p[s]) ? p[s] : []).map((e) => `${s}:${e?.id}`))));
+    for (const s of sections) for (const [i, e] of (isRow$1(pack) && Array.isArray(pack[s]) ? pack[s] : []).entries())
+      if (isRow$1(e) && !e.name && !before.has(`${s}:${e.id}`)) issues.push({ path: `${s}.${i}.name`, code: "noName", level: "warning" });
+    return { issues, content: r.content, locked: r.locked };
+  }
+  const evidenceTerms = (content) => sections.flatMap((s) => [...content[s].values()].flatMap((e) => fields[s].filter((f2) => f2.t === "terms").flatMap((f2) => (e[f2.k] ?? []).filter((t) => t.basis === "evidence").map((t) => ({ section: s, id: e.id, term: t })))));
+  const logistic = (x) => 1 / (1 + Math.exp(-x));
+  const logit = (p) => Math.log(p / (1 - p));
+  const safe = (v, d = 0) => typeof v === "number" && Number.isFinite(v) ? v : d;
+  const coupling = {
+    admin: { literacy: 0.35, comms: 0.3, commerce: 0.15, legitimacy: 0.2, unrest: -0.3 },
+    central: { admin: 0.4, transport: 0.3, comms: 0.3, unrest: -0.2 },
+    transport: { commerce: 0.3, industry: 0.4, admin: 0.2 },
+    comms: { literacy: 0.2, transport: 0.3, commerce: 0.2 },
+    literacy: { schooling: 0.5, urban: 0.25, media: 0.15, inequality: -0.2 },
+    schooling: { literacy: 0.3, admin: 0.2, commerce: 0.2, urban: 0.2 },
+    urban: { industry: 0.45, commerce: 0.35, transport: 0.25 },
+    mobility: { schooling: 0.35, commerce: 0.2, urban: 0.2, inequality: -0.4 },
+    industry: { commerce: 0.35, transport: 0.3, schooling: 0.2, unrest: -0.2 },
+    commerce: { transport: 0.35, central: 0.1, literacy: 0.15, urban: 0.2, unrest: -0.25 },
+    capital: { industry: 0.3, commerce: 0.3, automation: 0.3, labor: -0.2 },
+    media: { literacy: 0.35, comms: 0.35, urban: 0.25 },
+    automation: { industry: 0.3, schooling: 0.2, capital: 0.2 },
+    surveillance: { admin: 0.3, comms: 0.25, central: 0.2, mobility: -0.1 },
+    information: { capital: 0.3, surveillance: 0.25, media: 0.2, mobility: -0.15 },
+    labor: { industry: 0.4, urban: 0.3, literacy: 0.2, inequality: 0.1, surveillance: -0.2 },
+    inequality: { capital: 0.35, automation: 0.2, labor: -0.3, schooling: -0.15, mobility: -0.2 },
+    legitimacy: { unrest: -0.5, inequality: -0.25, admin: 0.25, information: -0.1 },
+    unrest: { legitimacy: -0.5, inequality: 0.3, surveillance: -0.15, media: 0.1 }
+  };
+  const policyEffects = {
+    research: { schooling: 0.2 },
+    education: { schooling: 1.2, literacy: 0.6 },
+    transport: { transport: 1.2, comms: 0.3 },
+    administration: { admin: 1, central: 0.4 },
+    industry: { industry: 0.9, automation: 0.3 },
+    welfare: { inequality: -0.7, unrest: -0.4, legitimacy: 0.3 },
+    control: { surveillance: 1, central: 0.3, unrest: -0.5, legitimacy: -0.25, mobility: -0.2 }
+  };
+  const policyCost = { research: 1, education: 1.5, transport: 1.5, administration: 0.8, industry: 1.5, welfare: 2.5, control: 1 };
+  const z = (x) => (x - 50) / 50;
+  function delivered(c) {
+    const capacity2 = 0.2 + 0.8 * logistic(1.6 * z(c.metrics.admin) + 0.8 * z(c.metrics.central) + 0.7 * z(c.metrics.legitimacy));
+    const total2 = sum(policyIds.map((k) => clamp(safe(c.policies[k])) / 100));
+    const spread2 = 1 / (1 + Math.max(0, total2 - 1 - 2 * capacity2) ** 1.5);
+    return Object.fromEntries(policyIds.map((k) => [k, clamp(safe(c.policies[k])) / 100 * capacity2 * spread2]));
+  }
+  const read = (c) => ({ c, techs: new Set(c.techs), institutions: new Set(c.institutions), policy: delivered(c) });
+  function factor(r, source) {
+    const sign2 = source.at(-1);
+    const key2 = sign2 === "+" || sign2 === "-" ? source.slice(0, -1) : source;
+    const dot = key2.indexOf("."), id2 = key2.slice(dot + 1);
+    let v = 0;
+    switch (key2.slice(0, dot)) {
+      case "metric":
+        v = z(safe(r.c.metrics[id2], 50));
+        break;
+      case "power":
+        v = safe(r.c.power[id2]);
+        break;
+      case "tech":
+        v = r.techs.has(id2) ? 1 : 0;
+        break;
+      case "institution":
+        v = r.institutions.has(id2) ? 1 : 0;
+        break;
+      case "government":
+        v = r.c.government === id2 ? 1 : 0;
+        break;
+      case "path":
+        v = safe(r.c.paths[id2]?.z);
+        break;
+      case "group":
+        v = safe(r.c.groups[id2]?.stance);
+        break;
+      case "policy":
+        v = safe(r.policy[id2]);
+        break;
+    }
+    return sign2 === "+" ? Math.max(0, v) : sign2 === "-" ? Math.max(0, -v) : v;
+  }
+  const contribution = (r, t) => t.on.reduce((n, s) => n * factor(r, s), t.w);
+  const score = (r, terms2 = []) => sum(terms2.map((t) => contribution(r, t)));
+  function softmax(scores) {
+    if (!scores.length) return {};
+    const top = Math.max(...scores.map(([, v]) => v));
+    const weights = scores.map(([id2, v]) => [id2, Math.exp(clamp(v - top, -30, 0))]);
+    const all = sum(weights.map(([, v]) => v));
+    return Object.fromEntries(weights.map(([id2, v]) => [id2, v / all]));
+  }
+  const attitude = (r, e) => (e.likes ?? []).filter((i) => r.institutions.has(i)).length - (e.dislikes ?? []).filter((i) => r.institutions.has(i)).length;
+  function pushes(content, r, metric, external = {}) {
+    const { c } = r, out = [];
+    const add = (from, value, id2) => {
+      if (value) out.push({ from, value, ...id2 ? { id: id2 } : {} });
+    };
+    for (const [k, w] of Object.entries(coupling[metric])) add("metric", w * z(c.metrics[k]), k);
+    for (const id2 of c.techs) add("tech", content.techs.get(id2)?.effects?.[metric], id2);
+    for (const id2 of c.institutions) add("institution", content.institutions.get(id2)?.effects?.[metric], id2);
+    add("government", content.governments.get(c.government)?.effects?.[metric], c.government);
+    for (const [id2, p] of Object.entries(c.paths)) add("path", (content.paths.get(id2)?.effects?.[metric] ?? 0) * p.z, id2);
+    for (const k of policyIds) add("policy", (policyEffects[k][metric] ?? 0) * r.policy[k], k);
+    if (metric === "unrest") {
+      add("displaced", 2.5 * c.displaced);
+      add("machines", 0.3 * Math.max(0, z(c.metrics.automation)) * Math.max(0, z(c.metrics.inequality)));
+      add("rivalry", 0.8 * heat(content, r));
+    }
+    if (metric === "legitimacy" || metric === "unrest") add("classes", (metric === "unrest" ? -0.35 : 0.35) * mood(content, r));
+    if (external[metric] != null) add("outside", 1.2 * z(external[metric]));
+    return out;
+  }
+  function mood(content, r) {
+    const shares2 = classShares(content, r);
+    return Math.tanh(sum(Object.entries(shares2).map(([id2, w]) => w * attitude(r, content.classes.get(id2)))));
+  }
+  const classShares = (content, r) => softmax([...content.classes.values()].filter((k) => holds(r, k.requires)).map((k) => [k.id, score(r, k.share)]));
+  const rivalries = (content, r) => Object.entries(r.c.paths).flatMap(([path, p]) => (content.paths.get(path)?.rivalries ?? []).map((v) => {
+    const a = r.c.groups[v.a]?.influence ?? 0, b = r.c.groups[v.b]?.influence ?? 0;
+    const even = a + b > 0 ? 4 * a * b / (a + b) ** 2 : 0;
+    return { path, rivalry: v, heat: p.z * even * logistic(score(r, v.driver)) };
+  }));
+  const heat = (content, r) => Math.min(1, sum(rivalries(content, r).map((x) => x.heat)));
+  const drive = (content, r, metric, external) => sum(pushes(content, r, metric, external).map((p) => p.value));
+  const capacity = (content, r, metric, external) => 100 * logistic(clamp(r.c.offset[metric] + drive(content, r, metric, external), -20, 20));
+  function settle(content, c, external) {
+    const r = read(c);
+    c.offset = Object.fromEntries(metricIds.map((k) => [k, logit(clamp(c.metrics[k], 1, 99) / 100) - drive(content, r, k, external)]));
+  }
+  function holds(r, c) {
+    if (!c) return true;
+    if ("all" in c) return c.all.every((x) => holds(r, x));
+    if ("any" in c) return c.any.some((x) => holds(r, x));
+    if ("not" in c) return !holds(r, c.not);
+    if ("tech" in c) return r.techs.has(c.tech);
+    if ("institution" in c) return r.institutions.has(c.institution);
+    if ("government" in c) return r.c.government === c.government;
+    if ("era" in c) return r.c.era === c.era;
+    if ("economy" in c) return r.c.economy === c.economy;
+    if ("path" in c) return (r.c.paths[c.path]?.stage ?? 0) > 0;
+    const v = "metric" in c ? safe(r.c.metrics[c.metric]) : "power" in c ? safe(r.c.power[c.power]) : "group" in c ? safe(r.c.groups[c.group]?.influence) : NaN;
+    return (c.gte === void 0 || v >= c.gte) && (c.lte === void 0 || v <= c.lte) && Number.isFinite(v);
+  }
+  function unmet(r, c) {
+    if (!c || holds(r, c)) return [];
+    if ("all" in c) return c.all.flatMap((x) => unmet(r, x));
+    return [c];
+  }
+  function production(content, r) {
+    const best = /* @__PURE__ */ new Map();
+    for (const m of content.methods.values()) {
+      const good2 = content.goods.get(m.good);
+      if (!good2 || !holds(r, good2.requires) || !holds(r, m.requires)) continue;
+      const reach = m.power ? 0.25 + 0.75 * Math.min(1, 2 * safe(r.c.power[m.power])) : 1;
+      const value = (m.output ?? 1) * reach;
+      if (value > (best.get(m.good)?.value ?? 0)) best.set(m.good, { id: m.id, value, labor: m.labor ?? 1, inputs: m.inputs ?? {} });
+    }
+    let weight2 = 0, output = 0, labor2 = 0;
+    for (const [id2, b] of best) {
+      const w = content.goods.get(id2).final ?? 1;
+      weight2 += w;
+      output += w * Math.log(Math.max(1e-3, b.value));
+      labor2 += w * Math.log(Math.max(1e-3, b.labor));
+    }
+    return { best, output: weight2 ? output / weight2 : 0, labor: weight2 ? labor2 / weight2 : 0 };
+  }
+  const goodsOf = (content, r) => [...content.goods.values()].filter((g2) => holds(r, g2.requires));
+  const good = { unrest: -1, inequality: -1, capital: -1, information: -1 };
+  const accuracy = (c, audited = false) => audited ? 0.97 : clamp(0.15 + 0.8 * logistic(1.5 * z(c.metrics.admin) + 0.9 * z(c.metrics.comms) - 0.8 * z(c.metrics.information) - 0.8 * Math.max(0, z(c.metrics.surveillance))), 0, 1);
+  function reported(c, metric, seed, month2, audited = false, value = c.metrics[metric]) {
+    const gap = 1 - accuracy(c, audited);
+    const noise = Math.sin(seed * 1e-4 + metricIds.indexOf(metric) * 12.9898 + Math.floor(month2 / 3) * 78.233) * 43758.5453;
+    return clamp(value + gap * (18 * (good[metric] ?? 1) + 14 * (2 * (noise - Math.floor(noise)) - 1)));
+  }
+  const DT = 1 / 12;
+  const KEEP = { history: 240, incidents: 3 };
+  const LIMITS = { countries: 250 };
+  function random(s) {
+    s.seed = s.seed + 1831565813 >>> 0;
+    let t = s.seed;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+  const neutral = () => Object.fromEntries(metricIds.map((k) => [k, 50]));
+  const noPolicies = () => Object.fromEntries(policyIds.map((k) => [k, 0]));
+  function techsOf(content, listed = []) {
+    const known2 = /* @__PURE__ */ new Set();
+    const need2 = (c) => {
+      if (!c || typeof c !== "object") return;
+      const k = c;
+      if (k.tech) learn(k.tech);
+      k.all?.forEach(need2);
+      if (k.any && !k.any.some((x) => known2.has(x.tech ?? ""))) need2(k.any.find((x) => x.tech) ?? null);
+    };
+    const learn = (id2) => {
+      if (known2.has(id2) || !content.techs.has(id2)) return;
+      known2.add(id2);
+      need2(content.techs.get(id2).requires);
+    };
+    listed.forEach(learn);
+    return [...known2];
+  }
+  function createCountry(content, start2, external) {
+    const gov2 = content.governments.get(start2.government ?? "") ?? [...content.governments.values()][0];
+    const c = {
+      era: content.eras.has(start2.era ?? "") ? start2.era : [...content.eras.keys()][0] ?? "",
+      economy: "",
+      government: gov2?.id ?? "",
+      institutions: [],
+      techs: techsOf(content, start2.techs),
+      progress: {},
+      metrics: { ...neutral(), ...start2.metrics },
+      offset: neutral(),
+      power: {},
+      paths: {},
+      groups: {},
+      policies: noPolicies(),
+      focus: "",
+      reform: null,
+      displaced: 0,
+      labor: 0
+    };
+    for (const k of metricIds) c.metrics[k] = clamp(c.metrics[k], 1, 99);
+    for (const id2 of [...gov2?.institutions ?? [], ...start2.institutions ?? []]) place(content, c, id2);
+    const usable = [...content.powers.values()].filter((p) => holds(read(c), p.requires) && !(p.fictional && !start2.power?.[p.id]));
+    const given = usable.filter((p) => (start2.power?.[p.id] ?? 0) > 0);
+    const total2 = sum(given.map((p) => start2.power[p.id]));
+    c.power = total2 > 0 ? Object.fromEntries(given.map((p) => [p.id, start2.power[p.id] / total2])) : softmax(usable.map((p) => [p.id, 2 * score(read(c), p.fit)]));
+    c.groups = Object.fromEntries(Object.entries(groupShares(content, read(c))).map(([id2, influence]) => [id2, { influence, stance: 0, favor: 0 }]));
+    for (const id2 of Object.keys(c.groups)) c.groups[id2].stance = stanceOf(content, read(c), id2);
+    c.economy = bestEconomy(content, read(c)) ?? "";
+    c.labor = production(content, read(c)).labor;
+    for (const p of content.paths.values()) if (p.kind === "historical" && holds(read(c), p.requires)) {
+      const s = logistic(score(read(c), p.score));
+      c.paths[p.id] = { z: s, stage: s >= 0.65 ? 2 : s >= 0.35 ? 1 : 0 };
+    }
+    settle(content, c, external);
+    return c;
+  }
+  function createState(content, start2, options2) {
+    const s = {
+      v: 1,
+      seed: options2.seed >>> 0,
+      month: 0,
+      home: options2.home,
+      alternate: !!start2.alternate,
+      lock: false,
+      start: start2.id,
+      countries: { [options2.home]: createCountry(content, start2, options2.external) },
+      passed: 0,
+      baseCost: 0,
+      audit: 0,
+      incidents: [],
+      log: [],
+      history: []
+    };
+    if (s.alternate) addPaths(content, s, s.countries[s.home], options2.external);
+    for (const other of options2.others ?? []) addCountry(content, s, other, start2);
+    const r = read(s.countries[s.home]);
+    s.passed = production(content, r).output;
+    s.baseCost = upkeep(content, s.countries[s.home]);
+    record(s);
+    return s;
+  }
+  function addPaths(content, s, c, external) {
+    for (const p of content.paths.values()) if (p.kind === "fictional" && holds(read(c), p.requires)) {
+      const v = logistic(score(read(c), p.score));
+      c.paths[p.id] = { z: v, stage: v >= 0.65 ? 2 : v >= 0.35 ? 1 : 0 };
+    }
+    settle(content, c, external);
+  }
+  function addCountry(content, s, other, start2 = content.starts.get(s.start)) {
+    if (s.countries[other.id] || Object.keys(s.countries).length >= LIMITS.countries) return false;
+    const own2 = start2?.countries?.[other.id] ?? (other.name ? start2?.countries?.[other.name] : void 0) ?? start2?.countries?.["*"];
+    const base2 = own2 ?? { era: start2?.era, government: start2?.government, institutions: start2?.institutions, techs: start2?.techs, metrics: start2?.metrics, power: start2?.power };
+    const m = {};
+    for (const k of metricIds) m[k] = clamp((other.start?.metrics?.[k] ?? base2.metrics?.[k] ?? 50) + (own2 ? 0 : 10 * (random(s) - 0.5)), 1, 99);
+    const c = createCountry(content, { ...base2, metrics: m });
+    if (!own2 && m.schooling < 45) {
+      const drop = Math.floor(c.techs.length * (45 - m.schooling) / 150);
+      for (let i = 0; i < drop; i++) {
+        const leaf = [...c.techs].reverse().find((id2) => !c.techs.some((t) => t !== id2 && mentions(content.techs.get(t)?.requires, id2)) && !c.institutions.some((t) => mentions(content.institutions.get(t)?.requires, id2)));
+        if (!leaf) break;
+        c.techs = c.techs.filter((t) => t !== leaf);
+      }
+      settle(content, c);
+    }
+    s.countries[other.id] = c;
+    return true;
+  }
+  const mentions = (c, id2) => !!c && typeof c === "object" && (c.tech === id2 || Object.values(c).some((v) => Array.isArray(v) ? v.some((x) => mentions(x, id2)) : mentions(v, id2)));
+  function place(content, c, id2) {
+    const e = content.institutions.get(id2);
+    if (!e) return false;
+    if (e.slot !== "other") c.institutions = c.institutions.filter((x) => content.institutions.get(x)?.slot !== e.slot);
+    if (!c.institutions.includes(id2)) c.institutions.push(id2);
+    return true;
+  }
+  const upkeep = (content, c) => sum(c.institutions.map((i) => content.institutions.get(i)?.cost ?? 0));
+  const groupShares = (content, r) => softmax([...content.groups.values()].filter((g2) => holds(r, g2.requires)).map((g2) => [g2.id, score(r, g2.influence)]));
+  const stanceOf = (content, r, id2) => {
+    const g2 = content.groups.get(id2);
+    return Math.tanh(score(r, g2.stance) + 0.5 * attitude(r, g2) + (r.c.groups[id2]?.favor ?? 0));
+  };
+  function bestEconomy(content, r) {
+    const list2 = [...content.economies.values()].filter((e) => holds(r, e.requires)).map((e) => ({ id: e.id, v: score(r, e.fit) + (e.id === r.c.economy ? 0.25 : 0) }));
+    return list2.sort((a, b) => b.v - a.v)[0]?.id;
+  }
+  const research = (r) => {
+    const m = r.c.metrics;
+    return 0.12 + 2 * logistic(-1.2 + 1.4 * z(m.schooling) + 0.25 * z(m.literacy) + 0.4 * z(m.comms) + 0.5 * z(m.commerce) + 0.3 * z(m.urban) - 0.3 * Math.max(0, z(m.information))) * (1 + 1.2 * r.policy.research);
+  };
+  const open = (content, r, alternate) => [...content.techs.values()].filter((t) => !r.techs.has(t.id) && (alternate || t.kind !== "fictional") && holds(r, t.requires));
+  function agenda(content, r, alternate) {
+    const list2 = open(content, r, alternate).map((t) => ({ t, fit: clamp(score(r, t.speed), -1.6, 1.6) + (t.power ? 1.5 * (r.c.power[t.power] ?? 0) : 0) + (r.c.focus === t.id ? 1.4 : 0) }));
+    const share2 = softmax(list2.map((x) => [x.t.id, x.fit]));
+    return list2.map((x) => ({ ...x, share: share2[x.t.id] }));
+  }
+  const spread = (known2, r) => 1 + 5 * known2 * logistic(1.2 * z(r.c.metrics.comms) + 1.2 * z(r.c.metrics.commerce));
+  const pace = (r, x, known2 = 0) => DT * 4 * research(r) * x.share * Math.exp(0.5 * x.fit) * spread(known2, r) / Math.max(0.1, x.t.cost ?? 10);
+  function powers$1(content, r, alternate) {
+    const usable = [...content.powers.values()].filter((p) => holds(r, p.requires) && (alternate || !p.fictional));
+    const target2 = softmax(usable.map((p) => [p.id, 2.5 * (score(r, p.fit) + 0.8 * (r.c.power[p.id] ?? 0))]));
+    const rate2 = 1 - Math.exp(-DT / 15), next = {};
+    for (const id2 of /* @__PURE__ */ new Set([...Object.keys(r.c.power), ...Object.keys(target2)])) {
+      const v = (r.c.power[id2] ?? 0) + ((target2[id2] ?? 0) - (r.c.power[id2] ?? 0)) * rate2;
+      if (v > 1e-4) next[id2] = v;
+    }
+    const all = sum(Object.values(next)) || 1;
+    return Object.fromEntries(Object.entries(next).map(([id2, v]) => [id2, v / all]));
+  }
+  const voice = { universal: 1, lot: 0.8, algorithm: 0.7, property: 0.45, acclamation: 0.35, estates: 0.3, shares: 0.2, appointment: 0.1, hereditary: 0 };
+  const participation = (content, c) => {
+    const g2 = content.governments.get(c.government), b = content.bodies.get(g2?.body ?? "");
+    return (voice[g2?.head ?? "appointment"] + voice[b?.selection ?? "appointment"]) / 2;
+  };
+  function support(content, c, id2, government2 = false) {
+    const now2 = read(c), then = { ...c, institutions: [...c.institutions] };
+    if (government2) {
+      then.government = id2;
+      for (const i of content.governments.get(id2)?.institutions ?? []) place(content, then, i);
+    } else place(content, then, id2);
+    const after = read(then);
+    let n = 0;
+    for (const [g2, v] of Object.entries(c.groups)) {
+      const e = content.groups.get(g2);
+      if (e) n += 0.6 * v.influence * (attitude(after, e) - attitude(now2, e)) + 0.15 * v.influence * v.stance;
+    }
+    for (const [k, w] of Object.entries(classShares(content, now2))) {
+      const e = content.classes.get(k);
+      n += 0.4 * w * (attitude(after, e) - attitude(now2, e));
+    }
+    const m = c.metrics, demand = (z(m.literacy) + z(m.urban) + z(m.mobility)) / 3;
+    n += 1.2 * demand * (participation(content, then) - participation(content, c));
+    return Math.tanh(1.5 * n + 0.2 * z(c.metrics.legitimacy));
+  }
+  function option(content, c, id2, government2, r = read(c)) {
+    const e = government2 ? content.governments.get(id2) : content.institutions.get(id2);
+    if (!e) return null;
+    const months = Math.round((e.months ?? (government2 ? 36 : 24)) * (1.6 - 0.8 * logistic(2 * z(c.metrics.admin))));
+    return { id: id2, slot: e.slot ?? "government", months, support: support(content, c, id2, government2), missing: unmet(r, e.requires) };
+  }
+  function options(content, c) {
+    const r = read(c);
+    return [
+      ...[...content.governments.keys()].filter((id2) => id2 !== c.government).map((id2) => option(content, c, id2, true, r)),
+      ...[...content.institutions.keys()].filter((id2) => !c.institutions.includes(id2)).map((id2) => option(content, c, id2, false, r))
+    ];
+  }
+  function beginReform(content, c, id2, government2, by) {
+    const e = government2 ? content.governments.get(id2) : content.institutions.get(id2);
+    if (!e || c.reform || !holds(read(c), e.requires)) return false;
+    c.reform = { id: id2, slot: government2 ? "government" : content.institutions.get(id2).slot, done: 0, by };
+    return true;
+  }
+  function finish(content, c, id2, government2) {
+    if (!government2) return place(content, c, id2);
+    c.government = id2;
+    for (const i of content.governments.get(id2)?.institutions ?? []) if (holds(read(c), content.institutions.get(i)?.requires)) place(content, c, i);
+    return true;
+  }
+  function chooseReform(content, c) {
+    const settled2 = logistic(3 * z(c.metrics.legitimacy) - 3 * z(c.metrics.unrest));
+    const bar = (o) => o.slot === "government" ? 0.3 + 0.6 * settled2 : 0.3;
+    const ranked = options(content, c).filter((o) => !o.missing.length && o.slot !== "other").map((o) => ({ o, v: o.support + gain(content, c, o) - bar(o) })).sort((a, b) => b.v - a.v);
+    return ranked[0]?.v > 0 ? ranked[0].o : null;
+  }
+  const interest = { admin: 0.5, central: 0.3, commerce: 0.2, literacy: 0.15, legitimacy: 0.5, unrest: -0.5 };
+  function gain(content, c, o) {
+    const r = read(c);
+    const worth = (id2) => {
+      const e = o.slot === "government" ? content.governments.get(id2) : content.institutions.get(id2);
+      return e ? sum(Object.entries(interest).map(([k, w]) => w * (e.effects?.[k] ?? 0))) - 0.05 * ("cost" in e ? e.cost ?? 0 : 0) + 0.5 * score(r, e.fit) : 0;
+    };
+    const before = o.slot === "government" ? c.government : c.institutions.find((i) => content.institutions.get(i)?.slot === o.slot);
+    return clamp(worth(o.id) - (before ? worth(before) : 0), -0.5, 0.5);
+  }
+  function resolve(s, c, incident, side) {
+    const g2 = (id2) => c.groups[id2];
+    const change = (id2, v) => {
+      if (g2(id2)) g2(id2).favor = clamp(g2(id2).favor + v, -1.5, 1.5);
+    };
+    const h = incident.heat;
+    if (side === "both") {
+      change(incident.a, 0.15);
+      change(incident.b, 0.15);
+    } else {
+      change(side === "a" ? incident.a : incident.b, 0.5);
+      change(side === "a" ? incident.b : incident.a, -0.6);
+    }
+    const unrest2 = side === "both" ? -3 * h : 6 * h * (g2(side === "a" ? incident.b : incident.a)?.influence ?? 0.2) * 3;
+    const legitimacy = side === "both" ? -2 * h : 2 * h;
+    c.metrics.unrest = clamp(c.metrics.unrest + unrest2, 1, 99);
+    c.metrics.legitimacy = clamp(c.metrics.legitimacy + legitimacy, 1, 99);
+    s.incidents = s.incidents.filter((x) => x.id !== incident.id);
+    return {
+      unrest: unrest2,
+      legitimacy,
+      /** One-off cost, percent of yearly output. */
+      cost: side === "both" ? 0.3 * h : 0
+    };
+  }
+  const stronger = (c, i) => {
+    const lead = (c.groups[i.a]?.influence ?? 0) - (c.groups[i.b]?.influence ?? 0);
+    return Math.abs(lead) < 0.03 ? "both" : lead > 0 ? "a" : "b";
+  };
+  const known = (s) => {
+    const n = /* @__PURE__ */ new Map(), all = Object.values(s.countries);
+    for (const c of all) for (const t of c.techs) n.set(t, (n.get(t) ?? 0) + 1);
+    for (const [k, v] of n) n.set(k, v / Math.max(1, all.length));
+    return n;
+  };
+  const adoption = known;
+  function advance(content, s, options2) {
+    const out = [], shares2 = known(s);
+    s.month++;
+    if (s.audit > 0) s.audit--;
+    for (const [id2, c] of Object.entries(s.countries)) step(content, s, id2, c, { ...options2, known: shares2 }, out);
+    s.log = [...s.log, ...out.filter((e) => e.country === s.home || e.kind === "era")].slice(-300);
+    if (s.month % 3 === 0) record(s);
+    return out;
+  }
+  function record(s) {
+    const c = s.countries[s.home];
+    s.history.push({ m: s.month, x: metricIds.map((k) => Math.round(c.metrics[k] * 10) / 10), p: Object.fromEntries(Object.entries(c.paths).map(([k, v]) => [k, Math.round(v.z * 100) / 100])) });
+    if (s.history.length > KEEP.history) s.history = s.history.filter((_, i) => i % 2 === 1 || i > KEEP.history / 2);
+  }
+  function step(content, s, id2, c, o, out) {
+    const home = id2 === s.home, auto = o.auto(id2), r = read(c);
+    const say = (kind, ref2, value) => out.push({ month: s.month, country: id2, kind, ref: ref2, ...value === void 0 ? {} : { value } });
+    const external = home ? o.external : void 0;
+    const metrics$1 = {};
+    for (const k of metricIds) metrics$1[k] = clamp(c.metrics[k] + (capacity(content, r, k, external) - c.metrics[k]) * (1 - Math.exp(-DT / metrics[k])), 1, 99);
+    const power2 = powers$1(content, r, s.alternate);
+    const found2 = [];
+    const progress = { ...c.progress };
+    for (const x of agenda(content, r, s.alternate)) {
+      const luck = 0.5 + random(s) + (random(s) < 0.01 ? 4 : 0);
+      const p = (progress[x.t.id] ?? 0) + pace(r, x, o.known.get(x.t.id) ?? 0) * luck;
+      if (p >= 1) {
+        found2.push(x.t.id);
+        delete progress[x.t.id];
+      } else progress[x.t.id] = p;
+    }
+    const influence = groupShares(content, r);
+    const groups2 = {};
+    for (const [g2, target2] of Object.entries(influence)) {
+      const old2 = c.groups[g2] ?? { influence: 0, stance: 0, favor: 0 };
+      groups2[g2] = { influence: old2.influence + (target2 - old2.influence) * (1 - Math.exp(-DT / 3)), stance: old2.stance + (stanceOf(content, r, g2) - old2.stance) * (1 - Math.exp(-DT)), favor: old2.favor * Math.exp(-DT / 2) };
+    }
+    const whole = sum(Object.values(groups2).map((g2) => g2.influence)) || 1;
+    for (const g2 of Object.values(groups2)) g2.influence /= whole;
+    const paths2 = {};
+    for (const p of content.paths.values()) {
+      const old2 = c.paths[p.id] ?? { z: 0, stage: 0 };
+      const can = (s.alternate || p.kind !== "fictional") && holds(r, p.requires);
+      const target2 = can ? logistic(score(r, p.score)) : 0;
+      const v = old2.z + (target2 - old2.z) * (1 - Math.exp(-DT / 4));
+      const stage = v >= (old2.stage === 2 ? 0.5 : 0.65) ? 2 : v >= (old2.stage >= 1 ? 0.22 : 0.35) ? 1 : 0;
+      if (stage !== old2.stage) say(stage > old2.stage ? "path-up" : "path-down", p.id, stage);
+      if (v > 2e-3 || stage) paths2[p.id] = { z: v, stage };
+    }
+    for (const x of rivalries(content, r)) {
+      if (random(s) >= 0.05 * x.heat) continue;
+      const incident = { id: `${s.month}:${x.path}:${x.rivalry.id}`, month: s.month, path: x.path, rivalry: x.rivalry.id, a: x.rivalry.a, b: x.rivalry.b, heat: x.heat };
+      if (home && !auto) {
+        if (s.incidents.length < KEEP.incidents && !s.incidents.some((i) => i.rivalry === x.rivalry.id && i.path === x.path)) {
+          s.incidents.push(incident);
+          say("incident", x.rivalry.id, x.heat);
+        }
+      } else {
+        incident.id += ":" + id2;
+        const before = { ...c.metrics };
+        resolve(s, c, incident, stronger(c, incident));
+        for (const k of ["unrest", "legitimacy"]) metrics$1[k] = clamp(metrics$1[k] + c.metrics[k] - before[k], 1, 99);
+        for (const g2 of [x.rivalry.a, x.rivalry.b]) if (groups2[g2]) groups2[g2].favor = c.groups[g2]?.favor ?? 0;
+        if (home) say("incident-auto", x.rivalry.id, x.heat);
+      }
+    }
+    Object.assign(c, { metrics: metrics$1, power: power2, progress, groups: groups2, paths: paths2 });
+    if (home) for (const i of s.incidents.filter((x) => s.month - x.month >= 12)) {
+      resolve(s, c, i, stronger(c, i));
+      say("incident-auto", i.rivalry, i.heat);
+    }
+    for (const t of found2) {
+      c.techs.push(t);
+      if (c.focus === t) c.focus = "";
+      say("tech", t);
+    }
+    if (c.reform) reform(content, s, c, say);
+    else if (auto && random(s) < 0.02) {
+      const pick2 = chooseReform(content, c);
+      if (pick2) {
+        beginReform(content, c, pick2.id, pick2.slot === "government", "auto");
+        say("reform-start", pick2.id);
+      }
+    }
+    const now2 = read(c), labor2 = production(content, now2).labor;
+    c.displaced = clamp(c.displaced * Math.exp(-DT / 5) + Math.max(0, c.labor - labor2) * 0.5, 0, 1);
+    c.labor = labor2;
+    const economy = bestEconomy(content, now2);
+    if (economy && economy !== c.economy) {
+      c.economy = economy;
+      say("economy", economy);
+    }
+    if (!s.lock) {
+      const ranked = [...content.eras.values()].filter((e) => holds(now2, e.requires)).map((e) => ({ id: e.id, v: score(now2, e.fit) + (e.id === c.era ? 0.35 : 0) })).sort((a, b) => b.v - a.v);
+      if (ranked[0] && ranked[0].id !== c.era) {
+        c.era = ranked[0].id;
+        say("era", c.era);
+      }
+    }
+  }
+  function reform(content, s, c, say) {
+    const f2 = c.reform, government2 = f2.slot === "government";
+    const e = government2 ? content.governments.get(f2.id) : content.institutions.get(f2.id);
+    if (!e || !holds(read(c), e.requires)) {
+      c.reform = null;
+      return say("reform-lost", f2.id);
+    }
+    const need2 = option(content, c, f2.id, government2);
+    f2.done++;
+    const risk2 = 0.06 * logistic(-5 * need2.support - 1.5 * z(c.metrics.admin));
+    if (random(s) < risk2) {
+      c.reform = null;
+      c.metrics.legitimacy = clamp(c.metrics.legitimacy - 4, 1, 99);
+      return say("reform-failed", f2.id);
+    }
+    if (f2.done < need2.months) return;
+    c.reform = null;
+    finish(content, c, f2.id, government2);
+    c.metrics.unrest = clamp(c.metrics.unrest + 12 * Math.max(0, -need2.support), 1, 99);
+    say("reform-done", f2.id);
+  }
+  const budgetCost = (content, s) => {
+    const c = s.countries[s.home];
+    return sum(policyIds.map((k) => c.policies[k] / 100 * policyCost[k])) + upkeep(content, c) - s.baseCost;
+  };
+  const STANDARD_GROWTH = 1.6;
+  function economyInput(content, s, dt) {
+    const c = s.countries[s.home], r = read(c);
+    const gap = 25 * (production(content, r).output - s.passed);
+    const passing = clamp(gap, -3 * dt, 3 * dt);
+    const level = passing + ((content.economies.get(c.economy)?.growth ?? STANDARD_GROWTH) - STANDARD_GROWTH) * dt;
+    return { passing, level, inflation: 0, confidence: clamp(-12 * Math.max(0, z(c.metrics.unrest)), -12, 0), unemployment: clamp(20 * c.displaced, 0, 8) };
+  }
+  function afterEconomy(content, s, dt) {
+    s.passed += economyInput(content, s, dt).passing / 25;
+  }
+  const reasons = (r, terms2 = []) => terms2.map((t) => ({ on: t.on, value: contribution(r, t), basis: t.basis ?? "design" })).filter((x) => Math.abs(x.value) > 0.02).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  function need(text2) {
+    const one = (t) => {
+      if (t[0] === "!") return { not: one(t.slice(1)) };
+      const m = /^([mp]):([\w-]+)([<>])([\d.]+)$/.exec(t);
+      if (m) return { [m[1] === "m" ? "metric" : "power"]: m[2], [m[3] === ">" ? "gte" : "lte"]: Number(m[4]) };
+      return t.startsWith("i:") ? { institution: t.slice(2) } : t.startsWith("g:") ? { government: t.slice(2) } : { tech: t };
+    };
+    const all = text2.split(" ").filter(Boolean).map((g2) => g2.includes("|") ? { any: g2.split("|").map(one) } : one(g2));
+    return !all.length ? void 0 : all.length === 1 ? all[0] : { all };
+  }
+  const when = (text2) => {
+    const requires = need(text2 ?? "");
+    return requires ? { requires } : {};
+  };
+  const terms = (text2) => text2.split(",").map((t) => t.trim().split(/\s+/)).map((p) => ({ on: p.slice(0, -1), w: Number(p.at(-1)) }));
+  const fit = (text2) => text2 ? { fit: terms(text2) } : {};
+  const fx = (text2 = "") => {
+    const p = text2.split(" ").filter(Boolean), effects = {};
+    for (let i = 0; i < p.length; i += 2) effects[p[i]] = Number(p[i + 1]);
+    return p.length ? { effects } : {};
+  };
+  const ids = (t = "") => t.split(" ").filter(Boolean);
+  const levels = (...v) => Object.fromEntries(metricIds.map((k, i) => [k, v[i]]));
+  const tech = (era2, kind, rows2) => rows2.map(([id2, cost, requires, effects, more]) => ({ id: id2, era: era2, kind, cost, ...when(requires), ...fx(effects), ...more }));
+  const quick = (t) => ({ speed: terms(t) });
+  const techs = [
+    ...tech("ancient", "historical", [
+      ["writing", 8, "", "admin .5 literacy .5 comms .3"],
+      ["irrigation", 6, "", "commerce .2 urban .3 central .2"],
+      ["bronze", 6, "", "industry .2"],
+      ["ironworking", 8, "bronze", "industry .3"],
+      ["roads", 8, "", "transport .5 central .3"],
+      ["sailing", 7, "", "transport .3 commerce .3"],
+      ["masonry", 6, "", "urban .3"],
+      ["minting", 6, "bronze", "commerce .4"],
+      ["alphabet", 8, "writing", "literacy .4"],
+      ["philosophy", 9, "writing", "schooling .4"],
+      ["siegecraft", 8, "masonry ironworking", "central .1"]
+    ]),
+    ...tech("medieval", "historical", [
+      ["heavy-plough", 10, "ironworking", "commerce .2 urban .1"],
+      ["watermill", 9, "masonry", "industry .3 automation .1", { power: "water" }],
+      ["windmill", 9, "watermill", "industry .2", { power: "water" }],
+      ["stirrup", 7, "ironworking", "central -.1"],
+      ["paper", 10, "writing", "admin .2 literacy .2 comms .2"],
+      ["universities", 12, "philosophy paper|alphabet", "schooling .5", quick("metric.urban .6")],
+      ["compass", 9, "sailing", "transport .1 commerce .2"],
+      ["clockwork", 11, "ironworking watermill", "automation .2", quick("metric.urban .5")],
+      ["guildcraft", 8, "ironworking", "commerce .2 labor .1"]
+    ]),
+    ...tech("early", "historical", [
+      ["printing", 12, "paper alphabet|writing", "literacy .6 comms .4 media .6", quick("metric.urban .8, metric.commerce .4")],
+      ["gunpowder", 11, "ironworking", "central .4"],
+      ["ocean-ships", 12, "compass", "transport .3 commerce .5", quick("metric.commerce .8")],
+      ["double-entry", 9, "paper minting", "commerce .3 admin .2", quick("metric.commerce .8")],
+      ["banking", 10, "double-entry", "commerce .3 capital .3"],
+      ["joint-stock", 10, "banking ocean-ships", "capital .5 commerce .3"],
+      ["scientific-method", 14, "universities printing", "schooling .5", quick("metric.schooling 1")],
+      ["postal-service", 9, "roads paper", "comms .5 admin .2"],
+      ["census", 10, "paper printing", "admin .5 surveillance .1", quick("metric.admin .8")]
+    ]),
+    ...tech("modern", "historical", [
+      ["steam-engine", 14, "scientific-method clockwork", "industry .6 transport .1", { power: "steam", speed: [{ on: ["metric.schooling"], w: 1, basis: "evidence", ref: "squicciarini2015" }, { on: ["metric.industry"], w: 0.5 }] }],
+      ["textile-machines", 11, "clockwork guildcraft", "industry .5 automation .3 inequality .1", quick("metric.industry .5, metric.commerce .6")],
+      ["coke-iron", 10, "ironworking scientific-method", "industry .3", { power: "steam" }],
+      ["railways", 13, "steam-engine coke-iron", "transport 1 urban .4 central .3 commerce .3", { power: "steam" }],
+      ["telegraph", 11, "scientific-method", "comms .9 admin .2 media .3"],
+      ["steelmaking", 12, "coke-iron", "industry .4 capital .2", { power: "steam" }],
+      ["vaccination", 11, "scientific-method", "urban .2"],
+      ["sanitation", 11, "masonry census", "urban .4"],
+      ["mass-schooling", 12, "printing census", "literacy .8 schooling .4", quick("metric.admin .6, metric.literacy .6")],
+      ["rotary-press", 10, "printing steam-engine", "media .7 literacy .2", { power: "steam" }],
+      ["chemistry", 13, "scientific-method", "industry .2", quick("metric.schooling .8")],
+      ["rifling", 10, "gunpowder coke-iron", "central .1"]
+    ]),
+    ...tech("contemporary", "historical", [
+      ["electricity", 14, "scientific-method telegraph|chemistry", "industry .4 comms .3 urban .3", { power: "electricity" }],
+      ["combustion-engine", 13, "steelmaking chemistry", "transport .6 industry .3", { power: "combustion" }],
+      ["oil-refining", 11, "chemistry steelmaking", "industry .2 capital .3", { power: "combustion" }],
+      ["telephone", 10, "telegraph electricity", "comms .5", { power: "electricity" }],
+      ["radio", 11, "telegraph electricity", "media .8 comms .3", { power: "electricity" }],
+      ["assembly-line", 12, "steelmaking electricity|combustion-engine", "industry .6 automation .4 labor .4 capital .3"],
+      ["aviation", 13, "combustion-engine", "transport .4", { power: "combustion" }],
+      ["antibiotics", 13, "chemistry vaccination", "urban .1"],
+      ["synthetic-fertilizer", 12, "chemistry electricity", "urban .3 industry .1"],
+      ["armour", 11, "combustion-engine rifling", "", { power: "combustion" }],
+      ["survey-sampling", 11, "census mass-schooling", "admin .1 information .1"],
+      ["television", 12, "radio", "media .6", { power: "electricity" }],
+      ["nuclear-fission", 18, "electricity chemistry", "industry .1", { power: "electricity" }],
+      ["computer", 15, "electricity radio", "admin .4 automation .4", { power: "compute" }],
+      ["container-shipping", 10, "combustion-engine computer|steelmaking", "commerce .5 transport .2"],
+      ["jet-engine", 13, "aviation", "transport .3", { power: "combustion" }],
+      ["microchip", 15, "computer", "automation .5 comms .2", { power: "compute" }],
+      ["satellites", 15, "jet-engine computer", "comms .3 surveillance .2", { power: "compute" }],
+      ["internet", 14, "microchip telephone", "comms .8 media .5 commerce .3 information .2", { power: "compute" }],
+      ["robotics", 14, "microchip assembly-line", "automation .6 industry .2", { power: "compute" }],
+      ["machine-learning", 16, "internet", "automation .5 surveillance .3 information .4", { power: "compute" }],
+      ["solar-grid", 14, "electricity microchip", "industry .1", { power: "electricity" }]
+    ]),
+    ...tech("future", "fictional", [
+      ["general-automation", 22, "machine-learning robotics", "automation 1 labor -.5 inequality .2", { power: "compute" }],
+      ["fusion", 26, "nuclear-fission machine-learning", "industry .4", { power: "electricity" }],
+      ["gene-medicine", 20, "antibiotics machine-learning", "inequality .1"],
+      ["orbital-industry", 24, "satellites robotics", "industry .3 capital .2"],
+      ["digital-ledger", 16, "internet", "commerce .2 surveillance .2", { power: "compute" }],
+      ["autonomous-weapons", 18, "machine-learning armour", "surveillance .2", { power: "compute" }]
+    ]),
+    // Steam carried further than it was. The path-specific steps only open once steam is widespread.
+    ...tech("modern", "fictional", [
+      ["precision-steam", 12, "steam-engine steelmaking p:steam>0.3", "industry .5 transport .2", { power: "steam" }],
+      ["pneumatic-network", 13, "precision-steam", "comms .5 urban .3", { power: "steam" }],
+      ["mechanical-computing", 16, "precision-steam clockwork census", "admin .5 automation .5", { power: "steam" }],
+      ["steam-carriage", 12, "precision-steam", "transport .6", { power: "steam" }],
+      ["airship-fleet", 14, "precision-steam chemistry", "transport .5 central .2", { power: "steam" }]
+    ]),
+    ...tech("contemporary", "fictional", [
+      ["heavy-diesel", 13, "combustion-engine assembly-line p:combustion>0.3", "industry .6 transport .3 capital .2", { power: "combustion" }],
+      ["synthetic-fuel", 13, "heavy-diesel oil-refining", "industry .2 central .2", { power: "combustion" }],
+      ["mass-loudspeakers", 11, "radio heavy-diesel", "media .6 central .3 information .4", { power: "combustion" }],
+      ["land-battleship", 15, "heavy-diesel armour", "central .1", { power: "combustion" }],
+      ["private-networks", 14, "internet m:capital>65", "information .7 capital .4", { power: "compute" }],
+      ["predictive-policing", 14, "machine-learning private-networks", "surveillance .8 unrest -.2", { power: "compute" }],
+      ["neural-link", 20, "machine-learning private-networks", "comms .3 information .4 inequality .3", { power: "compute" }],
+      ["synthetic-staff", 18, "robotics private-networks", "automation .8 labor -.5 inequality .3", { power: "compute" }]
+    ])
+  ];
+  const powers = [
+    { id: "muscle", ...fit(".5, metric.industry -1.4") },
+    { id: "water", ...when("watermill|windmill"), ...fit(".5, metric.industry -.6") },
+    { id: "steam", ...when("steam-engine"), ...fit(".7, metric.industry .4, tech.railways .3, tech.electricity -.4, tech.combustion-engine -.4, tech.precision-steam .6, tech.steam-carriage .5, tech.mechanical-computing .4, tech.airship-fleet .3") },
+    { id: "combustion", ...when("combustion-engine"), ...fit(".9, metric.transport .4, tech.oil-refining .3, tech.heavy-diesel .6, tech.synthetic-fuel .4") },
+    { id: "electricity", ...when("electricity"), ...fit("1, metric.industry .4, metric.urban .4, tech.microchip .2, tech.solar-grid .2, tech.fusion .5") },
+    { id: "compute", ...when("computer"), ...fit(".6, metric.automation .5, metric.comms .4, tech.internet .4, tech.machine-learning .3, tech.general-automation .5") }
+  ];
+  const inst = (slot, rows2) => rows2.map(([id2, requires, effects, cost, months]) => ({ id: id2, slot, ...when(requires), ...fx(effects), ...cost ? { cost } : {}, months: months ?? 24 }));
+  const institutions = [
+    ...inst("status", [["kinship", "", "mobility -.1"], ["citizen-slave", "", "inequality .4 mobility -.2"], ["estates", "", "inequality .4 mobility -.5"], ["legal-equality", "printing", "mobility .5 inequality -.2 legitimacy .1", 0, 60], ["credit-rank", "private-networks", "surveillance .5 mobility -.4 inequality .4"]]),
+    ...inst("property", [["communal-land", "", "inequality -.3"], ["fiefs", "", "central -.5 inequality .3"], ["freehold", "writing", "commerce .2"], ["private-capital", "joint-stock", "capital .4 commerce .3 inequality .2"], ["state-ownership", "mass-schooling steelmaking", "capital -.6 central .5 commerce -.4 inequality -.3", 0, 60], ["data-property", "private-networks", "information .5 capital .4"]]),
+    ...inst("labor", [["household-labor"], ["slavery", "", "inequality .5 mobility -.4 unrest .2"], ["serfdom", "", "inequality .3 mobility -.5"], ["guild-labor", "guildcraft", "labor .2 commerce .1"], ["wage-labor", "double-entry", "mobility .3 commerce .2 labor .2"], ["labor-code", "mass-schooling i:legal-equality", "labor .6 inequality -.3 unrest -.2", 0.3], ["platform-work", "internet", "labor -.5 automation .2 inequality .3"], ["managed-automation", "general-automation", "automation .5 labor -.3"]]),
+    ...inst("tax", [["tribute-tax", "", "central -.1"], ["land-tax", "writing", "admin .2 central .1"], ["feudal-dues", "", "central -.3"], ["tax-farming", "minting", "admin -.2 inequality .2"], ["excise", "census", "admin .2"], ["income-tax", "mass-schooling census", "admin .3 inequality -.3", 0, 36], ["data-levy", "digital-ledger", "admin .2 information -.2"]]),
+    ...inst("money", [["barter", "", "commerce -.2"], ["coinage", "minting", "commerce .2"], ["bank-notes", "banking printing", "commerce .3 capital .1"], ["metal-standard", "banking census", "commerce .2"], ["fiat-money", "census telegraph i:central-bank", "commerce .2 central .1"], ["digital-money", "digital-ledger", "surveillance .3 commerce .2"], ["company-scrip", "private-networks", "capital .4 central -.4"]]),
+    ...inst("education", [["oral-teaching"], ["temple-schools", "writing", "schooling .2"], ["private-tutors", "philosophy", "schooling .2 inequality .1"], ["chartered-universities", "universities", "schooling .3"], ["compulsory-school", "mass-schooling", "literacy .8 schooling .5 mobility .3", 1.5, 48], ["corporate-academies", "private-networks", "schooling .3 inequality .4 capital .2"]]),
+    ...inst("medicine", [["folk-medicine"], ["charity-hospitals", "writing", "legitimacy .1"], ["public-health", "vaccination|sanitation", "urban .2 legitimacy .1", 0.5], ["universal-care", "antibiotics", "inequality -.3 legitimacy .2", 3, 48], ["contract-clinics", "private-networks", "inequality .3 capital .2"]]),
+    ...inst("welfare", [["kin-care"], ["alms", "", "unrest -.1"], ["poor-relief", "census|printing", "unrest -.2 mobility -.1", 0.5], ["social-insurance", "mass-schooling census", "inequality -.4 unrest -.3 legitimacy .2", 4, 48], ["basic-income", "machine-learning", "inequality -.5 unrest -.3", 7, 48]]),
+    ...inst("faith", [["ancestral-rites"], ["civic-cult", "", "legitimacy .2"], ["church-authority", "writing", "legitimacy .3 information .3 mobility -.1"], ["toleration", "printing", "mobility .1 commerce .1"], ["secular-state", "mass-schooling", "mobility .2"]]),
+    ...inst("bureau", [["household-officials"], ["annual-magistrates", "writing", "admin .2 mobility .1"], ["vassal-rule", "", "central -.4"], ["examination-service", "paper", "admin .4 central .3 mobility .2"], ["sold-offices", "double-entry", "admin .1 inequality .2"], ["merit-service", "mass-schooling|scientific-method", "admin .5 mobility .2", 0.5, 36], ["algorithmic-offices", "machine-learning", "admin .4 surveillance .4 information .3"]]),
+    ...inst("army", [["tribal-levy"], ["citizen-militia", "", "labor .1"], ["knight-service", "stirrup", "central -.3"], ["mercenaries", "minting", "unrest .1", 0.3], ["standing-army", "gunpowder", "central .3", 0.8], ["conscription", "census gunpowder", "central .3 unrest .1"], ["professional-force", "mass-schooling", "admin .1", 0.8], ["private-security", "private-networks", "capital .2 central -.4"]]),
+    ...inst("press", [["rumour"], ["heralds", "writing", "comms .1 information .2"], ["licensed-print", "printing", "media .2 information .3"], ["free-press", "printing", "media .3 information -.4 legitimacy .1"], ["state-broadcast", "radio", "media .3 information .6 central .2"], ["open-network", "internet", "media .3 information -.2"], ["platform-feeds", "private-networks", "information .7 surveillance .2"]]),
+    ...inst("law", [["custom"], ["written-law", "writing", "admin .2 legitimacy .1"], ["religious-law", "writing", "legitimacy .2 mobility -.1"], ["royal-edicts", "writing", "central .2"], ["constitution", "printing", "legitimacy .3 mobility .2", 0, 48], ["rights-charter", "mass-schooling i:legal-equality", "legitimacy .2 surveillance -.4", 0, 36], ["contract-law", "private-networks", "central -.4 capital .4"]]),
+    ...inst("finance", [["moneylenders"], ["merchant-banks", "banking", "capital .2 commerce .2"], ["central-bank", "banking census", "commerce .2 central .1"], ["house-banks", "private-networks", "capital .4 central -.2"]]),
+    ...inst("franchise", [["no-franchise"], ["citizen-franchise", "", "legitimacy .2 inequality -.1"], ["property-franchise", "printing", "legitimacy .1"], ["universal-franchise", "mass-schooling i:legal-equality", "legitimacy .3 inequality -.2 labor .2", 0, 48], ["stake-franchise", "private-networks", "inequality .3 capital .3"]]),
+    ...inst("other", [["trade-unions", "i:wage-labor|i:labor-code|i:platform-work m:labor>30", "labor .5 inequality -.2", 0, 12], ["factory-acts", "textile-machines census", "labor .2 unrest -.2", 0.1, 18], ["patent-office", "scientific-method printing", "schooling .2 capital .1", 0, 12], ["surveillance-act", "telephone", "surveillance .5 legitimacy -.1", 0.3, 12], ["antitrust", "steelmaking i:constitution|i:rights-charter", "capital -.6 information -.2", 0.1, 24]])
+  ];
+  for (const [id2, fit2] of Object.entries({
+    "church-authority": "metric.literacy -1, metric.mobility -.8",
+    "religious-law": "metric.literacy -1, metric.mobility -.8",
+    "temple-schools": "metric.schooling -.7",
+    "private-tutors": "metric.schooling -.5",
+    "compulsory-school": "metric.industry .4, metric.urban .3",
+    "charity-hospitals": "metric.urban -.6, metric.admin -.3",
+    "folk-medicine": "metric.schooling -.6",
+    "public-health": "metric.urban .3",
+    alms: "metric.urban -.5, metric.admin -.3",
+    "kin-care": "metric.urban -.6",
+    "poor-relief": "metric.industry -.3",
+    "social-insurance": "metric.industry .4",
+    "land-tax": "metric.industry -.7",
+    "tribute-tax": "metric.admin -.6",
+    "feudal-dues": "metric.central -.5",
+    "tax-farming": "metric.admin -.6",
+    "income-tax": "metric.admin .4, metric.industry .2",
+    barter: "metric.commerce -.7",
+    coinage: "metric.commerce -.5",
+    "bank-notes": "metric.comms -.6",
+    "metal-standard": "metric.comms -.3",
+    "guild-labor": "metric.industry -.8",
+    serfdom: "metric.commerce -.5, metric.industry -.5",
+    slavery: "metric.industry -.5, metric.mobility -.5",
+    "household-officials": "metric.admin -.7",
+    "annual-magistrates": "metric.admin -.4",
+    "examination-service": "metric.industry -.4",
+    rumour: "metric.comms -.7",
+    heralds: "metric.media -.6, metric.literacy -.4",
+    custom: "metric.admin -.6",
+    "royal-edicts": "metric.mobility -.5",
+    moneylenders: "metric.commerce -.6",
+    "tribal-levy": "metric.central -.6",
+    "knight-service": "metric.central -.6",
+    "standing-army": "metric.industry -.3",
+    "communal-land": "metric.commerce -.6",
+    fiefs: "metric.central -.6",
+    estates: "metric.mobility -1, metric.literacy -1",
+    "legal-equality": "metric.mobility .6, metric.literacy .6",
+    "citizen-slave": "metric.mobility -.6",
+    "no-franchise": "metric.literacy -1, metric.urban -.6",
+    "property-franchise": "metric.commerce .3",
+    "citizen-franchise": "metric.urban .3",
+    "universal-franchise": "metric.literacy .7, metric.urban .5",
+    "rights-charter": "metric.literacy .3",
+    "free-press": "metric.literacy .3"
+  })) institutions.find((i) => i.id === id2).fit = terms(fit2);
+  const actors = [["clan", 75], ["house", 65], ["faction", 40], ["order", 80], ["estate", 55], ["clique", 50], ["party", 70], ["company", 85], ["community", 30]].map(([id2, cohesion]) => ({ id: String(id2), cohesion: Number(cohesion) }));
+  const body = (id2, actor, selection2, term, lawmaking) => ({ id: id2, actor, selection: selection2, term, lawmaking });
+  const bodies = [
+    body("tribal-meeting", "clan", "acclamation", 0, "consent"),
+    body("popular-assembly", "faction", "lot", 1, "binding"),
+    body("senate", "faction", "appointment", 0, "consent"),
+    body("noble-council", "house", "hereditary", 0, "consent"),
+    body("estates-general", "estate", "estates", 0, "consent"),
+    body("synod", "order", "appointment", 0, "binding"),
+    body("court-council", "clique", "appointment", 0, "advisory"),
+    body("propertied-parliament", "party", "property", 7, "binding"),
+    body("elected-parliament", "party", "universal", 4, "binding"),
+    body("party-congress", "party", "appointment", 5, "consent"),
+    body("shareholder-board", "company", "shares", 1, "binding"),
+    body("network-assembly", "community", "algorithm", 1, "binding")
+  ];
+  const gov = (id2, system, bodyId, head, requires, set, effects = "") => ({ id: id2, system, body: bodyId, head, ...when(requires), institutions: ids(set), ...fx(effects) });
+  const governments = [
+    gov("tribal-council", "collective", "tribal-meeting", "acclamation", "", "no-franchise", "central -.3 legitimacy .1"),
+    gov("citizen-assembly", "collective", "popular-assembly", "lot", "writing", "citizen-franchise", "legitimacy .2"),
+    gov("senatorial-republic", "presidential", "senate", "acclamation", "writing", "citizen-franchise annual-magistrates", "admin .1"),
+    gov("noble-rule", "collective", "noble-council", "hereditary", "", "no-franchise", "inequality .2 central -.2"),
+    gov("feudal-monarchy", "monarchy", "noble-council", "hereditary", "ironworking", "no-franchise vassal-rule", "central -.3"),
+    gov("estates-monarchy", "monarchy", "estates-general", "hereditary", "writing guildcraft", "no-franchise", "legitimacy .1"),
+    gov("clerical-rule", "collective", "synod", "appointment", "writing", "no-franchise church-authority", "legitimacy .2 information .2"),
+    gov("bureaucratic-empire", "monarchy", "court-council", "hereditary", "paper", "no-franchise examination-service", "admin .2 central .4"),
+    gov("royal-absolutism", "monarchy", "court-council", "hereditary", "gunpowder", "no-franchise royal-edicts", "central .4"),
+    gov("constitutional-monarchy", "monarchy", "propertied-parliament", "hereditary", "printing", "property-franchise constitution", "legitimacy .2"),
+    gov("party-republic", "parliamentary", "propertied-parliament", "property", "printing", "property-franchise constitution", "mobility .1"),
+    gov("parliamentary-democracy", "parliamentary", "elected-parliament", "universal", "mass-schooling i:legal-equality", "universal-franchise constitution", "legitimacy .2"),
+    gov("presidential-democracy", "presidential", "elected-parliament", "universal", "mass-schooling i:legal-equality", "universal-franchise constitution", "legitimacy .2"),
+    gov("one-party-state", "presidential", "party-congress", "acclamation", "mass-schooling rotary-press|radio", "no-franchise", "central .5 information .4"),
+    gov("company-state", "collective", "shareholder-board", "shares", "private-networks m:capital>70", "stake-franchise contract-law", "capital .4 central -.2 inequality .2"),
+    gov("network-democracy", "collective", "network-assembly", "algorithm", "digital-ledger", "universal-franchise", "information -.2 admin .1")
+  ];
+  const share = (id2, requires, share2, likes = "", dislikes = "") => ({ id: id2, ...when(requires), share: terms(share2), likes: ids(likes), dislikes: ids(dislikes) });
+  const classes = [
+    share("kinsfolk", "m:urban<25", ".6, metric.central -1.5", "communal-land kinship", "slavery land-tax"),
+    share("citizens", "i:citizen-slave|i:citizen-franchise m:industry<40", ".4, metric.urban .8", "citizen-franchise written-law", "no-franchise"),
+    share("slaves", "i:slavery", ".2, metric.inequality 1", "", "slavery citizen-slave"),
+    share("peasants", "m:industry<70", "1.2, metric.industry -2, metric.urban -1.5", "freehold legal-equality", "feudal-dues serfdom tax-farming"),
+    share("serfs", "i:serfdom", "1.1, metric.urban -1", "", "serfdom feudal-dues fiefs"),
+    share("nobles", "i:estates|i:fiefs|i:citizen-slave", "-1.6, metric.inequality .5", "estates fiefs serfdom", "legal-equality income-tax universal-franchise"),
+    share("clergy", "i:church-authority|i:civic-cult|i:religious-law", "-1.8", "church-authority temple-schools", "secular-state"),
+    share("artisans", "m:automation<50", "-.3, metric.commerce .6, metric.automation -1", "guild-labor", "platform-work"),
+    share("burghers", "minting m:industry<60", "-.8, metric.commerce 1.2", "freehold bank-notes property-franchise legal-equality", "estates fiefs"),
+    share("owners", "joint-stock", "-1.6, metric.capital .8", "private-capital property-franchise", "state-ownership income-tax trade-unions"),
+    share("workers", "textile-machines|steam-engine", ".3, metric.industry 1.6, metric.automation -.8", "labor-code trade-unions universal-franchise social-insurance legal-equality", "platform-work property-franchise estates citizen-slave no-franchise"),
+    share("salaried", "mass-schooling", ".2, metric.schooling 1.2, metric.urban .8", "merit-service compulsory-school rights-charter legal-equality", "estates stake-franchise citizen-slave slavery church-authority"),
+    share("contractors", "internet", "-.6, metric.automation 1.4, metric.labor -.8", "basic-income labor-code", "platform-work credit-rank"),
+    share("executives", "private-networks", "-1.8, metric.capital .8", "contract-law data-property stake-franchise", "antitrust data-levy")
+  ];
+  const group = (id2, requires, influence, stance, likes = "", dislikes = "") => ({ id: id2, ...when(requires), influence: terms(influence), stance: terms(stance), likes: ids(likes), dislikes: ids(dislikes) });
+  const groups = [
+    group("elders", "m:urban<30", ".4, metric.central -1.2, metric.literacy -.6", "metric.legitimacy .5", "communal-land custom", "written-law"),
+    group("aristocrats", "", ".3, metric.industry -1.3, metric.inequality .8, institution.estates .6, institution.fiefs .5", "metric.inequality .5, metric.mobility -.6", "estates fiefs serfdom no-franchise", "legal-equality universal-franchise income-tax"),
+    group("clerics", "", "-.1, metric.literacy -.5, institution.church-authority 1", "metric.legitimacy .4", "church-authority religious-law temple-schools", "secular-state toleration"),
+    group("merchants", "sailing|minting", "-.3, metric.commerce 1.2, metric.industry -.4", "metric.commerce .6, metric.unrest -.6", "coinage bank-notes property-franchise legal-equality", "barter state-ownership estates"),
+    group("officials", "writing", "-.1, metric.admin 1, metric.central .5", "metric.central .6, metric.unrest -.4", "merit-service examination-service", "sold-offices contract-law"),
+    group("commanders", "", ".1, metric.unrest .8, metric.central .2", "metric.legitimacy .4", "standing-army conscription", "private-security"),
+    group("industrialists", "steam-engine|textile-machines", "-.2, metric.industry 1, metric.capital .8", "metric.commerce .5, metric.labor -.7", "private-capital property-franchise legal-equality", "labor-code state-ownership antitrust estates fiefs"),
+    group("unions", "i:wage-labor|i:labor-code|i:platform-work m:industry>25", "-.5, metric.labor 1.4", "metric.inequality -.9, metric.automation -.3", "labor-code trade-unions universal-franchise social-insurance", "platform-work property-franchise"),
+    group("engineers", "scientific-method", "-.7, metric.schooling .8, metric.industry .6, tech.mechanical-computing .6", "metric.schooling .6, metric.mobility .5", "patent-office merit-service compulsory-school legal-equality", "estates sold-offices church-authority"),
+    group("publishers", "printing", "-.8, metric.media 1.1", "metric.information -.6", "free-press open-network toleration", "licensed-print state-broadcast church-authority"),
+    group("conglomerates", "steelmaking", "-1, metric.capital 1.8, metric.information .8", "metric.capital .6, metric.central -.4", "contract-law data-property private-security platform-feeds", "antitrust state-ownership data-levy"),
+    group("net-activists", "internet", "-1, metric.comms .7, metric.information .5", "metric.surveillance -.9, metric.information -.6", "open-network rights-charter", "surveillance-act platform-feeds credit-rank")
+  ];
+  const econ = (id2, requires, f2, growth, agri, manuf, services) => ({ id: id2, ...when(requires), fit: terms(f2), growth, sectors: { agri, manuf, services } });
+  const economies = [
+    econ("subsistence", "", "0, metric.commerce -1.2, metric.urban -.8, metric.central -.8", 0, 80, 5, 15),
+    econ("agrarian", "irrigation|heavy-plough", "1.2, metric.industry -1.2, metric.commerce -.4, metric.central .3", 0.1, 70, 8, 22),
+    econ("feudal-economy", "", ".3, metric.industry -1, institution.fiefs 1, institution.serfdom .8, institution.feudal-dues .5", 0.1, 75, 7, 18),
+    econ("commercial", "minting", ".8, metric.commerce 2, metric.industry -1", 0.3, 50, 15, 35),
+    econ("industrial", "steam-engine|textile-machines", "1.5, metric.industry 1.6, power.steam .8, tech.assembly-line -.5", 1, 25, 40, 35),
+    econ("mass-production", "assembly-line", "1.9, metric.industry 1.6, metric.labor .5, power.combustion .6, metric.automation -.4", 1.8, 10, 42, 48),
+    econ("service-economy", "computer|television", "2, metric.urban .8, metric.schooling .6, metric.automation .2", 1.6, 3, 25, 72),
+    econ("automated-economy", "robotics machine-learning", "1.5, metric.automation 2.2, power.compute .8", 1.8, 2, 22, 76),
+    econ("abundance", "general-automation fusion", "2.4, metric.automation 1.6, metric.inequality -1", 2.5, 1, 15, 84)
+  ];
+  const gate = {
+    coal: "coke-iron|steam-engine",
+    oil: "oil-refining",
+    gas: "oil-refining",
+    iron: "ironworking",
+    steel: "steelmaking",
+    metals: "bronze",
+    rare: "microchip",
+    power: "electricity",
+    chemicals: "chemistry",
+    fertilizer: "synthetic-fertilizer",
+    machinery: "steam-engine|textile-machines",
+    vehicles: "combustion-engine|steam-carriage",
+    chips: "microchip",
+    electronics: "radio|telephone",
+    medicine: "vaccination",
+    consumer: "guildcraft",
+    arms: "bronze"
+  };
+  const old = { elasticity: 0.5, loss: 0.01 };
+  const goods = [
+    ...defaultGoods.map(({ name: _, ...g2 }) => ({ ...g2, ...when(gate[g2.id]) })),
+    { id: "timber", final: 2, source: "agri", bulk: 1.3, tradable: 0.5, strategic: true, ...old, ...when("!steelmaking") },
+    { id: "horses", final: 1, source: "agri", bulk: 0.8, tradable: 0.6, strategic: true, ...old, ...when("!combustion-engine") },
+    { id: "salt", final: 1, source: "resources", bulk: 1.1, tradable: 0.7, essential: true, ...old, ...when("!chemistry") },
+    { id: "cloth", final: 5, source: "manuf", bulk: 0.6, tradable: 0.8, ...old, ...when("!assembly-line") },
+    { id: "luxuries", final: 2, source: "agri", bulk: 0.3, tradable: 1, elasticity: 1.4, loss: 0.01, ...when("sailing !assembly-line") },
+    { id: "data", final: 4, source: "tech", bulk: 0.1, tradable: 0.9, strategic: true, specific: 0.8, elasticity: 0.5, loss: 0, ...when("private-networks") }
+  ];
+  const now = defaultInputs;
+  const way = (id2, good2, output, labor2, requires = "", inputs = {}, power2) => ({ id: id2, good: good2, output, labor: labor2, ...when(requires), inputs, ...power2 ? { power: power2 } : {} });
+  const methods = [
+    way("hand-farming", "crops", 0.1, 14),
+    way("ox-farming", "crops", 0.16, 9, "heavy-plough|irrigation", { horses: 0.03 }),
+    way("steam-farming", "crops", 0.35, 4.5, "precision-steam", { machinery: 0.06, coal: 0.05 }, "steam"),
+    way("engine-farming", "crops", 0.6, 2.2, "combustion-engine", { machinery: 0.05, oil: 0.05 }, "combustion"),
+    way("chemical-farming", "crops", 1, 1, "synthetic-fertilizer combustion-engine", now.crops),
+    way("home-cooking", "food", 0.15, 8, "", { crops: 0.5 }),
+    way("mill-bread", "food", 0.25, 5, "watermill|windmill", { crops: 0.45 }),
+    way("canning", "food", 0.6, 2.2, "chemistry steam-engine", { crops: 0.4, metals: 0.03 }),
+    way("food-industry", "food", 1, 1, "electricity assembly-line", now.food),
+    way("hand-weaving", "cloth", 0.3, 5),
+    way("powered-looms", "cloth", 1, 1, "textile-machines", { machinery: 0.04 }),
+    way("felling", "timber", 1, 1),
+    way("breeding", "horses", 1, 1, "", { crops: 0.2 }),
+    way("salt-pans", "salt", 1, 1),
+    way("plantations", "luxuries", 1, 1, "sailing"),
+    way("pit-mining", "coal", 0.5, 2.5, "coke-iron|steam-engine", { timber: 0.03 }),
+    way("machine-mining", "coal", 1, 1, "electricity", now.coal),
+    way("bloomery", "iron", 0.25, 5, "ironworking", { timber: 0.3 }),
+    way("blast-furnace", "iron", 1, 1, "coke-iron", now.iron),
+    way("bessemer", "steel", 1, 1, "steelmaking", now.steel),
+    way("smelting", "metals", 0.3, 4, "bronze", { timber: 0.2 }),
+    way("electrolysis", "metals", 1, 1, "electricity", now.metals),
+    way("drilling", "oil", 1, 1, "oil-refining", now.oil),
+    way("coal-liquids", "oil", 0.7, 1.6, "synthetic-fuel", { coal: 0.5, machinery: 0.05 }),
+    way("gas-wells", "gas", 1, 1, "oil-refining", now.gas),
+    way("rare-mining", "rare", 1, 1, "microchip", now.rare),
+    way("steam-dynamos", "power", 0.6, 1.8, "electricity", { coal: 0.35, machinery: 0.03 }, "steam"),
+    way("mixed-grid", "power", 1, 1, "electricity oil-refining", now.power),
+    way("fusion-grid", "power", 2.2, 0.3, "fusion", { machinery: 0.06 }),
+    way("batch-chemistry", "chemicals", 0.4, 2.5, "chemistry", { coal: 0.25 }),
+    way("petrochemistry", "chemicals", 1, 1, "oil-refining", now.chemicals),
+    way("ammonia", "fertilizer", 1, 1, "synthetic-fertilizer", now.fertilizer),
+    way("workshop-machines", "machinery", 0.35, 3.5, "steam-engine|textile-machines", { iron: 0.25, timber: 0.05 }),
+    way("precision-machines", "machinery", 0.7, 1.8, "precision-steam", { steel: 0.2, coal: 0.05 }, "steam"),
+    way("machine-tools", "machinery", 1, 1, "electricity steelmaking", now.machinery),
+    way("carriage-works", "vehicles", 0.45, 2.6, "steam-carriage", { steel: 0.2, machinery: 0.1, coal: 0.05 }, "steam"),
+    way("car-assembly", "vehicles", 1, 1, "combustion-engine assembly-line", now.vehicles),
+    way("craft-cars", "vehicles", 0.4, 3, "combustion-engine", { steel: 0.16, machinery: 0.08 }),
+    way("chip-fabs", "chips", 1, 1, "microchip", now.chips),
+    way("valve-works", "electronics", 0.4, 2.5, "radio|telephone", { metals: 0.1, machinery: 0.05 }),
+    way("circuit-works", "electronics", 1, 1, "microchip", now.electronics),
+    way("apothecaries", "medicine", 0.3, 3, "vaccination"),
+    way("pharma", "medicine", 1, 1, "antibiotics", now.medicine),
+    way("gene-clinics", "medicine", 1.6, 0.7, "gene-medicine", { chemicals: 0.15, data: 0.05 }),
+    way("craft-goods", "consumer", 0.15, 7, "guildcraft", { metals: 0.06, timber: 0.06 }),
+    way("factory-goods", "consumer", 0.4, 2.8, "steam-engine", { iron: 0.08, coal: 0.06 }, "steam"),
+    way("mass-goods", "consumer", 0.8, 1.3, "assembly-line", now.consumer),
+    way("globalised-goods", "consumer", 1, 1, "assembly-line container-shipping", now.consumer),
+    way("robot-goods", "consumer", 1.5, 0.3, "general-automation|synthetic-staff", { chips: 0.06, power: 0.05 }, "compute"),
+    way("smithies", "arms", 0.2, 5, "bronze", { metals: 0.15, timber: 0.05 }),
+    way("arsenals", "arms", 0.5, 2.5, "coke-iron gunpowder", { iron: 0.2 }),
+    way("arms-industry", "arms", 1, 1, "assembly-line", now.arms),
+    way("personal-service", "services", 0.25, 4),
+    way("clerks", "services", 0.45, 2.4, "postal-service printing"),
+    way("offices", "services", 0.7, 1.5, "telephone"),
+    way("engine-offices", "services", 0.65, 1.5, "mechanical-computing", { machinery: 0.03 }, "steam"),
+    way("networked-services", "services", 1, 1, "computer", now.services),
+    way("agent-services", "services", 1.5, 0.35, "general-automation|synthetic-staff", { power: 0.04, chips: 0.02 }, "compute"),
+    way("data-harvest", "data", 1, 1, "private-networks", { power: 0.1, electronics: 0.05 })
+  ];
+  const marks = (w, list2) => list2.split(" ").map((t) => `tech.${t} ${w}`).join(", ");
+  const era = (id2, calendar, step2, f2) => ({ id: id2, calendar, step: step2, fit: terms(f2), terms: {} });
+  const eras = [
+    era("ancient", "common", "season", "1"),
+    era("medieval", "common", "season", `.2, ${marks(0.5, "heavy-plough watermill stirrup universities compass")}`),
+    era("early", "common", "season", `.2, ${marks(0.6, "printing gunpowder ocean-ships scientific-method joint-stock double-entry")}`),
+    era("modern", "common", "month", `.2, ${marks(0.75, "steam-engine railways telegraph steelmaking mass-schooling textile-machines")}`),
+    era("contemporary", "common", "month", `.2, ${marks(0.9, "electricity combustion-engine radio antibiotics computer internet")}`),
+    era("future", "common", "month", `.2, tech.machine-learning .6, ${marks(1.8, "general-automation fusion gene-medicine digital-ledger")}`)
+  ];
+  const paths = [
+    { id: "industrial-society", kind: "historical", ...when("steam-engine|textile-machines"), score: terms("-1.5, metric.industry 2, metric.urban 1, metric.automation -.5"), effects: { urban: 0.2, labor: 0.2 }, rivalries: [{ id: "capital-labor", a: "industrialists", b: "unions", driver: terms("-1, metric.inequality 1.6, metric.labor .8") }] },
+    { id: "information-society", kind: "historical", ...when("internet"), score: terms("-1, metric.comms 1, metric.media .8, power.compute 1"), effects: { comms: 0.2 }, rivalries: [{ id: "press-power", a: "publishers", b: "conglomerates", driver: terms("-1, metric.information 1.5") }] },
+    {
+      id: "steampunk",
+      kind: "fictional",
+      ...when("steam-engine steelmaking"),
+      score: terms("-4.5, power.steam 3.6, metric.industry .8, tech.precision-steam .9, tech.mechanical-computing .9, tech.steam-carriage .5, tech.airship-fleet .5, tech.computer -2"),
+      effects: { industry: 0.4, transport: 0.3, labor: 0.3, inequality: 0.2 },
+      rivalries: [{ id: "engineer-noble", a: "engineers", b: "aristocrats", driver: terms("-.6, metric.schooling .8, metric.mobility -.8, institution.estates .8") }, { id: "mill-strike", a: "industrialists", b: "unions", driver: terms("-.6, metric.inequality 1.5, metric.labor .8") }]
+    },
+    {
+      id: "dieselpunk",
+      kind: "fictional",
+      ...when("combustion-engine assembly-line"),
+      score: terms("-4.2, power.combustion 3.6, metric.industry .8, metric.media .6, metric.capital .8, metric.central .6, tech.heavy-diesel .9, tech.synthetic-fuel .7, tech.mass-loudspeakers .7, tech.internet -2"),
+      effects: { capital: 0.4, central: 0.4, media: 0.3, information: 0.3 },
+      rivalries: [{ id: "state-trust", a: "officials", b: "conglomerates", driver: terms("-.8, metric.capital 1.2, metric.central .8") }, { id: "plant-strike", a: "conglomerates", b: "unions", driver: terms("-.8, metric.inequality 1.4, metric.labor .8") }]
+    },
+    {
+      id: "cyberpunk",
+      kind: "fictional",
+      ...when("internet"),
+      score: terms("-3.8, metric.capital 2, metric.information 1.8, metric.automation 1, metric.surveillance .8, power.compute 2, tech.private-networks .8, tech.synthetic-staff .6, institution.antitrust -.6, institution.rights-charter -.5"),
+      effects: { inequality: 0.4, surveillance: 0.4, information: 0.4, central: -0.3 },
+      rivalries: [{ id: "state-company", a: "officials", b: "conglomerates", driver: terms("-.6, metric.capital 1.4, metric.central .6") }, { id: "data-rights", a: "net-activists", b: "conglomerates", driver: terms("-.6, metric.information 1.2, metric.surveillance 1") }]
+    }
+  ];
+  const features = [
+    ["elections", "i:citizen-franchise|i:property-franchise|i:universal-franchise|i:stake-franchise"],
+    ["campaigning", "i:citizen-franchise|i:property-franchise|i:universal-franchise"],
+    ["referendum", "i:citizen-franchise|i:universal-franchise"],
+    ["polls", "survey-sampling"],
+    ["press", "printing"],
+    ["constitution", "i:constitution|i:rights-charter|i:contract-law"],
+    ["courts", "writing"],
+    ["economic-zones", "joint-stock"],
+    // Issues that only make sense once something exists. The id is "issue-" and the id in js/features/issue-list.js.
+    ["issue-prices", "minting"],
+    ["issue-layoffs", "i:wage-labor|i:labor-code|i:managed-automation"],
+    ["issue-fuel", "oil-refining"],
+    ["issue-minwage", "i:labor-code|i:trade-unions|i:factory-acts"],
+    ["issue-pension", "i:social-insurance|i:basic-income"],
+    ["issue-platform", "internet"],
+    ["issue-robots", "robotics"],
+    ["issue-broke", "banking"],
+    ["issue-clinic", "vaccination"],
+    ["issue-tuition", "universities"],
+    ["issue-births", "antibiotics"],
+    ["issue-textbook", "mass-schooling"],
+    ["issue-climate", "satellites"],
+    ["issue-power", "electricity|steam-engine"],
+    ["issue-press", "printing"],
+    ["issue-spying", "printing"],
+    ["issue-strike", "i:wage-labor|i:labor-code|i:platform-work"],
+    ["issue-ruling", "i:constitution|i:rights-charter|i:contract-law"]
+  ].map(([id2, r]) => ({ id: id2, ...when(r) }));
+  const unit = (id2, branch, requires, [men, gear, attack, defense, speed, supply], more = {}) => ({ id: id2, branch, ...when(requires), men, gear, attack, defense, speed, supply, arms: "arms", ...more });
+  const units = [
+    unit("warband", "land", "", [1, 0.05, 0.05, 0.05, 0.6, 0.3]),
+    unit("spearmen", "land", "bronze", [1, 0.1, 0.08, 0.12, 0.5, 0.4]),
+    unit("heavy-foot", "land", "ironworking", [1, 0.15, 0.14, 0.16, 0.5, 0.45]),
+    unit("horsemen", "land", "", [0.3, 0.2, 0.14, 0.06, 1, 0.7], { fuel: { horses: 0.05 } }),
+    unit("galleys", "sea", "sailing", [0.6, 0.3, 0.1, 0.08, 0.5, 0.5]),
+    unit("siege-train", "land", "siegecraft", [0.4, 0.4, 0.2, 0.05, 0.3, 0.6]),
+    unit("knights", "land", "stirrup", [0.2, 0.4, 0.28, 0.15, 0.9, 0.9], { fuel: { horses: 0.08 } }),
+    unit("musketeers", "land", "gunpowder", [1, 0.3, 0.3, 0.25, 0.5, 0.6]),
+    unit("cannon", "land", "gunpowder", [0.3, 0.6, 0.45, 0.15, 0.35, 0.9]),
+    unit("ships-of-line", "sea", "gunpowder ocean-ships", [0.5, 0.8, 0.3, 0.3, 0.6, 0.7]),
+    unit("riflemen", "land", "rifling", [1, 0.5, 0.5, 0.55, 0.55, 0.75]),
+    unit("ironclads", "sea", "steam-engine coke-iron", [0.4, 1.2, 0.6, 0.7, 0.8, 1], { fuel: { coal: 0.1 } }),
+    unit("infantry", "land", "assembly-line rifling", [1, 1, 1, 1, 1, 1]),
+    unit("armoured", "land", "armour", [0.5, 3, 2.4, 1.6, 1.8, 2.2], { fuel: { oil: 0.12 } }),
+    unit("artillery", "land", "assembly-line steelmaking", [0.6, 1.8, 2, 0.6, 0.8, 1.6]),
+    unit("fighters", "air", "aviation", [0.1, 3, 1.6, 1.6, 4, 2], { fuel: { oil: 0.15 }, range: 2 }),
+    unit("destroyers", "sea", "combustion-engine radio", [0.3, 3, 1.6, 1.4, 1.4, 1.8], { fuel: { oil: 0.12 } }),
+    unit("drones", "air", "machine-learning", [0.03, 1.5, 1.3, 0.5, 3, 0.8], { range: 1.5 }),
+    unit("steam-armour", "land", "precision-steam rifling", [0.5, 2, 1.3, 1.4, 0.8, 2], { fuel: { coal: 0.15 }, fictional: true }),
+    unit("airships", "air", "airship-fleet", [0.3, 2, 0.9, 0.5, 1.5, 1.6], { fuel: { coal: 0.1 }, range: 3, fictional: true }),
+    unit("land-battleships", "land", "land-battleship", [0.8, 7, 4, 4, 0.7, 5], { fuel: { oil: 0.3 }, fictional: true }),
+    unit("company-troops", "land", "neural-link", [0.3, 3, 2.2, 1.8, 1.4, 1.2], { fictional: true })
+  ];
+  const starts = [
+    {
+      id: "ancient",
+      era: "ancient",
+      government: "senatorial-republic",
+      techs: ids("writing irrigation ironworking roads sailing masonry minting alphabet philosophy siegecraft"),
+      institutions: ids("citizen-slave freehold slavery tribute-tax coinage private-tutors folk-medicine kin-care civic-cult citizen-militia heralds written-law moneylenders"),
+      metrics: levels(18, 20, 15, 8, 8, 5, 15, 15, 5, 22, 10, 3, 2, 5, 30, 5, 70, 55, 30),
+      power: { muscle: 1 }
+    },
+    {
+      id: "medieval",
+      era: "medieval",
+      government: "feudal-monarchy",
+      techs: ids("writing alphabet philosophy ironworking masonry heavy-plough windmill stirrup guildcraft sailing roads siegecraft minting irrigation"),
+      institutions: ids("estates fiefs serfdom feudal-dues coinage temple-schools charity-hospitals alms church-authority knight-service heralds custom moneylenders"),
+      metrics: levels(15, 12, 12, 8, 7, 6, 8, 10, 6, 18, 8, 3, 3, 4, 45, 10, 68, 55, 30),
+      power: { muscle: 0.8, water: 0.2 }
+    },
+    {
+      id: "early",
+      era: "early",
+      government: "royal-absolutism",
+      techs: ids("alphabet printing joint-stock gunpowder postal-service siegecraft heavy-plough windmill stirrup clockwork guildcraft irrigation"),
+      institutions: ids("estates freehold wage-labor tax-farming coinage chartered-universities charity-hospitals alms church-authority sold-offices standing-army licensed-print merchant-banks"),
+      metrics: levels(30, 38, 25, 18, 22, 15, 14, 20, 14, 40, 22, 12, 5, 12, 40, 15, 68, 50, 32),
+      power: { muscle: 0.7, water: 0.3 }
+    },
+    {
+      id: "modern",
+      era: "modern",
+      government: "constitutional-monarchy",
+      techs: ids("alphabet railways telegraph steelmaking vaccination sanitation mass-schooling rotary-press chemistry rifling textile-machines joint-stock postal-service irrigation heavy-plough windmill stirrup siegecraft"),
+      institutions: ids("legal-equality private-capital wage-labor excise metal-standard chartered-universities public-health poor-relief toleration merit-service conscription free-press central-bank patent-office"),
+      metrics: levels(50, 55, 50, 45, 60, 40, 40, 32, 55, 60, 48, 40, 18, 25, 35, 40, 66, 52, 35),
+      power: { muscle: 0.3, water: 0.1, steam: 0.6 }
+    },
+    {
+      id: "contemporary",
+      era: "contemporary",
+      government: "presidential-democracy",
+      techs: ids("alphabet internet robotics satellites container-shipping antibiotics synthetic-fertilizer armour survey-sampling television nuclear-fission oil-refining railways rotary-press sanitation textile-machines joint-stock postal-service solar-grid machine-learning irrigation heavy-plough windmill stirrup siegecraft"),
+      institutions: ids("legal-equality private-capital labor-code income-tax fiat-money compulsory-school universal-care social-insurance secular-state merit-service professional-force open-network central-bank trade-unions patent-office antitrust"),
+      metrics: levels(78, 65, 80, 85, 95, 78, 80, 58, 55, 82, 60, 82, 48, 45, 50, 45, 45, 52, 30),
+      power: { combustion: 0.35, electricity: 0.4, compute: 0.25 }
+    },
+    {
+      id: "future",
+      era: "future",
+      government: "network-democracy",
+      alternate: true,
+      techs: ids("alphabet general-automation fusion gene-medicine orbital-industry digital-ledger autonomous-weapons container-shipping synthetic-fertilizer survey-sampling television railways rotary-press sanitation textile-machines joint-stock postal-service solar-grid irrigation heavy-plough windmill stirrup siegecraft"),
+      institutions: ids("legal-equality private-capital managed-automation data-levy digital-money compulsory-school universal-care basic-income secular-state algorithmic-offices professional-force open-network central-bank rights-charter"),
+      metrics: levels(80, 62, 90, 95, 96, 88, 84, 55, 62, 88, 62, 88, 85, 55, 50, 30, 42, 56, 25),
+      power: { electricity: 0.45, compute: 0.55 }
+    }
+  ];
+  const base = {
+    format: "hemicycle-era@1",
+    id: "base",
+    calendars: [{ id: "common" }, { id: "even", config: { months: Array.from({ length: 12 }, () => ({ days: 30 })), leap: null, hours: 24, minutes: 60, week: 6 } }],
+    eras,
+    actors,
+    bodies,
+    governments,
+    institutions,
+    economies,
+    goods,
+    methods,
+    powers,
+    classes,
+    groups,
+    techs,
+    paths,
+    features,
+    units,
+    starts,
+    references: [
+      { id: "acemoglu2020", entry: "Acemoglu, D., & Restrepo, P. (2020). Robots and jobs: Evidence from US labor markets.", journal: "Journal of Political Economy, 128", pages: "(6), 2188–2244.", doi: "10.1086/705716" },
+      { id: "arthur1989", entry: "Arthur, W. B. (1989). Competing technologies, increasing returns, and lock-in by historical events.", journal: "The Economic Journal, 99", pages: "(394), 116–131.", doi: "10.2307/2234208" },
+      { id: "caprettini2020", entry: "Caprettini, B., & Voth, H.-J. (2020). Rage against the machines: Labor-saving technology and unrest in industrializing England.", journal: "American Economic Review: Insights, 2", pages: "(3), 305–320.", doi: "10.1257/aeri.20190385" },
+      { id: "comin2010", entry: "Comin, D., & Hobijn, B. (2010). An exploration of technology diffusion.", journal: "American Economic Review, 100", pages: "(5), 2031–2059.", doi: "10.1257/aer.100.5.2031" },
+      { id: "squicciarini2015", entry: "Squicciarini, M. P., & Voigtländer, N. (2015). Human capital and industrialization: Evidence from the Age of Enlightenment.", journal: "The Quarterly Journal of Economics, 130", pages: "(4), 1825–1883.", doi: "10.1093/qje/qjv025" }
+    ]
+  };
+  const isRow = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const num = (v, d, min = -Infinity, max = Infinity) => typeof v === "number" && Number.isFinite(v) ? clamp(v, min, max) : d;
+  const idList = (v, max = 2e3) => Array.isArray(v) ? [...new Set(v.filter(validId))].slice(0, max) : [];
+  const table = (v, make) => Object.fromEntries(Object.entries(isRow(v) ? v : {}).filter(([k]) => validId(k)).map(([k, x]) => [k, make(x)]).filter((e) => e[1] !== null));
+  const id = (v) => validId(v) ? v : "";
+  function country(v) {
+    if (!isRow(v)) return null;
+    const m = isRow(v.metrics) ? v.metrics : {}, o = isRow(v.offset) ? v.offset : {}, p = isRow(v.policies) ? v.policies : {}, f2 = v.reform;
+    return {
+      era: id(v.era),
+      economy: id(v.economy),
+      government: id(v.government),
+      institutions: idList(v.institutions),
+      techs: idList(v.techs),
+      progress: table(v.progress, (x) => num(x, 0, 0, 1)),
+      metrics: Object.fromEntries(metricIds.map((k) => [k, num(m[k], 50, 1, 99)])),
+      offset: Object.fromEntries(metricIds.map((k) => [k, num(o[k], 0, -40, 40)])),
+      power: table(v.power, (x) => num(x, 0, 0, 1)),
+      paths: table(v.paths, (x) => isRow(x) ? { z: num(x.z, 0, 0, 1), stage: x.stage === 1 || x.stage === 2 ? x.stage : 0 } : null),
+      groups: table(v.groups, (x) => isRow(x) ? { influence: num(x.influence, 0, 0, 1), stance: num(x.stance, 0, -1, 1), favor: num(x.favor, 0, -1.5, 1.5) } : null),
+      policies: Object.fromEntries(policyIds.map((k) => [k, num(p[k], 0, 0, 100)])),
+      focus: id(v.focus),
+      reform: isRow(f2) && validId(f2.id) ? { id: f2.id, slot: String(f2.slot), done: num(f2.done, 0, 0, 9999), by: f2.by === "auto" ? "auto" : "player" } : null,
+      displaced: num(v.displaced, 0, 0, 1),
+      labor: num(v.labor, 0, -10, 10)
+    };
+  }
+  function restore(v, home) {
+    if (!isRow(v) || !isRow(v.countries)) return null;
+    const countries = Object.fromEntries(Object.entries(v.countries).map(([k, c]) => [k, country(c)]).filter((e) => !!e[1] && !(e[0] in Object.prototype)));
+    const at = typeof v.home === "string" && countries[v.home] ? v.home : home && countries[home] ? home : Object.keys(countries)[0];
+    if (!at) return null;
+    const list2 = (x) => Array.isArray(x) ? x.filter(isRow) : [];
+    return {
+      v: 1,
+      seed: num(v.seed, 1, 0, 4294967295) >>> 0,
+      month: Math.floor(num(v.month, 0, 0, 1e6)),
+      home: at,
+      alternate: v.alternate === true,
+      lock: v.lock === true,
+      start: id(v.start),
+      countries,
+      passed: num(v.passed, 0, -20, 20),
+      baseCost: num(v.baseCost, 0, -200, 200),
+      audit: Math.floor(num(v.audit, 0, 0, 120)),
+      incidents: list2(v.incidents).filter((i) => validId(i.path) && validId(i.rivalry) && validId(i.a) && validId(i.b)).slice(0, 10).map((i) => ({ ...i, id: String(i.id), month: num(i.month, 0), heat: num(i.heat, 0.5, 0, 1) })),
+      log: list2(v.log).filter((e) => typeof e.kind === "string").slice(-300).map((e) => ({ month: num(e.month, 0), country: String(e.country), kind: String(e.kind), ref: id(e.ref), ...typeof e.value === "number" && Number.isFinite(e.value) ? { value: e.value } : {} })),
+      history: list2(v.history).filter((h) => Array.isArray(h.x) && h.x.length === metricIds.length).slice(-480).map((h) => ({ m: num(h.m, 0), x: h.x.map((n) => num(n, 50, 0, 100)), p: table(h.p, (n) => num(n, 0, 0, 1)) }))
+    };
+  }
+  function missing(content, s) {
+    const out = /* @__PURE__ */ new Map();
+    const need2 = (section, x) => {
+      if (x && !content[section].has(x)) out.set(`${section}:${x}`, { section, id: x });
+    };
+    for (const c of Object.values(s.countries)) {
+      need2("eras", c.era);
+      need2("economies", c.economy);
+      need2("governments", c.government);
+      c.institutions.forEach((x) => need2("institutions", x));
+      c.techs.forEach((x) => need2("techs", x));
+    }
+    return [...out.values()];
+  }
+  const sourcesOf = (packs) => {
+    const fresh = packs.map((p) => isRow(p.pack) && p.pack.base === false).lastIndexOf(true);
+    return fresh < 0 ? [{ id: "base", pack: base }, ...packs] : packs.slice(fresh);
+  };
+  const armyEffects = {
+    "tribal-levy": { organization: 0.75, supply: 0.8 },
+    "citizen-militia": { defense: 1.1, organization: 0.9 },
+    "knight-service": { attack: 1.05, organization: 0.8 },
+    mercenaries: { attack: 1.05, organization: 0.9 },
+    "standing-army": { organization: 1.1 },
+    conscription: { defense: 1.05, organization: 1 },
+    "professional-force": { attack: 1.05, organization: 1.15 },
+    "private-security": { attack: 1.05, defense: 0.9 }
+  };
+  function military(content, state, nameOf) {
+    const units2 = () => [...content.units.values()].map((u) => ({
+      id: u.id,
+      ...nameOf(u.id) ? { name: nameOf(u.id) } : {},
+      branch: u.branch,
+      men: u.men ?? 1,
+      gear: u.gear ?? 1,
+      attack: u.attack ?? 1,
+      defense: u.defense ?? 1,
+      speed: u.speed ?? 1,
+      supply: u.supply ?? 1,
+      fuel: u.fuel ?? {},
+      ...u.arms ? { arms: u.arms } : {},
+      ...u.range ? { range: u.range } : {},
+      ...u.terrain ? { terrain: u.terrain } : {}
+    }));
+    return {
+      id: "era",
+      catalog: () => ({ version: 1, units: units2() }),
+      /** Units this country may raise, or null when nothing is known about it. */
+      access(country2) {
+        const s = state(), c = s?.countries[country2];
+        if (!s || !c) return null;
+        const r = read(c);
+        return [...content.units.values()].filter((u) => (s.alternate || !u.fictional) && holds(r, u.requires)).map((u) => u.id);
+      },
+      /** Multipliers, 1 when neutral. Organisation follows the state's reach and standing, not the form of government. */
+      modifiers(country2) {
+        const c = state()?.countries[country2], out = { attack: 1, defense: 1, speed: 1, supply: 1, organization: 1 };
+        if (!c) return out;
+        const m = c.metrics;
+        out.speed = 1 + 0.25 * z(m.transport);
+        out.supply = 1 + 0.2 * z(m.transport) + 0.15 * z(m.admin);
+        out.organization = 1 + 0.2 * z(m.admin) + 0.15 * z(m.comms) + 0.15 * z(m.legitimacy);
+        for (const i of c.institutions) for (const [k, v] of Object.entries(armyEffects[i] ?? {})) out[k] *= v;
+        for (const k of Object.keys(out)) out[k] = clamp(out[k], 0.5, 1.6);
+        return out;
+      }
+    };
+  }
+  const PARTICLE = "은|는|이|가|을|를|의|과|와|에|에는|에서|에서는|에게|으로|로|도|만|별|별로|마다|까지|부터|이나|나|보다|끼리|들|들은|들이|들을|들의|들에게|들과|들로";
+  const korean = { party: "정당", member: "의원", assembly: "의회", election: "선거", media: "언론", leader: "당대표" };
+  const tail = (s) => {
+    const c = s.charCodeAt(s.length - 1) - 44032;
+    return c < 0 || c > 11171 ? 0 : c % 28;
+  };
+  const pairs = [["은", "는"], ["이", "가"], ["을", "를"], ["과", "와"], ["이나", "나"]];
+  function particle(word, p) {
+    const end = tail(word);
+    if (p === "으로" || p === "로") return end && end !== 8 ? "으로" : "로";
+    const pair = pairs.find((x) => x.includes(p));
+    return pair ? pair[end ? 0 : 1] : p;
+  }
+  const rules = {
+    party: [/\b(an? )?(party|parties)\b/gi, (w, many) => many ? plural(w) : w],
+    assembly: [/\b(an? )?(parliament|parliaments)\b/gi, (w, many) => many ? plural(w) : w],
+    member: [/\b(an? )?(member of parliament|members of parliament)\b/gi, (w, many) => many ? plural(w) : w],
+    election: [/\b(an? )?(election|elections)\b/gi, (w, many) => many ? plural(w) : w],
+    media: [/\b(an? )?(media)\b/gi, (w) => w],
+    leader: [/\b(an? )?(party leader|party leaders)\b/gi, (w, many) => many ? plural(w) : w]
+  };
+  function plural(w) {
+    const cut = w.search(/ (of|by) /), head = cut < 0 ? w : w.slice(0, cut), rest = cut < 0 ? "" : w.slice(cut);
+    if (/(people|media|news|heralds|sheets|estates|mouth)$/i.test(head)) return w;
+    return (/[^aeiou]y$/i.test(head) ? head.slice(0, -1) + "ies" : /(s|x|ch|sh)$/i.test(head) ? head + "es" : head + "s") + rest;
+  }
+  const matchCase = (model, w) => /^[A-Z]{2,}$/.test(model) ? w.toUpperCase() : /^[A-Z]/.test(model) ? w[0].toUpperCase() + w.slice(1) : w;
+  function rewriter(lang, words, labels = {}) {
+    const list2 = Object.entries(words).filter(([, w]) => w);
+    if (lang === "kr") {
+      const swaps2 = list2.filter(([k, w]) => korean[k] && w !== korean[k]).map(([k, w]) => [new RegExp(`(?<![가-힣])${korean[k]}(${PARTICLE})?(?![가-힣])`, "g"), w]);
+      if (!swaps2.length && !Object.keys(labels).length) return null;
+      return (text2, key2) => Object.hasOwn(labels, key2) ? labels[key2] : swaps2.reduce((t, [re, w]) => t.replace(re, (_, p) => w + (p ? particle(w, p) : "")), text2);
+    }
+    const normal = { party: "party", assembly: "parliament", member: "member", election: "election", media: "media", leader: "party leader" };
+    const order = ["leader", "member", "party", "assembly", "election", "media"];
+    const swaps = lang !== "en" ? [] : order.filter((k) => words[k] && words[k].toLowerCase() !== normal[k]).map((k) => [rules[k], words[k]]);
+    if (!swaps.length && !Object.keys(labels).length) return null;
+    return (text2, key2) => Object.hasOwn(labels, key2) ? labels[key2] : swaps.reduce((t, [[re, form], w]) => t.replace(re, (_, article, noun) => {
+      const many = /(ies|ts|ns|rs|members of parliament)$/i.test(noun) && !/^media$/i.test(noun);
+      const out = matchCase(article ? "" : noun, form(w, many));
+      return article ? matchCase(article, /^[aeiou]/i.test(out) ? "an " : "a ") + out : out;
+    }), text2);
+  }
+  function wordsOf(content, c, names2) {
+    const g2 = content.governments.get(c.government), b = content.bodies.get(g2?.body ?? ""), era2 = content.eras.get(c.era);
+    const own2 = (kind, id2) => {
+      const w = names2.builtIn(kind, id2);
+      return w && w[0].toLowerCase() + w.slice(1);
+    };
+    const words = {};
+    if (b) {
+      const actor = content.actors.get(b.actor ?? "");
+      words.assembly = names2.text(b.name) || own2("bodies", b.id);
+      words.member = names2.text(b.member) || own2("members", b.id);
+      if (b.selection !== "universal") words.election = own2("selections", b.selection);
+      if (actor) words.party = names2.text(actor.name) || own2("actors", actor.id);
+    }
+    words.media = own2("media", c.era);
+    const lead = Object.entries(c.paths).filter(([, p]) => p.stage === 2).sort((a, b2) => b2[1].z - a[1].z)[0]?.[0];
+    for (const source of [era2?.terms, content.paths.get(lead ?? "")?.terms]) for (const [k, v] of Object.entries(source ?? {})) {
+      const t = names2.text(v);
+      if (t) words[k] = t;
+    }
+    return words;
+  }
+  function yearOf(content, c, y) {
+    const cal = content.calendars.get(content.eras.get(c.era)?.calendar ?? "");
+    const reign = [...cal?.reigns ?? []].filter((r) => r.from <= y).sort((a, b) => b.from - a.from)[0];
+    return { calendar: cal, reign: reign ? { name: reign.name, year: y - reign.from + 1 } : null, before: y <= 0, year: y <= 0 ? 1 - y : y };
+  }
+  function namer(i) {
+    const say = (key2) => i.has(key2) ? i.t(key2) : "";
+    const text2 = (v) => {
+      if (typeof v === "string") return v;
+      const o = v && typeof v === "object" ? v : {}, l = i.lang();
+      return String(o[l] ?? (l === "kr" ? o.ko : void 0) ?? o.en ?? o.kr ?? o.ko ?? Object.values(o)[0] ?? "");
+    };
+    const builtIn = (kind, id2) => say(`era.b.${kind}.${id2}`);
+    const older = (section, id2) => section === "goods" ? say("pv.foreign.g_" + id2) : section === "features" && id2.startsWith("issue-") ? say("pv.iss." + id2.slice(6)) : "";
+    const entry = (content, section, id2) => content[section]?.get(id2);
+    return {
+      text: text2,
+      builtIn,
+      issue: (x) => i.t("era.issue." + x.code, { id: "", field: "", min: "", max: "", value: "", of: "", loop: "", origin: "", format: "", ...x.values, section: x.values?.section ? i.t("era.sec." + x.values.section) : "" }),
+      name: (content, section, id2) => text2(entry(content, section, id2)?.name) || builtIn(section, id2) || older(section, id2) || id2,
+      describe: (content, section, id2) => text2(entry(content, section, id2)?.text) || builtIn(section, id2 + "_t")
+    };
+  }
+  const selectionWeights = {
+    hereditary: { support: 0.05, present: 0.92, patronage: 0.03, noise: 0.02 },
+    acclamation: { support: 0.45, present: 0.4, patronage: 0.15, noise: 0.05 },
+    appointment: { support: 0.1, present: 0.5, patronage: 0.4, noise: 0.03 },
+    lot: { support: 1, present: 0, patronage: 0, noise: 0 },
+    property: { support: 0.65, present: 0.3, patronage: 0.05, noise: 0.05 },
+    estates: { support: 0.4, present: 0.5, patronage: 0.1, noise: 0.04 },
+    universal: { support: 1, present: 0, patronage: 0, noise: 0.04 },
+    shares: { support: 0.05, present: 0.75, patronage: 0.2, noise: 0.03 },
+    algorithm: { support: 1, present: 0, patronage: 0, noise: 0.02 }
+  };
+  const shares = (v) => {
+    const t = sum(v);
+    return v.map((x) => t > 0 ? x / t : 1 / Math.max(1, v.length));
+  };
+  function compose(selection2, rows2, total2, random2) {
+    if (!rows2.length || total2 <= 0) return {};
+    const w = selectionWeights[selection2], support2 = shares(rows2.map((r) => Math.max(0, r.support)));
+    const present = sum(rows2.map((r) => r.seats)) > 0 ? shares(rows2.map((r) => r.seats)) : support2;
+    const rulers = rows2.filter((r) => r.government).length;
+    const weight2 = rows2.map((r, i) => Math.max(0, w.support * support2[i] + w.present * present[i] + w.patronage * (rulers ? r.government ? 1 / rulers : 0 : present[i])) * Math.exp(w.noise * 2 * (random2() - 0.5) * 3));
+    const out = Object.fromEntries(rows2.map((r) => [r.id, 0]));
+    const p = shares(weight2);
+    if (selection2 === "lot") {
+      for (let n = 0; n < total2; n++) {
+        let x = random2(), i = 0;
+        while (i < p.length - 1 && (x -= p[i]) > 0) i++;
+        out[rows2[i].id]++;
+      }
+      return out;
+    }
+    const quota = p.map((x) => x * total2);
+    quota.forEach((q, i) => {
+      out[rows2[i].id] = Math.floor(q);
+    });
+    const rest = quota.map((q, i) => ({ i, r: q - Math.floor(q) })).sort((a, b) => b.r - a.r || a.i - b.i);
+    for (let n = total2 - sum(Object.values(out)), k = 0; n > 0; n--, k++) out[rows2[rest[k].i].id]++;
+    return out;
+  }
+  const index = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+    __proto__: null,
+    FORMAT,
+    LIMIT,
+    LIMITS,
+    STANDARD_GROWTH,
+    accuracy,
+    addCountry,
+    adoption,
+    advance,
+    afterEconomy,
+    agenda,
+    armyEffects,
+    attitude,
+    base,
+    beginReform,
+    budgetCost,
+    capacity,
+    checkPack,
+    classShares,
+    common,
+    compose,
+    conceptIds,
+    concepts,
+    conditionSections,
+    contribution,
+    countryFields,
+    coupling,
+    createCountry,
+    createState,
+    delivered,
+    drive,
+    economyInput,
+    emptyContent,
+    evidenceTerms,
+    fields,
+    goodsOf,
+    holds,
+    logistic,
+    logit,
+    mapKeys,
+    mergePacks,
+    metricIds,
+    metrics,
+    military,
+    missing,
+    mood,
+    namer,
+    open,
+    option,
+    options,
+    origins,
+    pace,
+    particle,
+    place,
+    plural,
+    policyCost,
+    policyEffects,
+    policyIds,
+    production,
+    pushes,
+    random,
+    read,
+    reasons,
+    reported,
+    research,
+    resolve,
+    restore,
+    rewriter,
+    rivalries,
+    score,
+    sections,
+    sectorIds,
+    selectionWeights,
+    selections,
+    settle,
+    slots,
+    softmax,
+    sourceSections,
+    sourcesOf,
+    steps,
+    support,
+    systems,
+    techsOf,
+    unmet,
+    unreachable,
+    validId,
+    wordsOf,
+    yearOf,
+    z
+  }, Symbol.toStringTag, { value: "Module" }));
   exports.allocateLists = allocateLists;
   exports.applyChamberSeats = applyChamberSeats;
   exports.careers = careers;
@@ -8861,11 +10621,12 @@ var HemiElection = (function(exports) {
   exports.districtWinners = districtWinners;
   exports.electionRounds = electionRounds;
   exports.emergency = emergency;
+  exports.eras = index;
   exports.excludedParties = excludedParties;
   exports.finalizeSeats = finalizeSeats;
   exports.fiscal = fiscal;
   exports.government = government;
-  exports.international = index;
+  exports.international = index$1;
   exports.judiciary = judiciary;
   exports.largestRemainderAlloc = largestRemainderAlloc;
   exports.legislation = legislation;
@@ -8880,7 +10641,7 @@ var HemiElection = (function(exports) {
   exports.recountMandates = recountMandates;
   exports.regime = regime;
   exports.regimeField = regimeField;
-  exports.regimeProfiles = index$1;
+  exports.regimeProfiles = index$2;
   exports.restoreBills = restoreBills;
   exports.roster = roster;
   exports.saveBackups = saveBackups;

@@ -17,10 +17,10 @@
     'use strict';
 
     const FORMAT = 'hemicycle-script@1';
-    const LS_IMPORTED = 'hemicycleScriptMods'; // [{ data, importedAt }] — 직접 불러온 모드
     const LS_OFF = 'hemicycleScriptModsOff'; // [모드 id] — 꺼 둔 모드
     const LS_ORDER = 'hemicycleScriptModsOrder'; // [모드 id] — 불러오는 순서
     const Mods = window.HemiContent.mods;
+    const LS_IMPORTED = Mods.IMPORTED_KEY; // [{ data, importedAt }] — 직접 불러온 모드
     const ISSUE = 'mods.issue.';
     const lsGet = (k, d) => {
         try {
@@ -92,6 +92,8 @@
                 events,
                 decisions,
                 variables,
+                // 시대 · 제도 자료 (js/features/era.js가 읽는다). 검사는 시대 엔진이 맡는다
+                era: data.era && typeof data.era === 'object' ? data.era : null,
                 log,
             },
         };
@@ -220,7 +222,8 @@
     let use = Mods.readUse(null);
     const hasData = (id) =>
         ['flags', 'vars', 'fired', 'taken'].some((k) => Object.keys(S[k][id] || {}).length) ||
-        S.queue.some((q) => q && q.mod === id);
+        S.queue.some((q) => q && q.mod === id) ||
+        !!window.HemiEra?.uses(id);
     const useDiff = () => Mods.compareUse(use, new Map(userMods().map((m) => [m.id, { version: m.version, active: isOn(m) }])));
     // 기록이 없던 예전 세이브 — 남아 있는 자료로 빠진 모드를 찾는다. 변수는 모드가 켜져 있기만 해도 생기므로
     // 이벤트 · 결정 · 플래그처럼 실제로 쓴 흔적이 있을 때만 필요한 모드로 본다
@@ -1467,9 +1470,7 @@
             showCustomAlert(i18n('sim.scriptmods.62', { error: r.error }));
             return;
         }
-        const list = lsGet(LS_IMPORTED, []).filter((m) => !(m && m.data && m.data.id === r.mod.id));
-        list.push({ data, importedAt: Date.now() });
-        if (!lsSet(LS_IMPORTED, list)) {
+        if (!lsSet(LS_IMPORTED, Mods.withImported(lsGet(LS_IMPORTED, []), data, Date.now()))) {
             showCustomAlert(i18n('sim.scriptmods.63'));
             return;
         }
@@ -1557,6 +1558,8 @@
 
     // 다른 파일 · 시험용
     window.HemiScriptMods = {
+        // 켜진 모드의 시대 자료를 불러오는 순서대로
+        eraPacks: () => activeMods().filter((m) => m && m.era).map((m) => ({ id: m.id, name: m.name, pack: m.era, scenario: m.source === 'scenario' })),
         get mods() {
             return mods;
         },
@@ -1572,10 +1575,12 @@
         checkEvents,
         // 세이브에 딸린 모드 바꾸기 (시나리오) — 데이터 배열, 빈 배열이면 없앰
         setSaveMods(list) {
+            const had = saveMods.some((m) => m.era);
             saveMods = Array.isArray(list) ? list.filter(Boolean) : [];
             loadMods();
             initVars();
             refresh();
+            if (had || saveMods.some((m) => m.era)) window.HemiEra?.refresh();
         },
         // 시나리오(js/campaign.js)이 쓰는 것 — 이벤트 띄우기 · 변수 · 플래그 · 결정 목록과 실행
         fire(id, evId) {
