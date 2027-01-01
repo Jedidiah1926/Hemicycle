@@ -187,7 +187,7 @@
             { id: 'members', items: ['subTabMembers', 'subTabList'] },
             { id: 'records', items: ['subTabTimeline', 'subTabWikibox'] },
         ],
-        world: [{ id: 'power', items: ['subTabForeign', 'subTabWar'], open: true }],
+        world: [{ id: 'diplomacy', items: ['subTabForeign', 'subTabWar'], open: true }],
         law: [{ id: 'codex', items: ['subTabLawbook', 'subTabConstitution', 'subTabArchive'] }],
         vote: [{ id: 'electoral', items: ['subTabDistricting', 'subTabElectionlaw'], after: 'subTabElecSettings' }],
         election: [

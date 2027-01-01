@@ -12579,7 +12579,7 @@ window.HemiLangPacks.kr = {
   "pv.war.e_crisis": "전쟁 책임을 둘러싼 정권 위기",
   "pv.war.e_mobilised": "{a}, 추가 동원령",
   "pv.war.e_month": "{who}와(과)의 전쟁, 지난달 발표된 전사자 {n}명",
-  "sim.sidenav.dir.power": "외교 · 전쟁",
+  "sim.sidenav.dir.diplomacy": "외교 · 전쟁",
   "sim.rules.c_war_active": "우리나라가 치르는 전쟁 수",
   "sim.rules.c_war_value": "전쟁 지표",
   "sim.rules.e_war_declare": "전쟁 일으키기",

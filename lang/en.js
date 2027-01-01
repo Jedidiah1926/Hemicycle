@@ -12589,7 +12589,7 @@ window.HemiLangPacks.en = {
   "pv.war.e_crisis": "The war triggers a government crisis",
   "pv.war.e_mobilised": "{a} orders further mobilisation",
   "pv.war.e_month": "War with {who}: {n} deaths reported last month",
-  "sim.sidenav.dir.power": "Diplomacy & war",
+  "sim.sidenav.dir.diplomacy": "Diplomacy & war",
   "sim.rules.c_war_active": "Wars your country is fighting",
   "sim.rules.c_war_value": "War indicator",
   "sim.rules.e_war_declare": "Start a war",
