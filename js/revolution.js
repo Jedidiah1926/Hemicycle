@@ -400,6 +400,8 @@
                         : democraticWin(p, partners)
                 : revFail(p, partners);
             if (success) {
+                if (window.HemiKit?.mods.links?.api?.personalRule?.(false))
+                    effects.push(i18n('sim.coup.personalEnd'));
                 const system = window.HemiEconomy?.afterRevolution(kind);
                 if (system)
                     effects.push(i18n('econ.ui.36') + ' → ' + system);
