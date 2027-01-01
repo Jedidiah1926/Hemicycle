@@ -51,6 +51,7 @@
   <link rel="stylesheet" href="css/campaign-articles.css">
   <link rel="stylesheet" href="css/tree-viewport.css">
   <link rel="stylesheet" href="css/campaign-time.css">
+  <link rel="stylesheet" href="css/procedure-guide.css">
     <link rel="stylesheet" href="css/world-map.css">
   <link rel="stylesheet" href="css/campaign-events.css">
 </head>
@@ -1182,6 +1183,7 @@
                             style="flex:1;background:transparent;border:1px solid var(--tno-neon);color:var(--tno-neon);padding:9px;font-family:inherit;font-size:0.9rem;cursor:pointer;" data-i18n="sim.contentElecGeneral.23">↺ 재개표</button>
                     </div>
                 </div>
+                <div class="pguide-note" data-pguide="seats" data-undo-ignore></div>
                 </div><!-- end electionKindMemberWrap -->
 
                 <!-- 총리 선거 (총리직선제 활성화 시) -->
@@ -1930,6 +1932,7 @@
         </div>
         <div class="disp-panel" id="dispPanelElecResultHouse">
             <div class="chamber-box">
+                <div class="pguide-note" data-pguide="house" data-undo-ignore></div>
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
                     <h3 id="elecResultTitleHouse" style="margin:0;border:none;padding:0;"><span class="tno-prompt">&gt; </span><span data-i18n="sim.dispPanelElecResultHouse.1">선거 결과</span></h3>
                     <div style="display:flex;gap:4px;">
@@ -1954,6 +1957,7 @@
         <!-- 상원 선거 결과 패널 -->
         <div class="disp-panel" id="dispPanelElecResultSenate">
             <div class="chamber-box">
+                <div class="pguide-note" data-pguide="senate" data-undo-ignore></div>
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
                     <h3 id="elecResultTitleSenate" style="margin:0;border:none;padding:0;"><span class="tno-prompt">&gt; </span><span data-i18n="sim.dispPanelElecResultHouse.1">선거 결과</span></h3>
                     <div style="display:flex;gap:4px;">
@@ -1978,6 +1982,7 @@
         <!-- 삼원 선거 결과 패널 -->
         <div class="disp-panel" id="dispPanelElecResultThird">
             <div class="chamber-box">
+                <div class="pguide-note" data-pguide="third" data-undo-ignore></div>
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
                     <h3 id="elecResultTitleThird" style="margin:0;border:none;padding:0;"><span class="tno-prompt">&gt; </span><span data-i18n="sim.dispPanelElecResultHouse.1">선거 결과</span></h3>
                     <div style="display:flex;gap:4px;">
@@ -2103,11 +2108,14 @@
     <script src="js/politicians.js"></script>
     <script src="js/judiciary.js"></script>
     <script src="js/geography-bridge.js"></script>
+    <script src="js/map-engine.js"></script>
+    <script src="js/map-view.js"></script>
     <script src="js/features/rules.js"></script>
     <script src="js/features/annals.js"></script>
     <script src="js/features/foreign.js"></script>
     <script src="js/features/war.js"></script>
     <script src="js/features/geography.js"></script>
+    <script src="js/features/cartography.js"></script>
     <script src="js/features/era.js"></script>
     <script src="js/features/technology.js"></script>
     <script src="js/features/links.js"></script>
@@ -2122,7 +2130,9 @@
     <script src="js/features/live.js"></script>
     <script src="js/party-cards.js"></script>
     <script src="js/party-file.js"></script>
+    <script src="js/official-challenges.js"></script><!-- 공식 챌린지를 이기면 시작 화면에 달성 표시 -->
     <script src="js/challenge.js"></script>
+    <script src="js/procedure-guide.js"></script>
     <script src="js/time-mode.js"></script>
     <script src="js/campaign-clock.js"></script>
   <script src="js/campaign-articles.js"></script>

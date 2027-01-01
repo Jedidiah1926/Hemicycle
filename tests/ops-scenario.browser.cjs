@@ -88,7 +88,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         // 군사 — 강선 포 연구 → 포병 편성 → 전력 20 → 방향성 "국경 방위 계획" → 국경 위기 → 결말
         await p.evaluate(() => { HemiCampaign.state.ops.stock.steel = 40; HemiCampaign.state.ops.stock.money = 200; });
         await tabOps(p, 'tech'); await p.locator('#contentCampops .cp-tech').filter({ hasText: '강선 포' }).click();
-        assert.equal(await p.locator('#contentCampops .cp-tech').filter({ hasText: '철도' }).locator('.cp-tech-s').innerText(), '다른 기술을 연구 중입니다');
+        assert.equal(await p.locator('#contentCampops .cp-tech').filter({ hasText: '철도' }).locator('.cp-tech-s').innerText(), '다른 운영 기술을 연구 중입니다');
         await turn(p, 2);
         await tabOps(p, 'mil');
         assert.match(await p.locator('#contentCampops .cp-big').innerText(), /전력 6/);

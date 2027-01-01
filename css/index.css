@@ -646,6 +646,12 @@ html[data-theme-family="modern"] .home-menu-test { border: none; border-radius: 
 .story-library-card b {font-size:15px;overflow-wrap:anywhere;}
 .story-library-card p {margin:6px 0;font-size:12px;opacity:.75;white-space:pre-wrap;overflow-wrap:anywhere;}
 .story-library-card small {font-size:11px;opacity:.6;}
+/* 공식 챌린지 (och) — 챌린지 칸 안에서 내 챌린지 위에 */
+.och-head {font-size:12px;opacity:.75;}
+.och-list {display:flex;flex-direction:column;gap:8px;}
+.och-list + .och-head {margin-top:8px;}
+.och-won {margin-left:8px;font-size:12px;color:var(--tno-neon,#68c9b2);white-space:nowrap;}
+html[data-theme-family="modern"] .och-won {color:var(--m-success);}
 .story-actions {display:flex;gap:6px;flex-wrap:wrap;}
 .story-actions button,.story-start-dialog button {font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid currentColor;padding:7px 10px;}
 .story-actions [data-play] {color:var(--tno-neon,#68c9b2);}

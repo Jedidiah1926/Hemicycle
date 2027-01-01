@@ -145,7 +145,8 @@
         selFocus = null,
         selCrisis = null,
         selArticle = null,
-        presets = [];
+        presets = [],
+        worlds = []; // 세계 메이커에서 만든 세계 (시작 탭의 "세계 넣기")
     // 세부 정보 고치는 방식 — 'form'(칸 채우기) · 'json'(그 항목 전체를 JSON으로 직접)
     let detailMode = 'form';
     try {
@@ -1192,6 +1193,20 @@
                         <button type={'button'} className={'scn-btn'} data-add-start={''}>
                             {i18n('maker.campaignEditor.151')}
                         </button>
+                        <select
+                            className={'scn-in'}
+                            data-world-start={''}
+                            aria-label={i18n('maker.worldforge.insert')}
+                            title={i18n('maker.worldforge.insertHint')}
+                        >
+                            <option value={''}>{i18n('maker.worldforge.insert')}</option>
+                            {worlds.map((w) => (
+                                <option value={w.id}>🌍 {w.title}</option>
+                            ))}
+                            <option value={'file'}>{i18n('maker.worldforge.insertFile')}</option>
+                        </select>
+                        <input type="file" accept=".hemimap,.hemiworld" data-world-file={''} hidden />
+                        <span className={'scn-dim'} data-world-say={''} role={'status'}></span>
                     </div>
                 </div>
                 {worldCardHtml()}
@@ -3051,6 +3066,50 @@
             render();
             touch();
         };
+        // 세계 메이커의 세계나 지도 파일을 시작 하나로 넣는다. 실패하면 시작 목록은 그대로다
+        const pick = body.querySelector('[data-world-start]'),
+            file = body.querySelector('[data-world-file]'),
+            tell = (text) => (body.querySelector('[data-world-say]').textContent = text);
+        const insert = async (read) => {
+            const into = S;
+            pick.disabled = true;
+            tell(i18n('maker.worldforge.exporting') + '…');
+            try {
+                const map = await read();
+                const start = map && (await HemiMapImport.start(map));
+                if (start && into === S) {
+                    S.starts.push({ id: uid('s'), name: start.saveName, desc: '', ...start });
+                    touch();
+                    if (tab === 'starts') {
+                        render();
+                        const line = document.querySelector('[data-world-say]');
+                        if (line)
+                            line.textContent = i18n('maker.worldforge.inserted', { name: start.saveName });
+                    }
+                    return;
+                }
+                tell('');
+            } catch (e) {
+                tell('');
+                alertBox(e.message);
+            }
+            pick.disabled = false;
+        };
+        pick.onchange = () => {
+            const id = pick.value;
+            pick.value = '';
+            if (id === 'file') file.click();
+            else if (id) insert(async () => HemiMapImport.worldMap((await Store.get('world', id)).data));
+        };
+        file.onchange = () => {
+            const files = [...file.files];
+            file.value = '';
+            if (files.length)
+                insert(
+                    async () =>
+                        (await HemiMapImport.gather(files, null, (n) => tell(Math.round(n * 100) + '%')))?.preset
+                );
+        };
         bindWorldCard(body);
     }
     function connectFocus(targetId) {
@@ -3982,6 +4041,7 @@
         } catch (e) {
             presets = [];
         }
+        worlds = (await Store.titles('world').catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
         const all = (await dbTitles().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
         let last = null;
         try {

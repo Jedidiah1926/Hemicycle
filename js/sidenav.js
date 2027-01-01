@@ -167,7 +167,7 @@
             { id: 'records', items: ['subTabTimeline', 'subTabWikibox'] },
         ],
         world: [
-            { id: 'geography', items: ['subTabEconblocs', 'subTabGeography'], open: true },
+            { id: 'geography', items: ['subTabEconblocs', 'subTabGeography', 'subTabCartography'], open: true },
             { id: 'diplomacy', items: ['subTabForeign', 'subTabWar'], open: true },
         ],
         law: [{ id: 'codex', items: ['subTabLawbook', 'subTabConstitution', 'subTabArchive'] }],
@@ -231,7 +231,7 @@
         world: [],
         court: [],
     };
-    let simple = false;
+    let simple = false, tucked = { count: 0, names: [] }, showAll = () => { };
     const inTutorial = () => {
         const l = document.querySelector('.tut-layer');
         return !!l && !l.hidden && l.style.display !== 'none';
@@ -482,6 +482,9 @@
     let seen = '';
     window.HemiSideNav = {
         mode: () => viewState.menuMode,
+        // 간단 메뉴가 숨긴 화면 수와, 통째로 숨긴 묶음 이름 (js/procedure-guide.js)
+        tucked: () => tucked,
+        showAll: () => showAll(),
         sync() {
             refresh();
         },
@@ -693,6 +696,7 @@
             sync();
         };
         const mode = () => viewState.menuMode;
+        showAll = () => setMode('full');
         more.addEventListener('click', () => {
             setMode('full');
             (nav.querySelector('.mn-item.active') || nav.querySelector('#mnSearchInput')).focus();
@@ -719,6 +723,7 @@
                     el.textContent = t;
             };
             let activeGroup = null, activeDir = '', activeItem = null, activeView = '', tuckedN = 0;
+            const tuckedGroups = [];
             simple = mode() === 'simple' && !inTutorial();
             nav.classList.toggle('mn-simple', simple);
             groups.forEach((grp) => {
@@ -740,11 +745,14 @@
                         tuckedN++;
                 });
                 // 간단 메뉴에서 보일 항목이 없는 묶음은 통째로 숨긴다 (항목이 원래 없는 묶음 · 지금 보는 묶음은 그대로)
-                grp.g.style.display =
-                    gone ||
-                        (simple && !isActive && grp.items.length && grp.items.every((m) => m.off || isHidden(m.src)))
-                        ? 'none'
-                        : '';
+                const whole = !gone &&
+                    simple &&
+                    !isActive &&
+                    grp.items.length > 0 &&
+                    grp.items.every((m) => m.off || isHidden(m.src));
+                if (whole && grp.items.some((m) => m.off && !isHidden(m.src)))
+                    tuckedGroups.push(label);
+                grp.g.style.display = gone || whole ? 'none' : '';
                 if (isActive)
                     activeGroup = label;
                 grp.dirs.forEach((d) => {
@@ -797,7 +805,10 @@
                 grp.dirs.forEach((d) => d.sync());
             });
             more.hidden = !simple || !tuckedN;
-            const moreText = i18n('sim.sidenav.more', { n: tuckedN });
+            tucked = { count: tuckedN, names: tuckedGroups };
+            const moreText = tuckedGroups.length
+                ? i18n('pguide.menu.more', { n: tuckedN, names: tuckedGroups.join(' · ') })
+                : i18n('sim.sidenav.more', { n: tuckedN });
             if (more.textContent !== moreText)
                 more.textContent = moreText;
             HemiGameUI.clearView(title);
@@ -1022,6 +1033,7 @@
         subTabForeign: ['외교', '조약', '국제기구', '종속국', '제재', '무역', '공급망', 'diplomacy', 'treaty', 'sanctions', 'trade'],
         subTabNetwork: ['권력집단', '동맹', '배신', '유착', '파벌', '핵심 지지 집단', '숙청', 'power network', 'alliance', 'betrayal', 'collusion', 'purge'],
         subTabWar: ['전쟁', '대전략', '군대', '부대', '전선', '보급', '동원', '강화', '점령', 'war', 'army', 'front', 'supply', 'peace'],
+        subTabCartography: ['지도 표현', '지도 모드', '레이어', '범례', '무늬', '등고선', '음영', '3D', '위성', '배경', '그래픽', '품질', '이름표', '전체 화면', 'cartography', 'map mode', 'layer', 'legend', 'pattern', 'contour', 'relief', 'satellite', 'background', 'graphics', 'quality', 'label', 'renderer', 'webgl'],
         subTabGeography: ['지리', '프로빈스', '행정구역', '주', '월경지', '점령지', '무주지', '구획', '시간대', '다리', '해협', '경로', '국경', 'geography', 'province', 'region', 'state', 'border', 'exclave', 'route'],
         subTabUnrecovered: ['미수복', '영토 통일'],
         subTabVassals: ['종속국', '합병', '해방'],

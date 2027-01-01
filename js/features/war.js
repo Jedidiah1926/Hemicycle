@@ -36,7 +36,7 @@
     // ---- 지도와 나라 상태 ----
     let graph = null, seenMap = null, seenCount = -1, owners = {}, dirty = true, moved = false;
     // 지도 편집기의 지형 · 고도(extra.provinceGeography)가 있으면, 전쟁 화면에서 따로 적지 않은 구역의 지형으로 쓴다
-    const SAME = { wetland: 'marsh', farmland: 'plains', ice: 'hills' };
+    const SAME = { wetland: 'marsh', farmland: 'plains', ice: 'hills', plateau: 'hills' };
     function withTerrain(S, list) {
         const notes = obj(S.extra?.provinceGeography), G = window.HemiGeography;
         // 공간 엔진의 연결 · 항만 · 기반시설. 전쟁 화면에서 직접 적은 값이 먼저다
@@ -959,7 +959,7 @@
         if (!box || !e)
             return;
         Object.keys(T().control).forEach((k) => {
-            const n = [...window.HemiWorldMap.svg.querySelectorAll(`[data-wm-key="${CSS.escape(k)}"]`)][0];
+            const n = window.HemiWorldMap.node(k);
             if (!n)
                 return;
             const c = document.createElementNS(NS, n.tagName);
@@ -1090,6 +1090,14 @@
                 H.btn('goPeace', L('v_peace'), w.offer ? 'nw-primary' : '', w.id),
                 w.deal ? H.btn('ratify', L('ratifyBtn'), 'nw-primary') : null))));
     }
+    // 강화 조약으로 땅이 오간 뒤 — 선거구는 저절로 바뀌지 않으므로 획정 화면으로 잇는다
+    const landNote = () => (window.HemiElectoral?.land && P.mods.districting?.api.chambers().length ? H.card(HemiGameUI.jsx(HemiGameUI.Fragment, null,
+        H.dim(L('districtsH', { n: window.HemiElectoral.land })),
+        H.row(H.btn('districts', L('districtsBtn'), 'nw-primary')))) : null);
+    on.districts = () => {
+        P.mods.districting.go('now');
+        return false;
+    };
     on.goPeace = (v) => {
         M.ui.war = v;
         M.ui.view = 'peace';
@@ -1186,6 +1194,7 @@
                     H.row(HemiGameUI.jsx(HemiGameUI.Fragment, null,
                         H.btn('answer', L('joinBtn'), 'nw-primary', c.war + '|1'),
                         H.btn('answer', L('denyBtn'), '', c.war + '|0'))))),
+                landNote(),
                 l.length ? l.map(warCard) : H.dim(L('atPeace')),
                 H.stat([[L('soldiers'), many(W.active(T(), f)), L('poolN', { n: many(f.pool) })], [L('level'), L('l_' + f.level)], [L('costT'), f.cost.toFixed(1) + '%', L('ofGdp')],
                     [L('deadT'), many(Math.max(0, f.dead))], [L('supplyT'), pct(avg('supply'))], [L('gearT'), pct(avg('gear'))]]),

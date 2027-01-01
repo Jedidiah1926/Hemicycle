@@ -691,6 +691,8 @@
     "hemicycle-districts": { kind: "map", latest: 1 },
     // 번호를 version 칸에 적는다
     "hemicycle-map-project": { kind: "mapProject", latest: 1 },
+    "hemicycle-world": { kind: "world", latest: 1 },
+    // 세계 메이커의 작업 파일 (src/core/worldforge/project.ts)
     "hemicycle-script": { kind: "script", latest: 1 },
     "hemicycle-theme": { kind: "theme", latest: 1 },
     "hemicycle-lang": { kind: "language", latest: 2 },

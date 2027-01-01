@@ -80,7 +80,7 @@
     const regimeWorks = () => new Promise((resolve) => {
         const works = () => {
             const api = window.HemiElection;
-            const refs = [api?.regimeProfiles, api?.powerNetwork, api?.warfare, api?.eras?.base]
+            const refs = [api?.regimeProfiles, api?.powerNetwork, api?.warfare, api?.eras?.base, api?.empirical]
                 .flatMap(source => source?.references || []);
             resolve([...refs.map(r => [r.entry, r.journal, r.pages, r.doi, r.url]), ...(api?.electoral?.references || [])]);
         };
@@ -90,6 +90,38 @@
         s.onload = s.onerror = works;
         document.head.appendChild(s);
     });
+    // 자료로 확인한 계산식과 그 출처 (core/empirical.ts의 findings)
+    const evidence = () => {
+        const api = window.HemiElection?.empirical;
+        if (!api) return '';
+        const names = {
+            jobsReturn: T('empv.jobsReturn'),
+            okun: T('empv.okun'),
+            moneyPrices: T('empv.moneyPrices'),
+            economicVote: T('empv.economicVote'),
+            responsibility: T('empv.responsibility'),
+            ageGrowth: T('empv.ageGrowth'),
+            cycle: T('empv.cycle'),
+            coupSuccess: T('empv.coupSuccess'),
+        };
+        const grades = { A: T('empv.gradeA'), B: T('empv.gradeB'), C: T('empv.gradeC') };
+        return (
+            <section id={'empvCredits'}>
+                <h4>{T('empv.title')}</h4>
+                <p>{T('empv.intro')}</p>
+                <ul className={'credits-list'}>
+                    {api.findings.map((f) => (
+                        <li key={f.id}>
+                            <b>{names[f.id]}</b>
+                            <span style={{ flexBasis: '100%' }}>
+                                {grades[f.grade]} · {f.refs.map((id) => api.citations[id]).join('; ')}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        );
+    };
     async function open(part) {
         const [makers, regimes] = await Promise.all([presetPeople(), regimeWorks()]);
         close();
@@ -135,6 +167,7 @@
                     <section className="credits-join" id="researchCredits">
                         <h3>{i18n('credits.research')}</h3>
                         <p>{i18n('credits.method')}</p>
+                        {evidence()}
                         <div lang="en" style={{ overflowWrap: 'anywhere', lineHeight: 1.6 }}>
                             {merge(regimes, [
                                 ['Anderson, J. E., & van Wincoop, E. (2003). Gravity with gravitas: A solution to the border puzzle.', 'American Economic Review, 93', '(1), 170–192.', '10.1257/000282803321455214'],
@@ -162,6 +195,7 @@
                                 ['Ramey, V. A., & Zubairy, S. (2018). Government spending multipliers in good times and in bad: Evidence from US historical data.', 'Journal of Political Economy, 126', '(2), 850–901.', '10.1086/696277'],
                                 ['Romer, C. D., & Romer, D. H. (2004). A new measure of monetary shocks: Derivation and implications.', 'American Economic Review, 94', '(4), 1055–1084.', '10.1257/0002828042002651'],
                                 ['Romer, C. D., & Romer, D. H. (2010). The macroeconomic effects of tax changes: Estimates based on a new measure of fiscal shocks.', 'American Economic Review, 100', '(3), 763–801.', '10.1257/aer.100.3.763'],
+                                ['Šavrič, B., Patterson, T., & Jenny, B. (2019). The Equal Earth map projection.', 'International Journal of Geographical Information Science, 33', '(3), 454–465.', '10.1080/13658816.2018.1504949'],
                                 ['Svolik, M. W. (2009). Power sharing and leadership dynamics in authoritarian regimes.', 'American Journal of Political Science, 53', '(2), 477–494.', '10.1111/j.1540-5907.2009.00382.x'],
                                 ['Taylor, J. B. (1993). Discretion versus policy rules in practice.', 'Carnegie-Rochester Conference Series on Public Policy, 39', ', 195–214.', '10.1016/0167-2231(93)90009-L'],
                                 ['Thompson, D. M., Wu, J. A., Yoder, J., & Hall, A. B. (2020). Universal vote-by-mail has no impact on partisan turnout or vote share.', 'Proceedings of the National Academy of Sciences, 117', '(25), 14052–14056.', '10.1073/pnas.2007249117'],
@@ -180,6 +214,7 @@
                                 ['Ministry of Internal Affairs and Communications. (n.d.).', 'Shūgiin giin sōsenkyo, saikō saibansho saibankan kokumin shinsa kekka shirabe', ' [Results of House of Representatives general elections and Supreme Court justice reviews]. Retrieved December 30, 2026, from', '', 'https://www.soumu.go.jp/senkyo/senkyo_s/data/shugiin/'],
                                 ['National Election Commission. (n.d.).', 'Seongeo tonggye siseutem', ' [Election statistics system]. Retrieved December 30, 2026, from', '', 'https://info.nec.go.kr/'],
                                 ['R Core Team. (n.d.).', 'Quarterly approval ratings of US presidents', ' [Data set]. In The R datasets package. Retrieved December 30, 2026, from', '', 'https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/presidents.html'],
+                                ['Snyder, J. P. (1987).', 'Map projections: A working manual', ' (U.S. Geological Survey Professional Paper No. 1395). U.S. Government Printing Office.', '10.3133/pp1395'],
                                 ['Svolik, M. W. (2012).', 'The politics of authoritarian rule', '. Cambridge University Press.', '10.1017/CBO9781139176040'],
                                 ['Syropoulos, C., Felbermayr, G., Kirilakha, A., Yalcin, E., & Yotov, Y. V. (2022).', 'The Global Sanctions Data Base – Release 3: COVID-19, Russia, and multilateral sanctions', ' (CESifo Working Paper No. 10101). CESifo.', '', 'https://www.cesifo.org/DocDL/cesifo1_wp10101.pdf'],
                                 ['Wellbeing Research Centre. (2026).', 'Self-reported life satisfaction', ' [Data set]. Our World in Data. Retrieved December 30, 2026, from', '', 'https://ourworldindata.org/grapher/happiness-cantril-ladder'],

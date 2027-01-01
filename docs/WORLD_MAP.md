@@ -111,12 +111,15 @@
 }
 ```
 
-지형 ID는 plains, forest, hills, mountain, desert, wetland, farmland, urban, ice, water, ocean을 지원합니다.
+지형 ID는 plains, forest, hills, mountain, plateau, desert, wetland, farmland, urban, ice, water, ocean을 지원합니다.
 사용자 색은 #RRGGBB이며 빈 문자열이면 기본색입니다. 고도 미지정 값은 null입니다.
 
 ## GIS와 RGB 원본 가져오기
 
-**세계 › 지도 › 지도 불러오기** 또는 **맵 메이커 › GIS · RGB**에서 로컬 파일 하나를 고릅니다.
+**세계 › 지도 › 지도 불러오기** 또는 **맵 메이커 › GIS · RGB**에서 파일을 고릅니다. 좌표계와 경도 180도 처리, 고도, 강, 국가 배정까지 하려면 **세계 메이커**를 쓰세요. ([안내](geography/WORLD_FORGE.md))
+
+새로 읽는 형식은 SHP 묶음(SHP+DBF+PRJ+CPG 또는 ZIP), GeoTIFF, 16비트 PNG, WebP, JPEG, SVG, CSV, `.hemiworld`입니다. 고도 자료와 CSV는 지금 지도 위에 얹습니다. 처리하는 동안 단추가 진행률을 보이고, 한 번 더 누르면 멈춥니다. 실패하거나 멈추면 지금 지도는 그대로입니다. 아래는 GeoJSON · TopoJSON · SHP · PNG · BMP 파일 **하나만** 골랐을 때의 기존 동작입니다.
+
 변환은 기기에서 진행합니다. 배포 자료에 사용하려면 원본 데이터의 이용 조건과 출처 표기를 먼저 확인하세요.
 세계지도에서 교체를 승인하면 기존 영토 배정이 교체됩니다. 기존 지도를 보관하려면 먼저 내보내세요.
 

@@ -277,7 +277,7 @@
         if (!host || !list.length)
             return;
         list.forEach((k) => {
-            const n = window.HemiWorldMap.svg.querySelector(`:scope > [data-wm-key="${CSS.escape(k)}"]`);
+            const n = window.HemiWorldMap.node(k);
             if (!n)
                 return;
             const c = document.createElementNS(NS, n.tagName);

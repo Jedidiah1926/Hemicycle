@@ -2,6 +2,7 @@
 // 지도의 행정 단위를 묶어 선거구를 정한다. 지도 원본(도형 · 이름 · 인구)은 바꾸지 않고, 의석 수(districtSeatCounts)만 대표 단위에 모은다.
 // 계산은 frontend/src/core/electoral/ — 여기는 화면과 게임 상태를 잇는 일만 한다.
 //   D.active[원] = { of: { 단위: 대표 단위 }, names } — 지금 쓰는 선거구. 의석 수는 simState.districtSeatCounts가 원본이다
+//   D.land = 영토가 바뀌었지만 아직 선거구에 반영하지 않은 땅 · D.redo = 진행 중인 절차가 끝나면 다시 그릴 원과 의석
 //   D.next[원]   = 확정되어 다음 총선부터 쓸 안 · D.proc = 진행 중인 절차 · D.drafts = 저장한 획정안
 /* global districtSvgMapFor, districtTendencyFor, renderDistrictSvgInto, partyRunsInChamber, seatKeyFor, getElectionSystem, gameSession, simState, switchDispTab, i18n */
 (function () {
@@ -9,7 +10,7 @@
     const P = window.HemiKit;
     if (!P || !HemiElection.electoral) return;
     const { H, r1, clamp, num, arr, obj, sum, same, fmt, signed, newId } = P;
-    const { districting: X, fairness: F, geometry: G, process: S, population: N } = HemiElection.electoral;
+    const { districting: X, fairness: F, geometry: G, process: S, population: N, land: T } = HemiElection.electoral;
     const mod = (k) => P.mods[k];
     const depth = () => HemiPlay.depth('politics');
     const MODES = ['apportion', 'rebalance', 'redraw'];
@@ -18,13 +19,13 @@
         rule: { authority: '', min: 0, max: 0, tolerance: 10, regions: true, contiguous: true, islands: true, interval: 10, ratify: true, auto: true, upper: false, mobility: 1 },
         since: null, censusAt: null, census: {}, growth: {},
         active: {}, next: {}, base: {}, unfair: {}, worst: {},
-        proc: [], past: [], drafts: [], climate: { grievance: 0, reform: 0 }, protestAt: null, demand: null, log: [],
+        proc: [], past: [], drafts: [], climate: { grievance: 0, reform: 0 }, protestAt: null, demand: null, land: [], redo: {}, log: [],
     });
     const M = P.module({
         key: 'districting', text: 'sim.districting.', main: 'vote', sub: 'districting', after: 'subTabElecSettings',
-        fresh, views: ['now', 'plan', 'fair', 'process', 'rule', 'log'], ui: { ch: 'house', paint: 'border', tool: 'pick', sel: '', draft: '', mode: 'rebalance', bloc: '' },
+        fresh, views: ['now', 'plan', 'fair', 'process', 'rule', 'log'], ui: { ch: 'house', paint: 'border', tool: 'pick', sel: '', draft: '', mode: 'rebalance', bloc: '', place: '' },
         lock: 'elections', clean, day, loaded: () => { cache.clear(); ready = false; },
-        count: (v) => (v === 'process' ? D().proc.length : v === 'plan' ? D().drafts.length : v === 'now' && D().demand ? 1 : 0),
+        count: (v) => (v === 'process' ? D().proc.length : v === 'plan' ? D().drafts.length : v === 'now' ? (chambers().length ? D().land.length : 0) + (D().demand ? 1 : 0) : 0),
         bill: { plan: (args, ok) => voted(args.id, ok) },
         view: { now: viewNow, plan: viewPlan, fair: viewFair, process: viewProcess, rule: viewRule, log: viewLog },
         on: actions(), changed, disp: { draw: drawMap },
@@ -60,6 +61,8 @@
         d.worst = obj(d.worst);
         d.climate = S.restoreClimate(d.climate);
         d.demand = d.demand && typeof d.demand === 'object' ? d.demand : null;
+        d.land = T.restoreLand(d.land);
+        d.redo = Object.fromEntries(Object.entries(obj(d.redo)).filter(([ch, n]) => ['house', 'senate', 'third'].includes(ch) && Number.isInteger(n) && n > 0));
         d.past = arr(d.past).slice(0, 40);
         d.proc = arr(d.proc).map((p) => p && { ...p, plan: plan(p.plan) }).filter((p) => p && p.plan && p.id && ['hearing', 'vote', 'window', 'suit'].includes(p.stage));
         d.proc.forEach((p) => {
@@ -236,8 +239,11 @@
             const w = here.map((k) => votersOf(ch, k, nowPop(ch, k))), all = sum(w);
             return all > 0 ? here.map((k, i) => [k, w[i] / all]) : here.map((k) => [k, 1 / here.length]);
         },
+        /** 영토가 바뀌었는데 아직 선거구에 반영하지 않은 땅의 수 */
+        get land() { return D().land.length; },
         /** 총선 직전 — 확정된 안이 있으면 이 선거부터 쓴다 */
         prepare(ch) {
+            if (landRows().some((x) => x.kind === 'lost' && x.keys.length)) P.toast(L('landVote'));
             const next = D().next[ch];
             if (next) {
                 activate(ch, next);
@@ -442,9 +448,9 @@
         }
     }
     // 정부 · 의회가 그릴 때는 제 몫을 챙긴다. 얼마나 챙기는지는 독립성 · 법원 · 언론이 정한다
-    function start(ch, why) {
+    function start(ch, why, seats) {
         const who = authority(), push = S.partisanship(who, conditions()), partisan = push > 0.25;
-        const plan = make(ch, partisan ? 'redraw' : 'rebalance', partisan ? { bloc: rulingIds(), push } : {});
+        const plan = make(ch, partisan ? 'redraw' : 'rebalance', { ...(seats ? { seats } : {}), ...(partisan ? { bloc: rulingIds(), push } : {}) });
         return plan && submit(ch, plan, why, who);
     }
     function demand(c) {
@@ -479,6 +485,13 @@
             chambers().forEach((ch) => { D().worst[ch] = r1(worstOf(X.rows(current(ch), units(ch)))); });
         }
         D().proc.slice().forEach((p) => step(p, c.days));
+        // 최소 단계에서는 정부가 스스로 정리한다
+        if (depth() === 'auto' && D().land.length) settleLand(null);
+        for (const [ch, seats] of Object.entries(D().redo)) {
+            if (openProc(ch)) continue;
+            delete D().redo[ch];
+            if (chambers().includes(ch)) start(ch, 'territory', seats);
+        }
         if (!(c.months > 0)) return;
         const state = conditions();
         grow(c.months);
@@ -501,6 +514,119 @@
             if (!why) continue;
             if (!start(ch, why)) D().since = c.now;
         }
+    }
+
+    // ---- 영토가 바뀐 뒤 ----
+    const homeId = () => String(arr(window.HemiHistory?.ranking?.rows).find((r) => r.self)?.id ?? '');
+    const countryName = (id) => arr(window.HemiHistory?.ranking?.rows).find((r) => same(r.id, id))?.name || '';
+    window.addEventListener('hemi-world-map-changed', (e) => {
+        const d = e.detail || {}, W = window.HemiWorldMap;
+        if (d.layer !== 'owners') return;
+        const before = D().land, home = homeId();
+        if (d.source === 'import' || !W?.state) D().land = [];
+        // 전쟁의 강화 조약과 시나리오가 바꾼 땅만 적는다. 손으로 칠한 것은 나라를 꾸미는 일이라 이미 적힌 줄만 맞춘다
+        else if (d.from && ['war', 'script'].includes(d.source)) {
+            const names = obj(W.state.preset.district.names?.house);
+            D().land = T.record(before, arr(d.keys).map((k) => ({ region: k, name: names[k] || k, from: d.from[k] || '', to: W.state.owners[k] || '' })), home, countryName, P.nowKey());
+            const fresh = D().land.filter((x) => !before.some((y) => y.region === x.region && y.kind === x.kind)), n = (kind) => fresh.filter((x) => x.kind === kind).length;
+            if (fresh.length && chambers().length) {
+                M.log('land', L('lLand', { lost: n('lost'), gained: n('gained') }), fresh.slice(0, 8).map((x) => x.name).join(' · '));
+                P.toast(L('landToast'));
+            }
+        } else if (before.length) D().land = T.prune(before, home, (k) => W.state.owners[k] || '');
+        if (D().land.length || before.length) M.done();
+    });
+    /** 명단의 땅마다 해당하는 지역구. lost는 지금 선거에 드는 곳, gained는 미수복으로 빠져 있던 곳(back) 또는 새로 그려 넣은 곳(drawn) */
+    function landRows() {
+        if (!D().land.length) return [];
+        const all = [...new Set(P.chambers().flatMap((ch) => Object.keys(obj(simState.districtGrid[ch]))))].map((key) => ({ key, name: P.nameOf(key) }));
+        const here = all.filter((p) => !isOut(p.key)), away = all.filter((p) => window.isDistrictUnrecovered?.(p.key)), keys = new Set(here.map((p) => p.key));
+        const Z = window.HemiEconZones, links = obj(Z?.state?.data), owners = obj(window.HemiWorldMap?.state?.owners), home = homeId();
+        // 경제권 자료는 다음 경제 차례까지 옛 주인을 기억하므로 지금 주인을 함께 본다
+        const held = new Set([...(Z?.rows().values() || [])].filter((r) => r.dist && same(owners[r.key], home)).map((r) => r.dist));
+        return D().land.map((x) => {
+            const at = { key: x.region, name: x.name, link: links[x.region]?.link };
+            // 아직 우리 땅인 다른 구역과 이어진 지역구는 잃은 것이 아니다
+            if (x.kind === 'lost') return { ...x, keys: [...new Set([...T.match(at, here).filter((k) => !held.has(k)), ...x.add.filter((k) => keys.has(k))])] };
+            const back = T.match(at, away, false);
+            return { ...x, keys: back.length ? back : T.match(at, here, false), back: back.length > 0 };
+        });
+    }
+    // 고르는 칸은 줄마다 있다 — 어느 구역의 칸에서 골랐는지 값에 함께 적는다
+    const placeOf = (region) => { const [at, k] = (M.ui.place || '').split('\n'); return at === region ? k || '' : ''; };
+    const seatCap = (ch) => Math.max(1, chamberTotal(ch) - regionSeats(ch));
+    /** 지역구 의석을 지킬지(남은 선거구로 옮김) 줄일지. 한 명씩 뽑는 나라는 선거구를 더 나눌 수 없으므로 줄이는 쪽이 기본이다 */
+    const keepsSeats = (ch) => rules(ch).max > 1;
+    /** 잃은 지역구를 선거에서 빼고 되찾은 지역구를 다시 넣은 뒤, 획정안을 만들거나(중간 · 최대) 절차를 시작한다(최소) */
+    function settleLand(keepSeats) {
+        const rows = landRows().filter((x) => x.keys.length), lost = rows.filter((x) => x.kind === 'lost'), back = rows.filter((x) => x.back).flatMap((x) => x.keys), gone = new Set(lost.flatMap((x) => x.keys));
+        if (!rows.length || !window.HemiUnrecovered) return false;
+        const left = P.keysOf('house').filter((k) => !gone.has(k));
+        if (left.length + back.length < 1) return depth() === 'auto' ? false : say('landNone');
+        const list = automatic(), before = Object.fromEntries(list.map((ch) => [ch, planSeats(current(ch))])), touched = (ch) => rows.some((x) => x.keys.some((k) => obj(simState.districtGrid[ch])[k]));
+        const hit = list.filter(touched);
+        // 되찾은 곳 — 빠져 있는 동안 선거구가 바뀌었으면 원래 의석(없으면 한 석)을 가진 저마다의 선거구로 돌아온다
+        for (const ch of P.chambers()) for (const k of back) {
+            if (!obj(simState.districtGrid[ch])[k]) continue;
+            const row = (simState.districtSeatCounts[k] = simState.districtSeatCounts[k] || { house: 0, senate: 0, third: 0 }), plan = D().active[ch];
+            if ((ch === 'house' && !row[ch]) || (plan && !plan.of[k])) row[ch] = Math.max(1, num(obj(D().base[ch])[k]));
+        }
+        D().land = D().land.filter((x) => !rows.some((r) => r.region === x.region));
+        window.HemiUnrecovered.free(back);
+        new Set(lost.map((x) => x.otherName)).forEach((who) => window.HemiUnrecovered.mark(lost.filter((x) => x.otherName === who).flatMap((x) => x.keys), who ? L('landKind', { who }) : L('landKindNone')));
+        cache.clear();
+        // 만들어 둔 안과 진행 중인 안에서도 잃은 지역을 뺀다
+        const fit = (x, ch) => ({ ...x, ...X.normalize(x, units(ch)) });
+        D().drafts.forEach((d) => { d.plan = fit(d.plan, d.ch); });
+        D().proc.forEach((p) => { p.plan = fit(p.plan, p.ch); });
+        Object.keys(D().next).forEach((ch) => { D().next[ch] = fit(D().next[ch], ch); });
+        M.log('land', L('lLandDone', { lost: gone.size, gained: rows.filter((x) => x.kind === 'gained').length }), lost.flatMap((x) => x.keys).slice(0, 8).map(P.nameOf).join(' · '));
+        window.elecUpdateDistrictInfo?.();
+        window.districtRedrawAllMaps?.();
+        let made = null;
+        for (const ch of hit.filter((c) => chambers().includes(c))) {
+            const keeps = keepSeats ?? keepsSeats(ch), seats = clamp(keeps ? before[ch] : planSeats(current(ch)), 1, seatCap(ch));
+            if (depth() === 'auto') { D().redo[ch] = seats; continue; }
+            const plan = make(ch, 'rebalance', { seats });
+            if (!plan) continue;
+            const d = keep(ch, plan, L(keeps ? 'landDraftKeep' : 'landDraftCut'), 'rebalance');
+            d.why = 'territory';
+            made = made || d;
+        }
+        if (made) {
+            M.ui.ch = made.ch;
+            M.ui.draft = made.id;
+            M.ui.view = 'plan';
+            M.showDisp();
+        }
+    }
+    function landCard() {
+        const rows = landRows();
+        if (!rows.length) return '';
+        const seats = (x) => sum(x.keys.map((k) => seatAt('house', k))), ready = rows.some((x) => x.keys.length), keeps = keepsSeats('house'), here = P.keysOf('house');
+        const state = (x) => {
+            if (!x.keys.length) return L(x.kind === 'lost' ? 'landNoLost' : 'landNoGained');
+            const at = x.keys.slice(0, 3).map(P.nameOf).join(' · ') + (x.keys.length > 3 ? ' +' + (x.keys.length - 3) : '');
+            return x.kind === 'lost' ? L('landIs', { at, n: seats(x) }) : L(x.back ? 'landBack' : 'landDrawn', { at });
+        };
+        const item = (x) => <li>
+            <b>{x.name}</b> {L(x.kind === 'lost' ? 'landTo' : 'landFrom', { who: x.otherName || L('landNobody') })}
+            {H.dim(state(x))}
+            {x.kind === 'lost' && (!x.keys.length || x.add.length) ? H.row(<>
+                {H.sel('u/place', M.ui.place, [['', L('landPick')], ...here.filter((k) => !x.keys.includes(k)).map((k) => [x.region + '\n' + k, P.nameOf(k)])], L('landPickT', { name: x.name }))}
+                {H.btn('landAdd', L('landAdd'), '', x.region, !placeOf(x.region))}{x.add.length ? H.btn('landDrop', L('landDrop'), '', x.region) : ''}
+            </>) : ''}
+        </li>;
+        return H.card(<>
+            <b>{L('landT')}</b>{H.dim(L('landH'))}
+            <ul className="dt-list dt-land">{rows.slice(0, 12).map(item)}</ul>
+            {rows.length > 12 ? H.dim(L('landMore', { n: rows.length - 12 })) : ''}
+            {H.row(<>
+                {H.btn('landKeep', L('landKeep'), keeps ? 'nw-primary' : '', null, !ready)}{H.btn('landCut', L('landCut'), keeps ? '' : 'nw-primary', null, !ready)}
+                {rows.some((x) => x.kind === 'gained' && !x.keys.length) ? H.btn('landMap', L('landMap')) : ''}{H.btn('landSkip', L('landSkip'))}
+            </>)}
+            {H.dim(L('landSeatsH'))}
+        </>);
     }
 
     // ---- 조작 ----
@@ -574,7 +700,7 @@
                 if (openProc(d.ch)) return say('busy');
                 if (Object.values(d.plan.seats).some((n) => !n)) return say('emptySeat');
                 if (planSeats(d.plan) > chamberTotal(d.ch) - regionSeats(d.ch)) return say('tooMany', { n: chamberTotal(d.ch) - regionSeats(d.ch) });
-                submit(d.ch, d.plan, 'order');
+                submit(d.ch, d.plan, d.why === 'territory' ? 'territory' : 'order');
                 M.ui.view = 'process';
             },
             sue(v) {
@@ -599,6 +725,24 @@
                 const ch = chamber();
                 if (!D().base[ch]) return false;
                 sub(keep(ch, X.identity(D().base[ch]), L('original'), 'hand'));
+            },
+            landKeep: () => settleLand(true),
+            landCut: () => settleLand(false),
+            landSkip() {
+                D().land = [];
+                M.log('land', L('lLandSkip'));
+            },
+            landMap() { switchSubTab('nation', 'territory'); return false; },
+            landAdd(v) {
+                const x = D().land.find((e) => e.region === v), k = placeOf(v);
+                if (!x || !k) return false;
+                M.ui.place = '';
+                if (!x.add.includes(k)) x.add.push(k);
+            },
+            landDrop(v) {
+                const x = D().land.find((e) => e.region === v);
+                if (!x) return false;
+                x.add = [];
             },
             yes() { answer(true); },
             no() { answer(false); },
@@ -640,6 +784,7 @@
         return (
             <>
                 {chooser()}
+                {landCard()}
                 {D().demand ? H.card(<>
                     <b>{L('demandT')}</b>{H.dim(L('demandH'))}
                     {H.row(<>{H.btn('yes', L('demandYes'), 'nw-primary')}{H.btn('no', L('demandNo'))}</>)}
@@ -892,8 +1037,8 @@
         });
     }
     P.css(`
-        .dt-list { margin: 0; padding-left: 1.1em; font-size: .82rem; color: var(--pv-text); } .dt-list.nw-dim { color: var(--pv-dim); } .dt-val { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--pv-text); font-weight: 600; }
+        .dt-list { margin: 0; padding-left: 1.1em; font-size: .82rem; color: var(--pv-text); } .dt-list.nw-dim { color: var(--pv-dim); } .dt-land li + li { margin-top: 6px; } .dt-val { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--pv-text); font-weight: 600; }
         .dt-steps { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; counter-reset: dt; } .dt-steps li { counter-increment: dt; border: 1px solid var(--pv-line); padding: 3px 8px; font-size: .76rem; color: var(--pv-dim); } .dt-steps li::before { content: counter(dt) '. '; } .dt-steps li[aria-current] { color: var(--pv-text); border-color: currentColor; font-weight: 700; }
     `);
-    M.api = { assess, current, make, submit, units, rules, conditions, authority, activate, commissionShift, tension, emit, openProc, start, chambers };
+    M.api = { assess, current, make, submit, units, rules, conditions, authority, activate, settleLand, landRows, commissionShift, tension, emit, openProc, start, chambers };
 })();

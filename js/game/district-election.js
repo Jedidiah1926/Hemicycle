@@ -19,6 +19,8 @@ function elecSimulateDistrictsSvg(chamber) {
 function simulateDistrictMap(chamber, svg, returns) {
     const results = [];
     for(const key of Object.keys(simState.districtGrid[chamber] || {})) {
+        // 미수복 지역 · 본국 선거에 들지 않는 종속국 땅은 개표하지 않는다 (의석 수를 세는 districtActiveSeatCount와 같은 기준)
+        if(window.isDistrictUnrecovered?.(key) || window.isDistrictVassal?.(key)) continue;
         const seats = svg ? Number(simState.districtSeatCounts[key]?.[chamber] || 0) : 1;
         if(seats <= 0) continue;
         const base = Object.fromEntries(simState.parties.map(p=>[p.id,

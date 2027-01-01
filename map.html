@@ -44,8 +44,9 @@
       <span class="mm-spacer"></span>
       <input id="fileInput" type="file" tabindex="-1" accept=".svg,image/svg+xml,.jsx,.js,text/javascript,.hemimap,.geojson,.json,.topojson,.shp,.webp,.png,.jpg,.jpeg,.gif,.bmp,.dib,image/bmp,image/x-ms-bmp,image/*" />
       <button type="button" class="mm-btn" id="btnOpenFile" onclick="fileInput.click()" title="SVG · 그림(webp · png · jpg · bmp) · 맵 메이커가 만든 .jsx · 지역구 프리셋 .hemimap" data-i18n-title="map.main.4" data-i18n="map.main.5">지도 열기</button>
-      <input id="geoInput" type="file" hidden accept=".png,.bmp,.geojson,.json,.topojson,.shp"/>
-      <button type="button" class="mm-btn" id="btnGeoImport" onclick="document.getElementById('geoInput').click()" data-i18n-title="map.import.hint">GIS · RGB</button>
+      <input id="geoInput" type="file" hidden multiple accept=".png,.bmp,.geojson,.json,.topojson,.shp,.dbf,.prj,.cpg,.shx,.zip,.tif,.tiff,.webp,.jpg,.jpeg,.svg,.csv,.tsv,.hemimap,.hemiworld"/>
+      <button type="button" class="mm-btn" id="btnGeoImport" data-i18n-title="maker.worldforge.importHint" data-i18n="maker.worldforge.importButton">GIS · RGB</button>
+      <button type="button" class="mm-btn" id="btnWorldMaker" data-i18n="maker.worldforge.openWorld">세계 메이커에서 열기</button>
       <button type="button" class="mm-btn" id="btnSaveProject" data-i18n="map.main.6">저장</button>
       <div class="mm-menu-wrap">
         <button type="button" class="mm-btn primary" id="btnExportMenu" aria-haspopup="true" aria-expanded="false" data-i18n="sim.main.16">내보내기</button>
@@ -888,10 +889,20 @@ let loadedPreset = null;
 const PRESET_FORMAT = 'hemicycle-districts';
 const SHAPE_ATTRS = ['d', 'points', 'cx', 'cy', 'r', 'x', 'y', 'width', 'height', 'rx', 'ry', 'transform', 'fill-rule'];
 const svgEsc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-document.getElementById('geoInput').onchange = e => {
-  const file = e.target.files[0];
+// 가져오는 동안 단추가 진행률을 보이고, 한 번 더 누르면 멈춘다. 실패하거나 멈추면 지금 지도는 그대로다
+let geoCancel = null;
+document.getElementById('geoInput').onchange = async e => {
+  const files = [...e.target.files], file = files.find(f => !/\.(dbf|prj|cpg|shx)$/i.test(f.name)) || files[0], button = document.getElementById('btnGeoImport');
   e.target.value = '';
   if (!file) return;
+  const request = ++fileRevision;
+  let got = null;
+  try {
+    got = await HemiMapImport.gather(files, shapes.length ? buildPresetData() : null, (share, cancel) => { geoCancel = cancel; button.textContent = i18n('maker.worldforge.importBusy', { n: Math.round(share * 100) }); });
+  } catch (err) { if (request === fileRevision) alert(i18n('compat.map.openFailed') + '\n' + err.message); }
+  geoCancel = null;
+  button.textContent = i18n('maker.worldforge.importButton');
+  if (!got || request !== fileRevision) return;
   if (shapes.length) beforeEdit();
   openedFile=file;
   fileNameDisplay.textContent=file.name;
@@ -900,13 +911,25 @@ document.getElementById('geoInput').onchange = e => {
   cancelTrace();
   traceFile=null;
   traceBar.hidden=true;
-  return openPresetFile(file,fileRevision,true);
+  openPresetData(got.preset, true);
+  if (got.notes.length) alert(got.notes.join('\n'));
+};
+document.getElementById('btnGeoImport').onclick = () => (geoCancel ? geoCancel() : document.getElementById('geoInput').click());
+document.getElementById('btnWorldMaker').onclick = async () => {
+  if (shapes.length) {
+    try { await window.HemiMapProjects?.save(); } catch { return alert(i18n('map.projects.10')); }
+    await HemiFile.stash('mapToWorld', buildPresetData());
+  }
+  location.href = 'world.html?new=1' + (shapes.length ? '&from=map' : '');
 };
 async function openPresetFile(f,request,geographic=false) {
   let obj, why = '';
   try { obj = geographic ? await HemiMapImport.load(f) : await HemiMakerStore.readFile(f, ['map']); } catch (e) { why = e.message; }
   if(request!=null&&request!==fileRevision)return;
   if (why) return alert(i18n('compat.map.openFailed') + '\n' + why);
+  return openPresetData(obj, geographic);
+}
+function openPresetData(obj, geographic) {
   const bad = obj.district && obj.district.mapMode === 'grid' ? [] : HemiElection.contentFormat.inspectMap(obj).filter(x => x.level === 'error' && x.code !== 'badSeats'); // 의석 칸은 열면서 0으로 고친다
   if (bad.length) return alert(i18n('compat.map.openFailed') + '\n' + bad.slice(0, 5).map(HemiMakerStore.issueText).join('\n'));
   const map = obj && obj.format === PRESET_FORMAT && obj.district && obj.district.svgMap;

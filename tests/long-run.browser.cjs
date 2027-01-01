@@ -74,6 +74,27 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
         assert.ok(r[2]>-2 && r[2]<6 && r[3]>-3 && r[3]<10 && r[4]<20 && r[5]<300)
       }
       console.log(preset,JSON.stringify(results))
+      // 아무도 예산을 고치지 않는 100년에도 수치가 끝없이 커지지 않는다. 중간에 저장했다 불러와도, uNorm이 없는 예전 세이브로 시작해도 이어진다
+      if (!process.env.BASELINE_CORE) {
+        const century = await p.evaluate(() => {
+          const play = (e, seed, from, to, reload) => {
+            let s = seed
+            const random = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296
+            for (let t = from; t < to; t++) { if (t === reload) e = JSON.parse(JSON.stringify(e)); HemiEconomy.step(e, random); e.turn++ }
+            return e
+          }
+          const start = () => { const e = JSON.parse(JSON.stringify(HemiEconomy.state)); e.unit = 'quarter'; Object.values(e.dist).forEach(d => { delete d.uNorm }); return e }
+          const key = e => JSON.stringify([e.nat, e.dist])
+          const runs = [1, 2, 3].map(seed => play(start(), seed, 0, 400).nat)
+          const first = start(), before = Object.values(first.dist)[0].unemp
+          play(first, 9, 0, 1)
+          return { runs: runs.map(n => [n.gdp, n.infl, n.unemp, n.debt, n.yield]), same: key(play(start(), 5, 0, 80)) === key(play(start(), 5, 0, 80, 37)), jump: Math.abs(Object.values(first.dist)[0].unemp - before) }
+        })
+        for (const run of century.runs) assert.ok(run.every(x => x === undefined || Number.isFinite(x)) && run[0] > 0 && run[2] >= 0 && run[2] < 40, JSON.stringify(run))
+        assert.ok(century.same, '저장했다 불러오면 결과가 달라진다')
+        assert.ok(century.jump < 2, `예전 세이브의 첫 분기 실업률이 ${century.jump}%p 움직였다`)
+        console.log(preset, '100년', JSON.stringify(century))
+      }
       await ctx.close()
     }
     assert.deepEqual(errors,[])

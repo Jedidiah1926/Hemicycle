@@ -5,7 +5,7 @@
 //   시작 프리셋/세이브로 main.html을 연다 → 새 세이브가 만들어지면 여기서 챌린지를 그 세이브에 붙인다.
 // - 세이브의 scenario 칸에 저장 (그 세이브에서만). 이벤트 · 결정은 js/scriptmods.js의 세이브 모드로 돈다.
 // - 날짜를 넘길 때 · 총선 결과를 반영할 때 목표 · 실패 조건을 검사하고, 다 이루면 승리 · 실패 조건이나 마감일이면 패배.
-/* global getAppState, setAppState, showCustomAlert, showCustomConfirm, showKbdToast */
+/* global getAppState, setAppState, showCustomAlert, showCustomConfirm, showKbdToast, changeSaveView */
 (function () {
     'use strict';
 
@@ -40,6 +40,16 @@
             decisions: d.decisions || [],
         };
     }
+    // 플레이 규칙 — 챌린지가 playRules.locks로 잠근 직접 수정. 시나리오와 같은 이름을 쓰고 막는 일은 js/play-locks.js가 한다.
+    // 승패가 난 뒤에는 풀려서 그 나라를 자유롭게 이어 갈 수 있다
+    function lockReason(name) {
+        const rules = SC && SC.status === 'playing' && SC.data.playRules,
+            locks = rules && typeof rules === 'object' ? rules.locks : null;
+        return locks && typeof locks === 'object' && locks[name] === true
+            ? i18n('sim.challenge.locked', { what: i18n('sim.challenge.lock.' + name) })
+            : null;
+    }
+    const locksChanged = () => window.dispatchEvent(new Event('hemi-campaign-changed'));
     function bindMod() {
         if (window.HemiScriptMods && window.HemiScriptMods.setSaveMods)
             window.HemiScriptMods.setSaveMods(SC ? [toMod(SC.data)] : []);
@@ -61,6 +71,7 @@
             SC.status = SC.status || 'playing';
         }
         bindMod();
+        locksChanged();
         render();
         return r;
     };
@@ -123,6 +134,8 @@
     function finish(status, reason) {
         SC.status = status;
         SC.result = { at: today(), reason: reason || '' };
+        if (status === 'won') window.HemiOfficialChallenges?.won(SC.data.id);
+        locksChanged();
         render();
         setTimeout(showResult, 200);
     }
@@ -307,6 +320,7 @@
             showCustomConfirm(i18n('sim.challenge.25'), () => {
                 SC = null;
                 bindMod();
+                locksChanged();
                 render();
             })
         );
@@ -494,6 +508,8 @@
         delete data.start; // 시작 상태(세이브 전체)는 세이브에 다시 넣지 않는다
         SC = { data, status: 'playing', done: {}, result: null, startedAt: today() };
         bindMod();
+        locksChanged();
+        if (data.menuMode === 'full' && typeof changeSaveView === 'function') changeSaveView({ menuMode: 'full' }); // 목표에 쓰는 화면이 간단 메뉴에서 숨지 않게
         open = true;
         check(true);
         render();
@@ -517,6 +533,7 @@
             if (!ids.has(id)) delete SC.done[id];
         });
         bindMod();
+        locksChanged();
         render();
         return true;
     }
@@ -537,6 +554,7 @@
         get state() {
             return SC;
         },
+        lockReason,
         check: () => check(false),
         attach,
         update,

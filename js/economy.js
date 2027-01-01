@@ -2883,8 +2883,10 @@
     }
     function budgetStatusText() {
         const bb = E.budgetBill;
-        if (bb && bb.status === 'pending')
-            return i18n('econ.ui.63', { title: String(bb.title ?? '') });
+        if (bb && bb.status === 'pending') {
+            const bill = simState.bills.find((b) => b.id === bb.id), stage = bill && billStage(bill);
+            return i18n('econ.ui.63', { title: String(bb.title ?? '') }) + (stage ? ' · ' + i18n('pguide.now', { text: stage.text }) : '');
+        }
         if (bb && bb.status === 'failed')
             return i18n('econ.ui.64', { title: String(bb.title ?? '') });
         if (E.draft && draftChanges().length)
@@ -6534,6 +6536,10 @@
         statusOf,
         signals: () => signals(E),
         enactedSpending: () => effSpend(E),
+        // 고쳤지만 아직 내지 않은 예산안 (js/procedure-guide.js) — 재무부가 맡는 최소 복잡도에서는 플레이어를 기다리지 않는다
+        budgetDraft: () => inited && billsOn() && !budgetPending() && economyDepth() !== 'auto'
+            ? { changes: draftChanges().length, failed: E.budgetBill?.status === 'failed' }
+            : null,
         // 기본값보다 더 쓰는 재량지출 (GDP 대비 %p) — 체제 벡터장의 입력
         spendingGap(state) {
             const now = effSpend(state), gap = (f) => sum(itemDefs().filter(f).map((d) => (now[d.id] ?? d.s0) - d.s0));

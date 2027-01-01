@@ -84,3 +84,51 @@ html[data-theme-family="modern"] .wm-dim {color:var(--m-text-3);}
 #wmFields {min-width:0;margin:0;padding:8px;border:1px solid var(--tno-border)}
 #wmProvince {overflow-wrap:anywhere}
 #wmRamp {font-size:.8rem;text-align:center;padding-top:14px;background:linear-gradient(90deg,#174873,#91cadd,#629e55,#d5ce80,#997451,#f5f7fa) top/100% 10px no-repeat}
+
+/* 그리기 엔진 (js/map-view.js) — 그림판은 SVG 아래에 깔고, SVG 도형은 가리킨 곳과 고른 곳의 테두리만 보인다 */
+#wmViewport > canvas,html[data-theme-family="modern"] #wmViewport > canvas {position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;padding:0;border:0 !important;border-radius:0 !important;box-shadow:none;background:none !important;pointer-events:none;}
+#wmSvg {position:relative;}
+#wmSvg.gr-on > [data-wm-key] {fill-opacity:0;stroke:transparent;}
+#wmSvg.gr-on > [data-wm-key]:hover,#wmSvg.gr-on > .wm-selected {stroke:var(--tno-neon);}
+#wmSvg.gr-on > [data-wm-key]:focus-visible {stroke:var(--tno-gold);}
+#wmSvg.gr-tilt > * {visibility:hidden;}
+.wm-board.gr-full {position:fixed;inset:0;z-index:900;height:auto;min-height:0;border:0;border-radius:0;}
+
+/* 지도 표현 (세계 › 지도 표현) — 범례 · 말풍선 · 고른 곳 */
+.gr-wait::after {content:"";position:absolute;left:0;top:0;width:30%;height:2px;background:var(--tno-neon);animation:gr-wait 1s linear infinite;}
+@keyframes gr-wait {to {left:70%;}}
+@media (prefers-reduced-motion:reduce) {.gr-wait::after {animation:none;width:100%;}}
+.gr-legend {position:absolute;left:8px;bottom:8px;z-index:2;width:max-content;max-width:min(260px,45%);max-height:calc(100% - 16px);display:flex;flex-direction:column;font-size:.75rem;line-height:1.5;color:var(--tno-text);background:#0b1118;border:1px solid var(--tno-border);}
+.gr-legend[hidden],.gr-tip[hidden] {display:none;}
+.gr-legend-t {font:inherit;color:var(--tno-gold);background:none;border:0;padding:5px 9px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;gap:12px;}
+.gr-legend-t:focus-visible {outline:2px solid var(--tno-neon);outline-offset:-2px;}
+.gr-legend-b {overflow-y:auto;scrollbar-gutter:stable;padding:0 9px 7px;min-height:0;}
+.gr-legend section {margin-top:5px;}
+.gr-legend b {font-weight:600;overflow-wrap:anywhere;}
+.gr-legend p {margin:2px 0;opacity:.85;}
+.gr-legend span {display:flex;align-items:center;gap:7px;overflow-wrap:anywhere;}
+.gr-legend section > span > i {width:20px;height:13px;flex:none;border:1px solid rgba(128,138,148,.7);}
+.gr-legend svg {flex:none;background:#c9ced2;padding:3px 0;}
+.gr-legend small {margin-left:auto;padding-left:8px;opacity:.75;}
+.gr-legend i.gr-river {height:0;border:0;border-top:3px solid #1d639e;}
+.gr-legend i.gr-none {border-style:dashed;background:repeating-linear-gradient(135deg,transparent 0 3px,#7d889480 3px 4px);}
+.gr-tip {position:absolute;z-index:3;pointer-events:none;max-width:300px;padding:6px 9px;display:flex;flex-direction:column;font-size:.75rem;line-height:1.5;color:var(--tno-text);background:#0b1118;border:1px solid var(--tno-neon);overflow-wrap:anywhere;}
+.gr-tip em {font-style:normal;color:var(--tno-gold);}
+.gr-band {position:absolute;z-index:2;pointer-events:none;border:1px dashed var(--tno-gold);background:rgba(255,214,92,.15);}
+.gr-pick path {fill:none;pointer-events:none;stroke-linejoin:round;}
+.gr-out {stroke:#14100a;stroke-width:5;}
+.gr-in {stroke:#ffd65c;stroke-width:2.4;}
+.gr-modes {display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;}
+.gr-three {grid-template-columns:repeat(3,1fr);}
+.gr-modes .nw-btn {width:100%;min-width:0;overflow-wrap:anywhere;}
+.gr-end {margin:0 0 0 auto;}
+.gr-wrap {flex:1;min-width:0;overflow-wrap:anywhere;}
+.gr-color {display:inline-flex;align-items:center;gap:6px;font-size:.8rem;}
+.gr-color input {width:34px;height:24px;padding:1px;border:1px solid var(--tno-border);background:transparent;cursor:pointer;}
+.gr-list {display:flex;flex-wrap:wrap;gap:4px 10px;max-height:220px;overflow-y:auto;scrollbar-gutter:stable;}
+.gr-file {position:relative;overflow:hidden;}
+.gr-file input {position:absolute;inset:0;opacity:0;cursor:pointer;}
+.gr-file:focus-within {outline:2px solid var(--tno-neon);outline-offset:2px;}
+html[data-theme-family="modern"] :is(.gr-legend,.gr-tip) {background:var(--m-surface);color:var(--m-text);border-color:var(--m-border);border-radius:var(--m-radius-sm,7px);}
+html[data-theme-family="modern"] :is(.gr-legend-t,.gr-tip em) {color:var(--m-text-2,var(--m-text));}
+html[data-theme-family="modern"] .gr-color input {border-color:var(--m-border);}

@@ -1,5 +1,5 @@
 """Run from repo root. Optional --refresh reads downloaded World Bank ZIPs and OWID CSV from the given directory."""
-import csv, io, json, math, statistics, sys, zipfile
+import csv, io, json, math, re, statistics, sys, zipfile
 from pathlib import Path
 
 root = Path("docs/evidence")
@@ -35,9 +35,11 @@ for c in codes:
     for year in range(1999,2025):
         prior[c,year] = trend
         trend = tuple(a+(b-a)*(1-math.exp(-1/3)) for a,b in zip(trend,data[c,year][:3]))
+# 'state' is the rule in the game (weights from tools/empirical/validate.py, 0.73.0 and earlier used 'before').
+vote = json.loads(re.search(r'"economicVote": ({.*?})', Path("frontend/src/core/empirical.ts").read_text())[1])
 def signal(c,y,local,social,strength=1,omit=None):
     g,i,u,_ = data[c,y]
-    g0,i0,u0 = prior[c,y] if local=='state' else ref[c] if local else (2,2,6)
+    g0,i0,u0 = prior[c,y] if local in ('state','before') else ref[c] if local else (2,2,6)
     gap = g-g0
     prices,jobs = max(0,i-i0-2),max(0,u-u0)
     if omit=="growth": gap=0
@@ -45,6 +47,9 @@ def signal(c,y,local,social,strength=1,omit=None):
     if omit=="jobs": jobs=0
     if social:
         return -3*math.tanh(min(6,1.2*(.5*jobs+.25*prices))/3)
+    if local=='state':
+        raw = (0 if omit=="growth" else vote["growth"]*(g-2))-vote["inflation"]*prices-vote["unemployment"]*jobs
+        return 4*(1-.75**12)*vote["cap"]*math.tanh(strength*raw/vote["cap"])
     raw = gap*(.1 if gap<0 else .06)-.045*prices-.075*jobs
     return 4*(1-.75**12)*.45*math.tanh(strength*raw/.45)
 
@@ -57,7 +62,7 @@ def assess(social):
     train = [r for r in outcomes if r[1]<2020]
     test = [r for r in outcomes if r[1]>=2020]
     print("life" if social else "vote",len(train),len(test))
-    for local in (False,True,'state'):
+    for local in (False,True,'before','state'):
         train = [r for r in outcomes if r[1]<2020]
         test = [r for r in outcomes if r[1]>=2020]
         def pred(c,y,strength=1,omit=None):
@@ -103,7 +108,7 @@ if "--check-engine" in sys.argv:
     """
     inputs = [[prior[c,y],*values[:3]] for (c,y),values in data.items()]
     actual = json.loads(subprocess.check_output(["node","-e",js],input=json.dumps(inputs),text=True))
-    expected = [signal(c,y,'state',False,2) for c,y in data]
+    expected = [signal(c,y,'state',False) for c,y in data]
     assert len(actual)==len(expected)
     assert max(abs(a-b) for a,b in zip(actual,expected))<1e-10
     print("engine parity",len(actual))

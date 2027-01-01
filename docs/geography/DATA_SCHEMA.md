@@ -99,7 +99,7 @@
 
 낱말
 
-- `terrain`: plains forest hills mountain desert wetland farmland urban ice water ocean
+- `terrain`: plains forest hills mountain plateau desert wetland farmland urban ice water ocean
 - `climate`: tropical arid temperate continental polar
 - `soil`: loam clay sand silt peat chalk rock permafrost
 - `cover`: cropland forest grassland shrub wetland built bare snow water

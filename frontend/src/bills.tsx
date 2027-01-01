@@ -25,8 +25,13 @@ type Info = {
   version: number
   committeeId?: string
 }
+type Stage = {
+  text: string
+  steps: { key: string; state: string; label: string; note: string }[]
+}
 type Card = {
   bill: Info
+  stage?: Stage | null
   badges: Badge[][]
   history: Vote[]
   amendments: string[]
@@ -57,6 +62,25 @@ type List = {
   holder: string
   recent?: { title: string; vetoed: boolean }[]
   committee?: boolean
+}
+export function BillSteps({ steps }: Pick<Stage, 'steps'>) {
+  return (
+    <ol className="pguide-steps">
+      {steps.map((s) => (
+        <li
+          key={s.key}
+          className={s.state}
+          aria-current={s.state === 'now' ? 'step' : undefined}
+          title={s.note}
+        >
+          <b>
+            {s.state === 'done' && '✓ '}
+            {s.label}
+          </b>
+        </li>
+      ))}
+    </ol>
+  )
 }
 type Context = { model: List; c: Card }
 function Results({ v, t }: { v: Vote; t: T }) {
@@ -315,6 +339,12 @@ function BillCard({ model, c }: Context) {
         ))}
       </div>
       {mode === 'pending' && <Routing model={model} c={c} />}
+      {c.stage && (
+        <div className="bill-stage">
+          <BillSteps steps={c.stage.steps} />
+          <div className="pguide-text">{c.stage.text}</div>
+        </div>
+      )}
       {c.event && <Results v={c.event} t={t} />}
       <div className="bill-card-footer">
         {c.badges.map((row, i) => (

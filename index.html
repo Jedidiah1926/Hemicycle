@@ -56,6 +56,7 @@
     <script src="js/campaign-tools.js"></script>
     <script src="js/maker-store.js"></script>
     <script src="js/dlc-setup.js"></script><!-- 시나리오 · 챌린지가 쓰는 DLC 확인 -->
+    <script src="js/official-challenges.js"></script>
     <script src="js/story-library.js" defer></script>
     <script src="js/save-card.js"></script>
     <script src="js/slotstore.js"></script>
@@ -231,7 +232,7 @@
             <div class="save-select-panel" data-ss-panel="stories">
                 <div class="save-select-search save-select-panel-top"><input id="storySearch" type="search" data-i18n-placeholder="saveSelect.stories.search" data-i18n-aria-label="saveSelect.stories.search" placeholder="시나리오 · 챌린지 검색" aria-label="시나리오 · 챌린지 검색"></div>
                 <p class="settings-label save-select-note" data-i18n="saveSelect.stories.note">새 플레이는 복사본 세이브로 시작합니다. 제작물을 삭제해도 이미 진행 중인 세이브는 남습니다.</p>
-                <div class="save-select-columns"><section class="save-select-col"><div class="save-select-col-title"><span data-i18n="saveSelect.stories.campaigns">시나리오</span> <a href="maker.html?type=campaign" data-i18n="saveSelect.stories.makerList">제작물 목록 ↗</a></div><div id="campaignSelectList" class="save-select-list"></div></section><section class="save-select-col"><div class="save-select-col-title"><span data-i18n="saveSelect.stories.challenges">챌린지</span> <a href="maker.html?type=challenge" data-i18n="saveSelect.stories.makerList">제작물 목록 ↗</a></div><div id="challengeSelectList" class="save-select-list"></div></section></div>
+                <div class="save-select-columns"><section class="save-select-col"><div class="save-select-col-title"><span data-i18n="saveSelect.stories.campaigns">시나리오</span> <a href="maker.html?type=campaign" data-i18n="saveSelect.stories.makerList">제작물 목록 ↗</a></div><div id="campaignSelectList" class="save-select-list"></div></section><section class="save-select-col"><div class="save-select-col-title"><span data-i18n="saveSelect.stories.challenges">챌린지</span> <a href="maker.html?type=challenge" data-i18n="saveSelect.stories.makerList">제작물 목록 ↗</a></div><div class="save-select-list och-columns"><div class="och-head" data-i18n="och.heading">공식 챌린지</div><div id="officialChallengeList" class="och-list"></div><div class="och-head" data-i18n="och.mine">내 챌린지</div><div id="challengeSelectList" class="och-list"></div></div></section></div>
             </div>
             <div class="save-select-panel" data-ss-panel="new">
                 <button type="button" class="ss-first" id="ssFirstHint" onclick="closeSaveSelectModal(); openTutorialModal();" hidden><span data-i18n="saveSelect.firstHint">처음이신가요? 튜토리얼부터 해보세요</span> <span aria-hidden="true">›</span></button>
