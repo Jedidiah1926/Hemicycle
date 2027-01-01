@@ -73,4 +73,4 @@ Vitest는 브라우저 테스트와 함께 돌렸을 때 300년 진행 시험 �
 - GIS 경계를 간직한 지도는 격자로 바꾼 뒤에만 붓으로 고칠 수 있습니다.
 - `.hemimap`에는 고도가 긴 쪽 768칸, 10m 단위로 줄어 들어갑니다. 원본은 `.hemiworld`에 남습니다.
 - 시나리오의 의회와 정당은 튜토리얼 것으로 시작합니다.
-- 지원하지 않는 것: GeoTIFF의 JPEG · ZSTD 압축, 북쪽 방향이 기울어진 GeoTIFF, GDB, GeoPackage.
+- 지원하지 않는 것: GeoTIFF의 JPEG · ZSTD 압축, GDB, GeoPackage.
