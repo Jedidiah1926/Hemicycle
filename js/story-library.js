@@ -58,9 +58,19 @@
         box.querySelectorAll('[data-start]').forEach(b=>b.onclick=async()=>{try{await launch('campaign',item,item.data.starts[+b.dataset.start].id);}catch(e){alertBox(e.message);}});
         document.body.appendChild(box);box.querySelector('button').focus();
     }
+    // 공식 챌린지 — js/official-challenges.js에 든 것이라 저장소를 읽지 않는다. 검색은 내 챌린지와 함께 걸린다
+    async function renderOfficial(query,stale) {
+        const host=document.getElementById('officialChallengeList'),source=window.HemiOfficialChallenges;if(!host||!source)return;
+        const names=Object.fromEntries((await HemiPresets.list()).map(p=>[p.id,p.title]));if(stale())return;
+        const day=key=>new Date(key+'T00:00:00').toLocaleDateString(document.documentElement.lang||'ko',{year:'numeric',month:'long',day:'numeric'});
+        const rows=source.list().filter(it=>`${it.title} ${it.data.description}`.toLowerCase().includes(query)).map(it=>({...it,meta:i18n('och.meta',{nation:names[it.preset]||'',level:i18n('och.level.'+it.level),deadline:day(it.deadline)})}));
+        HemiGameUI.officialCards(host,i18n,rows);
+        host.querySelectorAll('[data-play]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await launch('challenge',rows[+b.dataset.play]);}catch(e){await alertBox(e.message);}finally{b.disabled=false;}});
+    }
     let epoch=0;
     async function render() {
         const turn=++epoch,query=(document.getElementById('storySearch')?.value||'').toLowerCase();
+        await renderOfficial(query,()=>turn!==epoch);if(turn!==epoch)return;
         await Promise.all(Object.entries(stores).map(async([kind,meta])=>{
             const container=document.getElementById(meta.list);if(!container)return;
             try{

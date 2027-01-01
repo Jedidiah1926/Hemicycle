@@ -203,6 +203,36 @@ export function storyCards(
     ),
   )
 }
+type OfficialStory = Story & {
+  level: number
+  won: boolean
+  meta: string
+}
+// 공식 챌린지 — 고치거나 지울 수 없어 플레이 단추만 있다
+export function officialCards(host: Host, t: T, rows: OfficialStory[]) {
+  renderView(
+    host,
+    rows.length ? (
+      rows.map((it, i) => (
+        <article key={i} className="story-library-card och-card">
+          <div>
+            <b>{it.title}</b>
+            {it.won ? <span className="och-won">✔ {t('och.won')}</span> : null}
+            <p>{it.data?.description}</p>
+            <small>{it.meta}</small>
+          </div>
+          <div className="story-actions">
+            <button type="button" data-play={i}>
+              {t('stories.play')}
+            </button>
+          </div>
+        </article>
+      ))
+    ) : (
+      <div className="save-select-empty">{t('common.noResults')}</div>
+    ),
+  )
+}
 type Article = {
   source?: string
   title?: string

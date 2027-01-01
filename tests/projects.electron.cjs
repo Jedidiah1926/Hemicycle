@@ -24,7 +24,7 @@ const until = async (f, what) => { for (let i = 0; i < 100; i++) { try { if (f()
     // 챌린지 메이커 — 새로 만들어도 폴더 하나
     await go('challenge.html?new=1', '#scnLibrary option'); await until(() => fs.readdirSync(chal).length === 2, '새 챌린지'); const made = fs.readdirSync(chal).find(f => f !== '옛 챌린지'); assert.equal(json(path.join(chal, made, 'challenge.json')).format, 'hemicycle-challenge@1');
     // 시작하기 목록 — 지우면 폴더도 사라지고 되살아나지 않는다
-    await go('index.html', '#saveSelectList'); await p.evaluate(() => { openSaveSelectModal(); switchSaveSelectTab('stories'); return HemiStoryLibrary.render(); }); assert.equal(await p.locator('.story-library-card').count(), 3);
+    await go('index.html', '#saveSelectList'); await p.evaluate(() => { openSaveSelectModal(); switchSaveSelectTab('stories'); return HemiStoryLibrary.render(); }); assert.equal(await p.locator('.story-library-card:not(.och-card)').count(), 3);
     await p.evaluate(() => HemiStoryLibrary.remove('campaign', 'c1')); assert.deepEqual(fs.readdirSync(camp), []); await go('maker.html', '.maker-project'); await p.waitForFunction(() => document.querySelectorAll('.maker-project').length === 2);
     assert.deepEqual(errors, []); await app.close(); console.log('제작물 폴더(앱) 통과');
 })().catch(e => { console.error(e); process.exit(1); });
