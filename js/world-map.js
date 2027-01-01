@@ -68,6 +68,7 @@
     tab.textContent = i18n('sim.popvote.51');
     tab.onclick = () => switchSubTab('world', 'worldmap');
     bar.insertBefore(tab, bar.firstChild);
+    const geoText = k => i18n('sim.geo.' + k);
     const controls = document.createElement('div');
     controls.id = 'contentWorldmap';
     controls.className = 'sub-tab-content';
@@ -83,42 +84,73 @@
         HemiGameUI.jsx("p", { id: 'wmStatus', className: 'wm-dim', role: 'status' }, i18n('sim.worldMap.9')),
         HemiGameUI.jsx("p", { id: "wmLock", className: "wm-lock", role: "status", hidden: true }),
         '\n    ',
-        HemiGameUI.jsx("label", { htmlFor: 'wmCountry' }, i18n('sim.worldMap.2')),
-        HemiGameUI.jsx("div", { className: 'wm-row' },
-            HemiGameUI.jsx("select", { id: 'wmCountry', "aria-label": i18n('sim.worldMap.2') }),
-            HemiGameUI.jsx("input", { type: 'color', id: 'wmColor', "aria-label": i18n('sim.worldMap.3') }),
-            HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmColorReset' }, i18n('sim.worldMap.70'))),
-        '\n    ',
-        HemiGameUI.jsx("div", { className: 'wm-row wm-tools', role: 'group', "aria-label": i18n('sim.worldMap.4') },
-            HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
-                    tool = b.dataset.wmTool;
-                    updateControls();
-                }), "data-wm-tool": "paint" }, i18n('sim.worldMap.10')),
-            HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
-                    tool = b.dataset.wmTool;
-                    updateControls();
-                }), "data-wm-tool": "inspect" }, i18n('sim.worldMap.11')),
-            HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
-                    tool = b.dataset.wmTool;
-                    updateControls();
-                }), "data-wm-tool": "erase" }, i18n('sim.worldMap.12'))),
-        '\n    ',
-        HemiGameUI.jsx("p", { className: 'wm-dim' }, i18n('sim.worldMap.13')),
-        '\n    ',
-        HemiGameUI.jsx("div", { className: 'wm-row' },
-            HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmUndo' }, i18n('sim.worldMap.14')),
-            HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmRedo' }, i18n('sim.worldMap.15')),
-            HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmClear' }, i18n('sim.worldMap.16'))),
-        '\n    ',
-        HemiGameUI.jsx("div", { className: 'wm-region', id: 'wmRegion', "aria-live": 'polite' }, i18n('sim.worldMap.17')),
-        '\n    ',
-        HemiGameUI.jsx("h4", null, i18n('sim.worldMap.18')),
-        HemiGameUI.jsx("div", { id: 'wmLegend' }),
-        HemiGameUI.jsx("div", { className: 'wm-row' },
-            HemiGameUI.jsx("input", { type: 'text', id: 'wmNewName', placeholder: i18n('sim.worldMap.5'), "aria-label": i18n('sim.worldMap.5') }),
-            HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmAddCountry' }, i18n('sim.worldMap.19'))),
-        '\n    ',
-        HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmRanking' }, i18n('sim.worldMap.20'))));
+        HemiGameUI.jsx("div", { id: "wmGeo", hidden: true },
+            HemiGameUI.jsx("label", null,
+                geoText('mode'),
+                HemiGameUI.jsx("select", { id: "wmView", defaultValue: "territory" }, ['territory', 'region', 'state', 'terrain', 'elevation'].map(k => HemiGameUI.jsx("option", { key: k, value: k }, geoText(k))))),
+            HemiGameUI.jsx("div", { id: "wmGeoEdit", hidden: true },
+                HemiGameUI.jsx("div", { id: "wmRamp", hidden: true }, "\u22124,000 \u2192 0 \u2192 5,000 m"),
+                HemiGameUI.jsx("p", { id: "wmProvince", "aria-live": "polite" }),
+                HemiGameUI.jsx("fieldset", { id: "wmFields" },
+                    ['region', 'state'].map(k => HemiGameUI.jsx("label", { key: k },
+                        geoText(k),
+                        HemiGameUI.jsx("input", { type: "text", id: 'wmGeo' + k, maxLength: 80 }))),
+                    HemiGameUI.jsx("label", null,
+                        geoText('terrain'),
+                        HemiGameUI.jsx("select", { id: "wmTerrain" },
+                            HemiGameUI.jsx("option", { value: "" }, geoText('none')),
+                            Object.keys(D.terrainColors).map(k => HemiGameUI.jsx("option", { key: k, value: k }, geoText(k))))),
+                    HemiGameUI.jsx("label", null,
+                        geoText('elevation'),
+                        " (m)",
+                        HemiGameUI.jsx("input", { id: "wmElevation", type: "number", step: "any", min: "-12000", max: "12000" })),
+                    HemiGameUI.jsx("div", { className: "wm-row" },
+                        HemiGameUI.jsx("label", null,
+                            HemiGameUI.jsx("input", { type: "checkbox", id: "wmOverride" }),
+                            " ",
+                            geoText('color')),
+                        HemiGameUI.jsx("input", { type: "color", id: "wmTerrainColor", "aria-label": geoText('color') })),
+                    HemiGameUI.jsx("button", { type: "button", className: "wm-btn", id: "wmGeoApply" }, geoText('apply'))),
+                HemiGameUI.jsx("div", { className: "wm-row" },
+                    HemiGameUI.jsx("button", { type: "button", className: "wm-btn", id: "wmGeoUndo" }, geoText('undo')),
+                    HemiGameUI.jsx("button", { type: "button", className: "wm-btn", id: "wmGeoRedo" }, geoText('redo'))))),
+        HemiGameUI.jsx("div", { id: "wmTerritory" },
+            HemiGameUI.jsx("label", { htmlFor: 'wmCountry' }, i18n('sim.worldMap.2')),
+            HemiGameUI.jsx("div", { className: 'wm-row' },
+                HemiGameUI.jsx("select", { id: 'wmCountry', "aria-label": i18n('sim.worldMap.2') }),
+                HemiGameUI.jsx("input", { type: 'color', id: 'wmColor', "aria-label": i18n('sim.worldMap.3') }),
+                HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmColorReset' }, i18n('sim.worldMap.70'))),
+            '\n    ',
+            HemiGameUI.jsx("div", { className: 'wm-row wm-tools', role: 'group', "aria-label": i18n('sim.worldMap.4') },
+                HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
+                        tool = b.dataset.wmTool;
+                        updateControls();
+                    }), "data-wm-tool": "paint" }, i18n('sim.worldMap.10')),
+                HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
+                        tool = b.dataset.wmTool;
+                        updateControls();
+                    }), "data-wm-tool": "inspect" }, i18n('sim.worldMap.11')),
+                HemiGameUI.jsx("button", { type: "button", className: "wm-btn", onClick: HemiGameUI.handle((b) => {
+                        tool = b.dataset.wmTool;
+                        updateControls();
+                    }), "data-wm-tool": "erase" }, i18n('sim.worldMap.12'))),
+            '\n    ',
+            HemiGameUI.jsx("p", { className: 'wm-dim' }, i18n('sim.worldMap.13')),
+            '\n    ',
+            HemiGameUI.jsx("div", { className: 'wm-row' },
+                HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmUndo' }, i18n('sim.worldMap.14')),
+                HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmRedo' }, i18n('sim.worldMap.15')),
+                HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmClear' }, i18n('sim.worldMap.16'))),
+            '\n    ',
+            HemiGameUI.jsx("div", { className: 'wm-region', id: 'wmRegion', "aria-live": 'polite' }, i18n('sim.worldMap.17')),
+            '\n    ',
+            HemiGameUI.jsx("h4", null, i18n('sim.worldMap.18')),
+            HemiGameUI.jsx("div", { id: 'wmLegend' }),
+            HemiGameUI.jsx("div", { className: 'wm-row' },
+                HemiGameUI.jsx("input", { type: 'text', id: 'wmNewName', placeholder: i18n('sim.worldMap.5'), "aria-label": i18n('sim.worldMap.5') }),
+                HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmAddCountry' }, i18n('sim.worldMap.19'))),
+            '\n    ',
+            HemiGameUI.jsx("button", { type: 'button', className: 'wm-btn', id: 'wmRanking' }, i18n('sim.worldMap.20')))));
     host.appendChild(controls);
     // 세계 › 경제권 — 사이드 메뉴의 잠긴 칸(1.7.1) 자리에 실제 탭
     const ecoTab = document.createElement('button');
@@ -229,7 +261,118 @@
     function status(text) {
         $('wmStatus').textContent = text;
     }
+    let geoMode = 'territory', geoPast = [], geoFuture = [], editedKey = null;
+    const geoActive = () => layer === 'owners' && geoMode !== 'territory';
+    const regionNames = new Map();
+    const geoRecords = () => S?.extra?.provinceGeography;
+    function provinceAt(key) {
+        const records = geoRecords();
+        if (records && Object.hasOwn(records, key))
+            return D.province(records[key]);
+        const areas = S?.preset.regions?.districtRegionMap?.house;
+        const id = areas && Object.hasOwn(areas, key) ? areas[key] : null;
+        const region = typeof id === 'string' || typeof id === 'number' ? String(id) : '';
+        return D.province({ region: regionNames.get(region) || region });
+    }
+    function geoFill(v) {
+        if (geoMode === 'elevation')
+            return D.elevationColor(v.elevation);
+        if (geoMode === 'terrain')
+            return v.terrainColor || D.terrainColors[v.terrain] || '#35404b';
+        if (!v[geoMode])
+            return '#35404b';
+        const label = geoMode === 'state' ? JSON.stringify([v.region, v.state]) : v.region;
+        let hash = 0;
+        for (const c of label)
+            hash = (Math.imul(hash, 31) + c.codePointAt(0)) | 0;
+        return 'hsl(' + (Math.imul(hash, 137) >>> 0) % 360 + ',48%,46%)';
+    }
+    function geoTitle(key, v) {
+        return [v.region, v.state, regionName(key), v.terrain && geoText(v.terrain),
+            v.elevation !== null && v.elevation + ' m'].filter(Boolean).join(' · ');
+    }
+    function syncColor() {
+        const custom = $('wmOverride').checked;
+        $('wmTerrainColor').disabled = !custom;
+        if (!custom)
+            $('wmTerrainColor').value = D.terrainColors[$('wmTerrain').value] || '#35404b';
+    }
+    function showGeo() {
+        $('wmGeo').hidden = !S;
+        $('wmTerritory').hidden = !!S && geoMode !== 'territory';
+        $('wmGeoEdit').hidden = geoMode === 'territory';
+        if (!S || !geoActive())
+            return;
+        const locked = !!lockWhy('worldMap');
+        $('wmRamp').hidden = geoMode !== 'elevation';
+        $('wmFields').disabled = locked || !selected;
+        $('wmGeoUndo').disabled = locked || !geoPast.length;
+        $('wmGeoRedo').disabled = locked || !geoFuture.length;
+        if (editedKey === selected)
+            return;
+        editedKey = selected;
+        const v = provinceAt(selected);
+        $('wmProvince').textContent = selected ? geoText('province') + ' · ' + geoTitle(selected, v) : geoText('pick');
+        $('wmGeoregion').value = v.region;
+        $('wmGeostate').value = v.state;
+        $('wmTerrain').value = v.terrain;
+        $('wmElevation').value = v.elevation ?? '';
+        $('wmOverride').checked = !!v.terrainColor;
+        $('wmTerrainColor').value = v.terrainColor || '#35404b';
+        syncColor();
+    }
+    function writeGeo(key, value) {
+        const extra = S.extra ??= {};
+        const records = extra.provinceGeography ??= Object.create(null);
+        if (value === undefined)
+            delete records[key];
+        else
+            Object.defineProperty(records, key, { value, enumerable: true, configurable: true, writable: true });
+        if (!Object.keys(records).length)
+            delete extra.provinceGeography;
+        if (!Object.keys(extra).length)
+            delete S.extra;
+        editedKey = null;
+        styleRegion(key);
+        showGeo();
+        save();
+    }
+    $('wmView').onchange = e => {
+        if (stroke)
+            finish();
+        geoMode = e.target.value;
+        editedKey = null;
+        repaint();
+    };
+    $('wmTerrain').onchange = $('wmOverride').onchange = syncColor;
+    $('wmGeoApply').onclick = () => {
+        if (!S || !selected || !geoActive() || lockedNow())
+            return;
+        const input = $('wmElevation');
+        if (!input.reportValidity())
+            return;
+        const records = geoRecords();
+        const before = records && Object.hasOwn(records, selected) ? records[selected] : undefined;
+        const after = D.province({ region: $('wmGeoregion').value, state: $('wmGeostate').value,
+            terrain: $('wmTerrain').value, elevation: input.valueAsNumber,
+            terrainColor: $('wmOverride').checked ? $('wmTerrainColor').value : '' });
+        geoPast.push({ key: selected, before, after });
+        if (geoPast.length > 30)
+            geoPast.shift();
+        geoFuture = [];
+        writeGeo(selected, after);
+    };
+    function replayGeo(from, to, field) {
+        if (!S || !geoActive() || lockedNow() || !from.length)
+            return;
+        const change = from.pop();
+        to.push(change);
+        writeGeo(change.key, change[field]);
+    }
+    $('wmGeoUndo').onclick = () => replayGeo(geoPast, geoFuture, 'before');
+    $('wmGeoRedo').onclick = () => replayGeo(geoFuture, geoPast, 'after');
     function updateControls() {
+        showGeo();
         const list = rows();
         if (!countryOf(country))
             country = String((list.find((r) => r.self) || list[0])?.id || '');
@@ -658,6 +801,12 @@
         if (!node)
             return;
         node.classList.toggle('wm-selected', selected === key);
+        if (geoActive()) {
+            const v = provinceAt(key);
+            node.setAttribute('fill', geoFill(v));
+            node.querySelector('title').textContent = geoTitle(key, v);
+            return;
+        }
         if (layer === 'zones') {
             const z = zoneById(zoneOf(key));
             node.setAttribute('fill', z ? zoneColor(z) : '#35404b');
@@ -700,6 +849,17 @@
         setView();
     }
     function draw() {
+        geoPast = [];
+        geoFuture = [];
+        editedKey = null;
+        regionNames.clear();
+        const legacy = S?.preset.regions?.regions?.house;
+        if (Array.isArray(legacy)) {
+            for (const area of legacy) {
+                if (area && typeof area.name === 'string' && ['string', 'number'].includes(typeof area.id))
+                    regionNames.set(String(area.id), area.name);
+            }
+        }
         const capture = stroke?.id ?? pan?.id;
         svg.replaceChildren();
         nodes.clear();
@@ -831,7 +991,7 @@
         const previous = selected;
         selected = key;
         styleRegion(previous);
-        if (lockedNow()) {
+        if (geoActive() || lockedNow()) {
             styleRegion(key);
             return;
         } // 잠긴 시나리오에서는 어떤 도구든 구역 확인만 (버튼 · 드래그 · 키보드 모두 이 자리를 지난다)

@@ -85,3 +85,31 @@
 시나리오의 방향성·이벤트·결정이 영토와 경제권 배정을 바꾸고 조건으로 읽을 수 있습니다 — 사용법은 [시나리오 › 세계지도 연동](CAMPAIGN.md#세계지도-연동-v171--032), 설계는 [시나리오·세계지도 연동 설계](design/SCENARIO_WORLD_INTEGRATION.md).
 
 영토나 경제권 배정이 실제로 바뀌면 지도 화면이 `hemi-world-map-changed` 알림(`detail: { source, keys, layer }`)을 한 번 보냅니다. `source`는 `manual`(붓질·실행 취소·지우기)·`import`(지도 파일)·`script`(시나리오 효과), `layer`는 `owners`(국가 영토)·`zones`(경제권)입니다. 세이브를 여는 것은 알리지 않습니다.
+
+## 권역·주·프로빈스와 지형
+
+세계 › 지도에서 지도를 불러온 뒤 지도 표시를 국가 영토에서 권역, 주, 지형 또는 고도로 바꿉니다.
+지도에서 프로빈스를 선택하고 권역과 주 이름, 지형, 고도(m)를 입력한 뒤 적용합니다.
+지형색 직접 지정을 끄면 지형별 기본색으로 돌아갑니다. 고도는 −12,000~12,000m 범위이며 빈칸과 해수면(0m)을 구분합니다.
+변경 취소와 다시 적용은 국가·경제권과 별도로 최근 30건을 관리합니다.
+
+기존 도형 키 하나가 프로빈스 하나입니다. 세계지도 권역의 초기 이름은 지도 파일의 하원 선거권역에서 가져옵니다.
+같은 권역 안에서 주 이름이 같으면 같은 색으로 표시합니다. 이름을 바꿔도 선거권역 원본, 경제권, 영토는 바뀌지 않습니다.
+현재 이 정보는 지도 표시와 편집용이며 행정·경제·전쟁 계산에는 사용하지 않습니다.
+
+지도 파일의 `worldMap.provinceGeography` 예시 (세이브에서는 `worldMap.extra.provinceGeography`)
+
+```json
+{
+  "pohang_north": {
+    "region": "영남권",
+    "state": "경상북도",
+    "terrain": "forest",
+    "terrainColor": "#477a43",
+    "elevation": 150
+  }
+}
+```
+
+지형 ID는 plains, forest, hills, mountain, desert, wetland, farmland, urban, ice, water, ocean을 지원합니다.
+사용자 색은 #RRGGBB이며 빈 문자열이면 기본색입니다. 고도 미지정 값은 null입니다.

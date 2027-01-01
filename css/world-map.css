@@ -77,3 +77,10 @@ html[data-theme-family="modern"] .wm-nation {border-radius:var(--m-radius-sm, 6p
 html[data-theme-family="modern"] .wm-country {color:var(--m-text);border-radius:var(--m-radius-sm, 6px);}
 html[data-theme-family="modern"] .wm-dim {color:var(--m-text-3);}
 @media(max-width:600px){.wm-board{height:65vh;min-height:360px;}.wm-toolbar{gap:5px;}.wm-btn{padding:6px;font-size:.75rem;}}
+
+#wmGeo [hidden], #wmTerritory[hidden], #wmGeo[hidden] {display:none}
+#wmGeo label {display:flex;align-items:center;gap:8px;margin:8px 0}
+#wmGeo :is(select,input[type=text],input[type=number]) {flex:1;min-width:0;width:0}
+#wmFields {min-width:0;margin:0;padding:8px;border:1px solid var(--tno-border)}
+#wmProvince {overflow-wrap:anywhere}
+#wmRamp {font-size:.8rem;text-align:center;padding-top:14px;background:linear-gradient(90deg,#174873,#91cadd,#629e55,#d5ce80,#997451,#f5f7fa) top/100% 10px no-repeat}
