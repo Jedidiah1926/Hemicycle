@@ -255,7 +255,8 @@
         }
         if (one && !height && /\.(geojson|topojson|shp|png|bmp)$/i.test(one.name))
             return { preset: await load(one), notes: [] };
-        if (one && /\.(json|hemimap)$/i.test(one.name)) {
+        // 나머지 이름(.json · .hemimap · 이름 끝이 없는 파일)은 예전처럼 게임 지도나 GeoJSON으로 읽는다
+        if (one && !height && !/\.(tiff?|webp|jpe?g|svg|csv|tsv|txt|zip|dbf|prj|cpg|shx|hemiworld|png)$/i.test(one.name)) {
             const data = root.HemiFile.parseJson(await root.HemiFile.readText(one));
             if (data?.format === 'hemicycle-districts')
                 return { preset: data, notes: [] };

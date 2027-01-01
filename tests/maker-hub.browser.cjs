@@ -10,8 +10,8 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:8000';
  await context.route('https://fonts.googleapis.com/**',r=>r.abort());
  await page.goto(base+'/index.html');assert.equal(await page.locator('#homeMakerHub').getAttribute('href'),'maker.html');assert.match(await page.locator('.home-menu-primary').innerText(),/시작하기/);
  await page.locator('#homeMakerHub').click();await page.waitForSelector('.maker-empty');
- assert.equal(await page.locator('[data-new]').count(),4);assert.match(await page.locator('#makerStatus').innerText(),/0개/);
- console.log('PASS: home has separate save and maker hubs, with all four maker entry points');
+ assert.equal(await page.locator('[data-new]').count(),5);assert.match(await page.locator('#makerStatus').innerText(),/0개/);
+ console.log('PASS: home has separate save and maker hubs, with all five maker entry points');
  // 자동 저장 스크립트가 늦게 켜져도(느린 컴퓨터) 그 전에 고치고 나간 지도가 저장된다
  const late=async r=>{await new Promise(f=>setTimeout(f,900));await r.continue();};await context.route('**/js/map-projects.js*',late);
  await page.locator('[data-new="map"]').click();

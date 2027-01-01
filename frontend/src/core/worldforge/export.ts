@@ -17,18 +17,18 @@ export interface ExportOptions { /** 경계를 다듬는 정도(칸). 0이면 �
 
 /** 줄인 고도 격자. 푸는 쪽은 HemiWorldMapData.relief (shared/world-map-data.ts) */
 export function packRelief(W: World, box: number[]) {
-  const k = Math.max(1, Math.ceil(Math.max(W.w, W.h) / RELIEF)), width = Math.ceil(W.w / k), height = Math.ceil(W.h / k), step = 10, data = new Int16Array(width * height)
+  const k = Math.max(1, Math.ceil(Math.max(W.w, W.h) / RELIEF)), width = Math.ceil(W.w / k), height = Math.ceil(W.h / k), step = 10, data = new Int16Array(width * height), mask = new Int16Array(width * height)
   let real = 0, known = 0
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     let s = 0, n = 0, r = 0
     for (let b = y * k; b < Math.min(W.h, y * k + k); b++) for (let a = x * k; a < Math.min(W.w, x * k + k); a++) { const i = b * W.w + a; if (W.elevation[i] === UNKNOWN) continue; s += W.elevation[i]; n++; r += W.real[i] }
-    if (n) { known++; if (r * 2 >= n) real++ }
+    if (n) { known++; if (r * 2 >= n) { real++; mask[y * width + x] = 1 } }
     // 바다와 땅이 바뀌지 않게, 0에 가까운 값은 부호를 지킨다
     const z = n ? s / n : 0, q = Math.round(z / step)
     data[y * width + x] = n ? (q || (z < 0 ? -1 : z > 0 ? 1 : 0)) : UNKNOWN
   }
   // 마지막 칸이 모자라면 상자를 그만큼 늘려 적는다
-  return known ? { version: 1, width, height, box: [box[0], box[1], (box[2] * width * k) / W.w, (box[3] * height * k) / W.h], source: real * 2 >= known ? 'real' : 'generated', step, data: toText(squeeze(data)) } : null
+  return known ? { version: 1, width, height, box: [box[0], box[1], (box[2] * width * k) / W.w, (box[3] * height * k) / W.h], source: real * 2 >= known ? 'real' : 'generated', step, data: toText(squeeze(data)), ...(real && real < known ? { mask: toText(squeeze(mask)) } : {}) } : null
 }
 export function toHemimap(W: World, o: ExportOptions = {}): Row {
   if (!W.provinces.length) fail('needProvinces')
@@ -176,18 +176,18 @@ export function fromHemimap(file: unknown, seed: number, size = 2048): { world: 
   if (rel) {
     for (let y = 0; y < W.h; y++) for (let x = 0; x < W.w; x++) {
       const a = Math.floor(((box[0] + (x + 0.5) / ux - rel.box[0]) / rel.box[2]) * rel.width), b = Math.floor(((box[1] + (y + 0.5) / uy - rel.box[1]) / rel.box[3]) * rel.height), z = a >= 0 && b >= 0 && a < rel.width && b < rel.height ? rel.data[b * rel.width + a] : UNKNOWN, i = y * W.w + x
-      if (z !== UNKNOWN) { W.elevation[i] = z; W.real[i] = Number(rel.source === 'real') }
+      if (z !== UNKNOWN) { W.elevation[i] = z; W.real[i] = rel.mask ? rel.mask[b * rel.width + a] && 1 : Number(rel.source === 'real') }
     }
-    W.origin.elevation = rel.source === 'real' ? 'imported' : 'generated'
+    W.origin.elevation = rel.mask || rel.source === 'real' ? 'imported' : 'generated'
   }
   // 파일에 적힌 프로빈스의 고도가 먼저다. 줄인 격자에서 다시 잰 값으로 바꾸지 않는다
   const full = rel ? withHeights(W).provinces.map((q, i) => { const p = W.provinces[i]; return p.elevation !== undefined || p.depth !== undefined ? p : q }) : W.provinces
   return { world: { ...W, provinces: full }, lost: out.lost }
 }
-export function openRelief(v: unknown): { width: number; height: number; box: number[]; source: 'real' | 'generated'; data: Int16Array } | null {
+export function openRelief(v: unknown): { width: number; height: number; box: number[]; source: 'real' | 'generated'; data: Int16Array; /** 불러온 칸과 만든 칸이 섞였을 때, 불러온 칸이 1 */ mask?: Int16Array } | null {
   const r = row(v), w = r.width, h = r.height, step = r.step, box = list(r.box)
   if (r.version !== 1 || !num(w) || !num(h) || !num(step) || !(w > 0 && h > 0 && w * h <= 4e6) || box.length !== 4 || !box.every(num)) return null
-  try { const data = expand(fromText(r.data), new Int16Array(w * h)); for (let i = 0; i < data.length; i++) if (data[i] !== UNKNOWN) data[i] *= step; return { width: w, height: h, box: box as number[], source: r.source === 'real' ? 'real' : 'generated', data } } catch { return null }
+  try { const data = expand(fromText(r.data), new Int16Array(w * h)); for (let i = 0; i < data.length; i++) if (data[i] !== UNKNOWN) data[i] *= step; return { width: w, height: h, box: box as number[], source: r.source === 'real' ? 'real' : 'generated', data, ...(typeof r.mask === 'string' ? { mask: expand(fromText(r.mask), new Int16Array(w * h)) } : {}) } } catch { return null }
 }
 
 /**

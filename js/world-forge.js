@@ -3059,7 +3059,7 @@ var HemiForgeLib = (function(exports) {
   const str = (v) => typeof v === "string" ? v : "";
   const SIDE = 2e3, RELIEF = 768;
   function packRelief(W, box2) {
-    const k = Math.max(1, Math.ceil(Math.max(W.w, W.h) / RELIEF)), width = Math.ceil(W.w / k), height2 = Math.ceil(W.h / k), step = 10, data = new Int16Array(width * height2);
+    const k = Math.max(1, Math.ceil(Math.max(W.w, W.h) / RELIEF)), width = Math.ceil(W.w / k), height2 = Math.ceil(W.h / k), step = 10, data = new Int16Array(width * height2), mask = new Int16Array(width * height2);
     let real = 0, known = 0;
     for (let y = 0; y < height2; y++) for (let x = 0; x < width; x++) {
       let s = 0, n = 0, r = 0;
@@ -3072,12 +3072,15 @@ var HemiForgeLib = (function(exports) {
       }
       if (n) {
         known++;
-        if (r * 2 >= n) real++;
+        if (r * 2 >= n) {
+          real++;
+          mask[y * width + x] = 1;
+        }
       }
       const z = n ? s / n : 0, q = Math.round(z / step);
       data[y * width + x] = n ? q || (z < 0 ? -1 : z > 0 ? 1 : 0) : UNKNOWN;
     }
-    return known ? { version: 1, width, height: height2, box: [box2[0], box2[1], box2[2] * width * k / W.w, box2[3] * height2 * k / W.h], source: real * 2 >= known ? "real" : "generated", step, data: toText(squeeze(data)) } : null;
+    return known ? { version: 1, width, height: height2, box: [box2[0], box2[1], box2[2] * width * k / W.w, box2[3] * height2 * k / W.h], source: real * 2 >= known ? "real" : "generated", step, data: toText(squeeze(data)), ...real && real < known ? { mask: toText(squeeze(mask)) } : {} } : null;
   }
   function toHemimap(W, o = {}) {
     if (!W.provinces.length) fail("needProvinces");
@@ -3311,10 +3314,10 @@ var HemiForgeLib = (function(exports) {
         const a = Math.floor((box2[0] + (x + 0.5) / ux - rel.box[0]) / rel.box[2] * rel.width), b = Math.floor((box2[1] + (y + 0.5) / uy - rel.box[1]) / rel.box[3] * rel.height), z = a >= 0 && b >= 0 && a < rel.width && b < rel.height ? rel.data[b * rel.width + a] : UNKNOWN, i = y * W.w + x;
         if (z !== UNKNOWN) {
           W.elevation[i] = z;
-          W.real[i] = Number(rel.source === "real");
+          W.real[i] = rel.mask ? rel.mask[b * rel.width + a] && 1 : Number(rel.source === "real");
         }
       }
-      W.origin.elevation = rel.source === "real" ? "imported" : "generated";
+      W.origin.elevation = rel.mask || rel.source === "real" ? "imported" : "generated";
     }
     const full = rel ? withHeights(W).provinces.map((q, i) => {
       const p = W.provinces[i];
@@ -3328,7 +3331,7 @@ var HemiForgeLib = (function(exports) {
     try {
       const data = expand(fromText(r.data), new Int16Array(w * h));
       for (let i = 0; i < data.length; i++) if (data[i] !== UNKNOWN) data[i] *= step;
-      return { width: w, height: h, box: box2, source: r.source === "real" ? "real" : "generated", data };
+      return { width: w, height: h, box: box2, source: r.source === "real" ? "real" : "generated", data, ...typeof r.mask === "string" ? { mask: expand(fromText(r.mask), new Int16Array(w * h)) } : {} };
     } catch {
       return null;
     }

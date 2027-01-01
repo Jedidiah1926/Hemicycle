@@ -115,6 +115,11 @@ describe('높이 자료', () => {
     expect(again.land).toEqual(W.land)
     const L = W.land.indexOf(LAND.land), P = paintHeight(again, new Int32Array([L]), { set: 1234 })
     expect(generate('relief', P, { seed: 5 }, quiet).elevation[L]).toBe(1234)
+    // 지도 파일로 나갔다 들어와도 불러온 칸과 만든 칸을 구분한다
+    const back = fromHemimap(toHemimap(next), 1).world, share = (w: World) => w.real.reduce((n, v) => n + v, 0) / w.real.length
+    expect(share(next)).toBeGreaterThan(0.05); expect(share(next)).toBeLessThan(0.5); expect(Math.abs(share(back) - share(next))).toBeLessThan(0.02)
+    const anew = generate('relief', back, { seed: 99 }, quiet); let moved = 0; for (let i = 0; i < back.real.length; i++) if (back.real[i] && back.elevation[i] !== anew.elevation[i]) moved++
+    expect(moved).toBe(0)
   })
 })
 

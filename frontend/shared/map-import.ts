@@ -207,7 +207,8 @@
         let height=false
         if(one && /\.png$/i.test(one.name)){ const h=new DataView(await one.slice(0,29).arrayBuffer()); height=h.byteLength>25 && h.getUint8(24)===16 && (h.getUint8(25)===0||h.getUint8(25)===4) }
         if(one && !height && /\.(geojson|topojson|shp|png|bmp)$/i.test(one.name)) return {preset:await load(one),notes:[]}
-        if(one && /\.(json|hemimap)$/i.test(one.name)){ const data=root.HemiFile.parseJson(await root.HemiFile.readText(one)) as Row|null; if(data?.format==='hemicycle-districts') return {preset:data,notes:[]}; if(typeof data?.format!=='string') return {preset:json(one.name,data),notes:[]} }
+        // 나머지 이름(.json · .hemimap · 이름 끝이 없는 파일)은 예전처럼 게임 지도나 GeoJSON으로 읽는다
+        if(one && !height && !/\.(tiff?|webp|jpe?g|svg|csv|tsv|txt|zip|dbf|prj|cpg|shx|hemiworld|png)$/i.test(one.name)){ const data=root.HemiFile.parseJson(await root.HemiFile.readText(one)) as Row|null; if(data?.format==='hemicycle-districts') return {preset:data,notes:[]}; if(typeof data?.format!=='string') return {preset:json(one.name,data),notes:[]} }
         try {
             const e=await forge(), inputs=await parse(files), notes:string[]=[]
             const run=async(op:string,world:unknown,args:Row,from:number,to:number)=>{ const t=e.run(op,world as never,args,(d)=>progress(from+(to-from)*d,t.cancel)); progress(from,t.cancel); return await t.result as Row }
