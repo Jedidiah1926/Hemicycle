@@ -4447,13 +4447,13 @@ var HemiElection = (function(exports) {
       const rows2 = Object.entries(raw).filter(([, v]) => sign2 * v > 0).map(([id2, v]) => {
         const base2 = support2[id2] ?? 0;
         const room2 = sign2 > 0 ? 100 - base2 : base2;
-        const limit = Math.max(
+        const limit2 = Math.max(
           0,
           Math.min(3, room2, sign2 < 0 ? base2 * 0.4 : 100)
         );
         return {
           id: id2,
-          amount: Math.min(Math.abs(v), Math.floor(limit * 100 + 1e-9) / 100)
+          amount: Math.min(Math.abs(v), Math.floor(limit2 * 100 + 1e-9) / 100)
         };
       });
       return { sign: sign2, rows: rows2, total: rows2.reduce((a, x) => a + x.amount, 0) };
@@ -8371,7 +8371,7 @@ var HemiElection = (function(exports) {
       const from = s * m + g2, to = t * m + g2;
       left[from] -= q;
       want[to] -= q;
-      const limit = b.limits.get(t * n2 + s)?.[g2];
+      const limit2 = b.limits.get(t * n2 + s)?.[g2];
       const p = b.price[from] * b.exchange[s];
       if (s === t) {
         own2[to] += q;
@@ -8379,14 +8379,14 @@ var HemiElection = (function(exports) {
       } else {
         imports[to] += q;
         exports2[from] += q;
-        paid[to] += q * p / b.exchange[t] * (1 + b.tariff[t] + (limit?.tariff ?? 0) / 100);
+        paid[to] += q * p / b.exchange[t] * (1 + b.tariff[t] + (limit2?.tariff ?? 0) / 100);
         b.pair[t * n2 + s] += q;
         b.flows[(g2 * n2 + t) * n2 + s] += q;
       }
     };
     for (const c of b.contracts) {
-      const limit = b.limits.get(c.to * n2 + c.from)?.[c.good];
-      const q = Math.min(left[c.from * m + c.good], c.share * need2[c.to * m + c.good]) * (1 - (limit?.ban ?? 0));
+      const limit2 = b.limits.get(c.to * n2 + c.from)?.[c.good];
+      const q = Math.min(left[c.from * m + c.good], c.share * need2[c.to * m + c.good]) * (1 - (limit2?.ban ?? 0));
       if (q > 0) {
         send(c.from, c.to, c.good, q);
         asked[c.from * m + c.good] += q;
@@ -8406,11 +8406,11 @@ var HemiElection = (function(exports) {
           if (left[s * m + g2] > 0) {
             if (s === t) v = b.cap[s * m + g2] * Math.pow(Math.max(0.05, b.price[s * m + g2]), gravity.price / 2) * Math.exp(gravity.home);
             else {
-              const limit = b.limits.get(t * n2 + s)?.[g2];
+              const limit2 = b.limits.get(t * n2 + s)?.[g2];
               v = base2[s] * b.land[(g2 * n2 + t) * n2 + s] * reach2[t * n2 + s];
               v *= power2[t];
-              if (!limit) v *= plain2[t];
-              else v *= Math.pow(1 + b.tariff[t] + limit.tariff / 100, gravity.price) * Math.exp(limit.log) * (1 - limit.ban);
+              if (!limit2) v *= plain2[t];
+              else v *= Math.pow(1 + b.tariff[t] + limit2.tariff / 100, gravity.price) * Math.exp(limit2.log) * (1 - limit2.ban);
             }
           }
           pull[t * n2 + s] = v;
@@ -9229,7 +9229,7 @@ var HemiElection = (function(exports) {
     const event = emit(w, { kind: "action", how: failed ? "refused" : "accepted", actor, target: goal, detail: id2, impact }, out);
     return { ok: true, accepted, p, cost: a.cost, event };
   }
-  function salient(w, id2, limit = 8) {
+  function salient(w, id2, limit2 = 8) {
     const c = w.countries[id2], score2 = {};
     const add = (k, v) => {
       if (k !== id2 && w.countries[k]) score2[k] = (score2[k] ?? 0) + v;
@@ -9241,7 +9241,7 @@ var HemiElection = (function(exports) {
     for (const d of w.dependencies) if (d.lord === id2 || d.subject === id2) add(d.lord === id2 ? d.subject : d.lord, 4);
     for (const s of w.sanctions) if (s.target === id2) s.senders.forEach((k) => add(k, 2));
     add(w.home, 0.4);
-    return Object.entries(score2).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([k]) => k);
+    return Object.entries(score2).sort((a, b) => b[1] - a[1]).slice(0, limit2).map(([k]) => k);
   }
   function status$1(w, a, b) {
     if (lordOf(w, a) === b) return "overlord";
@@ -9314,12 +9314,12 @@ var HemiElection = (function(exports) {
     const vetoed = vetoers(o).filter((id2) => votes[id2] === "nay");
     const equal = o.weight === "equal";
     const over = (value, all, part2) => all > 0 && (part2 >= 1 ? value >= all - 1e-9 : value > all * part2 + 1e-9);
-    const limit = o.pass === "simple" ? 0.5 : o.pass === "unanimous" ? 1 : share2;
-    const required2 = equal ? requiredSeats(heads.total, limit) : total2 * limit;
+    const limit2 = o.pass === "simple" ? 0.5 : o.pass === "unanimous" ? 1 : share2;
+    const required2 = equal ? requiredSeats(heads.total, limit2) : total2 * limit2;
     let pass = heads.total > 0;
     if (o.pass === "unanimous") pass &&= heads.nay === 0 && heads.yea > 0;
     else if (o.pass === "double") pass &&= heads.yea >= requiredSeats(heads.total, share2) && people("yea") >= people() * o.people / 100;
-    else pass &&= equal ? heads.yea >= required2 : over(yea, total2, limit);
+    else pass &&= equal ? heads.yea >= required2 : over(yea, total2, limit2);
     return {
       yea,
       nay,
@@ -13401,9 +13401,9 @@ var HemiElection = (function(exports) {
       y: inside2 ? y / area : (box2[1] + box2[3]) / 2
     };
   }
-  const reach$1 = (g2, limit) => Math.min(limit, 0.12 * Math.sqrt(g2.area || 1));
-  function touching(a, b, limit) {
-    const near = reach$1(a.geo, limit);
+  const reach$1 = (g2, limit2) => Math.min(limit2, 0.12 * Math.sqrt(g2.area || 1));
+  function touching(a, b, limit2) {
+    const near = reach$1(a.geo, limit2);
     const [x1, y1, x2, y2] = b.geo.box, [u1, v1, u2, v2] = a.geo.box;
     if (u1 > x2 + near || u2 < x1 - near || v1 > y2 + near || v2 < y1 - near) return 0;
     const lines2 = [];
@@ -13492,19 +13492,19 @@ var HemiElection = (function(exports) {
     }
     return drawn.length ? 6e-3 * Math.hypot(box2[2] - box2[0], box2[3] - box2[1]) : 0;
   }
-  function sharedBorder(p, q, limit) {
+  function sharedBorder(p, q, limit2) {
     const [a, b] = p.geo.area <= q.geo.area ? [p, q] : [q, p];
     if (!a.geo.area) return 0;
-    const shared = touching(a, b, limit);
-    return shared - 2 * reach$1(a.geo, limit) >= 0.01 * a.geo.perimeter ? shared : 0;
+    const shared = touching(a, b, limit2);
+    return shared - 2 * reach$1(a.geo, limit2) >= 0.01 * a.geo.perimeter ? shared : 0;
   }
   function buildGraph(shapes) {
     const items = shapes.map((s) => prepare(s.key, outline(s)));
-    const geo = items.map((i) => i.geo), limit = tolerance(geo);
+    const geo = items.map((i) => i.geo), limit2 = tolerance(geo);
     const border = geo.map(() => /* @__PURE__ */ new Map()), bridge2 = geo.map(() => /* @__PURE__ */ new Map());
     for (let i = 0; i < items.length; i++)
       for (let j = i + 1; j < items.length; j++) {
-        const shared = sharedBorder(items[i], items[j], limit);
+        const shared = sharedBorder(items[i], items[j], limit2);
         if (shared) {
           border[i].set(j, shared);
           border[j].set(i, shared);
@@ -14598,9 +14598,9 @@ var HemiElection = (function(exports) {
     }
     return { facet: (f2, k) => facets.get(id2(f2, k)), shape: (k) => shapes.get(k), record: (k) => records.get(k), gone, later, touched };
   }
-  function compact(list2, limit = LIMIT$1) {
-    if (list2.length <= limit) return list2;
-    const old2 = list2.slice(0, list2.length - Math.floor(limit * 0.8)), out = [];
+  function compact(list2, limit2 = LIMIT$1) {
+    if (list2.length <= limit2) return list2;
+    const old2 = list2.slice(0, list2.length - Math.floor(limit2 * 0.8)), out = [];
     let run2 = [];
     const flush = () => {
       if (!run2.length) return;
@@ -15116,7 +15116,7 @@ var HemiElection = (function(exports) {
       return { ...base2, key: s.key, x, y, outer };
     };
     for (const s of shapes.values()) sites.set(s.key, measure2(s));
-    const limit = tolerance([...sites.values()].map((s) => s.geo));
+    const limit2 = tolerance([...sites.values()].map((s) => s.geo));
     const width = [...sites.values()].map((s) => Math.max(s.geo.box[2] - s.geo.box[0], s.geo.box[3] - s.geo.box[1]));
     const size2 = Math.max(median(width) || 0, Math.max(viewBox[2], viewBox[3]) / 400, 1e-6);
     const cells = new Cells(view, size2);
@@ -15124,9 +15124,9 @@ var HemiElection = (function(exports) {
     let order2 = new Map([...shapes.keys()].map((k, i) => [k, i])), step2 = 0;
     const join2 = (s, all) => {
       if (!(s.geo.area > 0)) return;
-      for (const k of cells.near(grow(s.geo.box, limit))) {
+      for (const k of cells.near(grow(s.geo.box, limit2))) {
         if (k === s.key || !all && order2.get(k) < order2.get(s.key)) continue;
-        const length = sharedBorder(s, sites.get(k), limit);
+        const length = sharedBorder(s, sites.get(k), limit2);
         if (!length) continue;
         links2.get(s.key).set(k, length);
         links2.get(k).set(s.key, length);
@@ -16191,11 +16191,11 @@ var HemiElection = (function(exports) {
       pick: (x, y) => topo().at(x, y),
       within: (b) => topo().within(b),
       nearest: (x, y, n2 = 1, accept) => topo().nearest(x, y, n2, accept),
-      search(q, limit = 50) {
+      search(q, limit2 = 50) {
         const t = q.trim().toLowerCase(), out = [];
         if (t) for (const k of shapes.keys()) {
           if (k.toLowerCase().includes(t) || nameOf(k).toLowerCase().includes(t) || Object.values(record2(k).names ?? {}).some((n2) => n2.toLowerCase().includes(t))) out.push(k);
-          if (out.length >= limit) break;
+          if (out.length >= limit2) break;
         }
         return out;
       },
@@ -16608,6 +16608,73 @@ var HemiElection = (function(exports) {
     }
     return best;
   }
+  const minerals = ["coal", "oil", "gas", "iron", "metals", "rare"];
+  const limit = (n2) => Math.min(1, Math.max(0, n2));
+  function terrainImpact(r, c) {
+    const t = r.terrain, river = !!r.rivers?.length, coast = !!r.coast;
+    const rugged = t === "mountain" || (r.elevation ?? 0) > 2e3, dry = t === "desert";
+    const barrier2 = rugged ? 0.75 : dry || t === "ice" ? 0.6 : t === "forest" || t === "wetland" || t === "hills" ? 0.35 : 0;
+    const works = limit(
+      (r.infra ?? 40) / 100 * 0.4 + c.capacity * 0.25 + c.tech("railways") * 0.2 + (c.policy === "transport" ? 0.25 : 0)
+    );
+    const logistics = 1 + barrier2 * (1 - works) - 0.09 * Number(river) - 0.08 * Number(coast);
+    const risk2 = limit(
+      (0.01 + (river ? 0.11 : 0) + (coast ? 0.05 : 0) + (dry || t === "wetland" ? 0.08 : 0)) * (1 - 0.5 * works) * (c.policy === "resilience" ? 0.45 : 1)
+    );
+    const admin = limit((r.access ?? 65) / 200 + c.capacity * 0.45 + works * 0.22 - 0.2 * (logistics - 1));
+    const tension = limit(
+      (1 - admin) * 0.45 + 0.12 * Math.min(3, c.history) + 0.2 * c.graft - (c.policy === "share" ? 0.15 : 0)
+    );
+    const production2 = (1 + (t === "farmland" || t === "plains" ? 0.07 : 0) + (river ? 0.06 : 0) - (dry ? 0.2 : 0)) / logistics;
+    return { logistics, risk: risk2, admin, tension, production: production2 };
+  }
+  function priceIndex(g2, c) {
+    const steam = c.tech("steam-engine"), electric = c.tech("electricity");
+    if (g2 === "coal") return (0.35 + 0.65 * Math.max(steam, Number(c.year >= 1800))) * (1 - 0.45 * electric);
+    if (g2 === "rare") return 0.1 + 0.9 * electric;
+    if (g2 === "oil" || g2 === "gas") return (c.year < 1860 ? 0.12 : 1) * (1 - 0.3 * c.tech("nuclear-fission"));
+    return 0.65 + 0.35 * Math.max(steam, electric);
+  }
+  function deposit(key2, good2, actual, known2 = 0, report = known2) {
+    if (!minerals.includes(good2) || ![actual, known2, report].every((n2) => Number.isFinite(n2) && n2 >= 0 && n2 <= 1e12) || known2 > actual)
+      throw Error("quantity");
+    return { key: key2, good: good2, actual, known: known2, report, stage: "idle", progress: 0, license: "", raw: 0, refined: 0, processed: 0 };
+  }
+  function importDeposits(text2, has) {
+    const [header, ...lines2] = text2.trim().split(/\r?\n/);
+    if (header !== "province,good,actual,known,reported" || !lines2.length || lines2.length > 5e4) throw Error("csv");
+    const seen2 = /* @__PURE__ */ new Set();
+    return lines2.map((line2, i) => {
+      const fields2 = line2.split(",").map((s) => s.trim()), [k, g2, a, b, r] = fields2;
+      const id2 = k + "\0" + g2;
+      if (fields2.length !== 5 || fields2.some((s) => !s) || !has(k) || seen2.has(id2)) throw Error(String(i + 2));
+      seen2.add(id2);
+      return deposit(k, g2, Number(a), Number(b), Number(r));
+    });
+  }
+  function extract(d, c, land2, disaster) {
+    d.raw = d.refined = d.processed = 0;
+    if (!d.actual || disaster || d.stage === "idle") return;
+    if (d.stage === "survey") {
+      d.known = Math.min(d.actual, d.known + d.actual * (0.08 + 0.18 * land2.admin));
+      d.report = d.known * (1 + 0.35 * c.graft);
+      if (d.known === d.actual) d.stage = "idle";
+      return;
+    }
+    if (d.stage === "build") {
+      d.progress = limit(d.progress + 0.12 + 0.12 * land2.admin);
+      if (d.progress === 1) d.stage = "mine";
+      return;
+    }
+    if (d.stage !== "mine") return;
+    d.raw = Math.min(d.known, d.actual, (0.6 + c.capacity) * land2.production * priceIndex(d.good, c));
+    d.actual -= d.raw;
+    d.known -= d.raw;
+    d.report = d.known * (1 + 0.35 * c.graft);
+    d.refined = d.raw * (0.55 + 0.25 * c.tech("electricity"));
+    d.processed = d.refined * (0.4 + 0.4 * c.capacity);
+    if (!d.known) d.stage = "idle";
+  }
   const index$2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,
     CLIMATES,
@@ -16628,12 +16695,18 @@ var HemiElection = (function(exports) {
     createAtlas,
     createNetwork,
     crosswalk,
+    deposit,
+    extract,
+    importDeposits,
+    minerals,
     pickColor,
+    priceIndex,
     prorate,
     readField,
     rings,
     stats,
     statsBy,
+    terrainImpact,
     transferValues,
     zoneShares
   }, Symbol.toStringTag, { value: "Module" }));
@@ -17670,11 +17743,11 @@ var HemiElection = (function(exports) {
       carrier: Math.min(1, ...(t.carriers ?? []).map((id2) => 0.05 + share$1(r, id2))),
       rules: logistic(2.4 + 2 * score(r, t.adopt))
     };
-    const limit = Object.keys(parts2).sort((a, b) => parts2[a] - parts2[b])[0];
-    let value = Math.min(1, parts2[limit] * 1.15);
+    const limit2 = Object.keys(parts2).sort((a, b) => parts2[a] - parts2[b])[0];
+    let value = Math.min(1, parts2[limit2] * 1.15);
     if (d.support.includes(t.id)) value = 1 - (1 - value) * 0.6;
     if (d.restrain.includes(t.id)) value *= 0.5;
-    return { value, limit, parts: parts2 };
+    return { value, limit: limit2, parts: parts2 };
   }
   function match(r, t, standards) {
     const mine = r.c.research.standard[t.id], all = standards.get(t.id);
@@ -17839,11 +17912,11 @@ var HemiElection = (function(exports) {
     for (const id2 of [...left]) visit(id2);
     return { steps: steps2, cost: plan.cost, obstacles: plan.obstacles };
   }
-  function forecast(content2, c, queue2, alternate2, known2, limit = 1800) {
+  function forecast(content2, c, queue2, alternate2, known2, limit2 = 1800) {
     const out = /* @__PURE__ */ new Map(), wanted = new Set(queue2);
     let now2 = 0;
     let r = { c: { ...c, techs: [...c.techs], progress: { ...c.progress }, research: { ...c.research, queue: [...queue2] } }, techs: new Set(c.techs), institutions: new Set(c.institutions), policy: delivered(c) };
-    for (let n2 = 0; n2 < 400 && wanted.size && now2 < limit; n2++) {
+    for (let n2 = 0; n2 < 400 && wanted.size && now2 < limit2; n2++) {
       r.c.focus = queue2.find((id2) => !r.techs.has(id2) && holds(r, content2.techs.get(id2)?.requires)) ?? "";
       const rows2 = agenda(content2, r, alternate2).map((x) => ({ id: x.t.id, rate: pace(r, x, known2(x.t.id)) * 1.04 * (1 - 0.6 * setback.loss * hazard(r, x.t, 1)) })).filter((x) => x.rate > 0);
       if (!rows2.length) break;
@@ -17861,7 +17934,7 @@ var HemiElection = (function(exports) {
       }
       r = { ...r, tech: void 0 };
     }
-    for (const [id2, m] of out) if (m > limit) out.delete(id2);
+    for (const [id2, m] of out) if (m > limit2) out.delete(id2);
     return out;
   }
   function levels$1(content2, r) {

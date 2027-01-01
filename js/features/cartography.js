@@ -154,8 +154,12 @@
             read: (l, m) => (m === 'total' ? vals(l, (k) => value(k, 'population'), (v) => M.L('people', { n: num(v) })) : m === 'urban' ? vals(l, (k) => value(k, 'urban'), (v) => num(v, 1) + '%') : vals(l, (k) => A().density(k), (v) => M.L('perArea', { n: num(v, 1) }))),
         },
         economy: {
-            metrics: () => ['output', 'head', 'infra', 'sector', 'zone', ...goods().map((g) => 'good:' + g)],
+            metrics: () => ['output', 'head', 'infra', 'sector', 'zone', ...(window.HemiExtraction?.metrics() || []), ...goods().map((g) => 'good:' + g)],
             read: (l, m) => {
+                if (window.HemiExtraction?.metrics().includes(m)) {
+                    const data = window.HemiExtraction.totals(m);
+                    return vals(l, k => data.get(k) ?? null, v => num(v, 2) + ' kt');
+                }
                 if (m === 'head')
                     return vals(l, (k) => { const p = value(k, 'population'), o = value(k, 'output'); return p > 0 && o != null ? o / p : null; }, (v) => money(v));
                 if (m === 'infra')
@@ -268,7 +272,7 @@
     // 지도 자료 읽기(js/world-map-data.js)는 이 파일보다 늦게 열린다
     let stopMemo = null;
     const stops = () => stopMemo ??= [-12000, -4000, -200, -1, 0, 500, 1000, 2000, 3000, 5000].map((h) => [h, ...C.parseColor(HemiWorldMapData.elevationColor(h))]);
-    const metricName = (id, m) => (m.startsWith('good:') ? M.L('m_good', { name: goodName(m.slice(5)) }) : m.startsWith('party:') ? M.L('m_party', { name: parties().find((p) => same(p.id, m.slice(6)))?.name || '?' }) : M.L('m_' + m));
+    const metricName = (id, m) => (m.startsWith('reserve:') ? M.L('m_known') + ' · ' + goodName(m.slice(8)) : m.startsWith('good:') ? M.L('m_good', { name: goodName(m.slice(5)) }) : m.startsWith('party:') ? M.L('m_party', { name: parties().find((p) => same(p.id, m.slice(6)))?.name || '?' }) : M.L('m_' + m));
     const metricOf = (l) => { const list = SOURCES[l.id].metrics(); return list.includes(l.metric) ? l.metric : list[0]; };
     const nation = () => { const w = world(), id = ui().nation; return w && id && w.countries[id] ? id : w?.home || ''; };
     /** 역사 지도가 보여 줄 날. 날짜가 있는 기록의 처음부터 오늘까지 */
@@ -950,7 +954,7 @@
     let waiting = 0;
     const later = () => { if (!waiting)
         waiting = requestAnimationFrame(() => { waiting = 0; again(); }); };
-    for (const e of ['hemi-geography-changed', 'hemi-world-map-changed', 'hemi-map-view', 'thememodechange'])
+    for (const e of ['hemi-resources-changed', 'hemi-geography-changed', 'hemi-world-map-changed', 'hemi-map-view', 'thememodechange'])
         window.addEventListener(e, () => { dirty(); if (shown)
             later(); });
     // 그리기 방식이 바뀌면 새 그림판에 배경 그림을 다시 올린다

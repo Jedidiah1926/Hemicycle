@@ -259,7 +259,48 @@ const png = () => {
       await ctx.close()
     } }))
   }
-  const all = { modes, layers, ux, engine, image, same, look }, want = process.argv.slice(2).filter((a) => all[a])
+  const resources = async () => {
+    const {ctx,p}=await open()
+    await p.evaluate(()=>HemiKit.mods.geography.go('resources'))
+    const click=a=>p.locator('#contentGeography [data-a="'+a+'"]').first().click()
+    await click('generate')
+    const step=months=>p.evaluate(n=>{
+      const m=HemiKit.mods.geography
+      m.def.day({months:n}); m.render()
+      const s=HemiWorldMap.state.extra.extraction
+      return [s.month,s.sites.length,s.last,HemiExtraction.economy(.25)]
+    },months)
+    const [month,n,report,fx]=await step(1)
+    assert.ok(month===1 && n>0 && report.production>0 && Number.isFinite(fx.level))
+    await p.evaluate(()=>HemiKit.mods.foreign.api.world())
+    await click('survey')
+    await step(2)
+    await click('develop')
+    const stocks=()=>p.evaluate(()=>Object.values(HemiForeign.world.market.cells[HemiForeign.world.home]).reduce((n,c)=>n+c.stock,0))
+    const before=await stocks()
+    await step(12)
+    assert.ok(await stocks()>before)
+    const license=p.locator('#contentGeography select[data-set^="u/license/"]').first()
+    await license.selectOption({index:1})
+    assert.ok(await p.evaluate(()=>HemiWorldMap.state.extra.extraction.sites.some(d=>d.license)))
+    await license.selectOption({index:0})
+    assert.ok(await p.evaluate(()=>HemiWorldMap.state.extra.extraction.sites.every(d=>!d.license)))
+    await p.evaluate(()=>C().go('modes'))
+    await act(p,'mode','economy')
+    await p.locator(box+'[data-set="u/metric/economy"]').first().selectOption('known')
+    await p.evaluate(()=>calm())
+    assert.match(await p.innerText('.gr-legend'),/확인 매장량/)
+    assert.ok(await p.evaluate(()=>getAppState().worldMap.extra.extraction.sites.some(d=>d.raw>0)))
+    const key=await p.evaluate(async map=>{
+      await load(map); HemiKit.mods.geography.go('resources')
+      return HemiGeography.atlas.keys().find(k=>HemiGeography.atlas.kind(k)==='land')
+    },small.preset)
+    await p.locator('#contentGeography input[type=file]').setInputFiles({name:'ore.csv',mimeType:'text/csv',buffer:Buffer.from('province,good,actual,known,reported\n'+key+',iron,17,4,6')})
+    await p.waitForFunction(()=>HemiWorldMap.state.extra.extraction?.source==='ore.csv')
+    assert.equal(await p.evaluate(k=>HemiExtraction.totals('report').get(k),key),6)
+    await ctx.close()
+  }
+  const all = { resources, modes, layers, ux, engine, image, same, look }, want = process.argv.slice(2).filter((a) => all[a])
   try {
     for (const [name, run] of Object.entries(all)) if (!want.length || want.includes(name)) { const t = Date.now(); await run(); assert.deepEqual(errors, [], name); console.log('ok', name, ((Date.now() - t) / 1000).toFixed(1) + 's') }
   } finally { await browser.close() }

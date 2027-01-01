@@ -10,10 +10,10 @@
         return;
     const { H, r1, same, fmt, toast } = P;
     const G = HemiElection.geography, NS = 'http://www.w3.org/2000/svg';
-    const VIEWS = ['overview', 'province', 'admin', 'layers', 'network', 'history'];
+    const VIEWS = ['overview', 'resources', 'province', 'admin', 'layers', 'network', 'history'];
     const BLANK = '#35404b', LIST = 60;
     const depth = () => HemiPlay.depth('administration'), brief = () => depth() === 'auto', full = () => depth() === 'full';
-    const shownViews = () => VIEWS.filter((v) => !brief() || ['overview', 'province', 'history'].includes(v));
+    const shownViews = () => VIEWS.filter((v) => !brief() || ['overview', 'resources', 'province', 'history'].includes(v));
     const A = () => B.atlas, N = () => B.network;
     const locked = () => P.lockWhy('worldMap');
     const ui = () => M.ui;
@@ -331,6 +331,257 @@
         HemiGameUI.jsx("span", null, l.length ? L('picked', { n: l.length }) : at() ? L('pickedOne', { name: place(at()) }) : L('pickHint')),
         l.length ? H.btn('unpick', L('unpick')) : null); };
     // ---- 개요 ----
+    // F-4 / F-5. Keep the ledger with the map so replacing the map replaces its deposits.
+    const tr = (ko, en) => lang() === 'ko' ? ko : en;
+    const checkedLedgers = new WeakSet();
+    const ledger = () => {
+        const s = window.HemiWorldMap?.state?.extra?.extraction;
+        if (s?.version !== 1 || !Array.isArray(s.sites) || s.sites.length > 50000)
+            return null;
+        if (!checkedLedgers.has(s)) {
+            if (typeof s.source !== 'string' || !Number.isSafeInteger(s.month) || s.month < 0 || !['balanced', 'resilience', 'transport', 'share'].includes(s.policy))
+                return null;
+            const ids = new Set();
+            for (const d of s.sites) {
+                if (!d || typeof d.key !== 'string' || typeof d.license !== 'string' || !G.minerals.includes(d.good) || !['idle', 'survey', 'build', 'mine'].includes(d.stage))
+                    return null;
+                if (![d.actual, d.known, d.report, d.progress, d.raw, d.refined, d.processed].every(x => Number.isFinite(x) && x >= 0 && x <= 2e12) || d.known > d.actual || d.progress > 1)
+                    return null;
+                const id = d.key + '|' + d.good;
+                if (ids.has(id))
+                    return null;
+                ids.add(id);
+            }
+            if (s.last && !['production', 'logistics', 'rent', 'curse', 'dutch', 'tension', 'losses'].every(f => Number.isFinite(s.last[f]) && s.last[f] >= 0 && s.last[f] <= (f === 'losses' ? 1e7 : 3)))
+                return null;
+            checkedLedgers.add(s);
+        }
+        return s;
+    };
+    const homeId = () => String(rows().find(x => x.self)?.id ?? '');
+    const good = id => i18n('pv.foreign.g_' + id);
+    function context(id, policy) {
+        const era = window.HemiEra?.state?.countries?.[id], w = window.HemiForeign?.world;
+        const graft = Object.values(P.mods.links?.D?.integrity || {}).map(x => x?.corruption).filter(Number.isFinite);
+        return { policy, history: 0, year: Number(document.getElementById('nationDateYear')?.value) || 2000,
+            capacity: Math.max(0, Math.min(1, (w?.countries[id]?.profile?.infra ?? 50) / 100)),
+            graft: id === homeId() && graft.length ? Math.min(1, Math.max(0, graft.reduce((a, b) => a + b, 0) / graft.length / 100)) : .25,
+            tech: t => era?.techs?.includes(t) ? Math.max(0, Math.min(1, era.adoption?.[t] ?? 1)) : 0 };
+    }
+    function land(k, c) {
+        const a = A(), r = a.record(k);
+        return G.terrainImpact({ ...r, coast: a.coast(k)?.value, ...Object.fromEntries(['terrain', 'infra', 'elevation', 'access', 'rivers'].map(f => [f, a.value(k, f)?.value])) }, c);
+    }
+    const changedResources = () => window.dispatchEvent(new Event('hemi-resources-changed'));
+    function install(sites, source) {
+        if (locked() || ledger())
+            return;
+        (window.HemiWorldMap.state.extra ??= {}).extraction = { version: 1, sites, source, policy: 'balanced', month: 0 };
+        changedResources();
+    }
+    function seed(random) {
+        const sites = [];
+        for (const k of A().keys()) {
+            if (random) {
+                if (A().kind(k) !== 'land')
+                    continue;
+                let h = 17;
+                for (const ch of k)
+                    h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+                const t = A().value(k, 'terrain')?.value;
+                const g = t === 'mountain' ? ['iron', 'metals', 'rare'][h % 3] : G.minerals[h % 6];
+                if (h % 5 < 2 || !sites.length)
+                    sites.push(G.deposit(k, g, 20 + (h >>> 8) % 240));
+            }
+            else {
+                const data = A().value(k, 'resources')?.value;
+                for (const g of G.minerals)
+                    if (A().kind(k) === 'land' && data?.[g] > 0 && data[g] <= 1e12)
+                        sites.push(G.deposit(k, g, data[g], data[g]));
+            }
+        }
+        if (sites.length > 50000)
+            return toast(tr('광상 5만 개 한도', 'Limit of 50,000 deposits'));
+        install(sites, random ? 'generated' : 'map');
+    }
+    function foreignId(w, id) { return id === homeId() ? w?.home : id; }
+    function rights(d, id) {
+        const w = window.HemiForeign?.world, owner = A().owner(d.key);
+        if (locked() || owner !== homeId() || d.license === id)
+            return;
+        if (id && !nations().includes(id))
+            return;
+        if (w) {
+            if (d.license)
+                HemiElection.international.shift(w, foreignId(w, d.license), w.home, { affinity: -8 });
+            if (id)
+                HemiElection.international.shift(w, foreignId(w, id), w.home, { affinity: 3 });
+        }
+        d.license = id;
+    }
+    function month(s) {
+        const a = A(), me = homeId(), w = window.HemiForeign?.world, history = new Map(), areas = new Map(), contexts = new Map();
+        const country = id => {
+            if (!contexts.has(id))
+                contexts.set(id, context(id, id === me ? s.policy : 'balanced'));
+            return contexts.get(id);
+        };
+        for (const e of a.doc.history.slice(-60))
+            for (const x of e.changes)
+                if (x.facet === 'owner')
+                    for (const k of x.keys)
+                        history.set(k, (history.get(k) || 0) + 1);
+        let count = 0, output = 0, cost = 0, conflict = 0, revenue = 0, losses = 0;
+        for (const k of a.keys()) {
+            const id = a.owner(k);
+            if (!id || a.kind(k) !== 'land')
+                continue;
+            const c = { ...country(id), history: history.get(k) || 0 }, v = land(k, c);
+            const disaster = gameSession.random() < v.risk / 12;
+            areas.set(k, { c, v, disaster });
+            if (id !== me)
+                continue;
+            count++;
+            output += v.production * (disaster ? .6 : 1);
+            cost += v.logistics;
+            conflict += v.tension;
+            if (disaster)
+                losses++;
+        }
+        const supply = new Map();
+        for (const d of s.sites) {
+            if (!d || !G.minerals.includes(d.good) || !a.has(d.key))
+                continue;
+            const area = areas.get(d.key), id = a.owner(d.key);
+            if (!area || a.controller(d.key) !== id) {
+                d.raw = d.refined = d.processed = 0;
+                continue;
+            }
+            const { c, v, disaster } = area;
+            if (id !== me || HemiPlay.depth('administration') === 'auto') {
+                if (d.stage === 'idle')
+                    d.stage = !d.known ? 'survey' : d.progress === 1 ? 'mine' : 'build';
+            }
+            G.extract(d, c, v, disaster);
+            if (!d.raw)
+                continue;
+            const partner = d.license && foreignId(w, d.license);
+            const owner = foreignId(w, id);
+            const canShip = partner && partner !== owner && Object.hasOwn(w?.countries || {}, partner) && Object.hasOwn(w.countries, owner)
+                && !HemiElection.international.relation(w, owner, partner).severed
+                && !w.sanctions.some(x => (x.target === owner && x.senders.includes(partner)) || (x.target === partner && x.senders.includes(owner)));
+            const split = canShip ? .35 : 0;
+            if (id === me)
+                revenue += d.processed * G.priceIndex(d.good, c) * (1 - split);
+            else if (d.license === me)
+                revenue += d.processed * split;
+            const product = { iron: 'steel', coal: 'power', gas: 'fertilizer', oil: 'chemicals', rare: 'chips', metals: 'machinery' }[d.good];
+            for (const [buyer, fraction] of [[foreignId(w, id), 1 - split], [partner, split]]) {
+                if (!fraction || !buyer || !Object.hasOwn(w?.market?.cells || {}, buyer))
+                    continue;
+                for (const [g, qty] of [[d.good, d.refined - d.processed], [product, d.processed]]) {
+                    const cell = w.market.cells[buyer][g];
+                    if (cell)
+                        supply.set(cell, (supply.get(cell) || 0) + qty * fraction);
+                }
+            }
+        }
+        // Saturate at 5% of monthly capacity per cell, independent of map resolution.
+        for (const [cell, q] of supply)
+            cell.stock += cell.cap * .05 * q / (10 + q);
+        const rent = revenue / (count + revenue || 1), curse = rent * country(me).graft, dutch = rent * rent * (s.policy === 'share' ? .3 : 1);
+        const tension = Math.min(1, conflict / (count || 1) + curse * .4);
+        s.last = { losses, rent, curse, dutch, tension, production: count ? output / count : 1, logistics: count ? cost / count : 1 };
+        s.month++;
+        if (count && tension > .55 && s.month % 12 === 0)
+            P.mods.civil?.api?.start({ name: tr('지역 간 격차 항의', 'Regional inequality protest'), kind: 'rally', goal: 'policy', mood: Math.round(tension * 100), force: .5 });
+    }
+    function economy(dt) {
+        const r = ledger()?.last;
+        if (!r || ![r.production, r.logistics, r.rent, r.dutch, r.tension, r.curse].every(Number.isFinite))
+            return null;
+        return { level: dt * (.6 * (r.production - 1) + .45 * r.rent - .55 * r.dutch - .4 * r.curse), inflation: .25 * (r.logistics - 1), confidence: -dt * r.tension };
+    }
+    const metrics = ['known', 'report', 'raw', 'refined', 'processed'];
+    const depositLayers = [...metrics, ...G.minerals.map(g => 'reserve:' + g)];
+    function totals(field) {
+        const result = new Map(), filter = field.startsWith('reserve:') ? field.slice(8) : null;
+        if (filter)
+            field = 'known';
+        for (const d of ledger()?.sites || [])
+            if ((!filter || filter === d.good) && Number.isFinite(d?.[field]))
+                result.set(d.key, (result.get(d.key) || 0) + d[field]);
+        return result;
+    }
+    window.HemiExtraction = { economy, totals, metrics: () => ledger() ? depositLayers : [] };
+    function resources() {
+        const s = ledger(), off = !!locked();
+        if (!s)
+            return HemiGameUI.jsx("div", { className: "pvk-sec" },
+                H.dim(tr('이 지도에서 지형·자원 시뮬레이션을 시작합니다. 시작 자료는 한 번만 선택합니다.', 'Start terrain and resource simulation. Choose the initial dataset once.')),
+                H.btn('baseMap', tr('지도 자료 사용', 'Use map data'), '', null, off),
+                H.btn('generate', tr('가상 광상 생성', 'Generate deposits'), '', null, off),
+                HemiGameUI.jsx("label", null,
+                    tr('CSV 가져오기 · 천 톤', 'Import CSV · kt'),
+                    HemiGameUI.jsx("input", { type: "file", accept: ".csv", disabled: off, onChange: async (e) => {
+                            const file = e.target.files?.[0], map = window.HemiWorldMap.state;
+                            if (!file)
+                                return;
+                            e.target.value = '';
+                            try {
+                                if (file.size > 5000000)
+                                    throw Error('size');
+                                const data = await file.text();
+                                if (map !== window.HemiWorldMap.state)
+                                    return;
+                                install(G.importDeposits(data, k => A().has(k) && A().kind(k) === 'land'), file.name);
+                                M.done();
+                            }
+                            catch {
+                                toast(tr('CSV 형식, 육지 ID, 중복, 수량을 확인하세요.', 'Check CSV format, land IDs, duplicates and amounts.'));
+                            }
+                        } })),
+                HemiGameUI.jsx("code", null, "province,good,actual,known,reported"),
+                H.dim(G.minerals.join(' · ')));
+        const r = s.last, pc = v => num(100 * v, '%', 1), me = homeId();
+        const k = at() || s.sites.find(d => d && A().has(d.key) && A().owner(d.key) === me)?.key || s.sites[0]?.key;
+        const here = k && A().has(k), own = here && A().owner(k) === me;
+        const list = s.sites.filter(d => d && A().has(d.key) && G.minerals.includes(d.good));
+        const local = list.filter(d => d.key === k);
+        const c = context(here ? A().owner(k) : me, own ? s.policy : 'balanced'), v = here && land(k, c);
+        return HemiGameUI.jsx("div", { className: "pvk-sec" },
+            H.dim(s.source + ' · ' + s.month + tr('개월 · 단위 천 톤', ' months · kt')),
+            H.sel('u/resourcePolicy', s.policy, [['balanced', tr('균형', 'Balanced')], ['transport', tr('교통 투자', 'Transport')], ['resilience', tr('재해 예방', 'Resilience')], ['share', tr('지역 환원', 'Revenue sharing')]], tr('국내 정책', 'Domestic policy')),
+            r && H.stat([[tr('생산 배율', 'Output factor'), num(r.production, '×', 2)], [tr('물류비', 'Freight'), num(r.logistics, '×', 2)], [tr('재해', 'Disasters'), r.losses], [tr('지역 갈등', 'Tension'), pc(r.tension)], [tr('자원의 저주', 'Resource curse'), pc(r.curse)], [tr('네덜란드병', 'Dutch disease'), pc(r.dutch)]]),
+            H.dim(tr('지도에서 프로빈스를 선택하세요. 지도 표현 → 경제에서 자원 통계를 볼 수 있습니다.', 'Pick a province. See Map display → Economy for resource layers.')),
+            here && H.sec(place(k) + ' · ' + k, H.stat([[tr('행정력', 'Administration'), pc(v.admin)], [tr('연간 재해 위험', 'Annual risk'), pc(v.risk)]])),
+            local.map(d => H.sec(good(d.good) + ' · ' + nameOf(A().owner(k)), HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                H.stat(metrics.map(f => [i18n('pv.cartography.m_' + f), num(d[f], '', 2)])),
+                H.dim(tr('가치 배율 ', 'Value factor ') + G.priceIndex(d.good, c).toFixed(2) + ' · ' + tr('채굴권 ', 'Mineral rights ') + nameOf(d.license || A().owner(k))),
+                own && !off && HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                    HemiGameUI.jsx("div", { className: "nw-row" },
+                        H.btn('survey', tr('탐사', 'Survey'), '', d.good, !d.actual || d.stage === 'survey' || d.stage === 'build'),
+                        H.btn('develop', tr('개발 · 채굴', 'Develop / mine'), '', d.good, !d.known || ['build', 'mine'].includes(d.stage)),
+                        H.btn('halt', tr('중단', 'Stop'), '', d.good, d.stage === 'idle')),
+                    H.sel('u/license/' + d.good, d.license, [['', tr('국유', 'State owned')], ...nations().filter(id => id !== me).map(id => [id, nameOf(id)])], tr('채굴권 · 회수 시 관계 악화', 'Concession · revocation harms relations'))),
+                H.dim(!d.actual ? tr('고갈', 'Depleted') : ({ idle: tr('대기', 'Idle'), survey: tr('탐사 중', 'Surveying'), build: tr('개발 중 ', 'Developing ') + pc(d.progress), mine: tr('채굴 중', 'Mining') })[d.stage])))),
+            H.dim(tr('국내 미탐사 후보지', 'Domestic survey prospects')),
+            list.filter(d => !d.known && d.actual && A().owner(d.key) === me).slice(0, 60).map(d => HemiGameUI.jsx("div", { key: 'new' + d.key + d.good }, link(d.key))),
+            H.dim(tr('확인된 광상', 'Known deposits')),
+            list.filter(d => d.known > 0).slice(0, 60).map(d => HemiGameUI.jsx("div", { key: d.key + ':' + d.good },
+                link(d.key),
+                " \u00B7 ",
+                good(d.good),
+                " ",
+                num(d.known, '', 1))));
+    }
+    function selectedSite(g) {
+        const s = ledger(), me = homeId();
+        if (!s || locked() || !me)
+            return;
+        const k = at() || s.sites.find(d => d && A().has(d.key) && A().owner(d.key) === me)?.key;
+        return k && A().owner(k) === me ? s.sites.find(d => d.key === k && d.good === g) : null;
+    }
     function overview() {
         const a = A(), id = nation();
         if (!id)
@@ -732,6 +983,14 @@
     const done = (r, f) => { if (r && f)
         f(r); paint(); };
     const on = {
+        baseMap() { seed(false); },
+        generate() { seed(true); },
+        survey(g) { const d = selectedSite(g); if (d)
+            d.stage = 'survey'; },
+        halt(g) { const d = selectedSite(g); if (d)
+            d.stage = 'idle'; },
+        develop(g) { const d = selectedSite(g); if (d?.known)
+            d.stage = d.progress === 1 ? 'mine' : 'build'; },
         focus(v) { focus(v); if (ui().view === 'overview')
             ui().view = 'province'; },
         openMap() { window.HemiWorldMap.state ? window.HemiWorldMap.show() : switchSubTab('world', 'worldmap'); return false; },
@@ -861,7 +1120,16 @@
         if (root !== 'u')
             return;
         const u = ui();
-        if (a === 'set1') {
+        if ((a === 'resourcePolicy' || a === 'license') && !locked() && typeof noteStateTouched === 'function')
+            noteStateTouched();
+        if (a === 'resourcePolicy' && ledger() && !locked())
+            ledger().policy = val;
+        else if (a === 'license') {
+            const d = selectedSite(b);
+            if (d)
+                rights(d, val);
+        }
+        else if (a === 'set1') {
             delete u.set1[b];
             run({ do: b, keys: picks(), to: val });
         }
@@ -903,7 +1171,7 @@
         }
         paint();
     }
-    const views = { overview, province, admin, layers, network, history };
+    const views = { resources, overview, province, admin, layers, network, history };
     const M = P.module({
         key: 'geography', main: 'world', sub: 'geography', after: 'subTabEconblocs', fresh: () => ({ version: 1 }), views: VIEWS,
         view: Object.fromEntries(VIEWS.map((v) => [v, () => {
@@ -914,7 +1182,15 @@
                     views[shownViews().includes(v) ? v : 'overview']());
             }])),
         on, changed,
-        ui: { set1: {}, rec: {}, name: {}, src: {}, edit: {}, zoneEdit: {}, levels: {}, set: [], at: '', mode: 'owner' },
+        day({ months }) {
+            const s = ledger();
+            if (!s || !A() || months <= 0)
+                return;
+            for (let i = 0; i < months; i++)
+                month(s);
+            changedResources();
+        },
+        ui: { license: {}, set1: {}, rec: {}, name: {}, src: {}, edit: {}, zoneEdit: {}, levels: {}, set: [], at: '', mode: 'owner' },
         loaded() { Object.assign(M.ui, { at: '', to: '', set: [], unit: '', zone: '', layer: '', entry: '', nation: '' }); scale = view = null; paint(); },
         drawn: () => { if (shown && drawn !== M.ui.view)
             paint(); },
