@@ -76,9 +76,9 @@
             f[e.shiftKey ? f.length - 1 : 0].focus();
         }
     }
-    // 체제별 논문과 권력 관계망의 논문은 계산 모듈(core/regimes/ · core/power-network/)에 적혀 있다. 시작 화면은 그 모듈을 읽지 않으므로 크레딧을 열 때만 불러온다
+    // 시작 화면에서는 크레딧을 열 때 연구 자료를 불러온다.
     const regimeWorks = () => new Promise((resolve) => {
-        const works = () => resolve([...(window.HemiElection?.regimeProfiles?.references || []), ...(window.HemiElection?.powerNetwork?.references || [])].map((r) => [r.entry, r.journal, r.pages, r.doi, r.url]));
+        const works = () => resolve([...(window.HemiElection?.regimeProfiles?.references || []), ...(window.HemiElection?.powerNetwork?.references || []), ...(window.HemiElection?.warfare?.references || [])].map((r) => [r.entry, r.journal, r.pages, r.doi, r.url]));
         if (window.HemiElection) return works();
         const s = document.createElement('script');
         s.src = 'js/election-core.js';

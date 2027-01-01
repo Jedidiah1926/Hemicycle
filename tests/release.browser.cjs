@@ -2,7 +2,7 @@
 //   python3 -m http.server 8000 & node tests/release.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = process.env.SHOT, CODE = '22zsze7nlqm';
-const TABS = { 79: ['annals', 'issues', 'links'] }, LOCKED = { 79: ['elecSubTabIssues', 'subTabAnnals', 'subTabLinks'] }, MAIN = ['civil', 'foreign', 'localgov', 'compact', 'campaigning', 'politicians', 'court', 'review', 'impeach', 'network'];
+const TABS = { 79: ['annals', 'issues', 'links'] }, LOCKED = { 79: ['elecSubTabIssues', 'subTabAnnals', 'subTabLinks'] }, MAIN = ['civil', 'foreign', 'localgov', 'compact', 'campaigning', 'politicians', 'court', 'review', 'impeach', 'network', 'war'];
 const LESSONS = { annals: '1.7.9', links: '1.7.9', issues: '1.7.9' }, pages = Object.keys(TABS), GROUPS = ['시민사회', '지방정부', '연정 협상', '선거운동', '정치인', '사법'];
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', headless: true });

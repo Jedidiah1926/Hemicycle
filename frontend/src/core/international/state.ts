@@ -99,13 +99,13 @@ export function country(id: Id, input: Partial<Country> = {}): Country {
 }
 
 // All chance in this module comes from the saved seed and draw count.
-export function draw(w: World) {
+export function draw(w: Pick<World, 'seed' | 'draws'>) {
   let t = (w.seed + Math.imul(++w.draws, 0x6d2b79f5)) | 0
   t = Math.imul(t ^ (t >>> 15), 1 | t)
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
-export const nextId = (w: World, prefix: string) => prefix + (++w.serial).toString(36)
+export const nextId = (w: Pick<World, 'serial'>, prefix: string) => prefix + (++w.serial).toString(36)
 export const logistic = (z: number) => 1 / (1 + Math.exp(-z))
 
 export function emit(w: World, event: Omit<WorldEvent, 'month'>, out?: WorldEvent[]) {

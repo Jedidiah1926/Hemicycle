@@ -37,6 +37,7 @@ const ACT = {
     links: { 0: click('#contentLinks button.nw-primary') },
     network: { 1: click('#contentNetwork button.nw-primary') },
     issues: { 0: click('#elecSubIssues [data-a="raise"]'), 1: click('#elecSubIssues [data-a="choose"]') },
+    war: { 0: async p => { await $(p, '#contentWar [data-a="turn"]').click(); const s = p.locator('#contentWar [data-a="sketch"]'); if (await s.count()) await s.click(); }, 1: click('#contentWar [data-a="select"]') },
     history: { 0: click('#contentTimeline .hist-actions button') },
     wiki: { 1: click('#contentWikibox [data-wch="both"]') },
     unrecovered: { 3: click('#contentUnrecovered .teaser-unify') },

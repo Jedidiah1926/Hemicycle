@@ -49,6 +49,10 @@ interface Board {
   cap: Float64Array; stock: Float64Array; price: Float64Array; orders: Float64Array; buy: Float64Array
   reserve: Float64Array; tariff: Float64Array; currency: Float64Array; level: Float64Array; exchange: Float64Array
   final: Float64Array; made: Float64Array
+  /** Wartime multipliers on usable capacity and on civilian demand. */
+  load: Float64Array; ration: Float64Array
+  /** Orders of the armed forces, which draw on stock outside this step. */
+  demand: Float64Array
   io: [number, number][][]
   /** Seller-to-buyer geography, one plane per good. Reused between months. */
   land: Float32Array
@@ -122,6 +126,7 @@ function board(w: World, extra: Sanction[] = []): Board {
     level: Float64Array.from(ids, (id) => w.market.level[id] ?? 1), exchange: new Float64Array(n),
     final: Float64Array.from(goods, (g) => Math.max(0, g.final) / shares),
     io: goods.map((g) => Object.entries(w.inputs[g.id] ?? {}).flatMap(([k, a]) => gi.has(k) ? [[gi.get(k)!, a] as [number, number]] : [])),
+    load: make().fill(1), ration: make().fill(1), demand: make(),
     land: geography(w, ids, goods), tie: links(w, ids), limits: new Map(), contracts: [],
     pair: new Float64Array(n * n), flows: new Float64Array(n * n * m), reports: [],
   }
@@ -131,6 +136,14 @@ function board(w: World, extra: Sanction[] = []): Board {
     b.buy[x] = w.market.reports[id]?.[g.id]?.buy ?? 1
     b.reserve[x] = w.countries[id].reserve[g.id] ?? 0
   }))
+  for (const [id, s] of Object.entries(w.strain ?? {})) {
+    const i = at.get(id)
+    if (i == null) continue
+    goods.forEach((g, k) => { b.load[i * m + k] = s.load * (s.goods[g.id] ?? 1); b.ration[i * m + k] = s.ration[g.id] ?? 1; b.demand[i * m + k] = s.demand[g.id] ?? 0 })
+    // A blockade closes the sea. Neighbours still trade over land.
+    const cut = Math.log(Math.max(0.01, s.shipping))
+    if (cut < 0) for (let j = 0; j < n; j++) if (j !== i && !adjacent(w.countries[id], w.countries[ids[j]])) { b.tie[i * n + j] += cut; b.tie[j * n + i] += cut }
+  }
   const index = sanctionIndex(extra.length ? { ...w, sanctions: [...w.sanctions, ...extra] } : w)
   for (const k of Object.keys(index)) {
     const [p, q] = k.split('>'), i = at.get(p), j = at.get(q)
@@ -159,11 +172,11 @@ function month(b: Board, invest = 1) {
   for (let x = 0; x < size; x++) {
     const storable = goods[x % m].storable
     const gap = storable ? (b.orders[x] * 2.2 - b.stock[x]) / 4 : 0
-    planned[x] = clamp(b.orders[x] * 1.03 + gap, 0, b.cap[x])
+    planned[x] = clamp(b.orders[x] * 1.03 + gap + b.demand[x] * 1.5, 0, b.cap[x] * b.load[x])
   }
   for (let i = 0; i < n; i++) for (let g = 0; g < m; g++) {
     const x = i * m + g
-    need[x] += b.final[g] * b.gdp[i] * Math.pow(clamp(b.buy[x], 0.2, 8), -goods[g].elasticity)
+    need[x] += b.ration[x] * b.final[g] * b.gdp[i] * Math.pow(clamp(b.buy[x], 0.2, 8), -goods[g].elasticity)
     for (const [k, a] of io[g]) need[i * m + k] += planned[x] * a
   }
   for (let x = 0; x < size; x++) {
