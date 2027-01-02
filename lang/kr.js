@@ -5704,7 +5704,7 @@ window.HemiLangPacks.kr = {
   "sim.workspace.politics": "정치",
   "sim.workspace.menu": "메뉴",
   "sim.workspace.toggle": "조작 패널 접기 또는 펼치기",
-  "sim.main.39": "드래그하여 폭 조절 (더블클릭: 접기 또는 펼치기)",
+  "sim.main.39": "드래그로 너비 조절 · 더블클릭으로 기본 너비 복원",
   "sim.mainContentCabinet.1": "정부 형태 · 권한",
   "sim.mainContentCabinet.2": "대통령",
   "sim.mainContentCabinet.3": "총리",

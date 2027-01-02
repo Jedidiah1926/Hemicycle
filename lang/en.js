@@ -5714,7 +5714,7 @@ window.HemiLangPacks.en = {
   "sim.workspace.politics": "Politics",
   "sim.workspace.menu": "Menu",
   "sim.workspace.toggle": "Toggle controls",
-  "sim.main.39": "Drag to resize (double-click: toggle panel)",
+  "sim.main.39": "Drag to resize · Double-click to restore default width",
   "sim.mainContentCabinet.1": "Government · Powers",
   "sim.mainContentCabinet.2": "President",
   "sim.mainContentCabinet.3": "PM",

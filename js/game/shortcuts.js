@@ -116,7 +116,10 @@ function initPanelResizer() {
         schedulePanelResizeRedraw();
     }
     resizer.addEventListener('dblclick', e => {
-        if(!e.target.closest('button')) window.hemiWorkspace?.toggle();
+        if(e.target.closest('button')) return;
+        applyControlsPanelWidth(PANEL_RESIZER_DEFAULT_WIDTH);
+        safeSetLocal(window.hemiWorkspace?.widthKey() || PANEL_RESIZER_WIDTH_KEY, PANEL_RESIZER_DEFAULT_WIDTH);
+        schedulePanelResizeRedraw();
     });
     resizer.addEventListener('pointerup', endDrag);
     resizer.addEventListener('pointercancel', endDrag);
