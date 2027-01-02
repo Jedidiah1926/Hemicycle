@@ -51,6 +51,7 @@ const KEY = 'hemiParliamentSaveSlots';
             assert.deepEqual([r.idleOk, r.idleWrites, r.changedOk, r.changedWrites, r.dirty], [true, 0, true, 1, false]);
             await p.reload(); await p.waitForFunction(() => !!activeSlotId && saveSlotsChecked); await p.waitForTimeout(500);
             assert.equal(await p.evaluate(() => document.getElementById('nationNameInput').value), r.name);
+            await p.click('#workspaceMenu');
             assert.match(await p.locator('#saveTabBar').innerText(), /서독/);
             await ctx.close();
             console.log('PASS: single-save write equals the legacy whole-list write, restores after reload, and idle autosave no longer rewrites an unchanged save');

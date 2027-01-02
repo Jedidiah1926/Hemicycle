@@ -23,6 +23,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000'
     })
     const frame = p.frameLocator('#settingsPanelLayer iframe')
     const cycle = async (act) => {
+      await p.click('#workspaceMenu')
       await p.click('#saveTabSettingsBtn')
       await frame.locator('#settingsNav').waitFor()
       if (act) await act()

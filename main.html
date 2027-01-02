@@ -35,6 +35,7 @@
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/loadbar.css">
     <link rel="stylesheet" href="css/sidenav.css">
+    <link rel="stylesheet" href="css/workspace.css">
     <link rel="stylesheet" href="css/settings.css">
     <link rel="stylesheet" href="css/tutorial.css">
     <link rel="stylesheet" href="css/popvote.css">
@@ -367,18 +368,14 @@
     </div>
 
     <div class="controls">
-        <div class="tno-header-strip">Ministry of Interior</div>
-
         <div class="nation-id-bar" id="nationIdBar">
-            <span class="nation-name-disp" id="nationNameDisp" data-i18n="sim.main.31">국가명 미설정</span>
-        </div>
-
-        <div class="controls-content">
             <div class="nation-flag-banner" id="nationFlagBanner" style="display:none;">
                 <img id="nationFlagBannerImg" alt="국기" data-i18n-alt="sim.main.7">
             </div>
-
-
+            <span class="nation-name-disp" id="nationNameDisp" data-i18n="sim.main.31">국가명 미설정</span>
+            <button id="closeControls" type="button" title="닫기" data-i18n-title="sim.main.2">×</button>
+        </div>
+        <div class="controls-content">
             <!-- ===== 상단 메인 탭 ===== -->
             <div class="main-tab-container">
                 <button class="main-tab-btn" onclick="switchMainTab('setup')" id="mainTabSetup" data-i18n="sim.main.32">⚙ 의회</button>
@@ -1750,7 +1747,7 @@
         </div>
     </div>
 
-    <div class="panel-resizer" id="panelResizer" title="드래그하여 폭 조절 (더블클릭: 기본값으로 초기화)" data-i18n-title="sim.main.39"></div>
+    <div class="panel-resizer" id="panelResizer" title="드래그하여 폭 조절 (더블클릭: 접기 또는 펼치기)" data-i18n-title="sim.main.39"></div>
 
     <div class="display-area">
         <!-- 디스플레이 탭 -->
@@ -2151,6 +2148,7 @@
     <script src="js/econ-zones.js"></script>
     <script src="js/play-locks.js"></script>
     <script src="js/sidenav.js"></script>
+    <script src="js/workspace.js"></script>
     <script src="js/segmented.js"></script>
 </body>
 </html>

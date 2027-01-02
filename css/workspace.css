@@ -1,0 +1,51 @@
+#workspaceBar {
+    position:fixed; inset:0 0 auto; z-index:901; display:flex; height:38px;
+    background:var(--m-surface,var(--tno-bg)); color:var(--m-text,var(--tno-text));
+    border-bottom:1px solid var(--tno-border); padding-inline:12px;
+}
+#workspaceTabs {display:flex;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#workspaceBar button,#closeControls,#controlsGrip {
+    border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;
+    display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+    padding:0 clamp(8px,1vw,20px);font-size:15px;text-transform:none;letter-spacing:normal;
+}
+#workspaceBar button:hover,#closeControls:hover,#controlsGrip:hover {background:color-mix(in srgb,currentColor 10%,transparent)}
+#workspaceTabs button[aria-expanded=true] {
+    color:var(--m-accent,var(--tno-neon));box-shadow:inset 0 -3px;
+    background:color-mix(in srgb,currentColor 12%,transparent);
+}
+#workspaceTabs button[hidden],body.workspace #sideNav .mn-head,
+body.workspace #mnGroups>.mn-group:not(.browsing),body.workspace.navHidden #sideNav,
+body.workspace.controlsHidden .controls,body.workspace #saveTabBar:not(.menuOpen){display:none!important}
+body.workspace #saveTabBar.menuOpen {
+    top:39px;left:auto;right:10px;width:fit-content;max-width:95vw;height:auto;
+    min-height:44px;box-shadow:0 6px 16px #0005;border:1px solid var(--tno-border);
+}
+body.workspace #sideNav .mn-text {white-space:normal;overflow-wrap:anywhere}
+body.workspace .mn-item{height:auto;min-height:32px}
+body.workspace .controls #nationIdBar {
+    position:relative;display:flex!important;flex:none;justify-content:center;align-items:center;
+    gap:12px;padding:9px 42px;min-height:44px;box-sizing:border-box;border-bottom:1px solid var(--tno-border);
+}
+#nationIdBar #nationFlagBanner {width:36px;height:24px;flex:none;margin:0;padding:0;border:0}
+#nationIdBar #nationFlagBannerImg {width:100%;height:100%;object-fit:contain}
+#nationIdBar #nationNameDisp {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nationIdBar #closeControls {position:absolute;right:6px;width:30px;height:30px;font:22px sans-serif}
+body.workspace #panelResizer {position:relative;display:flex!important;align-items:center;justify-content:center;overflow:visible}
+body.workspace #panelResizer::before,body.workspace #panelResizer::after{display:none}
+#panelResizer #controlsGrip {position:absolute;width:16px;height:54px;padding:0;border:1px solid var(--tno-border);color:transparent;font:21px sans-serif;z-index:2}
+#panelResizer:hover #controlsGrip,#controlsGrip:focus-visible,.controlsHidden #panelResizer #controlsGrip {color:var(--m-accent,var(--tno-neon));background:var(--m-surface,var(--tno-bg))}
+@media(prefers-reduced-motion:no-preference){
+    body.workspace #sideNav,body.workspace .controls {animation:workspaceReveal 140ms ease-out}
+    @keyframes workspaceReveal {from{opacity:.45;translate:-5px}}
+}
+body.workspace #saveTabBar.menuOpen {background-color:var(--m-surface,#10141c);box-shadow:0 8px 20px #0007}
+html[data-theme-mode="light"] body.workspace #saveTabBar.menuOpen {background-color:white}
+#workspaceTabs .mn-icon {color:var(--category);width:18px}
+#workspaceTabs button[aria-expanded=true] {color:var(--category)}
+#workspaceTabs button {flex-shrink:0}
+#workspaceTabs button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+body.workspace #workspaceBar {background-color:var(--m-surface,var(--tno-panel,#10141c))}
+html[data-theme-mode="light"] body.workspace #workspaceBar {background-color:#f7f7fa;color:#1b2029}
+html[data-theme-mode="light"] #workspaceTabs {--tab-lightness:31%}
+#workspaceBar[hidden]{display:none}

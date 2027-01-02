@@ -1,7 +1,4 @@
-// 사이드바 접기 · 펴기 (js/sidenav.js · css/sidenav.css)
-//  - 아이콘 · 접기 버튼 · 검색 돋보기 · 점이 두 상태에서 같은 x (아이콘 열이 움직이지 않음)
-//  - 사이드바 폭과 오른쪽 화면 폭이 함께 조금씩 바뀐다 (한 번에 튀지 않음), 끝난 뒤 한 번만 알림
-//  - 접힌 사이드바: 하위 항목은 점, 점 클릭 = 그 화면, 점 위 이름표가 따라옴, 아이콘 클릭 = 점 열고 닫기(펼친 목록과 같은 상태)
+// 상단 대분류와 독립적인 조작 패널, 하위 폴더 및 검색 회귀 검사
 //   python3 -m http.server 8000 & node tests/sidenav.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
@@ -10,83 +7,39 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
     try {
         for (const theme of ['tno', 'light', 'dark']) {
             const errors = [];
-            const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p); await cdp.send('Animation.enable');
+            const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), p = await ctx.newPage();
             p.setDefaultTimeout(15000); p.on('pageerror', e => errors.push(e.message)); await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
             await ctx.addInitScript(t => { localStorage.setItem('hemiThemeMode', t); localStorage.setItem('hemiMenuMode', 'full'); localStorage.removeItem('hemiSideNavCollapsed'); localStorage.removeItem('hemiSideNavClosedGroups'); }, theme);
             await p.goto(base + '/main.html'); await p.waitForFunction(() => typeof startFromPresetOnBoot === 'function');
             await p.evaluate(() => startFromPresetOnBoot('builtin:tutorial')); await p.waitForFunction(() => !!activeSlotId && parties.length > 3); await p.waitForTimeout(600);
-            const geo = () => p.evaluate(() => {
-                const cx = el => { const r = el.getBoundingClientRect(); return Math.round(r.left + r.width / 2); };
-                const nav = document.getElementById('sideNav');
-                const vis = sel => [...nav.querySelectorAll(sel)].filter(e => e.getBoundingClientRect().width > 0);
-                return {
-                    panel: Math.round(nav.querySelector('.mn-panel').getBoundingClientRect().width),
-                    icons: [...new Set(vis('.mn-group-head .mn-icon').map(cx))],
-                    dots: [...new Set(vis('.mn-group.active .mn-dot').map(cx))],
-                    btn: cx(nav.querySelector('#mnCollapseBtn')), search: cx(nav.querySelector('.mn-search-icon')),
-                    content: Math.round(document.querySelector('.controls').getBoundingClientRect().left), navRight: Math.round(nav.getBoundingClientRect().right),
-                };
-            });
-            const open = await geo();
-            assert.equal(open.icons.length, 1, `${theme}: 펼친 상태의 아이콘 열이 한 줄`);
-            assert.equal(open.search, open.icons[0], `${theme}: 검색 돋보기가 아이콘 열에`);
-
-            // ---- 접기: 사이드바가 줄어드는 만큼 오른쪽 화면이 조금씩 넓어진다 ----
-            const slide = () => p.evaluate(() => new Promise(done => {
-                const nav = document.getElementById('sideNav'), right = document.querySelector('.controls').parentElement, t0 = performance.now(), w = [], gap = [];
-                let settled = 0, end = 0; addEventListener('hemi-side-nav-settled', () => settled++);
-                const look = () => {
-                    const n = nav.getBoundingClientRect(), c = document.querySelector('.controls').getBoundingClientRect();
-                    w.push(n.width); gap.push(c.left - n.right);
-                    if (!settled && performance.now() - t0 < 5000) requestAnimationFrame(look); else if (!end) { end = performance.now(); requestAnimationFrame(look); } else if (performance.now() - end < 300) requestAnimationFrame(look); else done({ w, gap, settled, right: right.getBoundingClientRect().width });
-                };
-                look(); document.getElementById('mnCollapseBtn').click(); requestAnimationFrame(look);
-            }));
-            // 움직임을 5배 느리게 해서 본다 — 느린 컴퓨터에서도 중간 프레임이 잡히게
-            await cdp.send('Animation.setPlaybackRate', { playbackRate: .2 }); const move = await slide(); await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
-            const first = move.w[0], last = move.w[move.w.length - 1];
-            assert.ok(last < 70 && first > 150, `${theme}: 접힌 폭 (${first} → ${last})`);
-            const between = new Set(move.w.filter(x => x < first - 2 && x > last + 2).map(Math.round));
-            assert.ok(between.size >= 3, `${theme}: 폭이 중간 값을 거쳐 바뀐다 (${[...between]})`);
-            assert.ok(move.w.every((x, i) => !i || x <= move.w[i - 1] + 1), `${theme}: 줄어들기만 한다`);
-            assert.ok(Math.max(...move.gap) - Math.min(...move.gap) <= 2, `${theme}: 본문이 사이드바 가장자리에 붙어 다닌다`);
-            assert.equal(move.settled, 1, `${theme}: 다 움직인 뒤 한 번만 알린다`);
-            const box = await p.evaluate(() => { const i = document.getElementById('mnSearchInput'), m = document.querySelector('#sideNav .mn-search-icon'), a = i.getBoundingClientRect(), b = m.getBoundingClientRect(); return { off: Math.abs(a.left + a.width / 2 - b.left - b.width / 2), ph: getComputedStyle(i, '::placeholder').color }; });
-            assert.ok(box.off <= 1.5, `${theme}: 접힌 검색 칸의 가운데에 돋보기 (${box.off})`);
-            assert.match(box.ph, /rgba\(0, 0, 0, 0\)|transparent/, `${theme}: 접히면 검색 안내 글자가 숨는다`);
-            await p.waitForTimeout(500);
-            const closed = await geo();
-            assert.deepEqual(closed.icons, open.icons, `${theme}: 접어도 아이콘이 움직이지 않는다`);
-            assert.equal(closed.btn, open.icons[0], `${theme}: 접힌 상태의 접기 버튼이 아이콘 열에`);
-            assert.equal(closed.search, open.icons[0]);
-            assert.equal(closed.dots.length, 1); assert.ok(Math.abs(closed.dots[0] - open.icons[0]) <= 1, `${theme}: 점이 아이콘 열에`);
-            assert.ok(Math.abs(closed.content - (closed.navRight + 12)) <= 1, `${theme}: 본문은 사이드바 바로 옆`);
-            assert.ok(closed.panel <= 58);
-
-            // ---- 점: 이름표가 따라오고, 누르면 그 화면 ----
-            const dots = p.locator('#sideNav .mn-group.active .mn-item');
-            await dots.nth(0).hover(); await p.waitForTimeout(420);
-            const t1 = await p.evaluate(() => document.getElementById('hemiTip').textContent);
-            await dots.nth(1).hover(); await p.waitForTimeout(30);
-            const t2 = await p.evaluate(() => ({ text: document.getElementById('hemiTip').textContent, moving: document.getElementById('hemiTip').classList.contains('moving'), side: document.getElementById('hemiTip').dataset.side }));
-            assert.notEqual(t1, t2.text); assert.ok(t2.moving, `${theme}: 옆 점으로 옮기면 기다리지 않고 따라감`); assert.equal(t2.side, 'right');
-            const label = (await dots.nth(1).getAttribute('data-hemi-tip')).trim();
-            await dots.nth(1).click(); await p.waitForTimeout(250);
-            assert.equal(await p.evaluate(() => document.querySelector('#sideNav .mn-group.active .mn-item.active').getAttribute('data-hemi-tip')), label, `${theme}: 점을 누르면 그 화면`);
-
-            // ---- 아이콘: 점 열고 닫기 (이동하지 않음), 펼친 목록과 같은 상태 ----
-            const key = await p.evaluate(() => [...document.querySelectorAll('#sideNav .mn-group')].find(g => !g.classList.contains('active') && g.querySelector('.mn-item') && g.offsetParent).dataset.main);
-            const mainBefore = await p.evaluate(() => currentMainTab);
-            await p.click(`#sideNav .mn-group[data-main="${key}"] .mn-group-head`); await p.waitForTimeout(300);
-            assert.equal(await p.evaluate(k => document.querySelector(`#sideNav .mn-group[data-main="${k}"]`).classList.contains('closed'), key), true, `${theme}: 아이콘을 누르면 점이 닫힌다`);
-            assert.equal(await p.evaluate(() => currentMainTab), mainBefore, '이동하지 않는다');
-            await p.click('#mnCollapseBtn'); await p.waitForTimeout(500);
-            assert.equal(await p.locator(`#sideNav .mn-group[data-main="${key}"] .mn-items`).isVisible(), false, `${theme}: 펼쳐도 닫힌 채 (같은 상태)`);
-            await p.click(`#sideNav .mn-group[data-main="${key}"] .mn-group-head`); await p.waitForTimeout(300);
-            assert.equal(await p.locator(`#sideNav .mn-group[data-main="${key}"] .mn-items`).isVisible(), true);
-            const reopened = await geo();
-            assert.deepEqual(reopened.icons, open.icons, `${theme}: 다시 펼쳐도 아이콘 그대로`);
-
+            const category = p.locator('#workspaceTabs [aria-expanded=true]');
+            const state = () => p.evaluate(() => ['#sideNav','.controls'].map(q => !!document.querySelector(q).offsetWidth));
+            await category.click();
+            assert.deepEqual(await state(), [false,true]);
+            await p.click('#workspaceTabs [aria-label="의회"]');
+            assert.deepEqual(await state(), [true,true]);
+            await p.click('#closeControls');
+            assert.deepEqual(await state(), [true,false]);
+            await p.click('#controlsGrip');
+            const edge = await p.locator('#panelResizer').boundingBox();
+            const x = edge.x + edge.width / 2, y = edge.y + 60;
+            await p.mouse.move(x, y);
+            await p.mouse.down();
+            await p.mouse.move(x + 55, y, {steps:4});
+            await p.mouse.up();
+            const moved = await p.locator('#panelResizer').boundingBox();
+            assert.ok(moved.x > edge.x + 40);
+            await p.mouse.dblclick(moved.x + moved.width / 2, y);
+            assert.deepEqual(await state(), [true,false]);
+            await p.click('#controlsGrip');
+            assert.equal((await p.locator('#panelResizer').boundingBox()).x, moved.x);
+            await p.keyboard.press('Tab');
+            assert.deepEqual(await state(), [false,false]);
+            await p.keyboard.press('Tab');
+            assert.deepEqual(await state(), [true,true]);
+            await p.keyboard.press('Escape');
+            assert.deepEqual(await state(), [true,false]);
+            await p.click('#controlsGrip');
             // ---- 폴더 안의 폴더: 화면이 여러 장인 탭은 패널이 아니라 여기에서 고른다 ----
             const SUB = '#sideNav [data-side-view="subTabPartypol/', kid = v => p.locator(`${SUB}${v}"]`), subHead = p.locator('#sideNav .mn-sub-head').filter({ hasText: '당내 정치' });
             const subState = () => p.evaluate(() => ({ open: !document.querySelector('#sideNav [data-side-view^="subTabPartypol/"]').closest('.mn-sub').classList.contains('closed'), on: [...document.querySelectorAll('#sideNav .mn-item.active')].map(e => e.dataset.sideView || e.textContent.trim()), tab: currentSubTab.setup, view: HemiSideViews.subTabPartypol.now() }));
@@ -128,7 +81,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             assert.ok(await p.evaluate(() => [...document.querySelectorAll('#sideNav .mn-item .mn-text')].filter(e => e.getClientRects().length).every(e => e.scrollWidth <= e.clientWidth + 1)), `${theme}: 이름이 잘리지 않는다`);
 
             // ---- 접힌 상태의 검색 아이콘을 누르면 펼치고 검색 ----
-            await p.click('#mnCollapseBtn'); await p.waitForTimeout(500);
+            await category.click(); await p.keyboard.press('Control+k'); await p.waitForTimeout(500);
             await p.click('#mnSearchInput'); await p.waitForTimeout(500);
             assert.equal(await p.evaluate(() => document.body.classList.contains('side-nav-collapsed')), false, `${theme}: 검색을 누르면 펼친다`);
             assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.id), 'mnSearchInput');

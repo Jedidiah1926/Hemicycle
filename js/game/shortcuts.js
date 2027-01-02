@@ -31,6 +31,7 @@ function handleGlobalEscape(e) {
     if(isDatePanelOpen()) { closeDatePanel(); return; }
     const seatCard = document.getElementById('seatInfoCard');
     if(isVisible(seatCard)) { closeSeatInfoCard(); return; }
+    if(!top && !e.repeat) window.hemiWorkspace?.escape();
 }
 
 function initKeyboardShortcuts() {
@@ -91,6 +92,7 @@ function initPanelResizer() {
 
     let dragging = false;
     resizer.addEventListener('pointerdown', e => {
+        if(e.button || e.target.closest('button') || !controls.offsetWidth) return;
         dragging = true;
         resizer.classList.add('dragging');
         resizer.setPointerCapture(e.pointerId);
@@ -110,14 +112,11 @@ function initPanelResizer() {
         dragging = false;
         resizer.classList.remove('dragging');
         if(resizer.hasPointerCapture?.(e.pointerId)) resizer.releasePointerCapture(e.pointerId);
-        safeSetLocal(PANEL_RESIZER_WIDTH_KEY, Math.round(controls.getBoundingClientRect().width));
+        safeSetLocal(window.hemiWorkspace?.widthKey() || PANEL_RESIZER_WIDTH_KEY, Math.round(controls.getBoundingClientRect().width));
         schedulePanelResizeRedraw();
     }
-    // 더블클릭하면 드래그로 바꾼 폭을 기본값으로 초기화
-    resizer.addEventListener('dblclick', () => {
-        applyControlsPanelWidth(PANEL_RESIZER_DEFAULT_WIDTH);
-        safeSetLocal(PANEL_RESIZER_WIDTH_KEY, PANEL_RESIZER_DEFAULT_WIDTH);
-        schedulePanelResizeRedraw();
+    resizer.addEventListener('dblclick', e => {
+        if(!e.target.closest('button')) window.hemiWorkspace?.toggle();
     });
     resizer.addEventListener('pointerup', endDrag);
     resizer.addEventListener('pointercancel', endDrag);
