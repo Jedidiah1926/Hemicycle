@@ -726,7 +726,7 @@ html[data-theme-family="modern"] .ss-play-btn { background: var(--m-surface); bo
 .assembly-search {display:flex; flex-wrap:wrap; align-items:center; gap:10px}
 .assembly-search input {flex:1; min-width:0; background:transparent; color:inherit; font:inherit; padding:8px; border:1px solid currentColor}
 .assembly-search input::placeholder {color:inherit; opacity:.78}
-.assembly-plaques {list-style:none; padding:0; display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(100%,156px),1fr)); max-height:40vh; overflow:auto}
+.assembly-plaques {list-style:none; padding:0; display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(100%,156px),1fr)); max-height:40vh; overflow:auto; scrollbar-gutter:stable}
 .assembly-plaques li {border:1px solid currentColor; border-top:3px solid #ba9549; text-align:center; padding:12px 6px; background:color-mix(in srgb,#ba9549 9%,transparent)}
 .assembly-plaques li[hidden] {display:none}
 .assembly-plaques bdi {display:block; margin-top:6px; font-weight:bold; overflow-wrap:anywhere}

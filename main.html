@@ -375,6 +375,11 @@
             <span class="nation-name-disp" id="nationNameDisp" data-i18n="sim.main.31">국가명 미설정</span>
             <button id="closeControls" type="button" title="닫기" data-i18n-title="sim.main.2">×</button>
         </div>
+        <div id="panelTools" hidden>
+            <select id="partyJump" hidden data-i18n-aria-label="sim.workspace.party" aria-label="정당 바로가기"></select>
+            <button type="button" id="panelTop" data-i18n-title="sim.workspace.top" data-i18n-aria-label="sim.workspace.top">↑</button>
+            <button type="button" id="panelBottom" data-i18n-title="sim.workspace.bottom" data-i18n-aria-label="sim.workspace.bottom">↓</button>
+        </div>
         <div class="controls-content">
             <!-- ===== 상단 메인 탭 ===== -->
             <div class="main-tab-container">
@@ -1767,6 +1772,8 @@
             <!-- 날짜 · 회기 줄: 1줄 = 날짜 + 진행(▶ +1일 · ▶▶ +7일 · ▶▶▶ +1개월) + 설정, 2줄 = 회기 + 다음 회기 종류 토글 + 다음 회기
                  진행 버튼은 연 · 월 · 일 날짜, 다음 회기 버튼들은 개별형 회기일 때만 보임 -->
             <div class="disp-info-bar" id="dispInfoBar">
+                <button id="nationalApproval" class="dib-btn" type="button" hidden><span data-i18n="sim.news.11">국정 지지율</span> <strong></strong></button>
+                <button id="budgetReview" class="dib-btn" type="button" hidden data-i18n="sim.workspace.budget">예산안 심사</button>
                 <span id="dispInfoDate" class="dib-text" data-i18n="sim.dispInfoDate.1">날짜 미설정</span>
                 <span class="dib-controls" id="dispDateControls">
                     <button type="button" class="dib-btn dib-play" onclick="advanceNationDate(1,'day')" title="하루 진행 (+1일)" aria-label="하루 진행" data-i18n-title="sim.dispDateControls.1" data-i18n-aria-label="sim.dispDateControls.2">▶</button>

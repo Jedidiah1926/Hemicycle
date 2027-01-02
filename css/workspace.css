@@ -60,3 +60,71 @@ body.workspace #workspaceBar {background-color:var(--m-surface,var(--tno-panel,#
 html[data-theme-mode="light"] body.workspace #workspaceBar {background-color:#f7f7fa;color:#1b2029}
 html[data-theme-mode="light"] #workspaceTabs {--tab-lightness:31%}
 #workspaceBar[hidden]{display:none}
+
+/* Shared desktop controls. Theme tokens keep the same contrast in each panel. */
+body.workspace {
+    --ui-surface:var(--m-surface,var(--tno-panel));
+    --ui-ink:var(--m-text,var(--tno-text));
+    --ui-muted:var(--m-text-2,#c0cad6);
+    --ui-accent:var(--m-accent,var(--tno-neon));
+    --ui-border:var(--m-border,var(--tno-border));
+    --ui-step:4px;
+    --ui-row:32px;
+    --ui-gap:calc(2 * var(--ui-step));
+    --ui-inset:calc(3 * var(--ui-step));
+    --ui-radius:var(--m-radius-sm,0px);
+    --ui-heading:clamp(15px,1vw,18px);
+    --ui-label:clamp(13px,.93vw,16px);
+    padding:calc(51px + var(--status-height,46px)) var(--ui-inset) var(--ui-inset)!important;
+}
+body.workspace :is(#dispInfoBar,#panelTools,.controls-content,.disp-tab-bar,#sideNav) :is(button,select,input):focus-visible,
+body.workspace .controls-content [tabindex="-1"]:focus-visible {
+    outline:2px solid var(--ui-accent);outline-offset:-2px;
+}
+body.workspace :is(#dispInfoBar .dib-btn,#panelTools button,#panelTools select,.controls-content .nw-btn,.controls-content .add-btn,.disp-tab-btn) {
+    min-height:var(--ui-row);box-sizing:border-box;border-radius:var(--ui-radius);
+    font-family:inherit;font-size:var(--ui-label);line-height:1.35;
+}
+body.workspace :is(#dispInfoBar,#panelTools) [hidden] {display:none!important}
+body.workspace #dispInfoBar {
+    position:fixed;z-index:890;inset:39px 0 auto;display:flex;flex-wrap:wrap;
+    padding:6px var(--ui-inset);gap:var(--ui-gap);align-items:center;
+    background:var(--ui-surface);border-bottom:1px solid var(--ui-border);
+    color:var(--ui-ink);letter-spacing:0;font-variant-numeric:tabular-nums;
+}
+body.workspace #dispInfoDate {margin-left:auto;font-size:var(--ui-heading);color:var(--ui-ink)}
+body.workspace #dispInfoSession {color:var(--ui-muted);font-size:var(--ui-label)}
+body.workspace #dispInfoBar :is(#dispDateControls,#dispSessionControls) {gap:var(--ui-step)}
+body.workspace #dispInfoBar .dib-play {min-width:32px;background:color-mix(in srgb,currentColor 5%,transparent)}
+body.workspace #dispInfoBar :is(.dib-play,.dib-settings,.dib-word):hover {color:var(--ui-accent);border-color:currentColor}
+body.workspace #nationalApproval,body.workspace #budgetReview {
+    display:inline-flex;align-items:center;gap:10px;padding:3px 10px;border:1px solid var(--ui-border);
+    color:var(--ui-ink);white-space:nowrap;
+}
+body.workspace #nationalApproval strong {font-size:var(--ui-heading);color:var(--ui-accent)}
+body.workspace #budgetReview {color:var(--m-gold,var(--tno-gold))}
+body.workspace #panelTools:not([hidden]) {
+    display:flex;gap:var(--ui-step);align-items:center;justify-content:flex-end;
+    padding:4px var(--ui-inset);border-bottom:1px solid var(--ui-border);
+}
+body.workspace #panelTools :is(select,button) {
+    background:var(--ui-surface);color:var(--ui-ink);border:1px solid var(--ui-border);
+    padding:2px 8px;cursor:pointer;min-width:32px;
+}
+body.workspace #panelTools button:hover {color:var(--ui-accent);border-color:currentColor}
+body.workspace #partyJump {flex:1;min-width:0}
+body.workspace .controls-content {--cc-x:var(--ui-inset);--cc-y:var(--ui-inset);line-height:1.5;scroll-padding-block:12px}
+body.workspace .controls-content :is(.nw-card,.card-item) {padding:var(--ui-inset);margin-block-end:10px;overflow-wrap:anywhere}
+body.workspace .controls-content :is(h3,h4,.nw-title) {font-size:var(--ui-heading);line-height:1.4;letter-spacing:0}
+body.workspace .controls-content :is(.nw-dim,.nw-lab,.pf-sub) {font-size:var(--ui-label);line-height:1.5;color:var(--ui-muted)}
+body.workspace .controls-content :is(input[type=text],input[type=number],select) {min-height:28px;max-width:100%;box-sizing:border-box}
+body.workspace .display-area {min-width:0}
+body.workspace .disp-tab-bar {column-gap:var(--ui-step)}
+body.workspace #mnSectionTitle:not(:empty) {display:flex;align-items:center;gap:6px;padding:9px var(--ui-inset);font-size:var(--ui-label);flex-wrap:wrap;line-height:1.4}
+body.workspace #mnSectionTitle .mn-crumb-current {color:var(--ui-accent)}
+body.workspace .mn-crumb-nation {display:none}
+body.workspace #dispInfoBar :is(.dib-play,.dib-settings,.dib-word):not(:hover):not(:disabled) {color:var(--ui-muted)}
+body.workspace #dispInfoBar .dib-play {letter-spacing:-1px}
+body.workspace #panelTools:has(#partyJump[hidden])::before {
+    content:attr(data-position);color:var(--ui-muted);font-size:var(--ui-label);margin-right:auto;
+}

@@ -155,6 +155,7 @@
     }, true);
     const go = (act) => () => {
         close();
+        window.hemiWorkspace?.openControls();
         act();
     };
     function view(list, menu) {
@@ -211,8 +212,26 @@
                 post.style.display = 'none';
         }
     }
+    const approval = document.getElementById('nationalApproval');
+    const budget = document.getElementById('budgetReview');
+    approval.dataset.undoIgnore = budget.dataset.undoIgnore = '';
+    approval.onclick = () => {
+        window.hemiWorkspace?.openControls();
+        switchMainTab('election');
+        elecSwitchSub('approval');
+    };
+    budget.onclick = () => {
+        window.hemiWorkspace?.openControls();
+        switchSubTab('economy', 'fiscal');
+    };
     let seen = '';
     function refresh() {
+        const score = window.HemiNews?.approval('cabinet');
+        const value = approval.querySelector('strong');
+        approval.hidden = !Number.isFinite(score);
+        if (!approval.hidden && value.textContent !== Math.round(score) + '%')
+            value.textContent = Math.round(score) + '%';
+        budget.hidden = window.HemiEconomy?.state?.budgetBill?.status !== 'pending';
         const list = collect();
         const count = T('button', { n: list.length });
         if (btn.textContent !== count)

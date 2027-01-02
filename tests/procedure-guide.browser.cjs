@@ -85,6 +85,7 @@ const SIZES = [[1280, 720], [1366, 768], [1500, 1000], [1920, 1080], [2560, 1440
         assert.ok((await ids(p)).includes('budget'));
         await pressGo(p, 'budget'); assert.equal(await p.evaluate(() => currentMainTab + '/' + currentSubTab.economy), 'economy/fiscal');
         await p.evaluate(() => HemiEconomy.submitBudget(true)); await settle(p);
+        await p.waitForSelector('#budgetReview');
         const budget = (await ids(p)); assert.equal(budget.length, 1); assert.match(budget[0], /^bill:/);
         assert.match((await item(p, budget[0])).text, /지난 예산/);
         await p.evaluate(() => HemiEconomy.refresh());
@@ -108,7 +109,9 @@ const SIZES = [[1280, 720], [1366, 768], [1500, 1000], [1920, 1080], [2560, 1440
         await p.keyboard.press('Escape');
         assert.ok(!await p.locator('#pguideLayer').isVisible()); assert.equal(await p.evaluate(() => document.activeElement.id), 'pguideBtn');
         await p.click('#pguideBtn'); await p.click('.pguide-menu .pguide-go'); await settle(p);
-        assert.equal(await p.evaluate(() => menuMode), 'full'); assert.ok(await p.locator('.mn-group[data-main="economy"]').isVisible());
+        assert.equal(await p.evaluate(() => menuMode), 'full');
+        await p.click('#workspaceTabs [aria-label="경제"]');
+        assert.ok(await p.locator('.mn-group[data-main="economy"]').isVisible());
 
         // 안내는 세이브에 아무것도 더하지 않는다
         assert.ok(!/pguide/.test(await p.evaluate(() => JSON.stringify(getAppState()))));
@@ -116,7 +119,7 @@ const SIZES = [[1280, 720], [1366, 768], [1500, 1000], [1920, 1080], [2560, 1440
 
         // ---- 테마 · 언어 · 해상도: 넘치거나 잘리지 않고 글자가 읽힌다 ----
         const combos = ['tno', 'light', 'dark'].flatMap(t => ['kr', 'en'].map(l => [t, l]));
-        await Promise.all(combos.map(async ([theme, lang]) => {
+        for (const [theme, lang] of combos) {
             const q = await game(theme, lang, 'simple');
             await q.evaluate(() => {
                 document.getElementById('nationDateYear').value = ''; vetoHolder = 'president';
@@ -133,6 +136,7 @@ const SIZES = [[1280, 720], [1366, 768], [1500, 1000], [1920, 1080], [2560, 1440
                     const panel = document.querySelector('.pguide-panel').getBoundingClientRect();
                     if (panel.left < 0 || panel.right > innerWidth || panel.bottom > innerHeight) out.push('panel');
                     const bar = document.getElementById('dispInfoBar'); if (bar.scrollWidth > bar.clientWidth + 1) out.push('bar');
+                    if (bar.getBoundingClientRect().bottom > document.querySelector(".display-area").getBoundingClientRect().top) out.push("status overlap");
                     document.querySelectorAll('.pguide-btn, .pguide-panel *, #billList .bill-stage *').forEach(el => {
                         if (!el.getClientRects().length) return;
                         if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push('wide ' + el.className);
@@ -149,7 +153,7 @@ const SIZES = [[1280, 720], [1366, 768], [1500, 1000], [1920, 1080], [2560, 1440
             }
             if (lang === 'en') assert.ok(!/[가-힣]/.test(await q.evaluate(() => { HemiProcedures.open(); return document.querySelector('.pguide-panel').textContent.replace(bills[0].title, ''); })), theme + ': 영어 화면에 한국어가 없다');
             await q.context().close();
-        }));
+        }
         assert.deepEqual(errors, []);
         console.log('procedure-guide: 통과');
     } finally { await browser.close(); }

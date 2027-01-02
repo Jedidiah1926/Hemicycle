@@ -27,6 +27,49 @@ document.addEventListener('DOMContentLoaded', () => {
     const menuButton = button(bar, 'workspaceMenu', menu.id);
     menuButton.textContent = '☰ ' + i18n('sim.workspace.menu');
     const tones = {setup:180, law:270, election:39, vote:350, cabinet:151, court:218, nation:30, economy:166, world:247};
+    const info = $('#dispInfoBar');
+    const tools = $('#panelTools'), jump = $('#partyJump');
+    tools.dataset.undoIgnore = '';
+    // Follow time-control wrapping, including campaign speed and long session names.
+    new ResizeObserver(() => body.style.setProperty('--status-height', info.offsetHeight + 'px')).observe(info);
+    const scrollTo = top => content.scrollTo({top, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+    $('#panelTop').onclick = () => scrollTo(0);
+    $('#panelBottom').onclick = () => scrollTo(content.scrollHeight);
+    const partyNames = () => [...content.querySelectorAll('#partyInfoList [data-party-field="name"]')].filter(e => e.offsetWidth);
+    function updateTools() {
+        if (!panel.offsetWidth) return;
+        const long = content.scrollHeight - content.clientHeight > (tools.hidden ? 130 : 100);
+        tools.hidden = !long;
+        jump.hidden = !long || !$('#contentParty.active') || !partyNames().length;
+        if (long) updatePosition();
+        if (!jump.hidden && !jump.options.length) jump.add(new Option(i18n('sim.workspace.party'), ''));
+    }
+    function fillParties() {
+        jump.replaceChildren(new Option(i18n('sim.workspace.party'), ''));
+        for (const input of partyNames()) jump.add(new Option(input.value || '—', input.dataset.partyIndex));
+    }
+    jump.onfocus = fillParties;
+    jump.onpointerdown = fillParties;
+    jump.onchange = () => {
+        const input = partyNames().find(e => e.dataset.partyIndex === jump.value);
+        if (input) {
+            input.scrollIntoView({block:'center'});
+            input.focus({preventScroll:true});
+        }
+        jump.selectedIndex = 0;
+    };
+    function updatePosition() {
+        if (!content.clientHeight) return;
+        if (isOpen() && screen) positions.set(screen, content.scrollTop);
+        if (tools.hidden || !jump.hidden) return;
+        const total = content.scrollHeight - content.clientHeight;
+        const position = Math.round(100 * content.scrollTop / Math.max(1, total)) + "%";
+        if (tools.dataset.position !== position) tools.dataset.position = position;
+    }
+    content.addEventListener('scroll', updatePosition, {passive:true});
+    const sizes = new ResizeObserver(updateTools);
+    sizes.observe(content);
+    for (const child of content.children) sizes.observe(child);
     const items = new Map(), positions = new Map();
     let browsing, last = 'controls', previous, active, screen;
     const sideOpen = () => !body.classList.contains('navHidden');
@@ -177,10 +220,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const key = main + ':' + viewState.currentSubTab[main];
         if (key !== screen) {
             const old = widthKey();
-            if (screen && isOpen()) positions.set(screen, content.scrollTop);
+            // The previous screen may already be hidden and have lost its scroll range.
             screen = key;
             if (old !== widthKey()) applyControlsPanelWidth(Number(safeGetLocal(widthKey())) || PANEL_RESIZER_DEFAULT_WIDTH);
             content.scrollTop = positions.get(key) || 0;
+            requestAnimationFrame(updateTools);
         }
     }
     refresh();
@@ -208,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Enter' && !$('#mnSearchResults').hidden) controls(true);
     }, true);
     window.hemiWorkspace = {
-        widthKey, toggle,
+        widthKey, toggle, openControls: () => controls(true),
         escape() {
             if (bar.hidden) return;
             if (menu.classList.contains('menuOpen')) { setMenu(false); menuButton.focus(); return; }

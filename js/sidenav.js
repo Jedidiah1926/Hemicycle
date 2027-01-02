@@ -1031,6 +1031,7 @@
         subTabNationSettings: ['날짜', '연호', '회기', '다음 회기', '지역구 이름 표시'],
         subTabPeople: ['사람', '인물', '후보', '지역구 후보'],
         subTabForeign: ['외교', '조약', '국제기구', '종속국', '제재', '무역', '공급망', 'diplomacy', 'treaty', 'sanctions', 'trade'],
+        subTabLinks: ['재검표', 'recount'],
         subTabNetwork: ['권력집단', '동맹', '배신', '유착', '파벌', '핵심 지지 집단', '숙청', 'power network', 'alliance', 'betrayal', 'collusion', 'purge'],
         subTabWar: ['전쟁', '대전략', '군대', '부대', '전선', '보급', '동원', '강화', '점령', 'war', 'army', 'front', 'supply', 'peace'],
         subTabCartography: ['지도 표현', '지도 모드', '레이어', '범례', '무늬', '등고선', '음영', '3D', '위성', '배경', '그래픽', '품질', '이름표', '전체 화면', 'cartography', 'map mode', 'layer', 'legend', 'pattern', 'contour', 'relief', 'satellite', 'background', 'graphics', 'quality', 'label', 'renderer', 'webgl'],
@@ -1292,6 +1293,11 @@
             close();
             input.blur();
             r.go();
+            const destination = r.panel || document.querySelector('.controls-content');
+            if (!r.locked && destination?.getClientRects().length && document.activeElement === document.body) {
+                destination.tabIndex = -1;
+                destination.focus({ preventScroll: true });
+            }
             // 찾은 곳 표시 — 글자로 찾았으면 그 요소, 메뉴 · 동의어로 찾았으면 그 탭 안에서 찾는 말이 든 첫 요소 (없으면 표시 안 함)
             setTimeout(() => {
                 let el = r.kind === 'text' ? r.el : null;
