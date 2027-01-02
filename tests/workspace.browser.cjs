@@ -18,6 +18,11 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         await p.goto(base + '/main.html');
         await p.evaluate(() => startFromPresetOnBoot('builtin:korea'));
         await p.waitForFunction(() => !!activeSlotId && !document.querySelector('#hemiLoad'));
+        for (const menuMode of ["simple", "full"]) {
+            await p.evaluate(menuMode => changeSaveView({ menuMode }), menuMode);
+            await p.locator("#nationalEconomy").waitFor({ state: menuMode === "simple" ? "hidden" : "visible" });
+            assert.equal(await p.locator(".national-stat:visible").count(), menuMode === "simple" ? 4 : 5);
+        }
         await p.evaluate(() => switchSubTab('setup','party'));
         await p.waitForSelector('#partyJump');
         await p.focus('#partyJump');
