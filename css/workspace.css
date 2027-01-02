@@ -15,8 +15,8 @@
     background:color-mix(in srgb,currentColor 12%,transparent);
 }
 #workspaceTabs button[hidden],body.workspace #sideNav .mn-head,
-body.workspace #mnGroups>.mn-group:not(.browsing),body.workspace.navHidden #sideNav,
-body.workspace.controlsHidden .controls,body.workspace #saveTabBar:not(.menuOpen){display:none!important}
+body.workspace #mnGroups>.mn-group:not(.browsing),body.workspace.navHidden #sideNav:not(.sliding),
+body.workspace.controlsHidden .controls:not(.sliding),body.workspace #saveTabBar:not(.menuOpen){display:none!important}
 body.workspace #saveTabBar.menuOpen {
     top:39px;left:auto;right:10px;width:fit-content;max-width:95vw;height:auto;
     min-height:44px;box-shadow:0 6px 16px #0005;border:1px solid var(--tno-border);
@@ -32,13 +32,24 @@ body.workspace .controls #nationIdBar {
 #nationIdBar #nationNameDisp {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #nationIdBar #closeControls {position:absolute;right:6px;width:30px;height:30px;font:22px sans-serif}
 body.workspace #panelResizer {position:relative;display:flex!important;align-items:center;justify-content:center;overflow:visible}
-body.workspace #panelResizer::before,body.workspace #panelResizer::after{display:none}
-#panelResizer #controlsGrip {position:absolute;width:16px;height:54px;padding:0;border:1px solid var(--tno-border);color:transparent;font:21px sans-serif;z-index:2}
-#panelResizer:hover #controlsGrip,#controlsGrip:focus-visible,.controlsHidden #panelResizer #controlsGrip {color:var(--m-accent,var(--tno-neon));background:var(--m-surface,var(--tno-bg))}
-@media(prefers-reduced-motion:no-preference){
-    body.workspace #sideNav,body.workspace .controls {animation:workspaceReveal 140ms ease-out}
-    @keyframes workspaceReveal {from{opacity:.45;translate:-5px}}
+body.workspace #panelResizer::after {
+    background:var(--m-border-strong,var(--tno-border))!important;
+    width:2px;pointer-events:none;
 }
+body.workspace #panelResizer:is(:hover,.dragging,:focus-within)::after {
+    background:var(--m-accent,var(--tno-neon))!important;
+}
+#panelResizer #controlsGrip {
+    position:absolute;inset:auto;width:18px;height:42px;padding:0;z-index:2;
+    background:transparent!important;border:none!important;box-shadow:none!important;
+    opacity:0;font:24px/1 sans-serif;transition:opacity .12s;
+    color:var(--m-text,var(--tno-neon));
+}
+#panelResizer:hover #controlsGrip,#controlsGrip:focus-visible,
+.controlsHidden #panelResizer #controlsGrip {opacity:1}
+#panelResizer #controlsGrip::before {content:attr(data-arrow);position:absolute;left:0}
+.controlsHidden #panelResizer #controlsGrip::before {left:auto;right:0}
+body.workspace .sliding {pointer-events:none}
 body.workspace #saveTabBar.menuOpen {background-color:var(--m-surface,#10141c);box-shadow:0 8px 20px #0007}
 html[data-theme-mode="light"] body.workspace #saveTabBar.menuOpen {background-color:white}
 #workspaceTabs .mn-icon {color:var(--category);width:18px}

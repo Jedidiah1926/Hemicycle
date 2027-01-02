@@ -59,8 +59,46 @@ document.addEventListener('DOMContentLoaded', () => {
             setMenu(false);
         }
     }, true);
+    // Keep the contents at their natural width while the adjacent view gains space.
+    const slides = new Map();
+    function slide(el, hiddenClass, on) {
+        if (body.classList.contains(hiddenClass) === !on) return;
+        const previous = slides.get(el);
+        const current = previous && parseFloat(getComputedStyle(el).marginRight);
+        previous?.cancel();
+        body.classList.toggle(hiddenClass, !on);
+        el.classList.add('sliding');
+        const width = el.offsetWidth;
+        const margin = parseFloat(getComputedStyle(el).marginRight);
+        const start = previous ? current : on ? -width : margin;
+        const end = on ? margin : -width;
+        const frame = value => {
+            const offset = (margin - value) * width / (width + margin);
+            return {marginRight:value+'px', transform:'translateX(-'+offset+'px)', clipPath:'inset(0 0 0 '+offset+'px)'};
+        };
+        function finish() {
+            slides.delete(el);
+            el.classList.remove('sliding');
+            if (!slides.size) {
+                body.classList.remove('side-nav-moving');
+                window.dispatchEvent(new Event('hemi-side-nav-settled'));
+            }
+        }
+        if (!width || matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+        body.classList.add('side-nav-moving');
+        const animation = el.animate([frame(start), frame(end)], {
+            duration: Math.max(90, 215 * Math.abs(end-start)/(width+margin)),
+            easing:'cubic-bezier(.22,.7,.2,1)', fill:'both'
+        });
+        slides.set(el, animation);
+        animation.onfinish = () => {
+            if (slides.get(el) !== animation) return;
+            animation.cancel();
+            finish();
+        };
+    }
     function side(on) {
-        body.classList.toggle('navHidden', !on);
+        slide(nav, 'navHidden', on);
         if (on) last = 'nav';
         for (const [group, tab] of items) {
             group.classList.toggle('browsing', group === browsing);
@@ -69,8 +107,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function controls(on) {
         if (isOpen()) positions.set(screen, content.scrollTop);
-        body.classList.toggle('controlsHidden', !on);
-        grip.textContent = on ? '‹' : '›';
+        slide(panel, 'controlsHidden', on);
+        grip.dataset.arrow = on ? '‹' : '›';
         grip.setAttribute('aria-label', i18n('sim.workspace.toggle'));
         grip.setAttribute('aria-expanded', String(on));
         if (on) {
