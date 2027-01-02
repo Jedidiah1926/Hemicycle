@@ -144,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const compactTabs = {setup:'setup', law:'setup', election:'election', vote:'election', cabinet:'cabinet', nation:'nation'};
     let compact = false;
     function category(g) {
-        if (!compact || !g) return g;
+        if (!compact || !g || g.dataset.main === 'help') return g;
         const key = compactTabs[g.dataset.main] || 'nation';
         return groups.querySelector('.mn-group[data-main="' + key + '"]') || g;
     }
@@ -192,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
             }
             const tab = items.get(g);
-            tab.hidden = compact ? category(g) !== g : g.style.display === 'none';
+            tab.hidden = g.dataset.main === 'help' || (compact ? category(g) !== g : g.style.display === 'none');
             const label = compact && g.dataset.main === 'election'
                 ? i18n('sim.workspace.politics')
                 : head.querySelector('.mn-label')?.textContent || head.title;
@@ -204,12 +204,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (compact) {
             for (const [g, tab] of items) {
-                if (category(g) !== g) continue;
+                if (g.dataset.main === 'help' || category(g) !== g) continue;
                 tab.hidden = ![...items.keys()].some(member => category(member) === g &&
                     member.style.display !== 'none' && !member.classList.contains('mn-group-locked'));
             }
         }
-        if (changed || next !== active || !browsing || items.get(browsing)?.hidden) {
+        if (changed || next !== active || !browsing || (browsing.dataset.main !== 'help' && items.get(browsing)?.hidden)) {
             active = next;
             browsing = category(next) || [...items].find(([, t]) => !t.hidden)?.[0];
         }
@@ -252,6 +252,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Enter' && !$('#mnSearchResults').hidden) controls(true);
     }, true);
     window.hemiWorkspace = {
+        openHelp() {
+            const help = groups.querySelector('[data-main="help"]');
+            setMenu(false);
+            switchMainTab('help');
+            browsing = help;
+            side(true);
+            if (help.classList.contains('closed')) help.querySelector('.mn-group-head').click();
+            groups.scrollTop = 0;
+            controls(true);
+            content.tabIndex = -1;
+            content.focus({preventScroll:true});
+        },
         widthKey, toggle, openControls: () => controls(true),
         escape() {
             if (bar.hidden) return;

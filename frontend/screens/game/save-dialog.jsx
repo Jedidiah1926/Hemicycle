@@ -374,6 +374,13 @@ function renderSaveTabBar() {
                     {'\n                '}
                 </button>
                 {'\n                '}
+                <button type="button" className="save-tab-save" id="saveTabHelpBtn"
+                    onClick={HemiGameUI.handle((field, event) => {
+                        event.stopPropagation();
+                        window.hemiWorkspace?.openHelp();
+                    })}>
+                    <span>{i18n('sim.main.38')}</span>
+                </button>
                 <button
                     type="button"
                     className="save-tab-save"

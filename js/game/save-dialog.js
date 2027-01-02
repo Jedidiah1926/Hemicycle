@@ -318,6 +318,11 @@ function renderSaveTabBar() {
                 HemiGameUI.jsx("span", null, i18n('sim.main.3')),
                 '\n                '),
             '\n                ',
+            HemiGameUI.jsx("button", { type: "button", className: "save-tab-save", id: "saveTabHelpBtn", onClick: HemiGameUI.handle((field, event) => {
+                    event.stopPropagation();
+                    window.hemiWorkspace?.openHelp();
+                }) },
+                HemiGameUI.jsx("span", null, i18n('sim.main.38'))),
             HemiGameUI.jsx("button", { type: "button", className: "save-tab-save", id: "saveTabSettingsBtn", onClick: HemiGameUI.handle((field, event) => {
                     event.stopPropagation();
                     openSettingsPanel();

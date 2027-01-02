@@ -105,11 +105,17 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
                 if (await tab.getAttribute('aria-expanded') !== 'true') await tab.click();
                 await settled();
                 const shown = await p.locator('#mnGroups .mn-group:visible').evaluateAll(gs => gs.map(g => g.dataset.main));
-                assert.deepEqual(shown.filter(k => !['help','campaign'].includes(k)), keys);
+                assert.deepEqual(shown.filter(k => k !== 'campaign'), keys);
             }
             await p.evaluate(() => changeSaveView({menuMode:'full'}));
             await p.waitForSelector('#workspaceTabs [aria-label="입법"]');
             assert.deepEqual(await labels(), full);
+            assert.ok(!full.includes('도움말'));
+            await p.click('#workspaceMenu');
+            await p.click('#saveTabHelpBtn');
+            await p.waitForSelector('#mainContentHelp.active .sub-tab-content.active');
+            await p.waitForSelector('.mn-group[data-main="help"] .mn-items');
+            assert.equal(await p.isVisible('#saveTabBar'), false);
             assert.deepEqual(errors, []);
             await ctx.close();
         }
