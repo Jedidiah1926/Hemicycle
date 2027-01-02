@@ -1863,6 +1863,56 @@
             ],
         },
         {
+            id: 'atlas',
+            title: i18n('tut.atlas.1'),
+            summary: i18n('tut.atlas.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('geography', 'overview')],
+                    target: '#contentGeography',
+                    title: i18n('tut.atlas.3'),
+                    text: i18n('tut.atlas.4'),
+                },
+                {
+                    before: [closePanels, pvView('geography', 'resources')],
+                    target: '#contentGeography',
+                    title: i18n('tut.atlas.5'),
+                    text: i18n('tut.atlas.6'),
+                },
+                {
+                    before: [closePanels, pvView('geography', 'resources')],
+                    target: '#contentGeography',
+                    title: i18n('tut.atlas.7'),
+                    text: i18n('tut.atlas.8'),
+                },
+                {
+                    before: [closePanels, pvView('cartography', 'modes')],
+                    target: '#contentCartography',
+                    title: i18n('tut.atlas.9'),
+                    text: i18n('tut.atlas.10'),
+                },
+            ],
+        },
+        {
+            id: 'supply',
+            title: i18n('tut.supply.1'),
+            summary: i18n('tut.supply.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('foreign', 'relations')],
+                    target: '#contentForeign',
+                    title: i18n('tut.supply.3'),
+                    text: i18n('tut.supply.4'),
+                },
+                {
+                    before: [closePanels, pvView('foreign', 'supply')],
+                    target: '#contentForeign',
+                    title: i18n('tut.supply.5'),
+                    text: i18n('tut.supply.6'),
+                },
+            ],
+        },
+        {
             id: 'war',
             title: i18n('tut.war.1'),
             summary: i18n('tut.war.2'),
@@ -2522,7 +2572,7 @@
             title: i18n('tut.folder.country'),
             lessons: ['map', 'localgov', 'unrecovered', 'vassals', 'people', 'politicians', 'citizens'],
         },
-        { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc', 'war'] },
+        { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc', 'war', 'atlas', 'supply'] },
         { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
         { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links', 'network', 'issues', 'eras'] },
     ];

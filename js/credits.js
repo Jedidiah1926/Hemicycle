@@ -67,7 +67,7 @@
         }
         if (e.key !== 'Tab' || !box)
             return;
-        const f = [...box.querySelectorAll('button, a[href]')], i = f.indexOf(document.activeElement);
+        const f = [...box.querySelectorAll('button, a[href], input')], i = f.indexOf(document.activeElement);
         if (e.shiftKey ? i <= 0 : i === f.length - 1) {
             e.preventDefault();
             f[e.shiftKey ? f.length - 1 : 0].focus();
@@ -114,6 +114,68 @@
                     " \u00B7 ",
                     f.refs.map((id) => api.citations[id]).join('; '))))))));
     };
+    function assembly() {
+        const seen = new Set();
+        const members = (Array.isArray(window.HemiFoundingAssembly) ? window.HemiFoundingAssembly : [])
+            .filter(row => {
+            if (row?.publish !== true || !Number.isSafeInteger(row.seat) || row.seat < 1 || seen.has(row.seat))
+                return false;
+            if (typeof row.name !== 'string' || !row.name.trim() || row.name.length > 64)
+                return false;
+            seen.add(row.seat);
+            return true;
+        })
+            .sort((a, b) => a.seat - b.seat);
+        // Allocate concentric rows in proportion to arc length. Seat IDs stay fixed across releases.
+        const rows = Math.max(1, Math.ceil(Math.sqrt(members.length / 5)));
+        const spacing = 100 / rows;
+        const dots = [];
+        let cursor = 0;
+        for (let row = 0; row < rows; row++) {
+            const radius = 48 + (row + 0.5) * spacing;
+            const end = Math.round(members.length * (row + 1) * (rows + row + 1) / (2 * rows * rows));
+            const size = Math.min(8, spacing * .37, Math.PI * radius / Math.max(1, end - cursor) * .37);
+            const start = cursor;
+            for (; cursor < end; cursor++) {
+                const angle = Math.PI * (cursor - start + .5) / (end - start);
+                const { seat, name } = members[cursor];
+                dots.push(HemiGameUI.jsx("circle", { key: seat, "data-seat": seat, cx: 160 - Math.cos(angle) * radius, cy: 154 - Math.sin(angle) * radius, r: size },
+                    HemiGameUI.jsx("title", null,
+                        seat,
+                        " \u00B7 ",
+                        name)));
+            }
+        }
+        const search = e => {
+            const host = e.currentTarget.closest('section');
+            const q = e.currentTarget.value.normalize('NFC').trim().toLowerCase();
+            let count = 0;
+            const seats = host.querySelectorAll('[data-seat]');
+            host.querySelectorAll('[data-plaque]').forEach((el, i) => {
+                el.hidden = !el.dataset.plaque.includes(q);
+                seats[i].classList.toggle('seat-muted', el.hidden);
+                if (!el.hidden)
+                    count++;
+            });
+            host.querySelector('output').textContent = count ? String(count) : T('credits.none');
+        };
+        return (HemiGameUI.jsx("section", { id: "foundingAssembly", "aria-labelledby": "assemblyTitle" },
+            HemiGameUI.jsx("h3", { id: "assemblyTitle" }, T('credits.assembly')),
+            HemiGameUI.jsx("p", { className: "credits-dim" }, T('credits.thanks')),
+            members.length ? HemiGameUI.jsx(HemiGameUI.Fragment, null,
+                HemiGameUI.jsx("svg", { viewBox: "0 0 320 160", className: "assembly-seats", "aria-hidden": "true" },
+                    dots,
+                    HemiGameUI.jsx("rect", { x: "142", y: "150", width: "36", height: "4", fill: "currentColor" })),
+                HemiGameUI.jsx("div", { className: "assembly-search" },
+                    HemiGameUI.jsx("input", { type: "search", "aria-label": T('credits.find'), placeholder: T('credits.find'), onInput: search }),
+                    HemiGameUI.jsx("output", { "aria-live": "polite" }, members.length)),
+                HemiGameUI.jsx("ol", { className: "assembly-plaques" }, members.map(({ seat, name }) => (HemiGameUI.jsx("li", { key: seat, "data-plaque": ('#' + seat + ' ' + name).normalize('NFC').toLowerCase() },
+                    HemiGameUI.jsx("small", null,
+                        T('credits.seat'),
+                        " \u2116 ",
+                        seat),
+                    HemiGameUI.jsx("bdi", null, name.trim())))))) : HemiGameUI.jsx("p", { className: "credits-dim" }, T('credits.vacant'))));
+    }
     async function open(part) {
         const [makers, regimes] = await Promise.all([presetPeople(), regimeWorks()]);
         close();
@@ -135,6 +197,7 @@
                 HemiGameUI.jsx("h3", null, T('credits.made')),
                 people([{ name: 'Pilcrow1926' }]),
                 '\n                ',
+                assembly(),
                 HemiGameUI.jsx("h3", null, T('credits.presets')),
                 people(makers),
                 '\n                ',

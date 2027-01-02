@@ -188,6 +188,14 @@
                     desc: i18n('sim.help.links'),
                 },
                 {
+                    btn: 'subTabEra', open: go('nation', 'era'),
+                    desc: i18n('sim.help.eraGuide'),
+                },
+                {
+                    btn: 'subTabTechnology', open: go('nation', 'technology'),
+                    desc: i18n('tut.eras.19'),
+                },
+                {
                     btn: 'subTabNetwork', open: go('nation', 'network'),
                     desc: i18n('sim.help.network'),
                 },
@@ -460,6 +468,18 @@
                 {
                     btn: 'subTabEconblocs', open: go('world', 'econblocs'),
                     desc: i18n('sim.help.141'),
+                },
+                {
+                    btn: 'subTabGeography', open: go('world', 'geography'),
+                    desc: i18n('sim.help.geoGuide'),
+                },
+                {
+                    btn: 'subTabCartography', open: go('world', 'cartography'),
+                    desc: i18n('tut.atlas.10'),
+                },
+                {
+                    btn: 'subTabForeign', open: go('world', 'foreign'),
+                    desc: i18n('tut.supply.6'),
                 },
                 {
                     btn: 'subTabWar', open: go('world', 'war'),
