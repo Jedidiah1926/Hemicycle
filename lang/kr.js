@@ -5701,6 +5701,7 @@ window.HemiLangPacks.kr = {
   "sim.main.36": "💼︎ 내각",
   "sim.main.37": "🏛 국가",
   "sim.main.38": "ⓘ 도움말",
+  "sim.workspace.politics": "정치",
   "sim.workspace.menu": "메뉴",
   "sim.workspace.toggle": "조작 패널 접기 또는 펼치기",
   "sim.main.39": "드래그하여 폭 조절 (더블클릭: 접기 또는 펼치기)",

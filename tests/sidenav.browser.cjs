@@ -92,6 +92,21 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             assert.equal(await p.evaluate(() => document.body.classList.contains('side-nav-collapsed')), false, `${theme}: 검색을 누르면 펼친다`);
             assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.id), 'mnSearchInput');
 
+            const labels = () => p.locator('#workspaceTabs button:visible').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label')));
+            const full = await labels();
+            await p.evaluate(() => changeSaveView({menuMode:'simple'}));
+            await p.waitForSelector('#workspaceTabs [aria-label="정치"]');
+            assert.deepEqual(await labels(), ['의회','정치','내각','국가']);
+            for (const [label, keys] of [['의회',['setup','law']], ['정치',['election','vote']], ['내각',['cabinet']], ['국가',['nation']]]) {
+                const tab = p.locator('#workspaceTabs [aria-label="' + label + '"]');
+                if (await tab.getAttribute('aria-expanded') !== 'true') await tab.click();
+                await settled();
+                const shown = await p.locator('#mnGroups .mn-group:visible').evaluateAll(gs => gs.map(g => g.dataset.main));
+                assert.deepEqual(shown.filter(k => !['help','campaign'].includes(k)), keys);
+            }
+            await p.evaluate(() => changeSaveView({menuMode:'full'}));
+            await p.waitForSelector('#workspaceTabs [aria-label="입법"]');
+            assert.deepEqual(await labels(), full);
             assert.deepEqual(errors, []);
             await ctx.close();
         }

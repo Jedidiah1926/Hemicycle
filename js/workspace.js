@@ -97,11 +97,19 @@ document.addEventListener('DOMContentLoaded', () => {
             finish();
         };
     }
+    // Group only the navigation. Keep the individual screen IDs for search and saves.
+    const compactTabs = {setup:'setup', law:'setup', election:'election', vote:'election', cabinet:'cabinet', nation:'nation'};
+    let compact = false;
+    function category(g) {
+        if (!compact || !g) return g;
+        const key = compactTabs[g.dataset.main] || 'nation';
+        return groups.querySelector('.mn-group[data-main="' + key + '"]') || g;
+    }
     function side(on) {
         slide(nav, 'navHidden', on);
         if (on) last = 'nav';
         for (const [group, tab] of items) {
-            group.classList.toggle('browsing', group === browsing);
+            group.classList.toggle('browsing', category(group) === browsing);
             tab.setAttribute('aria-expanded', String(on && group === browsing));
         }
     }
@@ -122,6 +130,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function refresh() {
         const next = groups.querySelector('.mn-group.active');
+        const changed = compact !== nav.classList.contains('mn-simple');
+        compact = nav.classList.contains('mn-simple');
         for (const g of groups.querySelectorAll('.mn-group')) {
             const head = g.querySelector('.mn-group-head');
             if (!head) continue;
@@ -139,17 +149,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
             }
             const tab = items.get(g);
-            tab.hidden = g.style.display === 'none' || (nav.classList.contains('mn-simple') && g.classList.contains('mn-group-locked'));
-            const label = head.querySelector('.mn-label')?.textContent || head.title;
+            tab.hidden = compact ? category(g) !== g : g.style.display === 'none';
+            const label = compact && g.dataset.main === 'election'
+                ? i18n('sim.workspace.politics')
+                : head.querySelector('.mn-label')?.textContent || head.title;
             const icon = head.querySelector('.mn-icon');
             if (tab.getAttribute('aria-label') !== label) {
                 tab.setAttribute('aria-label', label);
                 tab.replaceChildren(...(icon ? [icon.cloneNode(true)] : []), label);
             }
         }
-        if (next !== active || !browsing || items.get(browsing)?.hidden) {
+        if (compact) {
+            for (const [g, tab] of items) {
+                if (category(g) !== g) continue;
+                tab.hidden = ![...items.keys()].some(member => category(member) === g &&
+                    member.style.display !== 'none' && !member.classList.contains('mn-group-locked'));
+            }
+        }
+        if (changed || next !== active || !browsing || items.get(browsing)?.hidden) {
             active = next;
-            browsing = next || [...items].find(([, t]) => !t.hidden)?.[0];
+            browsing = category(next) || [...items].find(([, t]) => !t.hidden)?.[0];
         }
         const before = last;
         side(sideOpen());
@@ -166,6 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     refresh();
     controls(true);
+    new MutationObserver(refresh).observe(nav, {attributes:true, attributeFilter:['class']});
     new MutationObserver(refresh).observe(groups, {subtree:true, childList:true, attributes:true, attributeFilter:['class','style']});
     nav.addEventListener('click', e => {
         const item = e.target.closest('.mn-item:not(.mn-locked):not(:disabled)');

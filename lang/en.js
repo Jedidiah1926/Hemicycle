@@ -5711,6 +5711,7 @@ window.HemiLangPacks.en = {
   "sim.main.36": "💼 Cabinet",
   "sim.main.37": "🏛 Nation",
   "sim.main.38": "ⓘ Help",
+  "sim.workspace.politics": "Politics",
   "sim.workspace.menu": "Menu",
   "sim.workspace.toggle": "Toggle controls",
   "sim.main.39": "Drag to resize (double-click: toggle panel)",
