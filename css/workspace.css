@@ -128,3 +128,30 @@ body.workspace #dispInfoBar .dib-play {letter-spacing:-1px}
 body.workspace #panelTools:has(#partyJump[hidden])::before {
     content:attr(data-position);color:var(--ui-muted);font-size:var(--ui-label);margin-right:auto;
 }
+
+/* Keep all clock modes together on the navigation row. */
+#workspaceClock {display:flex;flex:none;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
+#workspaceClock #dispInfoDate {white-space:nowrap;max-width:24vw;text-overflow:ellipsis;overflow:hidden;font-size:15px}
+#workspaceClock .cp-time-label,#workspaceClock .cp-time-date,#workspaceClock .cp-time-note {display:none}
+#workspaceClock .cp-time-controls,#workspaceClock .cp-speeds {display:flex;flex-wrap:nowrap;align-items:center;gap:3px}
+#workspaceClock .cp-time-controls {gap:7px}
+#workspaceClock button {height:29px;min-width:29px;padding:0 5px;border:1px solid var(--ui-border);color:var(--ui-muted);font-variant-numeric:tabular-nums}
+#workspaceClock .dib-play {font-size:12px;letter-spacing:-2px}
+#workspaceClock [data-campaign-toggle],#workspaceClock [data-campaign-next-turn]{color:var(--ui-ink)}
+.cp-speeds {display:inline-flex;gap:3px}
+.cp-speeds button[aria-pressed=true],#workspaceClock button[aria-pressed=true] {color:var(--ui-accent,var(--tno-neon));background:color-mix(in srgb,currentColor 14%,transparent);border-color:currentColor;box-shadow:inset 0 -2px}
+#workspaceClock button:hover {color:var(--ui-accent)}
+#workspaceClock button:focus-visible {outline:2px solid var(--ui-accent);outline-offset:1px}
+#workspaceBar #workspaceMenu {flex-shrink:0}
+body.workspace #dispInfoSession {margin-left:auto}
+body.workspace #dispInfoBar .national-stat {display:inline-flex;gap:7px;align-items:center;padding:3px 9px;border:1px solid var(--ui-border);color:var(--ui-ink);white-space:nowrap}
+body.workspace #dispInfoBar .national-stat svg {width:17px;height:17px;flex:none;color:var(--stat-color,var(--ui-accent))}
+body.workspace #dispInfoBar .national-stat strong {font-size:15px;font-weight:500;color:inherit;font-variant-numeric:tabular-nums}
+body.workspace #dispInfoBar .national-stat:hover {border-color:var(--ui-accent)}
+#nationalStability {--stat-color:hsl(212 85% var(--stat-L,72%))}
+#nationalSatisfaction {--stat-color:hsl(146 69% var(--stat-L,64%))}
+#nationalConflict {--stat-color:hsl(12 92% var(--stat-L,69%))}
+#nationalEconomy {--stat-color:hsl(43 95% var(--stat-L,60%))}
+html[data-theme-mode="light"] #dispInfoBar {--stat-L:33%}
+@media(max-width:1500px){#workspaceTabs button {padding:0 7px;gap:4px;font-size:14px}}
+@media(max-width:1350px){#workspaceTabs button {padding:0 5px;font-size:13px}#workspaceClock {gap:4px}#workspaceClock button {min-width:26px}#workspaceBar {padding-inline:5px}}

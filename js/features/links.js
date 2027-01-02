@@ -1125,6 +1125,13 @@
         funding();
         return weights.governance({ ...governanceInput(), regimeShift: regimeEffects()?.group });
     }
+    // Read the citizen score without applying agency funding or changing simulation state.
+    function citizenScore() {
+        if (!M.D || !awake())
+            return null;
+        const snapshot = weights.governance({ ...governanceInput(), regimeShift: regimeEffects()?.group });
+        return snapshot.groups.find(group => group.id === 'citizens' && group.active)?.satisfaction;
+    }
     function governanceInput() {
         const officers = army(), party = lead(), press = window.HemiMedia?.state?.press;
         const regime = currentRegime();
@@ -2884,5 +2891,5 @@
         .lk-svg .lk-n.on rect { stroke: var(--out); }
         .lk-n { cursor: pointer; } .lk-n rect { fill: var(--lk-bg, #14181d); stroke: var(--pv-line); stroke-width: 1.5; } html[data-theme-family="modern"] .lk-n rect { fill: var(--m-surface); rx: 6px; } .lk-n text { fill: var(--pv-text); font-size: 13px; font-family: inherit; } .lk-n.on rect { stroke-width: 2.5; } .lk-n.off { opacity: .35; } .lk-n:hover rect, .lk-n:focus-visible rect { stroke: var(--pv-text); } .lk-n:focus { outline: none; }
 `);
-    M.api = { awake, purge, canPurge, erode, investigate, registerBallot, ballotBlocked, lastBallot, coupOutcome, personalRule, electionIncident, intervention, governance, regimeEffects, fieldState, rememberOrigin, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
+    M.api = { citizenScore, awake, purge, canPurge, erode, investigate, registerBallot, ballotBlocked, lastBallot, coupOutcome, personalRule, electionIncident, intervention, governance, regimeEffects, fieldState, rememberOrigin, syncRelations, LINKS, live, emit, scan, act, feed: () => D().feed, many };
 })();

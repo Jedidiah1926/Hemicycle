@@ -352,6 +352,9 @@ export function campaignClock(
 ) {
   const what = world ? t('sim.campaignTime.8') : t('sim.campaignTime.9')
   const turn = c.mode === 'turn'
+  const action = turn ? t('sim.campaignTime.12') :
+    t(c.paused ? 'sim.campaignTime.14' : 'sim.campaignTime.15').replace(/^[▶Ⅱ]\s*/, '')
+  const speedLabel = t('sim.campaignTime.speedOf', { what })
   renderView(
     host,
     <>
@@ -366,9 +369,11 @@ export function campaignClock(
               type="button"
               className="cp-time-button"
               data-campaign-next-turn=""
+              aria-label={action}
+              title={action}
               disabled={busy}
             >
-              {t('sim.campaignTime.12')}
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 1v14l10-7zM12 1h2v14h-2z"/></svg>
             </button>
             <span className="cp-time-note">{t('sim.campaignTime.13')}</span>
           </>
@@ -378,23 +383,20 @@ export function campaignClock(
               type="button"
               className="cp-time-button"
               data-campaign-toggle=""
+              aria-label={action}
+              title={action}
             >
-              {c.paused ? t('sim.campaignTime.14') : t('sim.campaignTime.15')}
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                <path fill="currentColor" d={c.paused ? 'M3 1v14l11-7z' : 'M3 1h4v14H3zM9 1h4v14H9z'} />
+              </svg>
             </button>
-            <label className="cp-time-speed-label">
-              {t('sim.siege.60')}{' '}
-              <select
-                data-campaign-speed=""
-                defaultValue={c.speed}
-                aria-label={t('sim.campaignTime.speedOf', { what })}
-              >
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <span className="cp-speeds" role="group" aria-label={speedLabel}>
+              {[1, 2, 3, 4, 5].map(n => (
+                <button key={n} type="button" className="cp-time-button"
+                  data-campaign-speed={n} aria-pressed={n === c.speed}
+                  aria-label={speedLabel + ' ' + n}>{n}</button>
+              ))}
+            </span>
             <span className="cp-time-note" />
           </>
         )}

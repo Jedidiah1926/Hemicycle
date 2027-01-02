@@ -65,12 +65,14 @@
                 const key=[c.mode,c.speed,c.paused,busy].join(':');
                 if(host.dataset.playbackKey!==key){
                     const focused=host.contains(document.activeElement)?document.activeElement:null;
-                    const focusRole=focused?.hasAttribute('data-campaign-toggle')?'[data-campaign-toggle]':focused?.hasAttribute('data-campaign-next-turn')?'[data-campaign-next-turn]':null;
+                    const focusRole=focused?.dataset.campaignSpeed ? '[data-campaign-speed="'+focused.dataset.campaignSpeed+'"]' : focused?.hasAttribute('data-campaign-toggle')?'[data-campaign-toggle]':focused?.hasAttribute('data-campaign-next-turn')?'[data-campaign-next-turn]':null;
                     host.dataset.playbackKey=key;
                     HemiGameUI.campaignClock(host, i18n, world, c, busy);
                     host.querySelector('[data-campaign-next-turn]')?.addEventListener('click',nextTurn);
                     host.querySelector('[data-campaign-toggle]')?.addEventListener('click',()=>clock()?.paused?play():pause());
-                    host.querySelector('[data-campaign-speed]')?.addEventListener('change',e=>speed(+e.target.value));
+                    host.querySelectorAll('[data-campaign-speed]').forEach(button => {
+                        button.onclick = () => speed(Number(button.dataset.campaignSpeed));
+                    });
                     if(focusRole)host.querySelector(focusRole)?.focus({preventScroll:true});
                 }
                 host.querySelector('.cp-time-date').textContent=Clock.label(c,minute());

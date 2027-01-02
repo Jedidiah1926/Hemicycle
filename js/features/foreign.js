@@ -25,13 +25,14 @@
     };
     const depth = () => HemiPlay.depth('diplomacy'), trades = () => HemiPlay.depth('economy');
     const auto = (id) => id !== W().home || depth() === 'auto';
+    const homeStability = () => clamp(68 - num(P.mods.civil?.D?.tension, 0) * 0.35 + (P.appr() - 50) * 0.2 - (P.martial() ? 10 : 0));
     function homeProfile() {
-        const e = window.HemiEconomy?.ready ? window.HemiEconomy.state : null, civil = P.mods.civil?.D, press = window.HemiMedia?.state?.press;
+        const e = window.HemiEconomy?.ready ? window.HemiEconomy.state : null, press = window.HemiMedia?.state?.press;
         const share = P.totalSeats('house') ? sum(P.rulers().map((p) => P.shareOf(p, 'house'))) : null;
         const out = {
             democracy: clamp(HemiRegime.rules().democracy + (num(press?.freedom, 50) - 50) * 0.25),
             approval: P.appr(), legislature: share,
-            stability: clamp(68 - num(civil?.tension, 0) * 0.35 + (P.appr() - 50) * 0.2 - (P.martial() ? 10 : 0)),
+            stability: homeStability(),
         };
         if (e) {
             const list = Object.values(e.dist || {}).filter((d) => d.gdp > 0 && d.ind), all = sum(list.map((d) => d.gdp)) || 1;
@@ -1158,7 +1159,7 @@
         '.fx-matrix { overflow: auto; scrollbar-gutter: stable; max-height: 62vh; } .fx-matrix table { border-collapse: collapse; font-size: .74rem; color: var(--pv-text); } .fx-matrix th { font-weight: 500; padding: 4px 6px; white-space: nowrap; text-align: left; } .fx-matrix thead th { max-width: 72px; overflow: hidden; text-overflow: ellipsis; } .fx-matrix td { width: 40px; min-width: 40px; height: 26px; text-align: center; border: 1px solid var(--pv-line); font-variant-numeric: tabular-nums; }' +
         '.fx-bars { display: grid; grid-template-columns: minmax(80px, 150px) 1fr 58px; gap: 6px 10px; align-items: center; font-size: .8rem; color: var(--pv-text); } .fx-bars > i { position: relative; height: 10px; background: var(--pv-soft); border: 1px solid var(--pv-line); } .fx-bars > i > b { position: absolute; top: 0; bottom: 0; }' +
         '.fx-steps { display: flex; flex-wrap: wrap; gap: 6px; } .fx-steps span { border: 1px solid var(--pv-line); padding: 5px 9px; font-size: .78rem; color: var(--pv-dim); } .fx-steps span.on { color: var(--pv-text); border-color: currentColor; }');
-    M.api = { world, act, tell, absorb, homeProfile, submit, view: () => M.ui.view };
+    M.api = { homeStability, world, act, tell, absorb, homeProfile, submit, view: () => M.ui.view };
     P.rule('foreign', {
         cond: {
             foreign_relation: (v) => {

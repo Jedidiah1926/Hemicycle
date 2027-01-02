@@ -28,6 +28,11 @@ document.addEventListener('DOMContentLoaded', () => {
     menuButton.textContent = '☰ ' + i18n('sim.workspace.menu');
     const tones = {setup:180, law:270, election:39, vote:350, cabinet:151, court:218, nation:30, economy:166, world:247};
     const info = $('#dispInfoBar');
+    const clock = document.createElement('div');
+    clock.id = 'workspaceClock';
+    bar.insertBefore(clock, menuButton);
+    const clockNodes = [...info.querySelectorAll('#dispInfoDate,#dispDateControls,#dispDateSettingsBtn,#worldTimeBar,#campaignTimeBar')];
+    clock.append(...clockNodes);
     const tools = $('#panelTools'), jump = $('#partyJump');
     tools.dataset.undoIgnore = '';
     // Follow time-control wrapping, including campaign speed and long session names.
@@ -84,6 +89,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const running = tour && !tour.hidden && tour.style.display !== 'none';
         body.classList.toggle('workspace', !running);
         bar.hidden = !!running;
+        if (running) $('#dispInfoSession').before(...clockNodes);
+        else clock.append(...clockNodes);
         if (!running && body.classList.contains('side-nav-collapsed')) $('#mnCollapseBtn').click();
         setMenu(false);
     });

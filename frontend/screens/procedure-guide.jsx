@@ -292,24 +292,44 @@
         }
     }
 
-    const approval = document.getElementById('nationalApproval');
     const budget = document.getElementById('budgetReview');
-    approval.dataset.undoIgnore = budget.dataset.undoIgnore = '';
-    approval.onclick = () => {
-        window.hemiWorkspace?.openControls();
-        switchMainTab('election');
-        elecSwitchSub('approval');
-    };
+    budget.dataset.undoIgnore = '';
     budget.onclick = () => {
         window.hemiWorkspace?.openControls();
         switchSubTab('economy', 'fiscal');
     };
+    const indicators = [
+        ['nationalApproval', 'sim.workspace.nationalApproval', () => window.HemiNews?.approval('cabinet'),
+            () => { switchMainTab('election'); elecSwitchSub('approval'); }],
+        ['nationalStability', 'sim.workspace.nationalStability', () => window.HemiKit?.mods.foreign?.api?.homeStability(),
+            () => window.HemiKit?.mods.foreign?.go()],
+        ['nationalSatisfaction', 'sim.workspace.nationalSatisfaction', () => window.HemiKit?.mods.links?.api?.citizenScore(),
+            () => window.HemiKit?.mods.links?.go('now')],
+        ['nationalConflict', 'sim.workspace.nationalConflict', () => window.HemiKit?.mods.civil?.D?.tension,
+            () => window.HemiKit?.mods.civil?.go('now')],
+        ['nationalEconomy', 'sim.workspace.nationalEconomy', () => window.HemiEconomy?.ready ? HemiEconomy.state.nat.growth : null,
+            () => switchSubTab('economy', 'overview')],
+    ].map(([id, key, read, open]) => {
+        const button = document.getElementById(id);
+        const value = button.querySelector('strong');
+        button.dataset.undoIgnore = '';
+        button.onclick = () => { window.hemiWorkspace?.openControls(); open(); };
+        return () => {
+            const n = read();
+            const percent = id === 'nationalEconomy' || id === 'nationalApproval';
+            const text = !Number.isFinite(n) ? '—' : id === 'nationalEconomy' ?
+                (n > 0 ? '+' : '') + n.toFixed(1) + '%' : Math.round(n) + (percent ? '%' : '');
+            const label = i18n(key) + ' · ' + text + (percent || text === '—' ? '' : '/100');
+            if (value.textContent !== text) value.textContent = text;
+            if (button.getAttribute('aria-label') !== label) {
+                button.setAttribute('aria-label', label);
+                button.dataset.hemiTip = label;
+            }
+        };
+    });
     let seen = '';
     function refresh() {
-        const score = window.HemiNews?.approval('cabinet');
-        const value = approval.querySelector('strong');
-        approval.hidden = !Number.isFinite(score);
-        if (!approval.hidden && value.textContent !== Math.round(score) + '%') value.textContent = Math.round(score) + '%';
+        indicators.forEach(update => update());
         budget.hidden = window.HemiEconomy?.state?.budgetBill?.status !== 'pending';
         const list = collect();
         const count = T('button', { n: list.length });
